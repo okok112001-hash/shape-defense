@@ -40,6 +40,7 @@ const BLUE_V = {
   gold: '#ffd84a', 'on-gold': '#1c1503',   // 황금체와 티켓 (전설 등급의 주황과 헷갈리지 않는 노란 금색), 그 위 글자
   crate: '#d9ad74',                          // 보급 상자 (나무색. 도움말 글자)
   ghost: '#7fe3ec',                          // 망령체 (도움말 글자. 등급 파랑·--ok 초록과 다른 청록)
+  'evo-glow': '30%', 'evo-sh': '70%',        // 진화·스킬 버튼의 문장 뒤 빛 진하기, 문장 그림자 (밝은 테마는 13%·0%, T15f)
 };
 const BLUE_CV = {
   grid: 'rgba(150,190,255,.10)', lane: 'rgba(150,190,255,.32)', base: 'rgba(122,240,193,.8)', turret: '#7af0c1',
@@ -59,7 +60,7 @@ const THEMES = [
       accent: '#e09a00', 'accent-ink': '#8a5600', 'on-accent': '#1c1503', ok: '#0f9d76', danger: '#e03a3a',
       g0: '#6b7688', g1: '#1f7fe0', g2: '#8a4be0', g3: '#e07a00', backdrop: '#d9dee6',
       shade: 'rgba(30, 50, 90, .07)', overlay: 'rgba(28, 39, 64, .55)', toast: 'rgba(255, 255, 255, .97)', shadow: '#fff',
-      hatch: 'rgba(30, 50, 90, .07)', sheen: 'rgba(255, 255, 255, .95)', melt: '#b4540a', 'melt-fill': '#e5731a', ember: '#d4260f', 'shard-ink': '#8f6200', gold: '#9a7300', 'on-gold': '#ffffff', crate: '#8a5a2b', ghost: '#0f8c9c' }),
+      hatch: 'rgba(30, 50, 90, .07)', sheen: 'rgba(255, 255, 255, .95)', melt: '#b4540a', 'melt-fill': '#e5731a', ember: '#d4260f', 'shard-ink': '#8f6200', gold: '#9a7300', 'on-gold': '#ffffff', crate: '#8a5a2b', ghost: '#0f8c9c', 'evo-glow': '13%', 'evo-sh': '0%' }),
     cv: { grid: 'rgba(30,50,90,.09)', lane: 'rgba(30,50,90,.26)', base: 'rgba(15,157,118,.9)', turret: '#0f9d76',
       dmgStroke: '255,255,255', dmgBig: '184,100,0', dmg2: '196,70,10', dmg3: '154,106,0', dmgN: '28,39,64',
       bossTxt: '#a01c1c', bossLine: 'rgba(28,39,64,.7)', hit: 'rgba(255,190,60,.75)', fence: 'rgba(190,120,0,.95)',
@@ -72,7 +73,7 @@ const THEMES = [
       accent: '#0e7a73', 'accent-ink': '#0a5f59', 'on-accent': '#fffaf0', ok: '#2a8a4a', danger: '#c93a2e',
       g0: '#77705f', g1: '#1f7fe0', g2: '#8a4be0', g3: '#d9740a', backdrop: '#e4d9c1',
       shade: 'rgba(80, 55, 20, .07)', overlay: 'rgba(58, 47, 31, .55)', toast: 'rgba(255, 250, 240, .97)', shadow: '#fffaf0',
-      hatch: 'rgba(80, 55, 20, .07)', sheen: 'rgba(255, 255, 255, .95)', melt: '#a14a0c', 'melt-fill': '#d9731c', ember: '#d4260f', 'shard-ink': '#8f6200', gold: '#9a7300', 'on-gold': '#ffffff', crate: '#8a5a2b', ghost: '#0f8c9c' }),
+      hatch: 'rgba(80, 55, 20, .07)', sheen: 'rgba(255, 255, 255, .95)', melt: '#a14a0c', 'melt-fill': '#d9731c', ember: '#d4260f', 'shard-ink': '#8f6200', gold: '#9a7300', 'on-gold': '#ffffff', crate: '#8a5a2b', ghost: '#0f8c9c', 'evo-glow': '13%', 'evo-sh': '0%' }),
     cv: { grid: 'rgba(80,55,20,.09)', lane: 'rgba(80,55,20,.26)', base: 'rgba(42,138,74,.9)', turret: '#2a8a4a',
       dmgStroke: '255,250,240', dmgBig: '184,100,0', dmg2: '196,70,10', dmg3: '154,106,0', dmgN: '58,47,31',
       bossTxt: '#a01c1c', bossLine: 'rgba(58,47,31,.7)', hit: 'rgba(255,190,60,.75)', fence: 'rgba(190,120,0,.95)',
@@ -85,7 +86,7 @@ const THEMES = [
       accent: '#c2255c', 'accent-ink': '#a01b49', 'on-accent': '#ffffff', ok: '#0f9d76', danger: '#e03a3a',
       g0: '#66768c', g1: '#1f7fe0', g2: '#8a4be0', g3: '#e07a00', backdrop: '#cfe1f3',
       shade: 'rgba(22, 48, 79, .07)', overlay: 'rgba(22, 48, 79, .55)', toast: 'rgba(255, 255, 255, .97)', shadow: '#fff',
-      hatch: 'rgba(22, 48, 79, .07)', sheen: 'rgba(255, 255, 255, .95)', melt: '#b4540a', 'melt-fill': '#e5731a', ember: '#d4260f', 'shard-ink': '#8f6200', gold: '#9a7300', 'on-gold': '#ffffff', crate: '#8a5a2b', ghost: '#0f8c9c' }),
+      hatch: 'rgba(22, 48, 79, .07)', sheen: 'rgba(255, 255, 255, .95)', melt: '#b4540a', 'melt-fill': '#e5731a', ember: '#d4260f', 'shard-ink': '#8f6200', gold: '#9a7300', 'on-gold': '#ffffff', crate: '#8a5a2b', ghost: '#0f8c9c', 'evo-glow': '13%', 'evo-sh': '0%' }),
     cv: { grid: 'rgba(22,48,79,.09)', lane: 'rgba(22,48,79,.26)', base: 'rgba(15,157,118,.9)', turret: '#0f9d76',
       dmgStroke: '255,255,255', dmgBig: '184,100,0', dmg2: '196,70,10', dmg3: '154,106,0', dmgN: '22,48,79',
       bossTxt: '#a01c1c', bossLine: 'rgba(22,48,79,.7)', hit: 'rgba(255,190,60,.75)', fence: 'rgba(190,120,0,.95)',
@@ -368,21 +369,37 @@ function updateMark() {
   if (low !== markLow) { markLow = low; markEl.classList.toggle('low', low); }
 }
 
+// 무기 도형 (a: 채움·선 속성, c: 덧그린 선 색). 무기 그림과 진화 버튼의 문장이 함께 쓴다
+function wShape(type, a, c) {
+  switch (type) {
+    case 'blaster': return `<polygon points="12,3 21,21 3,21" ${a}/>`;
+    case 'shotgun': return `<polygon points="3,5 21,5 15,21 9,21" ${a}/><path d="M8.5 5l1.8 16M15.5 5l-1.8 16" stroke="${c}" stroke-width="1.2"/>`;
+    case 'laser': return `<rect x="9" y="2" width="6" height="20" rx="1" ${a}/><path d="M12 5.5v13" stroke="${c}" stroke-width="1.6"/>`;
+    case 'pulse': return `<circle cx="12" cy="12" r="9.5" ${a}/><circle cx="12" cy="12" r="4" fill="${c}"/>`;
+    case 'mortar': return `<polygon points="6.5,19.5 13.5,4 18,6 11,21" ${a}/><path d="M3 21.5h18M14.5 12l5 9.5" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/><circle cx="17.5" cy="2.8" r="1.6" fill="${c}"/>`;
+    case 'tesla': return `<polygon points="14,2 5,13.5 11,13.5 9,22 19,9.5 13,9.5" ${a}/>`;
+    case 'rail': return `<polygon points="12,2 15.5,10 15.5,22 8.5,22 8.5,10" ${a}/><path d="M12 8v11M3.5 17l5-3.5M20.5 17l-5-3.5" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
+    case 'acid': return `<path d="M12 2.5C16.5 8 19 11.5 19 15a7 7 0 0 1-14 0c0-3.5 2.5-7 7-12.5z" ${a}/><circle cx="9.5" cy="15.5" r="1.9" fill="${c}"/>`;
+  }
+  return '';
+}
+// 무기 도형의 바깥 윤곽만 (덧그린 선 없이)
+function wOutline(type, a) {
+  switch (type) {
+    case 'blaster': return `<polygon points="12,3 21,21 3,21" ${a}/>`;
+    case 'shotgun': return `<polygon points="3,5 21,5 15,21 9,21" ${a}/>`;
+    case 'laser': return `<rect x="9" y="2" width="6" height="20" rx="1" ${a}/>`;
+    case 'pulse': return `<circle cx="12" cy="12" r="9.5" ${a}/>`;
+    case 'mortar': return `<polygon points="6.5,19.5 13.5,4 18,6 11,21" ${a}/>`;
+    case 'tesla': return `<polygon points="14,2 5,13.5 11,13.5 9,22 19,9.5 13,9.5" ${a}/>`;
+    case 'rail': return `<polygon points="12,2 15.5,10 15.5,22 8.5,22 8.5,10" ${a}/>`;
+    case 'acid': return `<path d="M12 2.5C16.5 8 19 11.5 19 15a7 7 0 0 1-14 0c0-3.5 2.5-7 7-12.5z" ${a}/>`;
+  }
+  return '';
+}
 function icon(type, size, evo) {
   const c = C.WEAPONS[type].color;
-  const shape = (a) => {
-    switch (type) {
-      case 'blaster': return `<polygon points="12,3 21,21 3,21" ${a}/>`;
-      case 'shotgun': return `<polygon points="3,5 21,5 15,21 9,21" ${a}/><path d="M8.5 5l1.8 16M15.5 5l-1.8 16" stroke="${c}" stroke-width="1.2"/>`;
-      case 'laser': return `<rect x="9" y="2" width="6" height="20" rx="1" ${a}/><path d="M12 5.5v13" stroke="${c}" stroke-width="1.6"/>`;
-      case 'pulse': return `<circle cx="12" cy="12" r="9.5" ${a}/><circle cx="12" cy="12" r="4" fill="${c}"/>`;
-      case 'mortar': return `<polygon points="6.5,19.5 13.5,4 18,6 11,21" ${a}/><path d="M3 21.5h18M14.5 12l5 9.5" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/><circle cx="17.5" cy="2.8" r="1.6" fill="${c}"/>`;
-      case 'tesla': return `<polygon points="14,2 5,13.5 11,13.5 9,22 19,9.5 13,9.5" ${a}/>`;
-      case 'rail': return `<polygon points="12,2 15.5,10 15.5,22 8.5,22 8.5,10" ${a}/><path d="M12 8v11M3.5 17l5-3.5M20.5 17l-5-3.5" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
-      case 'acid': return `<path d="M12 2.5C16.5 8 19 11.5 19 15a7 7 0 0 1-14 0c0-3.5 2.5-7 7-12.5z" ${a}/><circle cx="9.5" cy="15.5" r="1.9" fill="${c}"/>`;
-    }
-    return '';
-  };
+  const shape = (a) => wShape(type, a, c);
   const a = `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`;
   let p = shape(a);
   // 진화한 무기: 바깥에 한 겹 더 굵은 윤곽과 빛무리
@@ -1048,15 +1065,36 @@ function fgUp(t, act) {
   return `<button type="button" class="btn primary fg-up${ok ? '' : ' off'}" data-act="${act}" data-hold="${act}"><span class="fl">강화</span>
     <span class="fv"><small>보유 조각</small><b>${SHARD}${fmtInt(u.have)}</b></span><span class="fv${ok ? '' : ' lack'}"><small>필요</small><b>${fmtInt(u.cost)}</b></span><span class="fv"><small>성공 확률</small><b>${Math.round(u.rate * 100)}%</b></span></button>`;
 }
-// 진화 / 스킬 버튼: 두 글자만으로는 무엇인지 모르니 짧은 설명을 붙인다
+/* 진화 / 스킬 버튼 (T15f, 사용자가 고른 안 C): [문장 | 이름과 짧은 설명 | 오른쪽 값 칸(강화 버튼의 성공 확률 칸과 오른쪽 끝을 맞춤)].
+   문장은 ★ 대신 진화 무기 그림(무기 도형 + 한 겹), 스킬은 세 갈래 나무 그림, 잠김은 무기 도형 + 점선 바깥 한 겹을 강화 단계만큼 실선으로.
+   진화할 수 있을 때와 스킬 포인트가 남았을 때만 아래에서 무기 빛이 차오르고 문장 빛이 숨 쉬며 불티가 올라간다 */
+const EVO_SVG = (inner, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true" class="ex-svg">${inner}</svg>`;
+const evoEmbEvo = (type, c, s) => EVO_SVG(`<g opacity=".5">${wOutline(type, `fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"`)}</g>`
+  + wShape(type, `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`, c), s);
+function evoEmbLock(type, c, s, lv) {   // 도면의 점선 = 아직 그리지 않은 선. 강화 단계만큼 실선으로 이어진다 (60강 = 60%)
+  const sc = 'transform="translate(12 12) scale(1.34) translate(-12 -12)"';
+  return EVO_SVG(`<g ${sc}>${wOutline(type, `fill="none" stroke="${c}" stroke-width=".8" stroke-dasharray="1.4 1.8" stroke-linejoin="round" opacity=".5"`)}</g>`
+    + `<g ${sc}>${wOutline(type, `fill="none" stroke="${c}" stroke-width="1.25" pathLength="100" stroke-dasharray="${Math.min(100, lv)} 200" stroke-linejoin="round" stroke-linecap="round"`)}</g>`
+    + wShape(type, `fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"`, c), s);
+}
+function evoEmbSkill(c, s) {   // 뿌리 하나에서 세 줄로 갈라져 궁극(마름모)에 닿는 나무
+  const xs = [4.5, 12, 19.5];
+  let p = xs.map(x => `<path d="M12 20.5L${x} 13V4.5" fill="none" stroke="${c}" stroke-width="1.15" stroke-linejoin="round" opacity=".6"/>`).join('');
+  p += `<circle cx="12" cy="20.5" r="2.3" fill="${c}" stroke="${c}" stroke-width="1"/>`;
+  for (const x of xs) p += `<circle cx="${x}" cy="13" r="1.9" fill="${c}" fill-opacity=".55" stroke="${c}" stroke-width="1.1"/>`
+    + `<polygon points="${x},1.2 ${x + 2.7},4.4 ${x},7.6 ${x - 2.7},4.4" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.15" stroke-linejoin="round"/>`;
+  return EVO_SVG(p, s);
+}
+const EVO_MOTES = `<span class="ex-mo" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => `<i class="m${i}"></i>`).join('')}</span>`;
 function fgEvo(w) {
-  const st = `style="--wc:${C.WEAPONS[w.type].color}"`;
+  const c = C.WEAPONS[w.type].color, st = `style="--wc:${c}"`;
+  const body = (em, nm, ds, vl, vb, lack) => `${EVO_MOTES}<span class="ex-em">${em}</span><span class="ex-tx"><span class="fl">${nm}</span><small>${ds}</small></span><span class="ex-c${lack ? ' lack' : ''}"><small>${vl}</small><b>${vb}</b></span>`;
   if (w.evo) {
     const n = C.skillPoints(w).left;
-    return `<button type="button" class="btn fg-wide evob${n > 0 ? ' has' : ''}" data-act="skOpen" ${st}><span class="fl">★ 스킬</span><span class="fd">진화한 무기의 스킬을 찍습니다<br>남은 포인트 <b>${n}</b></span></button>`;
+    return `<button type="button" class="btn evob skill${n > 0 ? ' has' : ''}" data-act="skOpen" ${st}>${body(evoEmbSkill(c, 30), '스킬', '진화한 무기의 스킬을 찍습니다', '남은 포인트', n)}</button>`;
   }
-  if (w.lv >= C.CFG.maxLv) return `<button type="button" class="btn fg-wide evob has" data-act="evoOpen" ${st}><span class="fl">★ 진화</span><span class="fd">0강부터 다시, 능력은 그대로, 스킬이 열립니다<br>조각 <b>${fmtInt(C.CFG.evoCost)}</b></span></button>`;
-  return '<button type="button" class="btn fg-wide lock" disabled><span class="fl">★ 진화</span><span class="fd">100강이 되면 진화해서<br>스킬을 찍을 수 있습니다</span></button>';
+  if (w.lv >= C.CFG.maxLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', '0강부터 다시, 능력은 그대로<br>스킬이 열립니다', '필요 조각', SHARD + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'shards')}</button>`;
+  return `<button type="button" class="btn evob locked" disabled ${st}>${body(evoEmbLock(w.type, c, 30, w.lv), '진화', '100강이 되면 진화해서<br>스킬을 찍을 수 있습니다', '강화', `${w.lv}<i>/${C.CFG.maxLv}</i>`)}</button>`;
 }
 // 교체 버튼 (T13f): 진화 전에만. 30강 전에는 잠긴 버튼
 function fgSwap(w, k) {
@@ -2053,7 +2091,7 @@ function doUpgrade(k, h) {   // h: 꾹 누르기 반복 중 (실패는 칩을 �
   return r;
 }
 /* ---------- 스킬 포인트를 받은 순간 (T14a): 짧은 연출 뒤에 스킬 창 ----------
-   대장간 무기 칩에서 작은 별빛 몇 개가 번지며 떠올라, 옅은 꼬리를 끌며 ★ 스킬 버튼으로 흘러 들어간다. 버튼은 별이 닿을 때 한 번 밝아진다.
+   대장간 무기 칩에서 작은 별빛 몇 개가 번지며 떠올라, 옅은 꼬리를 끌며 스킬 버튼으로 흘러 들어간다. 버튼은 별이 닿을 때 한 번 밝아진다.
    그동안은 누름을 받지 않고(연타가 다음 강화로 새지 않게), 창이 뜬 뒤 0.4초와 그 전에 시작한 누름은 찍기·노드를 받지 않는다.
    움직임 줄이기면 별 없이 버튼만 밝아지고 창은 흐려지기만 한다. 별은 따로 둔 캔버스에 그린다 (대장간 창 위, 실제 시간 기준) */
 const SKFX = { D: 0.7, Dq: 0.45, n: 6, lock: 400 };   // 길이(초), 움직임 줄이기 길이, 별 수, 창이 뜬 뒤 막는 시간(ms)

@@ -26,6 +26,8 @@
   --hold-2: rgba(255, 255, 255, .58);
   --hold-3: rgba(255, 255, 255, .5);
   --hold-sp: #ffffff;
+  --evo-glow: 13%;        /* 진화·스킬 버튼의 문장 뒤 빛 진하기, 문장 그림자 (밝은 테마는 옅게·없음, T15f) */
+  --evo-sh: 0%;
   --danger: #e03a3a;
   --ok: #0f9d76;
   --g0: #6b7688;
@@ -864,9 +866,49 @@ b { font-weight: 600; }
 .skdot { position: absolute; right: 4px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--panel); box-shadow: 0 0 0 1.5px var(--accent); animation: skdotp 1.1s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes skdotp { to { transform: scale(1.3); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } }
 .schem .core.evo { box-shadow: 0 0 0 3px color-mix(in srgb, var(--wc) 28%, transparent), 0 0 14px color-mix(in srgb, var(--wc) 55%, transparent); }
-.btn.evob { color: var(--ink); border-color: var(--wc); }
-.btn.evob.has { background: color-mix(in srgb, var(--wc) 20%, var(--panel-2)); }
-.btn.evob small b { color: var(--accent-ink); font: 15px var(--font-display); }
+/* 진화 / 스킬 버튼 (T15f, 안 C): [문장 | 이름과 짧은 설명 | 값 칸]. 높이 60과 값 칸의 오른쪽 끝은 위의 강화 버튼과 같다.
+   진화할 수 있을 때(.ready)·스킬 포인트가 남았을 때(.skill.has)만: 아래에서 무기 빛이 옅게 차오르고, 문장 뒤 빛이 천천히 숨 쉬며, 가는 불티가 올라간다.
+   밝은 테마는 문장 빛을 옅게 하고 문장 그림자를 끈다(번진 얼룩처럼 보여서. --evo-glow, --evo-sh 는 테마 값) */
+.btn.evob { flex: none; position: relative; isolation: isolate; height: auto; min-height: 60px; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; column-gap: 13px;
+  padding: 5px 12px 5px 9px; text-align: left; color: var(--ink); font-weight: 400; overflow: hidden; border: 1px solid color-mix(in srgb, var(--wc) 58%, transparent); border-radius: 6px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--wc) 17%, var(--panel)), var(--panel) 78%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sheen) 55%, transparent); }
+.evob > .ex-em, .evob > .ex-tx, .evob > .ex-c { position: relative; z-index: 1; }
+.evob::before { content: ''; position: absolute; z-index: 0; left: -10px; top: 50%; width: 84px; height: 84px; margin-top: -42px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--wc) var(--evo-glow), transparent), transparent); animation: exbr 3.6s ease-in-out infinite; }
+@keyframes exbr { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.05); } }
+.evob .ex-em { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+.evob .ex-svg { overflow: visible; filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); }
+.evob .ex-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.evob .fl { font: 20px/1 var(--font-display); color: var(--wc); white-space: nowrap; }
+.evob .ex-tx small { font: 400 11px/1.22 var(--font-body); color: var(--dim); word-break: keep-all; overflow-wrap: anywhere; }
+.evob .ex-c { min-width: 70px; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.evob .ex-c small { font-size: 10.5px; color: var(--dim); white-space: nowrap; }
+.evob .ex-c b { display: flex; align-items: center; gap: 3px; font: 18px var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.evob .ex-c b svg { flex: none; }
+.evob .ex-c b i { font-style: normal; font-size: 13px; color: var(--dim); margin-left: 1px; }
+.evob .ex-c.lack b { color: var(--danger); }
+/* 대장간 불티: 가는 빛줄기가 꼬리를 끌며 천천히 올라가고 조금씩 옆으로 흔들리며 사라진다 (줄마다 길이·속도·흔들림이 다름) */
+.evob .ex-mo { position: absolute; z-index: 0; left: 4px; top: 0; bottom: 0; width: 68px; pointer-events: none; overflow: hidden; }
+.ex-mo i { position: absolute; bottom: -10px; width: 1.5px; height: 9px; border-radius: 1px; background: linear-gradient(to top, transparent, var(--wc)); opacity: 0; animation: exmo 4s cubic-bezier(.3, .1, .6, 1) infinite; }
+.ex-mo .m0 { left: 22%; animation-duration: 4.4s; animation-delay: -.6s; --dx: 4px; }
+.ex-mo .m1 { left: 40%; height: 6px; animation-duration: 5.3s; animation-delay: -2.4s; --dx: -6px; }
+.ex-mo .m2 { left: 61%; animation-duration: 3.9s; animation-delay: -1.5s; --dx: 5px; }
+.ex-mo .m3 { left: 30%; height: 5px; animation-duration: 4.9s; animation-delay: -3.7s; --dx: 7px; }
+.ex-mo .m4 { left: 76%; height: 6px; animation-duration: 5.8s; animation-delay: -4.6s; --dx: -4px; }
+.ex-mo .m5 { left: 52%; animation-duration: 4.7s; animation-delay: -.2s; --dx: 2px; }
+@keyframes exmo { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: .9; } 55% { opacity: .55; transform: translate(calc(var(--dx) * .6), -40px); } 100% { opacity: 0; transform: translate(var(--dx), -62px); } }
+/* 포인트가 없는 스킬 버튼: 빛이 차오르지 않고 멈춰 있다 */
+.evob.skill:not(.has) { background: var(--panel); }
+.evob.skill:not(.has)::before { animation: none; opacity: .35; }
+.evob.skill:not(.has) .ex-mo, .evob.locked .ex-mo { display: none; }
+.evob.skill:not(.has) .ex-svg { filter: none; }
+.evob.skill.has .ex-c b { color: var(--wc); }
+/* 잠김 (100강 전): 바탕은 창 바탕, 이름은 흐리게, 빛 없음 */
+.evob.locked { background: var(--bg); border-color: color-mix(in srgb, var(--wc) 30%, var(--line)); box-shadow: none; }
+.evob.locked::before { display: none; }
+.evob.locked .fl { color: var(--dim); }
+.evob.locked .ex-svg { filter: none; }
+@media (prefers-reduced-motion: reduce) { .evob::before { animation: none; opacity: .8; } .evob .ex-mo { display: none; } }
 
 /* 진화 창 */
 .modal.evom { gap: 12px; }
@@ -903,7 +945,7 @@ b { font-weight: 600; }
 .devofx s { position: absolute; left: 50%; top: 40%; width: 6px; height: 6px; margin: -3px; background: var(--danger); animation: upspark .8s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) { .devofx s, .skdot { animation: none; } .devofx .glow { animation: upfade .9s linear forwards; } }
 
-/* 강화로 스킬 포인트를 받은 순간 (T14a): 별빛 캔버스(대장간 창 위), ★ 스킬 버튼이 한 번 밝아짐, 대장간이 옅어지며 스킬 창이 떠오름 */
+/* 강화로 스킬 포인트를 받은 순간 (T14a): 별빛 캔버스(대장간 창 위), 스킬 버튼이 한 번 밝아짐, 대장간이 옅어지며 스킬 창이 떠오름 */
 #skFxCv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
 #skFxCv[hidden] { display: none; }
 .btn.evob.skglow { animation: skglow .6s ease-out var(--skd, 0s); }
@@ -1191,7 +1233,7 @@ b { font-weight: 600; }
 .fg-up .fv b svg { flex: none; }
 .btn.fg-up.max { display: flex; justify-content: space-between; opacity: .55; }
 .fg-up .fmx { font: 16px var(--font-display); color: var(--dim); }
-/* 짧은 설명이 붙은 넓은 버튼 (진화·스킬, 제조, 분해) */
+/* 짧은 설명이 붙은 넓은 버튼 (교체, 제조, 분해) */
 .btn.fg-wide { flex: none; height: auto; min-height: 52px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 6px 12px; text-align: left; }
 .fg-wide .fl { font: 20px var(--font-display); white-space: nowrap; }
 .fg-wide .fd { font: 400 11.5px/1.35 var(--font-body); color: var(--dim); text-align: right; overflow-wrap: anywhere; word-break: keep-all; }
