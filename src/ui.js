@@ -1011,19 +1011,13 @@ function lightUpdate() {
 }
 
 /* ---------- 무기 창과 기지 창 ---------- */
-function wInfoHtml(text) {
-  if (msg) return `<span class="${msgWarn ? 'warn' : ''}">${msg}</span>`;
-  return `<span>${text}</span>`;
-}
-function modalInfoText() {
-  const S = C.S;
-  if (bmodal) return '기지 파츠 칸을 누르면 바꾸거나 새로 장착합니다. 기지 파츠의 효과는 모든 무기와 기지에 적용됩니다.';
-  const w = S.slots[wmodal];
-  return w ? C.WEAPONS[w.type].desc + '. 파츠 칸을 누르면 바꾸거나 새로 장착합니다.' : '';
+// 대장간의 알림 (T16b): 평소에는 자리를 차지하지 않고, 알림이 있을 때만 카드 아래쪽에 겹쳐 뜬다 (강화 버튼이 밀리지 않게)
+function wInfoHtml() {
+  return msg ? `<span class="${msgWarn ? 'warn' : ''}">${msg}</span>` : '';
 }
 function updateWInfo() {
   const el = $('#wmInfo');
-  if (el && C.S && (wmodal >= 0 || bmodal)) el.innerHTML = wInfoHtml(modalInfoText());
+  if (el && C.S && (wmodal >= 0 || bmodal)) el.innerHTML = wInfoHtml();
 }
 function augRows(augs) {
   return augs.map(a => a
@@ -1053,9 +1047,18 @@ function fgChips(k0) {   // 무기 고르기 줄 (무기 칸 5개와 같은 순�
     ? `<button type="button" class="fg-chip${k === k0 ? ' on' + coreCls() : ''}${w.evo ? ' evo' : ''}" data-fw="${k}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 22, w.evo)}<b style="color:${C.WEAPONS[w.type].color}">${lvTxt(w)}</b></button>`
     : '<span class="fg-chip empty"></span>').join('')}</div>`;
 }
-function fgParts(parts) {
+// 빈 파츠 칸 (T16b): 인벤토리에 이 칸에 달 수 있는 파츠가 있으면 강조색 점선이 숨 쉬고 가운데 + (글 없음).
+// 고르는 목록(wpickHtml)과 같은 기준에, 범위 무기 전용 파츠는 범위 공격이 있는 무기만. 잘 맞는지(파츠 추천)와는 따로
+const FPT_ADD = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 6.5v11M6.5 12h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+function partAddable(w) {   // w = 무기 (없으면 기지)
+  const area = w ? C.stats(w).capOn : false;
+  return C.S.inv.some(it => it && it.kind === 'p' && isBasePart(it) === !w && (!w || !C.PARTS[it.id].area || area));
+}
+function fgParts(parts, w) {
+  const can = parts.includes(null) && partAddable(w);
   return `<div class="fg-parts n${parts.length}">${parts.map((p, k) => p
     ? `<button type="button" class="fpt g${p.g}" data-wpart="${k}">${partIcon(p.id, 22)}<small>${C.PARTS[p.id].name}</small></button>`
+    : can ? `<button type="button" class="fpt empty can" data-wpart="${k}" aria-label="파츠 장착">${FPT_ADD}</button>`
     : `<button type="button" class="fpt empty" data-wpart="${k}">파츠</button>`).join('')}</div>`;
 }
 // 강화 버튼: 창 너비만큼, 보유 조각 · 필요 · 성공 확률을 함께 적는다
@@ -1112,8 +1115,8 @@ function wmHtml(w) {
       <div class="fg-name"><div><span class="nm" style="color:${d.color}">${d.name} ${lvTxt(w)}</span>
         <span class="st">공격력 ${fmt(st.dmg)} · 간격 ${st.cd.toFixed(2)}초 · 치명 ${Math.round(st.crit * 100)}%${st.capOn ? ` · ${st.cap < C.CAP_NONE ? '최대 ' + st.cap + '명' : '제한 없음'}` : ''}</span></div>
         ${S.pipe ? '' : '<button type="button" class="btn sm" data-act="wunequip">장착 해제</button>'}</div>
-      ${fgParts(w.parts)}
-      <div class="wm-info" id="wmInfo">${wInfoHtml(modalInfoText())}</div>
+      ${fgParts(w.parts, w)}
+      <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
       <div class="wm-augs">${augRows(w.augs)}</div>
       <div class="fg-rec">처치 <b>${fmtInt(w.kills || 0)}</b> · 누적 피해 <b>${fmt(dealt)}</b> · 전체 피해 중 <b>${share}%</b></div>
     </div>
@@ -1130,8 +1133,9 @@ function bmHtml() {
     <div class="fg-card${coreCls()}">
       <div class="fg-name"><div><span class="nm bcol">기지 +${b.lv}</span>
         <span class="st">최대 체력 ${bs.maxHp}${extra.length ? ' · ' + extra.join(' · ') : ''} · 강화 단계마다 체력 +${C.CFG.baseHpPerLv}</span></div></div>
-      ${fgParts(b.parts)}
-      <div class="wm-info" id="wmInfo">${wInfoHtml(modalInfoText())}</div>
+      ${fgParts(b.parts, null)}
+      <p class="fg-note">기지 파츠의 효과는 모든 무기와 기지에 적용됩니다.</p>
+      <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
       <div class="wm-augs">${augRows(b.augs)}</div>
       <div class="fg-rec">체력 <b>${Math.ceil(S.hp)}/${S.maxHp}</b> · 기지가 처치 <b>${fmtInt(b.kills || 0)}</b> · 준 피해 <b>${fmt(b.dealt || 0)}</b></div>
       ${pactListHtml()}

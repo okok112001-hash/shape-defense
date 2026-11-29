@@ -1362,7 +1362,7 @@ b { font-weight: 600; }
 @keyframes fgcok { 0% { box-shadow: inset 0 0 0 0 rgba(122, 240, 193, 0); } 25% { box-shadow: inset 0 0 26px 2px rgba(122, 240, 193, .55); } 100% { box-shadow: inset 0 0 40px 6px rgba(122, 240, 193, 0); } }
 @keyframes fgnm { 0% { transform: none; } 25% { transform: scale(1.12); } 100% { transform: none; } }
 @keyframes fgno { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
-.fg-card { flex: none; display: flex; flex-direction: column; gap: 7px; padding: 8px; border: 1.5px solid var(--line); border-radius: 8px; }
+.fg-card { position: relative; flex: none; display: flex; flex-direction: column; gap: 7px; padding: 8px; border: 1.5px solid var(--line); border-radius: 8px; }
 .fg-name { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .fg-name .nm { display: block; font: 22px/1.1 var(--font-display); }
 .fg-name .st { display: block; font-size: 11.5px; color: var(--dim); }
@@ -1378,7 +1378,16 @@ b { font-weight: 600; }
 .fpt.g1 { border-color: var(--g1); color: var(--g1); background: color-mix(in srgb, var(--g1) 16%, var(--panel)); }
 .fpt.g2 { border-color: var(--g2); color: var(--g2); background: color-mix(in srgb, var(--g2) 18%, var(--panel)); }
 .fpt.g3 { border-color: var(--g3); color: var(--g3); background: color-mix(in srgb, var(--g3) 20%, var(--panel)); }
-.fg-card .wm-info { min-height: 34px; }
+/* 알림 (T16b): 비어 있으면 자리를 차지하지 않고, 있으면 카드 아래쪽에 겹쳐 뜬다 */
+.fg-card .wm-info { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; min-height: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--toast); pointer-events: none; }
+.fg-card .wm-info:empty { display: none; }
+.fg-card .wm-info:has(.warn) { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.fg-note { margin: 0; font-size: 11px; line-height: 15px; color: var(--dim); }
+/* 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음: 강조색 점선이 천천히 숨 쉬고 가운데 + */
+.fpt.empty.can { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); animation: fptcan 2.4s ease-in-out infinite; }
+@keyframes fptcan { 0%, 100% { border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: inset 0 0 0 0 transparent; }
+  50% { border-color: var(--accent); box-shadow: inset 0 0 10px color-mix(in srgb, var(--accent) 28%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .fpt.empty.can { animation: none; } }
 .fg-rec { font-size: 11px; color: var(--dim); }
 .fg-rec b { font-weight: 600; color: var(--ink); }
 /* 강화 버튼: 창 너비만큼, 보유 조각 · 필요 · 성공 확률 */
