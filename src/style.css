@@ -1020,8 +1020,30 @@ b { font-weight: 600; }
 .sknl { position: absolute; z-index: 1; transform: translateX(-50%); padding: 0 4px; font: 12px/14px var(--font-display); color: var(--ink); white-space: nowrap; background: var(--panel); border-radius: 3px; pointer-events: none; }
 .sknd.lock + .sknl { color: var(--dim); }
 .sknd.sel + .sknl { color: var(--accent-ink); }
-.skll { position: absolute; top: 2px; z-index: 1; transform: translateX(-50%); font: 13px/16px var(--font-display); color: var(--dim); white-space: nowrap; letter-spacing: .02em; }
-.skll.on { color: var(--wc); }
+/* 줄 이름 (T15h 안 C 문장): [뿌리 그림을 담은 육각 문장 | 이름(아래 가는 줄)]. 문장 테두리는 그 줄에 쓴 포인트만큼 위에서부터 그려진다(남은 테두리는 점),
+   다 찍으면 문장이 무기 색으로 차고 한 겹 더 (노드를 다 찍었을 때와 같은 말투) */
+.skll { position: absolute; top: 3px; z-index: 1; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none; }
+.skll b { padding: 4px 1px 3px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); font: 15px/1 var(--font-display); letter-spacing: .05em; color: var(--dim); }
+.skll.on b { color: var(--wc); border-bottom-color: color-mix(in srgb, var(--wc) 45%, transparent); }
+.skle { position: relative; width: 24px; height: 24px; flex: none; }
+.skhx { position: absolute; inset: 0; overflow: visible; }
+.skhx .hb { fill: var(--panel); }
+.skhx .h0 { fill: none; stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-width: 1.4; stroke-dasharray: 0 3; stroke-linecap: round; }
+.skhx .h1 { fill: none; stroke: var(--wc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.skhx .hl { fill: none; stroke: color-mix(in srgb, var(--wc) 26%, transparent); stroke-width: 3.5; stroke-linejoin: round; }
+.skll.on .skhx .hb { fill: color-mix(in srgb, var(--wc) 12%, var(--panel)); }
+.skhx .hf { fill: var(--wc); }
+.skle .skic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; color: var(--dim); }
+.skle .skic svg { width: 13px; height: 13px; }
+.skll.on .skle .skic { color: var(--wc); }
+.skll.full .skle .skic { color: var(--panel); }
+/* 방금 찍은 줄: 문장 테두리가 이어 그려지고, 막 다 찍었으면 문장이 서서히 차고 바깥 한 겹이 번진다 */
+.skll.nw .skhx .h1 { animation: skhx .5s .08s ease-out both; }
+@keyframes skhx { from { stroke-dasharray: var(--p0) var(--pt); } to { stroke-dasharray: var(--p1) var(--pt); } }
+.skll.nw.full .skhx .hf, .skll.nw.full .skhx .hl { animation: skhl .6s .4s ease-out both; }
+.skll.nw.full .skle .skic { animation: skhi .6s .4s ease-out both; }
+@keyframes skhi { from { color: var(--wc); } }
+@keyframes skhl { from { opacity: 0; } }
 /* 설명 칸은 높이를 고정한다: 글 길이에 따라 창이 늘었다 줄면 찍기 버튼이 움직여 연속으로 누를 때 헛누른다 */
 .skdet { display: flex; flex-direction: column; gap: 7px; height: 148px; flex: none; padding: 9px 11px 8px; overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
@@ -1032,7 +1054,13 @@ b { font-weight: 600; }
 .skdpic.t2 .skic svg { width: 20px; height: 20px; }
 .skdn { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .skdn b { font: 18px/1 var(--font-display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.skdn small { font-size: 11px; line-height: 1; color: var(--dim); white-space: nowrap; }
+.skdn small { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1; color: var(--dim); white-space: nowrap; }
+/* 설명 칸의 줄 이름표 (T15h): 양 끝을 파낸 작은 깃발. 안 찍은 줄은 옅은 테두리, 찍은 줄은 무기 색 테두리와 옅은 바탕, 다 찍은 줄은 무기 색으로 차고 글자가 뒤집힘 */
+.skltag { padding: 2px 7px; font: 12px/1 var(--font-display); letter-spacing: .03em; color: var(--dim);
+  background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 3.5px) 50%, 100% 100%, 0 100%, 3.5px 50%); }
+.skltag.on { color: color-mix(in srgb, var(--wc) 75%, var(--ink)); background: color-mix(in srgb, var(--wc) 16%, var(--panel)); box-shadow: inset 0 0 0 1px var(--wc); }
+.skltag.full { color: var(--panel); background: var(--wc); }
 .skdr { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .skdr small { font-size: 11px; line-height: 1; color: var(--dim); font-variant-numeric: tabular-nums; }
 .skdr small b { font: 15px/1 var(--font-display); color: var(--ink); }
@@ -1057,7 +1085,7 @@ b { font-weight: 600; }
 .skhead:has(.skpts.has) .skem svg { animation: skem 2.8s ease-in-out infinite; }
 @keyframes skem { 50% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); } }
 @media (prefers-reduced-motion: reduce) {
-  .sknd.can > .skns .skr0, .skhead .skem svg, .sknd.got .skns { animation: none; }
+  .sknd.can > .skns .skr0, .skhead .skem svg, .sknd.got .skns, .skll.nw .skhx .h1, .skll.nw .skhx .hf, .skll.nw .skhx .hl, .skll.nw .skle .skic { animation: none; }
   .skns .skr1.nw { animation: none; stroke-dashoffset: 0; }
 }
 

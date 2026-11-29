@@ -1264,7 +1264,6 @@ const SKICON = {
 };
 const skIcon = (n) => `<svg viewBox="0 0 24 24" ${SVG_ATTR}>${SKICON[n.id] || ''}</svg>`;
 const SK_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
-const SK_KIND = { root: '기본', up: '강화', cap: '최종' };
 function skFirst(w) {   // 열 때 고를 노드: 지금 찍을 수 있는 첫 노드 (없으면 첫 칸)
   for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) if (C.skillInfo(w, l, t).can) return { l, t };
   return { l: 0, t: 0 };
@@ -1275,8 +1274,8 @@ function skOpenSel(w) {
   return m && C.skillPoints(w).spent > 0 ? { l: m.l, t: m.t } : skFirst(w);
 }
 /* 스킬 창 (T15g, 사용자가 고른 안 A 도면 나무).
-   머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 세 줄이 아래의 한 뿌리에서 갈라져 올라가는 나무(줄 이름은 위),
-   설명 칸 [노드 그림 | 이름, 줄 · 종류 | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
+   머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 세 줄이 아래의 한 뿌리에서 갈라져 올라가는 나무(줄 이름은 위, T15h 안 C 문장),
+   설명 칸 [노드 그림 | 이름, 줄 이름표(T15h, 깃발 모양) | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
    노드는 원(기본·강화)과 마름모(궁극). 바깥 고리는 랭크 마디: 찍은 마디는 무기 색 실선, 남은 마디는 점(아직 그리지 않은 선), 다 찍으면 한 겹 더.
    잇는 선은 점선이고 아래 노드의 랭크만큼 아래에서 실선이 자란다. 고른 노드는 도면의 맞춤 꺾쇠 */
 function skNodeSvg(i, t, sz, rb, rr, nw) {   // rb 바탕 도형 반지름, rr 랭크 고리 반지름, nw 방금 찍은 마디를 그리며 채움
@@ -1307,9 +1306,20 @@ function skMark(cur, nxt) {   // 다음 랭크 글에서 지금과 달라진 숫
   let k = 0;
   return nxt.replace(re, (m) => (a[k++] !== m ? `<b>${m}</b>` : m));
 }
+// 줄 문장 (T15h 안 C): 뿌리 그림을 담은 육각. 테두리는 그 줄에 쓴 포인트(뿌리 5 + 강화 5 + 궁극 3 = 13점 만점)만큼 위에서부터 그려지고(남은 테두리는 점),
+// 다 찍으면 무기 색으로 차고 한 겹 더. 방금 찍은 줄은 테두리가 이어 그려진다(p0 → p1)
+const skSpent = (inf) => inf.reduce((a, i) => a + i.rank * i.cost, 0), skLinePt = (inf) => inf.reduce((a, i) => a + i.max * i.cost, 0);
+const skHex = (r) => { let p = ''; for (let j = 0; j < 6; j++) { const a = (-90 + 60 * j) * Math.PI / 180; p += (j ? 'L' : 'M') + (12 + r * Math.cos(a)).toFixed(2) + ' ' + (12 + r * Math.sin(a)).toFixed(2); } return p + 'Z'; };
+function skLineEm(inf, p0) {
+  const sp = skSpent(inf), T = skLinePt(inf), full = inf[2].rank >= inf[2].max;
+  let s = `<svg class="skhx" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${full ? `<path class="hl" d="${skHex(14.2)}"/>` : ''}<path class="hb" d="${skHex(11)}"/>${full ? `<path class="hf" d="${skHex(11)}"/>` : ''}<path class="h0" d="${skHex(11)}"/>`;
+  if (sp > 0) s += `<path class="h1" pathLength="${T}" stroke-dasharray="${sp} ${T}"${p0 != null ? ` style="--p0:${p0};--p1:${sp};--pt:${T}"` : ''} d="${skHex(11)}"/>`;
+  return s + `</svg><span class="skic">${skIcon(inf[0].node)}</span>`;
+}
+const skLineSt = (inf) => (inf[0].rank > 0 ? ' on' : '') + (inf[2].rank >= inf[2].max ? ' full' : '');
 const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
 function skTree(w) {
-  const cmp = innerHeight < 700, SZ = cmp ? [44, 44, 46] : [48, 48, 50], Y = cmp ? [54, 132, 206] : [58, 142, 222], H = cmp ? 262 : 284, yM = H - 10;
+  const cmp = innerHeight < 700, SZ = cmp ? [44, 44, 46] : [48, 48, 50], Y = cmp ? [70, 148, 222] : [74, 158, 238], H = cmp ? 278 : 300, yM = H - 10;   // 맨 위 약 40px 는 줄 이름
   const X = ['16.667%', '50%', '83.333%'], XV = [100, 300, 500], tree = C.SKILLS[w.type];   // 가지는 너비 600 의 viewBox 에 그려 늘인다
   let br = '', ln = '', nd = '';
   const link = (x, y0, y1, f) => {   // 아래(y0)에서 위(y1)로. f = 아래 노드의 랭크 비율
@@ -1331,7 +1341,8 @@ function skTree(w) {
         + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}</button>`
         + `<span class="sknl" style="left:${x};top:${(y + skExt(t, sz) + (t === 2 ? 5 : 3)).toFixed(1)}px">${i.name}</span>`;
     }
-    nd += `<b class="skll${any ? ' on' : ''}" style="left:${x}">${tree[l].name}</b>`;
+    const nw = skGot && skGot.l === l ? skGot : null, p0 = nw ? Math.max(0, skSpent(inf) - inf[nw.t].cost) : null;
+    nd += `<span class="skll${skLineSt(inf)}${nw ? ' nw' : ''}" style="left:${x}"><span class="skle">${skLineEm(inf, p0)}</span><b>${tree[l].name}</b></span>`;
   }
   return `<div class="sktree" style="height:${H}px"><svg class="skbr" viewBox="0 0 600 ${H}" preserveAspectRatio="none" aria-hidden="true">${br}</svg>`
     + `<svg class="skln" aria-hidden="true">${ln}<circle class="skroot" cx="50%" cy="${yM}" r="4"/></svg>${nd}</div>`;
@@ -1352,7 +1363,7 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
       <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${P.left}</b></div></div>
     ${skTree(w)}
     <div class="skdet"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
-      <span class="skdn"><b>${i.name}</b><small>${C.SKILLS[w.type][l].name} 줄 · ${SK_KIND[i.node.t]}${i.cost > 1 ? ` · ${i.cost}점` : ''}</small></span>
+      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt([0, 1, 2].map((u) => C.skillInfo(w, l, u)))}">${C.SKILLS[w.type][l].name}</span>${i.cost > 1 ? `${i.cost}점` : ''}</small></span>
       <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>
       <dl class="skrows">${rows}</dl></div>
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
