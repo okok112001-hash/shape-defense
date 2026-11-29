@@ -726,11 +726,17 @@ b { font-weight: 600; }
 .hv { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; }
 .hcap { font-size: 11.5px; font-weight: 600; color: var(--ink); line-height: 1.2; }
 .hgrid3 .hn, .hflow .hn, .hstat .hn { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px 6px; background: color-mix(in srgb, var(--panel-2) 55%, transparent); }
+.hgrid3 .hn { padding: 8px 2px 6px; }
+.hgrid3 .hv { gap: 3px; }
+.hgrid3 .hbox { width: 30px; height: 30px; }
+.hgrid3 .harr { width: 15px; }
 .hflow { display: flex; align-items: stretch; gap: 3px; }
 .hflow .hn { flex: 1; justify-content: space-between; }
 .hflow .harr { align-self: center; }
-.hstat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.hstat .hv { min-height: 52px; }
+.hstat { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.hstat .hv { min-height: 46px; }
+.hstat svg { width: 36px; height: 42px; }
+.hstat .hn { padding: 6px 2px 5px; }
 .hgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .hw, .hpt, .hb { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 7px; min-width: 0; background: color-mix(in srgb, var(--panel-2) 45%, transparent); }
 .hw svg, .hb svg { flex: none; }
@@ -778,6 +784,86 @@ b { font-weight: 600; }
 .hbr { grid-column: 1 / -1; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; align-items: start; font-size: 12px; line-height: 1.4; color: var(--ink); word-break: keep-all; }
 .hbr i { font: normal 600 10.5px/16px var(--font-body); text-align: center; border-radius: 3px; border: 1px solid var(--line); color: var(--dim); }
 .hbr:last-child i { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* ---- 도움말 목차와 묶음 페이지 (T16a) ---- */
+.hhd { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.hbk { flex: none; display: inline-flex; align-items: center; gap: 2px; font: 600 13px/1 var(--font-body); color: var(--accent-ink); background: none; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 6px; padding: 7px 10px 7px 5px; }
+.hbk:active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.hmenu { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 0 -6px; padding: 2px 6px; overscroll-behavior: contain; }
+.hmb { display: grid; grid-template-columns: 58px minmax(0, 1fr) 16px; align-items: center; column-gap: 12px; width: 100%; padding: 8px 10px 8px 8px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--panel-2) 40%, transparent); color: var(--ink); text-align: left; font: inherit; position: relative; overflow: hidden; }
+.hmb::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); opacity: .8; }
+.hmb:active { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.hmb > span:nth-child(2) { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hmb b { font: 19px/1.1 var(--font-display); color: var(--ink); }
+.hmb small { font-size: 11px; line-height: 1.3; color: var(--dim); word-break: keep-all; }
+.hmb .chev { color: var(--dim); }
+.hem { position: relative; width: 58px; height: 58px; border-radius: 7px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink);
+  background: linear-gradient(var(--hatch) 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(90deg, var(--hatch) 1px, transparent 1px) 0 0 / 9px 9px, var(--panel); }
+.hfan { position: relative; display: block; width: 52px; height: 52px; }
+.hfan > i { position: absolute; display: block; line-height: 0; }
+.hfan .bdg { position: absolute; right: 0; top: 4px; font: normal 11px/1 var(--font-display); padding: 2px 4px; border-radius: 4px; background: var(--ok); color: var(--bg); }
+.hen { position: absolute; width: 8px; height: 8px; border: 1.4px solid #ff6b6b; background: rgba(255, 107, 107, .22); }
+.hem > svg, .hfan svg { display: block; }
+.hbs { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.5; }
+.hbc0 { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+.hsw { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hswd { fill: color-mix(in srgb, var(--accent) 35%, transparent); stroke: var(--accent); stroke-width: 1.2; }
+.hlink { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel-2) 45%, transparent); }
+.hboard { flex: none; }
+.hlks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.hlkh { font-size: 10.5px; font-weight: 600; color: var(--dim); }
+.hlk { display: grid; grid-template-columns: 12px minmax(0, 1fr) 40px; align-items: center; gap: 6px; }
+.hlk b { font: 13px/1 var(--font-display); color: var(--ink); text-align: center; }
+.hlk i { height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
+.hlk s { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.hlk small { font: 600 11px/1 var(--font-body); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.hwv0 { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.hwv1 { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
+.hwvb { fill: var(--panel); stroke: var(--danger); stroke-width: 1.6; stroke-linejoin: round; }
+.hnext { display: inline-block; font: 12px/1 var(--font-display); padding: 7px 8px; border-radius: 5px; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+.hrow { display: flex; align-items: center; gap: 10px; }
+.hcr { flex: none; }
+.hcr .b { fill: color-mix(in srgb, var(--crate) 25%, transparent); stroke: var(--crate); stroke-width: 1.6; }
+.hcr .p { fill: none; stroke: var(--crate); stroke-width: 1.2; stroke-opacity: .7; }
+.hcr .w { fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; }
+.hgem { font: 26px/1 var(--font-display); color: var(--accent); }
+.hpk { width: 30px; height: 30px; }
+/* 무기 페이지: 고르는 줄과 카드 */
+.hwp { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.hwpb { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 0; border: 1.5px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel-2) 45%, transparent); position: relative; }
+.hwpb.on { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 16%, var(--panel)); }
+.hwpb.on::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: -5px; height: 2.5px; border-radius: 2px; background: var(--wc); }
+.hwc { display: flex; flex-direction: column; gap: 8px; padding: 9px 9px 10px; border: 1px solid color-mix(in srgb, var(--wc) 55%, var(--line)); border-radius: 8px; background: color-mix(in srgb, var(--wc) 5%, var(--panel)); }
+.hwt { display: flex; align-items: center; gap: 8px; }
+.hwt > span { display: flex; flex-direction: column; gap: 1px; }
+.hwt b { font: 18px/1.1 var(--font-display); color: var(--ink); }
+.hwt small { font-size: 11px; color: var(--dim); }
+.hwb { display: grid; grid-template-columns: 102px minmax(0, 1fr); gap: 10px; align-items: start; }
+.hfd { fill: color-mix(in srgb, var(--panel-2) 60%, transparent); stroke: var(--line); stroke-width: 1; }
+.hlnd { stroke: var(--line); stroke-width: .8; stroke-dasharray: 2 3; }
+.hbl0 { stroke: var(--ink); stroke-opacity: .5; stroke-width: 1.5; }
+.hwd { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hwd p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink); word-break: keep-all; }
+.hwk { align-self: flex-start; font-size: 11px; color: var(--dim); padding: 3px 7px; border: 1px dashed color-mix(in srgb, var(--wc) 60%, var(--line)); border-radius: 5px; }
+.hwk b { color: var(--ink); font-weight: 700; }
+.hwr { display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 6px; align-items: start; }
+.hwr > i { font: normal 600 10.5px/22px var(--font-body); color: var(--dim); white-space: nowrap; }
+.hwr > span { display: flex; flex-wrap: wrap; gap: 4px; }
+.hwr small { font-size: 11px; line-height: 22px; color: var(--dim); }
+.hpc { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); font-size: 11.5px; color: var(--ink); white-space: nowrap; }
+.hpc svg { flex: none; width: 15px; height: 15px; color: var(--wc); }
+/* 적 페이지: 보스 고르기 */
+.hbp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.hbpb { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 3px; border: 1.5px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel-2) 45%, transparent); min-width: 0; }
+.hbpb svg { width: 30px; height: 30px; }
+.hbpb small { font-size: 10px; line-height: 1.2; color: var(--dim); white-space: nowrap; }
+.hbpb.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.hbpb.on small { color: var(--ink); font-weight: 700; }
+/* 천칭 페이지: 거래 카드 둘 */
+.hpk2 { display: inline-flex; gap: 5px; }
+.hpcd { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 30px; height: 36px; padding: 0 5px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--panel); }
+.hpcd i { display: block; height: 4px; border-radius: 2px; }
+.hpcd .u { background: var(--ok); } .hpcd .d { background: var(--danger); width: 70%; }
 
 /* ---- 천칭의 거래: 어두운 막 위의 계약서 ---- */
 #overlay.pactv { padding: 0; background: none; }
@@ -4830,6 +4916,7 @@ let drag = null, suppressClick = 0, needRender = false;   // 끌어서 옮기기
 let pauseView = '';              // 일시정지 화면의 하위 화면: '' | confirm
 let testView = false, testMsg = '', testBossPick = false;   // 테스트 창 (열려 있는 동안 mode 는 pause), 방금 한 일, 보스 고르기 목록이 열렸는가
 let helpFrom = '';               // 도움말을 연 화면: '' | start | pause (뒤로를 누르면 그 화면으로 돌아간다)
+let helpPg = -1, helpW = 'blaster', helpB = 'giant';   // 도움말 페이지(-1 목차, 0~4 묶음 HELP_PG), 무기·적 페이지에서 고른 무기와 보스 (T16a, 다시 열면 목차부터)
 let optsFrom = '';               // 설정 창을 연 화면 (도움말과 같다)
 let pactView = false, pactResume = false, bannerUntil = 0;   // 맺은 거래 보기 창, 닫을 때 게임을 이어갈지, 완료 배너가 사라질 시각
 const PACT_LINES = ['원하는 것을 주지. 대신 그만한 것을 내놓아라.', '저울은 한쪽으로만 기울지 않는다. 골라라.', '공짜는 없다. 무엇을 걸겠나?', '힘을 원하나? 값은 네가 치른다.'];   // 천칭이 건네는 말
@@ -6426,42 +6513,152 @@ function bossCard(t) {
   return `<div class="hbc">${bossSvg(t)}<span class="hbn" style="color:${t === 'scale' ? 'var(--ink)' : t === 'gold' ? 'var(--gold)' : t === 'ghost' ? 'var(--ghost)' : ECOL[t] || 'var(--ink)'}">${d.name}</span>
     <span class="hbr"><i>특징</i><span>${h[0]}</span></span><span class="hbr"><i>공략</i><span>${h[1]}</span></span></div>`;
 }
-// 도움말: 시작 화면이나 일시정지 화면에서
+// 도움말 (T16a): 목차(묶음 버튼 5개) → 누르면 그 묶음 페이지. 시작 화면이나 일시정지 화면에서 연다
+const HELP_PG = [
+  { name: '기본', sub: '연결 판 · 조작 · 웨이브 · 보급 상자' },
+  { name: '무기', sub: '8종 · 공격 범위 · 잘 맞는 파츠' },
+  { name: '성장', sub: '생성 · 등급 · 파츠 · 강화 · 진화 · 용해로' },
+  { name: '적', sub: '상태 이상 · 보스 11종' },
+  { name: '천칭', sub: '거래' },
+];
+// 연결 판 그림: 무기 5칸 아래 4줄. 이어진 블록은 무기 색으로 채우고 물길로 잇는다 (이은 수는 게임과 같은 규칙으로 센다)
+const HB_SLOT = ['blaster', 'laser', 'pulse', 'mortar', 'tesla'];
+const HB_GRID = [['blaster', 'laser', 'pulse', 'tesla', 'tesla'], ['blaster', 'laser', 'mortar', 'mortar', 'tesla'], ['blaster', 'pulse', 'laser', 'pulse', 'mortar'], ['tesla', 'pulse', 'blaster', 'laser', 'blaster']];
+function helpBoardSvg(cs) {
+  const R = HB_GRID.length, N = 5, gp = 3, X = (c) => c * (cs + gp), Y0 = cs + 9, Y = (r) => Y0 + r * (cs + gp), mid = cs / 2;
+  const on = HB_GRID.map(r => r.map(() => -1)), links = [];
+  HB_SLOT.forEach((t, s) => {   // 무기 바로 아래 칸부터 같은 종류를 상하좌우로 잇는다
+    if (HB_GRID[0][s] !== t) return;
+    const q = [[0, s]]; on[0][s] = s; links.push([-1, s, 0, s]);
+    while (q.length) { const [r, c] = q.shift(); for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = r + dr, b = c + dc; if (a < 0 || b < 0 || a >= R || b >= N || on[a][b] >= 0 || HB_GRID[a][b] !== t) continue; on[a][b] = s; links.push([r, c, a, b]); q.push([a, b]); } }
+  });
+  const cnt = HB_SLOT.map((_, s) => on.flat().filter(v => v === s).length);
+  const ic = (t, x, y, sz, op) => icon(t, sz).replace('<svg ', `<svg x="${(x + (cs - sz) / 2).toFixed(1)}" y="${(y + (cs - sz) / 2).toFixed(1)}"${op ? ` opacity="${op}"` : ''} `);
+  let s = '';
+  HB_SLOT.forEach((t, k) => { const c = C.WEAPONS[t].color, lit = cnt[k] > 0;
+    s += `<rect class="hbs" x="${X(k) + .75}" y=".75" width="${cs - 1.5}" height="${cs - 1.5}" rx="4"${lit ? ` style="stroke:${c}"` : ''}/>` + ic(t, X(k), 0, cs * 0.62, lit ? 0 : 0.35); });
+  links.forEach(([r, c, a, b]) => { const col = C.WEAPONS[HB_GRID[a][b]].color, y1 = r < 0 ? cs - 2 : Y(r) + mid;
+    s += `<path d="M${X(c) + mid} ${y1}L${X(b) + mid} ${Y(a) + mid}" stroke="${col}" stroke-width="5" stroke-opacity=".35" stroke-linecap="round"/>`; });
+  HB_GRID.forEach((row, r) => row.forEach((t, c) => { const col = C.WEAPONS[t].color, lit = on[r][c] >= 0;
+    s += `<rect class="hbc0" x="${X(c) + .5}" y="${Y(r) + .5}" width="${cs - 1}" height="${cs - 1}" rx="4"${lit ? ` style="fill:color-mix(in srgb, ${col} 18%, var(--panel));stroke:${col}"` : ''}/>` + ic(t, X(c), Y(r), cs * 0.56, lit ? 0 : 0.5); }));
+  links.forEach(([r, c, a, b]) => { if (r < 0) return; const col = C.WEAPONS[HB_GRID[a][b]].color;
+    s += `<path d="M${X(c) + mid} ${Y(r) + mid}L${X(b) + mid} ${Y(a) + mid}" stroke="${col}" stroke-width="1.6" stroke-dasharray="2.5 2.5" stroke-linecap="round" opacity=".9"/>`; });
+  // 미는 손짓: 박격포 블록을 위로 밀면 박격포 바로 아래에 닿는다
+  const fx = X(3) + mid, fy = Y(1) + mid;
+  s += `<path class="hsw" d="M${fx + 6} ${fy + 4}Q${fx + 12} ${fy - cs * 0.5} ${fx + 5} ${fy - cs - gp + 4}"/><path class="hsw" d="M${fx + 1} ${fy - cs - gp + 7}L${fx + 5} ${fy - cs - gp + 3}L${fx + 9.5} ${fy - cs - gp + 6.5}"/><circle class="hswd" cx="${fx + 6}" cy="${fy + 4}" r="3.2"/>`;
+  const w = X(N - 1) + cs, h = Y(R - 1) + cs;
+  return `<svg class="hboard" viewBox="-1 -1 ${w + 2} ${h + 2}" width="${w + 2}" height="${h + 2}" aria-hidden="true">${s}</svg>`;
+}
+// 무기의 공격 범위 그림: 전장 5레인과 무기 칸, 이 무기(가운데 칸)가 닿는 곳과 공격 모양
+function wRangeSvg(t) {
+  const d = C.WEAPONS[t], c = d.color, FH = 104, B = FH - 1;
+  const en = (x, y, sz, k) => { sz = sz || 7; k = ECOL[k || 'basic']; return `<rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" fill="${k}" fill-opacity=".24" stroke="${k}" stroke-width="1.4"/>`; };
+  const ln = (p, w, o, da) => `<path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"${da ? ` stroke-dasharray="${da}"` : ''}/>`;
+  const L = d.lanes >= 5 ? [0, 5] : d.lanes === 1 ? [1, 4] : [2, 3], top = FH * (1 - (d.range || 0));
+  let s = `<rect class="hfd" x="0" y="0" width="100" height="${FH}"/>` + [20, 40, 60, 80].map(x => `<path class="hlnd" d="M${x} 0V${FH}"/>`).join('');
+  const area = `fill="${c}" fill-opacity=".13" stroke="${c}" stroke-opacity=".6" stroke-width="1" stroke-dasharray="3 2"`;
+  s += t === 'pulse' ? `<path d="M${50 - d.radius / 5} ${FH}A${d.radius / 5} ${d.radius / 5} 0 0 1 ${50 + d.radius / 5} ${FH}Z" ${area}/>` : `<rect x="${L[0] * 20 + 1}" y="${top + 1}" width="${(L[1] - L[0]) * 20 - 2}" height="${FH - top - 1}" ${area}/>`;
+  let fx = '';
+  switch (t) {
+    case 'blaster': fx = [96, 86, 76, 67].map((y, i) => `<circle cx="50" cy="${y}" r="${1.4 + i * 0.2}" fill="${c}" opacity="${0.35 + i * 0.2}"/>`).join('') + en(50, 58) + en(50, 34); break;
+    case 'shotgun': fx = [[31, 74], [50, 66], [70, 80]].map(([x, y]) => ln(`M50 ${B}L${x + (50 - x) * 0.12} ${y + (B - y) * 0.12}`, 1.6, 0.8, '2.5 3')).join('') + en(31, 74) + en(50, 66) + en(70, 80); break;
+    case 'laser': fx = ln(`M50 ${B}V${top + 2}`, 5, 0.3) + ln(`M50 ${B}V${top + 2}`, 1.5, 0.95) + en(50, 82) + en(50, 58) + en(50, 34); break;
+    case 'pulse': fx = ln(`M36 ${FH}A14 14 0 0 1 64 ${FH}`, 1.5, 0.55) + ln(`M28.5 ${FH}A21.5 21.5 0 0 1 71.5 ${FH}`, 1.2, 0.3) + en(40, 90) + en(61, 86) + en(50, 44); break;
+    case 'mortar': fx = ln(`M50 ${B}Q57 52 69 81`, 1.4, 0.75, '2.5 3') + `<circle cx="70" cy="84" r="${d.blast / 5}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"/>` + en(70, 84) + en(77, 91) + en(30, 52) + en(50, 28); break;
+    case 'tesla': fx = ln(`M50 ${B}L47 95L53 90L50 82`, 1.5, 0.9) + ln('M50 82L44 78L40 70L32 66', 1.4, 0.8) + ln('M50 82L58 74L61 66L68 60', 1.4, 0.8) + en(50, 82) + en(32, 66) + en(68, 60); break;
+    case 'rail': fx = ln(`M50 ${B}L58 30`, 1.2, 0.95) + `<circle cx="58" cy="30" r="9.5" fill="none" stroke="${c}" stroke-width="1.1" stroke-opacity=".8"/>` + ln('M58 18v5M58 37v5M46 30h5M65 30h5', 1.1, 0.8) + en(30, 82) + en(72, 70) + en(28, 44) + en(58, 30, 12, 'heavy'); break;
+    case 'acid': fx = [[27, 62, 11, 5], [67, 36, 10, 4.5], [55, 84, 12, 5]].map(([x, y, rx, ry]) => ln(`M50 ${B}Q${(50 + x) / 2 - 8} ${(B + y) / 2 - 14} ${x} ${y - 2}`, 1, 0.45, '1.5 3') + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`).join('') + en(27, 61) + en(55, 83) + en(76, 66); break;
+  }
+  s += fx + `<path class="hbl0" d="M0 ${FH}H100"/>` + [0, 1, 2, 3, 4].map(i => `<rect class="hbs" x="${i * 20 + 2}" y="${FH + 4}" width="16" height="16" rx="3"${i === 2 ? ` style="stroke:${c}"` : ''}/>`).join('') + icon(t, 12).replace('<svg ', `<svg x="44" y="${FH + 6}" `);
+  return `<svg class="hrng" viewBox="-1 -1 102 ${FH + 22}" width="102" height="${FH + 22}" aria-hidden="true">${s}</svg>`;
+}
+function helpWCard(t) {
+  const d = C.WEAPONS[t], fit = Object.keys(C.PART_FIT).filter(id => C.partFits(id, t));
+  const chip = (ic, n) => `<span class="hpc">${ic}<span>${n}</span></span>`;
+  return `<div class="hwc" style="--wc:${d.color}">
+    <div class="hwt">${icon(t, 30)}<span><b>${d.name}</b><small>${ROLE_LINE[t]}</small></span></div>
+    <div class="hwb">${wRangeSvg(t)}<div class="hwd"><p>${d.desc}</p>${d.cap ? `<span class="hwk">한 번에 최대 <b>${d.cap}명</b></span>` : ''}</div></div>
+    <div class="hwr"><i>잘 맞는 파츠</i><span>${fit.length ? fit.map(id => chip(partIcon(id, 15), C.PARTS[id].name)).join('') : '<small>어디에나 비슷함</small>'}</span></div>
+    <div class="hwr"><i>진화 스킬</i><span>${C.SKILLS[t].map(l => chip(skIcon(l.nodes[0]), l.name)).join('')}</span></div></div>`;
+}
+const helpBPick = (t) => `<button type="button" class="hbpb${t === helpB ? ' on' : ''}" data-hb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`;
+// 목차 그림 (묶음마다 하나)
+function helpEm(k) {
+  const fw = (t, x, y, s, r) => `<i style="left:${x}px;top:${y}px;transform:rotate(${r}deg)">${icon(t, s)}</i>`;
+  switch (k) {
+    case 0: { const cs = 13, g = 2, cA = C.WEAPONS.blaster.color, cB = C.WEAPONS.pulse.color, X = (c) => 6 + c * (cs + g), Y = (r) => 21 + r * (cs + g);
+      const cell = (c, r, col) => `<rect x="${X(c)}" y="${Y(r)}" width="${cs}" height="${cs}" rx="2.5" ${col ? `fill="${col}" fill-opacity=".22" stroke="${col}"` : 'class="hbc0"'} stroke-width="1.3"/>`;
+      return `<svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true">${[0, 1, 2].map(c => `<rect class="hbs" x="${X(c)}" y="4" width="${cs}" height="${cs - 1}" rx="2.5"${c !== 1 ? ` style="stroke:${c ? cB : cA}"` : ''}/>`).join('')}
+        ${cell(0, 0, cA)}${cell(1, 0)}${cell(2, 0, cB)}${cell(0, 1, cA)}${cell(1, 1, cA)}${cell(2, 1)}
+        <path d="M${X(0) + cs / 2} 16V${Y(1) + cs / 2}H${X(1) + cs / 2}" fill="none" stroke="${cA}" stroke-width="1.6" stroke-dasharray="2.5 2" stroke-linecap="round"/><path d="M${X(2) + cs / 2} 16V${Y(0) + cs / 2}" stroke="${cB}" stroke-width="1.6" stroke-dasharray="2.5 2"/></svg>`; }
+    case 1: return `<span class="hfan">${fw('mortar', 0, 20, 22, -14)}${fw('rail', 30, 20, 22, 14)}${fw('blaster', 13, 5, 26, 0)}</span>`;
+    case 2: return `<span class="hfan">${ANVIL(36).replace('<svg ', '<svg style="position:absolute;left:8px;top:12px" ')}<em class="bdg">+5</em></span>`;
+    case 3: return `<span class="hfan"><i style="left:1px;top:3px">${bossSvg('giant')}</i>${[[38, 34], [32, 42], [42, 44]].map(([x, y]) => `<b class="hen" style="left:${x}px;top:${y}px"></b>`).join('')}</span>`;
+    default: return bossSvg('scale');
+  }
+}
 function helpHtml() {
   const L = theme.scheme === 'light';
+  if (helpPg < 0) {
+    const btns = HELP_PG.map((p, k) => `<button type="button" class="hmb" data-hp="${k}"><span class="hem">${helpEm(k)}</span><span><b>${p.name}</b><small>${p.sub}</small></span><svg class="chev" viewBox="0 0 24 24" width="16" height="16" ${SVG_ATTR}><path d="M9 5l7 7-7 7"/></svg></button>`).join('');
+    return `<div class="modal help"><h2>도움말</h2><div class="hmenu">${btns}</div>
+      <button type="button" class="btn primary" data-act="helpBack">뒤로</button></div>`;
+  }
   const ids = Object.keys(C.PARTS), bp = ids.find(id => C.PARTS[id].base), wp = ids.find(id => !C.PARTS[id].base);
   const sec = (t, body) => `<section class="hs"><h3>${t}</h3>${body}</section>`;
   const slot = (t) => hbox(icon(t, 22), 'slot');
-  const tap = `<span class="hbox slot tap">${icon('laser', 22)}<em class="x2">×2</em></span>`;
-  const win = `<span class="hbox win"><svg viewBox="0 0 28 28" width="26" height="26" ${SVG_ATTR}><rect x="3" y="4" width="22" height="20" rx="2"/><path d="M3 9h22M8 14h12M8 18h8"/></svg></span>`;
-  const ctl = `<div class="hgrid3">
-    ${hnode(hbox(partIcon(wp, 22), 'g1') + HARR + slot('blaster'), '장착 · 강화')}
-    ${hnode(slot('blaster') + HSWAP + slot('mortar'), '자리 바꾸기')}
-    ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">대장간(아래 대장간 버튼, 또는 무기를 두 번 누르기)에서 무기와 기지를 강화하고 파츠를 바꾸며, 진화와 스킬, 무기 교체(${C.SWAP.lv}강부터), 용해로도 씁니다. 분해는 한 번 더 눌러야 실행됩니다.</p>`;
-  const ctlIntro = `<p class="hnote">누르기와 끌기로 파츠를 장착하고, 무기 자리를 바꾸고, 대장간을 여는 방법입니다.</p>`;
-  const wps = `<div class="hgrid2">${C.WEAPON_IDS.map(t => `<div class="hw">${icon(t, 26)}<span><b>${C.WEAPONS[t].name}</b><small>${ROLE_LINE[t] || C.WEAPONS[t].desc.split('.')[0].slice(0, 10)}</small></span></div>`).join('')}</div>
-    <p class="hnote">무기 5개로 시작합니다. 무기는 대장간의 교체(${C.SWAP.lv}강부터)로만 바꿉니다.</p>
-    <p class="hnote">범위 공격은 한 번에 때리는 적 수에 한도가 있고, 기지에 가까운 적부터 맞습니다. 한도는 대장간에 나옵니다.</p>`;
-  const grades = `<div class="hchips">${GR.map((n, g) => `<span class="hchip g${g}">${n}</span>`).join('')}</div>`;
-  const parts = `<div class="hgrid2"><div class="hpt"><span class="pic g1">${partIcon(wp, 28)}</span><span><b>무기 파츠</b><small>무기 하나에 장착</small></span></div>
-    <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
-    <p class="hnote">파츠를 고르면 잘 맞는 무기에 <span class="hfit">${FIT_SVG(14)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
   const augs = `<span class="hmini">${[1, 2, 3].map(g => `<i class="g${g}"></i>`).join('')}</span>`;
-  const up = `<div class="hflow">${hnode(SHARD.replace('width="15" height="15"', 'width="28" height="28"'), '강화 조각')}${HARR}${hnode(hbox(icon('blaster', 22) + '<em class="bdg">+5</em>', 'slot'), '강화')}${HARR}${hnode(augs, '5단계마다 증강')}</div>`;
-  const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('crit', 26)}</span>`, '새 파츠')}</div>`;
-  const meltNote = `<p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
-  const scaleHelp = bossCard('scale') + `<p class="hnote">거래는 무언가를 주는 대신 무언가를 가져갑니다. 한 번 맺으면 게임이 끝날 때까지 이어지며, 맺지 않고 건너뛸 수도 있습니다. 받은 거래는 대장간의 기지 탭에서 볼 수 있습니다.</p>`;
-  const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '진화' : '100강');
-  const evoH = `<div class="hflow">${evoNode(false, '+100')}${HARR}${evoNode(true, '★+0')}${HARR}${hnode(`<span class="hmini">${[1, 2, 3].map(g => `<i class="g${g}"></i>`).join('')}</span>`, '5강마다 스킬')}</div>
-    <p class="hnote">100강 무기를 조각 5000으로 진화시킵니다. 0강으로 돌아가지만 능력은 그대로이고, 강화 비용은 300 + 일반 비용의 5배입니다. 5강마다 스킬 포인트 1개(모두 20개)를 받아 스킬 줄을 키웁니다. 거래로 0강 아래까지 떨어지면 진화가 풀려 100강 무기가 되고, 스킬은 사라집니다.</p>`;
-  const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '빙결'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>`;
-  const bosses = `<div class="hbl">${C.BOSS_IDS.map(bossCard).join('')}</div><p class="hnote"><b class="gtag">황금 티켓</b> 보스 보상으로 드물게 나옵니다. 쓰면 다음 보스가 황금체가 됩니다.</p>`;
-  const PP = C.pipeP(), link = `<p class="hnote">웨이브 중에는 무기 아래 판에서 블록을 이웃 칸 쪽으로 밀어 자리를 바꿉니다. 무기 바로 아래 칸부터 그 무기 블록을 이으면 무기가 공격합니다. ${PP.base < 1 ? `${PP.need}개면 공격 속도 -${Math.round((1 - PP.base) * 100)}%이고, 하나 더 이을 때마다 +${Math.round(PP.step * 100)}%(${PP.need + Math.round((1 - PP.base) / PP.step)}개면 보통)` : `${PP.need}개 이상 이어야 공격하고(${PP.need}개면 보통), 하나 더 이을 때마다 +${Math.round(PP.step * 100)}%`}.</p>`;
-  const waves = `<p class="hnote">웨이브마다 구성이 다르고(${Object.keys(C.WAVES).filter(v => C.WAVES[v].name).map(v => C.WAVES[v].name).join(', ')}), 웨이브마다 보스가 나옵니다(${C.PREP.bossAt}초쯤). 적을 모두 막으면 정비 시간이 되고, 다음 웨이브는 준비가 끝나면 직접 시작합니다. 생성, 강화, 파츠 장착은 정비 시간에만 할 수 있고, 웨이브 중에는 무기 옮기기만 됩니다.</p>
-    <p class="hnote"><b class="ctag">보급 상자</b> 가끔 날아옵니다. 누르면 그 자리에 떨어지고, 부수면 재화·조각·파츠 중 하나가 나옵니다. 기지 가까이 떨굴수록 무기가 먼저 쏩니다.</p>`;
-  return `<div class="modal help"><h2>도움말</h2><div class="hscroll">
-    ${sec('연결', link)}${sec('조작', ctlIntro + ctl)}${sec('무기', wps)}${sec('등급', grades)}${sec('파츠', parts)}${sec('강화와 증강', up + '<p class="hnote">생성과 강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다.</p>')}${sec('진화', evoH)}${sec('용해로', melt + meltNote)}${sec('상태 이상', stat)}${sec('웨이브', waves)}${sec('보스', bosses)}${sec('천칭과 거래', scaleHelp)}</div>
-    <button type="button" class="btn primary" data-act="helpBack">뒤로</button></div>`;
+  let body = '';
+  if (helpPg === 0) {
+    const tap = `<span class="hbox slot tap">${icon('laser', 22)}<em class="x2">×2</em></span>`;
+    const win = `<span class="hbox win">${ANVIL(22)}</span>`;
+    const PP = C.pipeP(), rows = [1, 2, 3, 4, 5].map(n => { const v = C.pipeRate(n); return `<span class="hlk"><b>${n}</b><i><s style="width:${Math.min(100, v / 1.5 * 100).toFixed(0)}%"></s></i><small>${v <= 0 ? '안 쏨' : Math.abs(v - 1) < 1e-9 ? '보통' : (v > 1 ? '+' : '−') + Math.round(Math.abs(v - 1) * 100) + '%'}</small></span>`; }).join('');
+    const link = `<div class="hlink">${helpBoardSvg(25)}<div class="hlks"><span class="hlkh">이은 수 · 공격 속도</span>${rows}</div></div>
+      <p class="hnote">웨이브 중에는 무기 아래 판에서 블록을 이웃 칸 쪽으로 밀어 자리를 바꿉니다. 무기 바로 아래 칸부터 그 무기 블록을 이으면 무기가 공격합니다.${PP.need > 1 ? ` ${PP.need}개 이상 이어야 공격합니다.` : ''}</p>`;
+    const ctl = `<div class="hgrid3">
+      ${hnode(hbox(partIcon(wp, 22), 'g1') + HARR + slot('blaster'), '장착')}
+      ${hnode(slot('blaster') + HSWAP + slot('mortar'), '자리 바꾸기')}
+      ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">대장간(아래 대장간 버튼, 또는 무기를 두 번 누르기)에서 무기와 기지를 강화하고 파츠를 바꾸며, 진화와 스킬, 무기 교체, 용해로도 씁니다. 분해는 한 번 더 눌러야 실행됩니다.</p>`;
+    const wbar = `<svg viewBox="0 0 66 22" width="66" height="22" aria-hidden="true"><rect class="hwv0" x="1" y="7" width="64" height="8" rx="2"/><rect class="hwv1" x="1" y="7" width="40" height="8" rx="2"/><path class="hwvb" d="M33 5.5l4 5.5-4 5.5-4-5.5z"/></svg>`;
+    const wave = `<div class="hflow">${hnode(wbar, `웨이브 · 보스`)}${HARR}${hnode(`<span class="hbox win">${ANVIL(22)}</span>`, '정비')}${HARR}${hnode('<span class="hnext">다음 웨이브</span>', '직접 시작')}</div>
+      <p class="hnote">웨이브마다 구성이 다르고(${Object.keys(C.WAVES).filter(v => C.WAVES[v].name).map(v => C.WAVES[v].name).join(', ')}), 웨이브마다 보스가 나옵니다(${C.PREP.bossAt}초쯤). 적을 모두 막으면 정비 시간이 됩니다. 생성, 강화, 파츠 장착은 정비 시간에만 할 수 있고, 웨이브 중에는 무기 옮기기만 됩니다.</p>`;
+    const crate = `<svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" class="hcr"><path class="w" d="M11 13C6 7 2 8 1 10c3 0 5 2 7 5M29 13c5-6 9-5 10-3-3 0-5 2-7 5"/><rect class="b" x="10" y="9" width="20" height="18" rx="2"/><path class="p" d="M10 15h20M10 21h20M14 9l12 18"/></svg>`;
+    const sup = `<div class="hrow">${crate}<p class="hnote">가끔 날아옵니다. 누르면 그 자리에 떨어지고, 부수면 재화·조각·파츠 중 하나가 나옵니다. 기지 가까이 떨굴수록 무기가 먼저 쏩니다.</p></div>`;
+    body = sec('연결 판', link) + sec('조작', ctl) + sec('웨이브와 정비', wave) + sec('보급 상자', sup);
+  } else if (helpPg === 1) {
+    if (!C.WEAPONS[helpW]) helpW = C.WEAPON_IDS[0];
+    const pick = `<div class="hwp">${C.WEAPON_IDS.map(t => `<button type="button" class="hwpb${t === helpW ? ' on' : ''}" data-hw="${t}" style="--wc:${C.WEAPONS[t].color}" aria-label="${C.WEAPONS[t].name}">${icon(t, 24)}</button>`).join('')}</div>`;
+    body = pick + helpWCard(helpW) + `<p class="hnote">무기 5개로 시작합니다. 무기는 대장간의 교체(${C.SWAP.lv}강부터)로만 바꿉니다.</p>
+      <p class="hnote">범위 공격은 한 번에 때리는 적 수에 한도가 있고, 기지에 가까운 적부터 맞습니다.</p>`;
+  } else if (helpPg === 2) {
+    const SH = (n) => SHARD.replace('width="15" height="15"', `width="${n}" height="${n}"`);
+    const gen = `<div class="hflow">${hnode('<b class="hgem">◆</b>', '재화')}${HARR}${hnode('<span class="hnext">생성</span>', '정비 때')}${HARR}${hnode(`<span class="pic g1 hpk">${partIcon(wp, 20)}</span>${SH(22)}`, '파츠 · 조각')}</div>
+      <p class="hnote">적을 쓰러뜨려 받은 재화로 생성합니다. 생성과 강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다.</p>`;
+    const grades = `<div class="hchips">${GR.map((n, g) => `<span class="hchip g${g}">${n}</span>`).join('')}</div>`;
+    const parts = `<div class="hgrid2"><div class="hpt"><span class="pic g1">${partIcon(wp, 28)}</span><span><b>무기 파츠</b><small>무기 하나에 장착</small></span></div>
+      <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
+      <p class="hnote">파츠를 고르면 잘 맞는 무기에 <span class="hfit">${FIT_SVG(14)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
+    const up = `<div class="hflow">${hnode(SH(28), '강화 조각')}${HARR}${hnode(hbox(icon('blaster', 22) + '<em class="bdg">+5</em>', 'slot'), '강화')}${HARR}${hnode(augs, '5단계마다 증강')}</div>`;
+    const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '진화' : '100강');
+    const evoH = `<div class="hflow">${evoNode(false, '+100')}${HARR}${evoNode(true, '★+0')}${HARR}${hnode(augs, '5강마다 스킬')}</div>
+      <p class="hnote">100강 무기를 조각 5000으로 진화시킵니다. 0강으로 돌아가지만 능력은 그대로이고, 강화 비용은 300 + 일반 비용의 5배입니다. 5강마다 스킬 포인트 1개(모두 20개)를 받아 스킬 줄을 키웁니다. 거래로 0강 아래까지 떨어지면 진화가 풀려 100강 무기가 되고, 스킬은 사라집니다.</p>`;
+    const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('crit', 26)}</span>`, '새 파츠')}</div>
+      <p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
+    body = sec('생성', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);
+  } else if (helpPg === 3) {
+    if (!C.BOSS_IDS.includes(helpB)) helpB = C.BOSS_IDS[0];
+    const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '빙결'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>`;
+    const bosses = `<div class="hbp">${C.BOSS_IDS.map(helpBPick).join('')}</div><div class="hbsel">${bossCard(helpB)}</div>
+      <p class="hnote"><b class="gtag">황금 티켓</b> 보스 보상으로 드물게 나옵니다. 쓰면 다음 보스가 황금체가 됩니다.</p>`;
+    body = sec('상태 이상', stat) + sec('보스', bosses);
+  } else {
+    const card = `<span class="hpk2">${[0, 1].map(() => `<span class="hpcd"><i class="u"></i><i class="d"></i></span>`).join('')}</span>`;
+    const deal = `<div class="hflow">${hnode(card, '둘 중 하나')}${HARR}${hnode(`<span class="hbox win">${ANVIL(22)}</span>`, '기지 탭에서 보기')}</div>`;
+    body = bossCard('scale') + sec('거래', deal + `<p class="hnote">거래는 무언가를 주는 대신 무언가를 가져갑니다. 한 번 맺으면 게임이 끝날 때까지 이어지며, 맺지 않고 건너뛸 수도 있습니다. 받은 거래는 대장간의 기지 탭에서 볼 수 있습니다.</p>`);
+  }
+  return `<div class="modal help"><div class="hhd"><button type="button" class="hbk" data-hp="-1"><svg viewBox="0 0 24 24" width="15" height="15" ${SVG_ATTR}><path d="M15 5l-7 7 7 7"/></svg>목차</button><h2>${HELP_PG[helpPg].name}</h2></div>
+    <div class="hscroll">${body}</div>
+    <button type="button" class="btn primary" data-act="helpBack">닫기</button></div>`;
 }
 function renderOverlay() {
   const S = C.S;
@@ -7407,7 +7604,7 @@ function act(name) {
     case 'testClose': if (testView) { testClose(); Snd.play('tap'); renderAll(); } return;
     case 'testExit': if (testView) goHome(); return;
     case 'testMax': case 'testEvo': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testCrate': testRun(name); return;
-    case 'help': helpFrom = mode; renderOverlay(); return;
+    case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;
     case 'optsBack': optsFrom = ''; renderOverlay(); return;
@@ -7595,6 +7792,13 @@ $('#app').addEventListener('click', (ev) => {
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skLock(ev)) return; const [l, t] = ds.sk.split(':').map(Number); skSel = { l, t }; Snd.play('tap'); renderOverlay(); return; }
   if (ds.opt) { if (!optsFrom || !OPTS.some(r => r.k === ds.opt)) return; opts[ds.opt] = !opts[ds.opt]; saveOpts(); Snd.play('tap'); renderOverlay(); if (ds.opt === 'partTip') renderWeapons(); return; }   // 설정 창의 켬/끔
+  if (ds.hp != null) { if (!helpFrom) return; const k = +ds.hp; if (k < -1 || k >= HELP_PG.length) return; helpPg = k; Snd.play('tap'); renderOverlay(); return; }   // 도움말 목차와 묶음 페이지 (T16a)
+  if (ds.hw || ds.hb) {                              // 도움말의 무기·보스 고르기: 스크롤이 튀지 않게 카드만 바꾼다
+    if (!helpFrom) return;
+    if (ds.hw && C.WEAPONS[ds.hw]) { helpW = ds.hw; const c = elO.querySelector('.hwc'); if (c) c.outerHTML = helpWCard(helpW); elO.querySelectorAll('[data-hw]').forEach(e => e.classList.toggle('on', e.dataset.hw === helpW)); }
+    if (ds.hb && C.BOSS_IDS.includes(ds.hb)) { helpB = ds.hb; const c = elO.querySelector('.hbsel'); if (c) c.innerHTML = bossCard(helpB); elO.querySelectorAll('[data-hb]').forEach(e => e.classList.toggle('on', e.dataset.hb === helpB)); }
+    Snd.play('tap'); return;
+  }
   if (ds.theme) { const t = THEMES.find(x => x.id === ds.theme); if (t) { applyTheme(t, true); Snd.play('tap'); renderAll(); } return; }
   if (ds.tc) {                                       // 테스트 창의 체크 항목
     if (!testView || !isTest() || !C.test.set(ds.tc, !S.cheat[ds.tc])) return;

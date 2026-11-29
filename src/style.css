@@ -708,11 +708,17 @@ b { font-weight: 600; }
 .hv { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; }
 .hcap { font-size: 11.5px; font-weight: 600; color: var(--ink); line-height: 1.2; }
 .hgrid3 .hn, .hflow .hn, .hstat .hn { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px 6px; background: color-mix(in srgb, var(--panel-2) 55%, transparent); }
+.hgrid3 .hn { padding: 8px 2px 6px; }
+.hgrid3 .hv { gap: 3px; }
+.hgrid3 .hbox { width: 30px; height: 30px; }
+.hgrid3 .harr { width: 15px; }
 .hflow { display: flex; align-items: stretch; gap: 3px; }
 .hflow .hn { flex: 1; justify-content: space-between; }
 .hflow .harr { align-self: center; }
-.hstat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.hstat .hv { min-height: 52px; }
+.hstat { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.hstat .hv { min-height: 46px; }
+.hstat svg { width: 36px; height: 42px; }
+.hstat .hn { padding: 6px 2px 5px; }
 .hgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .hw, .hpt, .hb { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 7px; min-width: 0; background: color-mix(in srgb, var(--panel-2) 45%, transparent); }
 .hw svg, .hb svg { flex: none; }
@@ -760,6 +766,86 @@ b { font-weight: 600; }
 .hbr { grid-column: 1 / -1; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; align-items: start; font-size: 12px; line-height: 1.4; color: var(--ink); word-break: keep-all; }
 .hbr i { font: normal 600 10.5px/16px var(--font-body); text-align: center; border-radius: 3px; border: 1px solid var(--line); color: var(--dim); }
 .hbr:last-child i { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* ---- 도움말 목차와 묶음 페이지 (T16a) ---- */
+.hhd { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.hbk { flex: none; display: inline-flex; align-items: center; gap: 2px; font: 600 13px/1 var(--font-body); color: var(--accent-ink); background: none; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 6px; padding: 7px 10px 7px 5px; }
+.hbk:active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.hmenu { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 0 -6px; padding: 2px 6px; overscroll-behavior: contain; }
+.hmb { display: grid; grid-template-columns: 58px minmax(0, 1fr) 16px; align-items: center; column-gap: 12px; width: 100%; padding: 8px 10px 8px 8px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--panel-2) 40%, transparent); color: var(--ink); text-align: left; font: inherit; position: relative; overflow: hidden; }
+.hmb::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); opacity: .8; }
+.hmb:active { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.hmb > span:nth-child(2) { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hmb b { font: 19px/1.1 var(--font-display); color: var(--ink); }
+.hmb small { font-size: 11px; line-height: 1.3; color: var(--dim); word-break: keep-all; }
+.hmb .chev { color: var(--dim); }
+.hem { position: relative; width: 58px; height: 58px; border-radius: 7px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink);
+  background: linear-gradient(var(--hatch) 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(90deg, var(--hatch) 1px, transparent 1px) 0 0 / 9px 9px, var(--panel); }
+.hfan { position: relative; display: block; width: 52px; height: 52px; }
+.hfan > i { position: absolute; display: block; line-height: 0; }
+.hfan .bdg { position: absolute; right: 0; top: 4px; font: normal 11px/1 var(--font-display); padding: 2px 4px; border-radius: 4px; background: var(--ok); color: var(--bg); }
+.hen { position: absolute; width: 8px; height: 8px; border: 1.4px solid #ff6b6b; background: rgba(255, 107, 107, .22); }
+.hem > svg, .hfan svg { display: block; }
+.hbs { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.5; }
+.hbc0 { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+.hsw { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hswd { fill: color-mix(in srgb, var(--accent) 35%, transparent); stroke: var(--accent); stroke-width: 1.2; }
+.hlink { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel-2) 45%, transparent); }
+.hboard { flex: none; }
+.hlks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.hlkh { font-size: 10.5px; font-weight: 600; color: var(--dim); }
+.hlk { display: grid; grid-template-columns: 12px minmax(0, 1fr) 40px; align-items: center; gap: 6px; }
+.hlk b { font: 13px/1 var(--font-display); color: var(--ink); text-align: center; }
+.hlk i { height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
+.hlk s { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.hlk small { font: 600 11px/1 var(--font-body); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.hwv0 { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.hwv1 { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
+.hwvb { fill: var(--panel); stroke: var(--danger); stroke-width: 1.6; stroke-linejoin: round; }
+.hnext { display: inline-block; font: 12px/1 var(--font-display); padding: 7px 8px; border-radius: 5px; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+.hrow { display: flex; align-items: center; gap: 10px; }
+.hcr { flex: none; }
+.hcr .b { fill: color-mix(in srgb, var(--crate) 25%, transparent); stroke: var(--crate); stroke-width: 1.6; }
+.hcr .p { fill: none; stroke: var(--crate); stroke-width: 1.2; stroke-opacity: .7; }
+.hcr .w { fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; }
+.hgem { font: 26px/1 var(--font-display); color: var(--accent); }
+.hpk { width: 30px; height: 30px; }
+/* 무기 페이지: 고르는 줄과 카드 */
+.hwp { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.hwpb { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 0; border: 1.5px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel-2) 45%, transparent); position: relative; }
+.hwpb.on { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 16%, var(--panel)); }
+.hwpb.on::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: -5px; height: 2.5px; border-radius: 2px; background: var(--wc); }
+.hwc { display: flex; flex-direction: column; gap: 8px; padding: 9px 9px 10px; border: 1px solid color-mix(in srgb, var(--wc) 55%, var(--line)); border-radius: 8px; background: color-mix(in srgb, var(--wc) 5%, var(--panel)); }
+.hwt { display: flex; align-items: center; gap: 8px; }
+.hwt > span { display: flex; flex-direction: column; gap: 1px; }
+.hwt b { font: 18px/1.1 var(--font-display); color: var(--ink); }
+.hwt small { font-size: 11px; color: var(--dim); }
+.hwb { display: grid; grid-template-columns: 102px minmax(0, 1fr); gap: 10px; align-items: start; }
+.hfd { fill: color-mix(in srgb, var(--panel-2) 60%, transparent); stroke: var(--line); stroke-width: 1; }
+.hlnd { stroke: var(--line); stroke-width: .8; stroke-dasharray: 2 3; }
+.hbl0 { stroke: var(--ink); stroke-opacity: .5; stroke-width: 1.5; }
+.hwd { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hwd p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink); word-break: keep-all; }
+.hwk { align-self: flex-start; font-size: 11px; color: var(--dim); padding: 3px 7px; border: 1px dashed color-mix(in srgb, var(--wc) 60%, var(--line)); border-radius: 5px; }
+.hwk b { color: var(--ink); font-weight: 700; }
+.hwr { display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 6px; align-items: start; }
+.hwr > i { font: normal 600 10.5px/22px var(--font-body); color: var(--dim); white-space: nowrap; }
+.hwr > span { display: flex; flex-wrap: wrap; gap: 4px; }
+.hwr small { font-size: 11px; line-height: 22px; color: var(--dim); }
+.hpc { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); font-size: 11.5px; color: var(--ink); white-space: nowrap; }
+.hpc svg { flex: none; width: 15px; height: 15px; color: var(--wc); }
+/* 적 페이지: 보스 고르기 */
+.hbp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.hbpb { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 3px; border: 1.5px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel-2) 45%, transparent); min-width: 0; }
+.hbpb svg { width: 30px; height: 30px; }
+.hbpb small { font-size: 10px; line-height: 1.2; color: var(--dim); white-space: nowrap; }
+.hbpb.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.hbpb.on small { color: var(--ink); font-weight: 700; }
+/* 천칭 페이지: 거래 카드 둘 */
+.hpk2 { display: inline-flex; gap: 5px; }
+.hpcd { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 30px; height: 36px; padding: 0 5px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--panel); }
+.hpcd i { display: block; height: 4px; border-radius: 2px; }
+.hpcd .u { background: var(--ok); } .hpcd .d { background: var(--danger); width: 70%; }
 
 /* ---- 천칭의 거래: 어두운 막 위의 계약서 ---- */
 #overlay.pactv { padding: 0; background: none; }
