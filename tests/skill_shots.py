@@ -3,7 +3,7 @@
    (T15g 후보 방식: common.js 가 MutationObserver 로 .modal.skm 을 다시 그림).
    결과: dist/skill/<후보>_<테마>_<가로>_<장면>.png 와 _crop.png (창만), 창 높이가 화면에 드는지 줄로 찍음
    장면: a 찍은 칸·찍을 수 있는 칸·잠긴 칸·궁극이 다 보이는 상태(레이저), b 막 진화(펄스, 포인트 3), c 다 찍음에 가까움(전격기, 포인트 0),
-   d 잠긴 궁극을 고름(설명 칸 잠김), e 다 찍은 궁극을 고름(설명 칸 최대)
+   d 잠긴 궁극을 고름(설명 칸 잠김), e 다 찍은 궁극을 고름(설명 칸 최대), f 가장 긴 줄 이름(저격포 '조준 레이저', 세 줄 모두 찍음)
    VW, VH 환경 변수로 화면 크기 (기본 390x760), RM=1 움직임 줄이기"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
@@ -21,7 +21,8 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       'b': (1, 'pulse', 15, 3, [[0, 0, 0], [0, 0, 0], [0, 0, 0]], None),
       'c': (2, 'tesla', 100, 20, [[5, 5, 1], [5, 2, 0], [0, 0, 0]], '1:1'),
       'd': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:2'),
-      'e': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '0:2')}
+      'e': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '0:2'),
+      'f': (3, 'rail', 100, 4, [[5, 2, 0], [5, 5, 1], [2, 0, 0]], '1:0')}
 
 async def run(b, TH):
     c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=DSF, has_touch=True, is_mobile=True,
