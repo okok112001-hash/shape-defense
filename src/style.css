@@ -140,6 +140,9 @@ b { font-weight: 600; }
 #bottom { padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; background: var(--bg); }
 /* 연결 판: 판의 열이 무기 칸과 딱 맞도록 좌우 여백 없이 */
 #bottom.m3on { padding: 2px 0 8px; }
+/* 정비 때(인벤토리)도 판 때와 같은 높이로 두어 무기 칸이 움직이지 않는다 (T16c). 남는 높이는 설명 줄(.info)이 받는다: 판 2+(5칸+30)+8 = 6+설명+6+(3칸+10)+6+버튼 42+8 */
+#bottom:not(.m3on) { height: calc(5 * var(--cell-h) + 40px); }
+#bottom:not(.m3on) > .info { flex: 1 0 34px; height: auto; }
 #m3cv { display: block; width: 100%; height: calc(5 * var(--cell-h) + 30px); touch-action: none; -webkit-user-select: none; user-select: none; animation: m3in .3s ease-out backwards; }   /* 웨이브 시작: 판이 옅게 나타나고 블록이 위에서 떨어진다 */
 /* 웨이브를 막고 정비로: 판이 가라앉은 자리에 인벤토리가 아래에서 살짝 떠오른다 (칸마다 다른 때, ui invRise 가 늦춤을 정한다) */
 #bottom.rise .info, #bottom.rise .cell, #bottom.rise .acts > * { animation: invrise .4s cubic-bezier(.2, .75, .3, 1) backwards; }
