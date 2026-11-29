@@ -880,7 +880,23 @@ function infoHtml() {
     const w = S.slots[sel.k], d = C.WEAPONS[w.type];
     return `<b style="color:${d.color}">${d.name} ${lvTxt(w)}</b> 한 번 더 누르면 대장간이 열립니다. 자리를 옮기려면 끌어다 놓으세요.`;
   }
-  return '';
+  return waveRecHtml();
+}
+/* 정비 때 아무것도 고르지 않으면: 지난 웨이브 기록 (T16c 안 A, 도면의 표제란). 걸린 시간·처치·받은 재화·받은 피해 (core waveRec) */
+const WR_SVG = (d) => `<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const WR_CLOCK = WR_SVG('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>');
+const WR_KILL = WR_SVG('<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>');
+const WR_BASE = WR_SVG('<path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z"/><path d="M10 21v-5h4v5"/>');
+function waveRecHtml() {
+  const S = C.S, r = S && S.wr;
+  if (!r || !r.done || !S.prep || S.prep.phase !== 'rest') return '';
+  const t = Math.max(0, Math.round(r.t)), d = Math.ceil(r.d - 1e-9);
+  const cell = (v, ic, l, c) => `<div class="wr-c"><b${c ? ` class="${c}"` : ''}>${v}</b><small>${ic}${l}</small></div>`;
+  return `<div class="wrec" aria-label="웨이브 ${r.n} 기록"><div class="wr-h"><small>웨이브</small><b>${r.n}</b></div>`
+    + cell(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, WR_CLOCK, '시간')
+    + cell(fmtInt(r.k), WR_KILL, '처치')
+    + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
+    + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>';
 }
 function updateInfo() {
   const el = elB.querySelector('.info'); if (!el) return;

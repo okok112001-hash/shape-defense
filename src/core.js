@@ -3000,6 +3000,7 @@ function step(dt) {
       const dmg = Math.round(e.leak * BAL.leakMul(tD()) * (1 - bs.shield) * (1 - bs.dmgRed) * (hasPact('blood') ? PACT.bloodDmg : 1) * 10) / 10;
       if (!(S.cheat && S.cheat.god)) S.hp -= dmg;   // 테스트: 기지 무적
       if (S.prep) S.lkW = S.wt;               // 배속 추천: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
+      if (S.wr && !S.wr.done) S.wr.d += dmg;  // 이번 웨이브 기록: 받은 피해
       S.hitFlash = 0.3;
       fx({ k: 'leak', d: 0.5, x: e.x, n: dmg });
       snd('leak');
@@ -3162,9 +3163,12 @@ function spdTip() {
   for (let i = L.length - 2; i >= 0 && L[i] >= from; i -= 2) if (L[i + 1] <= T.hit) q++;
   return q >= T.n;                                                      // ② 맞고 1초 안에 쓰러진 적이 8명 이상
 }
+// 웨이브 기록 (T16c): 정비 화면에 지난 웨이브의 걸린 시간(플레이 시간), 처치, 받은 재화(가진 재화의 차, 웨이브 중에는 쓸 곳이 없다), 받은 피해. 시작 때 값을 넣고 막을 때 차로 바꾼다
+function waveRec() { S.wr = { n: S.wn, t: playT(), k: S.kills, g: S.gold, d: 0, done: false }; }
 function prepGo() {   // 다음 웨이브 시작
   const P = S && S.prep; if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ) return false;   // 증강을 고르는 중(무기 교체 뒤 차례 포함)에는 시작하지 않는다
   P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.invDirty = true; S.slotDirty = true;
+  waveRec();
   if (S.m3) { const b = S.m3; m3Fill(b, -b.R - 0.5); if (hasPact('mixed')) mixedPut(b); }   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌
   return true;
 }
@@ -3174,7 +3178,7 @@ function prepStep(dt) {
     P.rest += dt;                          // 정비는 시간 제한이 없다. '다음 웨이브'를 눌러야 시작한다
     return;
   }
-  if (!S.wave) { S.wEnd = S.wt; startWave(); }
+  if (!S.wave) { S.wEnd = S.wt; startWave(); waveRec(); }
   const wv = S.wave;
   S.wt += dt;
   if (S.wt - wv.t0 < PREP.spawnT) S.spawnAcc += wv.rate * dt;
@@ -3185,6 +3189,7 @@ function prepStep(dt) {
   }
   if (S.wt - wv.t0 >= PREP.spawnT && !wv.bq.length && !S.pendingBoss && !S.enemies.some(e => !e.dead && !e.cr)) {   // 웨이브를 막았다: 정비 시간
     P.phase = 'rest'; S.invDirty = true; S.slotDirty = true; snd('clear');
+    if (S.wr && !S.wr.done) { const r = S.wr; r.done = true; r.t = playT() - r.t; r.k = S.kills - r.k; r.g = Math.max(0, S.gold - r.g); }   // 기록 마감 (이자는 빼고)
     if (hasPact('interest')) { const v = Math.floor(Math.min(Math.max(0, S.gold) * PACT.intrRate, waveGold() * PACT.intrCap)); S.gold += v; S.intr = { n: S.wn, v }; }   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
     if (hasPact('long')) { S.longK = (S.longK || 0) + 1; pactDirty(); }   // 장기전: 막은 웨이브 수   // 화면은 판이 가라앉은 뒤 인벤토리로 바뀐다 (ui prepSync)
   }

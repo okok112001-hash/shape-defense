@@ -143,6 +143,19 @@ b { font-weight: 600; }
 /* 정비 때(인벤토리)도 판 때와 같은 높이로 두어 무기 칸이 움직이지 않는다 (T16c). 남는 높이는 설명 줄(.info)이 받는다: 판 2+(5칸+30)+8 = 6+설명+6+(3칸+10)+6+버튼 42+8 */
 #bottom:not(.m3on) { height: calc(5 * var(--cell-h) + 40px); }
 #bottom:not(.m3on) > .info { flex: 1 0 34px; height: auto; }
+/* 지난 웨이브 기록 (T16c 안 A): 설명 줄 자리를 채우는 도면의 표제란. 왼쪽 칸은 빗금, 칸마다 숫자 + 작은 그림과 이름 */
+.wrec { height: 100%; box-sizing: border-box; display: grid; grid-template-columns: 40px repeat(4, 1fr); border: 1px solid var(--line); border-radius: 5px; background: var(--panel); overflow: hidden; color: var(--dim); }
+.wrec > div { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; gap: 3px; min-width: 0; }
+.wrec > div + div { border-left: 1px solid var(--line); }
+.wr-h { background: repeating-linear-gradient(-45deg, var(--hatch) 0 2px, transparent 2px 6px); }
+.wr-h b { font: 16px var(--font-display); color: var(--ink); }
+.wr-h small { font-size: 9px; }
+.wr-c b { font: 15px var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wr-c b.dg { color: var(--danger); } .wr-c b.z { color: var(--dim); }
+.wr-c small { display: flex; align-items: center; gap: 2px; font-size: 9.5px; white-space: nowrap; }
+.wr-c small svg { flex: none; }
+.wr-c small i { font-style: normal; font-size: 9px; }
+@media (min-height: 760px) { .wr-c b { font-size: 18px; } .wr-c small { font-size: 10.5px; } .wr-h b { font-size: 20px; } .wrec > div { gap: 5px; } }
 #m3cv { display: block; width: 100%; height: calc(5 * var(--cell-h) + 30px); touch-action: none; -webkit-user-select: none; user-select: none; animation: m3in .3s ease-out backwards; }   /* 웨이브 시작: 판이 옅게 나타나고 블록이 위에서 떨어진다 */
 /* 웨이브를 막고 정비로: 판이 가라앉은 자리에 인벤토리가 아래에서 살짝 떠오른다 (칸마다 다른 때, ui invRise 가 늦춤을 정한다) */
 #bottom.rise .info, #bottom.rise .cell, #bottom.rise .acts > * { animation: invrise .4s cubic-bezier(.2, .75, .3, 1) backwards; }
