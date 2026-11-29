@@ -1589,7 +1589,7 @@ const AUGS = {
   l_lens:   { name: '집광',     abbr: '집광', min: 0, for: 'laser', v: [65, 130, 260, 650], ap: pct('lens'), d: v => `빔에 맞은 적 중 기지에 가장 가까운 적에게 피해 +${v}%` },
   // 펄스
   p_area:   { name: '범위 증폭', abbr: '증폭', min: 0, max: 2, for: 'pulse', v: [11, 23, 45, 45], ap: pct('areaPct'), d: v => `파동 범위 +${v}%` },
-  p_knock:  { name: '충격파',   abbr: '충격', min: 0, for: 'pulse', v: [2.5, 5, 10, 15], ap: add('knock'), d: v => `범위 안의 적을 뒤로 밀어냄 (세기 ${v}, 보스 제외)` },
+  p_knock:  { name: '파동 밀치기', abbr: '밀침', min: 0, for: 'pulse', v: [2.5, 5, 10, 15], ap: add('knock'), d: v => `범위 안의 적을 뒤로 밀어냄 (세기 ${v}, 보스 제외)` },
   p_frost:  { name: '빙결장',   abbr: '빙결', min: 0, for: 'pulse', v: [8.8, 18, 35, 55], ap: mx('slow'), d: v => `범위 안의 적을 1.5초간 ${v}% 둔화` },
   p_echo:   { name: '이중 파동', abbr: '이중', min: 2, for: 'pulse', v: [0, 0, 55, 90], ap: pct('echo'), d: v => `${v}% 확률로 파동이 한 번 더 발생` },
   // 박격포
