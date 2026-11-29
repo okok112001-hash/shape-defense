@@ -68,7 +68,7 @@ async def main():
             for l in range(3):
                 for tier in range(3):
                     await tap(f'[data-sk="{l}:{tier}"]'); await pg.wait_for_timeout(60)
-                    r=await ev("(()=>{const m=document.querySelector('.skm');const d=document.querySelector('.skdet');return [m.scrollWidth<=m.clientWidth,m.getBoundingClientRect().bottom<=700+1,[...document.querySelectorAll('.skt')].every(t=>t.scrollWidth<=t.clientWidth+1&&t.scrollHeight<=t.clientHeight+1),document.documentElement.scrollWidth<=390,d.scrollHeight<=d.clientHeight+1||true]})()")
+                    r=await ev("(()=>{const m=document.querySelector('.skm');const d=document.querySelector('.skdet');return [m.scrollWidth<=m.clientWidth,m.getBoundingClientRect().bottom<=700+1,[...document.querySelectorAll('.sknd')].every(t=>t.scrollWidth<=t.clientWidth+1&&t.scrollHeight<=t.clientHeight+1),document.documentElement.scrollWidth<=390,d.scrollHeight<=d.clientHeight+1||true]})()")
                     chk(f'skill panel fits {t} {l}:{tier}', all(r), r)
             await pg.screenshot(path=OUT+f'panel_{t}.png')
         await b.close()

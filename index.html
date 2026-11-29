@@ -982,59 +982,102 @@ b { font-weight: 600; }
   .modal.fgout { animation: fgfade .2s ease-in forwards; }
 }
 
-/* 스킬 창 */
-.modal.skm { gap: 9px; padding: 12px; }
-.skm .wm-head h2 { font: 22px/1 var(--font-display); }
-.skm .wm-head .st { font-size: 13px; }
-.skpts { flex: none; align-self: center; font-size: 12px; color: var(--dim); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
-.skpts b { font: 20px var(--font-display); color: var(--ink); margin-left: 2px; }
-.skpts.has { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+/* 스킬 창 (T15g 안 A 도면 나무): 머리, 한 뿌리에서 갈라져 올라가는 세 줄 나무, 설명 칸 */
+.modal.skm { gap: 10px; padding: 12px; }
+.skhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.skem { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.skem svg { overflow: visible; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); }
+.skti { min-width: 0; }
+.skti h2 { margin: 0; font: 22px/1 var(--font-display); }
+.skwn { display: block; margin-top: 4px; font: 14px/1 var(--font-display); color: var(--wc); white-space: nowrap; }
+.skwn i { font-style: normal; color: var(--dim); margin-left: 5px; font-size: 13px; }
+.skpts { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-left: 12px; border-left: 1px solid var(--line); }
+.skpts small { font-size: 10.5px; line-height: 1; color: var(--dim); white-space: nowrap; }
+.skpts b { font: 26px/.9 var(--font-display); color: var(--dim); font-variant-numeric: tabular-nums; }
 .skpts.has b { color: var(--accent-ink); }
-.skgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 6px 8px; border: 1px solid var(--line); border-radius: 6px; background-color: var(--bg);
-  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 18px 18px; background-position: -1px -1px; }
-.skcol { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.sktiles { display: flex; flex-direction: column; align-items: center; width: 100%; }
-.skc { display: block; width: 2px; height: 11px; background: var(--line); flex: none; }
-.skc.on { background: var(--wc); box-shadow: 0 0 5px var(--wc); }
-.skt { position: relative; width: 82px; height: 76px; max-width: 100%; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px;
-  border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); line-height: 1.1; }
-.skt .skic { display: flex; flex: none; color: var(--ink); }
-.skt .skic svg { width: 30px; height: 30px; }
-.skt.cap .skic svg { width: 35px; height: 35px; }
-.skt.has .skic, .skt.full .skic { color: var(--wc); }
-.skt.lock .skic { color: var(--dim); }
-.skt .skn { font: 12px/1.12 var(--font-display); text-align: center; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.skt .skr { position: absolute; right: 4px; top: 3px; font: 12px/1 var(--font-display); color: var(--dim); font-variant-numeric: tabular-nums; }
-.skt.can { border-color: var(--accent); }
-.skt.has { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 14%, var(--panel)); }
-.skt.has .skr { color: var(--ink); }
-.skt.full { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 30%, var(--panel)); box-shadow: 0 0 8px -1px var(--wc); }
-.skt.full .skr { color: var(--ink); }
-.skt.cap { border-radius: 8px; outline: 1.5px solid color-mix(in srgb, var(--line) 80%, transparent); outline-offset: 2px; }
-.skt.cap.full, .skt.cap.has { outline-color: var(--wc); }
-.skt.lock { opacity: .55; background: var(--shade); border-style: dashed; }
-.skt .skl { position: absolute; right: 3px; top: 3px; color: var(--dim); display: flex; }
-.skt.sel { box-shadow: 0 0 0 2.5px var(--accent); }
-.skt.got { animation: skgot .5s ease-out; }
-@keyframes skgot { 0% { transform: scale(1.18); box-shadow: 0 0 0 6px color-mix(in srgb, var(--wc) 60%, transparent); } 100% { transform: scale(1); } }
-.sklab { font: 14px var(--font-display); color: var(--ink); }
+/* 나무: 옅은 모눈이 위아래로 사라진다. 가지(skbr)는 너비를 늘인 viewBox, 잇는 선(skln)은 % 좌표 */
+.sktree { position: relative; flex: none; margin: 0 -4px; }
+.sktree::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--hatch) 1px, transparent 1px), linear-gradient(90deg, var(--hatch) 1px, transparent 1px); background-size: 16px 16px; background-position: center -1px;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+.skbr, .skln { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.skbrl { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.skbrl.on { stroke: color-mix(in srgb, var(--wc) 70%, transparent); stroke-width: 1.6; }
+.skroot { fill: var(--wc); stroke: var(--panel); stroke-width: 2.5; }
+.skl0 { stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.3; stroke-dasharray: 2.5 3.5; }
+.skl1 { stroke: var(--wc); stroke-width: 2.2; stroke-linecap: round; }
+.sklg { stroke: color-mix(in srgb, var(--wc) var(--evo-glow), transparent); stroke-width: 7; stroke-linecap: round; }
+/* 노드: skb 바탕 도형, skr0 아직 안 그린 마디(점), skr1 찍은 마디, skhalo 다 찍은 노드의 한 겹 */
+.sknd { position: absolute; z-index: 1; display: block; }
+.skns { position: absolute; inset: 0; overflow: visible; }
+.skns .skb { fill: var(--panel); stroke: var(--line); stroke-width: 1.3; stroke-linejoin: round; }
+.skns .skr0 { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1.5; stroke-dasharray: 0 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.skns .skr1 { fill: none; stroke: var(--wc); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.skns .skhalo { fill: none; stroke: color-mix(in srgb, var(--wc) 20%, transparent); stroke-width: 5; stroke-linejoin: round; opacity: 0; }
+.has > .skns .skb { fill: color-mix(in srgb, var(--wc) 12%, var(--panel)); stroke: color-mix(in srgb, var(--wc) 70%, var(--line)); }
+.full > .skns .skb { fill: color-mix(in srgb, var(--wc) 18%, var(--panel)); stroke: var(--wc); stroke-width: 1.5; }
+.full > .skns .skhalo { opacity: 1; }
+.can > .skns .skr0 { stroke: var(--accent); stroke-width: 1.8; }
+.lock > .skns .skb { fill: var(--shade); stroke-dasharray: 2.5 2.5; }
+.lock > .skns .skr0 { opacity: .55; }
+.sknd .skic, .skdpic .skic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; color: var(--ink); pointer-events: none; }
+.has > .skic, .full > .skic { color: var(--wc); }
+.lock > .skic { color: var(--dim); opacity: .7; }
+.sknd .skic svg { width: 23px; height: 23px; }
+.sknd.t2 .skic svg { width: 22px; height: 22px; }
+.sklock { position: absolute; right: -1px; top: 1px; width: 12px; height: 12px; color: var(--dim); display: flex; }
+.sklock svg { width: 100%; height: 100%; }
+/* 고른 노드: 도면의 맞춤 표시 (네 모서리 꺾쇠) */
+.sknd.sel::before { content: ''; position: absolute; inset: -6px; pointer-events: none; background-repeat: no-repeat;
+  background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent));
+  background-size: 9px 2px, 2px 9px, 9px 2px, 2px 9px, 9px 2px, 2px 9px, 9px 2px, 2px 9px;
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom; }
+.sknd.got .skns { animation: skgot .55s ease-out; }
+@keyframes skgot { 0% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.sknl { position: absolute; z-index: 1; transform: translateX(-50%); padding: 0 4px; font: 12px/14px var(--font-display); color: var(--ink); white-space: nowrap; background: var(--panel); border-radius: 3px; pointer-events: none; }
+.sknd.lock + .sknl { color: var(--dim); }
+.sknd.sel + .sknl { color: var(--accent-ink); }
+.skll { position: absolute; top: 2px; z-index: 1; transform: translateX(-50%); font: 13px/16px var(--font-display); color: var(--dim); white-space: nowrap; letter-spacing: .02em; }
+.skll.on { color: var(--wc); }
 /* 설명 칸은 높이를 고정한다: 글 길이에 따라 창이 늘었다 줄면 찍기 버튼이 움직여 연속으로 누를 때 헛누른다 */
-.skdet { display: flex; flex-direction: column; gap: 4px; padding: 8px 11px; height: 148px; flex: none; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.skdet { display: flex; flex-direction: column; gap: 7px; height: 148px; flex: none; padding: 9px 11px 8px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
 .skdet > * { flex: none; }
-.skhd { display: flex; align-items: center; gap: 7px; }
-.skpic { flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
-.skpic svg { width: 27px; height: 27px; }
-.skpic.on { color: var(--wc); border-color: var(--wc); background: color-mix(in srgb, var(--wc) 14%, var(--panel)); }
-.skpic.lock { color: var(--dim); border-style: dashed; }
-.skhd b { font: 18px var(--font-display); color: var(--ink); }
-.skk { font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
-.skrk { margin-left: auto; font: 16px var(--font-display); color: var(--accent-ink); }
-.skfx { font-size: 13px; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; word-break: keep-all; }
-.skfx.dim { color: var(--dim); }
-.skfx.nx { color: var(--ok); }
-.skarr { font-size: 9px; line-height: 1; color: var(--dim); text-align: center; }
-.skreq { font-size: 12.5px; line-height: 1.35; color: var(--accent-ink); overflow-wrap: anywhere; word-break: keep-all; }
-@media (max-height: 640px) { .skt { height: 70px; } .skt .skic svg { width: 26px; height: 26px; } .skt.cap .skic svg { width: 30px; height: 30px; } }
+.skdh { display: flex; align-items: center; gap: 10px; }
+.skdpic { position: relative; width: 40px; height: 40px; flex: none; }
+.skdpic .skic svg { width: 22px; height: 22px; }
+.skdpic.t2 .skic svg { width: 20px; height: 20px; }
+.skdn { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.skdn b { font: 18px/1 var(--font-display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skdn small { font-size: 11px; line-height: 1; color: var(--dim); white-space: nowrap; }
+.skdr { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.skdr small { font-size: 11px; line-height: 1; color: var(--dim); font-variant-numeric: tabular-nums; }
+.skdr small b { font: 15px/1 var(--font-display); color: var(--ink); }
+.skpips { display: flex; gap: 3px; }
+.skpips i { width: 9px; height: 5px; transform: skewX(-24deg); border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 1px; }
+.skpips i.on { background: var(--wc); border-color: var(--wc); }
+.skpips.one i { width: 8px; height: 8px; transform: rotate(45deg); }
+.skrows { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 5px; margin: 0; padding-top: 7px; border-top: 1px dashed var(--line); }
+.skrows dt { font: 12px/1.38 var(--font-display); color: var(--dim); white-space: nowrap; }
+.skrows dd { margin: 0; font-size: 13px; line-height: 1.38; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.skrows dd.dim { color: var(--dim); }
+.skrows dt.nx, .skrows dd.nx { color: var(--ok); }
+.skrows dd.nx b { font-weight: 700; }
+.skrows dt.req, .skrows dd.req { color: var(--accent-ink); }
+.skrows dd.req span { color: var(--dim); }
+.skrows dd.mx { font-size: 12px; }
+/* 움직임: 찍을 수 있는 노드의 점 고리가 천천히 숨 쉼, 방금 찍은 마디가 그려지며 참, 포인트가 남았을 때 머리 문장의 빛이 숨 쉼(어두운 테마) */
+.sknd.can > .skns .skr0 { animation: skcan 2.4s ease-in-out infinite; }
+@keyframes skcan { 50% { opacity: .45; } }
+.skns .skr1.nw { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: skdraw .45s .08s ease-out forwards; }
+@keyframes skdraw { to { stroke-dashoffset: 0; } }
+.skhead:has(.skpts.has) .skem svg { animation: skem 2.8s ease-in-out infinite; }
+@keyframes skem { 50% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); } }
+@media (prefers-reduced-motion: reduce) {
+  .sknd.can > .skns .skr0, .skhead .skem svg, .sknd.got .skns { animation: none; }
+  .skns .skr1.nw { animation: none; stroke-dashoffset: 0; }
+}
 
 /* ---- 분해 버튼, 제조 확률 줄 ---- */
 .acts.three2 { grid-template-columns: 1.15fr 1fr 1fr; }
@@ -5882,7 +5925,7 @@ const SKICON = {
   rot: `<ellipse cx="12" cy="19" rx="9" ry="3" ${SOFT}/><path d="M7.5 12.5a4.5 4.5 0 0 1 9 0v2.5h-9z"/><path d="M10 12.2h.01M14 12.2h.01" stroke-width="2.4"/>`,
 };
 const skIcon = (n) => `<svg viewBox="0 0 24 24" ${SVG_ATTR}>${SKICON[n.id] || ''}</svg>`;
-const SK_LOCK = `<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
+const SK_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
 const SK_KIND = { root: '기본', up: '강화', cap: '최종' };
 function skFirst(w) {   // 열 때 고를 노드: 지금 찍을 수 있는 첫 노드 (없으면 첫 칸)
   for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) if (C.skillInfo(w, l, t).can) return { l, t };
@@ -5893,30 +5936,87 @@ function skOpenSel(w) {
   const m = skMem.get(w);
   return m && C.skillPoints(w).spent > 0 ? { l: m.l, t: m.t } : skFirst(w);
 }
+/* 스킬 창 (T15g, 사용자가 고른 안 A 도면 나무).
+   머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 세 줄이 아래의 한 뿌리에서 갈라져 올라가는 나무(줄 이름은 위),
+   설명 칸 [노드 그림 | 이름, 줄 · 종류 | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
+   노드는 원(기본·강화)과 마름모(궁극). 바깥 고리는 랭크 마디: 찍은 마디는 무기 색 실선, 남은 마디는 점(아직 그리지 않은 선), 다 찍으면 한 겹 더.
+   잇는 선은 점선이고 아래 노드의 랭크만큼 아래에서 실선이 자란다. 고른 노드는 도면의 맞춤 꺾쇠 */
+function skNodeSvg(i, t, sz, rb, rr, nw) {   // rb 바탕 도형 반지름, rr 랭크 고리 반지름, nw 방금 찍은 마디를 그리며 채움
+  const c = sz / 2;
+  let s = `<svg class="skns" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" aria-hidden="true">`;
+  if (t === 2) {
+    const d = (h) => `M${c} ${c - h}L${c + h} ${c}L${c} ${c + h}L${c - h} ${c}Z`, hr = rr * 1.2;
+    s += `<path class="skhalo" d="${d(hr)}"/><path class="skr0" d="${d(hr)}"/>`;
+    if (i.rank >= 1) s += `<path class="skr1${nw ? ' nw' : ''}" pathLength="1" d="${d(hr)}"/>`;
+    s += `<path class="skb" d="${d(rb * 1.16)}"/>`;
+  } else {
+    s += `<circle class="skhalo" cx="${c}" cy="${c}" r="${rr}"/>`;
+    const seg = 360 / i.max, gap = 11, P = (a) => `${(c + rr * Math.cos(a * Math.PI / 180)).toFixed(2)} ${(c + rr * Math.sin(a * Math.PI / 180)).toFixed(2)}`;
+    for (let j = 0; j < i.max; j++) {
+      const on = j < i.rank, a0 = -90 + seg * j + gap / 2, a1 = -90 + seg * (j + 1) - gap / 2;
+      s += `<path class="${on ? 'skr1' + (nw && j === i.rank - 1 ? ' nw' : '') : 'skr0'}"${on ? ' pathLength="1"' : ''} d="M${P(a0)}A${rr} ${rr} 0 0 1 ${P(a1)}"/>`;
+    }
+    s += `<circle class="skb" cx="${c}" cy="${c}" r="${rb}"/>`;
+  }
+  return s + '</svg>';
+}
+const skSt = (i) => (i.locked ? ' lock' : '') + (i.rank >= i.max ? ' full' : i.rank > 0 ? ' has' : '') + (i.can ? ' can' : '');
+const skExt = (t, sz) => sz * (t === 2 ? 0.546 : 0.455) + 1.5;   // 노드가 그려지는 바깥 끝(고리). 이름표와 잇는 선은 그 밖에서
+function skMark(cur, nxt) {   // 다음 랭크 글에서 지금과 달라진 숫자만 굵게
+  if (!cur || !nxt) return nxt;
+  const re = /[+\-−]?\d+(?:\.\d+)?%?/g, a = cur.match(re) || [], b = nxt.match(re) || [];
+  if (a.length !== b.length) return nxt;
+  let k = 0;
+  return nxt.replace(re, (m) => (a[k++] !== m ? `<b>${m}</b>` : m));
+}
+const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
+function skTree(w) {
+  const cmp = innerHeight < 700, SZ = cmp ? [44, 44, 46] : [48, 48, 50], Y = cmp ? [54, 132, 206] : [58, 142, 222], H = cmp ? 262 : 284, yM = H - 10;
+  const X = ['16.667%', '50%', '83.333%'], XV = [100, 300, 500], tree = C.SKILLS[w.type];   // 가지는 너비 600 의 viewBox 에 그려 늘인다
+  let br = '', ln = '', nd = '';
+  const link = (x, y0, y1, f) => {   // 아래(y0)에서 위(y1)로. f = 아래 노드의 랭크 비율
+    let s = `<line class="skl0" x1="${x}" y1="${y0}" x2="${x}" y2="${y1}"/>`;
+    if (f >= 1) s += `<line class="sklg" x1="${x}" y1="${y0}" x2="${x}" y2="${y1}"/>`;
+    if (f > 0) s += `<line class="skl1" x1="${x}" y1="${y0}" x2="${x}" y2="${(y0 + (y1 - y0) * f).toFixed(1)}"/>`;
+    return s;
+  };
+  for (let l = 0; l < 3; l++) {
+    const x = X[l], xv = XV[l], inf = [0, 1, 2].map((t) => C.skillInfo(w, l, t)), any = inf[0].rank > 0;
+    const yb = Y[2] + skExt(0, SZ[0]);
+    br += `<path class="skbrl${any ? ' on' : ''}" d="${l === 1 ? `M300 ${yb}V${yM}` : `M${xv} ${yb}V${yM - 20}Q${xv} ${yM} ${xv + (300 - xv) * 0.4} ${yM}H300`}"/>`;
+    ln += link(x, Y[2] - skExt(0, SZ[0]) - 1, Y[1] + skExt(1, SZ[1]) + 1, inf[0].rank / inf[0].max);
+    ln += link(x, Y[1] - skExt(1, SZ[1]) - 1, Y[0] + skExt(2, SZ[2]) + 1, inf[1].rank / inf[1].max);
+    for (let t = 0; t < 3; t++) {
+      const i = inf[t], sz = SZ[t], y = Y[2 - t], nw = !!(skGot && skGot.l === l && skGot.t === t);
+      const cls = `sknd t${t}${skSt(i)}${skSel.l === l && skSel.t === t ? ' sel' : ''}${nw ? ' got' : ''}`;
+      nd += `<button type="button" class="${cls}" data-sk="${l}:${t}" aria-label="${i.name} ${i.rank}/${i.max}${i.locked ? ' 잠김' : ''}" style="left:calc(${x} - ${sz / 2}px);top:${y - sz / 2}px;width:${sz}px;height:${sz}px">`
+        + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}</button>`
+        + `<span class="sknl" style="left:${x};top:${(y + skExt(t, sz) + (t === 2 ? 5 : 3)).toFixed(1)}px">${i.name}</span>`;
+    }
+    nd += `<b class="skll${any ? ' on' : ''}" style="left:${x}">${tree[l].name}</b>`;
+  }
+  return `<div class="sktree" style="height:${H}px"><svg class="skbr" viewBox="0 0 600 ${H}" preserveAspectRatio="none" aria-hidden="true">${br}</svg>`
+    + `<svg class="skln" aria-hidden="true">${ln}<circle class="skroot" cx="50%" cy="${yM}" r="4"/></svg>${nd}</div>`;
+}
 function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타나는 첫 그리기 (T14a)
-  const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w), tree = C.SKILLS[w.type];
+  const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w);
   if (!skSel) skSel = skOpenSel(w);
-  const cols = tree.map((line, l) => {
-    const tiles = [2, 1, 0].map((t) => {
-      const i = C.skillInfo(w, l, t), nm = i.name;
-      const cls = 'skt ' + (t === 2 ? 'cap' : '') + (i.locked ? ' lock' : '') + (i.rank >= i.max ? ' full' : i.rank > 0 ? ' has' : '') + (i.can ? ' can' : '') +
-        (skSel.l === l && skSel.t === t ? ' sel' : '') + (skGot && skGot.l === l && skGot.t === t ? ' got' : '');
-      const conn = t > 0 ? `<i class="skc${C.skillInfo(w, l, t - 1).rank >= C.skillInfo(w, l, t - 1).max ? ' on' : ''}"></i>` : '';
-      return `<button type="button" class="${cls}" data-sk="${l}:${t}" aria-label="${nm} ${i.rank}/${i.max}${i.locked ? ' 잠김' : ''}"><span class="skic">${skIcon(i.node)}</span><span class="skn">${nm}</span>${i.locked ? `<span class="skl">${SK_LOCK}</span>` : `<b class="skr">${i.rank}/${i.max}</b>`}</button>${conn}`;
-    });
-    return `<div class="skcol"><div class="sktiles">${tiles.join('')}</div><b class="sklab">${line.name}</b></div>`;
-  }).join('');
-  const i = C.skillInfo(w, skSel.l, skSel.t), cur = C.skillText(w, skSel.l, skSel.t, i.rank), nxt = i.rank < i.max ? C.skillText(w, skSel.l, skSel.t, i.rank + 1) : '';
-  const prev = skSel.t > 0 ? C.skillInfo(w, skSel.l, skSel.t - 1) : null;
-  let body;
-  if (i.locked) body = `<span class="skreq">${prev.name} ${prev.max}/${prev.max}을(를) 먼저 찍어야 합니다. (지금 ${prev.rank}/${prev.max})</span>` + (nxt ? `<span class="skfx dim">${nxt}</span>` : '');
-  else if (i.rank >= i.max) body = `<span class="skfx">${cur}</span><span class="skreq">최대 랭크입니다.</span>`;
-  else body = `<span class="skfx${i.rank ? '' : ' dim'}">${i.rank ? cur : '아직 찍지 않음'}</span><span class="skarr">▼</span><span class="skfx nx">${nxt}</span>`;
+  const l = skSel.l, t = skSel.t, i = C.skillInfo(w, l, t), cur = C.skillText(w, l, t, i.rank), nxt = i.rank < i.max ? C.skillText(w, l, t, i.rank + 1) : '';
+  const prev = t > 0 ? C.skillInfo(w, l, t - 1) : null;
+  let rows;
+  if (i.locked) rows = `<dt class="req">잠김</dt><dd class="req">${eulReul(prev.name)} ${prev.max}/${prev.max}까지 찍으면 열립니다 <span>(지금 ${prev.rank}/${prev.max})</span></dd>` + (nxt ? `<dt>1랭크</dt><dd class="dim">${nxt}</dd>` : '');
+  else if (i.rank >= i.max) rows = `<dt>지금</dt><dd>${cur}</dd><dt></dt><dd class="dim mx">최대 랭크</dd>`;
+  else rows = `<dt>지금</dt><dd class="${i.rank ? '' : 'dim'}">${i.rank ? cur : '아직 찍지 않음'}</dd><dt class="nx">다음</dt><dd class="nx">${skMark(cur, nxt)}</dd>`;
+  const pips = i.max === 1 ? `<span class="skpips one"><i class="${i.rank ? 'on' : ''}"></i></span>` : `<span class="skpips">${Array.from({ length: i.max }, (_, j) => `<i class="${j < i.rank ? 'on' : ''}"></i>`).join('')}</span>`;
   const noPt = !i.can && !i.locked && i.rank < i.max;   // 포인트가 없을 때는 버튼 글로 알린다 (설명 칸 높이를 고정해 두었으므로 줄을 늘리지 않는다)
-  return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}"><div class="wm-head"><div><h2>스킬</h2><span class="st"><b style="color:${d.color}">${d.name} ${lvTxt(w)}</b></span></div>
-      <span class="skpts${P.left > 0 ? ' has' : ''}">남은 포인트 <b>${P.left}</b></span></div>
-    <div class="skgrid">${cols}</div>
-    <div class="skdet"><div class="skhd"><span class="skpic${i.locked ? ' lock' : i.rank > 0 ? ' on' : ''}">${skIcon(i.node)}</span><b>${i.name}</b><span class="skk">${SK_KIND[i.node.t]}</span><span class="skrk">${i.rank}/${i.max}</span></div>${body}</div>
+  return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">
+    <div class="skhead"><span class="skem">${evoEmbEvo(w.type, d.color, 30)}</span><div class="skti"><h2>스킬</h2><span class="skwn">${d.name}<i>${lvTxt(w)}</i></span></div>
+      <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${P.left}</b></div></div>
+    ${skTree(w)}
+    <div class="skdet"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
+      <span class="skdn"><b>${i.name}</b><small>${C.SKILLS[w.type][l].name} 줄 · ${SK_KIND[i.node.t]}${i.cost > 1 ? ` · ${i.cost}점` : ''}</small></span>
+      <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>
+      <dl class="skrows">${rows}</dl></div>
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
 }
 // 비교 창: 왼쪽은 지금 장착한 것(바뀌는 것), 오른쪽은 새로 넣을 것. 글이 길면 줄바꿈한다

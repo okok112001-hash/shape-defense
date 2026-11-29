@@ -964,59 +964,102 @@ b { font-weight: 600; }
   .modal.fgout { animation: fgfade .2s ease-in forwards; }
 }
 
-/* 스킬 창 */
-.modal.skm { gap: 9px; padding: 12px; }
-.skm .wm-head h2 { font: 22px/1 var(--font-display); }
-.skm .wm-head .st { font-size: 13px; }
-.skpts { flex: none; align-self: center; font-size: 12px; color: var(--dim); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
-.skpts b { font: 20px var(--font-display); color: var(--ink); margin-left: 2px; }
-.skpts.has { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+/* 스킬 창 (T15g 안 A 도면 나무): 머리, 한 뿌리에서 갈라져 올라가는 세 줄 나무, 설명 칸 */
+.modal.skm { gap: 10px; padding: 12px; }
+.skhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.skem { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.skem svg { overflow: visible; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); }
+.skti { min-width: 0; }
+.skti h2 { margin: 0; font: 22px/1 var(--font-display); }
+.skwn { display: block; margin-top: 4px; font: 14px/1 var(--font-display); color: var(--wc); white-space: nowrap; }
+.skwn i { font-style: normal; color: var(--dim); margin-left: 5px; font-size: 13px; }
+.skpts { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-left: 12px; border-left: 1px solid var(--line); }
+.skpts small { font-size: 10.5px; line-height: 1; color: var(--dim); white-space: nowrap; }
+.skpts b { font: 26px/.9 var(--font-display); color: var(--dim); font-variant-numeric: tabular-nums; }
 .skpts.has b { color: var(--accent-ink); }
-.skgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 6px 8px; border: 1px solid var(--line); border-radius: 6px; background-color: var(--bg);
-  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 18px 18px; background-position: -1px -1px; }
-.skcol { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.sktiles { display: flex; flex-direction: column; align-items: center; width: 100%; }
-.skc { display: block; width: 2px; height: 11px; background: var(--line); flex: none; }
-.skc.on { background: var(--wc); box-shadow: 0 0 5px var(--wc); }
-.skt { position: relative; width: 82px; height: 76px; max-width: 100%; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px;
-  border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); line-height: 1.1; }
-.skt .skic { display: flex; flex: none; color: var(--ink); }
-.skt .skic svg { width: 30px; height: 30px; }
-.skt.cap .skic svg { width: 35px; height: 35px; }
-.skt.has .skic, .skt.full .skic { color: var(--wc); }
-.skt.lock .skic { color: var(--dim); }
-.skt .skn { font: 12px/1.12 var(--font-display); text-align: center; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.skt .skr { position: absolute; right: 4px; top: 3px; font: 12px/1 var(--font-display); color: var(--dim); font-variant-numeric: tabular-nums; }
-.skt.can { border-color: var(--accent); }
-.skt.has { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 14%, var(--panel)); }
-.skt.has .skr { color: var(--ink); }
-.skt.full { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 30%, var(--panel)); box-shadow: 0 0 8px -1px var(--wc); }
-.skt.full .skr { color: var(--ink); }
-.skt.cap { border-radius: 8px; outline: 1.5px solid color-mix(in srgb, var(--line) 80%, transparent); outline-offset: 2px; }
-.skt.cap.full, .skt.cap.has { outline-color: var(--wc); }
-.skt.lock { opacity: .55; background: var(--shade); border-style: dashed; }
-.skt .skl { position: absolute; right: 3px; top: 3px; color: var(--dim); display: flex; }
-.skt.sel { box-shadow: 0 0 0 2.5px var(--accent); }
-.skt.got { animation: skgot .5s ease-out; }
-@keyframes skgot { 0% { transform: scale(1.18); box-shadow: 0 0 0 6px color-mix(in srgb, var(--wc) 60%, transparent); } 100% { transform: scale(1); } }
-.sklab { font: 14px var(--font-display); color: var(--ink); }
+/* 나무: 옅은 모눈이 위아래로 사라진다. 가지(skbr)는 너비를 늘인 viewBox, 잇는 선(skln)은 % 좌표 */
+.sktree { position: relative; flex: none; margin: 0 -4px; }
+.sktree::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--hatch) 1px, transparent 1px), linear-gradient(90deg, var(--hatch) 1px, transparent 1px); background-size: 16px 16px; background-position: center -1px;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+.skbr, .skln { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.skbrl { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.skbrl.on { stroke: color-mix(in srgb, var(--wc) 70%, transparent); stroke-width: 1.6; }
+.skroot { fill: var(--wc); stroke: var(--panel); stroke-width: 2.5; }
+.skl0 { stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.3; stroke-dasharray: 2.5 3.5; }
+.skl1 { stroke: var(--wc); stroke-width: 2.2; stroke-linecap: round; }
+.sklg { stroke: color-mix(in srgb, var(--wc) var(--evo-glow), transparent); stroke-width: 7; stroke-linecap: round; }
+/* 노드: skb 바탕 도형, skr0 아직 안 그린 마디(점), skr1 찍은 마디, skhalo 다 찍은 노드의 한 겹 */
+.sknd { position: absolute; z-index: 1; display: block; }
+.skns { position: absolute; inset: 0; overflow: visible; }
+.skns .skb { fill: var(--panel); stroke: var(--line); stroke-width: 1.3; stroke-linejoin: round; }
+.skns .skr0 { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1.5; stroke-dasharray: 0 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.skns .skr1 { fill: none; stroke: var(--wc); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.skns .skhalo { fill: none; stroke: color-mix(in srgb, var(--wc) 20%, transparent); stroke-width: 5; stroke-linejoin: round; opacity: 0; }
+.has > .skns .skb { fill: color-mix(in srgb, var(--wc) 12%, var(--panel)); stroke: color-mix(in srgb, var(--wc) 70%, var(--line)); }
+.full > .skns .skb { fill: color-mix(in srgb, var(--wc) 18%, var(--panel)); stroke: var(--wc); stroke-width: 1.5; }
+.full > .skns .skhalo { opacity: 1; }
+.can > .skns .skr0 { stroke: var(--accent); stroke-width: 1.8; }
+.lock > .skns .skb { fill: var(--shade); stroke-dasharray: 2.5 2.5; }
+.lock > .skns .skr0 { opacity: .55; }
+.sknd .skic, .skdpic .skic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; color: var(--ink); pointer-events: none; }
+.has > .skic, .full > .skic { color: var(--wc); }
+.lock > .skic { color: var(--dim); opacity: .7; }
+.sknd .skic svg { width: 23px; height: 23px; }
+.sknd.t2 .skic svg { width: 22px; height: 22px; }
+.sklock { position: absolute; right: -1px; top: 1px; width: 12px; height: 12px; color: var(--dim); display: flex; }
+.sklock svg { width: 100%; height: 100%; }
+/* 고른 노드: 도면의 맞춤 표시 (네 모서리 꺾쇠) */
+.sknd.sel::before { content: ''; position: absolute; inset: -6px; pointer-events: none; background-repeat: no-repeat;
+  background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent));
+  background-size: 9px 2px, 2px 9px, 9px 2px, 2px 9px, 9px 2px, 2px 9px, 9px 2px, 2px 9px;
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom; }
+.sknd.got .skns { animation: skgot .55s ease-out; }
+@keyframes skgot { 0% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.sknl { position: absolute; z-index: 1; transform: translateX(-50%); padding: 0 4px; font: 12px/14px var(--font-display); color: var(--ink); white-space: nowrap; background: var(--panel); border-radius: 3px; pointer-events: none; }
+.sknd.lock + .sknl { color: var(--dim); }
+.sknd.sel + .sknl { color: var(--accent-ink); }
+.skll { position: absolute; top: 2px; z-index: 1; transform: translateX(-50%); font: 13px/16px var(--font-display); color: var(--dim); white-space: nowrap; letter-spacing: .02em; }
+.skll.on { color: var(--wc); }
 /* 설명 칸은 높이를 고정한다: 글 길이에 따라 창이 늘었다 줄면 찍기 버튼이 움직여 연속으로 누를 때 헛누른다 */
-.skdet { display: flex; flex-direction: column; gap: 4px; padding: 8px 11px; height: 148px; flex: none; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.skdet { display: flex; flex-direction: column; gap: 7px; height: 148px; flex: none; padding: 9px 11px 8px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
 .skdet > * { flex: none; }
-.skhd { display: flex; align-items: center; gap: 7px; }
-.skpic { flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
-.skpic svg { width: 27px; height: 27px; }
-.skpic.on { color: var(--wc); border-color: var(--wc); background: color-mix(in srgb, var(--wc) 14%, var(--panel)); }
-.skpic.lock { color: var(--dim); border-style: dashed; }
-.skhd b { font: 18px var(--font-display); color: var(--ink); }
-.skk { font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
-.skrk { margin-left: auto; font: 16px var(--font-display); color: var(--accent-ink); }
-.skfx { font-size: 13px; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; word-break: keep-all; }
-.skfx.dim { color: var(--dim); }
-.skfx.nx { color: var(--ok); }
-.skarr { font-size: 9px; line-height: 1; color: var(--dim); text-align: center; }
-.skreq { font-size: 12.5px; line-height: 1.35; color: var(--accent-ink); overflow-wrap: anywhere; word-break: keep-all; }
-@media (max-height: 640px) { .skt { height: 70px; } .skt .skic svg { width: 26px; height: 26px; } .skt.cap .skic svg { width: 30px; height: 30px; } }
+.skdh { display: flex; align-items: center; gap: 10px; }
+.skdpic { position: relative; width: 40px; height: 40px; flex: none; }
+.skdpic .skic svg { width: 22px; height: 22px; }
+.skdpic.t2 .skic svg { width: 20px; height: 20px; }
+.skdn { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.skdn b { font: 18px/1 var(--font-display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skdn small { font-size: 11px; line-height: 1; color: var(--dim); white-space: nowrap; }
+.skdr { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.skdr small { font-size: 11px; line-height: 1; color: var(--dim); font-variant-numeric: tabular-nums; }
+.skdr small b { font: 15px/1 var(--font-display); color: var(--ink); }
+.skpips { display: flex; gap: 3px; }
+.skpips i { width: 9px; height: 5px; transform: skewX(-24deg); border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 1px; }
+.skpips i.on { background: var(--wc); border-color: var(--wc); }
+.skpips.one i { width: 8px; height: 8px; transform: rotate(45deg); }
+.skrows { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 5px; margin: 0; padding-top: 7px; border-top: 1px dashed var(--line); }
+.skrows dt { font: 12px/1.38 var(--font-display); color: var(--dim); white-space: nowrap; }
+.skrows dd { margin: 0; font-size: 13px; line-height: 1.38; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.skrows dd.dim { color: var(--dim); }
+.skrows dt.nx, .skrows dd.nx { color: var(--ok); }
+.skrows dd.nx b { font-weight: 700; }
+.skrows dt.req, .skrows dd.req { color: var(--accent-ink); }
+.skrows dd.req span { color: var(--dim); }
+.skrows dd.mx { font-size: 12px; }
+/* 움직임: 찍을 수 있는 노드의 점 고리가 천천히 숨 쉼, 방금 찍은 마디가 그려지며 참, 포인트가 남았을 때 머리 문장의 빛이 숨 쉼(어두운 테마) */
+.sknd.can > .skns .skr0 { animation: skcan 2.4s ease-in-out infinite; }
+@keyframes skcan { 50% { opacity: .45; } }
+.skns .skr1.nw { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: skdraw .45s .08s ease-out forwards; }
+@keyframes skdraw { to { stroke-dashoffset: 0; } }
+.skhead:has(.skpts.has) .skem svg { animation: skem 2.8s ease-in-out infinite; }
+@keyframes skem { 50% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); } }
+@media (prefers-reduced-motion: reduce) {
+  .sknd.can > .skns .skr0, .skhead .skem svg, .sknd.got .skns { animation: none; }
+  .skns .skr1.nw { animation: none; stroke-dashoffset: 0; }
+}
 
 /* ---- 분해 버튼, 제조 확률 줄 ---- */
 .acts.three2 { grid-template-columns: 1.15fr 1fr 1fr; }
