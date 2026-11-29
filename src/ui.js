@@ -1150,8 +1150,8 @@ function fmHtml() {
     </div>
     <div class="wm-sec">${S.pipe ? '녹일 파츠를 누르세요' : '녹일 파츠·무기를 누르세요'}</div>
     <div class="inv melting">${S.inv.map((it, i) => cellHtml(it, i, true)).join('')}</div>
-    <button type="button" class="btn primary fg-wide${m >= cc ? '' : ' off'}" data-act="craft"><span class="fl">제조</span><span class="fd">게이지 <b>${fmtInt(cc)}</b>로 희귀 이상 파츠 하나</span></button>
-    <button type="button" class="btn ember fg-wide${meltAllArm && !n ? ' danger' : ''}" data-act="meltBulk"><span class="fl">${label}</span><span class="fd">게이지 <b>+${fmtInt(v)}</b>${n ? '' : S.pipe ? '<br>영웅 이상 파츠는 빼고' : '<br>영웅 이상 파츠, 강화한 무기는 빼고'}</span></button></div>`;
+    <button type="button" class="btn primary fg-wide${m >= cc ? '' : ' off'}" data-act="craft"><span class="fl">제조</span><span class="fd">게이지 <b>${fmtInt(cc)}</b> 소모</span></button>
+    <button type="button" class="btn ember fg-wide${meltAllArm && !n ? ' danger' : ''}" data-act="meltBulk"><span class="fl">${label}</span><span class="fd">게이지 <b>+${fmtInt(v)}</b>${n ? '' : S.pipe ? '<br>영웅 이상 파츠 제외' : '<br>영웅 이상 파츠, 강화한 무기 제외'}</span></button></div>`;
 }
 /* ---------- 진화 창과 스킬 창 ---------- */
 function evoHtml() {
@@ -1796,7 +1796,7 @@ function renderOverlay() {
       <button type="button" class="btn danger" data-act="restartOk">다시 시작</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause') {
-    h = `<div class="modal pausem"><h2>일시정지</h2>${S ? recHtml({ wave: Math.max(1, S.wn || 0), t: S.t, kills: S.kills, boss: S.bossKills || 0 }) : ''}
+    h = `<div class="modal pausem"><h2>일시정지</h2>${S ? recHtml({ wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills, boss: S.bossKills || 0 }) : ''}
       ${iconRow()}
       <button type="button" class="btn primary" data-act="resume">계속하기</button>
       <button type="button" class="btn" data-act="quit">그만하기</button>
@@ -1959,7 +1959,7 @@ function captureRes(S) {
 }
 function gameOver() {
   const S = C.S;
-  lastRec = { wave: Math.max(1, S.wn || 0), t: S.t, kills: S.kills, lv: S.maxLv, boss: S.bossKills || 0 };   // 플레이 시간 = 실제로 흐른 시간(정비 시간 포함)
+  lastRec = { wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills, lv: S.maxLv, boss: S.bossKills || 0 };   // 플레이 시간 = 웨이브 중에 흐른 시간(정비 시간 제외)
   lastRes = captureRes(S);
   const test = isTest();              // 테스트 게임: 최고 기록을 저장하지 않고 공유 이미지도 만들지 않는다
   newRec = !test && beats(lastRec, best);
@@ -1980,7 +1980,7 @@ function shareReset() {
 }
 function shareData() {
   const S = C.S, over = mode === 'over' && lastRes && lastRec;
-  const rec = over ? lastRec : { wave: Math.max(1, S.wn || 0), t: S.t, kills: S.kills, boss: S.bossKills || 0 }, res = over ? lastRes : captureRes(S);
+  const rec = over ? lastRec : { wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills, boss: S.bossKills || 0 }, res = over ? lastRes : captureRes(S);
   return { wave: rec.wave, t: rec.t, kills: rec.kills, boss: rec.boss || 0, newRec: over ? newRec : false, slots: res.slots, pacts: res.pacts, date: over ? shareDate : new Date() };
 }
 const SHARE_FONT = '"Do Hyeon", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif';
@@ -2098,7 +2098,7 @@ function doShare() {
   try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { can = false; }
   if (!can) return shareDownload();
   let p;
-  try { p = navigator.share({ files: [f], title: '도형 디펜스', text: `웨이브 ${lastRec ? lastRec.wave : Math.max(1, C.S.wn || 0)} · 플레이 시간 ${fmtTime(lastRec ? lastRec.t : C.S.t)} · 처치 ${lastRec ? lastRec.kills : C.S.kills}` }); } catch (e) { return shareDownload(); }
+  try { p = navigator.share({ files: [f], title: '도형 디펜스', text: `웨이브 ${lastRec ? lastRec.wave : Math.max(1, C.S.wn || 0)} · 플레이 시간 ${fmtTime(lastRec ? lastRec.t : C.playT())} · 처치 ${lastRec ? lastRec.kills : C.S.kills}` }); } catch (e) { return shareDownload(); }
   Promise.resolve(p).catch((e) => { if (e && e.name === 'AbortError') return; shareDownload(); });
 }
 function askPartSwap(i, k) { partSwap = { i, k, sel: -1 }; pswapAt = performance.now(); sel = null; msg = ''; renderAll(); }

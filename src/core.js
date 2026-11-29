@@ -534,24 +534,24 @@ const ENEMIES = {
   giant:  { hp: 450, speed: 0.024, r: 60, leak: 25, gold: 60, boss: true, name: '거대체', hint: '크고 단단합니다', tip: ['크고 단단함', '화력 집중'] },
   split:  { hp: 300, speed: 0.029, r: 52, leak: 15, gold: 45, boss: true, name: '분열체', hint: '죽으면 셋으로 갈라집니다', tip: ['죽으면 셋 분열', '대형 적 셋 대비'] },
   summon: { hp: 320, speed: 0.026, r: 50, leak: 20, gold: 50, boss: true, name: '소환체', hint: '졸개를 계속 불러냅니다', tip: ['졸개를 계속 소환', '범위 공격 추천'] },
-  jammer: { hp: 340, speed: 0.027, r: 52, leak: 22, gold: 55, boss: true, name: '봉쇄체', hint: '무기 칸을 잠급니다. 무기를 다른 칸으로 옮겨 피하세요', tip: ['무기 칸을 잠금', '무기를 옮기세요'] },
-  shield: { hp: 300, speed: 0.027, r: 52, leak: 22, gold: 55, boss: true, name: '방패체', hint: '정면 공격을 막습니다. 옆 레인의 무기로 공격하세요', tip: ['정면 공격 막음', '옆 레인 무기로'] },
-  corrode: { hp: 340, speed: 0.026, r: 52, leak: 22, gold: 60, boss: true, name: '부식체', hint: '예고한 칸의 무기 강화 단계를 5 낮춥니다. 0 아래로 내려가면 무기가 사라집니다. 무기를 옮겨 피하세요', tip: ['강화 단계 -5', '예고 칸 무기 이동'] },
+  jammer: { hp: 340, speed: 0.027, r: 52, leak: 22, gold: 55, boss: true, name: '봉쇄체', hint: '무기 칸을 잠급니다', tip: ['무기 칸을 잠금', '무기를 옮기세요'] },
+  shield: { hp: 300, speed: 0.027, r: 52, leak: 22, gold: 55, boss: true, name: '방패체', hint: '정면 공격을 막습니다', tip: ['정면 공격 막음', '옆 레인 무기로'] },
+  corrode: { hp: 340, speed: 0.026, r: 52, leak: 22, gold: 60, boss: true, name: '부식체', hint: '예고한 칸의 무기 강화 단계를 5 낮춥니다. 0 아래로 내려가면 무기가 사라집니다', tip: ['강화 단계 -5', '예고 칸 무기 이동'] },
 };
 // T11 에 더한 보스. 열거되지 않는 속성으로 둔다 (벤치의 보정 캐시가 ENEMIES 전체를 해시하므로, 넣어도 예전 캐시가 그대로 맞게. 도움말은 BOSS_IDS 를 쓴다)
 Object.defineProperty(ENEMIES, 'charge', { enumerable: false, value: { hp: 280, speed: 0.022, r: 50, leak: 22, gold: 55, boss: true, name: '돌격체',
-  hint: '멈췄다가 예고한 레인으로 돌진합니다. 그 레인에 무기를 모으세요', tip: ['예고한 레인으로 돌진', '그 레인에 무기 모으기'] } });
+  hint: '멈췄다가 예고한 레인으로 돌진합니다', tip: ['예고한 레인으로 돌진', '그 레인에 무기 모으기'] } });
 // T12 O2: 약탈체 -> 교란체, 시계체 -> 석화체. 둘 다 연결 판에 거는 능력이라 판이 없는 예전 방식(도구)에서는 능력이 없는 보스다
 Object.defineProperty(ENEMIES, 'jumble', { enumerable: false, value: { hp: 320, speed: 0.030, r: 48, leak: 15, gold: 55, boss: true, name: '교란체',
-  hint: '판의 한 줄을 새 블록으로 바꿉니다. 예고된 줄에 기대지 마세요', tip: ['판 한 줄을 바꿈', '예고된 줄 피하기'] } });
+  hint: '판의 한 줄을 새 블록으로 바꿉니다', tip: ['판 한 줄을 바꿈', '예고된 줄 피하기'] } });
 Object.defineProperty(ENEMIES, 'stone', { enumerable: false, value: { hp: 320, speed: 0.026, r: 50, leak: 20, gold: 55, boss: true, name: '석화체',
-  hint: '판의 칸 하나를 돌로 굳힙니다(무기 바로 아래 칸은 빼고). 굳은 칸은 이 웨이브 동안 풀리지 않습니다', tip: ['판 칸을 돌로', '빨리 쓰러뜨리기'] } });
+  hint: '판의 칸 하나를 돌로 굳힙니다', tip: ['판 칸을 돌로', '빨리 쓰러뜨리기'] } });
 // T13a: 망령체. 연결 판에 거는 능력이라 판이 없는 예전 방식(도구)에서는 능력이 없는 보스다
 Object.defineProperty(ENEMIES, 'ghost', { enumerable: false, value: { hp: 340, speed: 0.026, r: 50, leak: 22, gold: 55, boss: true, name: '망령체',
-  hint: '판의 블록 하나를 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 적을 회복시킵니다. 줄에서 떼어 내세요', tip: ['이은 무기가 적을 회복', '망령 블록 떼기'] } });
+  hint: '망령 블록을 만듭니다. 이어진 무기는 적을 회복시킵니다', tip: ['이은 무기가 적을 회복', '망령 블록 떼기'] } });
 // 연결 판에서 능력이 바뀌는 보스의 안내 (열거되지 않게 둔다: 벤치 캐시의 해시가 그대로)
-Object.defineProperty(ENEMIES.jammer, 'pipeHint', { enumerable: false, value: '판의 블록 하나를 봉쇄합니다. 봉쇄 블록과 이어진 무기는 쏘지 못합니다. 줄에서 떼어 내세요' });
-Object.defineProperty(ENEMIES.corrode, 'pipeHint', { enumerable: false, value: '판의 블록 하나를 부식시킵니다. 부식 블록과 이어진 무기는 0강이 됩니다. 줄에서 떼어 내세요' });
+Object.defineProperty(ENEMIES.jammer, 'pipeHint', { enumerable: false, value: '봉쇄 블록을 만듭니다. 이어진 무기는 쏘지 못합니다' });
+Object.defineProperty(ENEMIES.corrode, 'pipeHint', { enumerable: false, value: '부식 블록을 만듭니다. 이어진 무기는 0강이 됩니다' });
 // 보스는 처음부터 무작위 (같은 보스가 연달아 나오지 않음). 10번째마다는 천칭
 const BOSS_IDS = ['giant', 'split', 'summon', 'jammer', 'shield', 'jumble', 'corrode', 'charge', 'stone', 'ghost', 'gold'];
 const AB_FIRST = 1.5;   // 보스 능력을 처음 쓰기까지(초). 나타나자마자 곧 쓴다
@@ -3139,6 +3139,7 @@ function mixedPut(b) {
 // fill: 웨이브 세기 배수. 예전 방식의 CFG.waveFill(1.2)은 12초에 몰아 나오고 8초 쉬는 구조를 봇에 맞춘 보정이라 쓰지 않는다 (고르게 나오면 연속 등장과 같으니 1)
 const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45 };
 function tD() { return S.prep ? PREP.span * (Math.max(1, S.wn) - 0.5) : S.t; }
+function playT() { return S.t - (S.prep ? S.prep.rest : 0); }   // 기록의 플레이 시간: 정비 시간은 빼고 웨이브 중에 흐른 시간만 (사용자 결정 2026-11-29)
 const spawnT = () => S.prep ? PREP.spawnT : CFG.waveSpawnT;   // 웨이브 하나에서 적이 나오는 시간
 // 배속 추천 (T13d, 연결 모드): 적이 쉽게 쓰러지는 동안 화면이 2배를 권한다. 웨이브 시계(S.wt, 게임 시간)로 재서 배속과 상관없고 난수를 쓰지 않는다.
 // 조건 둘 (사용자와 정함 2026-11-28, 같은 날 ②를 고쳤다): ① 최근 win 초 동안 기지 피해 없음 ② 그 동안 쓰러진 일반 적(보스, 상자 제외) 중 처음 맞고 hit 초 안에 쓰러진 적(한 방에 쓰러진 적 포함)이 n명 이상
@@ -3316,7 +3317,7 @@ const Core = {
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, CHG_WARN, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
-  m3Swap, PREP, prepGo, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, tD: () => tD(),
+  m3Swap, PREP, prepGo, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
