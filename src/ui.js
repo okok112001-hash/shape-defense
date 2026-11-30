@@ -125,6 +125,7 @@ let fTab = 'w', fK = -1;       // 대장간을 다시 열 때의 탭(무기 w, �
 const meltSet = new Set();   // 용해로 모드에서 고른 인벤토리 칸 (여러 개)
 let augSel = -1, augRep = -1, augSkip = false, augIntro = false;   // 증강 비교 창: 고른 선택지, 교체할 칸, 건너뛰기 확인, 처음 뜨는 연출
 let lastUp = null;             // 무기 창 안의 강화 결과 표시
+let augOpen = false;           // 대장간 카드의 증강 목록이 펼쳐짐 (T16d)
 let confirmDrop = false, dropArmI = -1, dropArmAt = 0, armWhat = 'melt';   // armWhat: 무장한 버튼 (melt)
 let downOnBtn = true;                       // 마지막 누름이 버튼 위에서 시작했는가 (아니면 그 뒤에 생긴 버튼이 받는 click은 무시한다)
 const incoming = new WeakSet();             // 보스 보상이 날아오는 중인 물건: 도착할 때까지 칸 안을 숨긴다   // 분해: 첫 번째 누름으로 무장하고 두 번째에 실행한다. 3초가 지나면 풀린다
@@ -1035,11 +1036,6 @@ function updateWInfo() {
   const el = $('#wmInfo');
   if (el && C.S && (wmodal >= 0 || bmodal)) el.innerHTML = wInfoHtml();
 }
-function augRows(augs) {
-  return augs.map(a => a
-    ? `<div class="arow g${a.g}"><span class="chip g${a.g}">${GR[a.g]}</span><b>${C.AUGS[a.id].name}</b><span class="ds">${C.augDesc(a)}</span></div>`
-    : '<div class="arow empty">증강</div>').join('');
-}
 function partNodes(parts, pre) {
   return parts.map((p, k) => p
     ? `<button type="button" class="pt ${pre}${k} g${p.g}" data-wpart="${k}">${partIcon(p.id, 22)}<small>${C.PARTS[p.id].name}</small></button>`
@@ -1123,38 +1119,111 @@ function fgSwap(w, k) {
   const c = C.canSwap(k);
   return `<button type="button" class="btn fg-wide swb${c.reason === 'gold' ? ' off' : ''}" data-act="swOpen"><span class="fl">교체</span><span class="fd">다른 무기로 바꿉니다, 강화 −${C.SWAP.loss}<br>비용 <b>◆ ${fmtInt(c.cost)}</b></span></button>`;
 }
+/* 무기 탭·기지 탭 카드 (T16d, 사용자가 고른 안 D: 도면 + 눈금 고리).
+   [이름 · 증강 버튼] [도면: 눈금 고리에 감싼 무기(기지) → 고리 바깥 장착 테의 볼트에서 오른쪽 파츠 이름표로 지시선] [표제란: 수치 / 기록]
+   눈금 20칸은 5강마다 하나씩 무기 색. 증강 버튼(육각 보석을 세 쪽으로 나눈 문장, 쪽 = 증강 칸)을 누르면 카드 위에 증강 목록이 펼쳐진다 (augOpen) */
+const FW_STI = {
+  dmg: '<path d="M12 2.5c3 3 4 6.5 4 10v8H8v-8c0-3.5 1-7 4-10z"/><path d="M8 16.5h8"/>',
+  cd: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.6M9.8 2.8h4.4M12 3v3"/><path d="M18.2 6.6l1.4-1.4"/>',
+  crit: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5"/>',
+  cap: '<path d="M12 21.5v-7M12 14.5L5.8 7.5M12 14.5V5.5M12 14.5l6.2-7"/><circle cx="5.3" cy="6" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="3.9" r="1.9" fill="currentColor" stroke="none"/><circle cx="18.7" cy="6" r="1.9" fill="currentColor" stroke="none"/>',
+  hp: '<path d="M12 20.5s-8-4.8-8-10.6A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.3c0 5.8-8 10.6-8 10.6z"/>',
+  red: '<path d="M12 3l7 3v5c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5V6z"/><path d="M9 11.5h6"/>',
+  regen: '<path d="M12 6v12M6 12h12"/><path d="M19.4 8A8 8 0 1 0 20 12" opacity=".6"/>',
+  luck: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/>',
+};
+const fwSv = (k, n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}>${FW_STI[k]}</svg>`;
+// 증강 문장: 육각 보석을 마름모 세 쪽으로 (정육면체를 비스듬히 본 모양). 찬 칸은 등급 색, 빈 칸은 점선
+function augEmblem(augs, n) {
+  const P = ['M12 12L12 2.5L20.2 7.25L20.2 16.75Z', 'M12 12L20.2 16.75L12 21.5L3.8 16.75Z', 'M12 12L3.8 16.75L3.8 7.25L12 2.5Z'];
+  const f = P.map((d, k) => augs[k]
+    ? `<path d="${d}" fill="${GHEX[augs[k].g]}" fill-opacity=".85" stroke="${GHEX[augs[k].g]}" stroke-width="1" stroke-linejoin="round"/>`
+    : `<path d="${d}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1" stroke-dasharray="1.6 1.4" stroke-linejoin="round"/>`).join('');
+  return `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true">${f}<path d="M12 2.5L20.2 7.25V16.75L12 21.5L3.8 16.75V7.25Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+}
+function fwAugBtn(augs) {
+  return `<button type="button" class="fw-augb${augOpen ? ' on' : ''}" data-act="augView" aria-label="증강 보기">${augEmblem(augs, 22)}<span>증강</span><b>${augs.filter(Boolean).length}<i>/${augs.length}</i></b></button>`;
+}
+function fwAugPop(augs) {
+  if (!augOpen) return '';
+  return `<button type="button" class="fw-pop" data-act="augView" aria-label="증강 닫기">${augs.map(a => a
+    ? `<span class="fw-pr g${a.g}"><span class="chip g${a.g}">${GR[a.g]}</span><b>${C.AUGS[a.id].name}</b><span class="ds">${C.augDesc(a)}</span></span>`
+    : '<span class="fw-pr empty">빈 증강 칸</span>').join('')}</button>`;
+}
+// 파츠 이름표 하나 (T16b 규칙 그대로: 비었고 달 수 있는 파츠가 인벤토리에 있으면 .can)
+function fwTag(parts, k, can) {
+  const p = parts[k];
+  if (p) return `<button type="button" class="fpt fw-s g${p.g}" data-wpart="${k}">${partIcon(p.id, 18)}<small>${C.PARTS[p.id].name}</small><em>${GR[p.g]}</em></button>`;
+  if (can) return `<button type="button" class="fpt fw-s empty can" data-wpart="${k}" aria-label="파츠 장착">${FPT_ADD}</button>`;
+  return `<button type="button" class="fpt fw-s empty" data-wpart="${k}"><small>파츠</small></button>`;
+}
+// 도면 장면. emb: 고리 안 그림, lv·evo: 눈금, parts: 이름표 (3칸 또는 4칸)
+function fwHero(emb, lv, evo, parts, can) {
+  const n = parts.length, Hh = n > 3 ? 112 : 100, cx = 62, cy = Hh / 2, th = n > 3 ? 26 : 30, gap = (Hh - 4 - th * n) / (n - 1);
+  const ty = (k) => 2 + k * (th + gap);
+  const lit = evo ? 20 : Math.min(20, Math.floor(lv / 5));
+  let g = '';
+  for (let i = 0; i < 20; i++) {
+    const a = -Math.PI / 2 + (i + .5) / 20 * Math.PI * 2, r0 = 33, r1 = i % 5 === 4 ? 40 : 38;
+    g += `<path class="fw-tk${i < lit ? ' on' : ''}" d="M${(cx + Math.cos(a) * r0).toFixed(1)} ${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}"/>`;
+  }
+  const angs = n > 3 ? [-51, -17, 17, 51] : [-40, 0, 40];
+  let ld = '';
+  angs.forEach((dg, k) => {   // 장착 테(r 46)의 볼트에서 꺾여 이름표 왼쪽 끝으로
+    const a = dg * Math.PI / 180, x = (cx + Math.cos(a) * 46).toFixed(1), y = (cy + Math.sin(a) * 46).toFixed(1), on = parts[k] ? ' on' : '';
+    ld += `<path class="fw-ld${on}" d="M${x} ${y}L118 ${(ty(k) + th / 2).toFixed(1)}H134"/><circle class="fw-bolt${on}" cx="${x}" cy="${y}" r="2.3"/>`;
+  });
+  const pc = (x, y, w, h) => `left:${(x / 3).toFixed(2)}%;top:${(y / Hh * 100).toFixed(2)}%;width:${(w / 3).toFixed(2)}%;height:${(h / Hh * 100).toFixed(2)}%`;
+  const tags = parts.map((_, k) => `<div class="fw-t" style="${pc(136, ty(k), 162, th)}"><span class="fw-n">${k + 1}</span>${fwTag(parts, k, can)}</div>`).join('');
+  return `<div class="fw-hero" style="aspect-ratio:300/${Hh}">
+    <svg class="fw-bg" viewBox="0 0 300 ${Hh}" aria-hidden="true">
+      <path class="fw-fr" d="M3 12V3H12M3 ${Hh - 12}V${Hh - 3}H12M110 3H119M110 ${Hh - 3}H119"/>
+      <path class="fw-cl" d="M${cx} 3V${Hh - 3}M8 ${cy}H116"/>
+      <circle class="fw-mt${evo ? ' evo' : ''}" cx="${cx}" cy="${cy}" r="46"/>
+      ${ld}<circle class="fw-ring" cx="${cx}" cy="${cy}" r="30"/>${g}
+    </svg>
+    <span class="fw-w" style="${pc(42, cy - 20, 40, 40)}">${emb}</span>${tags}</div>`;
+}
+function fwBig(type, c, evo) {   // 고리 안의 무기 그림 (가는 선). 진화한 무기는 한 겹 더
+  const o = evo ? `<g opacity=".42">${wOutline(type, `fill="none" stroke="${c}" stroke-width="3.4" stroke-linejoin="round"`)}</g>` : '';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${o}${wShape(type, `fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.15" stroke-linejoin="round"`, c)}</svg>`;
+}
+const fwCell = (k, lab, val) => `<div class="fw-tc"><span class="fw-ti">${fwSv(k, 17)}</span><span class="fw-tt"><small>${lab}</small><b>${val}</b></span></div>`;
+const fwRec = (lab, val) => `<div class="fw-r"><small>${lab}</small><b>${val}</b></div>`;
+function fwTable(cells, recs) {
+  return `<div class="fw-tb"><div class="fw-ts n${cells.length}">${cells.join('')}</div><div class="fw-rs">${recs.join('')}</div></div>`;
+}
 function wmHtml(w) {
-  const S = C.S, st = C.stats(w), d = C.WEAPONS[w.type];
+  const S = C.S, st = C.stats(w), d = C.WEAPONS[w.type], c = d.color;
   const dealt = w.dealt || 0, share = S.dealt > 0 ? Math.round(dealt / S.dealt * 100) : 0;
+  const cells = [fwCell('dmg', '공격력', fmt(st.dmg)), fwCell('cd', '간격', st.cd.toFixed(2) + '<i>초</i>'), fwCell('crit', '치명', Math.round(st.crit * 100) + '<i>%</i>')];
+  if (st.capOn) cells.push(fwCell('cap', '최대', st.cap < C.CAP_NONE ? st.cap + '<i>명</i>' : '∞'));
   return `<div class="modal wm fg">${fgHead()}${fgChips(wmodal)}
-    <div class="fg-card">
-      <div class="fg-name"><div><span class="nm" style="color:${d.color}">${d.name} ${lvTxt(w)}</span>
-        <span class="st">공격력 ${fmt(st.dmg)} · 간격 ${st.cd.toFixed(2)}초 · 치명 ${Math.round(st.crit * 100)}%${st.capOn ? ` · ${st.cap < C.CAP_NONE ? '최대 ' + st.cap + '명' : '제한 없음'}` : ''}</span></div>
-        ${S.pipe ? '' : '<button type="button" class="btn sm" data-act="wunequip">장착 해제</button>'}</div>
-      ${fgParts(w.parts, w)}
+    <div class="fg-card fw" style="--wc:${c}">
+      <div class="fg-name fw-name"><span class="nm" style="color:${c}">${d.name}<i>${lvTxt(w)}</i></span>
+        ${S.pipe ? '' : '<button type="button" class="btn sm" data-act="wunequip">장착 해제</button>'}${fwAugBtn(w.augs)}</div>
+      ${fwHero(fwBig(w.type, c, w.evo), w.lv, w.evo, w.parts, w.parts.includes(null) && partAddable(w))}
+      ${fwTable(cells, [fwRec('처치', fmtInt(w.kills || 0)), fwRec('준 피해', fmt(dealt)), fwRec('전체 피해 중', share + '<i>%</i>')])}
+      ${fwAugPop(w.augs)}
       <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
-      <div class="wm-augs">${augRows(w.augs)}</div>
-      <div class="fg-rec">처치 <b>${fmtInt(w.kills || 0)}</b> · 누적 피해 <b>${fmt(dealt)}</b> · 전체 피해 중 <b>${share}%</b></div>
     </div>
     ${fgUp(w, 'wup')}${fgSwap(w, wmodal)}${fgEvo(w)}</div>`;
 }
 function bmHtml() {
   const S = C.S, b = S.base, bs = C.bstats();
-  const extra = [];
   const red = 1 - (1 - bs.shield) * (1 - bs.dmgRed);   // 방패와 기지 증강의 피해 감소를 합친 값
-  if (red > 0) extra.push(`받는 피해 -${Math.round(red * 100)}%`);
-  if (bs.regenPct) extra.push(`초당 체력 ${+(bs.regenPct * 100).toFixed(2)}% 회복`);
-  if (bs.luck) extra.push(`강화 성공 +${Math.round(bs.luck * 100)}%p`);
+  const cells = [fwCell('hp', '최대 체력', fmtInt(bs.maxHp)), fwCell('red', '받는 피해', red > 0 ? '−' + Math.round(red * 100) + '<i>%</i>' : '0<i>%</i>')];   // 회복·강화 성공은 있을 때만
+  if (bs.regenPct) cells.push(fwCell('regen', '초당 회복', +(bs.regenPct * 100).toFixed(2) + '<i>%</i>'));
+  if (bs.luck) cells.push(fwCell('luck', '강화 성공', '+' + +(bs.luck * 100).toFixed(1) + '<i>%p</i>'));
   return `<div class="modal wm fg bm">${fgHead()}
-    <div class="fg-card${coreCls()}">
-      <div class="fg-name"><div><span class="nm bcol">기지 +${b.lv}</span>
-        <span class="st">최대 체력 ${bs.maxHp}${extra.length ? ' · ' + extra.join(' · ') : ''} · 강화 단계마다 체력 +${C.CFG.baseHpPerLv}</span></div></div>
-      ${fgParts(b.parts, null)}
+    <div class="fg-card fw${coreCls()}" style="--wc:var(--ok)">
+      <div class="fg-name fw-name"><span class="nm bcol">기지<i>+${b.lv}</i></span>${fwAugBtn(b.augs)}</div>
+      ${fwHero(`<span class="fw-base">${BASEICON('100%')}</span>`, b.lv, false, b.parts, b.parts.includes(null) && partAddable(null))}
+      ${fwTable(cells, [fwRec('체력', `${Math.ceil(S.hp)}<i>/${S.maxHp}</i>`), fwRec('처치', fmtInt(b.kills || 0)), fwRec('준 피해', fmt(b.dealt || 0))])}
       <p class="fg-note">기지 파츠의 효과는 모든 무기와 기지에 적용됩니다.</p>
-      <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
-      <div class="wm-augs">${augRows(b.augs)}</div>
-      <div class="fg-rec">체력 <b>${Math.ceil(S.hp)}/${S.maxHp}</b> · 기지가 처치 <b>${fmtInt(b.kills || 0)}</b> · 준 피해 <b>${fmt(b.dealt || 0)}</b></div>
       ${pactListHtml()}
+      ${fwAugPop(b.augs)}
+      <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
     </div>
     ${fgUp(b, 'bup')}</div>`;
 }
@@ -2234,14 +2303,14 @@ function doShare() {
 }
 function askPartSwap(i, k) { partSwap = { i, k, sel: -1 }; pswapAt = performance.now(); sel = null; msg = ''; renderAll(); }
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
-function openW(k) { wmodal = k; bmodal = false; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
-function openB() { bmodal = true; wmodal = -1; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'b'; renderAll(); }
-function openM() { meltMode = true; wmodal = -1; bmodal = false; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltSet.clear(); fTab = 'm'; renderAll(); }
+function openW(k) { augOpen = false; wmodal = k; bmodal = false; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
+function openB() { augOpen = false; bmodal = true; wmodal = -1; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'b'; renderAll(); }
+function openM() { augOpen = false; meltMode = true; wmodal = -1; bmodal = false; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltSet.clear(); fTab = 'm'; renderAll(); }
 function openForge(t) {
   const S = C.S, k = fK >= 0 && S.slots[fK] ? fK : S.slots.findIndex(Boolean);
   if (t === 'm') openM(); else if (t === 'b' || k < 0) openB(); else openW(k);
 }
-function closeW() { wmodal = -1; bmodal = false; wpick = -1; wpickNew = -1; msg = ''; meltMode = false; meltAllArm = false; meltSet.clear(); last = 0; renderAll(); }
+function closeW() { augOpen = false; wmodal = -1; bmodal = false; wpick = -1; wpickNew = -1; msg = ''; meltMode = false; meltAllArm = false; meltSet.clear(); last = 0; renderAll(); }
 function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 개수는 규칙 쪽 계산을 그대로 쓴다 (진화한 무기는 비용이 다르다)
   if (r.reason === 'shards') say(`강화 조각이 부족합니다. ${fmtInt(C.upgradeInfo(t).cost)}개가 필요합니다.`, true);
   else if (r.reason === 'max') say('이미 최대 강화입니다.', true);
@@ -2989,6 +3058,7 @@ function act(name) {
     case 'bup': doBaseUpgrade(); return;
     case 'wopen': if (sel && sel.from === 'slot') openW(sel.k); return;
     case 'wclose': closeW(); return;
+    case 'augView': augOpen = !augOpen; Snd.play('tap'); renderOverlay(); return;
     case 'wup': if (wmodal >= 0) doUpgrade(wmodal); return;
     case 'wunequip': {
       if (wmodal < 0) return;
