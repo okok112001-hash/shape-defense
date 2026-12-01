@@ -3068,12 +3068,12 @@ function m3New() {
   m3Fill(b);
   return b;
 }
-// 이웃한 두 블록 맞바꾸기 (같은 종류끼리, 굳은 칸(석화체)은 안 바뀜)
+// 이웃한 두 블록 맞바꾸기 (굳은 칸(석화체)은 안 바뀜. 같은 종류끼리도 바뀌어 블록에 붙은 부식·봉쇄·망령이 옮겨진다)
 function m3Swap(i, j) {
   const b = S && S.m3; if (!b || S.over) return { ok: false };
   const N = b.C, n = b.R * N;
   if (i < 0 || j < 0 || i >= n || j >= n || Math.abs(Math.floor(i / N) - Math.floor(j / N)) + Math.abs(i % N - j % N) !== 1) return { ok: false };
-  if (!b.g[i] || !b.g[j] || b.g[i].s === b.g[j].s) return { ok: false };
+  if (!b.g[i] || !b.g[j]) return { ok: false };
   if (b.g[i].st || b.g[j].st) return { ok: false, stone: true };
   const x = b.g[i]; b.g[i] = b.g[j]; b.g[j] = x; return { ok: true };
 }
