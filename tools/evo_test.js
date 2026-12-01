@@ -1793,7 +1793,10 @@ function scene(type, lines, secs, opt) {
     const S = pipe(63); setB(S, [{ id: 'ext', g: 3 }, { id: 'filter', g: 2 }], []);
     const st = 0.25 + 0.083, r = [1, 2, 3, 4].map(Core.pipeRate);
     near(r[0], 1 - 0.5 * 0.6, '1개'); near(r[1], 1 - (1 - (0.5 + st)) * 0.6, '2개'); near(r[2], 0.5 + 2 * st, '3개'); near(r[3], 0.5 + 3 * st, '4개');
-    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []); near(Core.pipeRate(1), 1, '전설 필터: 1개도 보통'); near(Core.bstats().pipeLow, 1, '합산 최대 100%');
+    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []); near(Core.pipeRate(1), 1, '전설 필터: 1개도 보통'); near(Core.bstats().pipeLow, 1, '전설 둘도 100%');
+    setB(S, [{ id: 'filter', g: 2 }, { id: 'filter', g: 2 }], []); near(Core.bstats().pipeLow, 1 - 0.6 * 0.6, '영웅 둘: 곱으로 64%'); near(Core.bstats().blkCut, 1 - 0.8 * 0.8, '영웅 둘: 지속 -36%');
+    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []); near(Core.bstats().blkCut, 0.75, '전설 둘: 지속 -75%');
+    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []);
     take('thick'); assert.strictEqual(Core.pipeRate(2), 0, '굵은 물길: 3개 미만은 그대로 안 쏨');
     // 부식·봉쇄·망령 블록 지속 -20% (영웅)
     const S2 = pipe(64); setB(S2, [{ id: 'filter', g: 2 }], []);
