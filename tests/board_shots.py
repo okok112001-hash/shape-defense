@@ -1,4 +1,4 @@
-"""연결 판에 거는 보스 능력(교란체, 석화체, 부식·봉쇄·망령 블록, 황금 블록) 연출을 찍는다 (T12 O2, T13a).
+"""연결 판에 거는 보스 능력(교란체, 석화체, 부식·봉쇄·망령 블록과 망령 예고, 황금 블록) 연출을 찍는다 (T12 O2, T13a, T17c).
    실행: python tests/board_shots.py [테마=paper] [rm]   -> dist/board/<테마>_*.png
    시작 버튼으로 연결 모드 게임을 연 뒤 테스트 함수(Core.test)를 쓰려고 S.cheat 를 켠다. 보스 능력 시계(e.abT)를 당겨 기다림을 줄인다."""
 import asyncio, os, pathlib, sys
@@ -66,9 +66,11 @@ async def main():
             S.bossOnly = 'ghost'; S.pendingBoss = null; Core.test.boss(); }}""")
         await pg.wait_for_timeout(3400)
         await ev(f"""() => {{ const S = Core.S, b = S.m3, k = window._gk, e = ({boss})('ghost'); e.hp = e.maxHp = 1e15; e.speed = 0; e.abT = 1e9; e.x = k < 3 ? 450 : 50; e.lane = k < 3 ? 4 : 0;
-            for (const o of b.g) delete o.gh; const i = 2 * b.C + k; b.g[i].gh = Core.GHOST.dur; b.ev.push({{ k: 'ghost', i }});
+            for (const o of b.g) {{ delete o.gh; delete o.ghw; }} const i = 2 * b.C + k; b.g[i].ghw = Core.GHOST.warn;
             S.enemies.push({{ type: 'heavy', lane: k, x: (k + 0.5) * Core.LW, y: 420, r: 27, hp: 5e8, maxHp: 1e9, speed: 0, leak: 1, gold: 0, boss: false, born: 0, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0 }}); }}""")
-        await shot('i_ghost_new', 300)
+        await shot('i0_ghost_warn', 400)      # 예고 (T17c): 블록에 걸려 깜빡이고, 안개가 조금씩 스민다
+        await shot('i1_ghost_warn_late', 1800)
+        await shot('i_ghost_new', 1100)
         await shot('j_ghost_set', 900)
         await shot('k_ghost_hold', 1800)
         await ev("() => { const b = Core.S.m3, i = Core.ghostAt(b); if (i >= 0) b.g[i].gh = 0.05; }")

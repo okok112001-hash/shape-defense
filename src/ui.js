@@ -538,6 +538,8 @@ function abList() {
   if (ri >= 0) out.push({ kind: 'rust', i: b.g[ri].id, rem: b.g[ri].ru, T: C.RUST.dur, nm: C.ENEMIES.corrode.name, txt: '부식 블록과 이은 무기는 0강' });
   const si = b ? C.sealAt(b) : -1;   // 봉쇄 블록
   if (si >= 0) out.push({ kind: 'seal', i: b.g[si].id, rem: b.g[si].sl, T: C.SEAL.dur, nm: C.ENEMIES.jammer.name, txt: '봉쇄 블록과 이은 무기는 못 쏨' });
+  const wi = b ? C.ghostWarnAt(b) : -1;   // 망령 예고 (T17c)
+  if (wi >= 0) out.push({ kind: 'ghw', i: b.g[wi].id, rem: b.g[wi].ghw, T: C.GHOST.warn, nm: C.ENEMIES.ghost.name, txt: '블록 하나가 망령 블록이 됩니다' });
   const gi = b ? C.ghostAt(b) : -1;   // 망령 블록
   if (gi >= 0) out.push({ kind: 'ghb', i: b.g[gi].id, rem: b.g[gi].gh, T: C.GHOST.dur, nm: C.ENEMIES.ghost.name, txt: '망령 블록과 이은 무기는 적을 회복' });
   return out;
@@ -547,7 +549,7 @@ function updateChips() {
   const L = abList(), key = L.map(a => a.kind + a.i).join('|');
   if (key === abKey) return;
   abKey = key;
-  chipsEl.innerHTML = L.map(a => `<div class="abchip ${a.kind}" role="status"><span class="aic">${a.kind === 'lock' || a.kind === 'seal' ? LOCK_SVG(14) : a.kind === 'jumble' ? MIX_SVG(14) : a.kind === 'stone' ? ROCK_SVG(14) : a.kind === 'ghb' ? GHOST_SVG(14) : a.kind === 'rust' ? '<b>+0</b>' : '<b>-5</b>'}</span><span class="atx"><b>${a.nm}</b>: ${a.txt}</span><i class="cd" style="${cdStyle(a.rem, a.T)}"></i></div>`).join('');
+  chipsEl.innerHTML = L.map(a => `<div class="abchip ${a.kind}" role="status"><span class="aic">${a.kind === 'lock' || a.kind === 'seal' ? LOCK_SVG(14) : a.kind === 'jumble' ? MIX_SVG(14) : a.kind === 'stone' ? ROCK_SVG(14) : a.kind === 'ghb' || a.kind === 'ghw' ? GHOST_SVG(14) : a.kind === 'rust' ? '<b>+0</b>' : '<b>-5</b>'}</span><span class="atx"><b>${a.nm}</b>: ${a.txt}</span><i class="cd" style="${cdStyle(a.rem, a.T)}"></i></div>`).join('');
 }
 // 발동하는 순간: 칸 위에 번쩍임
 function abHitFx(kind, i) {
@@ -1816,7 +1818,7 @@ const BOSS_HELP = {
   corrode: [`판의 블록 하나를 부식시킵니다. 부식 블록과 이어진 무기는 이어져 있는 동안 0강이 됩니다(증강·진화 능력은 그대로). 부식은 ${C.RUST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '부식 블록을 밀어서 무기 줄에서 떼어 내세요. 부식은 블록과 함께 옮겨집니다.'],
   charge: ['천천히 내려오다 멈춰서 다른 레인을 깜빡여 예고하고, 그 레인으로 옮겨 가며 빠르게 돌진합니다.', '예고된 레인으로 무기를 옮겨 모으세요.'],
   stone: [`판의 한 칸을 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않으며, 그 웨이브가 끝날 때까지 풀리지 않습니다.`, '예고된 칸의 블록은 빼 두세요. 오래 살려 두면 돌이 계속 쌓이니 먼저 쓰러뜨리세요.'],
-  ghost: [`판의 블록 하나를 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
+  ghost: [`판의 블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
   gold: ['맞힐 때마다 깎은 만큼 재화가 나옵니다. 쓰러뜨리면 전설 파츠. 있는 동안 판에 황금 블록이 생깁니다. 황금 블록은 어느 무기에나 이어집니다.', `황금 블록을 무기에 이을수록 황금체에게 주는 피해가 커집니다(하나마다 +${Math.round(C.GOLD.blkDmg * 100)}%).`],
   scale: ['4초마다 패턴이 바뀝니다. 밝게 빛나는 쪽에 따라 받는 피해와 속도가 달라집니다. 10번째 보스마다 나타나고, 쓰러뜨리면 거래를 제안합니다.', '오른쪽이 밝을 때 피해가 잘 들어갑니다. 그때 화력을 몰아 주세요. 왼쪽이 밝을 때는 느리게 움직이니 서두르지 않아도 됩니다.'],
 };
@@ -6623,6 +6625,7 @@ function m3Block(g, x, y, R, s) {              // 무기 블록 (무기 색 테�
 const G_ROCK = new Path2D('M5 18.5 3.5 12 7 6.5l6-2 5.5 3 2 6.5-3 4.5z'), G_ROCKC = new Path2D('M9 7.5 11 12l-3 3M11 12l4.5 1');
 const G_MIX = new Path2D('M3 7h4c3 0 5 10 9 10h4M3 17h4c1.4 0 2.5-1.3 3.4-3M13.6 10c.9-1.7 2-3 3.4-3h3M18 4l3 3-3 3M18 14l3 3-3 3');
 const G_LOCK = new Path2D('M6 11h12v9H6z'), G_LOCKS = new Path2D('M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11');   // 자물쇠 (봉쇄 블록)
+const G_GHOST = new Path2D('M4.5 21V10.5a7.5 7.5 0 0 1 15 0V21l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2z'), G_GHOSTE = new Path2D('M9.2 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4zM14.8 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4z');   // 망령 (예고 배지)
 const G_GEM = new Path2D('M7.5 5h9l4 5L12 20 3.5 10z'), G_GEMF = new Path2D('M3.5 10h17M9.5 5 8 10l4 10 4-10-1.5-5');
 function m3Glyph(g, p, x, y, s, col, lw, fill) {   // 가운데 (x, y), 크기 s 로 그린다
   g.save(); g.translate(x - s / 2, y - s / 2); g.scale(s / 24, s / 24);
@@ -6754,6 +6757,7 @@ function m3Seal(g, x, y, R, id, u, f, rem, now) {
 // 망령 블록 (망령체, T13a): 블록이 빛을 잃고 흐려지며, 창백한 청록 안개가 아래에서부터 차올라 덮는다(자리와 크기가 다른 덩이가 겹쳐 가장자리가 천천히 일렁인다).
 // 안개가 거의 덮으면 두 눈이 떠올라 천천히 떠다니고 가끔 감는다. 가는 연기 줄기가 자리와 빠르기를 달리해 위로 피어오르고 지나간 자리가 옅게 남는다.
 // 테두리는 청록으로 천천히 숨 쉰다. 떠날 때는 안개가 위로 떠오르며 옅어진다. 아래 막대는 남은 시간. u: 덮인 정도(0~1), f: 남은 정도(1 -> 0), rem: 남은 시간(초)
+const GW_U = 0.35;   // 망령 예고가 끝날 때 안개가 덮은 정도 (m3Ghost 의 u. 눈과 연기 줄기는 아직 안 나온다)
 function m3Ghost(g, x, y, R, id, u, f, rem, now) {
   const h = R * 1.05, rm = RM.matches, light = theme.scheme === 'light', col = TC.ghost, pale = light ? TC.ghost : TC.ghostB;
   const e = 1 - (1 - u) * (1 - u), lift = (1 - f) * h * 0.6;
@@ -6803,17 +6807,19 @@ function m3Ghost(g, x, y, R, id, u, f, rem, now) {
 // 오른쪽 위에 능력 그림 배지(커졌다 작아짐), 아래에 줄어드는 막대
 function abBlink(now) { if (RM.matches) return 0.6; const u = (now % 500) / 500; return 1 - Math.abs(1 - 2 * u); }
 function m3WarnFill(g, x, y, w, h, col, b, fa) { m3RR(g, x, y, w, h, 6); g.fillStyle = rgba(col, (0.1 + 0.32 * b) * fa); g.fill(); }
-function m3WarnEdge(g, x, y, w, h, col, b, fa, glyph, rem, now) {
+function m3WarnEdge(g, x, y, w, h, col, b, fa, glyph, rem, now, T) {   // T: 예고 전체 시간 (없으면 AB_WARN)
   m3RR(g, x - 2.5, y - 2.5, w + 5, h + 5, 8); g.lineWidth = 3; g.strokeStyle = rgba(col, 0.85 * b * fa); g.stroke();   // 바깥 고리
   m3RR(g, x, y, w, h, 6); g.lineWidth = 2; g.strokeStyle = rgba(col, fa); g.stroke();
   m3RR(g, x + 2, y + 2, w - 4, h - 4, 5); g.lineWidth = 1.5; g.strokeStyle = rgba('#ffffff', 0.8 * b * fa); g.stroke();   // 안쪽 흰 선
   const bw = w - 8, by = y + h - 8;              // 줄어드는 막대
   m3RR(g, x + 4, by, bw, 5, 2.5); g.fillStyle = `rgba(0,0,0,${0.5 * fa})`; g.fill(); g.lineWidth = 1; g.strokeStyle = rgba('#ffffff', fa); g.stroke();
-  const f = Math.max(0, Math.min(1, rem / C.AB_WARN)); if (f > 0) { m3RR(g, x + 4.5, by + 0.5, (bw - 1) * f, 4, 2); g.fillStyle = rgba(col, fa); g.fill(); }
+  const f = Math.max(0, Math.min(1, rem / (T || C.AB_WARN))); if (f > 0) { m3RR(g, x + 4.5, by + 0.5, (bw - 1) * f, 4, 2); g.fillStyle = rgba(col, fa); g.fill(); }
   const s = RM.matches ? 1 : 1.01 + 0.11 * Math.cos(Math.PI * ((now % 1000) / 500)), cx = x + w - 13, cy = y + 9;   // 배지
   g.save(); g.translate(cx, cy); g.scale(s, s);
   m3RR(g, -12, -8.5, 24, 17, 8.5); g.fillStyle = rgba(col, fa); g.fill(); g.lineWidth = 1.5; g.strokeStyle = rgba('#ffffff', fa); g.stroke();
-  g.globalAlpha *= fa; m3Glyph(g, glyph, 0, 0, 13, '#ffffff', 2, glyph === G_ROCK ? 'rgba(255,255,255,.35)' : null); if (glyph === G_ROCK) m3Glyph(g, G_ROCKC, 0, 0, 13, '#ffffff', 1.6);
+  g.globalAlpha *= fa;
+  if (glyph === G_GHOST) { m3Glyph(g, G_GHOST, 0, 0, 13, '#ffffff', 0, '#ffffff'); m3Glyph(g, G_GHOSTE, 0, 0, 13, col, 0, col); }   // 망령: 흰 몸에 능력 색 눈
+  else { m3Glyph(g, glyph, 0, 0, 13, '#ffffff', 2, glyph === G_ROCK ? 'rgba(255,255,255,.35)' : null); if (glyph === G_ROCK) m3Glyph(g, G_ROCKC, 0, 0, 13, '#ffffff', 1.6); }
   g.restore();
 }
 function m3Star(g, x, y, s, col, a) {           // 네 갈래 작은 별 (판 캔버스)
@@ -6905,7 +6911,7 @@ function m3Draw(dt) {
   g.globalAlpha = 1;
   if (b.ev.length) m3Ev(b, now);
   if (pa > 0) { g.globalAlpha = pa * pa * (3 - 2 * pa); m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt); g.globalAlpha = 1; }   // 무기와 이어진 블록 아래에 물길
-  const bl = abBlink(now), wr = [];               // 예고 칸 (교란: 줄, 석화: 칸) [x, y, 너비, 높이, 색, 나타난 정도, 그림, 남은 시간]
+  const bl = abBlink(now), wr = [], gwr = [];   // gwr: 망령 예고 (블록을 따라 움직인다)               // 예고 칸 (교란: 줄, 석화: 칸) [x, y, 너비, 높이, 색, 나타난 정도, 그림, 남은 시간]
   if (jw) for (const r of jw.rows) wr.push([3, M3TOP + r * ch + 1, rc.width - 6, ch - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
   if (sw) for (const w of sw) wr.push([(w.i % N) * cw + 3, M3TOP + Math.floor(w.i / N) * ch + 1, cw - 6, ch - 2, ECOL.stone, Math.min(1, (AW - w.t) / 0.2), G_ROCK, w.t, w.i]);
   if (pa < 1) for (const q of wr) q[5] *= pa;
@@ -6925,6 +6931,8 @@ function m3Draw(dt) {
     if (o.st && !v.st) { v.st = 1; v.stt = now; }                                       // 돌로 굳음
     if (o.ru > 0) { if (!v.rt || v.rx) { v.rt = now; v.rx = 0; } } else if (v.rt && !v.rx) v.rx = now;   // 부식이 묻음 / 걷힘
     if (o.sl > 0) { if (!v.lt || v.lx) { v.lt = now; v.lx = 0; } } else if (v.lt && !v.lx) v.lx = now;   // 봉쇄가 걸림 / 풀림
+    if (o.ghw > 0 && !o.st && o.s !== 'gold') { if (!v.wt) v.wt = now; }   // 망령 예고 (T17c): 블록에 걸려 블록과 함께 옮겨진다
+    else if (v.wt) { v.wt = 0; if (o.gh > 0 && (!v.ht || v.hx)) { v.ht = now - GW_U * 1000; v.hx = 0; } }   // 예고가 끝나 망령이 깃듦: 예고 동안 차오른 안개에서 이어서
     if (o.gh > 0) { if (!v.ht || v.hx) { v.ht = now; v.hx = 0; } } else if (v.ht && !v.hx) v.hx = now;   // 망령이 깃듦 / 떠남
     v.x += (tx - v.x) * k;
     if (v.y < ty - 0.001) { v.vy = Math.max(v.vy, 3) + 40 * dt; v.y = Math.min(ty, v.y + v.vy * dt); }   // 아래로는 떨어진다
@@ -6943,6 +6951,8 @@ function m3Draw(dt) {
       if (!rm) { y += q * q * ch * 0.42; x += (hash(o.id * 3.7 + 0.9) - 0.5) * cw * 0.08 * q; R *= 1 - 0.1 * q; }
     }
     if (al <= 0) continue;
+    const gw = v.wt ? Math.min(1, (now - v.wt) / 200) * pa : 0;   // 망령 예고가 나타난 정도
+    if (gw > 0) { const wx = x - cw / 2 + 3, wy = y - ch / 2 + 1; m3WarnFill(g, wx, wy, cw - 6, ch - 2, AB_COL.ghost, bl, gw * al); gwr.push([wx, wy, cw - 6, ch - 2, AB_COL.ghost, gw * al, G_GHOST, o.ghw, C.GHOST.warn]); }
     g.globalAlpha = al;
     if (o.st) {
       const u = rm ? 1 : Math.min(1, (now - v.stt) / 420);
@@ -6967,13 +6977,14 @@ function m3Draw(dt) {
       const f = v.hx ? (rm ? 0 : 1 - (now - v.hx) / 800) : 1;
       if (f <= 0) v.ht = v.hx = 0;
       else m3Ghost(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.ht) / 1000), f, o.gh || 0, now);
-    }
+    } else if (v.wt && !o.st && o.s !== 'gold') m3Ghost(g, x, y, R, o.id, GW_U * Math.max(0, 1 - (o.ghw || 0) / C.GHOST.warn), 1, 0, now);   // 예고 동안 안개가 아래에서 조금씩 스민다
     g.globalAlpha = 1;
   }
   for (const q of wr) {                          // 블록 위: 테두리, 배지, 막대. 굳을 칸은 남은 시간이 줄수록 빗금이 짙어진다
     if (q.length > 8) { const h = Rb * 1.05, x = cx(q[8] % N), y = cy(Math.floor(q[8] / N)); m3Hatch(g, x - h, y - h, h * 2, h * 2, rgba(TC.stone, 0.45 * (1 - q[7] / AW) * q[5])); }
     m3WarnEdge(g, q[0], q[1], q[2], q[3], q[4], bl, q[5], q[6], q[7], now);
   }
+  for (const q of gwr) m3WarnEdge(g, q[0], q[1], q[2], q[3], q[4], bl, q[5], q[6], q[7], now, q[8]);
   g.globalAlpha = pa;                            // 웨이브를 막음: 판 위 연출도 함께 꺼진다
   for (let n = m3fx.length - 1; n >= 0; n--) {   // 연출
     const f = m3fx[n], u = (now - f.t0) / f.d;

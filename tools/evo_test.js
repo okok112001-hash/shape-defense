@@ -1306,7 +1306,13 @@ function scene(type, lines, secs, opt) {
     for (const i of [0, N, 2 * N]) b.g[i] = { s: 'blaster', id: 4100 + i };
     for (const i of [1, 1 + N]) b.g[i] = { s: 'pulse', id: 4200 + i };
     const e = summon(S, 'ghost'); e.speed = 0; e.x = 450; e.lane = 4;
-    run(S, 8, () => Core.ghostAt(b) < 0); const gi = Core.ghostAt(b);
+    // 예고 (T17c): 블록에 먼저 예고가 걸리고, 그동안은 효과가 없으며 블록과 함께 옮겨진다. warn 초 뒤 그 블록이 망령 블록이 된다
+    run(S, 4, () => Core.ghostWarnAt(b) < 0); const wi = Core.ghostWarnAt(b);
+    assert([N, 2 * N, 1 + N].includes(wi) && Math.abs(b.g[wi].ghw - GH.warn) < 0.1 && Core.ghostAt(b) < 0, '예고 ' + wi);
+    run(S, 1); assert(!w0.gz && !w1.gz && Core.ghostAt(b) < 0, '예고 중에는 효과 없음');
+    const wid = b.g[wi].id, ta = S.t;
+    run(S, GH.warn, () => Core.ghostAt(b) < 0); const gi = Core.ghostAt(b);
+    assert(gi === wi && b.g[gi].id === wid && Core.ghostWarnAt(b) < 0 && Math.abs(S.t - ta - (GH.warn - 1)) < 0.1, '예고한 블록이 망령 블록으로 ' + gi);
     assert([N, 2 * N, 1 + N].includes(gi), '이어진 블록 (0행 아님) ' + gi);
     assert(Math.abs(b.g[gi].gh - GH.dur) < 0.1 && b.ev.some((v) => v.k === 'ghost' && v.i === gi), '망령 블록 ' + b.g[gi].gh);
     assert(Core.rustAt(b) < 0 && Core.sealAt(b) < 0, '다른 블록 능력은 없음');
@@ -1327,13 +1333,18 @@ function scene(type, lines, secs, opt) {
     assert.strictEqual(Core.ghostAt(b), 2 * N + 1, '블록과 함께 옮겨짐'); assert(!w0.gz && Core.stats(w0).color !== GH.col && !Core.stats(w0).slow, '떼면 풀림');
     hp0 = f.hp; run(S, 1.5, () => { clean(); }); assert(f.hp < hp0, '떼면 바로 피해 ' + (hp0 - f.hp));
     b.ev.length = 0; run(S, 5, () => Core.ghostAt(b) >= 0); assert(Core.ghostAt(b) < 0 && b.ev.some((v) => v.k === 'ghostEnd'), '시간이 다 되면 사라짐');
-    const t0 = S.t; run(S, GH.gap + 1, () => Core.ghostAt(b) < 0); assert(Core.ghostAt(b) >= 0 && Math.abs(S.t - t0 - GH.gap) < 0.1, '쉬었다 다시 ' + (S.t - t0));
+    const t0 = S.t; run(S, GH.gap + 1, () => Core.ghostWarnAt(b) < 0); const wj = Core.ghostWarnAt(b);
+    assert(wj >= 0 && Math.abs(S.t - t0 - GH.gap) < 0.1, '쉬었다 다시 예고 ' + (S.t - t0));
+    const nb = wj % N < N - 1 ? wj + 1 : wj - 1; assert(Core.m3Swap(wj, nb).ok);   // 예고는 블록과 함께 옮겨진다
+    assert(Core.ghostWarnAt(b) === nb, '예고가 블록과 함께 옮겨짐');
+    run(S, GH.warn + 1, () => Core.ghostAt(b) < 0); assert(Core.ghostAt(b) === nb && Math.abs(S.t - t0 - GH.gap - GH.warn) < 0.1, '옮긴 자리에서 망령 ' + (S.t - t0));
     // 부식·봉쇄 블록은 망령 블록을 고르지 않는다 (사냥철에 둘이 함께): 망령 블록만 남은 판에서 부식체는 걸 블록이 없다
     const gj = Core.ghostAt(b); b.g[gj].gh = 1e6;
     for (let i = b.C; i < b.g.length; i++) if (i !== gj) b.g[i].st = 1;
     const rc = summon(S, 'corrode'); rc.speed = 0; rc.x = 350; rc.lane = 3; run(S, 3);
     assert(Core.rustAt(b) < 0 && Core.ghostAt(b) === gj, '부식은 망령 블록에 걸리지 않음');
     rc.dead = true; e.dead = true; S.enemies = S.enemies.filter((o) => !o.dead); run(S, 0.1); assert(Core.ghostAt(b) < 0 && !w0.gz && !w1.gz, '쓰러지면 사라짐');
+    b.g[b.C + 2].st = 0; b.g[b.C + 2].ghw = 2; run(S, 0.1); assert(Core.ghostWarnAt(b) < 0 && Core.ghostAt(b) < 0, '쓰러지면 예고도 사라짐');
   }
   // (i) 황금체 + 망령체: 망령 블록으로 채운 체력을 다시 깎아도 재화는 한 번 (지금까지 깎인 가장 낮은 체력 아래로 깎은 몫만)
   {

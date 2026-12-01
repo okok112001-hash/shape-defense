@@ -570,8 +570,10 @@ const RUST = { first: AB_FIRST, dur: 8, gap: 4 };
 const SEAL = { first: AB_FIRST, dur: 8, gap: 4 };
 // 망령체(연결 판, T13a): 같은 방식으로 블록 하나를 망령 블록으로 만든다. 망령 블록과 이어진 무기(w.gz)의 공격은 이어져 있는 동안 피해 대신 같은 양만큼
 // 적의 체력을 채운다(최대 체력까지). 회복은 피해 기록, 처치, 재화에 들지 않고 적중 부가 효과(둔화, 화상, 기절, 밀치기, 취약, 부식 겹, 폭발 등)도 없다.
+// warn: 예고 시간(초, T17c). 고른 블록에 예고(o.ghw)를 걸고, 예고는 블록과 함께 옮겨지며 그동안은 효과가 없다. 다 되면 그 블록이 망령 블록이 된다
+// (옮길 범위가 블록 하나라 다른 판 능력의 예고 AB_WARN 보다 짧게, 사용자 2026-12-01)
 // col: 그 무기의 탄·빔 색 (화면이 테마에 맞춰 바꾼다. 무기 색처럼 능력치 사본에 들어간다)
-const GHOST = { first: AB_FIRST, dur: 8, gap: 4, col: '#c4f7fb' };
+const GHOST = { first: AB_FIRST, dur: 8, gap: 4, warn: 3, col: '#c4f7fb' };
 const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력의 키 -> 화면 사건 이름
 
 /* ---------- 웨이브 (T11) ---------- */
@@ -1358,7 +1360,7 @@ function goldBlk(e, dt) {
   const b = S.m3, g = e.gd;
   if (!b || !S.prep || S.prep.phase !== 'wave' || (g.bt -= dt) > 0) return;
   g.bt += GOLD.blk;
-  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && o.s !== 'gold' && !o.ru && !o.sl && !o.gh) c.push(i); }   // 부식·봉쇄·망령 블록은 황금이 되지 않는다
+  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)은 황금이 되지 않는다
   if (!c.length) return;
   const i = pick(c, rndS); b.g[i].s = 'gold'; b.ev.push({ k: 'gold', i }); snd('goldblk');
 }
@@ -2723,6 +2725,11 @@ function bossStep(dt) {
     const i = blkAt(b, k);
     if (i >= 0) { const o = b.g[i]; if (!alive[boss] || o.st || (o[k] -= dt) <= 0) { delete o[k]; b.ev.push({ k: end, i }); } }
   }
+  // 망령 예고 (T17c): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 망령 블록이 된다. 굳거나 보스가 없어지면 예고도 사라진다
+  if (b) { const i = blkAt(b, 'ghw'); if (i >= 0) { const o = b.g[i];
+    if (!alive.ghost || o.st) delete o.ghw;
+    else if ((o.ghw -= dt) <= 0) { delete o.ghw; o.gh = GHOST.dur; b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
+  } }
   // 부식: 예고한 칸의 무기 강화 단계를 5 낮춘다. 0 아래로 내려가면 무기가 파괴된다 (판이 없는 예전 방식)
   if (S.corr) {
     if (!alive.corrode) { S.corr = null; S.slotDirty = true; }
@@ -3081,21 +3088,24 @@ function blkAt(b, k) { for (let i = 0; i < b.g.length; i++) if (b.g[i] && b.g[i]
 function rustAt(b) { return blkAt(b, 'ru'); }   // 부식 블록이 있는 칸 (없으면 -1)
 function sealAt(b) { return blkAt(b, 'sl'); }   // 봉쇄 블록이 있는 칸 (없으면 -1)
 function ghostAt(b) { return blkAt(b, 'gh'); }  // 망령 블록이 있는 칸 (없으면 -1)
-// 부식·봉쇄·망령 블록을 걸 칸: 0행, 굳은 칸, 황금 블록, 이미 걸린 블록은 빼고, 켜진 무기와 이어진 블록이 있으면 그중에서 (없으면 아무 칸)
+function ghostWarnAt(b) { return blkAt(b, 'ghw'); }   // 망령 예고가 걸린 블록이 있는 칸 (없으면 -1)
+// 부식·봉쇄·망령 블록을 걸 칸: 0행, 굳은 칸, 황금 블록, 이미 걸린 블록(망령 예고 포함)은 빼고, 켜진 무기와 이어진 블록이 있으면 그중에서 (없으면 아무 칸)
 function boardPick(b) {
-  const ok = (i) => { const o = b.g[i]; return i >= b.C && o && !o.st && o.s !== 'gold' && !o.ru && !o.sl && !o.gh; };
+  const ok = (i) => { const o = b.g[i]; return i >= b.C && o && !o.st && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw; };
   const on = new Set(); const need = pipeP().need; for (const [n, cells] of pipeLinks()) if (n >= need) for (const i of cells) if (ok(i)) on.add(i);
   const c = [...on].sort((x, y) => x - y);
   if (!c.length) for (let i = 0; i < b.g.length; i++) if (ok(i)) c.push(i);
   return c.length ? pick(c, rndS) : -1;
 }
-// 부식체·봉쇄체·망령체: 판에 하나만. 있는 동안은 보스의 시계가 gap 에 머물고, 사라진 뒤 gap 초에 다시 건다
+// 부식체·봉쇄체·망령체: 판에 하나만. 있는 동안(예고 포함)은 보스의 시계가 gap 에 머물고, 사라진 뒤 gap 초에 다시 건다.
+// P.warn 이 있으면(망령체) 먼저 블록에 예고(키 k + 'w')를 걸고, 예고가 다 되면 bossStep 이 그 블록에 능력을 건다
 function boardAb(e, dt, b, k, P, sound) {
-  if (blkAt(b, k) >= 0) { e.abT = P.gap; return; }
+  if (blkAt(b, k) >= 0 || (P.warn && blkAt(b, k + 'w') >= 0)) { e.abT = P.gap; return; }
   e.abT = (e.abT == null ? P.first : e.abT) - dt;
   if (e.abT > 0) return;
   e.abT = P.gap;
   const i = boardPick(b); if (i < 0) return;
+  if (P.warn) { b.g[i][k + 'w'] = P.warn; snd('alert'); return; }
   b.g[i][k] = P.dur; b.ev.push({ k: BOARD_EV[k], i }); snd(sound);
 }
 // 연결: 칸마다 [연결 수, 연결된 판 칸 번호들, 그중 황금 블록 수]. 무기 바로 아래 칸(0행)이 그 무기 종류일 때 거기서 상하좌우로 이어진 같은 종류 블록.
@@ -3124,7 +3134,7 @@ function pipeLinks() {
 const pipeRate = (n) => { const P = pipeP(); return n >= P.need ? P.base + P.step * (n - P.need) : 0; };
 // 병주고 약주고: 새 판에 만능(황금) 블록과 돌을 놓는다. 황금은 아무 칸, 돌은 0행과 황금 칸을 뺀 칸 (판을 깔 때라 부식·봉쇄·망령 블록은 아직 없지만 빼고 고른다)
 function mixedPut(b) {
-  const free = (i) => { const o = b.g[i]; return !!o && !o.st && o.s !== 'gold' && !o.ru && !o.sl && !o.gh; };
+  const free = (i) => { const o = b.g[i]; return !!o && !o.st && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw; };
   const take = (from, n, f) => { const c = []; for (let i = from; i < b.g.length; i++) if (free(i)) c.push(i); for (let k = 0; k < n && c.length; k++) f(b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]); };
   take(0, PACT.mixGold, (o) => { o.s = 'gold'; });
   take(b.C, PACT.mixStone, (o) => { o.st = 1; });
@@ -3320,7 +3330,7 @@ const Core = {
   bstats, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, BOSS_IDS, CHG_WARN, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, BOSS_IDS, CHG_WARN, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   m3Swap, PREP, prepGo, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
   test,
