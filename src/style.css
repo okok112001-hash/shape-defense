@@ -1283,6 +1283,31 @@ b { font-weight: 600; }
 @keyframes prepout { to { opacity: 0; transform: translate(-50%, -8px); } }
 @media (prefers-reduced-motion: reduce) { #prepBar { animation: invfade .24s ease-out backwards; } #prepBar.out { animation: prepfade .2s ease-in forwards; } }
 @keyframes prepfade { to { opacity: 0; } }
+/* 웨이브 앞 준비 시간 (T17e): 이번 웨이브 그림·이름·한 줄, 남은 시간 띠(가운데로 줄어듦), 바로 시작 (ui readySync) */
+#readyCard {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 3; width: max-content; max-width: 84%;
+  display: flex; flex-direction: column; align-items: center; padding: 12px 20px 10px; text-align: center;
+  border-radius: 10px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1.5px solid var(--line); box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+  animation: rcin .42s cubic-bezier(.2, .75, .3, 1) backwards;
+}
+#readyCard[hidden] { display: none; }
+#readyCard.out { animation: rcout .3s ease-in forwards; pointer-events: none; }
+#readyCard .rc-em { font-size: 38px; line-height: 1.15; animation: rcem .5s cubic-bezier(.3, 1.5, .5, 1) .06s backwards, rcbob 1.6s ease-in-out .56s infinite alternate; }
+#readyCard .rc-t { margin-top: 4px; font: 24px var(--font-display); color: var(--ink); white-space: nowrap; }
+#readyCard .rc-t b { font-weight: 400; margin-left: 8px; color: color-mix(in srgb, var(--danger) 85%, var(--ink)); }
+#readyCard .rc-d { margin-top: 2px; font-size: 13px; color: var(--dim); }
+#readyCard .rc-bar { display: block; align-self: stretch; height: 3px; margin: 10px 0 9px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+#readyCard .rc-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: 50% 50%; }
+#readyCard .btn { height: 30px; padding: 0 14px; font-size: 12px; }
+#readyCard.ps .rc-em { animation-play-state: paused; }
+@keyframes rcin { from { opacity: 0; transform: translate(-50%, -50%) scale(.94); } }
+@keyframes rcout { to { opacity: 0; transform: translate(-50%, calc(-50% - 14px)); } }
+@keyframes rcem { from { opacity: 0; transform: translateY(8px) scale(.6); } }
+@keyframes rcbob { to { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  #readyCard { animation: invfade .24s ease-out backwards; } #readyCard.out { animation: prepfade .2s ease-in forwards; }
+  #readyCard .rc-em { animation: none; }
+}
 /* 웨이브 막대 (연결 모드, 웨이브 중): HUD 아래 가장자리. 적이 나오는 동안 차오르고, 보스 시각마다 작은 마름모 (ui waveSync) */
 #waveBar { position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; z-index: 4; pointer-events: none; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 #waveBar[hidden] { display: none; }

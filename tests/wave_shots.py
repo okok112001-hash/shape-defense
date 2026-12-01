@@ -1,7 +1,7 @@
 """웨이브 막대(HUD 아래, 연결 모드 웨이브 중)를 찍는다 (T13b).
    실행: python tests/wave_shots.py [테마=paper] [rm]   -> dist/wave/<테마>_*.png (전체) 와 *_top.png (위쪽만 크게)
    시작 버튼으로 연결 모드 게임을 연 뒤 테스트 함수를 쓰려고 S.cheat 를 켠다(기지 무적). 웨이브 시각(S.wt)을 당겨 기다림을 줄인다.
-   차례: 시작 -> 보스 예고 -> 보스 나옴 -> 보스 처치 -> 90초 뒤 마무리(남은 적 절반 처치) -> 정비(막대 숨김) -> 사냥철(보스 둘)."""
+   차례: 준비 시간(웨이브 설명, T17e) -> 시작 -> 보스 예고 -> 보스 나옴 -> 보스 처치 -> 90초 뒤 마무리(남은 적 절반 처치) -> 정비(막대 숨김) -> 사냥철(보스 둘)."""
 import asyncio, os, pathlib, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +32,8 @@ async def main():
         async def jump(sec):   # 웨이브 시각을 sec 초로
             await ev(f"() => {{ const S = Core.S; S.wt = S.wave.t0 + {sec}; }}")
         await ev("() => { Core.S.cheat = { god: true }; }")
+        await shot('0_ready', 900)   # 웨이브 앞 준비 시간 (T17e): 설명 카드
+        await ev("() => Core.readyGo()")
         await shot('1_start', 1500)
         await jump(42.6); await shot('2_warn', 500)
         await shot('3_boss', 3200)
@@ -48,6 +50,8 @@ async def main():
         await shot('7_prep', 600)
         # 사냥철: 보스 둘 (30초, 60초). 첫 보스는 쓰러뜨리고 둘째는 예고 중
         await ev("() => { const S = Core.S; if (S.pacts.indexOf('hunt') < 0) S.pacts.push('hunt'); Core.test.nextWave(); }")
+        await shot('8_hunt_ready', 900)
+        await ev("() => Core.readyGo()")
         await shot('8_hunt_start', 1200)
         await jump(29.5); await pg.wait_for_timeout(3600)
         await ev("() => { const S = Core.S; for (const e of S.enemies) if (e.wb != null) e.dead = true; S.enemies = S.enemies.filter(e => !e.dead); }")

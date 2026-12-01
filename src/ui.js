@@ -9,6 +9,7 @@ const fxLayer = document.createElement('div'); fxLayer.id = 'fxLayer'; $('#app')
 const toastEl = document.createElement('div'); toastEl.id = 'toast'; wrap.appendChild(toastEl);   // 알림은 전장 아래쪽에 잠깐 뜬다
 const prepEl = document.createElement('div'); prepEl.id = 'prepBar'; prepEl.hidden = true;   // 정비 시간 (시간 제한 없음): 다음 웨이브 버튼
 prepEl.innerHTML = '<span class="prt">정비 시간</span><button type="button" class="btn primary" data-act="prepGo">다음 웨이브</button>'; wrap.appendChild(prepEl);
+const readyEl = document.createElement('div'); readyEl.id = 'readyCard'; readyEl.hidden = true; wrap.appendChild(readyEl);   // 웨이브 앞 준비 시간의 설명 (T17e, ui readySync)
 const rewLayer = document.createElement('div'); rewLayer.id = 'rewLayer'; $('#app').appendChild(rewLayer);   // 보스 보상 연출 (거래 창 위에도 보인다, 입력을 막지 않는다)
 const aimCv = document.createElement('canvas'); aimCv.id = 'aimLayer'; aimCv.hidden = true; $('#app').appendChild(aimCv);   // 전장 밖(무기 칸, 인벤토리 위)까지 이어지는 예고선 (입력을 막지 않는다)
 const aimCtx = aimCv.getContext('2d');
@@ -2971,6 +2972,7 @@ function act(name) {
     case 'start': startGame(); Snd.play('pick'); return;
     case 'testStart': if (mode === 'start') { startGame(true); Snd.play('pick'); } return;
     case 'prepGo': if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
+    case 'readyGo': if (mode === 'play' && C.readyGo()) Snd.play('pick'); return;
     case 'testOpen':
       if (mode !== 'play' || !isTest() || S.over || S.pendingAug || S.pendingPact) return;
       testView = true; testMsg = ''; mode = 'pause'; pauseView = ''; helpFrom = ''; optsFrom = ''; Snd.play('tap'); renderOverlay(); return;
@@ -6581,6 +6583,29 @@ function spdHide() {
   spdEl.classList.remove('on'); if (spdBtn.classList.contains('tip')) spdBtn.classList.replace('tip', 'tipo');
   clearTimeout(spd.off); spd.off = setTimeout(() => { if (!spd.on) { spdEl.hidden = true; spdBtn.classList.remove('tipo'); } }, 900);
 }
+// 웨이브 앞 준비 시간 (T17e): 전장 가운데에 이번 웨이브의 그림·이름·한 줄과 남은 시간 띠, '바로 시작'. 다 되면 위로 흐려진다
+const rdy = { on: false, off: 0, bar: null, k: '' };
+function readySync() {
+  const S = C.S, P = S && S.prep, wv = S && S.wave;
+  const live = !!P && P.phase === 'wave' && P.rdy > 0 && !!wv && !S.over && (mode === 'play' || mode === 'pause');
+  if (live) {
+    if (!rdy.on) {
+      const D = C.WAVES[wv.v] || C.WAVES.mix;
+      rdy.on = true; clearTimeout(rdy.off);
+      readyEl.innerHTML = `<div class="rc-em" aria-hidden="true">${D.em}</div><div class="rc-t">웨이브 ${wv.n}${D.name ? `<b>${D.name}</b>` : ''}</div>`
+        + `<div class="rc-d">${D.desc}</div><i class="rc-bar"><i></i></i><button type="button" class="btn sm" data-act="readyGo">바로 시작</button>`;
+      rdy.bar = readyEl.querySelector('.rc-bar i'); rdy.k = '';
+      readyEl.classList.remove('out'); readyEl.hidden = false;
+    }
+    const k = Math.min(1, P.rdy / Math.max(0.01, C.PREP.ready)).toFixed(3) + (mode === 'pause' ? 'p' : '');
+    if (k !== rdy.k) { rdy.k = k; rdy.bar.style.transform = 'scaleX(' + parseFloat(k) + ')'; readyEl.classList.toggle('ps', mode === 'pause'); }
+  } else if (rdy.on) {
+    rdy.on = false;
+    const go = !!P && P.phase === 'wave' && mode === 'play';   // 시작: 위로 흐려지며 사라진다 (다른 까닭이면 바로 숨김)
+    if (go) { readyEl.classList.add('out'); rdy.off = setTimeout(() => { if (!rdy.on) { readyEl.hidden = true; readyEl.classList.remove('out'); } }, 320); }
+    else readyEl.hidden = true;
+  }
+}
 function waveSync() {
   const S = C.S, wv = S && S.wave, on = !!S && !!S.prep && S.prep.phase === 'wave' && !!wv && (mode === 'play' || mode === 'pause') && !S.over;
   if (wvPrev.on !== on) { wvPrev.on = on; waveEl.hidden = !on; }
@@ -7094,6 +7119,7 @@ function frame(ts) {
   const S = C.S;
   if (mode === 'play' && S && !S.pendingAug && !S.pendingPact && ((wmodal < 0 && !bmodal && !partSwap && skK < 0 && evoK < 0 && swK < 0) || (S.prep && S.prep.phase === 'rest'))) {
     legendMark();
+    C.readyScale(1 / speed);                 // 웨이브 앞 준비 시간은 배속과 상관없이 실제 시간
     acc += dt * speed; let n = 0;
     while (acc >= 1 / 60 && n < 12) { C.step(1 / 60); acc -= 1 / 60; n++; }
     if (n === 12) acc = 0;
@@ -7114,7 +7140,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  waveSync(); spdSync();
+  waveSync(); spdSync(); readySync();
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

@@ -584,14 +584,14 @@ const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력
 // w: 등장 가중치 [basic, runner, swarm, heavy] (없으면 그 시각의 기본 가중치), grp: 무리 하나의 크기, k: 세기 배수, p: 뽑힐 가중치
 const EV_T = ['basic', 'runner', 'swarm', 'heavy'];
 const WAVES = {
-  mix:   { name: '',     p: 2 },                                // 평소
-  heavy: { name: '대형', w: [1, 0, 0, 4], p: 1 },
-  fast:  { name: '질주', w: [1, 6, 0, 0], k: 0.8, p: 1 },      // 질주와 무리는 같은 체력이어도 봇에게 가장 어려워(종류 하나씩 섞어 잼) 세기를 낮춘다
-  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, k: 0.8, p: 1 },
-  focus: { name: '몰림', k: 0.7, p: 1 },                       // 한두 레인에만 (막을 무기가 적으니 세기를 낮춘다)
-  line:  { name: '일렬', p: 1 },                               // 다섯 레인에 같은 적이 가로 한 줄로
-  elite: { name: '정예', k: 0.9, p: 1 },                       // 수는 적고 단단하다
-};
+  mix:   { name: '',     p: 2, em: '⚔️', desc: '여러 적이 섞여 나옵니다' },                                // 평소
+  heavy: { name: '대형', w: [1, 0, 0, 4], p: 1, em: '🐘', desc: '크고 단단한 적이 많이 나옵니다' },
+  fast:  { name: '질주', w: [1, 6, 0, 0], k: 0.8, p: 1, em: '💨', desc: '빠른 적이 많이 나옵니다' },      // 질주와 무리는 같은 체력이어도 봇에게 가장 어려워(종류 하나씩 섞어 잼) 세기를 낮춘다
+  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, k: 0.8, p: 1, em: '🐜', desc: '작은 적이 떼 지어 나옵니다' },
+  focus: { name: '몰림', k: 0.7, p: 1, em: '🎯', desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (막을 무기가 적으니 세기를 낮춘다)
+  line:  { name: '일렬', p: 1, em: '🧱', desc: '다섯 레인에 가로 한 줄씩 나옵니다' },                               // 다섯 레인에 같은 적이 가로 한 줄로
+  elite: { name: '정예', k: 0.9, p: 1, em: '👑', desc: '수는 적지만 단단한 적이 나옵니다' },                       // 수는 적고 단단하다
+};   // em, desc: 연결 모드의 준비 시간(PREP.ready)에 뜨는 그림과 한 줄 (T17e)
 const WAVE_IDS = Object.keys(WAVES);
 const ELITE_HP = 3, ELITE_R = 1.15, ELITE_LEAK = 2;            // 정예: 체력(과 재화) x3, 크기, 기지 피해 배수
 const SWARM_GRP = 4;                                           // 보통 무리 크기
@@ -1347,7 +1347,7 @@ function startWave() {
   }
   S.wave = { n: S.wn, v, t0, rate: n / sT, boss, ws, grp, lanes, gk, bq: null, bt: null };
   if (S.prep) { S.wave.bt = (hasPact('hunt') ? PACT.huntAt : [PREP.bossAt]).slice(); S.wave.bq = S.wave.bt.slice(); }   // bt: 이 웨이브의 보스 시각 (화면의 웨이브 막대), bq: 아직 예고하지 않은 것
-  if ((S.prep || !boss) && S.spawnAcc > -1e6) { S.fx = S.fx.filter(f => f.k !== 'wave'); fx({ k: 'wave', d: 2, n: S.wn, text: D.name, v }); snd('wave'); }   // 앞 웨이브 이름이 남아 있으면 지운다 (테스트로 건너뛸 때)   // 도구가 등장을 끈 장면에서는 알리지 않는다
+  if (!S.prep && !boss && S.spawnAcc > -1e6) { S.fx = S.fx.filter(f => f.k !== 'wave'); fx({ k: 'wave', d: 2, n: S.wn, text: D.name, v }); snd('wave'); }   // 앞 웨이브 이름이 남아 있으면 지운다 (테스트로 건너뛸 때)   // 도구가 등장을 끈 장면에서는 알리지 않는다
 }
 // 보통 웨이브 하나가 주는 재화 (startWave 의 gk 로 맞춘 양과 같다. 처치 보너스는 빼고). 연결 모드는 지금 웨이브 (t 는 쓰지 않는다)
 function waveGold(t) {
@@ -3153,7 +3153,15 @@ function mixedPut(b) {
 // 그 값은 구간 가운데 span(n-1) + span/2 다 (예전 연속 등장에서 그 구간에 나온 적의 평균 등장 시각, 예전 웨이브가 세기를 정하던 시점도 구간 가운데).
 // 적 체력, 처치 재화, 웨이브 세기와 종류 가중치, 기지 피해 배수, 황금체·보급 상자 재화가 이 값을 쓴다. 정비 시간과 실제 흐른 시간은 난이도와 무관하다.
 // fill: 웨이브 세기 배수. 예전 방식의 CFG.waveFill(1.2)은 12초에 몰아 나오고 8초 쉬는 구조를 봇에 맞춘 보정이라 쓰지 않는다 (고르게 나오면 연속 등장과 같으니 1)
-const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45 };
+// ready: 웨이브 시작 전 준비 시간 (T17e, 사용자 결정 2026-12-01: 3초, 배속과 상관없이 실제 시간, 일시정지면 멈춤, '바로 시작'으로 건너뜀).
+//   그동안 적이 나오지 않고 웨이브 시계(S.wt)도 멈춰 보스 시각·웨이브 막대는 준비 뒤부터, 플레이 시간에도 들지 않는다(정비 시간 P.rest 에 더함). 남은 시간 P.rdy
+const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready: 3 };
+let rdyK = 1;   // 준비 시간이 게임 시간 1초에 줄어드는 양 (화면이 1/배속으로 맞춰 실제 시간으로 흐르게 한다. 도구는 1)
+function readyScale(k) { rdyK = k > 0 ? k : 1; }
+function readyGo() {   // 바로 시작: 준비 시간을 건너뛴다
+  const P = S && S.prep; if (!P || P.phase !== 'wave' || !(P.rdy > 0)) return false;
+  P.rdy = 0; snd('wave'); return true;
+}
 function tD() { return S.prep ? PREP.span * (Math.max(1, S.wn) - 0.5) : S.t; }
 function playT() { return S.t - (S.prep ? S.prep.rest : 0); }   // 기록의 플레이 시간: 정비 시간은 빼고 웨이브 중에 흐른 시간만 (사용자 결정 2026-11-29)
 const spawnT = () => S.prep ? PREP.spawnT : CFG.waveSpawnT;   // 웨이브 하나에서 적이 나오는 시간
@@ -3182,7 +3190,7 @@ function spdTip() {
 function waveRec() { S.wr = { n: S.wn, t: playT(), k: S.kills, g: S.gold, d: 0, done: false }; }
 function prepGo() {   // 다음 웨이브 시작
   const P = S && S.prep; if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ) return false;   // 증강을 고르는 중(무기 교체 뒤 차례 포함)에는 시작하지 않는다
-  P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.invDirty = true; S.slotDirty = true;
+  P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.invDirty = true; S.slotDirty = true; P.rdy = PREP.ready;
   waveRec();
   if (S.m3) { const b = S.m3; m3Fill(b, -b.R - 0.5); if (hasPact('mixed')) mixedPut(b); }   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌
   return true;
@@ -3193,7 +3201,12 @@ function prepStep(dt) {
     P.rest += dt;                          // 정비는 시간 제한이 없다. '다음 웨이브'를 눌러야 시작한다
     return;
   }
-  if (!S.wave) { S.wEnd = S.wt; startWave(); waveRec(); }
+  if (!S.wave) { S.wEnd = S.wt; startWave(); waveRec(); P.rdy = PREP.ready; }   // 첫 웨이브도 준비 시간부터
+  if (P.rdy > 0) {                         // 준비 시간: 적이 나오지 않고 웨이브 시계도 멈춘다 (플레이 시간에도 안 듦)
+    P.rest += dt; const r0 = P.rdy; P.rdy = Math.max(0, P.rdy - dt * rdyK);
+    if (P.rdy <= 0) snd('wave'); else if (Math.ceil(P.rdy) < Math.ceil(r0)) snd('tick');
+    return;
+  }
   const wv = S.wave;
   S.wt += dt;
   if (S.wt - wv.t0 < PREP.spawnT) S.spawnAcc += wv.rate * dt;
@@ -3401,7 +3414,7 @@ const Core = {
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
-  m3Swap, PREP, prepGo, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
+  m3Swap, PREP, prepGo, readyGo, readyScale, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;

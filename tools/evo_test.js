@@ -7,6 +7,7 @@ const argv = process.argv.slice(2);
 const CORE = path.resolve(argv.find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'src', 'core.js'));
 const QUICK = argv.includes('--quick');
 const Core = require(CORE);
+Core.PREP.ready = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
 const { CFG, BAL, WEAPONS, WEAPON_IDS, SKILLS } = Core;
 const CM = Core.CAP_M;   // 궁극(포인트 3개)의 핵심 수치 배율
 let n = 0;
@@ -1789,5 +1790,27 @@ function scene(type, lines, secs, opt) {
   Core.newGame(520); assert(Core.JUMBLE.every === 13 && Core.BAL.hpK === 321 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
 }
 ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
+{
+  const P = Core.PREP, DT = 1 / 60; P.ready = 3;
+  for (const id of Core.WAVE_IDS) assert(Core.WAVES[id].em && Core.WAVES[id].desc, '웨이브 설명 ' + id);
+  Core.seed(72); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S;
+  Core.step(DT); assert(S.wave && S.prep.phase === 'wave' && S.prep.rdy > 2.9, '첫 웨이브도 준비 시간부터');
+  for (let i = 0; i < 170; i++) Core.step(DT);
+  assert(S.wt === 0 && !S.enemies.some((e) => !e.cr) && Core.playT() < 1e-9 && S.prep.rdy > 0, '준비 중: 적 없음, 웨이브 시계·플레이 시간 멈춤');
+  for (let i = 0; i < 15; i++) Core.step(DT);
+  assert(!(S.prep.rdy > 0) && S.wt > 0, '3초 뒤 시작');
+  const clear = () => { S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + P.spawnT + 1; S.enemies = []; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
+  clear(); const pt = Core.playT(); S.snd = [];
+  assert(Core.prepGo() && Math.abs(S.prep.rdy - 3) < 1e-9, '다음 웨이브: 준비 3초');
+  assert(Core.readyGo() && !(S.prep.rdy > 0) && S.snd.includes('wave') && !Core.readyGo(), '바로 시작은 한 번');
+  Core.step(DT); assert(S.wt > 0 && Math.abs(Core.playT() - pt - DT) < 1e-9, '바로 시작하면 곧장 웨이브 시계');
+  clear(); Core.prepGo(); Core.readyScale(0.5); S.snd = [];   // 2배속: 게임 시간 6초 = 실제 3초
+  const t0 = S.t; while (S.prep.rdy > 0) Core.step(DT);
+  assert(Math.abs(S.t - t0 - 6) < DT * 1.5 && S.snd.filter((x) => x === 'tick').length === 2 && S.snd.includes('wave'), '배속과 상관없이 실제 3초, 초읽기 2번 ' + (S.t - t0).toFixed(2));
+  Core.readyScale(1); const w0 = S.wave.t0; let bt = null;
+  while (bt == null && S.wt - w0 < 60) { Core.step(1 / 30); if (S.pendingBoss) bt = S.wt - w0; for (const e of S.enemies) e.dead = true; }
+  assert(Math.abs(bt + Core.WARN_T - P.bossAt) < 0.05, '보스 시각은 준비 뒤부터 45초 ' + bt);
+}
+ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시계·플레이 시간 멈춤, 바로 시작, 초읽기, 웨이브 설명');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);
