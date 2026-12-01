@@ -170,7 +170,7 @@ function model(st, ref, c, lay, PP) {
       const muB = lam * r * 0.8;
       const one = 1 + pierceHits(st.pierce, st.pk, muB);
       let hits = one + st.shots * (st.shotMul || CFG.extraShotMul) * 0.9 * one;
-      if (st.split) hits += st.split * 0.35 * occ(nIn(lam, 240 * 48));
+      if (st.split) hits += st.split * st.splitD * occ(nIn(lam, 240 * 48));
       if (st.splash) hits += st.splash * splashN(62 * (1 + st.areaPct));
       let shot = hits;
       if (st.gnt) {   // 거대탄: gntEvery 번째마다, 레인의 모든 적 (관통마다 x0.85)
@@ -733,7 +733,7 @@ const MEAS_NOTE = {
   r_through: 'T5c·T17k 저격포 X2 (물량 제외) 영웅 80 / 전설 101, 계산기(17 / 42)보다 훨씬 높다 (저격포 측정은 고르지 않다)',
   m_cluster: 'T17k 박격포 X2 (물량 제외, 피해 80% 일 때) 영웅 75 / 전설 140, 계산기의 약 1.2배 -> 피해 50 / 70%',
   a_boom: 'T8 기지 피해 벤치로 맞춤 (45 -> 15). 계산기 값은 물량 시나리오(박격포 +594)가 끌어올린다',
-  command: '짝 생존 +18~21%, 기지 파츠 평균의 약 1.4배',
+  command: '짝 생존 +18~21% (값 [3.5, 7, 14, 35] 일 때), 기지 파츠 평균의 약 1.4배 -> T17k 에서 1/1.4 로 [2.5, 5, 10, 25]',
   filter: '판단값 (1·2개 이음, 보스 블록 지속은 계산기로 못 잼. 연결 모드 측정 도구 없음)',
   wire: '짝 생존 +20% (식이 거칠다)', h_fence: '짝 생존: 세기 4 에서 +16%', h_turret: '짝 생존 +21%',
   h_wave: '짝 생존: 영웅 12초 +7%, 전설 6초 +32% -> 영웅 9초', h_bomb: '짝 생존: 문턱 60 / 80% 모두 +26% (60초 대기로 포화)',
@@ -747,6 +747,12 @@ const heroEq = (vals, min) => (min >= 3 ? vals[3] / GRADE_RATIO[3] : vals[2]);  
 //   예산 판정도 영웅 기준의 TRADE_X 배로 한다. 거래형을 새로 넣으면 이 표에 더한다
 const TRADE = { glass: 'dmg', heavy: 'dmg', light: 'rate', nolimit: 'spread' };
 const TRADE_X = 1.3, TRADE_LO = 1.15, TRADE_HI = 1.45;
+// 맞는 무기 웃돈 (T17k 사용자): 가장 잘 맞는 무기가 상한이지만, 다른 무기에 달 때를 생각해 치우친 항목일수록 예산을 올린다.
+//   웃돈 = 1 + FIT_PREM x (1 - 후보 무기 평균 / 가장 잘 맞는 무기). 어디에 달아도 같으면 0, 한 무기 전용에 가까우면 약 +20%
+const FIT_PREM = 0.3;
+const premOf = (best, mean) => (best > 0 ? 1 + FIT_PREM * (1 - Math.max(0, Math.min(best, mean)) / best) : 1);
+const partBudget = (r, g, T) => GRADE_RATIO[g] * T.partHero * (TRADE[r.id] ? TRADE_X : 1) * r.g[g].prem;
+const augBudget = (r, g, T) => GRADE_RATIO[g] * T.augHero * r.g[g].prem;
 // 판정 폭 (T17k, 사용자: 오차 범위를 줄여 맞추기). 예전 0.67~1.5 는 계산기와 측정이 0.65~1.8배 어긋나는 것을 봐 준 폭이었다
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
 function judge(v, budget) { const r = v / budget; return { r, flag: r > JUDGE_HI ? '강함' : r < JUDGE_LO ? '약함' : '' }; }
@@ -761,7 +767,8 @@ function buildTables(PP) {
       const per = {}; let s = 0, best = null;
       for (const t of WEAPON_IDS) { per[t] = partVal(id, g, t, PP).all; s += per[t]; if ((!D.area || AREA_W.includes(t)) && (best == null || per[t] > per[best])) best = t; }
       // 판정은 가장 잘 맞는 무기 (T8, 사용자 지시: 강한 쪽을 상한으로. 범위 무기 전용은 범위 무기 중에서). avg 칸에 그 값을 쓴다
-      row.g[g] = { per, avg: per[best], all8: s / WEAPON_IDS.length, best };
+      const ws = D.area ? AREA_W : WEAPON_IDS, mean = ws.reduce((a, t) => a + per[t], 0) / ws.length;
+      row.g[g] = { per, avg: per[best], all8: s / WEAPON_IDS.length, best, prem: premOf(per[best], mean) };
     }
     row.area = !!D.area;
     out.parts.push(row);
@@ -777,7 +784,7 @@ function buildTables(PP) {
     for (const g of gradesFrom(A.min, gMax(A))) {
       let best = null, s = 0; const per = {};
       for (const t of ws) { const e = augVal(id, g, t, PP); per[t] = e; s += e.all; if (!best || e.all > best.e.all) best = { t, e }; }
-      row.g[g] = { best: best.t, e: best.e, avg: s / ws.length, per };
+      row.g[g] = { best: best.t, e: best.e, avg: s / ws.length, per, prem: A.for === 'all' ? premOf(best.e.all, s / ws.length) : 1 };
     }
     out.augs.push(row);
   }
@@ -805,8 +812,8 @@ function buildTables(PP) {
   });
   // 예산 밖 목록
   const flag = (kind, label, g, v, hero) => { const j = judge(v, GRADE_RATIO[g] * hero); if (j.flag) out.flags.push({ kind, label, g, v, budget: GRADE_RATIO[g] * hero, r: j.r, flag: j.flag }); };
-  for (const r of out.parts) if (r.id !== 'gold') for (const g in r.g) flag('무기 파츠', `${r.id} ${r.name}`, +g, r.g[g].avg, out.partHero * (TRADE[r.id] ? TRADE_X : 1));
-  for (const r of out.augs) for (const g in r.g) flag('증강', `${r.id} ${r.name}${r.for === 'all' ? ' (' + r.g[g].best + ')' : ''}`, +g, r.g[g].e.all, out.augHero);
+  for (const r of out.parts) if (r.id !== 'gold') for (const g in r.g) flag('무기 파츠', `${r.id} ${r.name}`, +g, r.g[g].avg, partBudget(r, +g, out) / GRADE_RATIO[g]);
+  for (const r of out.augs) for (const g in r.g) flag('증강', `${r.id} ${r.name}${r.for === 'all' ? ' (' + r.g[g].best + ')' : ''}`, +g, r.g[g].e.all, augBudget(r, +g, out) / GRADE_RATIO[g]);
   for (const r of out.base) for (const g in r.g) flag(r.kind === 'part' ? '기지 파츠' : '기지 증강', `${r.id} ${r.name}`, +g, r.g[g].tot / 100, out['base' + r.kind + 'Hero']);
   out.checks = partChecks(out.parts);
   return out;
@@ -814,7 +821,7 @@ function buildTables(PP) {
 
 // 파츠 검사 셋 (T15a). 걸린 것만 문자열로 돌려준다
 //   가) 지배: 같은 등급에서 모든 무기(범위 무기 전용은 범위 무기)에서 다른 파츠 B 가 A 의 1.05배 넘고 0.5 넘게 큰 A (gold 는 뺌. B 에 전설 전용 특수 파츠는 넣지 않는다)
-//   나) 거래형 배율: TRADE 의 파츠가 잘 맞는 무기에서 단순 파츠의 1.15~1.45배인가, 손해 보는 무기가 있는가
+//   나) 거래형 배율: TRADE 의 파츠가 가장 잘 맞는 무기에서 그 무기의 단순 파츠의 1.15배 이상이고 (웃돈 비만큼 넓힘) 예산(웃돈 포함)의 1.45배 이하인가, 손해 보는 무기가 있는가 (T17k)
 //   다) 전설 전용(min 3, 거래형 아님)이 전설 강화 탄두의 0.95배 이상인가
 //   라) 규칙 ③: 모든 무기에서 같은 값인 단순 파츠가 강화 탄두와 같은가 (0.95~1.05배)
 function partChecks(parts) {
@@ -832,9 +839,12 @@ function partChecks(parts) {
     for (const g in A.g) {
       if (!Bp.g[g]) { ck.trade.push(`${id} ${GR[g]}: 비교할 ${TRADE[id]} ${GR[g]} 없음`); continue; }
       const ws = (A.area ? AREA_W : WEAPON_IDS).filter((t) => Bp.g[g].per[t] > 0.001);
-      const rs = ws.map((t) => [t, A.g[g].per[t] / Bp.g[g].per[t]]).sort((a, b) => b[1] - a[1]), [bt, br] = rs[0], lose = rs.filter((x) => x[1] < 1);
+      // 규칙 ① 그대로 거래형 파츠가 가장 잘 맞는 무기에서 잰다 (T17k: 예전엔 비율이 가장 큰 무기라, 단순 파츠가 약한 무기 하나가 걸렸다). 폭은 맞는 무기 웃돈의 비만큼 넓힌다
+      const rs = ws.map((t) => [t, A.g[g].per[t] / Bp.g[g].per[t]]), lose = rs.filter((x) => x[1] < 1), bt = A.g[g].best, br = A.g[g].per[bt] / Bp.g[g].per[bt], pr = A.g[g].prem / Bp.g[g].prem;
       const msg = `${id} ${A.name} ${GR[g]}: 최고 x${br.toFixed(2)} (${bt}, ${TRADE[id]} 대비), 손해 ${lose.length ? lose.map((x) => x[0]).join(',') : '없음'}`;
-      if (br < TRADE_LO || br > TRADE_HI || !lose.length) ck.trade.push(msg); else ck.tradeOk = (ck.tradeOk || []).concat(msg);
+      // 위쪽은 같은 무기의 단순 파츠가 아니라 예산(웃돈 포함)으로 본다: 단순 파츠가 그 무기에서 약하면(가속 장치는 박격포가 상한) 비가 부풀어 예산 판정과 부딪친다
+      const bu = A.g[g].avg / (GRADE_RATIO[g] * HERO_BUDGET.part * A.g[g].prem);
+      if (br < TRADE_LO * pr || bu > TRADE_HI || !lose.length) ck.trade.push(msg + ` (예산 대비 x${bu.toFixed(2)})`); else ck.tradeOk = (ck.tradeOk || []).concat(msg);
     }
   }
   const dl = by.dmg.g[3].avg;
@@ -871,13 +881,13 @@ function reportText(T, PP, fitInfo) {
   o.push(`  기지 항목: F = 모든 무기 공격력 +% 어치, S = 기지 유효 체력 +%, G = 재화 +%. 교환 비율 1 S = ${(PP.x.aS / PP.x.aF).toFixed(2)} F, 1 G = ${(PP.x.aG / PP.x.aF).toFixed(2)} F (회복은 ${PP.x.Treg}초 동안 모인 양을 유효 체력으로 센다).`);
   o.push(`  등급 예산 = [${GRADE_RATIO.join(', ')}] x 영웅 기준(무기 파츠 ${Math.round(T.partHero * 100)}, 증강 ${Math.round(T.augHero * 100)}, 기지 파츠 ${(T.basepartHero * 100).toFixed(1)}, 기지 증강 ${(T.baseaugHero * 100).toFixed(1)} 고정). 예산의 ${JUDGE_HI}배 넘으면 "강함", ${JUDGE_LO}배 밑이면 "약함" (정수·상한에 막히면 어울리는 둘째 옵션을 더해 맞춘다).`);
   o.push('  무기 파츠와 공용 증강은 가장 잘 맞는 무기로 판정한다(강한 쪽이 상한. 맞지 않는 무기에서는 약해도 된다). 등급 범위(min~max) 밖은 나오지 않는다.');
-  o.push(`  거래형 파츠(${Object.keys(TRADE).join(', ')})의 예산은 x${TRADE_X} (T15a 규칙: 잘 맞는 무기에서 같은 등급 단순 파츠의 ${TRADE_X}배).`);
+  o.push(`  거래형 파츠(${Object.keys(TRADE).join(', ')})의 예산은 x${TRADE_X} (T15a 규칙: 잘 맞는 무기에서 같은 등급 단순 파츠의 ${TRADE_X}배). 무기 파츠와 공용 증강의 예산에는 맞는 무기 웃돈 1 + ${FIT_PREM} x (1 - 후보 무기 평균 / 최고)를 곱한다 (T17k, 표의 예산 칸에 들어 있음).`);
   o.push('');
   o.push(`=== 무기 파츠 (무기 8종 각각에 달았을 때 종합 가치. 판정은 가장 잘 맞는 무기, 영웅 기준 ${(T.partHero * 100).toFixed(0)}, 참고: 8종 평균의 영웅 평균 ${(T.partHeroMean * 100).toFixed(1)}) ===`);
   o.push('  ' + pad('파츠', 22) + pad('등급', 6) + WEAPON_IDS.map((t) => lpad(t.slice(0, 6), 8)).join('') + lpad('최고', 8) + lpad('예산', 7) + lpad('비', 6) + '  판정');
   for (const r of T.parts) for (const g in r.g) {
-    const x = r.g[g], j = judge(x.avg, GRADE_RATIO[g] * T.partHero);
-    o.push('  ' + pad(`${r.id} ${r.name}`, 22) + pad(GR[g], 6) + WEAPON_IDS.map((t) => lpad(pct(x.per[t]), 8)).join('') + lpad(pct(x.avg), 8) + lpad(f0(GRADE_RATIO[g] * T.partHero), 7) + lpad(r.id === 'gold' ? '-' : j.r.toFixed(2), 6) + '  ' + (r.id === 'gold' ? '재화(성장)' : j.flag) + `  (${x.best}${r.area ? ', 범위 무기 전용' : ''}, 8종 평균 ${pct(x.all8)})`);
+    const x = r.g[g], j = judge(x.avg, partBudget(r, +g, T));
+    o.push('  ' + pad(`${r.id} ${r.name}`, 22) + pad(GR[g], 6) + WEAPON_IDS.map((t) => lpad(pct(x.per[t]), 8)).join('') + lpad(pct(x.avg), 8) + lpad(f0(partBudget(r, +g, T)), 7) + lpad(r.id === 'gold' ? '-' : j.r.toFixed(2), 6) + '  ' + (r.id === 'gold' ? '재화(성장)' : j.flag) + `  (${x.best}${r.area ? ', 범위 무기 전용' : ''}, 8종 평균 ${pct(x.all8)})`);
   }
   o.push('  (gold 채굴 칩은 성장 항목이라 화력 0. 기지 항목의 G 와 같은 단위로 보면 이 무기 처치 몫(약 1/5) x 수치)');
   o.push('  ("최고" 칸 = 가장 잘 맞는 무기의 값(범위 무기 전용 파츠는 범위 무기 중에서). 판정은 이 값으로 한다)');
@@ -885,8 +895,8 @@ function reportText(T, PP, fitInfo) {
   o.push(`=== 증강 (자기 무기에 달았을 때, 공용 a_* 는 가장 잘 맞는 무기. 영웅 기준 ${(T.augHero * 100).toFixed(0)}, 참고: 영웅 평균 ${(T.augHeroMean * 100).toFixed(1)}) ===`);
   o.push('  ' + pad('증강', 24) + pad('등급', 6) + pad('무기', 9) + CTX.map((c) => lpad(CTX_KO[c], 8)).join('') + lpad('종합', 8) + lpad('예산', 7) + lpad('비', 6) + '  판정');
   for (const r of T.augs) for (const g in r.g) {
-    const x = r.g[g], j = judge(x.e.all, GRADE_RATIO[g] * T.augHero);
-    o.push('  ' + pad(`${r.id} ${r.name}`, 24) + pad(GR[g], 6) + pad(x.best, 9) + CTX.map((c) => lpad(pct(x.e[c]), 8)).join('') + lpad(pct(x.e.all), 8) + lpad(f0(GRADE_RATIO[g] * T.augHero), 7) + lpad(j.r.toFixed(2), 6) + '  ' + j.flag + (r.for === 'all' ? `  (8종 평균 ${pct(x.avg)})` : ''));
+    const x = r.g[g], j = judge(x.e.all, augBudget(r, +g, T));
+    o.push('  ' + pad(`${r.id} ${r.name}`, 24) + pad(GR[g], 6) + pad(x.best, 9) + CTX.map((c) => lpad(pct(x.e[c]), 8)).join('') + lpad(pct(x.e.all), 8) + lpad(f0(augBudget(r, +g, T)), 7) + lpad(j.r.toFixed(2), 6) + '  ' + j.flag + (r.for === 'all' ? `  (8종 평균 ${pct(x.avg)})` : ''));
   }
   o.push('');
   o.push(`=== 기지 파츠·증강 (F 화력, S 유효 체력, G 재화, 합 = F 단위. 영웅 기준: 파츠 ${(T.basepartHero * 100).toFixed(1)}, 증강 ${(T.baseaugHero * 100).toFixed(1)}, 참고: 영웅 평균 ${(T.basepartMean * 100).toFixed(1)}, ${(T.baseaugMean * 100).toFixed(1)}) ===`);

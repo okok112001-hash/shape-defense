@@ -141,7 +141,7 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
 /* 6b. 새 줄은 증강과 더해진다 */
 {
   game(); const b = put('blaster', 0, 100, true); b.augs[0] = { id: 'a_rate', g: 2 }; b.sk[0][0] = 3; Core.dirty(b);
-  assert(Math.abs(Core.stats(b).ratePct - (0.36 + 0.15 * 3 * SKILLS.blaster[0].nodes[0].sc)) < 1e-12, '증강(영웅 속사 36%) + 개틀링 랭크 3');
+  assert(Math.abs(Core.stats(b).ratePct - (Core.AUGS.a_rate.v[2] / 100 + 0.15 * 3 * SKILLS.blaster[0].nodes[0].sc)) < 1e-12, '증강(영웅 속사) + 개틀링 랭크 3');
   // 새 줄은 증강과 더해진다: 파츠/증강의 공격 속도, 화상, 둔화와 함께
   game(); const sg = put('shotgun', 0, 100, true); sg.augs[0] = { id: 'l_burn', g: 3 }; sg.parts[0] = { id: 'rate', g: 2 }; sg.sk[1] = [5, 0, 0]; Core.dirty(sg);
   assert(Core.stats(sg).burn > 0 && Core.stats(sg).flame > 0, '증강 화상과 화염 화상이 함께 있다');

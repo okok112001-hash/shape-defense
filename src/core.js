@@ -137,31 +137,31 @@ const add = (k) => (s, v) => { s[k] += v; };
 const mx = (k) => (s, v) => { s[k] = Math.max(s[k], v / 100); };
 const PARTS = {
   dmg:   { name: '강화 탄두',   abbr: '공격', min: 0, v: [5.3, 10.5, 21, 53],    ap: pct('dmgPct'),   d: v => `공격력 +${v}%` },
-  rate:  { name: '가속 장치',   abbr: '속도', min: 0, v: [3.8, 7.6, 15.5, 40],    ap: pct('ratePct'),  d: v => `공격 속도 +${v}%` },
+  rate:  { name: '가속 장치',   abbr: '속도', min: 0, v: [4, 8, 16, 42],    ap: pct('ratePct'),  d: v => `공격 속도 +${v}%` },
   crit:  { name: '조준경',      abbr: '치확', min: 0, v: [5.8, 12, 23, 58],    ap: pct('crit'),     d: v => `치명타 확률 +${v}%` },
   critd: { name: '예리한 날',   abbr: '치피', min: 0, v: [27, 49, 87, 165], w: [2.5, 4.5, 7.7, 16],  ap: (s, v, w) => { s.critDmg += v / 100; s.crit += w / 100; }, d: (v, w) => `치명타 피해 +${v}%, 치명타 확률 +${w}%` },
-  range: { name: '확장 모듈',   abbr: '범위', min: 0, v: [4.7, 9.4, 19, 46],    ap: pct('rangePct'), d: v => `사거리와 공격 범위 +${v}%` },
-  boss:  { name: '약점 분석기', abbr: '보스', min: 0, v: [9.1, 18.5, 38, 104],   ap: pct('bossPct'),  d: v => `보스와 대형 적(육각형)에게 주는 피해 +${v}%` },
-  mob:   { name: '소탕 모듈',   abbr: '소탕', min: 0, v: [7, 14, 28, 70],   ap: pct('mobPct'),   d: v => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%` },
+  range: { name: '확장 모듈',   abbr: '범위', min: 0, v: [5.6, 11, 22, 56],    ap: pct('rangePct'), d: v => `사거리와 공격 범위 +${v}%` },
+  boss:  { name: '약점 분석기', abbr: '보스', min: 0, v: [10, 20.5, 42.5, 117],   ap: pct('bossPct'),  d: v => `보스와 대형 적(육각형)에게 주는 피해 +${v}%` },
+  mob:   { name: '소탕 모듈',   abbr: '소탕', min: 0, v: [7.4, 15, 30, 77],   ap: pct('mobPct'),   d: v => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%` },
   gold:  { name: '채굴 칩',     abbr: '재화', min: 0, v: [18, 35, 70, 180],    ap: pct('goldPct'),  d: v => `이 무기로 처치 시 재화 +${v}%` },
   exec:  { name: '처형 모듈',   abbr: '처형', min: 0, v: [20, 40, 80, 200],   ap: pct('execPct'),  d: v => `체력 50% 이하인 적에게 피해 +${v}%` },
   first: { name: '선제 타격기', abbr: '선제', min: 0, v: [6, 13, 26, 68],   ap: pct('firstPct'), d: v => `체력 70% 이상인 적에게 피해 +${v}%` },
-  dbl:   { name: '이중 장전기', abbr: '연사', min: 2, v: [0, 0, 13, 34],      ap: pct('dbl'),      d: v => `공격 시 ${v}% 확률로 즉시 한 번 더 공격` },
-  core:  { name: '코어 증폭기', abbr: '코어', min: 3, v: [0, 0, 0, 28],
+  dbl:   { name: '이중 장전기', abbr: '연사', min: 2, v: [0, 0, 14, 36],      ap: pct('dbl'),      d: v => `공격 시 ${v}% 확률로 즉시 한 번 더 공격` },
+  core:  { name: '코어 증폭기', abbr: '코어', min: 3, v: [0, 0, 0, 29],
     ap: (s, v) => { s.dmgPct += v / 100; s.ratePct += v / 200; }, d: v => `공격력 +${v}%, 공격 속도 +${v / 2}%` },
   // 여러 수치를 함께 바꾸거나 독특한 효과가 있는 파츠
-  heavy:  { name: '중화기 개조',     min: 2, v: [49, 49, 49, 97], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct -= 0.15; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
-  light:  { name: '경량 프레임',     min: 1, v: [20, 20, 32, 70],  ap: (s, v) => { s.ratePct += v / 100; s.bossPct -= 0.3; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
-  sniper: { name: '저격 조준기',     min: 0, v: [7.4, 15, 30, 75], ap: pct('farPct'), d: v => `전장 위쪽 70%에 있는 적에게 피해 +${v}%` },
-  chill:  { name: '냉각수 탱크',     min: 0, v: [4.5, 9, 16, 34],   ap: mx('slow'),    d: v => `적중한 적을 1.5초간 ${v}% 둔화` },
-  glass:  { name: '유리 대포',       min: 1, v: [0, 14, 27, 68],  ap: (s, v) => { s.dmgPct += v / 100; s.rangePct -= 0.15; }, d: v => `공격력 +${v}%, 사거리와 범위 -15%` },
-  big:    { name: '대구경 포신',     min: 1, v: [0, 6.4, 12, 29],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 범위 +${v}%, 공격력 +${v / 2}%` },
+  heavy:  { name: '중화기 개조',     min: 2, v: [54, 54, 54, 104], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct -= 0.15; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
+  light:  { name: '경량 프레임',     min: 1, v: [23, 23, 36, 73],  ap: (s, v) => { s.ratePct += v / 100; s.bossPct -= 0.3; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
+  sniper: { name: '저격 조준기',     min: 0, v: [8.8, 17.5, 35, 90], ap: pct('farPct'), d: v => `전장 위쪽 70%에 있는 적에게 피해 +${v}%` },
+  chill:  { name: '냉각수 탱크',     min: 0, v: [5.4, 10, 19, 38.5],   ap: mx('slow'),    d: v => `적중한 적을 1.5초간 ${v}% 둔화` },
+  glass:  { name: '유리 대포',       min: 1, v: [0, 16, 30, 72],  ap: (s, v) => { s.dmgPct += v / 100; s.rangePct -= 0.15; }, d: v => `공격력 +${v}%, 사거리와 범위 -15%` },
+  big:    { name: '대구경 포신',     min: 1, v: [0, 7.2, 14, 33],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 범위 +${v}%, 공격력 +${v / 2}%` },
   ember:  { name: '발화 장치',       min: 1, v: [0, 9, 18, 45],   ap: mx('burn'),    d: v => `적중한 적에게 3초간 초당 공격력의 ${v}% 화상 피해` },
-  gamble: { name: '도박사의 주사위', min: 1, v: [0, 171, 192, 255], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정` },
-  ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 15, 40],    ap: mx('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
+  gamble: { name: '도박사의 주사위', min: 1, v: [0, 172, 194, 259], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정` },
+  ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 16, 42],    ap: mx('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
   // 범위 무기(레이저, 펄스, 박격포, 산성 분사기) 전용(area): 한 번에 때리는 적 수 (WEAPONS 의 cap). 수치는 tools/value.js 와 item_eq 측정으로 정했다 (balance_log T4)
-  spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 2, 8], ap: add('spread'), d: v => `범위 공격이 한 번에 때리는 적 +${v}명 (범위 무기 전용)` },
-  nolimit: { name: '제한 해제기',  min: 3, area: 1, v: [0, 0, 0, 23], ap: (s, v) => { s.nolimit = 1; s.dmgPct -= v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용)` },
+  spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 2, 8], w: [0, 2, 4, 4], ap: (s, v, w) => { s.spread += v; s.dmgPct += w / 100; }, d: (v, w) => `범위 공격이 한 번에 때리는 적 +${v}명` + (w ? `, 공격력 +${w}%` : '') + ' (범위 무기 전용)' },
+  nolimit: { name: '제한 해제기',  min: 3, area: 1, v: [0, 0, 0, 18], ap: (s, v) => { s.nolimit = 1; s.dmgPct -= v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용)` },
   // 기지 전용 파츠 (기지 파츠 칸에만 장착, 효과는 전체에 적용)
   shield:  { base: true, name: '방패 발생기', min: 0, v: [7.8, 15, 25, 46],     ap: pct('shield'),   d: v => `기지가 받는 피해 -${v}% (합산, 최대 60%)` },
   // 두 가지 능력을 가진 기지 항목: v = 첫째 수치, w = 둘째 수치 (등급별 배열). ap(s, v, w), d(v, w)
@@ -173,7 +173,7 @@ const PARTS = {
   save:    { base: true, name: '절약 회로',   min: 0, v: [2, 3.9, 7.5, 17],     ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
   magnet:  { base: true, name: '자석 코어',   min: 0, v: [0.37, 0.74, 1.5, 3.7],        ap: pct('magnet'),   d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
   depot:   { base: true, name: '보급 창고',   min: 0, v: [1.4, 2.9, 5.8, 14],     ap: pct('goldAll'),  d: v => `재화 획득 +${v}%` },
-  command: { base: true, name: '지휘 통신기', min: 0, v: [3.5, 7, 14, 35],      ap: pct('dmgAll'),   d: v => `모든 무기의 공격력 +${v}%` },
+  command: { base: true, name: '지휘 통신기', min: 0, v: [2.5, 5, 10, 25],      ap: pct('dmgAll'),   d: v => `모든 무기의 공격력 +${v}%` },
   radar:   { base: true, name: '레이더',     min: 0, v: [5.2, 11, 23, 69],      ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 범위 +${v}%` },
   barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 34, 85],      ap: mx('revive'),    d: v => `기지가 파괴될 피해를 한 번 막고 체력을 ${v}% 회복. 발동하면 이 파츠는 사라짐` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
@@ -202,7 +202,6 @@ const PART_FIT = {
   glass: ['blaster', 'tesla', 'rail', 'acid'],
   big: ['pulse', 'mortar'],
   ember: ['laser', 'mortar', 'rail'],
-  spread: ['laser'],
   nolimit: ['laser'],
 };
 // PART_FIT 끝
@@ -213,9 +212,9 @@ const laneText = (n) => n >= 4 ? '모든 레인의 적을 조준' : `조준 범�
 const AUGS = {
   // 공용 수치형
   a_dmg:  { name: '고출력',   abbr: '출력', min: 0, for: 'all', v: [13, 25, 50, 125], ap: pct('dmgPct'),  d: v => `공격력 +${v}%` },
-  a_rate: { name: '속사',     abbr: '속사', min: 0, for: 'all', v: [9, 18, 36, 97],  ap: pct('ratePct'), d: v => `공격 속도 +${v}%` },
+  a_rate: { name: '속사',     abbr: '속사', min: 0, for: 'all', v: [9.6, 19.5, 40, 102],  ap: pct('ratePct'), d: v => `공격 속도 +${v}%` },
   a_crit: { name: '정밀 타격', abbr: '정밀', min: 0, max: 2, for: 'all', v: [14, 27, 55, 55],   ap: pct('crit'),    d: v => `치명타 확률 +${v}%` },
-  a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [17, 34, 68, 170], ap: pct('mobPct'),  d: v => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%` },
+  a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [18, 36, 73, 192], ap: pct('mobPct'),  d: v => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%` },
   // 블래스터
   b_multi:  { name: '연발',   abbr: '연발', min: 2, for: 'blaster', v: [0, 0, 1, 2], w: [0, 0, 50, 62], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄환 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
   b_boom:   { name: '폭발탄', abbr: '폭발', min: 2, for: 'blaster', v: [0, 0, 16, 47], ap: pct('splash'), d: v => `적중 시 주변 적에게 피해의 ${v}% 폭발` },
@@ -248,7 +247,7 @@ const AUGS = {
   t_wide:  { name: '광역 방전', abbr: '광역', min: 2, for: 'tesla', v: [0, 0, 2, 4], w: [0, 0, 6, 44], ap: (s, v, w) => { s.lanes += v; s.chain += v / 2 + 1; s.dmgPct += w / 100; }, d: (v, w) => `${laneText(v + 1)}, 연쇄 +${v / 2 + 1}, 공격력 +${w}%` },
   // 눈에 보이는 변화가 큰 증강 (대부분 영웅 이상)
   a_boom:    { name: '연쇄 폭발', min: 2, for: 'all',     v: [0, 0, 15, 38],   ap: mx('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
-  b_split:   { name: '분열탄',   min: 2, for: 'blaster', v: [0, 0, 2, 5],      ap: add('split'),  d: v => `탄환이 적중하면 작은 탄 ${v}개로 갈라져 날아감 (피해 35%)` },
+  b_split:   { name: '분열탄',   min: 2, for: 'blaster', v: [0, 0, 2, 5], w: [0, 0, 32, 32], ap: (s, v, w) => { s.split += v; s.splitD = Math.max(s.splitD, w / 100); }, d: (v, w) => `탄환이 적중하면 작은 탄 ${v}개로 갈라져 날아감 (피해 ${w}%)` },
   s_double:  { name: '2연발',    min: 2, for: 'shotgun', v: [0, 0, 37, 93],  ap: mx('again'),   d: v => `발사 직후 한 번 더 발사 (피해 ${v}%)` },
   s_blast:   { name: '폭렬 산탄', min: 2, for: 'shotgun', v: [0, 0, 21, 53],    ap: pct('splash'), d: v => `산탄이 적중하면 폭발해 주변에 피해의 ${v}%` },
   l_freeze:  { name: '냉동 광선', min: 1, max: 2, for: 'laser',   v: [0.55, 0.55, 0.95, 0.95], ap: (s, v) => { s.freeze = Math.max(s.freeze, v); }, d: v => `적중한 적을 ${v}초간 얼림 (보스는 둔화)` },
@@ -798,7 +797,7 @@ function blankStats(lanes, chain) {
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
     chain, chainGrow: 0, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
     farPct: 0, gamble: 0, shield: 0, magnet: 0, ramp: 0, deathBoom: 0,
-    rico: 0, split: 0, again: 0, slug: 0, freeze: 0, orbit: 0, orbs: 0, nova: 0,
+    rico: 0, split: 0, splitD: 0, again: 0, slug: 0, freeze: 0, orbit: 0, orbs: 0, nova: 0,
     shrap: 0, multi: 0, multiD: 0,
     vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0, poolAcid: 0,
     aVuln: 0, aRange: 0, aSlow: 0, aMulti: 0,   // 산성 웅덩이
@@ -2896,7 +2895,7 @@ function step(dt) {
           const base = Math.atan2(b.vx, -b.vy), m = b.split;
           for (let k = 0; k < m; k++) {
             const off = m === 2 ? (k ? 0.5 : -0.5) : (k - 1) * 0.55;
-            bullet(b.x, b.y, base + off, b.dmg * 0.35, b.st, 240, { split: 0, rico: 0, pierce: 0, r: 3.5 }).hit.push(e);
+            bullet(b.x, b.y, base + off, b.dmg * b.st.splitD, b.st, 240, { split: 0, rico: 0, pierce: 0, r: 3.5 }).hit.push(e);
           }
           b.split = 0;
         }
