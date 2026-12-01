@@ -452,6 +452,10 @@ const PICON = {
   command: `<path d="M12 22V9M7 22h10"/><circle cx="12" cy="6" r="2.2" ${FILL}/><path d="M6 2a8 8 0 0 0 0 8M18 2a8 8 0 0 1 0 8"/>`,
   radar: `<path d="M4 20A16 16 0 0 1 20 4"/><path d="M4 20a9 9 0 0 1 9-9"/><path d="M4 20l9-9"/><circle cx="4" cy="20" r="1.8" ${FILL}/>`,
   barrier: '<path d="M3 21V9l9-6 9 6v12z"/><path d="M3 15h18M9 15v6M15 15v6M12 9v6"/>',
+  // 판 기지 파츠 (T17l): 연장관(이어 붙인 관), 만능 주형(보석), 정화 필터(깔때기)
+  ext: '<path d="M2 9h7v6H2"/><path d="M9 7h3v10H9"/><path d="M12 9h10v6H12"/>',
+  mold: '<path d="M4 9l4-5h8l4 5-8 11z"/><path d="M4 9h16M9.5 4L12 20l2.5-16"/>',
+  filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
@@ -534,7 +538,7 @@ function abList() {
   if (!S) return out;
   for (const j of Object.keys(S.locks || {})) { const lk = S.locks[j]; if (lk.w > 0) out.push({ kind: 'lock', i: +j, rem: lk.w, nm: C.ENEMIES.jammer.name, txt: `${+j + 1}번 칸 잠금 예고` }); }
   const b = S.m3;   // 판에 거는 능력 (교란체, 석화체)
-  if (b && b.jw) out.push({ kind: 'jumble', i: b.jw.rows.join(''), rem: b.jw.t, nm: C.ENEMIES.jumble.name, txt: '판 한 줄이 바뀝니다' });
+  if (b && b.jw) out.push({ kind: 'jumble', i: b.jw.rows.join(''), rem: b.jw.t, nm: b.jw.rp ? C.PACTS.rapid.name : C.ENEMIES.jumble.name, txt: '판 한 줄이 바뀝니다' });   // 급류(거래)의 예고도 같은 모양
   if (b && b.sw) out.push({ kind: 'stone', i: b.sw.map(w => w.i).join('.'), rem: Math.min(...b.sw.map(w => w.t)), nm: C.ENEMIES.stone.name, txt: `판 ${b.sw.length}칸이 굳습니다` });
   if (S.corr) out.push({ kind: 'corr', i: S.corr.k, rem: S.corr.t, nm: C.ENEMIES.corrode.name, txt: `${S.corr.k + 1}번 칸 강화 -5 예고` });
   const ri = b ? C.rustAt(b) : -1;   // 부식 블록 (예고가 아니라 지금 걸려 있는 것. 막대는 남은 시간)
@@ -3420,7 +3424,7 @@ const JUMBLE_SH = []; for (let k = 0; k < 4; k++) for (const [a, q] of BLADE) JU
 function shPts(sh, r, rot) { const o = rot || 0; return sh.map(([a, q]) => [Math.cos(a + o) * q * r, Math.sin(a + o) * q * r]); }
 // 교란체가 도는 각 e._ang: 천천히, 판의 줄을 예고하는 동안 빨리 (빠르기는 서서히 바뀐다). 움직임 줄이기면 돌지 않는다
 function jumbleSpin(e) {
-  const on = !!(C.S.m3 && C.S.m3.jw), dt = VX.dt || 0.016, w0 = e._w == null ? 0.8 : e._w;
+  const on = !!(C.S.m3 && C.S.m3.jw && !C.S.m3.jw.rp), dt = VX.dt || 0.016, w0 = e._w == null ? 0.8 : e._w;
   e._w = w0 + ((on ? 4 : 0.8) - w0) * Math.min(1, dt * 3);
   if (e._ang == null) e._ang = hash(e.born) * 6.28;
   if (!RM.matches) e._ang -= e._w * dt;
@@ -6380,7 +6384,7 @@ function draw() {
     let tx = -1, ty = H - 24, c = '', rem = 0, out = false;
     if (e.type === 'jammer') { for (const j of Object.keys(S.locks)) if (S.locks[j].w > 0) { tx = (+j + 0.5) * C.LW; c = '255,61,90'; rem = S.locks[j].w; break; } }
     else if (e.type === 'corrode' && S.corr) { tx = (S.corr.k + 0.5) * C.LW; c = '200,90,255'; rem = S.corr.t; }
-    else if ((e.type === 'jumble' && S.m3 && S.m3.jw) || (e.type === 'stone' && S.m3 && S.m3.sw)) {   // 판까지: 예고된 줄의 가운데, 굳을 칸 하나하나의 가운데
+    else if ((e.type === 'jumble' && S.m3 && S.m3.jw && !S.m3.jw.rp) || (e.type === 'stone' && S.m3 && S.m3.sw)) {   // 판까지: 예고된 줄의 가운데, 굳을 칸 하나하나의 가운데
       const b = S.m3, J = e.type === 'jumble';
       c = J ? '255,79,163' : '224,120,92'; rem = J ? b.jw.t : Math.min(...b.sw.map(w => w.t));
       const pts = boardAim(J ? b.jw.rows.map(r => [b.C / 2, r + 0.5]) : b.sw.map(w => [w.i % b.C + 0.5, Math.floor(w.i / b.C) + 0.5]));
@@ -6604,7 +6608,7 @@ function readySync() {
       rdy.bar = readyEl.querySelector('.rc-bar i'); rdy.k = '';
       readyEl.classList.remove('out'); readyEl.hidden = false;
     }
-    const k = Math.min(1, P.rdy / Math.max(0.01, C.PREP.ready)).toFixed(3) + (mode === 'pause' ? 'p' : '');
+    const k = Math.min(1, P.rdy / Math.max(0.01, C.readyT())).toFixed(3) + (mode === 'pause' ? 'p' : '');
     if (k !== rdy.k) { rdy.k = k; rdy.bar.style.transform = 'scaleX(' + parseFloat(k) + ')'; readyEl.classList.toggle('ps', mode === 'pause'); }
   } else if (rdy.on) {
     rdy.on = false;
@@ -6657,7 +6661,7 @@ function waveSync() {
 // 캔버스 하나에 그린다. 손가락이 닿아 있는 동안 DOM 을 다시 만들지 않도록 한 번 만든 캔버스를 계속 쓴다.
 // 블록을 이웃 칸 쪽으로 밀면 두 블록이 자리를 바꾼다 (끌기 한 번에 한 번).
 const M3TOP = 6;                                  // 열 위쪽의 무기 색 띠
-let m3cv = null, m3g = null, m3b = null, m3t = null, m3cw = 1, m3ch = 1;
+let m3cv = null, m3g = null, m3b = null, m3t = null, m3cw = 1, m3ch = 1, m3lk = 0;   // m3lk: 고집 불통으로 판이 잠긴 때
 const m3vis = new Map(), m3ic = {}, m3fx = [];   // m3fx: 판 위 연출 (교란으로 흩어지는 블록, 석화 돌가루, 황금 반짝임)
 function m3Reset() { m3vis.clear(); m3b = null; m3t = null; m3fx.length = 0; }
 function m3Mount() {
@@ -6701,6 +6705,7 @@ function m3Try(i, j) {
   const b = C.S.m3, x = b.g[i], y = b.g[j];
   const r = C.m3Swap(i, j);
   if (r.ok) { Snd.play('tap'); for (const o of [x, y]) { const v = m3vis.get(o.id); if (v) v.vy = 6; } return true; }
+  if (r.gate) { Snd.play('stonetap'); const now = performance.now(); for (const o of [x, y]) { const v = o && m3vis.get(o.id); if (v) v.sh = now; } }   // 고집 불통: 판이 잠김
   if (r.stone) { Snd.play('stonetap'); const now = performance.now(); for (const o of [x, y]) { const v = o && o.st && m3vis.get(o.id); if (v) v.sh = now; } }   // 굳은 칸: 움찔하고 안 움직인다
   return false;
 }
@@ -7073,6 +7078,13 @@ function m3Draw(dt) {
       else m3Ghost(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.ht) / 1000), f, o.gh || 0, now);
     } else if (v.wt && !o.st && o.s !== 'gold') m3Ghost(g, x, y, R, o.id, GW_U * Math.max(0, 1 - (o.ghw || 0) / C.GHOST.warn), 1, 0, now);   // 예고 동안 안개가 아래에서 조금씩 스민다
     g.globalAlpha = 1;
+  }
+  const lk = C.gateLock();                       // 고집 불통: 준비 시간 뒤 판이 잠기면 블록 위에 바탕색이 옅게 덮인다 (예고는 그 위에)
+  if (!lk) m3lk = 0; else if (!m3lk) m3lk = now;
+  if (m3lk && pa > 0) {                         // 쓸 수 없는 칸과 같은 135도 빗금이 판 전체에 서서히 (블록은 조금 흐려진다)
+    const u = pa * (rm ? 1 : Math.min(1, (now - m3lk) / 600)), H3 = rc.height - M3TOP;
+    g.globalAlpha = 0.3 * u; g.fillStyle = theme.v.bg; g.fillRect(0, M3TOP, rc.width, H3);
+    g.globalAlpha = u; m3Hatch(g, 1, M3TOP, rc.width - 2, H3, rgba(TC.stone, theme.scheme === 'light' ? 0.16 : 0.22)); g.globalAlpha = 1;
   }
   for (const q of wr) {                          // 블록 위: 테두리, 배지, 막대. 굳을 칸은 남은 시간이 줄수록 빗금이 짙어진다
     if (q.length > 8) { const h = Rb * 1.05, x = cx(q[8] % N), y = cy(Math.floor(q[8] / N)); m3Hatch(g, x - h, y - h, h * 2, h * 2, rgba(TC.stone, 0.45 * (1 - q[7] / AW) * q[5])); }

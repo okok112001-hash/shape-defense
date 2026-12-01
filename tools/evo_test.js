@@ -1726,7 +1726,7 @@ function scene(type, lines, secs, opt) {
 {
   const take = (id) => { Core.S.pendingPact = [id]; const r = Core.choosePact(0); assert(r.ok, id); return r; };
   for (const id of ['thick', 'mixed']) assert(Core.PACTS[id] && Core.PACT_IDS.indexOf(id) >= 0, id);
-  assert.strictEqual(Core.PACT_IDS.length, 26);
+  assert.strictEqual(Core.PACT_IDS.length, 28);   // T17l 에서 판 거래 2개 더
   const pipe = (seed) => { Core.seed(seed); Core.test.newGame({ god: true }, 520, 'pipe'); return Core.S; };
   const clearWave = (S) => { Core.step(1 / 30); S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert.strictEqual(S.prep.phase, 'rest'); assert(Core.prepGo()); };
   // 굵은 물길: 3개부터 쏘고 3개 보통, 하나마다 +40% (거래가 없으면 1개 50%, 하나마다 +25%)
@@ -1771,6 +1771,72 @@ function scene(type, lines, secs, opt) {
   }
   ok('천칭 판 거래 2개: 굵은 물길(2개 이하 안 쏨, 3개 보통, 4개 140%, 5개 180%), 병주고 약주고(웨이브 시작 때 만능 2·돌 2, 0행에 돌 없음)');
 }
+/* T17l. 판 옵션: 기지 파츠 연장관·만능 주형·정화 필터, 기지 증강 수맥, 거래 급류·고집 불통 */
+{
+  const near = (a, b, m) => assert(Math.abs(a - b) < 1e-9, `${m}: ${a} / ${b}`);
+  const take = (id) => { Core.S.pendingPact = [id]; assert(Core.choosePact(0).ok, id); };
+  const pipe = (seed) => { Core.seed(seed); Core.test.newGame({ god: true }, 520, 'pipe'); return Core.S; };
+  const setB = (S, parts, augs) => { S.base.parts = [null, null, null, null].map((_, i) => parts[i] || null); S.base.augs = [null, null, null].map((_, i) => augs[i] || null); Core.bdirty(); };
+  const clearWave = (S) => { S.wave.bq = []; S.pendingBoss = null; S.prep.rdy = 0; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert.strictEqual(S.prep.phase, 'rest'); assert(Core.prepGo()); };
+  for (const id of ['rapid', 'gate', 'thick', 'mixed']) assert(Core.PACTS[id].board, id);
+  // 판 항목은 연결 모드에서만 나온다 (예전 방식: 거래 제안, 보스 보상 파츠, 증강)
+  {
+    Core.seed(61); Core.newGame(520); const S = Core.S; const board = (id) => (Core.PARTS[id] || Core.AUGS[id] || Core.PACTS[id]).board;
+    for (let k = 0; k < 300; k++) { const it = Core.bossDrop(); if (it.kind === 'p') assert(!board(it.id), '예전 방식 파츠 ' + it.id); }
+    for (let k = 0; k < 200; k++) { S.pacts = []; S.pendingPact = null; Core.offerPact(); assert(S.pendingPact.every((id) => !board(id)), '예전 방식 거래'); }
+    const S2 = pipe(62); let seen = new Set();
+    for (let k = 0; k < 400; k++) { S2.pacts = []; S2.pendingPact = null; Core.offerPact(); S2.pendingPact.forEach((id) => seen.add(id)); const it = Core.bossDrop(); if (it.kind === 'p') seen.add(it.id); }
+    for (const id of ['rapid', 'gate', 'ext', 'mold', 'filter']) assert(seen.has(id), '연결 모드에는 나옴 ' + id);
+  }
+  // 연장관·정화 필터: 연결 수치 (전설 연장관 +8.3%p, 영웅 정화 필터 감소 -40%)
+  {
+    const S = pipe(63); setB(S, [{ id: 'ext', g: 3 }, { id: 'filter', g: 2 }], []);
+    const st = 0.25 + 0.083, r = [1, 2, 3, 4].map(Core.pipeRate);
+    near(r[0], 1 - 0.5 * 0.6, '1개'); near(r[1], 1 - (1 - (0.5 + st)) * 0.6, '2개'); near(r[2], 0.5 + 2 * st, '3개'); near(r[3], 0.5 + 3 * st, '4개');
+    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []); near(Core.pipeRate(1), 1, '전설 필터: 1개도 보통'); near(Core.bstats().pipeLow, 1, '합산 최대 100%');
+    take('thick'); assert.strictEqual(Core.pipeRate(2), 0, '굵은 물길: 3개 미만은 그대로 안 쏨');
+    // 부식·봉쇄·망령 블록 지속 -20% (영웅)
+    const S2 = pipe(64); setB(S2, [{ id: 'filter', g: 2 }], []);
+    Core.step(1 / 30); S2.prep.rdy = 0; S2.wave.bq = []; Core.test.boss('corrode'); let t = 0;
+    while (Core.rustAt(S2.m3) < 0 && t < 20) { Core.step(1 / 30); t += 1 / 30; }
+    const i = Core.rustAt(S2.m3); assert(i >= 0, '부식 블록'); assert(Math.abs(S2.m3.g[i].ru - Core.RUST.dur * 0.8) < 0.05, '지속 x0.8 ' + S2.m3.g[i].ru);
+  }
+  // 만능 주형: 새 판에 황금 블록 (전설 3개), 병주고 약주고와 함께면 합
+  {
+    const S = pipe(65); setB(S, [{ id: 'mold', g: 3 }], []); Core.step(1 / 30);
+    clearWave(S); assert.strictEqual(S.m3.g.filter((o) => o.s === 'gold').length, 3, '전설 3개');
+    take('mixed'); clearWave(S); assert.strictEqual(S.m3.g.filter((o) => o.s === 'gold').length, 5, '병주고 약주고 2 + 3');
+  }
+  // 수맥: 웨이브 중 켜진 무기들이 이은 블록 합 하나마다 공격력 +0.5% (영웅), 정비 때는 0
+  {
+    const S = pipe(66); const w = S.slots[0]; const d0 = Core.stats(w).dmg; setB(S, [], [{ id: 'h_vein', g: 2 }]);
+    Core.step(1 / 30); Core.step(1 / 30);
+    const L = Core.pipeLinks(); let n = 0; for (const q of L) if (q[0] >= 1) n += q[0];
+    assert(n > 0 && S.veinN === n, '합 ' + n + ' / ' + S.veinN); near(Core.stats(w).dmg, d0 * (1 + 0.005 * n), '공격력');
+    clearWave(S); S.prep.phase = 'rest'; Core.step(1 / 30); assert.strictEqual(S.veinN, 0, '정비 때 0');
+  }
+  // 고집 불통: 준비 시간 +30초, 더하는 몫 x2 (굵은 물길과 함께면 +80%p), 준비 뒤 판을 못 옮김
+  {
+    const S = pipe(67), r0 = Core.PREP.ready; Core.PREP.ready = 3; take('gate');
+    Core.step(1 / 60); assert(S.prep.rdy > 32.9, '준비 33초 ' + S.prep.rdy);
+    near(Core.pipeRate(3), 0.5 + 2 * 0.5, '3개 150%');
+    const b = S.m3; assert(Core.m3Swap(5, 10).ok && !Core.gateLock(), '준비 중에는 옮김');
+    S.prep.rdy = 0.001; Core.step(1 / 60); assert(Core.gateLock(), '잠김');
+    const r = Core.m3Swap(5, 10); assert(!r.ok && r.gate, '준비 뒤에는 못 옮김');
+    take('thick'); near(Core.pipeRate(4), 1 + 0.8, '굵은 물길과 함께 4개 180%');
+    S.prep.rdy = 0; S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert(Core.prepGo());
+    assert(!Core.gateLock() && S.prep.rdy > 32.9, '다음 웨이브도 준비 33초'); Core.PREP.ready = r0;
+  }
+  // 급류: 피해 x1.25, 웨이브 중(준비 뒤) 10초마다 한 줄 예고, 4초 뒤 새 블록. 보스와 상관없다
+  {
+    const S = pipe(68); const w = S.slots[1]; const d0 = Core.stats(w).dmg; take('rapid'); near(Core.stats(w).dmg, d0 * 1.25, '피해 x1.25');
+    Core.step(1 / 30); S.prep.rdy = 0; S.spawnAcc = -1e9; S.wave.bq = []; S.pendingBoss = null;
+    const b = S.m3; let t = 0, at = -1, done = -1; b.ev.length = 0;
+    while (t < 15) { Core.step(1 / 30); t += 1 / 30; S.spawnAcc = -1e9; S.enemies = S.enemies.filter((e) => e.cr); if (at < 0 && b.jw) { at = t; assert(b.jw.rp && b.jw.rows.length === 1, '한 줄'); } if (done < 0 && b.ev.some((e) => e.k === 'jumble')) done = t; }
+    assert(Math.abs(at - 10) < 0.1 && Math.abs(done - 14) < 0.1, `예고 ${at.toFixed(2)}, 바뀜 ${done.toFixed(2)}`);
+  }
+}
+ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 연결 수치와 보스 블록 지속, 만능 주형 황금 블록, 수맥 공격력, 고집 불통 준비 33초·x2·잠금, 급류 피해 x1.25·10초마다 한 줄');
 // T17d: 테스트 수치 조절. 바꾼 값이 실제로 먹고, 일반 게임은 기본값으로 돌아간다
 {
   const T = Core.test;

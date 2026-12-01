@@ -595,6 +595,9 @@ const P_UP = 0.35;            // 중후반에 도전하는 강화 단계의 평�
 const SHARD_SHARE = 0.67;     // 생성 결과 중 강화 조각의 몫 (무기 5자루일 때 generate() 의 확률)
 const BOSS_HEAL_W = 0.25;    // 보스 처치 회복의 몫 (T8 짝 생존 맞춤: 0 이 가장 잘 맞고 0~0.5 는 잡음 안. 봇은 보스를 못 잡는 때에 죽는 일이 많다)
 const NEAR_K = 2;             // 기지 바로 앞에서 주는 피해의 가치 배수 (가장 위험한 적이라서)
+// 판 기지 항목 (T17l): 연결 모드는 측정 도구가 없어 가정으로 센다 (확인 못 함). 무기마다 평소 PIPE_N 개 이음, 무기들이 이은 블록 합 VEIN_N,
+// 황금 블록 하나 = 한 무기의 이음 GOLD_N 개 몫 (두 무기가 같이 쓰거나 두 덩어리를 잇는다, T17j). 정화 필터는 셀 수 없다(판단값)
+const PIPE_N = 4, VEIN_N = 20, GOLD_N = 1.5;
 function withVal(D, g, v, w, fn) {   // 항목의 등급 g 수치를 잠시 바꿔 fn 실행
   const ov = D.v[g], ow = D.w ? D.w[g] : undefined;
   if (v != null) D.v[g] = v; if (w != null && D.w) D.w[g] = w;
@@ -611,6 +614,16 @@ function baseFSG(kind, id, g, v, w, PP) {
     // F: 모든 무기에 닿는 공격력/사거리 (무기 8종 평균)
     let F = 0;
     if (b.dmgAll || b.rangeAll) { let s = 0; for (const t of WEAPON_IDS) { const st = statsOf(t, { base: spec }), ref = statsOf(t, {}); s += eqAll(st, ref, LAY.X2, PP).all; } F += s / WEAPON_IDS.length * 100; }
+    if (b.pipeStep || b.mold || b.vein) {   // 판: 연장관(공격 속도), 만능 주형(한 무기의 이음 +GOLD_N 개씩, 다섯 자루 중 하나), 수맥(공격력)
+      const st0 = Core.PIPE.step, r0 = Core.PIPE.base + st0 * (PIPE_N - 1); let s = 0;
+      for (const t of WEAPON_IDS) {
+        const ref = statsOf(t, {}), one = (m, dm) => eqAll(Object.assign({}, ref, { cd: ref.cd / m, dmg: ref.dmg * dm }), ref, LAY.X2, PP).all;
+        if (b.pipeStep) s += one((r0 + b.pipeStep * (PIPE_N - 1)) / r0, 1);
+        if (b.mold) s += one((r0 + st0 * GOLD_N * b.mold) / r0, 1) / LANES;
+        if (b.vein) s += one(1, 1 + b.vein * VEIN_N);
+      }
+      F += s / WEAPON_IDS.length * 100;
+    }
     const ccBar = CTX.reduce((a, c) => a + PP.c[c].cc, 0) / CTX.length;
     const ccF = (sg) => 100 * ccBar * sg / (1 - sg);
     if (b.nearSlow) F += ccF(b.nearSlow * 0.8);                                // 아래 4분의 1에서만 걸리지만 싸움 대부분이 기지 가까이에서 일어나 0.8 로 본다 (대략값)
@@ -715,6 +728,7 @@ const MEAS_NOTE = {
   t_stun: '계산기의 약 2배 (44% 에서 12, 65% 에서 17 -> 희귀 90%)',
   m_shrap: '영웅 100 / 계산기 38 (박격포 측정은 고르지 않다)',
   command: '짝 생존 +18~21%, 기지 파츠 평균의 약 1.4배',
+  filter: '판단값 (1·2개 이음, 보스 블록 지속은 계산기로 못 잼. 연결 모드 측정 도구 없음)',
   wire: '짝 생존 +20% (식이 거칠다)', h_fence: '짝 생존: 세기 4 에서 +16%', h_turret: '짝 생존 +21%',
   h_wave: '짝 생존: 영웅 12초 +7%, 전설 6초 +32% -> 영웅 9초', h_bomb: '짝 생존: 문턱 60 / 80% 모두 +26% (60초 대기로 포화)',
 };
@@ -765,8 +779,8 @@ function buildTables(PP) {
   // 기지 파츠, 기지 증강
   for (const id of Core.BASE_PART_IDS) { const D = PARTS[id]; const row = { kind: 'part', id, name: D.name, min: D.min, g: {} }; for (const g of gradesFrom(D.min, gMax(D))) row.g[g] = baseFSG('part', id, g, null, null, PP); out.base.push(row); }
   for (const id of Object.keys(AUGS).filter((k) => AUGS[k].for === 'base')) { const A = AUGS[id]; const row = { kind: 'aug', id, name: A.name, min: A.min, g: {} }; for (const g of gradesFrom(A.min, gMax(A))) row.g[g] = baseFSG('aug', id, g, null, null, PP); out.base.push(row); }
-  for (const kind of ['part', 'aug']) {
-    const hs = out.base.filter((r) => r.kind === kind).map((r) => heroEq([0, 1, 2, 3].map((g) => (r.g[g] ? r.g[g].tot : 0)), r.min) / 100);
+  for (const kind of ['part', 'aug']) {   // 영웅 평균(예산)에는 판 항목(가정으로 센 값, T17l)을 넣지 않는다
+    const hs = out.base.filter((r) => r.kind === kind && !(r.kind === 'part' ? PARTS : AUGS)[r.id].board).map((r) => heroEq([0, 1, 2, 3].map((g) => (r.g[g] ? r.g[g].tot : 0)), r.min) / 100);
     out['base' + kind + 'Hero'] = hs.reduce((a, b) => a + b, 0) / hs.length;
   }
   // 진화 스킬: 줄마다 랭크를 하나씩 쌓아 가며 누적 R (앞 노드는 다 찍은 상태)

@@ -176,10 +176,16 @@ const PARTS = {
   command: { base: true, name: '지휘 통신기', min: 0, v: [3.5, 7, 14, 35],      ap: pct('dmgAll'),   d: v => `모든 무기의 공격력 +${v}%` },
   radar:   { base: true, name: '레이더',     min: 0, v: [5.2, 11, 23, 69],      ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 범위 +${v}%` },
   barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 30, 75],      ap: mx('revive'),    d: v => `기지가 파괴될 피해를 한 번 막고 체력을 ${v}% 회복. 발동하면 이 파츠는 사라짐` },
+  // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
+  ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.8, 1.6, 3.3, 8.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
+  mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 3],        ap: add('mold'),     d: v => `웨이브마다 판에 어느 무기와도 이어지는 황금 블록 ${v}개` },
+  filter:  { base: true, board: 1, name: '정화 필터', min: 0, v: [10, 20, 40, 100], w: [5, 10, 20, 50], ap: (s, v, w) => { s.pipeLow += v / 100; s.blkCut += w / 100; },
+    d: (v, w) => `블록 1~2개 이음의 공격 속도 감소 -${v}% · 부식·봉쇄·망령 블록 지속 -${w}%` },
 };
 // 등급 범위: min 부터 max 까지만 나온다(max 가 없으면 전설까지). 범위 밖 등급의 수치는 가까운 등급 값으로 채워 둔다(예전 저장용)
 const gradeOk = (D, g) => g >= D.min && g <= (D.max != null ? D.max : 3);
 const BASE_PART_IDS = Object.keys(PARTS).filter(id => PARTS[id].base);
+const boardOk = (D) => !D.board || !!(S && S.m3);   // 판 항목(board)은 연결 모드에서만 나온다 (T17l)
 const WEAPON_PART_IDS = Object.keys(PARTS).filter(id => !PARTS[id].base);
 const PART_IDS = Object.keys(PARTS);
 // 파츠 추천 (T13g): 무기 파츠마다 잘 맞는 무기. tools/part_fit.js 가 tools/value.js 의 무기별 종합 가치로 뽑아 아래 표를 쓴다
@@ -271,6 +277,7 @@ const AUGS = {
   h_fence:  { name: '전기 울타리', min: 2, for: 'base', v: [0, 0, 4, 10],    ap: mx('fence'),    d: v => `기지 바로 앞의 적에게 지속 피해 (가장 강한 무기 화력의 ${v}%)` },
   h_wave:   { name: '빙결 파동',   min: 2, for: 'base', v: [0, 0, 9, 6],    ap: (s, v) => { s.wave = s.wave ? Math.min(s.wave, v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초간 얼림 (보스는 둔화)` },
   h_bomb:   { name: '비상 폭격',   min: 3, for: 'base', v: [0, 0, 0, 60],     ap: add('bomb'),    d: v => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (60초마다 1회)` },
+  h_vein:   { name: '수맥',       min: 0, for: 'base', board: 1, v: [0.13, 0.25, 0.5, 1.25], ap: pct('vein'), d: v => `무기에 이은 블록 하나마다 모든 무기 공격력 +${v}%` },   // T17l: 연결 수 합 S.veinN
 };
 // 공용 증강(for: 'all')의 뽑힐 무게. 공용이 4종에서 5종(제압 사격, T15b)이 되어도 공용 전체의 몫이 예전과 비슷하게 4/5
 const AUG_ALL_W = 0.8;
@@ -648,8 +655,11 @@ const PACTS = {
   supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 나옴',          dn: '보스 보상이 파츠 대신 강화 조각' },
   coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 15%',   dn: '보스 보상 파츠를 한 번만 뽑음 (원래 세 번 중 가장 좋은 것)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
-  thick:    { name: '굵은 물길',      up: '3개 넘게 이은 블록 하나마다 공격 속도 +40%', dn: '블록을 3개 이상 이어야 공격함' },
-  mixed:    { name: '병주고 약주고',   up: '웨이브마다 판에 어느 무기와도 이어지는 황금 블록 2개', dn: '웨이브마다 판에 옮길 수 없는 돌 2개' },
+  thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +40%', dn: '블록을 3개 이상 이어야 공격함' },
+  mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 판에 어느 무기와도 이어지는 황금 블록 2개', dn: '웨이브마다 판에 옮길 수 없는 돌 2개' },
+  // T17l 판 거래 2개 (연결 모드만)
+  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +25%',                dn: '웨이브 중 10초마다 판의 한 줄이 새 블록으로 바뀜' },
+  gate:     { name: '고집 불통',      board: 1, up: '준비 시간 +30초 · 블록을 하나 더 이을 때마다 오르는 공격 속도 2배', dn: '준비 시간이 끝나면 판의 블록을 옮길 수 없음' },
 };
 const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
@@ -664,6 +674,9 @@ const PACT = {   // 수치는 한곳에
   intrRate: 0.1, intrCap: 0.5, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.15,
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
   mixGold: 2, mixStone: 2,
+  // T17l: rapid 급류 (피해 x rapidDmg, 웨이브 중 rapidEvery 초마다 판의 한 줄을 예고(AB_WARN 초) 뒤 새 블록으로. 교란체의 b.jw 를 같이 쓴다),
+  //   gate 고집 불통 (준비 시간 + gateReady 초, 이을 때마다 더하는 공격 속도 x gateStep, 준비 시간 뒤 블록을 못 옮김)
+  rapidDmg: 1.25, rapidEvery: 10, gateReady: 30, gateStep: 2,
 };
 
 /* ---------- 상태 ---------- */
@@ -752,6 +765,7 @@ function pactStats(w, s) {
   if (hasPact('brink') && S.brk) s.dmg *= PACT.brinkDmg;
   if (hasPact('path') && pathW) s.dmg *= pathW === w ? PACT.pathTop : PACT.pathRest;
   if (hasPact('warm')) s.cd /= PACT.warmRate;
+  if (hasPact('rapid')) s.dmg *= PACT.rapidDmg;
 }
 function pactTick() {
   let ch = false;
@@ -815,7 +829,7 @@ function stats(w) {
   for (const a of w.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
   if (w.evo) applySkills(w, s);           // 진화한 무기: 스킬 노드 (증강 뒤에 더한다)
   const bs = bstats();                    // 기지 파츠의 전체 효과
-  s.dmgPct += bs.dmgAll; s.rangePct += bs.rangeAll;
+  s.dmgPct += bs.dmgAll + bs.vein * (S.veinN || 0); s.rangePct += bs.rangeAll;   // 수맥: 무기들이 이은 블록 합 S.veinN (웨이브 중만)
   const rg = Math.max(0.4, 1 + s.rangePct);
   const lv = w.rz ? 0 : w.lv;            // 부식 블록과 이어진 무기(w.rz): 강화 단계를 0으로 친다
   s.dmg = d.dmg * (w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(lv) : BAL.lvMul(lv)) * Math.max(0.2, 1 + s.dmgPct);
@@ -846,10 +860,10 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, magnet: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0 };
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, vein: 0 };   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
-  s.shield = Math.min(0.6, s.shield);
+  s.shield = Math.min(0.6, s.shield); s.pipeLow = Math.min(1, s.pipeLow); s.blkCut = Math.min(0.9, s.blkCut);
   s.maxHp = Math.round((CFG.baseHp + b.lv * CFG.baseHpPerLv) * (1 + s.hpPct));
   if (hasPact('glass')) s.maxHp = Math.max(1, Math.round(s.maxHp * PACT.glassHp));
   if (hasPact('greed')) s.goldAll += PACT.greedGold;
@@ -913,7 +927,7 @@ function rollPartGrade(boost, r) {
 function newPart(boost, r, g0) {   // g0: 등급을 정해 둔다 (황금 적을 다 깎은 전설 파츠)
   r = r || subG();
   const g = g0 != null ? g0 : rollPartGrade(boost, r);
-  const ids = (r() < CFG.basePartShare ? BASE_PART_IDS : WEAPON_PART_IDS).filter(id => gradeOk(PARTS[id], g));
+  const ids = (r() < CFG.basePartShare ? BASE_PART_IDS : WEAPON_PART_IDS).filter(id => gradeOk(PARTS[id], g) && boardOk(PARTS[id]));
   return { kind: 'p', id: pick(ids, r), g };
 }
 function randomWeapon(preferNew, r) {
@@ -1074,7 +1088,7 @@ function craftPart() { // 용해로: 게이지를 써서 희귀 이상 파츠를
   const c = Math.pow(rg(), 1 / m);          // 연속 최고값: u^(1/m)을 누적 값으로 쓴다. 굴림은 한 번
   let g = F.findIndex(f => c < f); if (g < 0) g = F.length - 1;
   S.crafts = (S.crafts || 0) + 1;
-  const item = { kind: 'p', id: pick(PART_IDS.filter(id => gradeOk(PARTS[id], g)), rg), g };
+  const item = { kind: 'p', id: pick(PART_IDS.filter(id => gradeOk(PARTS[id], g) && boardOk(PARTS[id])), rg), g };
   S.inv[i] = item;
   return { ok: true, item, i };
 }
@@ -1144,6 +1158,7 @@ function upgradeBase() {
   r.lv = b.lv; return r;
 }
 function rollAugs(have, pool, lv) {
+  pool = pool.filter(id => boardOk(AUGS[id]));
   const f = lv / CFG.maxLv;
   const ws = [72 - 32 * f, 23 + 7 * f, 4.5 + 17.5 * f, 0.5 + 7.5 * f];
   const out = [], r = subG(), sage = hasPact('sage'), nOpt = sage ? 2 : 3;
@@ -1225,7 +1240,7 @@ function augNext() {
 /* ---------- 천칭의 거래 ---------- */
 // 천칭이 죽으면 아직 받지 않은 거래 중 둘을 rndG로 뽑아 제안한다 (남은 것이 하나면 하나, 없으면 제안 없음)
 function offerPact() {
-  const pool = PACT_IDS.filter(id => S.pacts.indexOf(id) < 0), r = subG(), out = [];
+  const pool = PACT_IDS.filter(id => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])), r = subG(), out = [];   // 판 거래는 연결 모드만
   while (out.length < 2 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
   S.pendingPact = out.length ? out : null;
 }
@@ -2705,7 +2720,7 @@ function bossStep(dt) {
   const b = S.m3;
   // 교란: 예고한 줄의 블록을 모두 새 블록으로 (굳은 칸은 그대로). 교란체가 없어지면 예고도 사라진다
   if (b && b.jw) {
-    if (!alive.jumble) b.jw = null;
+    if (!alive.jumble && !b.jw.rp) b.jw = null;   // 급류(rp)의 예고는 보스와 상관없다
     else if ((b.jw.t -= dt) <= 0) {
       const old = [];
       for (const r of b.jw.rows) for (let c = 0; c < b.C; c++) {
@@ -2733,7 +2748,7 @@ function bossStep(dt) {
   // 망령 예고 (T17c): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 망령 블록이 된다. 굳거나 보스가 없어지면 예고도 사라진다
   if (b) { const i = blkAt(b, 'ghw'); if (i >= 0) { const o = b.g[i];
     if (!alive.ghost || o.st) delete o.ghw;
-    else if ((o.ghw -= dt) <= 0) { delete o.ghw; o.gh = GHOST.dur; b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
+    else if ((o.ghw -= dt) <= 0) { delete o.ghw; o.gh = GHOST.dur * (1 - bstats().blkCut); b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
   } }
   // 부식: 예고한 칸의 무기 강화 단계를 5 낮춘다. 0 아래로 내려가면 무기가 파괴된다 (판이 없는 예전 방식)
   if (S.corr) {
@@ -2788,9 +2803,11 @@ function step(dt) {
   const pl = S.pipe && S.m3 ? pipeLinks() : null;   // 연결: 칸마다 연결 수
   const cold = S.warmOn;                            // 예열: 웨이브 시작 뒤 잠시 쏘지 않는다
   const ri = pl ? rustAt(S.m3) : -1, si = pl ? sealAt(S.m3) : -1, gi = pl ? ghostAt(S.m3) : -1;   // 부식 블록, 봉쇄 블록, 망령 블록이 있는 판 칸
+  const need = pl ? pipeP().need : 0, vOn = !!pl && !!boardOn(); let vn = 0;   // 수맥: 웨이브 중 켜진 무기들이 이은 블록 합
   for (let i = 0; i < LANES; i++) {
     const w = S.slots[i]; if (!w) continue;
     w.au = pl ? pl[i][2] : 0;                                // 이어진 황금 블록 수 (황금체에게 주는 피해)
+    if (vOn && pl[i][0] >= need) vn += pl[i][0];
     const rz = ri >= 0 && pl[i][1].indexOf(ri) >= 0 ? 1 : 0;  // 부식 블록과 이어져 있으면 강화 단계를 0으로 친다
     if ((w.rz || 0) !== rz) { w.rz = rz; dirty(w); S.slotDirty = true; }
     const sz = si >= 0 && pl[i][1].indexOf(si) >= 0 ? 1 : 0;  // 봉쇄 블록과 이어져 있으면 쏘지 않는다
@@ -2799,7 +2816,7 @@ function step(dt) {
     if ((w.gz || 0) !== gz) { w.gz = gz; dirty(w); S.slotDirty = true; }
     if (sz || cold) continue;
     const lk = S.locks[i]; if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
-    if (pl && pl[i][0] < pipeP().need) continue;               // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
+    if (pl && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
     w.cd -= pl ? dt * pipeRate(pl[i][0]) : dt;
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
     if (w.ag > 0) {                          // 2연발의 두 번째 발사
@@ -2838,6 +2855,7 @@ function step(dt) {
     }
     { const st = stats(w); if (st.evo) skillStep(w, i, st, dt); }
   }
+  if (S.pipe && vn !== (S.veinN || 0)) { S.veinN = vn; if (bstats().vein) for (const w of S.slots) dirty(w); }   // 수맥: 합이 바뀌면 능력치 사본을 버린다
 
   // 지속 빔
   for (const b of S.beams) {
@@ -3086,6 +3104,7 @@ function m3Swap(i, j) {
   const N = b.C, n = b.R * N;
   if (i < 0 || j < 0 || i >= n || j >= n || Math.abs(Math.floor(i / N) - Math.floor(j / N)) + Math.abs(i % N - j % N) !== 1) return { ok: false };
   if (!b.g[i] || !b.g[j]) return { ok: false };
+  if (gateLock()) return { ok: false, gate: true };   // 고집 불통
   if (b.g[i].st || b.g[j].st) return { ok: false, stone: true };
   const x = b.g[i]; b.g[i] = b.g[j]; b.g[j] = x; return { ok: true };
 }
@@ -3111,13 +3130,18 @@ function boardAb(e, dt, b, k, P, sound) {
   e.abT = P.gap;
   const i = boardPick(b); if (i < 0) return;
   if (P.warn) { b.g[i][k + 'w'] = P.warn; snd('alert'); return; }
-  b.g[i][k] = P.dur; b.ev.push({ k: BOARD_EV[k], i }); snd(sound);
+  b.g[i][k] = P.dur * (1 - bstats().blkCut); b.ev.push({ k: BOARD_EV[k], i }); snd(sound);   // 정화 필터: 지속 감소
 }
 // 연결: 칸마다 [연결 수, 연결된 판 칸 번호들, 그중 황금 블록 수]. 무기 바로 아래 칸(0행)이 그 무기 종류일 때 거기서 상하좌우로 이어진 같은 종류 블록.
 // 황금 블록(황금체)은 어느 무기 종류로도 친다. 굳은 칸(석화체)은 연결에 들지 않고 그 너머로 이어지지도 않는다
 const PIPE = { need: 1, base: 0.5, step: 0.25 };
 const PIPE_THICK = { need: 3, base: 1, step: 0.4 };   // 거래 굵은 물길: 3개부터 쏘고 3개면 보통, 하나 더 이을 때마다 +40%
-const pipeP = () => hasPact('thick') ? PIPE_THICK : PIPE;   // 지금 쓰는 연결 수치 (화면도 이것을 쓴다)
+// 지금 쓰는 연결 수치 (화면도 이것을 쓴다). 굵은 물길이면 PIPE_THICK, 고집 불통이면 더하는 몫 x2, 연장관(기지 파츠)은 그 위에 더한다.
+// low: 정화 필터가 줄이는 1·2개 이음의 공격 속도 감소 비율 (0~1)
+function pipeP() {
+  const P = hasPact('thick') ? PIPE_THICK : PIPE, bs = S && S.base ? bstats() : null;
+  return { need: P.need, base: P.base, step: P.step * (hasPact('gate') ? PACT.gateStep : 1) + (bs ? bs.pipeStep : 0), low: bs ? bs.pipeLow : 0 };
+}
 function pipeLinks() {
   const b = S.m3, N = b.C, R = b.R, out = [];
   for (let k = 0; k < LANES; k++) {
@@ -3136,13 +3160,18 @@ function pipeLinks() {
   }
   return out;
 }
-const pipeRate = (n) => { const P = pipeP(); return n >= P.need ? P.base + P.step * (n - P.need) : 0; };
+function pipeRate(n) {
+  const P = pipeP(); if (n < P.need) return 0;
+  const r = P.base + P.step * (n - P.need);
+  return r < 1 && n < 3 ? 1 - (1 - r) * (1 - P.low) : r;   // 정화 필터: 1·2개 이음의 감소를 줄인다
+}
 // 병주고 약주고: 새 판에 만능(황금) 블록과 돌을 놓는다. 황금은 아무 칸, 돌은 0행과 황금 칸을 뺀 칸 (판을 깔 때라 부식·봉쇄·망령 블록은 아직 없지만 빼고 고른다)
-function mixedPut(b) {
+function mixedPut(b) { boardPut(b, PACT.mixGold, PACT.mixStone); }
+function boardPut(b, nGold, nStone) {   // 만능 주형(기지 파츠)도 이것으로 황금 블록을 놓는다
   const free = (i) => { const o = b.g[i]; return !!o && !o.st && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw; };
   const take = (from, n, f) => { const c = []; for (let i = from; i < b.g.length; i++) if (free(i)) c.push(i); for (let k = 0; k < n && c.length; k++) f(b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]); };
-  take(0, PACT.mixGold, (o) => { o.s = 'gold'; });
-  take(b.C, PACT.mixStone, (o) => { o.st = 1; });
+  take(0, nGold, (o) => { o.s = 'gold'; });
+  take(b.C, nStone, (o) => { o.st = 1; });
 }
 
 /* ---------- 정비 시간 (연결 모드에서만 S.prep 이 생긴다) ---------- */
@@ -3158,6 +3187,16 @@ function mixedPut(b) {
 const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready: 3 };
 let rdyK = 1;   // 준비 시간이 게임 시간 1초에 줄어드는 양 (화면이 1/배속으로 맞춰 실제 시간으로 흐르게 한다. 도구는 1)
 function readyScale(k) { rdyK = k > 0 ? k : 1; }
+function readyT() { return PREP.ready + (hasPact('gate') ? PACT.gateReady : 0); }   // 이번 준비 시간 (고집 불통이면 더 길다)
+function rapidStep(dt) {   // 급류: 웨이브 중(준비 시간 뒤) rapidEvery 초마다 판의 한 줄을 예고한다 (교란체 예고가 걸려 있으면 이번은 거른다)
+  const b = S.m3; if (!b) return;
+  S.rpT = (S.rpT == null ? PACT.rapidEvery : S.rpT) - dt;
+  if (S.rpT > 0) return;
+  S.rpT += PACT.rapidEvery;
+  if (!b.jw) { b.jw = { rows: [Math.floor(rndS() * b.R)], t: AB_WARN, rp: 1 }; snd('alert'); }
+}
+// 고집 불통: 준비 시간이 끝난 웨이브 중에는 판의 블록을 옮길 수 없다
+function gateLock() { const P = S && S.prep; return hasPact('gate') && !!P && P.phase === 'wave' && !(P.rdy > 0); }
 function readyGo() {   // 바로 시작: 준비 시간을 건너뛴다
   const P = S && S.prep; if (!P || P.phase !== 'wave' || !(P.rdy > 0)) return false;
   P.rdy = 0; snd('wave'); return true;
@@ -3190,9 +3229,12 @@ function spdTip() {
 function waveRec() { S.wr = { n: S.wn, t: playT(), k: S.kills, g: S.gold, d: 0, done: false }; }
 function prepGo() {   // 다음 웨이브 시작
   const P = S && S.prep; if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ) return false;   // 증강을 고르는 중(무기 교체 뒤 차례 포함)에는 시작하지 않는다
-  P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.invDirty = true; S.slotDirty = true; P.rdy = PREP.ready;
+  P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.invDirty = true; S.slotDirty = true; P.rdy = readyT(); S.rpT = PACT.rapidEvery;
   waveRec();
-  if (S.m3) { const b = S.m3; m3Fill(b, -b.R - 0.5); if (hasPact('mixed')) mixedPut(b); }   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌
+  if (S.m3) {   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌, 만능 주형: 만능 블록
+    const b = S.m3; m3Fill(b, -b.R - 0.5); if (hasPact('mixed')) mixedPut(b);
+    const n = bstats().mold; if (n) boardPut(b, n, 0);
+  }
   return true;
 }
 function prepStep(dt) {
@@ -3201,7 +3243,7 @@ function prepStep(dt) {
     P.rest += dt;                          // 정비는 시간 제한이 없다. '다음 웨이브'를 눌러야 시작한다
     return;
   }
-  if (!S.wave) { S.wEnd = S.wt; startWave(); waveRec(); P.rdy = PREP.ready; }   // 첫 웨이브도 준비 시간부터
+  if (!S.wave) { S.wEnd = S.wt; startWave(); waveRec(); P.rdy = readyT(); S.rpT = PACT.rapidEvery; }   // 첫 웨이브도 준비 시간부터
   if (P.rdy > 0) {                         // 준비 시간: 적이 나오지 않고 웨이브 시계도 멈춘다 (플레이 시간에도 안 듦)
     P.rest += dt; const r0 = P.rdy; P.rdy = Math.max(0, P.rdy - dt * rdyK);
     if (P.rdy <= 0) snd('wave'); else if (Math.ceil(P.rdy) < Math.ceil(r0)) snd('tick');
@@ -3209,6 +3251,7 @@ function prepStep(dt) {
   }
   const wv = S.wave;
   S.wt += dt;
+  if (hasPact('rapid')) rapidStep(dt);
   if (S.wt - wv.t0 < PREP.spawnT) S.spawnAcc += wv.rate * dt;
   while (S.spawnAcc >= 1) { S.spawnAcc -= 1; waveSpawn(wv); }
   if (wv.bq.length && !S.pendingBoss && S.wt - wv.t0 >= wv.bq[0] - WARN_T) {   // 보스: 예고(WARN_T초)가 끝나는 때가 bq 의 시각
@@ -3217,6 +3260,7 @@ function prepStep(dt) {
   }
   if (S.wt - wv.t0 >= PREP.spawnT && !wv.bq.length && !S.pendingBoss && !S.enemies.some(e => !e.dead && !e.cr)) {   // 웨이브를 막았다: 정비 시간
     P.phase = 'rest'; S.invDirty = true; S.slotDirty = true; snd('clear');
+    if (S.m3 && S.m3.jw && S.m3.jw.rp) S.m3.jw = null;   // 급류 예고는 웨이브와 함께 끝난다
     if (S.wr && !S.wr.done) { const r = S.wr; r.done = true; r.t = playT() - r.t; r.k = S.kills - r.k; r.g = Math.max(0, S.gold - r.g); }   // 기록 마감 (이자는 빼고)
     if (hasPact('interest')) { const v = Math.floor(Math.min(Math.max(0, S.gold) * PACT.intrRate, waveGold() * PACT.intrCap)); S.gold += v; S.intr = { n: S.wn, v }; }   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
     if (hasPact('long')) { S.longK = (S.longK || 0) + 1; pactDirty(); }   // 장기전: 막은 웨이브 수   // 화면은 판이 가라앉은 뒤 인벤토리로 바뀐다 (ui prepSync)
@@ -3409,12 +3453,12 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; },
   attachPart, replacePart, putPart, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
-  bstats, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
+  bstats, bdirty, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
-  m3Swap, PREP, prepGo, readyGo, readyScale, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
+  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
