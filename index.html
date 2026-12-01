@@ -6095,16 +6095,19 @@ function fgUp(t, act) {
     <span class="fv"><small>보유 조각</small><b>${SHARD}${fmtInt(u.have)}</b></span><span class="fv${ok ? '' : ' lack'}"><small>필요</small><b>${fmtInt(u.cost)}</b></span><span class="fv"><small>성공 확률</small><b>${Math.round(u.rate * 100)}%</b></span></button>`;
 }
 /* 진화 / 스킬 버튼 (T15f, 사용자가 고른 안 C): [문장 | 이름과 짧은 설명 | 오른쪽 값 칸(강화 버튼의 성공 확률 칸과 오른쪽 끝을 맞춤)].
-   문장은 ★ 대신 진화 무기 그림(무기 도형 + 한 겹), 스킬은 세 갈래 나무 그림, 잠김은 무기 도형 + 점선 바깥 한 겹을 강화 단계만큼 실선으로.
+   문장은 ★ 대신 진화 무기 그림(무기 도형 + 한 겹), 스킬은 세 갈래 나무 그림, 잠김은 회색 무기 틀에 무기 색이 강화 단계만큼 차오름(T17f).
    진화할 수 있을 때와 스킬 포인트가 남았을 때만 아래에서 무기 빛이 차오르고 문장 빛이 숨 쉬며 불티가 올라간다 */
 const EVO_SVG = (inner, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true" class="ex-svg">${inner}</svg>`;
 const evoEmbEvo = (type, c, s) => EVO_SVG(`<g opacity=".5">${wOutline(type, `fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"`)}</g>`
   + wShape(type, `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`, c), s);
-function evoEmbLock(type, c, s, lv) {   // 도면의 점선 = 아직 그리지 않은 선. 강화 단계만큼 실선으로 이어진다 (60강 = 60%)
-  const sc = 'transform="translate(12 12) scale(1.34) translate(-12 -12)"';
-  return EVO_SVG(`<g ${sc}>${wOutline(type, `fill="none" stroke="${c}" stroke-width=".8" stroke-dasharray="1.4 1.8" stroke-linejoin="round" opacity=".5"`)}</g>`
-    + `<g ${sc}>${wOutline(type, `fill="none" stroke="${c}" stroke-width="1.25" pathLength="100" stroke-dasharray="${Math.min(100, lv)} 200" stroke-linejoin="round" stroke-linecap="round"`)}</g>`
-    + wShape(type, `fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"`, c), s);
+let evoLockN = 0;
+function evoEmbLock(type, c, s, lv) {   // 거푸집에 쇳물이 차오름 (T17f): 회색 무기 틀에 무기 색이 아래에서 강화 단계만큼 찬다 (60강 = 60%). 윗면은 살짝 출렁이고 밝은 띠
+  const p = Math.min(100, lv) / 100, y = 22.6 - 21.2 * p, w = 0.6, id = 'exlk' + (++evoLockN);
+  const top = `M-2 ${y} C3 ${y - w} 7 ${y + w} 12 ${y} S21 ${y - w} 26 ${y}`;
+  return EVO_SVG(`<defs><clipPath id="${id}">${wOutline(type, '')}</clipPath></defs>${wOutline(type, 'style="fill:var(--panel-2)"')}`
+    + `<g clip-path="url(#${id})"><path d="${top} V26 H-2Z" fill="${c}" fill-opacity=".82"/><path d="${top} V${y + 2.2} H-2Z" fill="#fff" fill-opacity=".22"/>`
+    + `<path d="${top}" fill="none" stroke="${c}" stroke-width="1.1"/></g>`
+    + wShape(type, 'fill="none" style="stroke:var(--dim)" stroke-opacity=".75" stroke-width="1.5" stroke-linejoin="round"', 'var(--dim)'), s);
 }
 function evoEmbSkill(c, s) {   // 뿌리 하나에서 세 줄로 갈라져 궁극(마름모)에 닿는 나무
   const xs = [4.5, 12, 19.5];
