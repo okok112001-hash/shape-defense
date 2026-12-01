@@ -1807,8 +1807,8 @@ function scene(type, lines, secs, opt) {
   // 만능 주형: 새 판에 황금 블록 (전설 3개), 병주고 약주고와 함께면 합
   {
     const S = pipe(65); setB(S, [{ id: 'mold', g: 3 }], []); Core.step(1 / 30);
-    clearWave(S); assert.strictEqual(S.m3.g.filter((o) => o.s === 'gold').length, 3, '전설 3개');
-    take('mixed'); clearWave(S); assert.strictEqual(S.m3.g.filter((o) => o.s === 'gold').length, 5, '병주고 약주고 2 + 3');
+    clearWave(S); assert.strictEqual(S.m3.g.filter((o) => o.s === 'gold').length, Core.PARTS.mold.v[3], '전설 블록 수');
+    take('mixed'); clearWave(S); assert.strictEqual(S.m3.g.filter((o) => o.s === 'gold').length, 2 + Core.PARTS.mold.v[3], '병주고 약주고 2 + 전설');
   }
   // 수맥: 웨이브 중 켜진 무기들이 이은 블록 합 하나마다 공격력 +0.5% (영웅), 정비 때는 0
   {
