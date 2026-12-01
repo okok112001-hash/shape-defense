@@ -148,7 +148,7 @@ async def checks(b, TH):
     await pg.tap('[data-fw="1"]'); await pg.wait_for_timeout(200); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
     await down(cdp, ux, uy); await pg.wait_for_timeout(1400); s1 = await st()
     await up(cdp); await pg.wait_for_timeout(400); s = await st()
-    check(s1['lv'] == 15 and s1['aug'] and not s1['augWin'], f'{TH} 증강에서 멈춤, 누르는 동안 창 안 뜸 (lv {s1["lv"]}, 창 {s1["augWin"]})')
+    check(s1['lv'] == 15 and s1['aug'] and s1['augWin'], f'{TH} 증강에서 멈춤, 누르는 중에도 증강 창이 바로 뜸 (lv {s1["lv"]}, 창 {s1["augWin"]}) (T17a)')
     check(s['augWin'] and not s['augSel'], f'{TH} 손을 떼면 증강 창, 카드가 골라지지 않음 (창 {s["augWin"]}, 고름 {s["augSel"]})')
     await pg.wait_for_timeout(500)
     check(not errs, f'{TH} 페이지 오류 {errs[:3]}')

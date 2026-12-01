@@ -2541,6 +2541,11 @@ function holdStep(now) {
   }
   h.next += wait;
   if (hkv && hkv.act === h.act) { hkv.bump = 1; hkv.cnt = h.n; }
+  if (C.S && C.S.pendingAug) {   // 증강 차례(T17a): 반복을 끝내고 증강 창을 바로 띄운다. 손을 뗄 때의 click 은 버려 증강이 눌리지 않게 한다
+    holdSay(h); h.stop = true; hold = null; holdEat = performance.now() + 1e9;
+    hkLoop(); renderAll();
+    return;
+  }
   const w2 = holdWhy(h.act);
   if (w2 !== undefined) holdStop(w2); else holdSay(h);
 }
