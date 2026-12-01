@@ -715,29 +715,7 @@ const gradesFrom = (min, max = 3) => [0, 1, 2, 3].filter((g) => g >= min && g <=
 const gMax = (D) => (D.max != null ? D.max : 3);
 // 예산 기준 영웅 가치 (T8 에서 고정): 무기 파츠 21, 증강 50 (T3 영웅 평균). 무기 파츠도 공용 증강처럼 가장 잘 맞는 무기로 판정하므로 평균을 쓰면 기준이 따라 움직인다
 const HERO_BUDGET = { part: 0.21, aug: 0.50, basepart: 0.086, baseaug: 0.103 };   // 기지 항목은 T17k 에서 그때 영웅 평균(8.6, 10.3)으로 고정 (평균을 쓰면 값을 고칠 때마다 기준이 따라 움직인다)
-// 계산기와 측정이 어긋나 측정으로 판정한 항목 (T8). 예산 밖 목록에 함께 적는다
-const MEAS_NOTE = {
-  exec: '블래스터·레이저·펄스 영웅 15 / 19 / 20, 전설 25 / 34 / 40 으로 예산 안 (계산기가 약 1.4배 크게 본다)',
-  first: '범위 무기에서 계산기의 약 2배, 저격포 1.4배. 낮춘 뒤 저격포 영웅 19 / 전설 46, 펄스 14 / 33',
-  t_slow: '계산기의 약 0.8배. 일반 15, 희귀 21',
-  b_frost: '일반 12, 희귀(80%) 15 라 일반에만 둔다',
-  l_freeze: '0.55초 27, 0.95초 43 (희귀·영웅 예산 안)',
-  s_knock: '세기 48 에서 46 (영웅 예산 안). 세기를 바꿔도 거의 그대로라 영웅에만 둔다',
-  c_wide: 'T10e 섞인 팀(team_eq): 둘 더 373 / 계산기 332 (부식 덕에 웅덩이 수가 팀 전체를 돕는다) -> 하나 더 (계산기 152). T8 에는 계산기의 약 0.8배 (82 / 103)',
-  s_pierce: '희귀에서 계산기의 약 0.6배',
-  t_stun: '계산기의 약 2배 (44% 에서 12, 65% 에서 17 -> 희귀 90%)',
-  m_shrap: '영웅 100 / 계산기 38 (박격포 측정은 고르지 않다)',
-  ember: 'T17k 레이저 I5 희귀 14 / 영웅 31 / 전설 76 (옛 값 12·26·65, 계산기의 약 0.9배) -> 예산에 맞춰 9·18·45',
-  c_pool: 'T17k 산성 X2 영웅 46 / 전설 111 (계산기 39 / 77, 같은 팀 가짜 +50% 가 42 로 읽혀 실제는 조금 더 높다) -> 예산 안',
-  r_twin: 'T5c·T17k 저격포 X2 (물량 제외) 영웅 38·39 / 전설 109·117, 계산기는 같은 칸에서 약 1.15배 크게 본다 -> 예산 안',
-  r_through: 'T5c·T17k 저격포 X2 (물량 제외) 영웅 80 / 전설 101, 계산기(17 / 42)보다 훨씬 높다 (저격포 측정은 고르지 않다)',
-  m_cluster: 'T17k 박격포 X2 (물량 제외, 피해 80% 일 때) 영웅 75 / 전설 140, 계산기의 약 1.2배 -> 피해 50 / 70%',
-  a_boom: 'T8 기지 피해 벤치로 맞춤 (45 -> 15). 계산기 값은 물량 시나리오(박격포 +594)가 끌어올린다',
-  command: '짝 생존 +18~21% (값 [3.5, 7, 14, 35] 일 때), 기지 파츠 평균의 약 1.4배 -> T17k 에서 1/1.4 로 [2.5, 5, 10, 25]',
-  filter: '판단값 (1·2개 이음, 보스 블록 지속은 계산기로 못 잼. 연결 모드 측정 도구 없음)',
-  wire: '짝 생존 +20% (식이 거칠다)', h_fence: '짝 생존: 세기 4 에서 +16%', h_turret: '짝 생존 +21%',
-  h_wave: '짝 생존: 영웅 12초 +7%, 전설 6초 +32% -> 영웅 9초', h_bomb: '짝 생존: 문턱 60 / 80% 모두 +26% (60초 대기로 포화)',
-};
+// 측정으로 판정한 항목은 tools/meas.js 의 측정 기록 표 (T17m. 예전 MEAS_NOTE 글을 숫자로 옮김)
 const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   // 범위 무기 (최대 타격 수가 있는 무기)
 const layFor = (t, PP) => Object.assign({}, t === 'laser' ? LAY.I5 : LAY.X2, { share: (PP || P).w[t].sh || (t === 'laser' ? 1 : 0.4) });
 function partVal(id, g, t, PP) { return eqAll(statsOf(t, { p: [[id, g]] }), statsOf(t, {}), layFor(t, PP), PP); }
@@ -757,6 +735,73 @@ const augBudget = (r, g, T) => GRADE_RATIO[g] * T.augHero * r.g[g].prem;
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
 function judge(v, budget) { const r = v / budget; return { r, flag: r > JUDGE_HI ? '강함' : r < JUDGE_LO ? '약함' : '' }; }
 
+/* ---------- 측정 보정 (T17m): 측정 기록 표 tools/meas.js ---------- */
+// 행마다 K = 측정 / 지금 계산기로 그때 수치를 계산한 값. 판정 값 = 지금 수치의 계산 값 x K (자세한 규칙은 meas.js 첫머리)
+const { MEAS, NOTE: MEAS_NOTE } = require('./meas.js');
+const isBase = (r) => r.k === 'bp' || r.k === 'ba';
+// 등가 화력 행은 시나리오 칸마다 보정한다: 잰 칸은 지금 계산 x (측정 / 그때 계산), 그때 계산이 3% 밑이면 차이를 더한다.
+//   못 잰 칸('?' 검증 실패, null)은 계산 그대로, 천장 칸('>x')은 계산과 x 중 큰 쪽. 종합은 칸들의 기하평균 (계산기와 같다)
+const MEAS_LO = 0.03;
+function measRow(r, PP) {
+  const o = Object.assign({}, r);
+  if (isBase(r)) {
+    const f = baseFSG(r.k === 'bp' ? 'part' : 'aug', r.id, r.g, r.v, r.w, PP), y = r.gain / (r.norm || 1);
+    o.calc = f.tot / 100; o.meas = y / PP.x.aF / 100; o.K = f.gain > 0.1 ? y / f.gain : null;
+    return o;
+  }
+  const D = r.k === 'p' ? PARTS[r.id] : AUGS[r.id];
+  if (!D) { o.K = null; return o; }
+  const e = withVal(D, r.g, r.v, r.w, () => (r.k === 'p' ? partVal : augVal)(r.id, r.g, r.t, PP));
+  o.e = e; o.calc = e.all;
+  if (r.eq != null) { o.meas = r.eq / 100; o.K = e.all > 0.01 ? r.eq / 100 / e.all : null; return o; }   // 팀 행: 종합 하나
+  // 칸마다 보정 함수: 지금 계산 x 를 받아 보정 값
+  o.fc = {}; let n = 0;
+  CTX.forEach((c, i) => {
+    const m = r.sc[i];
+    if (typeof m === 'number') { const y = m / 100, x0 = e[c]; n++; o.fc[c] = x0 >= MEAS_LO ? (x) => x * Math.max(0.1, Math.min(10, y / x0)) : (x) => x + (y - x0); }
+    else if (typeof m === 'string' && m[0] === '>') { const y = +m.slice(1) / 100; o.fc[c] = (x) => Math.max(x, y); }
+  });
+  if (!n) { o.K = null; return o; }
+  o.meas = gm(CTX.map((c, i) => 1 + (typeof r.sc[i] === 'number' ? r.sc[i] / 100 : o.fc[c] ? o.fc[c](e[c]) : e[c]))) - 1;   // 잰 칸은 측정, 나머지는 위 규칙
+  o.K = o.calc > 0.01 ? o.meas / o.calc : null;   // 그때 수치에서의 종합 배수 (보고용)
+  return o;
+}
+// 행 하나로 지금 계산 e(칸별)를 보정한 종합
+const corrAll = (r, e) => (r.fc ? gm(CTX.map((c) => 1 + Math.max(-0.99, r.fc[c] ? r.fc[c](e[c]) : e[c]))) - 1 : e.all * r.K);
+let MEAS_C = null, MEAS_PP = null;
+function measRows(PP) {
+  if (MEAS_C && MEAS_PP === PP) return MEAS_C;
+  MEAS_PP = PP; MEAS_C = MEAS.map((r) => measRow(r, PP));   // 같은 항목·무기·수치를 여러 번 쟀으면 measAt 이 평균한다
+  return MEAS_C;
+}
+// 항목 id 의 무기 t (기지 항목은 t 없음), 지금 수치 v, 지금 계산 e (기지 항목은 { all: 합 }) 의 보정 종합. 잰 것이 없으면 null
+//   수치가 다른 행이 여럿이면 지금 수치를 사이에 둔 두 행의 보정 결과를 ln 수치로 잇는다(ln(1+값) 에서). 밖이면 가장 가까운 행, 같은 수치는 평균
+function measAt(id, t, v, e, PP) {
+  const rs = measRows(PP).filter((r) => r.id === id && r.K != null && (t == null || r.t === t));
+  if (!rs.length) return null;
+  const lg = rs.every((r) => r.v > 0) && v > 0, x = (q) => (lg ? Math.log(q) : q);
+  const pts = new Map(); for (const r of rs) { const k = x(r.v); (pts.get(k) || pts.set(k, []).get(k)).push(r); }
+  const xs = [...pts.keys()].sort((a, b) => a - b), lv = (k) => pts.get(k).reduce((a, r) => a + Math.log(Math.max(0.01, 1 + corrAll(r, e))), 0) / pts.get(k).length;
+  const x0 = x(v);
+  let L, used;
+  if (x0 <= xs[0]) { L = lv(xs[0]); used = pts.get(xs[0]); }
+  else if (x0 >= xs[xs.length - 1]) { L = lv(xs[xs.length - 1]); used = pts.get(xs[xs.length - 1]); }
+  else { const i = xs.findIndex((q) => q >= x0), a = xs[i - 1], b = xs[i], f = (x0 - a) / (b - a); L = lv(a) * (1 - f) + lv(b) * f; used = pts.get(a).concat(pts.get(b)); }
+  const val = Math.exp(L) - 1;
+  return { val, K: Math.abs(e.all) > 1e-4 ? val / e.all : 1, rows: used };
+}
+// 무기 t 에 단 항목의 보정 (e = 지금 계산). 그 무기를 쟀으면 그것, 아니면 잰 무기들의 종합 배수 기하평균을 곱한다
+function measK(id, t, g, e, PP) {
+  const D = PARTS[id] || AUGS[id], v = D.v[g];
+  if (D.base || D.for === 'base') return measAt(id, null, v, e, PP);
+  const m = measAt(id, t, v, e, PP); if (m) return m;
+  const ts = [...new Set(measRows(PP).filter((r) => r.id === id && r.K != null).map((r) => r.t))];
+  const ks = ts.map((q) => { const D2 = PARTS[id] ? partVal : augVal; const e2 = D2(id, g, q, PP); return measAt(id, q, v, e2, PP); }).filter((q) => q && q.K > 0);
+  if (!ks.length) return null;
+  const K = gm(ks.map((q) => q.K));
+  return { val: e.all * K, K, rows: [].concat(...ks.map((q) => q.rows)), avg: 1 };
+}
+
 function buildTables(PP) {
   PP = PP || P;
   const out = { parts: [], augs: [], base: [], skills: [], flags: [] };
@@ -765,10 +810,11 @@ function buildTables(PP) {
     const D = PARTS[id], row = { id, name: D.name, min: D.min, g: {} };
     for (const g of gradesFrom(D.min, gMax(D))) {
       const per = {}; let s = 0, best = null;
-      for (const t of WEAPON_IDS) { per[t] = partVal(id, g, t, PP).all; s += per[t]; if ((!D.area || AREA_W.includes(t)) && (best == null || per[t] > per[best])) best = t; }
-      // 판정은 가장 잘 맞는 무기 (T8, 사용자 지시: 강한 쪽을 상한으로. 범위 무기 전용은 범위 무기 중에서). avg 칸에 그 값을 쓴다
+      const per0 = {}, mk = {};
+      for (const t of WEAPON_IDS) { const e = partVal(id, g, t, PP); per0[t] = per[t] = e.all; const m = measK(id, t, g, e, PP); if (m) { mk[t] = m; per[t] = m.val; } s += per[t]; if ((!D.area || AREA_W.includes(t)) && (best == null || per[t] > per[best])) best = t; }
+      // 판정은 가장 잘 맞는 무기 (T8, 사용자 지시: 강한 쪽을 상한으로. 범위 무기 전용은 범위 무기 중에서). avg 칸에 그 값을 쓴다. 측정이 있으면 보정한 값으로 (T17m)
       const ws = D.area ? AREA_W : WEAPON_IDS, mean = ws.reduce((a, t) => a + per[t], 0) / ws.length;
-      row.g[g] = { per, avg: per[best], all8: s / WEAPON_IDS.length, best, prem: premOf(per[best], mean) };
+      row.g[g] = { per, per0, mk, avg: per[best], all8: s / WEAPON_IDS.length, best, prem: premOf(per[best], mean) };
     }
     row.area = !!D.area;
     out.parts.push(row);
@@ -783,7 +829,7 @@ function buildTables(PP) {
     const row = { id, name: A.name, min: A.min, for: A.for, g: {} };
     for (const g of gradesFrom(A.min, gMax(A))) {
       let best = null, s = 0; const per = {};
-      for (const t of ws) { const e = augVal(id, g, t, PP); per[t] = e; s += e.all; if (!best || e.all > best.e.all) best = { t, e }; }
+      for (const t of ws) { let e = augVal(id, g, t, PP); const m = measK(id, t, g, e, PP); if (m) e = Object.assign({}, e, { all0: e.all, all: m.val, mk: m }); per[t] = e; s += e.all; if (!best || e.all > best.e.all) best = { t, e }; }
       row.g[g] = { best: best.t, e: best.e, avg: s / ws.length, per, prem: A.for === 'all' ? premOf(best.e.all, s / ws.length) : 1 };
     }
     out.augs.push(row);
@@ -792,8 +838,9 @@ function buildTables(PP) {
   out.augHeroMean = aHero.reduce((a, b) => a + b, 0) / aHero.length;
   out.augHero = HERO_BUDGET.aug;
   // 기지 파츠, 기지 증강
-  for (const id of Core.BASE_PART_IDS) { const D = PARTS[id]; const row = { kind: 'part', id, name: D.name, min: D.min, g: {} }; for (const g of gradesFrom(D.min, gMax(D))) row.g[g] = baseFSG('part', id, g, null, null, PP); out.base.push(row); }
-  for (const id of Object.keys(AUGS).filter((k) => AUGS[k].for === 'base')) { const A = AUGS[id]; const row = { kind: 'aug', id, name: A.name, min: A.min, g: {} }; for (const g of gradesFrom(A.min, gMax(A))) row.g[g] = baseFSG('aug', id, g, null, null, PP); out.base.push(row); }
+  const baseC = (kind, id, g) => { const f = baseFSG(kind, id, g, null, null, PP), m = measK(id, null, g, { all: f.tot / 100 }, PP); return m ? Object.assign({}, f, { tot0: f.tot, tot: m.val * 100, mk: m }) : f; };   // 측정이 있으면 합(F 단위)을 보정 (T17m)
+  for (const id of Core.BASE_PART_IDS) { const D = PARTS[id]; const row = { kind: 'part', id, name: D.name, min: D.min, g: {} }; for (const g of gradesFrom(D.min, gMax(D))) row.g[g] = baseC('part', id, g); out.base.push(row); }
+  for (const id of Object.keys(AUGS).filter((k) => AUGS[k].for === 'base')) { const A = AUGS[id]; const row = { kind: 'aug', id, name: A.name, min: A.min, g: {} }; for (const g of gradesFrom(A.min, gMax(A))) row.g[g] = baseC('aug', id, g); out.base.push(row); }
   for (const kind of ['part', 'aug']) {   // 영웅 평균(예산)에는 판 항목(가정으로 센 값, T17l)을 넣지 않는다
     const hs = out.base.filter((r) => r.kind === kind && !(r.kind === 'part' ? PARTS : AUGS)[r.id].board).map((r) => heroEq([0, 1, 2, 3].map((g) => (r.g[g] ? r.g[g].tot : 0)), r.min) / 100);
     out['base' + kind + 'Mean'] = hs.reduce((a, b) => a + b, 0) / hs.length;
@@ -811,10 +858,10 @@ function buildTables(PP) {
     out.skills.push({ t, l, id: `${t}.${l}`, name: ln.name, steps, root: steps[mx[0] - 1].e, full: steps[steps.length - 1].e, sc: ln.nodes[0].sc });
   });
   // 예산 밖 목록
-  const flag = (kind, label, g, v, hero) => { const j = judge(v, GRADE_RATIO[g] * hero); if (j.flag) out.flags.push({ kind, label, g, v, budget: GRADE_RATIO[g] * hero, r: j.r, flag: j.flag }); };
-  for (const r of out.parts) if (r.id !== 'gold') for (const g in r.g) flag('무기 파츠', `${r.id} ${r.name}`, +g, r.g[g].avg, partBudget(r, +g, out) / GRADE_RATIO[g]);
-  for (const r of out.augs) for (const g in r.g) flag('증강', `${r.id} ${r.name}${r.for === 'all' ? ' (' + r.g[g].best + ')' : ''}`, +g, r.g[g].e.all, augBudget(r, +g, out) / GRADE_RATIO[g]);
-  for (const r of out.base) for (const g in r.g) flag(r.kind === 'part' ? '기지 파츠' : '기지 증강', `${r.id} ${r.name}`, +g, r.g[g].tot / 100, out['base' + r.kind + 'Hero']);
+  const flag = (kind, label, g, v, hero, v0, mk) => { const j = judge(v, GRADE_RATIO[g] * hero); if (j.flag) out.flags.push({ kind, label, g, v, v0, mk, budget: GRADE_RATIO[g] * hero, r: j.r, flag: j.flag }); };
+  for (const r of out.parts) if (r.id !== 'gold') for (const g in r.g) { const x = r.g[g]; flag('무기 파츠', `${r.id} ${r.name}`, +g, x.avg, partBudget(r, +g, out) / GRADE_RATIO[g], x.per0[x.best], x.mk[x.best]); }
+  for (const r of out.augs) for (const g in r.g) { const e = r.g[g].e; flag('증강', `${r.id} ${r.name}${r.for === 'all' ? ' (' + r.g[g].best + ')' : ''}`, +g, e.all, augBudget(r, +g, out) / GRADE_RATIO[g], e.all0, e.mk); }
+  for (const r of out.base) for (const g in r.g) { const x = r.g[g]; flag(r.kind === 'part' ? '기지 파츠' : '기지 증강', `${r.id} ${r.name}`, +g, x.tot / 100, out['base' + r.kind + 'Hero'], x.tot0 != null ? x.tot0 / 100 : null, x.mk); }
   out.checks = partChecks(out.parts);
   return out;
 }
@@ -869,6 +916,24 @@ function checkText(ck) {
 const checkCount = (ck) => ck.dom.length + ck.trade.length + ck.leg.length + ck.flat.length;
 
 /* ---------- 리포트 ---------- */
+const mkTxt = (m, v0) => (m ? `  [측정 x${m.K.toFixed(2)}${m.avg ? ' 잰 무기 평균' : ''}, 계산 ${v0 == null ? '-' : (v0 * 100).toFixed(1)}]` : '');
+// 측정 기록 표 (T17m): 행마다 시나리오별 측정, 측정 종합(잰 칸), 지금 계산기로 그때 수치를 계산한 값(같은 칸), 보정 배수
+function measText(PP) {
+  const o = ['=== 측정 기록 (tools/meas.js, T17m). 측정 / 계산 = 보정 배수 K. 계산 = 지금 계산기로 그때 수치를 계산한 값 ==='];
+  o.push('  등가 화력: 칸 = 시나리오 [' + CTX.map((c) => CTX_KO[c]).join(', ') + '] 측정 +% ("?" 검증(가짜 +50%) 실패 칸과 못 잰 칸은 계산 그대로, ">" 천장은 하한). 측정 = 잰 칸은 측정, 나머지는 계산으로 낸 종합. 짝 생존: 생존 +% / norm 을 F 단위(aF)로');
+  const rows = measRows(PP).slice().sort((a, b) => (a.k.length - b.k.length) || a.id.localeCompare(b.id) || String(a.t).localeCompare(String(b.t)) || a.g - b.g || a.v - b.v);
+  const now = (r) => { const D = PARTS[r.id] || AUGS[r.id]; return D ? D.v[r.g] : null; };
+  for (const r of rows) {
+    const D = PARTS[r.id] || AUGS[r.id], nm = D ? D.name : '(없음)', vv = `${r.v}${r.w != null ? '/' + r.w : ''}`, nv = now(r), ch = nv != null && nv !== r.v ? ` (지금 ${nv})` : '';
+    const kk = r.K == null ? '   -' : r.K.toFixed(2), mc = `${r.meas == null ? '-' : (r.meas * 100).toFixed(1)} / ${r.calc == null ? '-' : (r.calc * 100).toFixed(1)}`;
+    if (isBase(r)) o.push(`  ${pad(r.id + ' ' + nm, 22)} ${pad(GR[r.g], 5)} ${pad('기지', 8)} ${pad(vv + ch, 16)} 생존 +${r.gain}${r.norm ? ' / ' + r.norm : ''}`.padEnd(0) + `  측정/계산 ${lpad(mc, 13)}  K ${kk}  ${r.src} ${r.date}`);
+    else {
+      const cells = r.R ? `팀 R ${r.R.join(' ')}` : r.sc.map((x) => lpad(x == null ? '-' : typeof x === 'number' ? Math.round(x) : x[0] + Math.round(+x.slice(1)), 6)).join('');
+      o.push(`  ${pad(r.id + ' ' + nm, 22)} ${pad(GR[r.g], 5)} ${pad(r.t, 8)} ${pad(vv + ch, 16)} ${cells}  측정/계산 ${lpad(mc, 13)}  K ${kk}  ${r.src.replace(/^item_eq_|\.json$/g, '')} ${r.date}`);
+    }
+  }
+  return o;
+}
 function reportText(T, PP, fitInfo) {
   PP = PP || P;
   const o = [];
@@ -880,6 +945,7 @@ function reportText(T, PP, fitInfo) {
   o.push('  종합 = 시나리오 5개(정예, 물량, 표준, 보스전, 초반)의 기하평균. 표의 숫자는 종합 가치(+%). 공격력 파츠/증강은 정의상 수치 그대로다.');
   o.push(`  기지 항목: F = 모든 무기 공격력 +% 어치, S = 기지 유효 체력 +%, G = 재화 +%. 교환 비율 1 S = ${(PP.x.aS / PP.x.aF).toFixed(2)} F, 1 G = ${(PP.x.aG / PP.x.aF).toFixed(2)} F (회복은 ${PP.x.Treg}초 동안 모인 양을 유효 체력으로 센다).`);
   o.push(`  등급 예산 = [${GRADE_RATIO.join(', ')}] x 영웅 기준(무기 파츠 ${Math.round(T.partHero * 100)}, 증강 ${Math.round(T.augHero * 100)}, 기지 파츠 ${(T.basepartHero * 100).toFixed(1)}, 기지 증강 ${(T.baseaugHero * 100).toFixed(1)} 고정). 예산의 ${JUDGE_HI}배 넘으면 "강함", ${JUDGE_LO}배 밑이면 "약함" (정수·상한에 막히면 어울리는 둘째 옵션을 더해 맞춘다).`);
+  o.push('  [측정 x0.71, 계산 28] = 측정 기록(tools/meas.js)이 있는 항목. 판정 값 = 지금 수치의 계산 값 x 보정 배수(측정 / 지금 계산기로 그때 수치를 계산한 값). 표의 값은 보정 뒤, "계산" 은 보정 전. 측정 기록은 맨 아래 표 (T17m).');
   o.push('  무기 파츠와 공용 증강은 가장 잘 맞는 무기로 판정한다(강한 쪽이 상한. 맞지 않는 무기에서는 약해도 된다). 등급 범위(min~max) 밖은 나오지 않는다.');
   o.push(`  거래형 파츠(${Object.keys(TRADE).join(', ')})의 예산은 x${TRADE_X} (T15a 규칙: 잘 맞는 무기에서 같은 등급 단순 파츠의 ${TRADE_X}배). 무기 파츠와 공용 증강의 예산에는 맞는 무기 웃돈 1 + ${FIT_PREM} x (1 - 후보 무기 평균 / 최고)를 곱한다 (T17k, 표의 예산 칸에 들어 있음).`);
   o.push('');
@@ -887,7 +953,7 @@ function reportText(T, PP, fitInfo) {
   o.push('  ' + pad('파츠', 22) + pad('등급', 6) + WEAPON_IDS.map((t) => lpad(t.slice(0, 6), 8)).join('') + lpad('최고', 8) + lpad('예산', 7) + lpad('비', 6) + '  판정');
   for (const r of T.parts) for (const g in r.g) {
     const x = r.g[g], j = judge(x.avg, partBudget(r, +g, T));
-    o.push('  ' + pad(`${r.id} ${r.name}`, 22) + pad(GR[g], 6) + WEAPON_IDS.map((t) => lpad(pct(x.per[t]), 8)).join('') + lpad(pct(x.avg), 8) + lpad(f0(partBudget(r, +g, T)), 7) + lpad(r.id === 'gold' ? '-' : j.r.toFixed(2), 6) + '  ' + (r.id === 'gold' ? '재화(성장)' : j.flag) + `  (${x.best}${r.area ? ', 범위 무기 전용' : ''}, 8종 평균 ${pct(x.all8)})`);
+    o.push('  ' + pad(`${r.id} ${r.name}`, 22) + pad(GR[g], 6) + WEAPON_IDS.map((t) => lpad(pct(x.per[t]), 8)).join('') + lpad(pct(x.avg), 8) + lpad(f0(partBudget(r, +g, T)), 7) + lpad(r.id === 'gold' ? '-' : j.r.toFixed(2), 6) + '  ' + (r.id === 'gold' ? '재화(성장)' : j.flag) + `  (${x.best}${r.area ? ', 범위 무기 전용' : ''}, 8종 평균 ${pct(x.all8)})` + mkTxt(x.mk[x.best], x.per0[x.best]));
   }
   o.push('  (gold 채굴 칩은 성장 항목이라 화력 0. 기지 항목의 G 와 같은 단위로 보면 이 무기 처치 몫(약 1/5) x 수치)');
   o.push('  ("최고" 칸 = 가장 잘 맞는 무기의 값(범위 무기 전용 파츠는 범위 무기 중에서). 판정은 이 값으로 한다)');
@@ -896,14 +962,14 @@ function reportText(T, PP, fitInfo) {
   o.push('  ' + pad('증강', 24) + pad('등급', 6) + pad('무기', 9) + CTX.map((c) => lpad(CTX_KO[c], 8)).join('') + lpad('종합', 8) + lpad('예산', 7) + lpad('비', 6) + '  판정');
   for (const r of T.augs) for (const g in r.g) {
     const x = r.g[g], j = judge(x.e.all, augBudget(r, +g, T));
-    o.push('  ' + pad(`${r.id} ${r.name}`, 24) + pad(GR[g], 6) + pad(x.best, 9) + CTX.map((c) => lpad(pct(x.e[c]), 8)).join('') + lpad(pct(x.e.all), 8) + lpad(f0(augBudget(r, +g, T)), 7) + lpad(j.r.toFixed(2), 6) + '  ' + j.flag + (r.for === 'all' ? `  (8종 평균 ${pct(x.avg)})` : ''));
+    o.push('  ' + pad(`${r.id} ${r.name}`, 24) + pad(GR[g], 6) + pad(x.best, 9) + CTX.map((c) => lpad(pct(x.e[c]), 8)).join('') + lpad(pct(x.e.all), 8) + lpad(f0(augBudget(r, +g, T)), 7) + lpad(j.r.toFixed(2), 6) + '  ' + j.flag + (r.for === 'all' ? `  (8종 평균 ${pct(x.avg)})` : '') + mkTxt(x.e.mk, x.e.all0));
   }
   o.push('');
   o.push(`=== 기지 파츠·증강 (F 화력, S 유효 체력, G 재화, 합 = F 단위. 영웅 기준: 파츠 ${(T.basepartHero * 100).toFixed(1)}, 증강 ${(T.baseaugHero * 100).toFixed(1)}, 참고: 영웅 평균 ${(T.basepartMean * 100).toFixed(1)}, ${(T.baseaugMean * 100).toFixed(1)}) ===`);
   o.push('  ' + pad('항목', 22) + pad('등급', 6) + lpad('F', 7) + lpad('S', 7) + lpad('G', 7) + lpad('합', 7) + lpad('예산', 7) + lpad('비', 6) + '  판정');
   for (const r of T.base) for (const g in r.g) {
     const x = r.g[g], hero = T['base' + r.kind + 'Hero'], j = judge(x.tot / 100, GRADE_RATIO[g] * hero);
-    o.push('  ' + pad(`${r.id} ${r.name}`, 22) + pad(GR[g], 6) + lpad(x.F.toFixed(1), 7) + lpad(x.S.toFixed(1), 7) + lpad(x.G.toFixed(1), 7) + lpad(x.tot.toFixed(1), 7) + lpad(f0(GRADE_RATIO[g] * hero), 7) + lpad(j.r.toFixed(2), 6) + '  ' + j.flag);
+    o.push('  ' + pad(`${r.id} ${r.name}`, 22) + pad(GR[g], 6) + lpad(x.F.toFixed(1), 7) + lpad(x.S.toFixed(1), 7) + lpad(x.G.toFixed(1), 7) + lpad(x.tot.toFixed(1), 7) + lpad(f0(GRADE_RATIO[g] * hero), 7) + lpad(j.r.toFixed(2), 6) + '  ' + j.flag + mkTxt(x.mk, x.tot0 != null ? x.tot0 / 100 : null) + (MEAS_NOTE[r.id] ? '  [판단: ' + MEAS_NOTE[r.id] + ']' : ''));
   }
   o.push('');
   o.push('=== 진화 스킬 (같은 무기 다섯 자루 팀 기준, 앞 노드를 다 찍고 쌓은 누적 R. T6 목표: 뿌리만 R 1.3~1.7, 완성 R 2.5~3.5) ===');
@@ -924,9 +990,11 @@ function reportText(T, PP, fitInfo) {
     const L = T.flags.filter((f) => f.kind === kind).sort((a, b) => b.r - a.r);
     if (!L.length) continue;
     o.push(`  [${kind}]`);
-    for (const f of L) { const mn = MEAS_NOTE[f.label.split(' ')[0]]; o.push(`    ${pad(f.label, 30)} ${pad(GR[f.g], 5)} 가치 ${lpad((f.v * 100).toFixed(1), 6)}  예산 ${lpad((f.budget * 100).toFixed(1), 6)}  x${f.r.toFixed(2)} ${f.flag}${mn ? '  [측정: ' + mn + ']' : ''}`); }
+    for (const f of L) { const mn = MEAS_NOTE[f.label.split(' ')[0]]; o.push(`    ${pad(f.label, 30)} ${pad(GR[f.g], 5)} 가치 ${lpad((f.v * 100).toFixed(1), 6)}  예산 ${lpad((f.budget * 100).toFixed(1), 6)}  x${f.r.toFixed(2)} ${f.flag}${mkTxt(f.mk, f.v0)}${mn ? '  [판단: ' + mn + ']' : ''}`); }
   }
-  o.push('  ([측정: ...] = 계산기와 측정이 달라 측정으로 판정한 항목. 수치는 그 측정에 맞춰 두었다. tools/balance_log.md 의 T8)');
+  o.push('  ([측정 xK, 계산 v] = 측정으로 보정한 값으로 판정. [판단: ...] = 셀 수 없어 판단으로 둔 값)');
+  o.push('');
+  o.push(...measText(PP));
   return o.join('\n') + '\n';
 }
 
@@ -1010,7 +1078,7 @@ function fitAll() {
 }
 
 /* ---------- 명령 ---------- */
-Object.assign(module.exports, { buildTables, baseFSG, partVal, augVal, fitExchange, PAIR, pairFSG, loadItemEq, loadSkillEq, predCell, fitParams, paramList });
+Object.assign(module.exports, { measK, measRows, buildTables, baseFSG, partVal, augVal, fitExchange, PAIR, pairFSG, loadItemEq, loadSkillEq, predCell, fitParams, paramList });
 if (require.main === module) {
 const args = process.argv.slice(2);
 const cmd = args[0] || 'table';

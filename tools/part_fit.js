@@ -12,7 +12,7 @@
 const path = require('path');
 const fs = require('fs');
 const V = require('./value.js');
-const { Core, P, partVal } = V;
+const { Core, P, partVal, measK } = V;
 const { PARTS, WEAPONS, WEAPON_IDS, GRADES } = Core;
 const FIT_HI = 0.75, FIT_FLAT = 0.5, FIT_MANY = 0.75;
 const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   // value.js 와 같은 범위 무기
@@ -26,7 +26,7 @@ function build() {
     if (D.base) continue;
     const g = Math.min(D.max != null ? D.max : 3, Math.max(2, D.min || 0));
     const cands = D.area ? AREA_W : WEAPON_IDS;
-    const val = {}; for (const t of WEAPON_IDS) val[t] = partVal(id, g, t, P).all;
+    const val = {}; for (const t of WEAPON_IDS) { const e = partVal(id, g, t, P), m = measK(id, t, g, e, P); val[t] = m ? m.val : e.all; }   // 측정 기록이 있으면 보정한 값 (T17m)
     const vs = cands.map((t) => val[t]), mx = Math.max(...vs), lo = Math.min(...vs);
     let pick = [], why;
     if (!(mx > 0.005)) why = '가치 없음';
