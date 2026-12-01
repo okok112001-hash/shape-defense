@@ -741,7 +741,7 @@ const { MEAS, NOTE: MEAS_NOTE } = require('./meas.js');
 const isBase = (r) => r.k === 'bp' || r.k === 'ba';
 // 등가 화력 행은 시나리오 칸마다 보정한다: 잰 칸은 지금 계산 x (측정 / 그때 계산), 그때 계산이 3% 밑이면 차이를 더한다.
 //   못 잰 칸('?' 검증 실패, null)은 계산 그대로, 천장 칸('>x')은 계산과 x 중 큰 쪽. 종합은 칸들의 기하평균 (계산기와 같다)
-const MEAS_LO = 0.03;
+const MEAS_LO = 0.03, MEAS_NOISE = 0.1;
 function measRow(r, PP) {
   const o = Object.assign({}, r);
   if (isBase(r)) {
@@ -764,6 +764,7 @@ function measRow(r, PP) {
   if (!n) { o.K = null; return o; }
   o.meas = gm(CTX.map((c, i) => 1 + (typeof r.sc[i] === 'number' ? r.sc[i] / 100 : o.fc[c] ? o.fc[c](e[c]) : e[c]))) - 1;   // 잰 칸은 측정, 나머지는 위 규칙
   o.K = o.calc > 0.01 ? o.meas / o.calc : null;   // 그때 수치에서의 종합 배수 (보고용)
+  o.noisy = Math.max(o.meas, o.calc) < MEAS_NOISE;   // 값이 작아 잡음(시드 4판 ±3%p)이 더 크면 보정에 안 쓴다. 같은 무기의 다른 수치 측정을 쓴다
   return o;
 }
 // 행 하나로 지금 계산 e(칸별)를 보정한 종합
@@ -777,7 +778,7 @@ function measRows(PP) {
 // 항목 id 의 무기 t (기지 항목은 t 없음), 지금 수치 v, 지금 계산 e (기지 항목은 { all: 합 }) 의 보정 종합. 잰 것이 없으면 null
 //   수치가 다른 행이 여럿이면 지금 수치를 사이에 둔 두 행의 보정 결과를 ln 수치로 잇는다(ln(1+값) 에서). 밖이면 가장 가까운 행, 같은 수치는 평균
 function measAt(id, t, v, e, PP) {
-  const rs = measRows(PP).filter((r) => r.id === id && r.K != null && (t == null || r.t === t));
+  const rs = measRows(PP).filter((r) => r.id === id && r.K != null && !r.noisy && (t == null || r.t === t));
   if (!rs.length) return null;
   const lg = rs.every((r) => r.v > 0) && v > 0, x = (q) => (lg ? Math.log(q) : q);
   const pts = new Map(); for (const r of rs) { const k = x(r.v); (pts.get(k) || pts.set(k, []).get(k)).push(r); }
@@ -795,7 +796,7 @@ function measK(id, t, g, e, PP) {
   const D = PARTS[id] || AUGS[id], v = D.v[g];
   if (D.base || D.for === 'base') return measAt(id, null, v, e, PP);
   const m = measAt(id, t, v, e, PP); if (m) return m;
-  const ts = [...new Set(measRows(PP).filter((r) => r.id === id && r.K != null).map((r) => r.t))];
+  const ts = [...new Set(measRows(PP).filter((r) => r.id === id && r.K != null && !r.noisy).map((r) => r.t))];
   const ks = ts.map((q) => { const D2 = PARTS[id] ? partVal : augVal; const e2 = D2(id, g, q, PP); return measAt(id, q, v, e2, PP); }).filter((q) => q && q.K > 0);
   if (!ks.length) return null;
   const K = gm(ks.map((q) => q.K));
@@ -920,12 +921,12 @@ const mkTxt = (m, v0) => (m ? `  [측정 x${m.K.toFixed(2)}${m.avg ? ' 잰 무�
 // 측정 기록 표 (T17m): 행마다 시나리오별 측정, 측정 종합(잰 칸), 지금 계산기로 그때 수치를 계산한 값(같은 칸), 보정 배수
 function measText(PP) {
   const o = ['=== 측정 기록 (tools/meas.js, T17m). 측정 / 계산 = 보정 배수 K. 계산 = 지금 계산기로 그때 수치를 계산한 값 ==='];
-  o.push('  등가 화력: 칸 = 시나리오 [' + CTX.map((c) => CTX_KO[c]).join(', ') + '] 측정 +% ("?" 검증(가짜 +50%) 실패 칸과 못 잰 칸은 계산 그대로, ">" 천장은 하한). 측정 = 잰 칸은 측정, 나머지는 계산으로 낸 종합. 짝 생존: 생존 +% / norm 을 F 단위(aF)로');
+  o.push('  등가 화력: 칸 = 시나리오 [' + CTX.map((c) => CTX_KO[c]).join(', ') + '] 측정 +% ("?" 검증(가짜 +50%) 실패 칸과 못 잰 칸은 계산 그대로, ">" 천장은 하한). 측정 = 잰 칸은 측정, 나머지는 계산으로 낸 종합. 측정·계산 모두 10% 밑인 행은 잡음이 커서 안 쓴다. 짝 생존: 생존 +% / norm 을 F 단위(aF)로');
   const rows = measRows(PP).slice().sort((a, b) => (a.k.length - b.k.length) || a.id.localeCompare(b.id) || String(a.t).localeCompare(String(b.t)) || a.g - b.g || a.v - b.v);
   const now = (r) => { const D = PARTS[r.id] || AUGS[r.id]; return D ? D.v[r.g] : null; };
   for (const r of rows) {
     const D = PARTS[r.id] || AUGS[r.id], nm = D ? D.name : '(없음)', vv = `${r.v}${r.w != null ? '/' + r.w : ''}`, nv = now(r), ch = nv != null && nv !== r.v ? ` (지금 ${nv})` : '';
-    const kk = r.K == null ? '   -' : r.K.toFixed(2), mc = `${r.meas == null ? '-' : (r.meas * 100).toFixed(1)} / ${r.calc == null ? '-' : (r.calc * 100).toFixed(1)}`;
+    const kk = r.K == null ? '   -' : r.K.toFixed(2) + (r.noisy ? ' (잡음, 안 씀)' : ''), mc = `${r.meas == null ? '-' : (r.meas * 100).toFixed(1)} / ${r.calc == null ? '-' : (r.calc * 100).toFixed(1)}`;
     if (isBase(r)) o.push(`  ${pad(r.id + ' ' + nm, 22)} ${pad(GR[r.g], 5)} ${pad('기지', 8)} ${pad(vv + ch, 16)} 생존 +${r.gain}${r.norm ? ' / ' + r.norm : ''}`.padEnd(0) + `  측정/계산 ${lpad(mc, 13)}  K ${kk}  ${r.src} ${r.date}`);
     else {
       const cells = r.R ? `팀 R ${r.R.join(' ')}` : r.sc.map((x) => lpad(x == null ? '-' : typeof x === 'number' ? Math.round(x) : x[0] + Math.round(+x.slice(1)), 6)).join('');

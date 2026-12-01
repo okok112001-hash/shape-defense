@@ -1,0 +1,10 @@
+pair baseline (part slot placeholder): mean 5.8 <5:00: 42/96
+pair baseline (aug:h_armor:2 at zero strength): mean 5.9 <5:00: 42/96
+pair baseline (aug:h_bomb:3 at zero strength): mean 5.8 <5:00: 42/96
+pair part:command:2@14 gain 9.5% ratio(gmean) 1.095 +-4.2%(se) min/max 0.24 5.89
+pair aug:h_armor:2@30/8 gain 16.8% ratio(gmean) 1.168 +-2.0%(se) min/max 1.00 3.44
+pair aug:h_bomb:3@60/60 gain 21.1% ratio(gmean) 1.211 +-3.5%(se) min/max 0.50 3.48
+pair aug:h_bomb:3@30/60 gain 22.7% ratio(gmean) 1.227 +-3.5%(se) min/max 0.46 7.32
+pair aug:h_bomb:3@30/40 gain 29.4% ratio(gmean) 1.294 +-3.3%(se) min/max 0.71 3.70
+pair aug:h_bomb:3@30/25 gain 49.0% ratio(gmean) 1.490 +-3.8%(se) min/max 0.85 4.36
+pair aug:h_bomb:3@30/15 gain 121.1% ratio(gmean) 2.211 +-5.3%(se) min/max 1.00 11.76
