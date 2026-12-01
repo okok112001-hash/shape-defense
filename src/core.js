@@ -82,7 +82,8 @@ const BAL = {
   bossHp: 2.86,     // 모든 보스의 체력 배수 (일반 적과 같은 hpMul 곡선에 곱한다)
   bossSpd: 0.85,    // 모든 보스의 이동 속도 배수
   // 기지가 받는 피해 배수: 적이 기지에 닿는 순간의 시간으로 곱한다 (5분 x1.27, 10분 x1.76, 20분 x3.15, 30분 x4.95)
-  leakMul(t) { return 1 + Math.pow(t / 720, 1.5); },
+  leakK: 720,       // leakMul 의 시간 상수(초)
+  leakMul(t) { return 1 + Math.pow(t / BAL.leakK, 1.5); },
   bossY: 0.14,      // 보스가 나타나는 높이 (전장 높이의 비율). 예고 동안 이 자리에 고정된다
   spawnRate(t) { return 0.5 + 5.5 * (1 - Math.exp(-t / 340)); },
   // 적 종류별 등장 가중치 [basic, runner, swarm, heavy]. 해금 뒤 서서히 늘어난다
@@ -554,13 +555,13 @@ Object.defineProperty(ENEMIES.jammer, 'pipeHint', { enumerable: false, value: '�
 Object.defineProperty(ENEMIES.corrode, 'pipeHint', { enumerable: false, value: '부식 블록을 만듭니다. 이어진 무기는 0강이 됩니다' });
 // 보스는 처음부터 무작위 (같은 보스가 연달아 나오지 않음). 10번째마다는 천칭
 const BOSS_IDS = ['giant', 'split', 'summon', 'jammer', 'shield', 'jumble', 'corrode', 'charge', 'stone', 'ghost', 'gold'];
-const AB_FIRST = 1.5;   // 보스 능력을 처음 쓰기까지(초). 나타나자마자 곧 쓴다
-const CHG_WAIT = 10, CHG_FIRST = AB_FIRST, CHG_WARN = 4, CHG_DASH = 0.9, CHG_SPD = 9, CHG_SIDE = 600;   // 돌격체: 걷는 시간, 첫 돌진까지, 예고(멈춤), 돌진 시간, 돌진 속도 배수, 옆으로 옮기는 속도(px/초)
+let AB_FIRST = 1.5;   // 보스 능력을 처음 쓰기까지(초). 나타나자마자 곧 쓴다
+let CHG_WAIT = 10, CHG_FIRST = AB_FIRST, CHG_WARN = 4, CHG_DASH = 0.9, CHG_SPD = 9, CHG_SIDE = 600;   // 돌격체: 걷는 시간, 첫 돌진까지, 예고(멈춤), 돌진 시간, 돌진 속도 배수, 옆으로 옮기는 속도(px/초)
 // 교란체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 줄 rows 개를 골라 예고(AB_WARN) 뒤 그 줄 블록을 모두 새 블록으로 바꾼다 (굳은 칸은 그대로)
-const JUMBLE = { first: AB_FIRST, every: 10, rows: 1 };
+const JUMBLE = { first: AB_FIRST, every: 13, rows: 1 };   // every 10 -> 13 (사용자 2026-12-01, T17d)
 // 석화체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 칸 n 개를 골라 예고(AB_WARN) 뒤 그 칸에 있는 블록을 돌로 굳힌다.
 // 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않으며 웨이브가 끝날 때(새 판)까지 그대로다
-const STONE = { first: AB_FIRST, every: 8, n: 1 };
+const STONE = { first: AB_FIRST, every: 11, n: 1 };   // every 8 -> 11 (사용자 2026-12-01, T17d)
 // 부식체(연결 판): 화면에 들어온 뒤 first 초에 판의 블록 하나(0행, 굳은 칸, 황금 블록은 빼고. 무기와 이어진 블록이 있으면 그중에서)를 부식 블록으로 만든다.
 // 부식 블록과 이어진 무기는 이어져 있는 동안 강화 단계를 0으로 친다 (강화 단계의 공격력 배수만. 증강, 파츠, 진화 능력과 진화한 무기의 100강 몫은 그대로).
 // 부식은 블록에 붙어 있어 블록과 함께 옮겨진다. dur 초 뒤 사라지고, gap 초 뒤 다른 블록에 다시 생긴다. 판이 없는 예전 방식(도구)에서는 예전 능력(예고 칸 무기 강화 -5)
@@ -574,6 +575,8 @@ const SEAL = { first: AB_FIRST, dur: 8, gap: 4 };
 // (옮길 범위가 블록 하나라 다른 판 능력의 예고 AB_WARN 보다 짧게, 사용자 2026-12-01)
 // col: 그 무기의 탄·빔 색 (화면이 테마에 맞춰 바꾼다. 무기 색처럼 능력치 사본에 들어간다)
 const GHOST = { first: AB_FIRST, dur: 8, gap: 4, warn: 3, col: '#c4f7fb' };
+// 다른 보스의 능력 수치 (T17d 에서 테스트 조절용으로 한곳에): 소환체 간격(초)·졸개 수, 방패체 정면 공격 피해 배수, 분열체가 갈라지는 수
+const BOSS_AB = { sumEvery: 4, sumN: 3, shield: 0.2, split: 3 };
 const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력의 키 -> 화면 사건 이름
 
 /* ---------- 웨이브 (T11) ---------- */
@@ -611,7 +614,8 @@ Object.defineProperty(ENEMIES, 'gold', { enumerable: false, value: { hp: ENEMIES
 const CRATE = { from: 60, p: 0.25, fly: 5, fall: 0.35, stay: 10, hp: 1, r: 24, waves: 3, gens: 3, partN: 2,
   yc0: 0.3, yc1: 0.62, ay: 0.16, per0: 2.6, per1: 3.6 };
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
-const SCALE_EVERY = 10, SCALE_HP = 2.2, SCALE_T = 4;
+const SCALE_EVERY = 10;
+let SCALE_HP = 2.2, SCALE_T = 4;
 Object.defineProperty(ENEMIES, 'scale', { enumerable: false, value: { hp: ENEMIES.giant.hp * SCALE_HP, speed: ENEMIES.giant.speed, r: 56, leak: 25, gold: 60, boss: true, name: '천칭',
   hint: '천칭 등장 · 처치하면 거래를 제안합니다', tip: ['4초마다 단단함/연약함 교대', '연약할 때 집중 공격'] } });
 
@@ -674,6 +678,7 @@ function newWeapon(type) {
 // mode 없이 부르면 예전 방식(웨이브가 시간으로 넘어가고 무기는 늘 쏜다). 봇과 측정 도구는 이쪽을 쓴다.
 function newGame(h, mode) {
   if (h) H = h;
+  tuneReset();   // 테스트 수치 조절은 그 판에만 (테스트 게임은 시작한 뒤 다시 넣는다)
   S = {
     v: 1, t: 0, hp: CFG.baseHp, maxHp: CFG.baseHp, gold: CFG.startGold, kills: 0, dealt: 0, bossKills: 0, gen: 0,
     slots: [null, null, null, null, null],
@@ -701,7 +706,7 @@ function pipeSetup() {   // 연결 모드: 정비 시간 구조, 겹치지 않�
   S.pipe = true;
   S.m3 = m3New();
 }
-function setState(s) { S = s; while (S.inv.length < CFG.invSize) S.inv.push(null); if (!S.snd) S.snd = []; if (!S.abfx) S.abfx = []; if (!S.beams) S.beams = []; if (!S.mines) S.mines = []; if (!S.melt) S.melt = 0; if (!S.rewq) S.rewq = []; if (!S.crafts) S.crafts = 0; if (!S.base) S.base = newBase();
+function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < CFG.invSize) S.inv.push(null); if (!S.snd) S.snd = []; if (!S.abfx) S.abfx = []; if (!S.beams) S.beams = []; if (!S.mines) S.mines = []; if (!S.melt) S.melt = 0; if (!S.rewq) S.rewq = []; if (!S.crafts) S.crafts = 0; if (!S.base) S.base = newBase();
   S.shards = S.shards || 0;   // 예전 저장의 강화 조각 아이템은 재화로 바꾼다
   for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 's') { S.shards += S.inv[i].n || 0; S.inv[i] = null; }
   // 예전 저장: 증강에서 빠진 항목(진화 스킬과 겹쳐 2026-11 정리)은 조용히 지운다
@@ -1270,8 +1275,8 @@ function choosePact(i) {
 function skipPact() { S.pendingPact = null; }
 
 /* ---------- 효과 표시용 ---------- */
-const WARN_T = 3;   // 보스 등장 예고(소환진) 시간(초)
-const AB_WARN = 4;  // 보스 능력 예고 시간(초): 봉쇄체 칸 잠금, 교란체 판 줄, 석화체 판 칸, 부식체
+let WARN_T = 3;   // 보스 등장 예고(소환진) 시간(초)
+let AB_WARN = 4;  // 보스 능력 예고 시간(초): 봉쇄체 칸 잠금, 교란체 판 줄, 석화체 판 칸, 부식체
 function snd(name) { if (S.snd && S.snd.length < 24) S.snd.push(name); }
 // 보스 능력이 발동한 순간을 화면에 알린다 (번쩍임용)
 function abfx(kind, i) { if (S.abfx && S.abfx.length < 8) S.abfx.push({ kind, i }); }
@@ -1535,7 +1540,7 @@ function kill(e, st) {
       const d = e.gd ? newPart(false, subG(), 3) : bossDrop(); if (d.kind === 's') addShards(d.n); else S.drops.push(d); S.rewq.push({ item: d, x: e.x, y: e.y, k, n: rn, gold: !!e.gd });
     }
     if (e.type === 'scale') offerPact();
-    if (e.type === 'split') for (let k = 0; k < 3; k++) spawn('heavy', e.lane, e.x + (k - 1) * 46, e.y - k * 14);
+    if (e.type === 'split') for (let k = 0; k < BOSS_AB.split; k++) spawn('heavy', e.lane, e.x + (k - 1) * 46, e.y - k * 14);
     if (e.type === 'corrode') { S.corr = null; S.slotDirty = true; }
   }
 }
@@ -1595,7 +1600,7 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   if (st.vap && !e.boss && !ghW(st) && (e.hp - d) / e.maxHp <= st.vap) { if (d < e.hp) vaporize(e); d = Math.max(d, e.hp); }   // 소멸: 빔에 체력 15% 이하가 된 일반 적은 증발
   if (e.type === 'shield' && st.w) {         // 방패체: 같은 레인의 무기가 쏜 공격은 대부분 막힌다
     const sl = S.slots.indexOf(st.w);
-    if (sl >= 0 && Math.abs((sl + 0.5) * LW - e.x) <= 50) d *= 0.2;
+    if (sl >= 0 && Math.abs((sl + 0.5) * LW - e.x) <= 50) d *= BOSS_AB.shield;
   }
   }
   if (ghW(st)) { ghostHeal(e, d); return; }   // 망령 블록과 이어진 무기: 피해 대신 회복 (부가 효과, 폭발탄 없음)
@@ -2609,8 +2614,8 @@ function bossStep(dt) {
       case 'summon':
         e.abT = (e.abT == null ? AB_FIRST : e.abT) - dt;
         if (e.abT <= 0) {
-          e.abT += 4;
-          if (S.enemies.length < 150) for (let k = 0; k < 3; k++) spawn('swarm', e.lane, e.x + (k - 1) * 26 + (rndS() - 0.5) * 10, e.y - e.r * 0.4 - k * 6);
+          e.abT += BOSS_AB.sumEvery;
+          if (S.enemies.length < 150) for (let k = 0; k < BOSS_AB.sumN; k++) spawn('swarm', e.lane, e.x + (k - 1) * 26 + (rndS() - 0.5) * 10, e.y - e.r * 0.4 - k * 6);
           fx({ k: 'ring', d: 0.4, x: e.x, y: e.y, r: e.r * 1.5, c: '#ff5fd0', full: 1 });
         }
         break;
@@ -3205,6 +3210,65 @@ function prepStep(dt) {
   }
 }
 
+/* ---------- 테스트 수치 조절 (T17d) ---------- */
+// 테스트 게임에서만 바꾸는 수치 표. id 는 코드의 이름(내보내기 글에 그대로 쓴다), g 묶음, u 단위('%' 면 0.25 -> 25%로 보인다).
+// 기본값은 처음 불러왔을 때의 값. 일반 게임(newGame, 테스트 아닌 이어하기)은 늘 기본값으로 되돌린다.
+// 웨이브 시작에 정하는 값(보스 등장 시각, 상자)은 다음 웨이브부터, 나타날 때 정하는 값(체력, 속도)은 다음에 나오는 적부터 먹는다.
+const firstAll = (v) => { AB_FIRST = v; CHG_FIRST = v; JUMBLE.first = STONE.first = RUST.first = SEAL.first = GHOST.first = v; };
+const TUNE = [
+  ['AB_FIRST', '보스 공통', '첫 능력까지', 0, 10, 0.5, '초', () => AB_FIRST, firstAll],
+  ['AB_WARN', '보스 공통', '능력 예고 (교란·석화)', 0.5, 10, 0.5, '초', () => AB_WARN, (v) => { AB_WARN = v; }],
+  ['WARN_T', '보스 공통', '등장 예고', 0.5, 8, 0.5, '초', () => WARN_T, (v) => { WARN_T = v; }],
+  ['PREP.bossAt', '보스 공통', '등장 시각', 5, 85, 5, '초', () => PREP.bossAt, (v) => { PREP.bossAt = v; }],
+  ['BAL.bossHp', '보스 공통', '체력 배수', 0.2, 8, 0.1, '배', () => BAL.bossHp, (v) => { BAL.bossHp = v; }],
+  ['BAL.bossSpd', '보스 공통', '속도 배수', 0.2, 2, 0.05, '배', () => BAL.bossSpd, (v) => { BAL.bossSpd = v; }],
+  ['JUMBLE.every', '판 보스', '교란체 간격', 2, 40, 1, '초', () => JUMBLE.every, (v) => { JUMBLE.every = v; }],
+  ['JUMBLE.rows', '판 보스', '교란체 줄 수', 1, 5, 1, '줄', () => JUMBLE.rows, (v) => { JUMBLE.rows = v; }],
+  ['STONE.every', '판 보스', '석화체 간격', 2, 40, 1, '초', () => STONE.every, (v) => { STONE.every = v; }],
+  ['STONE.n', '판 보스', '석화체 칸 수', 1, 5, 1, '칸', () => STONE.n, (v) => { STONE.n = v; }],
+  ['RUST.dur', '판 보스', '부식 지속', 1, 30, 1, '초', () => RUST.dur, (v) => { RUST.dur = v; }],
+  ['RUST.gap', '판 보스', '부식 쉼', 0, 30, 1, '초', () => RUST.gap, (v) => { RUST.gap = v; }],
+  ['SEAL.dur', '판 보스', '봉쇄 지속', 1, 30, 1, '초', () => SEAL.dur, (v) => { SEAL.dur = v; }],
+  ['SEAL.gap', '판 보스', '봉쇄 쉼', 0, 30, 1, '초', () => SEAL.gap, (v) => { SEAL.gap = v; }],
+  ['GHOST.warn', '판 보스', '망령 예고', 0, 10, 0.5, '초', () => GHOST.warn, (v) => { GHOST.warn = v; }],
+  ['GHOST.dur', '판 보스', '망령 지속', 1, 30, 1, '초', () => GHOST.dur, (v) => { GHOST.dur = v; }],
+  ['GHOST.gap', '판 보스', '망령 쉼', 0, 30, 1, '초', () => GHOST.gap, (v) => { GHOST.gap = v; }],
+  ['BOSS_AB.sumEvery', '다른 보스', '소환체 간격', 1, 20, 0.5, '초', () => BOSS_AB.sumEvery, (v) => { BOSS_AB.sumEvery = v; }],
+  ['BOSS_AB.sumN', '다른 보스', '소환체 졸개 수', 1, 10, 1, '명', () => BOSS_AB.sumN, (v) => { BOSS_AB.sumN = v; }],
+  ['BOSS_AB.shield', '다른 보스', '방패체 정면 피해', 0, 1, 0.05, '%', () => BOSS_AB.shield, (v) => { BOSS_AB.shield = v; }],
+  ['BOSS_AB.split', '다른 보스', '분열체 갈라지는 수', 1, 8, 1, '명', () => BOSS_AB.split, (v) => { BOSS_AB.split = v; }],
+  ['CHG_WAIT', '다른 보스', '돌격체 걷는 시간', 1, 30, 1, '초', () => CHG_WAIT, (v) => { CHG_WAIT = v; }],
+  ['CHG_WARN', '다른 보스', '돌격체 예고', 0.5, 10, 0.5, '초', () => CHG_WARN, (v) => { CHG_WARN = v; }],
+  ['CHG_SPD', '다른 보스', '돌격체 돌진 속도', 1, 30, 1, '배', () => CHG_SPD, (v) => { CHG_SPD = v; }],
+  ['SCALE_HP', '다른 보스', '천칭 체력 (거대체의)', 0.5, 8, 0.1, '배', () => SCALE_HP, (v) => { SCALE_HP = v; ENEMIES.scale.hp = ENEMIES.giant.hp * v; }],
+  ['SCALE_T', '다른 보스', '천칭 교대 간격', 1, 20, 0.5, '초', () => SCALE_T, (v) => { SCALE_T = v; }],
+  ['GOLD.hp', '황금체·보급 상자', '황금체 체력 (거대체의)', 0.2, 8, 0.1, '배', () => GOLD.hp, (v) => { GOLD.hp = v; }],
+  ['GOLD.T', '황금체·보급 상자', '황금체 기지까지', 3, 60, 1, '초', () => GOLD.T, (v) => { GOLD.T = v; }],
+  ['GOLD.waves', '황금체·보급 상자', '황금체 재화 (웨이브 몇 개치)', 0.5, 20, 0.5, '개', () => GOLD.waves, (v) => { GOLD.waves = v; }],
+  ['GOLD.blk0', '황금체·보급 상자', '첫 황금 블록까지', 0, 10, 0.5, '초', () => GOLD.blk0, (v) => { GOLD.blk0 = v; }],
+  ['GOLD.blk', '황금체·보급 상자', '황금 블록 간격', 0.5, 10, 0.5, '초', () => GOLD.blk, (v) => { GOLD.blk = v; }],
+  ['GOLD.blkDmg', '황금체·보급 상자', '황금 블록당 피해', 0, 2, 0.05, '%', () => GOLD.blkDmg, (v) => { GOLD.blkDmg = v; }],
+  ['CRATE.hp', '황금체·보급 상자', '상자 체력 (거대체의)', 0.1, 8, 0.1, '배', () => CRATE.hp, (v) => { CRATE.hp = v; }],
+  ['CRATE.stay', '황금체·보급 상자', '상자 머무는 시간', 2, 30, 1, '초', () => CRATE.stay, (v) => { CRATE.stay = v; }],
+  ['CRATE.p', '황금체·보급 상자', '상자 나올 확률 (웨이브마다)', 0, 1, 0.05, '%', () => CRATE.p, (v) => { CRATE.p = v; }],
+  ['CRATE.from', '황금체·보급 상자', '상자 나오기 시작 (난이도 시간)', 0, 600, 15, '초', () => CRATE.from, (v) => { CRATE.from = v; }],
+  ['BAL.hpK', '적·재화 식', '적 체력 시간 상수 (작을수록 어려움)', 100, 800, 10, '', () => BAL.hpK, (v) => { BAL.hpK = v; }],
+  ['BAL.goldK', '적·재화 식', '재화 계수', 0.1, 3, 0.05, '', () => BAL.goldK, (v) => { BAL.goldK = v; }],
+  ['BAL.leakK', '적·재화 식', '기지 피해 시간 상수 (작을수록 아픔)', 120, 3000, 60, '', () => BAL.leakK, (v) => { BAL.leakK = v; }],
+].map(([id, g, name, min, max, step, u, get, set]) => ({ id, g, name, min, max, step, u, get, set, def: get() }));
+const TUNE_BY = {}; for (const t of TUNE) TUNE_BY[t.id] = t;
+let tuneOn = false;   // 기본값과 다른 값이 있을 수 있음 (되돌릴 때만 돈다)
+function tuneReset() { if (!tuneOn) return; for (const t of TUNE) t.set(t.def); tuneOn = false; }
+// 값 하나를 바꾼다 (간격에 맞추고 범위 안으로). 반환: 실제로 넣은 값 (없는 id 면 null)
+function tuneSet(id, v) {
+  const t = TUNE_BY[id]; if (!t || typeof v !== 'number' || !isFinite(v)) return null;
+  v = Math.min(t.max, Math.max(t.min, Math.round(v / t.step) * t.step));
+  v = Math.round(v * 1e6) / 1e6;
+  t.set(v); if (v !== t.def) tuneOn = true;
+  if (S) { for (const w of S.slots) if (w) dirty(w); S.slotDirty = true; }   // 능력치 사본에 든 값이 있을 수 있어 다시 계산
+  return v;
+}
+
 /* ---------- 테스트 모드 ---------- */
 // S.cheat 는 테스트 게임에만 있다. 일반 게임에서는 아래 함수가 아무 일도 하지 않고, 본문의 분기도 `S.cheat &&` 뒤에만 있다.
 const CHEAT_KEYS = ['gold', 'shards', 'succ', 'god', 'melt'];   // 재화 무한, 조각 무한, 강화 100%, 기지 무적, 용해로 무한
@@ -3223,6 +3287,11 @@ const test = {
     for (const k of CHEAT_KEYS) S.cheat[k] = !!(flags && flags[k]);
     return S;
   },
+  // 수치 조절 (T17d): 표, 하나 바꾸기, 여러 개 한꺼번에(저장한 값), 모두 기본값으로. 테스트 게임에서만
+  TUNE,
+  tune(id, v) { return testOn() ? tuneSet(id, v) : null; },
+  tuneLoad(m) { if (!testOn() || !m) return 0; let n = 0; for (const id in m) if (tuneSet(id, m[id]) != null) n++; return n; },
+  tuneReset() { if (!testOn()) return false; tuneOn = true; tuneReset(); if (S) { for (const w of S.slots) if (w) dirty(w); S.slotDirty = true; } return true; },
   set(key, on) {
     if (!S || !S.cheat || CHEAT_KEYS.indexOf(key) < 0) return false;
     S.cheat[key] = !!on; return true;
@@ -3325,12 +3394,12 @@ const test = {
 const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
-  newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, WARN_T, AB_WARN,
+  newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; },
   attachPart, replacePart, putPart, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
   bstats, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, BOSS_IDS, CHG_WARN, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   m3Swap, PREP, prepGo, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
   test,

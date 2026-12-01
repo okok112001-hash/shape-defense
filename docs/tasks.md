@@ -631,7 +631,8 @@ T1·T4(가능하면 T5)가 끝난 뒤 한다. 측정은 `tools/skill_eq.js`, 첫
 - 지금: core `GHOST`(dur 8, gap 4, 예고 없음), 블록 `o.gh`. 예고는 블록에 건다(블록과 함께 옮겨짐, 부식·봉쇄처럼). 예고 중에는 효과 없음. 판 예고 그림은 석화·교란 예고 말투를 따른다(ui `m3Draw`·`m3Ev`). 도움말 `BOSS_HELP` 문구 확인.
 - 확인: `python tests/board_shots.py`, `DRAW_T11=1 python tools/draw_bench.py`, smoke, 빌드·배포.
 
-### T17d. 교란·석화 간격 +3초와 테스트 모드 수치 조절 페이지 (opus, 큼. c 뒤)
+### (완료) T17d. 교란·석화 간격 +3초와 테스트 모드 수치 조절 페이지 (opus, 큼. c 뒤)
+- 결과(2026-12-01): 교란 13초, 석화 11초. 사용자가 고른 묶음 5개(보스 공통, 판 보스, 다른 보스, 황금체·보급 상자, 적·재화 식, 39줄. 웨이브·연결은 뺌). 저장은 사용자 요청대로 남기고(`shape-defense-tune`, 이어하기 포함) `내보내기`로 바꾼 값만 글로 복사해 기본값에 옮길 수 있게. 테스트 창 맨 아래 [수치 조절 | 닫기], 페이지는 줄마다 −/+, 바꾼 줄은 강조색과 `기본 N`. core `TUNE`·`BOSS_AB`·`BAL.leakK`, ui `tuneHtml`·`tuneStep`·`tuneExport`. 점검 `evo_test` 36번 묶음, `python tests/tune_shots.py`(테마 5종 360x640). 360x640 테스트 창은 원래부터 맨 아래 줄이 조금 가려 스크롤된다(이번에 줄 수는 그대로).
 - 사용자 요청: 교란체 10→13초, 석화체 8→11초(`JUMBLE.every`, `STONE.every`). 테스트 모드에서 수치를 직접 바꾸는 다른 페이지(테스트 창에서 넘어감). 증강·파츠·스킬·거래는 빼고, 보스 예고 시간·능력 간격·보급 상자 체력 배수 같은 것.
 - 처음에 할 일: 넣을 수치 후보를 묶음별로 사용자에게 보이고 고르게 한다. 후보(코드 기준): 보스 공통(`AB_FIRST`, `AB_WARN`, `BAL.bossHp`·`bossSpd`, 등장 시각 `PREP.bossAt`), 판 보스(`JUMBLE`, `STONE`, `RUST`, `SEAL`, `GHOST` 의 간격·지속·예고), 다른 보스(돌격체·소환체 등 표의 값), 황금체(`GOLD`), 보급 상자(`CRATE`), 웨이브(`PREP.spawnT`·`fill`, 연결 `PIPE`), 적 체력·재화 식(`BAL.hpK`, `goldK`, `leakMul`).
 - 방법: 수치 표 하나(이름·묶음·최소·최대·간격)를 두고 core 값에 바로 쓰는 `Core.test.set` 꼴. 바꾼 값은 `shape-defense-test` 에 남길지 사용자에게 묻는다. 기본값으로 되돌리기 버튼. 일반 게임에는 없다(`S.cheat`).

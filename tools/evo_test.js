@@ -1770,5 +1770,24 @@ function scene(type, lines, secs, opt) {
   }
   ok('천칭 판 거래 2개: 굵은 물길(2개 이하 안 쏨, 3개 보통, 4개 140%, 5개 180%), 병주고 약주고(웨이브 시작 때 만능 2·돌 2, 0행에 돌 없음)');
 }
+// T17d: 테스트 수치 조절. 바꾼 값이 실제로 먹고, 일반 게임은 기본값으로 돌아간다
+{
+  const T = Core.test;
+  assert(Core.JUMBLE.every === 13 && Core.STONE.every === 11, '교란 13초, 석화 11초');
+  Core.seed(71); T.newGame({ god: true }, 520, 'pipe'); const S = Core.S;
+  assert(T.tune('BOSS_AB.sumN', 6) === 6 && T.tune('WARN_T', 1) === 1 && T.tune('AB_FIRST', 2.2) === 2 && T.tune('GHOST.warn', 99) === 10, '간격에 맞춤, 범위 안');
+  assert(Core.WARN_T === 1 && Core.JUMBLE.first === 2 && Core.GHOST.first === 2, '첫 능력은 모든 보스에');
+  S.spawnAcc = -1e9; T.clear(); assert(T.boss('summon'), '소환체 부르기');
+  const sw = () => S.enemies.filter((e) => e.type === 'swarm').length;
+  let t = 0; while (!S.enemies.some((e) => e.type === 'summon' && e.y > 0) && t < 5) { Core.step(1 / 30); t += 1 / 30; }
+  assert(Math.abs(t - 1) < 0.2, '등장 예고 1초 ' + t.toFixed(2));
+  const t1 = S.t; while (!sw() && S.t - t1 < 5) Core.step(1 / 30);
+  assert(sw() === 6 && Math.abs(S.t - t1 - 2) < 0.2, '첫 능력 2초 뒤 졸개 6 ' + sw() + ' ' + (S.t - t1).toFixed(2));
+  T.tune('BAL.bossHp', 1); const hp1 = T.boss('giant') && S.pendingBoss; assert(hp1, '거대체');
+  T.tuneReset(); assert(Core.WARN_T === 3 && Core.AB_WARN === 4 && Core.JUMBLE.first === 1.5 && Core.BAL.bossHp === 2.86, '모두 기본값으로');
+  T.tune('JUMBLE.every', 20); T.tune('BAL.hpK', 200);
+  Core.newGame(520); assert(Core.JUMBLE.every === 13 && Core.BAL.hpK === 321 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
+}
+ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);

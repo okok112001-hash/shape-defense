@@ -25,6 +25,7 @@ const ECOL = { basic: '#ff6b6b', runner: '#ffa06b', swarm: '#ff7fb0', heavy: '#f
 const BEST_KEY = 'shape-defense-best';
 const THEME_KEY = 'shape-defense-theme';
 const TEST_KEY = 'shape-defense-test';     // 테스트 모드의 마지막 체크 설정
+const TUNE_KEY = 'shape-defense-tune';     // 테스트 모드의 수치 조절: 기본값과 다른 값만 { 코드 이름: 값 } (T17d)
 const OPTS_KEY = 'shape-defense-opts';     // 설정 창의 켬/끔 (JSON, 없는 값은 켬)
 const OPTS = [{ k: 'spdTip', name: '배속 추천' }, { k: 'partTip', name: '파츠 추천' }];   // 설정 창의 줄 (T13d 배속 추천, T13g 파츠 추천)
 
@@ -138,6 +139,7 @@ let abKey = '';                  // 지금 떠 있는 보스 능력 예고 칩�
 const RM = matchMedia('(prefers-reduced-motion: reduce)');   // 움직임 줄이기
 let drag = null, suppressClick = 0, needRender = false;   // 끌어서 옮기기
 let pauseView = '';              // 일시정지 화면의 하위 화면: '' | confirm
+let testTune = false, tuneArm = false, tuneOut = '';   // 테스트 창의 수치 조절 페이지, 기본값 되돌리기를 한 번 눌렀는가, 복사하지 못한 내보내기 글 (T17d)
 let testView = false, testMsg = '', testBossPick = false;   // 테스트 창 (열려 있는 동안 mode 는 pause), 방금 한 일, 보스 고르기 목록이 열렸는가
 let helpFrom = '';               // 도움말을 연 화면: '' | start | pause (뒤로를 누르면 그 화면으로 돌아간다)
 let helpPg = -1, helpW = 'blaster', helpB = 'giant';   // 도움말 페이지(-1 목차, 0~4 묶음 HELP_PG), 무기·적 페이지에서 고른 무기와 보스 (T16a, 다시 열면 목차부터)
@@ -1691,9 +1693,9 @@ function testHtml() {
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
     </div>
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
-    <div class="d-acts one"><button type="button" class="btn primary" data-act="testClose">닫기</button></div></div>`;
+    <div class="d-acts two"><button type="button" class="btn tune-open" data-act="tuneOpen">수치 조절${tuneN() ? ` <small>${tuneN()}</small>` : ''}</button><button type="button" class="btn primary" data-act="testClose">닫기</button></div></div>`;
 }
-function testClose() { testView = false; testMsg = ''; testBossPick = false; if (mode === 'pause') { mode = 'play'; last = 0; } }
+function testClose() { testView = false; testMsg = ''; testBossPick = false; testTune = false; tuneArm = false; tuneOut = ''; if (mode === 'pause') { mode = 'play'; last = 0; } }
 // 테스트 창의 바로 실행 버튼 (Core.test 가 실제 일을 한다)
 function testRun(name, arg) {
   const S = C.S, T = C.test;
@@ -1729,6 +1731,58 @@ function testRun(name, arg) {
   testMsg = m; Snd.play('pick');
   S.invDirty = false; S.slotDirty = false;   // 바로 아래에서 모두 다시 그린다
   renderAll();
+}
+/* ---------- 테스트 수치 조절 (T17d) ---------- */
+// 표는 core 의 C.test.TUNE. 바꾼 값은 TUNE_KEY 에 남아 다음 테스트 게임에도 넣는다(일반 게임은 늘 기본값). 내보내기는 바꾼 값만 글로 복사한다
+function loadTune() {
+  try { const o = JSON.parse(localStorage.getItem(TUNE_KEY) || 'null'); if (o && typeof o === 'object') return o; } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  return {};
+}
+const tuneChanged = () => C.test.TUNE.filter(t => t.get() !== t.def);
+const tuneN = () => tuneChanged().length;
+function saveTune() { const m = {}; for (const t of tuneChanged()) m[t.id] = t.get(); try { localStorage.setItem(TUNE_KEY, JSON.stringify(m)); } catch (e) { /* 무시 */ } }
+function tuneFmt(t, v) {
+  if (t.u === '%') return Math.round(v * 100) + '%';
+  return String(+v.toFixed(4)) + t.u;
+}
+function tuneRow(t) {
+  const v = t.get(), ch = v !== t.def;
+  return `<div class="trow${ch ? ' ch' : ''}" data-tid="${t.id}"><span class="tn">${t.name}${ch ? `<small>기본 ${tuneFmt(t, t.def)}</small>` : ''}</span>`
+    + `<button type="button" class="tpm${v <= t.min ? ' off' : ''}" data-tv="${t.id}|-1" aria-label="${t.name} 줄이기">−</button><b class="tval">${tuneFmt(t, v)}</b>`
+    + `<button type="button" class="tpm${v >= t.max ? ' off' : ''}" data-tv="${t.id}|1" aria-label="${t.name} 늘리기">+</button></div>`;
+}
+function tuneBtns() {
+  const n = tuneN();
+  return `<button type="button" class="btn${n ? '' : ' off'}${tuneArm ? ' danger' : ''}" data-act="tuneReset">${tuneArm ? '한 번 더: 되돌리기' : '모두 기본값으로'}</button>
+      <button type="button" class="btn${n ? '' : ' off'}" data-act="tuneExport">내보내기${n ? ' ' + n : ''}</button>`;
+}
+function tuneHtml() {
+  let body = '', g = '';
+  for (const t of C.test.TUNE) { if (t.g !== g) { g = t.g; body += `<div class="wm-sec">${g}</div>`; } body += tuneRow(t); }
+  return `<div class="modal testm tunem">
+    <div class="hhd"><button type="button" class="hbk" data-act="tuneBack"><svg viewBox="0 0 24 24" width="15" height="15" ${SVG_ATTR}><path d="M15 5l-7 7 7 7"/></svg>테스트</button><h2>수치 조절</h2><span class="tmsg">${testMsg}</span></div>
+    <div class="hscroll tlist">${body}</div>
+    ${tuneOut ? `<textarea class="tout" readonly rows="4">${tuneOut}</textarea>` : ''}
+    <div class="tgrid tbtns">${tuneBtns()}</div></div>`;
+}
+// 한 줄과 아래 버튼만 다시 그린다 (목록 스크롤이 튀지 않게)
+function tuneStep(id, dir) {
+  const t = C.test.TUNE.find(x => x.id === id); if (!t || !testView || !testTune || !isTest()) return;
+  const v = C.test.tune(id, t.get() + dir * t.step); if (v == null) return;
+  saveTune(); tuneArm = false; testMsg = ''; Snd.play('tap');
+  const row = elO.querySelector(`.trow[data-tid="${id}"]`), sc = elO.querySelector('.tlist'), top = sc ? sc.scrollTop : 0;
+  if (!row) { renderOverlay(); return; }
+  row.outerHTML = tuneRow(t);
+  const bt = elO.querySelector('.tbtns'); if (bt) bt.innerHTML = tuneBtns();
+  const m = elO.querySelector('.tunem .tmsg'); if (m) m.textContent = '';
+  if (sc) sc.scrollTop = top;
+}
+function tuneExport() {
+  const ch = tuneChanged(); if (!ch.length) return;
+  const txt = ['도형 디펜스 테스트 수치 (바꾼 것만)'].concat(ch.map(t => `${t.g} · ${t.name}: ${tuneFmt(t, t.def)} → ${tuneFmt(t, t.get())} (${t.id} = ${+t.get().toFixed(4)})`)).join('\n');
+  const done = (ok) => { tuneOut = ok ? '' : txt; testMsg = ok ? '복사했습니다' : '아래 글을 복사하세요'; if (testView && testTune) renderOverlay(); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); return; } } catch (e) { /* 아래로 */ }
+  done(false);
 }
 // 소리, 도움말, 설정, 테마를 고르는 아이콘 한 줄 (시작 화면과 일시정지 화면)
 const SPK = '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/>';
@@ -1979,7 +2033,7 @@ function renderOverlay() {
   if (hold && elO.contains(hold.btn) && !holdOverlayOk()) { hold.dirty = true; return; }   // 대장간 강화를 꾹 누르는 중: 다른 창은 손을 뗀 뒤에 (T14c)
   let h = '';
   if (mode === 'pause' && testView && isTest()) {
-    h = testHtml();
+    h = testTune ? tuneHtml() : testHtml();
   } else if (mode === 'pause' && pactView && S && S.pacts && S.pacts.length) {
     h = pactViewHtml();
   } else if ((mode === 'start' || mode === 'pause') && optsFrom) {
@@ -2090,7 +2144,7 @@ function resetUi() {
 // test 가 참이면 테스트 게임 (마지막 체크 설정으로 시작)
 function startGame(test) {
   shareReset();
-  if (test === true) C.test.newGame(loadTest(), undefined, 'pipe'); else C.newGame(undefined, 'pipe');
+  if (test === true) { C.test.newGame(loadTest(), undefined, 'pipe'); C.test.tuneLoad(loadTune()); } else C.newGame(undefined, 'pipe');
   resetUi(); m3Reset(); mode = 'play'; acc = 0; renderAll();
 }
 const reTest = () => { const S = C.S; if (!S) return false; return isTest(); };
@@ -2922,6 +2976,13 @@ function act(name) {
       testView = true; testMsg = ''; mode = 'pause'; pauseView = ''; helpFrom = ''; optsFrom = ''; Snd.play('tap'); renderOverlay(); return;
     case 'testClose': if (testView) { testClose(); Snd.play('tap'); renderAll(); } return;
     case 'testExit': if (testView) goHome(); return;
+    case 'tuneOpen': if (testView && isTest()) { testTune = true; tuneArm = false; tuneOut = ''; testMsg = ''; Snd.play('tap'); renderOverlay(); } return;
+    case 'tuneBack': if (testTune) { testTune = false; tuneArm = false; tuneOut = ''; testMsg = ''; Snd.play('tap'); renderOverlay(); } return;
+    case 'tuneReset':                       // 두 번 눌러야 되돌린다
+      if (!testTune || !isTest() || !tuneN()) return;
+      if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
+      C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
+    case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
     case 'testMax': case 'testEvo': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testCrate': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
@@ -3126,6 +3187,7 @@ $('#app').addEventListener('click', (ev) => {
   }
   if (ds.tw) { testRun('give', ds.tw); return; }     // 테스트 창의 무기 받기
   if (ds.tb) { testRun('boss', ds.tb); return; }     // 테스트 창의 보스 고르기
+  if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
   if (ds.act) {
     if ((ds.act === 'skUp' || ds.act === 'skClose') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
     if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; } act(ds.act); return;
@@ -7070,7 +7132,7 @@ function start(data) {
   applyTheme(loadTheme(), false);
   try {
     const s = data && data.S;
-    if (s && s.v === 1 && Array.isArray(s.slots) && Array.isArray(s.inv) && !s.over) { C.setState(s); mode = 'pause'; }
+    if (s && s.v === 1 && Array.isArray(s.slots) && Array.isArray(s.inv) && !s.over) { C.setState(s); mode = 'pause'; if (isTest()) C.test.tuneLoad(loadTune()); }
   } catch (e) { /* 이어하기 실패 시 새로 시작 */ }
   if (!C.S) C.newGame(undefined, 'pipe');
   resize();
