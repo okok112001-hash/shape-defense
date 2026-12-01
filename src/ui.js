@@ -6093,10 +6093,13 @@ function drawFx(f, H) {
     case 'flash':
       ctx.fillStyle = `rgba(255,255,255,${0.45 * p})`; ctx.fillRect(0, 0, C.W, H);
       break;
-    case 'leak':
+    case 'leak': {                          // 기지 피해: 닿은 자리에서 붉은 빛이 위로 번졌다 사라진다 (피해가 클수록 넓게, T17h)
+      const I = hurtI(f.n), q = Math.min(1, (1 - p) * 8) * p * p;
+      VX.glow(f.x + (hash(f.x) - 0.5) * 10, H, 56 + 74 * I, VX.light ? '#d0162e' : '#ff2c40', (VX.light ? 0.6 : 0.75) * (0.55 + 0.45 * I) * q, (30 + 46 * I) * (1.3 - 0.3 * p));
       ctx.fillStyle = `rgba(255,93,93,${p})`; ctx.font = '26px "Do Hyeon", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('-' + f.n, f.x, H - 12 - (1 - p) * 26);
       break;
+    }
     case 'wave': {                          // 웨이브 시작: 보스 예고보다 가볍게. 위에서 살짝 내려오며 나타나고, 양옆 가는 선이 퍼졌다 사라진다
       const u = 1 - p, al = Math.min(1, u * 9, p * 3.2), y = H * 0.22 - 10 * Math.pow(Math.max(0, 1 - u * 5), 2);
       const W = C.W, ink = theme.v.ink, t1 = '웨이브 ' + f.n, t2 = f.text ? ' · ' + f.text : '';
@@ -7118,6 +7121,62 @@ function m3Draw(dt) {
 
 /* ---------- 진행 ---------- */
 let last = 0, acc = 0, lightAt = 0;
+// 기지 피해 (T17h): 화면 가장자리에 붉은 기운이 번졌다 사라진다(피해가 최대 체력에 비해 클수록 진하고 오래). 체력이 낮으면 옅게 맥박.
+// 화면 전체를 덮는 덧층 셋(가장자리 테, 안쪽으로 번지는 얼룩, 맥박). 매 프레임 투명도와 크기만 바꾸고 무늬는 맞을 때만 새로 짠다
+const hurtEl = document.createElement('div'); hurtEl.id = 'hurt'; hurtEl.hidden = true; hurtEl.setAttribute('aria-hidden', 'true');
+hurtEl.innerHTML = '<i></i><i></i><i></i>'; $('#app').appendChild(hurtEl);
+const [hrRim, hrBlot, hrBeat] = hurtEl.children;
+const HURT = { k: 0.07, low: 0.3 };         // 피해 비율 k 에서 세기 약 0.7, 체력이 low 아래면 맥박
+const hr = { env: 0, env2: 0, tau: 0.3, rim: 0, blot: 0, sc: 1, low: 0, at: 0, n: 0, th: '', o: ['', '', ''], s: '' };
+function hurtI(n) { const S = C.S; return 0.22 + 0.78 * (1 - Math.exp(-(n / Math.max(1, S ? S.maxHp : 100)) / HURT.k)); }   // 한 번 맞은 세기 0.22~1
+function hurtCol() { return theme.scheme === 'light' ? '206,22,44' : '255,44,64'; }
+function hurtPaint() {                       // 무늬: 가장자리 테는 가운데가 조금 어긋난 비네트, 얼룩은 둘레의 여러 자리에서 크기가 제각각인 번짐
+  const c = hurtCol(), n = ++hr.n, h = (i) => hash(n * 7.31 + i * 3.7);
+  hrRim.style.background = `radial-gradient(ellipse farthest-corner at ${48 + 4 * h(1)}% ${47 + 6 * h(2)}%, rgba(${c},0) 52%, rgba(${c},.1) 68%, rgba(${c},.34) 85%, rgba(${c},.6) 100%)`;
+  const g = [];
+  for (let i = 0; i < 9; i++) {
+    const u = (i + 0.2 + 0.6 * h(i + 10)) / 9, side = Math.floor(u * 4), v = u * 4 - side, a = 0.22 + 0.24 * h(i + 20);   // 둘레를 고르게 나누되 자리를 흐트러뜨린다
+    const x = side === 0 ? v * 100 : side === 2 ? 100 - v * 100 : side === 1 ? 100 : 0, y = side === 1 ? v * 100 : side === 3 ? 100 - v * 100 : side === 0 ? 0 : 100;
+    const rx = side % 2 ? 13 + 13 * h(i + 30) : 30 + 26 * h(i + 30), ry = side % 2 ? 18 + 16 * h(i + 40) : 6 + 6 * h(i + 40);   // 옆은 좁고 길게, 위아래는 넓고 얇게 (둥근 얼룩으로 보이지 않게)
+    g.push(`radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgba(${c},${a.toFixed(2)}) 0%, rgba(${c},${(a * 0.55).toFixed(2)}) 32%, rgba(${c},${(a * 0.18).toFixed(2)}) 64%, rgba(${c},0) 100%)`);
+  }
+  hrBlot.style.background = g.join(',') + `, linear-gradient(rgba(${c},.05), rgba(${c},.05))`;   // 화면 전체에 아주 옅은 붉은 기
+}
+function hurtSync(ts) {
+  const S = C.S, dt = hr.at ? Math.min(0.1, (ts - hr.at) / 1000) : 0, rm = RM.matches; hr.at = ts;
+  if (hr.th !== theme.id) {                  // 맥박 무늬는 테마마다 한 번: 아래쪽과 모서리가 진한 비네트
+    hr.th = theme.id; const c = hurtCol(), L = theme.scheme === 'light';   // 밝은 바탕에서는 옅은 빨강이 분홍으로만 보여 조금 진하게
+    hrBeat.style.background = `radial-gradient(ellipse farthest-corner at 50% 44%, rgba(${c},0) 48%, rgba(${c},${L ? .2 : .14}) 72%, rgba(${c},${L ? .55 : .42}) 100%)`;
+    if (hr.n) hurtPaint();
+  }
+  if (S && S.fx.length) for (const f of S.fx) {
+    if (f.k !== 'leak' || f.hs) continue;
+    f.hs = 1; const I = hurtI(f.n) * (rm ? 0.6 : 1);
+    if (hr.blot < 0.15) hurtPaint();         // 보이는 동안에는 무늬를 바꾸지 않는다 (얼룩이 튀지 않게)
+    hr.tau = Math.max((rm ? 0.15 : 0.28) + (rm ? 0.12 : 0.42) * I, hr.env > 0.3 ? hr.tau : 0);
+    hr.env = Math.min(1, Math.max(hr.env, I) + 0.25 * Math.min(hr.env, I));   // 잇따라 맞으면 쌓인다
+    hr.env2 = Math.max(hr.env2, hr.env * 0.9);
+    if (!rm) hr.sc = Math.max(hr.sc, 1.08 + 0.07 * I);   // 얼룩은 화면 밖에서 안쪽으로 번져 들어온다
+  }
+  hr.env *= Math.exp(-dt / hr.tau); hr.env2 *= Math.exp(-dt / (hr.tau * 1.7));
+  hr.rim += (hr.env - hr.rim) * Math.min(1, dt / 0.045);
+  hr.blot += (hr.env2 - hr.blot) * Math.min(1, dt / 0.14);
+  hr.sc += (1 - hr.sc) * Math.min(1, dt / 0.2);
+  const r = S && !S.over ? S.hp / S.maxHp : 1, on = S && mode === 'play' && !S.over && (!S.prep || S.prep.phase === 'wave') && r < HURT.low;
+  hr.low += ((on ? 0.4 + 0.6 * (HURT.low - r) / HURT.low : 0) - hr.low) * Math.min(1, dt / 0.6);
+  let bo = 0;
+  if (hr.low > 0.004) {                      // 심장 박동처럼 두 번 뛰고 쉰다. 체력이 낮을수록 조금 빠르게
+    const T = 1.3 - 0.3 * hr.low, f = (ts / 1000 / T) % 1, pk = (c, w) => Math.exp(-Math.pow((f - c) / w, 2));
+    bo = hr.low * (rm ? 0.45 : 0.25 + 0.6 * (pk(0.1, 0.07) + 0.6 * pk(0.32, 0.08)));
+  }
+  const o = [hr.rim > 0.005 ? hr.rim.toFixed(3) : '0', hr.blot > 0.005 ? hr.blot.toFixed(3) : '0', bo > 0.005 ? Math.min(1, bo).toFixed(3) : '0'];
+  const vis = o[0] !== '0' || o[1] !== '0' || o[2] !== '0';
+  if (hurtEl.hidden === vis) hurtEl.hidden = !vis;
+  if (!vis) return;
+  [hrRim, hrBlot, hrBeat].forEach((el, i) => { if (hr.o[i] !== o[i]) { hr.o[i] = o[i]; el.style.opacity = o[i]; } });
+  const s = hr.sc > 1.002 ? `scale(${hr.sc.toFixed(3)})` : '';
+  if (hr.s !== s) { hr.s = s; hrBlot.style.transform = s; }
+}
 function frame(ts) {
   const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
   const S = C.S;
@@ -7144,7 +7203,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  waveSync(); spdSync(); readySync();
+  waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

@@ -353,6 +353,11 @@ b { font-weight: 600; }
 
 /* 강화 결과 연출 */
 #fxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+/* 기지 피해 (T17h): 화면 가장자리의 붉은 기운. 무늬는 ui hurtPaint, 투명도·크기는 hurtSync 가 매 프레임 */
+#hurt { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+#hurt[hidden] { display: none; }
+#hurt > i { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+#hurt > i:nth-child(2) { will-change: opacity, transform; }
 #aimLayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 #aimLayer[hidden] { display: none; }
 .upfx { position: absolute; --tx: -50%; }
