@@ -1406,12 +1406,14 @@ b { font-weight: 600; }
 /* 아래 행동줄: 생성 + 대장간 */
 .acts.gf { grid-template-columns: 1.25fr 1fr; }
 .acts.gf .btn { min-width: 0; white-space: nowrap; }
-/* T17g: 왼쪽에 강화 조각 수, 오른쪽에 '대장간' (생성 버튼과 짝) */
+/* T17g: 왼쪽에 강화 조각 수(두 줄), 오른쪽에 '대장간' (생성 버튼과 짝) */
 .btn.forge { justify-content: space-between; gap: 8px; padding: 0 12px 0 10px; font: 600 16px var(--font-body); color: var(--ink); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .btn.forge svg { flex: none; width: 16px; height: 16px; }
-.fsh { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.fsh b { font: 17px var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fsh b[data-n="5"] { font-size: 15px; } .fsh b[data-n="6"], .fsh b[data-n="7"] { font-size: 13px; letter-spacing: -.3px; }
+.fsh { min-width: 0; }
+.fsh b { display: flex; align-items: center; gap: 3px; }
+.fsh i { font: normal 17px var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fsh i[data-n="5"] { font-size: 15px; } .fsh i[data-n="6"], .fsh i[data-n="7"] { font-size: 13px; letter-spacing: -.3px; }
+.fsh small { color: var(--dim); }
 .btn.forge > span:last-child { flex: none; white-space: nowrap; }
 .btn.forge.hint { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 0 8px color-mix(in srgb, var(--accent) 22%, transparent); animation: hintglow 1.8s ease-in-out infinite; }
 .btn.forge.pulse { animation: got .6s ease-out; }
@@ -5951,7 +5953,7 @@ function invHtml() {
     cols = ' gf' + (prepWave() ? ' plock' : '');
     const canGen = C.goldCount() >= C.genCost() && C.freeSlot() >= 0;
     acts = `<button type="button" class="btn primary gen${canGen ? ' hint' : ' off'}" id="genBtn" data-act="gen" data-hold="gen"><span class="gc"><b id="genHave">◆ ${fmtInt(C.goldCount())}</b><small id="genCost">비용 ${C.genCost()}</small></span><span>생성</span></button>
-      <button type="button" class="btn forge${canUp() ? ' hint' : ''}" id="forgeBtn" data-act="forge"><span class="fsh">${SHARD}<b id="forgeHave" data-n="${fmtInt(C.shardCount()).length}">${fmtInt(C.shardCount())}</b></span><span>대장간</span></button>`;   // T17g: 강화 조각 수
+      <button type="button" class="btn forge${canUp() ? ' hint' : ''}" id="forgeBtn" data-act="forge"><span class="gc fsh"><b>${SHARD}<i id="forgeHave" data-n="${fmtInt(C.shardCount()).length}">${fmtInt(C.shardCount())}</i></b><small>강화 조각</small></span><span>대장간</span></button>`;   // T17g: 강화 조각 수
   } else if (sel.from === 'inv') {
     const it = S.inv[sel.i];
     const marm = confirmDrop && dropArmI === sel.i && armWhat === 'melt';

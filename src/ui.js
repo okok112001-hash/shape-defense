@@ -938,7 +938,7 @@ function invHtml() {
     cols = ' gf' + (prepWave() ? ' plock' : '');
     const canGen = C.goldCount() >= C.genCost() && C.freeSlot() >= 0;
     acts = `<button type="button" class="btn primary gen${canGen ? ' hint' : ' off'}" id="genBtn" data-act="gen" data-hold="gen"><span class="gc"><b id="genHave">◆ ${fmtInt(C.goldCount())}</b><small id="genCost">비용 ${C.genCost()}</small></span><span>생성</span></button>
-      <button type="button" class="btn forge${canUp() ? ' hint' : ''}" id="forgeBtn" data-act="forge"><span class="fsh">${SHARD}<b id="forgeHave" data-n="${fmtInt(C.shardCount()).length}">${fmtInt(C.shardCount())}</b></span><span>대장간</span></button>`;   // T17g: 강화 조각 수
+      <button type="button" class="btn forge${canUp() ? ' hint' : ''}" id="forgeBtn" data-act="forge"><span class="gc fsh"><b>${SHARD}<i id="forgeHave" data-n="${fmtInt(C.shardCount()).length}">${fmtInt(C.shardCount())}</i></b><small>강화 조각</small></span><span>대장간</span></button>`;   // T17g: 강화 조각 수
   } else if (sel.from === 'inv') {
     const it = S.inv[sel.i];
     const marm = confirmDrop && dropArmI === sel.i && armWhat === 'melt';
