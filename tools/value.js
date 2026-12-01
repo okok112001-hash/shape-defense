@@ -298,7 +298,7 @@ function model(st, ref, c, lay, PP) {
       const pHop = occ(nIn(lam, Math.PI * st.jump * st.jump) * 0.6), d = st.chainGrow ? 1 + st.chainGrow : 0.8;
       let N1 = 0, f = 1, p = 1; for (let j = 0; j <= st.chain; j++) { N1 += f * p; f *= d; p *= pHop; }
       let hits = N1;
-      if (st.multi) for (let k = 1; k <= st.multi; k++) hits += 0.5 * N1 * atLeast(reach, k + 1);
+      if (st.multi) for (let k = 1; k <= st.multi; k++) hits += st.multiD * N1 * atLeast(reach, k + 1);
       dir = rate * hits * busy * tf;
       burnN = rate * hits * busy * tf;
       // 전격기 스킬 (T5b). 낙뢰와 먹구름, 쌍구전 폭발은 직접 피해, 전기장, 줄, 구체는 지속 피해
@@ -619,7 +619,7 @@ function baseFSG(kind, id, g, v, w, PP) {
       for (const t of WEAPON_IDS) {
         const ref = statsOf(t, {}), one = (m, dm) => eqAll(Object.assign({}, ref, { cd: ref.cd / m, dmg: ref.dmg * dm }), ref, LAY.X2, PP).all;
         if (b.pipeStep) s += one((r0 + b.pipeStep * (PIPE_N - 1)) / r0, 1);
-        if (b.mold) s += one((r0 + st0 * GOLD_N * b.mold) / r0, 1) / LANES;
+        if (b.mold) s += one((r0 + st0 * GOLD_N * b.mold) / r0, 1 + (b.moldD || 0) * b.mold) / LANES;
         if (b.vein) s += one(1, 1 + b.vein * VEIN_N);
       }
       F += s / WEAPON_IDS.length * 100;
@@ -747,7 +747,9 @@ const heroEq = (vals, min) => (min >= 3 ? vals[3] / GRADE_RATIO[3] : vals[2]);  
 //   예산 판정도 영웅 기준의 TRADE_X 배로 한다. 거래형을 새로 넣으면 이 표에 더한다
 const TRADE = { glass: 'dmg', heavy: 'dmg', light: 'rate', nolimit: 'spread' };
 const TRADE_X = 1.3, TRADE_LO = 1.15, TRADE_HI = 1.45;
-function judge(v, budget) { const r = v / budget; return { r, flag: r > 1.5 ? '강함' : r < 1 / 1.5 ? '약함' : '' }; }
+// 판정 폭 (T17k, 사용자: 오차 범위를 줄여 맞추기). 예전 0.67~1.5 는 계산기와 측정이 0.65~1.8배 어긋나는 것을 봐 준 폭이었다
+const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
+function judge(v, budget) { const r = v / budget; return { r, flag: r > JUDGE_HI ? '강함' : r < JUDGE_LO ? '약함' : '' }; }
 
 function buildTables(PP) {
   PP = PP || P;
@@ -867,7 +869,7 @@ function reportText(T, PP, fitInfo) {
   o.push('[단위] 화력 가치 1 = 그 항목을 단 무기의 공격력 +1% 와 같은 세기 (적 체력이 몇 배까지 되어도 버티는가, tools/skill_eq.js 의 R 과 같은 뜻: 가치 = (R-1) x 100).');
   o.push('  종합 = 시나리오 5개(정예, 물량, 표준, 보스전, 초반)의 기하평균. 표의 숫자는 종합 가치(+%). 공격력 파츠/증강은 정의상 수치 그대로다.');
   o.push(`  기지 항목: F = 모든 무기 공격력 +% 어치, S = 기지 유효 체력 +%, G = 재화 +%. 교환 비율 1 S = ${(PP.x.aS / PP.x.aF).toFixed(2)} F, 1 G = ${(PP.x.aG / PP.x.aF).toFixed(2)} F (회복은 ${PP.x.Treg}초 동안 모인 양을 유효 체력으로 센다).`);
-  o.push(`  등급 예산 = [${GRADE_RATIO.join(', ')}] x 영웅 기준(무기 파츠 ${Math.round(T.partHero * 100)}, 증강 ${Math.round(T.augHero * 100)}, 기지 파츠 ${(T.basepartHero * 100).toFixed(1)}, 기지 증강 ${(T.baseaugHero * 100).toFixed(1)} 고정). 예산의 1.5배 넘으면 "강함", 1/1.5 밑이면 "약함".`);
+  o.push(`  등급 예산 = [${GRADE_RATIO.join(', ')}] x 영웅 기준(무기 파츠 ${Math.round(T.partHero * 100)}, 증강 ${Math.round(T.augHero * 100)}, 기지 파츠 ${(T.basepartHero * 100).toFixed(1)}, 기지 증강 ${(T.baseaugHero * 100).toFixed(1)} 고정). 예산의 ${JUDGE_HI}배 넘으면 "강함", ${JUDGE_LO}배 밑이면 "약함" (정수·상한에 막히면 어울리는 둘째 옵션을 더해 맞춘다).`);
   o.push('  무기 파츠와 공용 증강은 가장 잘 맞는 무기로 판정한다(강한 쪽이 상한. 맞지 않는 무기에서는 약해도 된다). 등급 범위(min~max) 밖은 나오지 않는다.');
   o.push(`  거래형 파츠(${Object.keys(TRADE).join(', ')})의 예산은 x${TRADE_X} (T15a 규칙: 잘 맞는 무기에서 같은 등급 단순 파츠의 ${TRADE_X}배).`);
   o.push('');
@@ -907,7 +909,7 @@ function reportText(T, PP, fitInfo) {
   o.push('');
   o.push(...checkText(T.checks));
   o.push('');
-  o.push('=== 예산에서 크게 벗어난 항목 (계산기 판정) ===');
+  o.push('=== 예산에서 벗어난 항목 (계산기 판정, 0.9~1.1배 밖) ===');
   for (const kind of ['무기 파츠', '증강', '기지 파츠', '기지 증강']) {
     const L = T.flags.filter((f) => f.kind === kind).sort((a, b) => b.r - a.r);
     if (!L.length) continue;
