@@ -1908,5 +1908,207 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
   S.base.parts = [{ id: 'shield', g: 3 }, { id: 'shield', g: 3 }, { id: 'shield', g: 3 }, null]; Core.bdirty(); assert(Core.bstats().shield === 0.6, '방패 상한 60%');
 }
 ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로, 냉각수 탱크·발화 장치는 키우기, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
+/* 17. 도전 웨이브 (T11④ ①): 제안 규칙(연속 수·간격·천칭·확률), 난이도 n+2 와 웨이브 번호 n+3, 장기전·이자, 카드 10장, 조건 7개, 수치 조절 */
+{
+  const DT = 1 / 30, P = Core.PREP, C = Core.CHAL, T = Core.test, BAL_ = Core.BAL; P.ready = 0;
+  const pipe = (sd) => { Core.seed(sd); T.newGame({ god: true }, 520, 'pipe'); const S = Core.S; S.bossOnly = 'giant'; return S; };
+  const toRest = (S, dmg) => {   // 이번 웨이브를 바로 막는다 (dmg: 받은 피해로 기록)
+    if (!S.wave) Core.step(DT);
+    assert.strictEqual(S.prep.phase, 'wave');
+    if (dmg) S.wr.d += dmg;
+    S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + (S.wave.sT || P.spawnT) + 1; S.enemies = []; Core.step(DT);
+    assert.strictEqual(S.prep.phase, 'rest', '웨이브를 막음');
+  };
+  const cycle = (S, dmg) => { toRest(S, dmg); return S.chOff && !S.chOff.ok ? S.chOff.c.slice() : null; };   // 막고, 제안이 떴으면 그 조건
+  // (a) 제안 규칙: 피해 없이 막은 웨이브 3개 이상 이어지면 p, 바로 다음 정비에는 없음, 피해가 있으면 연속 수 0
+  {
+    C.p = 1; const S = pipe(101); const seq = [];
+    const go = (dmg) => { const off = cycle(S, dmg); seq.push([S.chS, !!off]); if (off) { assert.strictEqual(off.length, 2); assert(off.every((id) => Core.CHAL_C[id]) && off[0] !== off[1]); } Core.prepGo(); };
+    go(0); go(0); go(0); go(0); go(5); go(0); go(0); go(0); go(0); go(0);
+    assert.deepStrictEqual(seq, [[1, false], [2, false], [3, true], [4, false], [0, false], [1, false], [2, false], [3, true], [4, false], [5, true]], '연속 수와 제안: ' + JSON.stringify(seq));
+    assert(!S.chOff && !S.ch, '받지 않은 제안은 다음 웨이브에서 사라진다');
+    C.p = 0; const S0 = pipe(102); for (let i = 0; i < 8; i++) { assert(!cycle(S0, 0)); Core.prepGo(); } assert(S0.chS === 8, '확률 0 이면 제안 없음');
+    C.p = 0.3; const S1 = pipe(103); let off = 0, rolls = 0; const N = 1500;
+    for (let i = 0; i < N; i++) { const before = S1.chLast; const o = cycle(S1, 0); if (!before && S1.chS >= C.streak) rolls++; if (o) off++; Core.prepGo(); }
+    assert(Math.abs(off / rolls - 0.3) < 0.04 && off / N < 0.3 / 1.3 + 0.04, '제안 확률 30% (굴린 정비 ' + rolls + ' 중 ' + off + ')');
+    C.p = 1;
+    // 천칭 차례(다음 보스가 10번째)면 제안하지 않는다. 사냥철이면 그 웨이브의 보스 둘 중 하나라도
+    const sc = (bossN, pacts) => { const X = pipe(104); X.pacts = pacts; X.chS = 5; X.chLast = false; X.bossN = bossN; return !!cycle(X, 0); };
+    assert(sc(8, []) && !sc(9, []) && sc(10, []) && sc(18, []) && !sc(19, []), '천칭 차례 제외');
+    assert(sc(7, ['hunt']) && !sc(8, ['hunt']) && !sc(9, ['hunt']) && sc(10, ['hunt']), '사냥철: 두 보스 중 하나라도 천칭이면 제외');
+    // 테스트 모드: 조건을 줄 수 있다, 시간 묶음 규칙, 7개 모두 나온다
+    const X = pipe(105); assert.strictEqual(T.chal(), null, '웨이브 중엔 안 됨'); toRest(X);
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) { const o = T.chal(); assert(o && o.c.length === 2 && o.c[0] !== o.c[1]); assert(o.c.filter((id) => Core.CHAL_C[id].g === 'time').length <= 1, '시간 묶음은 하나만'); o.c.forEach((id) => seen.add(id)); }
+    assert.strictEqual(seen.size, 7, '조건 7개');
+    assert.deepStrictEqual(T.chal(['regen', 'guard']).c, ['regen', 'guard']);
+    { const o = T.chal(['raid', 'tide']); assert(o.c.length === 2 && o.c[0] === 'raid' && Core.CHAL_C[o.c[1]].g !== 'time', '급습·밀물은 함께 안 걸린다'); }
+    assert(T.chal(['van']).c[0] === 'van' && T.chal(['nope']).c.length === 2);
+    assert(Core.chalAccept() && X.chOff.ok === 1, '받기'); const Y = pipe(106); assert(!Core.chalAccept(), '제안이 없거나 정비가 아니면 받을 수 없다');
+    for (const id of Core.CHAL_IDS) assert(Core.CHAL_C[id].name && Core.CHAL_C[id].em && typeof Core.CHAL_C[id].desc === 'string' && Core.CHAL_C[id].desc.length > 0, '조건 설명 ' + id);
+  }
+  // 웨이브 n0(기본 2)번 막은 뒤 한 번 더 막고 도전 웨이브(웨이브 n0 + 2)를 연다. tn: 수치 조절 { 코드 이름: 값 } (게임을 만든 직후에 넣는다)
+  const chalGame = (sd, conds, pacts, n0, tn) => {
+    const S = pipe(sd); if (pacts) S.pacts = pacts.slice(); for (const k in tn || {}) T.tune(k, tn[k]);
+    for (let i = 0; i < (n0 || 2); i++) { toRest(S); Core.prepGo(); } toRest(S);
+    assert(T.chal(conds) && Core.chalAccept(), '도전 받기'); assert(Core.prepGo(), '도전 웨이브 시작');
+    return S;
+  };
+  // (b) 난이도 수치는 n+2, 번호는 n, 막으면 n+3, 장기전 +3, 이자 3번, 연속 수는 한 웨이브로
+  {
+    const S = chalGame(111, ['regen', 'guard'], ['long', 'interest']), n = S.wn;
+    assert.strictEqual(n, 4); assert.deepStrictEqual(S.ch.c, ['regen', 'guard']); assert(S.ch.n === 4 && S.wave.n === 4 && S.chOff === null, '번호 표시는 그대로 n');
+    assert(Math.abs(Core.tD() - P.span * (n + 2 - 0.5)) < 1e-9, '난이도 시간은 n+2 의 것 ' + Core.tD());
+    const hm = BAL_.hpMul(P.span * (n + 2) - P.span / 2), wg = Core.waveGold();
+    const e0 = Core.spawn('basic', 1); assert(Math.abs(e0.maxHp / (Core.ENEMIES.basic.hp * hm) - 1) < 1e-9, '적 체력은 n+2 웨이브 값'); e0.dead = true;
+    assert(Math.abs(e0.gold / (Core.ENEMIES.basic.gold * BAL_.goldMul(P.span * (n + 2) - P.span / 2)) - 1) < 1e-9, '처치 재화도 n+2');
+    S.spawnAcc = -1e9; S.longK = 0; S.gold = 1e9; const lk0 = S.longK, chS0 = S.chS;
+    toRest(S);
+    assert.strictEqual(S.wn, n + 2, '막으면 S.wn += 2'); assert(S.ch === null && S.wr.n === n && S.wr.ch === 1, '표시 번호 n 기록'); assert(Math.abs(Core.waveGold() - wg) < 1e-6, '넘긴 뒤 waveGold 는 n+2 수준 그대로');
+    assert.strictEqual(S.longK - lk0, 3, '장기전은 3웨이브');
+    const w3 = Math.floor(wg * 0.5); assert(S.intr && S.intr.n === n && S.intr.v === 3 * w3, '이자 3번 ' + S.intr.v + ' ' + 3 * w3);
+    assert.strictEqual(S.chS, chS0 + 1, '도전 웨이브도 한 웨이브로 센다');
+    assert(!S.chOff, '도전을 막은 정비에는 제안이 없다 (제안 바로 다음)');
+    assert(!Core.prepGo() && S.prep.phase === 'rest', '카드를 고르기 전에는 시작할 수 없다'); assert(!T.nextWave());
+    for (const i of [0, 1, 2]) assert(Core.chalPick(i).ok); assert(S.chRw.done && !Core.chalPick(3).ok, '3장까지');
+    assert(Core.prepGo() && S.wn === n + 3 && S.chRw === null && S.ch === null, '다음 웨이브는 n+3');
+    assert(Math.abs(Core.tD() - P.span * (n + 3 - 0.5)) < 1e-9, '다음 웨이브 난이도 n+3');
+    // 보통 웨이브의 이자·장기전은 1번
+    const lk1 = S.longK; S.gold = 1e9; toRest(S); assert(S.longK - lk1 === 1 && S.intr.v === Math.floor(Core.waveGold() * 0.5) && S.intr.n === n + 3, '보통 웨이브는 1번');
+    // 도전 웨이브에서 기지가 맞으면 연속 수 0
+    const S2 = chalGame(112, ['resist', 'regen']); S2.spawnAcc = -1e9; toRest(S2, 3); assert.strictEqual(S2.chS, 0, '도전 웨이브에서 피해를 받으면 연속 0');
+  }
+  // (c) 보상 카드: 10장(재화 4·조각 4·파츠 2), 섞음, 값 = 웨이브 1.3개치, 고른 3장만 받는다
+  {
+    const orders = new Set();
+    for (let sd = 121; sd < 127; sd++) {
+      const S = chalGame(sd, ['regen', 'guard']); S.spawnAcc = -1e9; S.gold = 12345; const gen0 = S.gen; toRest(S);
+      const R = S.chRw, wg = Core.waveGold(), gc = Core.genCost();
+      assert(R && R.cards.length === 10 && R.picked.length === 0 && !R.done);
+      const cnt = { g: 0, s: 0, p: 0 }; for (const c of R.cards) cnt[c.k]++; assert.deepStrictEqual(cnt, { g: 4, s: 4, p: 2 }, '카드 구성');
+      orders.add(R.cards.map((c) => c.k).join(''));
+      const k = Math.max(1, Math.round(C.card * wg / gc)), per = 4.5 * Math.pow(gc / 10, BAL_.bundleExp);
+      for (const c of R.cards) {
+        if (c.k === 'g') assert.strictEqual(c.v, Math.round(1.3 * wg), '재화 카드 = 1.3 x waveGold');
+        else if (c.k === 's') assert(c.n >= k * Math.max(3, 0.75 * per) - k && c.n <= k * 1.25 * per + k, '조각 카드 = 생성 ' + k + '번 분량 ' + c.n);
+        else assert(c.items.length === 2 && c.items.every((it) => it.kind === 'p' && it.g === 3 && Core.PARTS[it.id]), '파츠 카드 = 전설 파츠 2개');
+      }
+      assert(S.gold === 12345 && S.gen === gen0, '카드를 고르기 전에는 받지 않고 생성 횟수·비용은 오르지 않는다');
+      assert(!Core.chalPick(-1).ok && !Core.chalPick(10).ok);
+      const gi = R.cards.findIndex((c) => c.k === 'g'), si = R.cards.findIndex((c) => c.k === 's'), pi = R.cards.findIndex((c) => c.k === 'p');
+      const sh0 = S.shards, inv0 = S.inv.filter(Boolean).length;
+      assert(Core.chalPick(gi).ok && S.gold === 12345 + R.cards[gi].v && !Core.chalPick(gi).ok, '같은 카드는 한 번');
+      assert(Core.chalPick(si).ok && S.shards === sh0 + R.cards[si].n);
+      assert(!Core.prepGo(), '아직 한 장 남음'); assert(Core.chalPick(pi).ok && R.done);
+      Core.step(DT);
+      assert(S.inv.filter(Boolean).length === inv0 + 2 && S.inv.filter((it) => it && it.kind === 'p' && it.g === 3).length >= 2, '전설 파츠 2개가 인벤토리로 (보스 보상처럼 S.drops)');
+      assert(S.gold === 12345 + R.cards[gi].v, '고르지 않은 카드는 받지 않는다');
+    }
+    assert(orders.size > 1, '카드 순서는 섞인다');
+    // 저장과 불러오기
+    const S3 = chalGame(131, ['regen', 'guard']); S3.spawnAcc = -1e9; toRest(S3); Core.setState(JSON.parse(JSON.stringify(S3)));
+    assert(Core.S.chRw.cards.length === 10 && Core.chalPick(0).ok && !Core.prepGo(), '저장·불러오기 뒤에도 카드가 이어진다');
+  }
+  // (d) 조건. 같은 시드의 웨이브(같은 종류·같은 양)에서 시간 조건만 다르다. 적은 한 종류(basic)로 한 번에 하나씩만 나오게 해서 센다
+  const sim = (S, sec, opt) => {
+    opt = opt || {}; S.wave.ws = [1, 0, 0, 0]; S.wave.v = 'mix'; S.wave.lanes = null; const rec = [], seen = new Set(); let boss = null;
+    for (let i = 0, n = Math.round(sec / DT); i < n; i++) {
+      Core.step(DT); const el = S.wt - S.wave.t0;
+      for (const e of S.enemies) { if (seen.has(e)) continue; seen.add(e); if (e.boss && !e.cr) boss = { el, lane: e.lane, hp: e.maxHp }; else rec.push({ el, type: e.type, lane: e.lane, hp: e.maxHp }); }
+      if (!opt.keep) { for (const e of S.enemies) e.dead = true; S.enemies = []; }
+      if (opt.until && opt.until(S, el)) break;
+    }
+    return { rec, boss };
+  };
+  {
+    const A = chalGame(141, ['regen', 'guard']), wa = A.wave, tot = wa.rate * wa.sT;
+    assert(wa.sT === 90 && wa.bt.length === 1 && wa.bt[0] === 45 && !wa.tide, '시간 조건이 없으면 보통 웨이브');
+    // 급습: 60초 동안 같은 양, 보스 30초(사냥철이면 20·40)
+    const B = chalGame(141, ['raid', 'regen']), wb = B.wave;
+    assert(wb.v === wa.v && wb.sT === 60 && Math.abs(wb.rate * wb.sT - tot) < 1e-9 && wb.bt[0] === 30, '급습: 60초, 같은 양, 보스 30초 ' + wb.sT + ' ' + wb.bt);
+    const rb = sim(B, 64); const last = Math.max(...rb.rec.map((r) => r.el));
+    assert(last <= 60 + DT * 1.5 && last > 58, '적은 60초에 다 나온다 ' + last.toFixed(2)); assert(Math.abs(rb.rec.length - tot) <= 1.5, '양은 그대로 ' + rb.rec.length + ' / ' + tot.toFixed(2));
+    assert(rb.boss && Math.abs(rb.boss.el - 30) < DT * 2, '보스 30초 ' + (rb.boss && rb.boss.el));
+    assert.deepStrictEqual(chalGame(142, ['raid', 'guard'], ['hunt']).wave.bt, [20, 40], '급습 + 사냥철: 20·40초');
+    // 선봉: 보스 -30초(최소 10), 사냥철이면 10·30
+    const V = chalGame(143, ['van', 'regen']); assert(V.wave.bt[0] === 15 && V.wave.sT === 90, '선봉: 15초');
+    const rv = sim(V, 18); assert(rv.boss && Math.abs(rv.boss.el - 15) < DT * 2, '선봉 보스 15초 ' + (rv.boss && rv.boss.el));
+    assert.deepStrictEqual(chalGame(144, ['van', 'guard'], ['hunt']).wave.bt, [10, 30], '선봉 + 사냥철: 10·30초 (최소 10)');
+    // 밀물: 절반이 마지막 20초(70~90초), 나머지 절반이 앞 70초
+    const D = chalGame(141, ['tide', 'regen']), wd = D.wave;
+    assert(wd.v === wa.v && wd.sT === 90 && wd.tide && wd.tide.at === 70 && Math.abs(wd.rate * 70 + wd.tide.rate * 20 - tot) < 1e-9 && Math.abs(wd.tide.rate * 20 - tot / 2) < 1e-9, '밀물 표');
+    const rd = sim(D, 91), c2 = rd.rec.filter((r) => r.el > 70 + DT).length, c1 = rd.rec.filter((r) => r.el <= 70 + DT).length;
+    assert(Math.abs(c2 - tot / 2) <= 1.5 && Math.abs(c1 + c2 - tot) <= 1.5 && c1 > 0, '앞 70초 ' + c1 + ' / 마지막 20초 ' + c2 + ' (총 ' + tot.toFixed(1) + ')');
+    assert(Math.max(...rd.rec.map((r) => r.el)) <= 90 + DT * 1.5, '밀물도 90초 안');
+    // 호위대: 보스가 나올 때 대형 적 4마리 (보스 레인과 양옆), 그 웨이브(n+2) 체력. 조건이 없으면 없다
+    const G = chalGame(145, ['guard', 'regen']); sim(G, 50, { keep: true, until: (S) => S.enemies.some((e) => e.boss && !e.cr) });
+    const hv = G.enemies.filter((e) => e.type === 'heavy'); assert.strictEqual(hv.length, 4, '호위대 4마리');
+    const bl = G.enemies.find((e) => e.boss).lane; assert(hv.every((e) => Math.abs(e.lane - bl) <= 1), '보스 레인과 양옆');
+    assert(hv.every((e) => Math.abs(e.maxHp / (Core.ENEMIES.heavy.hp * BAL_.hpMul(P.span * (G.wn + 2) - P.span / 2)) - 1) < 1e-9), '대형 적 체력은 그 웨이브 수치');
+    assert(rb.rec.filter((r) => r.type === 'heavy').length === 0 && rv.rec.filter((r) => r.type === 'heavy').length === 0, '호위대 아니면 대형 적 없음');
+    const G2 = chalGame(145, ['guard', 'regen'], null, 2, { 'CHAL.guard': 2 }); sim(G2, 50, { keep: true, until: (S) => S.enemies.some((e) => e.boss && !e.cr) });
+    assert(G2.enemies.filter((e) => e.type === 'heavy').length === 2, '호위대 수는 수치 조절을 따른다'); T.tuneReset();
+  }
+  // 재생: 3초 안 맞으면 초당 5%, 맞으면 다시 기다림. 보스·상자는 안 한다. 걸리지 않은 웨이브는 안 한다
+  {
+    const R = chalGame(151, ['regen', 'rubble']); R.spawnAcc = -1e9; R.wave.bq = [];
+    const e = Core.spawn('basic', 2, 250, -300); e.speed = 0; e.hp = e.maxHp * 0.5; e.dmT = R.t;
+    const bo = Core.spawn('giant', 3, 250, -300); bo.speed = 0; bo.hp = bo.maxHp * 0.5;
+    const cr = Core.spawn('crate', 1, 150, -300); cr.cr = { t: 1e9, id: 1 }; cr.hp = cr.maxHp * 0.5;
+    const run = (sec) => { for (let i = 0; i < Math.round(sec / DT); i++) Core.step(DT); };
+    run(2.8); assert(Math.abs(e.hp / e.maxHp - 0.5) < 1e-9, '3초 전에는 회복 없음');
+    run(2.2); assert(Math.abs(e.hp / e.maxHp - 0.6) < 0.02, '3초 뒤 초당 5%: 2초에 +10% ' + (e.hp / e.maxHp).toFixed(3));
+    assert(bo.hp === bo.maxHp * 0.5 && cr.hp === cr.maxHp * 0.5, '보스·상자는 회복하지 않는다');
+    const st = Object.assign({}, Core.stats(R.slots[0]), { crit: 0 }), h0 = e.hp; Core.hit(e, 1, st); assert(e.hp < h0 && e.dmT === R.t, '맞으면 기록');
+    const h1 = e.hp; run(2.8); assert(Math.abs(e.hp - h1) < 1e-9, '맞은 뒤 다시 3초 기다린다'); run(1.2); assert(e.hp > h1, '그 뒤 회복');
+    const Q = chalGame(152, ['resist', 'rubble']); Q.spawnAcc = -1e9; Q.wave.bq = []; const q = Core.spawn('basic', 2, 250, -300); q.speed = 0; q.hp = q.maxHp * 0.5; q.dmT = Q.t;
+    run(6); assert(q.hp === q.maxHp * 0.5, '재생이 없는 웨이브에서는 회복 없음');
+  }
+  // 저항: 둔화 세기·얼림 시간·기절 시간·밀치기 거리가 절반. 걸리지 않은 웨이브는 그대로
+  {
+    const S = chalGame(161, ['resist', 'regen']); S.spawnAcc = -1e9; S.wave.bq = [];
+    const base = Object.assign({}, Core.stats(S.slots[0]), { crit: 0, slow: 0, knock: 0, stun: 0, freeze: 0, burn: 0, flame: 0, vuln: 0, splash: 0 });
+    const hitE = (o) => { const e = Core.spawn('basic', 2, 250, 300); e.speed = 0; Core.hit(e, 1, Object.assign({}, base, o)); return e; };
+    const res = (fn) => { const a = fn(); const ch = S.ch; S.ch = null; const b = fn(); S.ch = ch; return [a, b]; };   // [저항 걸림, 안 걸림]
+    let [r1, r0] = res(() => hitE({ slow: 0.6 })); assert(Math.abs(r1.slowPct - 0.3) < 1e-9 && Math.abs(r0.slowPct - 0.6) < 1e-9, '둔화 세기 절반 ' + r1.slowPct);
+    [r1, r0] = res(() => hitE({ knock: 40 })); assert(Math.abs(r1.y - 280) < 1e-9 && Math.abs(r0.y - 260) < 1e-9, '밀치기 거리 절반 ' + r1.y);
+    [r1, r0] = res(() => hitE({ freeze: 1 })); assert(Math.abs(r1.stunT - 0.5) < 1e-9 && Math.abs(r0.stunT - 1) < 1e-9, '얼림 시간 절반 ' + r1.stunT);
+    [r1, r0] = res(() => hitE({ stun: 1 })); assert(Math.abs(r1.stunT - 0.4) < 1e-9 && Math.abs(r0.stunT - 0.8) < 1e-9, '기절 시간 절반 ' + r1.stunT);
+    T.tune('CHAL.resist', 0.25); assert(Math.abs(hitE({ slow: 0.6 }).slowPct - 0.15) < 1e-9, '수치 조절'); T.tuneReset();
+    const N = chalGame(162, ['regen', 'guard']); const e = Core.spawn('basic', 2, 250, 300); e.speed = 0; Core.hit(e, 1, Object.assign({}, base, { slow: 0.6, knock: 40 }));
+    assert(Math.abs(e.slowPct - 0.6) < 1e-9 && Math.abs(e.y - 260) < 1e-9 && N.ch.c.indexOf('resist') < 0, '저항이 아니면 그대로');
+  }
+  // 잡석: 웨이브 시작 판에 4개(0행·황금·돌 자리 제외), 어느 무기와도 이어지지 않고 너머로도 안 이어진다, 옮길 수 있다, 새 줄이 되면 일반 블록, 다음 웨이브 판에는 없다
+  {
+    const S = chalGame(171, ['rubble', 'regen'], ['mixed']), b = S.m3, N = b.C;
+    assert.strictEqual(b.g.filter((o) => o.rb).length, 4, '잡석 4개'); assert(b.g.every((o, i) => !o.rb || (i >= N && !o.st && o.s !== 'gold')), '0행·돌·황금 자리 아님');
+    assert(b.g.filter((o) => o.s === 'gold').length === 2 && b.g.filter((o) => o.st).length === 2, '병주고 약주고의 황금 2·돌 2는 그대로');
+    const t0 = S.slots[0].type; b.g.forEach((o) => { delete o.rb; delete o.st; if (o.s === 'gold') o.s = 'x'; });
+    for (let r = 0; r < b.R; r++) { b.g[r * N] = { s: t0, id: 9000 + r }; for (let c = 1; c < N; c++) if (b.g[r * N + c].s === t0) b.g[r * N + c].s = S.slots[1].type === t0 ? S.slots[2].type : S.slots[1].type; }
+    assert.strictEqual(Core.pipeLinks()[0][0], 5); b.g[2 * N].rb = 1; assert.strictEqual(Core.pipeLinks()[0][0], 2, '잡석 너머로 안 이어짐');
+    delete b.g[2 * N].rb; b.g[1 * N].s = 'gold'; b.g[2 * N].rb = 1; assert.strictEqual(Core.pipeLinks()[0][0], 2, '황금 블록도 잡석을 지나지 못한다'); b.g[1 * N].s = t0; delete b.g[2 * N].rb;
+    b.g[0].rb = 1; assert.strictEqual(Core.pipeLinks()[0][0], 0, '0행이 잡석이면 꺼짐'); delete b.g[0].rb;
+    // 옮길 수 있다: 맞바꾸면 잡석이 따라간다
+    b.g[2 * N].rb = 1; const id = b.g[2 * N].id; assert(Core.m3Swap(2 * N, 2 * N + 1).ok && b.g[2 * N + 1].id === id && b.g[2 * N + 1].rb && !b.g[2 * N].rb, '잡석도 옮길 수 있다'); delete b.g[2 * N + 1].rb;
+    // 교란·급류로 줄이 바뀌면 새 블록은 일반
+    b.g[3 * N + 1].rb = 1; b.jw = { rows: [3], t: 0.01, rp: 1 }; S.spawnAcc = -1e9; S.wave.bq = []; Core.step(DT); assert(!b.jw && b.g.slice(3 * N, 4 * N).every((o) => !o.rb && o.jz), '새 줄은 일반 블록');
+    // 황금 블록을 놓을 때 잡석은 고르지 않는다 (남은 칸이 둘뿐인 판)
+    const keep = [0, 7]; b.g.forEach((o, i) => { delete o.st; if (o.s === 'gold') o.s = t0; if (keep.indexOf(i) < 0) o.rb = 1; else delete o.rb; });
+    Core.boardPut(b, 2, 0); assert(keep.every((i) => b.g[i].s === 'gold') && b.g.every((o, i) => keep.indexOf(i) >= 0 || (o.rb && o.s !== 'gold')), '황금은 잡석 자리를 고르지 않는다');
+    // 다음 웨이브의 판에는 잡석이 없다
+    S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + 95; S.enemies = []; Core.step(DT); for (const i of [0, 1, 2]) Core.chalPick(i);
+    assert(Core.prepGo() && !S.m3.g.some((o) => o.rb) && !S.ch, '다음 웨이브 판에는 잡석 없음');
+    const Pz = chalGame(172, ['rubble', 'regen'], null, 2, { 'CHAL.rubble': 7 }); assert.strictEqual(Pz.m3.g.filter((o) => o.rb).length, 7, '잡석 수는 수치 조절을 따른다'); T.tuneReset();
+  }
+  // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
+  {
+    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 13, '수치 조절 13개');
+    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
+    T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 60, '일반 게임은 기본값');
+    Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');
+  }
+  C.p = 0.3;
+}
+ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이도 n+2·번호 n+3, 장기전 +3·이자 3번, 카드 10장(4/4/2)·고른 3장, 급습·밀물·선봉·재생·저항·호위대·잡석, 수치 조절');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);
