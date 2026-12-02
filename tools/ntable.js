@@ -26,6 +26,7 @@ const TRADE = { glass: 1, heavy: 1, light: 1, nolimit: 1 };   // 거래형 파�
 const TRADE_X = 1.3;
 const PREM_K = 0.45, TOP = 3;
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
+const NOISY = 0.25;                                  // 잡음 폭이 값의 25% 를 넘는 측정 칸은 다른 등급 측정을 옮겨 쓴다 (값이 작은 낮은 등급, 박격포처럼 피해 몫이 작은 팀)
 const NOMEAS = { dmg: 'def', a_dmg: 'def', chill: 'calc', ember: 'calc', gold: 'skip' };
 
 // 무기마다 측정 출처 (팀 이름, 파일). 뒤 파일이 앞 파일의 같은 (항목, 등급)을 덮어쓴다
@@ -84,11 +85,14 @@ for (const t of WEAPON_IDS) {
       const sh = n.sc.wave.share;
       TEAMS[t] = { share: sh, c50: (f50.sc.wave.R - 1) / 0.5 / sh, file: f };
     }
+    const seB = n && n.sc.wave && n.sc.wave.se || 0;
     for (const r of rows) {
       if (r.kind !== 'part' && r.kind !== 'aug') continue;
       const s = r.sc.wave; if (!s || s.R == null) continue;
-      const eq = fairEq(pts, Math.log(s.R)); if (eq == null) continue;
-      (M[t][r.id] = M[t][r.id] || {})[r.g] = { v: r.v ? r.v[r.g] : null, w: r.w ? r.w[r.g] : null, eq, eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f };
+      const lnR = Math.log(s.R), eq = fairEq(pts, lnR); if (eq == null) continue;
+      // 잡음: ln M* 의 표준오차(항목, 기준)를 환산한 폭. 값의 NOISY 배를 넘으면 그 칸 대신 같은 무기의 다른 등급 측정을 옮겨 쓴다
+      const sg = Math.sqrt((s.se || 0) ** 2 + seB ** 2), hi = fairEq(pts, lnR + sg), lo = fairEq(pts, lnR - sg), ns = hi != null && lo != null ? (hi - lo) / 2 : 0;
+      (M[t][r.id] = M[t][r.id] || {})[r.g] = { v: r.v ? r.v[r.g] : null, w: r.w ? r.w[r.g] : null, eq, ns, noisy: ns > NOISY * Math.abs(eq), eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f };
     }
   }
 }
@@ -113,9 +117,13 @@ function valueAt(id, g, t, v, w) {
   if (NOMEAS[id] === 'calc') { const o = oldPer(id, g); return o && o[t] != null ? { val: o[t] * (D.v[g] ? v / D.v[g] : 1), how: '계산기' } : null; }
   const ms = M[t] && M[t][id];
   if (!ms) return null;
-  const pts = Object.keys(ms).map(Number).map((q) => Object.assign({ g: q }, ms[q]));
+  const all = Object.keys(ms).map(Number).map((q) => Object.assign({ g: q }, ms[q]));
+  // 쓸 점: 같은 둘째 수치의 잡음 적은 점 → (없으면) 같은 둘째 수치의 잡음 큰 점 → (없으면) 잡음 적은 점 전부
+  const clean = all.filter((p) => !p.noisy), sameW = all.filter((p) => same(p.w, w));
+  const pts = sameW.some((p) => !p.noisy) ? clean : sameW.length ? sameW : clean.length ? clean : all;
   const hit = pts.find((p) => same(p.v, v) && same(p.w, w));
   if (hit) return { val: hit.eq, how: '측정', m: hit };
+  const noisyHit = all.find((p) => p.noisy && same(p.v, v) && same(p.w, w));
   // 옮기기 (같은 둘째 수치의 점을 먼저): 잰 두 점 사이는 값 ∝ 수치^k (두 점으로 k), 가장 낮게 잰 수치 밑은 비례(k 1),
   //   가장 높게 잰 수치 위는 위 두 점의 k (0.5~1.5 로 자름). 잰 점이 하나면 비례
   const okW = pts.filter((p) => same(p.w, w));
@@ -126,7 +134,7 @@ function valueAt(id, g, t, v, w) {
   if (v <= use[0].v) base = use[0];
   else if (v >= use[use.length - 1].v) { base = use[use.length - 1]; if (use.length >= 2) k = Math.max(0.5, Math.min(1.5, kOf(use[use.length - 2], base))); }
   else { const i = use.findIndex((p) => p.v >= v); base = use[i - 1]; k = kOf(use[i - 1], use[i]); }
-  return { val: base.eq * Math.pow(v / base.v, k), how: okW.length ? '옮김' : '다시 잼', m: base, k };
+  return { val: base.eq * Math.pow(v / base.v, k), how: noisyHit && okW.length ? '잡음' : okW.length ? '옮김' : '다시 잼', m: base, k, nm: noisyHit };
 }
 
 /* ---------- 판정 ---------- */
@@ -163,7 +171,7 @@ const wid = (s) => [...String(s)].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e
 const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - wid(s)));
 const lpad = (s, n) => ' '.repeat(Math.max(0, n - wid(s))) + String(s);
 const f1 = (x) => (x == null || isNaN(x) ? '-' : Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2));
-const HOW = { 측정: '', 옮김: '~', '다시 잼': '?', 정의: '=', 계산기: 'c' };
+const HOW = { 측정: '', 옮김: '~', 잡음: '!', '다시 잼': '?', 정의: '=', 계산기: 'c' };
 const ABBR = { blaster: '블래', shotgun: '산탄', laser: '레이', pulse: '펄스', mortar: '박격', tesla: '전격', rail: '저격', acid: '산성' };
 
 function report() {
@@ -172,7 +180,7 @@ function report() {
   out.push(`생성: ${new Date().toISOString()}`);
   out.push('');
   out.push('[단위] 그 무기의 공격력 +1% = 1. 칸 = 그 무기에 달았을 때 "공격력 +몇 %어치" (평소 웨이브 측정, 시드 8).');
-  out.push('  표시: (없음) 측정 그대로, ~ 지금 수치로 옮김(같은 무기의 잰 등급에서 값 ∝ 수치^k), ? 둘째 수치가 측정 때와 달라 다시 잴 것, = 정의(공격력 그대로), c 예전 계산기.');
+  out.push('  표시: (없음) 측정 그대로, ~ 지금 수치로 옮김(같은 무기의 잰 등급에서 값 ∝ 수치^k), ! 그 칸 측정은 잡음이 커서(값의 25% 넘게) 다른 등급 측정을 옮김, ? 둘째 수치가 측정 때와 달라 다시 잴 것, = 정의(공격력 그대로), c 예전 계산기.');
   out.push(`  판정 = 가장 잘 맞는 무기 값 / 예산. 예산 = 등급 비 [${GRADE_RATIO.join(', ')}] x 영웅(파츠 ${HERO.part}, 증강 ${HERO.aug}) x 웃돈 (거래형 x${TRADE_X}).`);
   out.push(`  웃돈 = 1 + ${PREM_K} d², d = 1 - 상위 ${TOP}개 무기 평균 / 1등 (무기 전용 증강은 없음). ${JUDGE_LO}~${JUDGE_HI}배 밖이면 강함·약함. "1당" = 수치 1 당 공격력 %어치 (1등 무기).`);
   out.push('');
