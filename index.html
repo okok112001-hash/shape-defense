@@ -1733,7 +1733,7 @@ const mx = (k) => (s, v) => { s[k] = Math.max(s[k], v / 100); };
 const PARTS = {
   dmg:   { name: '강화 탄두',   abbr: '공격', min: 0, v: [5.3, 10.5, 21, 53],    ap: pct('dmgPct'),   d: v => `공격력 +${v}%` },
   rate:  { name: '가속 장치',   abbr: '속도', min: 0, v: [3.2, 6.5, 15, 35],    ap: pct('ratePct'),  d: v => `공격 속도 +${v}%` },
-  crit:  { name: '조준경',      abbr: '치확', min: 0, v: [5.8, 12, 23, 58],    ap: pct('crit'),     d: v => `치명타 확률 +${v}%` },
+  crit:  { name: '조준경',      abbr: '치확', min: 0, v: [5.8, 12, 23, 40], w: [0, 0, 0, 36], ap: (s, v, w) => { s.crit += v / 100; s.critDmg += (w || 0) / 100; }, d: (v, w) => `치명타 확률 +${v}%` + (w ? `, 치명타 피해 +${w}%` : '') },   // T17q: 전설 58 → 40 + 치명타 피해 (둘로 100% 에 안 닿게)
   critd: { name: '예리한 날',   abbr: '치피', min: 0, v: [27, 49, 87, 165], w: [2.5, 4.5, 7.7, 16],  ap: (s, v, w) => { s.critDmg += v / 100; s.crit += w / 100; }, d: (v, w) => `치명타 피해 +${v}%, 치명타 확률 +${w}%` },
   range: { name: '확장 모듈',   abbr: '범위', min: 0, v: [5.6, 11, 22, 56],    ap: pct('rangePct'), d: v => `사거리와 공격 범위 +${v}%` },
   boss:  { name: '약점 분석기', abbr: '보스', min: 0, v: [10, 20.5, 42.5, 117],   ap: pct('bossPct'),  d: v => `보스와 대형 적(육각형)에게 주는 피해 +${v}%` },
@@ -1741,29 +1741,30 @@ const PARTS = {
   gold:  { name: '채굴 칩',     abbr: '재화', min: 0, v: [18, 35, 70, 180],    ap: pct('goldPct'),  d: v => `이 무기로 처치 시 재화 +${v}%` },
   exec:  { name: '처형 모듈',   abbr: '처형', min: 0, v: [18, 40, 100, 670],   ap: pct('execPct'),  d: v => `체력 50% 이하인 적에게 피해 +${v}%` },
   first: { name: '선제 타격기', abbr: '선제', min: 0, v: [8, 17, 37, 108],   ap: pct('firstPct'), d: v => `체력 70% 이상인 적에게 피해 +${v}%` },
-  dbl:   { name: '이중 장전기', abbr: '연사', min: 2, v: [0, 0, 14, 36],      ap: pct('dbl'),      d: v => `공격 시 ${v}% 확률로 즉시 한 번 더 공격` },
+  dbl:   { name: '이중 장전기', abbr: '연사', min: 2, v: [0, 0, 14, 33],      ap: pct('dbl'),      d: v => `공격 시 ${v}% 확률로 즉시 한 번 더 공격` },
   core:  { name: '코어 증폭기', abbr: '코어', min: 3, v: [0, 0, 0, 29],
     ap: (s, v) => { s.dmgPct += v / 100; s.ratePct += v / 200; }, d: v => `공격력 +${v}%, 공격 속도 +${v / 2}%` },
   // 여러 수치를 함께 바꾸거나 독특한 효과가 있는 파츠
   heavy:  { name: '중화기 개조',     min: 2, v: [54, 54, 54, 104], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct -= 0.15; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
   light:  { name: '경량 프레임',     min: 1, v: [23, 23, 36, 68],  ap: (s, v) => { s.ratePct += v / 100; s.bossPct -= 0.3; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
   sniper: { name: '저격 조준기',     min: 0, v: [8.8, 17.5, 35, 90], ap: pct('farPct'), d: v => `전장 위쪽 70%에 있는 적에게 피해 +${v}%` },
-  chill:  { name: '냉각수 탱크',     min: 0, v: [7.5, 13.5, 22.5, 47],   ap: mx('slow'),    d: v => `적중한 적을 1.5초간 ${v}% 둔화` },
+  chill:  { name: '냉각수 탱크',     min: 0, v: [16, 31, 58, 140],   ap: pct('slowDur'), d: v => `이 무기의 둔화 +${v}%, 얼림 시간 +${v}%` },   // T17q: 상태이상은 증강·스킬에서만, 파츠는 키우기만
   glass:  { name: '유리 대포',       min: 1, v: [0, 16, 30, 72],  ap: (s, v) => { s.dmgPct += v / 100; s.rangePct -= 0.15; }, d: v => `공격력 +${v}%, 사거리와 범위 -15%` },
   big:    { name: '대구경 포신',     min: 1, v: [0, 7.2, 14, 33],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 범위 +${v}%, 공격력 +${v / 2}%` },
-  ember:  { name: '발화 장치',       min: 1, v: [0, 10, 20, 52],   ap: mx('burn'),    d: v => `적중한 적에게 3초간 초당 공격력의 ${v}% 화상 피해` },
-  gamble: { name: '도박사의 주사위', min: 1, v: [0, 172, 194, 259], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정` },
-  ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 16, 42],    ap: mx('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
+  ember:  { name: '발화 장치',       min: 1, v: [0, 26, 54, 145],   ap: pct('burnAmp'), d: v => `이 무기의 화상·화염 피해 +${v}%` },
+  gamble: { name: '도박사의 주사위', one: 1, min: 1, v: [0, 172, 194, 259], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정 (무기마다 하나)` },
+  ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 16, 42],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
   // 범위 무기(레이저, 펄스, 박격포, 산성 분사기) 전용(area): 한 번에 때리는 적 수 (WEAPONS 의 cap). 수치는 tools/value.js 와 item_eq 측정으로 정했다 (balance_log T4)
   spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 2, 8], w: [0, 4, 9, 9], ap: (s, v, w) => { s.spread += v; s.dmgPct += w / 100; }, d: (v, w) => `범위 공격이 한 번에 때리는 적 +${v}명` + (w ? `, 공격력 +${w}%` : '') + ' (범위 무기 전용)' },
-  nolimit: { name: '제한 해제기',  min: 3, area: 1, v: [0, 0, 0, 8], ap: (s, v) => { s.nolimit = 1; s.dmgPct -= v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용)` },
+  nolimit: { name: '제한 해제기',  one: 1, min: 3, area: 1, v: [0, 0, 0, 8], ap: (s, v) => { s.nolimit = 1; s.dmgPct -= v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용, 무기마다 하나)` },
   // 기지 전용 파츠 (기지 파츠 칸에만 장착, 효과는 전체에 적용)
-  shield:  { base: true, name: '방패 발생기', min: 0, v: [7.8, 15, 25, 46],     ap: pct('shield'),   d: v => `기지가 받는 피해 -${v}% (합산, 최대 60%)` },
+  shield:  { base: true, name: '방패 발생기', min: 0, v: [7.8, 15, 25, 30], w: [0, 0, 0, 30], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // T17q: 곱으로 겹침, 전설 46 → 30 + 최대 체력
+    d: (v, w) => `기지가 받는 피해 -${v}% (곱으로 겹침, 최대 60%)` + (w ? ` · 기지 최대 체력 +${w}%` : '') },
   // 두 가지 능력을 가진 기지 항목: v = 첫째 수치, w = 둘째 수치 (등급별 배열). ap(s, v, w), d(v, w)
   armor:   { base: true, name: '장갑판',     min: 0, v: [5, 10, 20, 50], w: [1.1, 2.2, 4.4, 11], ap: (s, v, w) => { s.hpPct += v / 100; s.dmgAll += w / 100; }, d: (v, w) => `기지 최대 체력 +${v}% · 모든 무기의 공격력 +${w}%` },
   drone:   { base: true, name: '수리 드론',   min: 0, v: [0.032, 0.063, 0.13, 0.32], w: [0.35, 0.7, 1.4, 3.5], ap: (s, v, w) => { s.regenPct += v / 100; s.goldAll += w / 100; }, d: (v, w) => `1초마다 최대 체력의 ${v}% 회복 · 재화 획득 +${w}%` },
   heal:    { base: true, name: '수리 장치',   min: 0, v: [1.2, 2.4, 4.7, 12], w: [1.8, 3.5, 7, 18], ap: (s, v, w) => { s.heal += v / 100; s.bossHeal += w / 100; }, d: (v, w) => `적을 처치할 때 ${v}% 확률로 최대 체력의 1% 회복 · 보스를 처치하면 체력 ${w}% 회복` },
-  wire:    { base: true, name: '감속 철조망', min: 0, v: [6, 11.5, 21, 42],    ap: mx('nearSlow'),  d: v => `기지 가까이 온 적(전장 아래 4분의 1)을 ${v}% 둔화` },
+  wire:    { base: true, name: '감속 철조망', min: 0, v: [6, 11.5, 21, 42],    ap: (s, v) => { s.nearSlow = 1 - (1 - s.nearSlow) * (1 - v / 100); },  d: v => `기지 가까이 온 적(전장 아래 4분의 1)을 ${v}% 둔화` },
   luck:    { base: true, name: '행운 부적',   min: 0, v: [0.7, 1.4, 2.8, 7.1],       ap: pct('luck'),     d: v => `모든 강화의 성공률 +${v}%p` },
   save:    { base: true, name: '절약 회로',   min: 0, v: [2, 3.9, 7.5, 17],     ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
   magnet:  { base: true, name: '자석 코어',   min: 0, v: [0.37, 0.74, 1.5, 3.7],        ap: pct('magnet'),   d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
@@ -1787,19 +1788,28 @@ const PART_IDS = Object.keys(PARTS);
 // (수치를 바꾸면 node tools/part_fit.js --write). 표에 없는 파츠는 어디에 달아도 비슷하다
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_FIT = {
-  range: ['pulse', 'mortar'],
+  rate: ['mortar'],
+  range: ['mortar'],
   boss: ['mortar', 'rail'],
-  exec: ['blaster', 'laser', 'pulse'],
-  heavy: ['blaster', 'laser', 'pulse', 'tesla', 'acid'],
+  mob: ['blaster', 'pulse', 'tesla', 'acid'],
+  exec: ['shotgun', 'laser', 'pulse', 'tesla'],
+  first: ['rail'],
+  dbl: ['mortar'],
+  core: ['mortar'],
+  light: ['mortar'],
   sniper: ['laser', 'rail'],
-  chill: ['pulse'],
-  glass: ['blaster', 'tesla', 'rail', 'acid'],
-  big: ['pulse', 'mortar'],
-  ember: ['laser', 'rail'],
+  chill: ['pulse', 'tesla', 'acid'],
+  big: ['mortar'],
+  ember: ['mortar'],
+  ramp: ['mortar'],
+  spread: ['laser'],
   nolimit: ['laser'],
 };
 // PART_FIT 끝
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);
+// 키우는 파츠(T17q 냉각수 탱크·발화 장치)는 그 상태이상이 있는 무기에 추천한다 (무기 종류가 아니라 지금 단 증강·스킬로)
+const AMP_HAS = { chill: (s) => s.slow > 0 || s.aSlow > 0 || s.meltSlow > 0 || s.freeze > 0, ember: (s) => s.burn > 0 || s.flame > 0 || s.pool > 0 };
+function partFitW(id, w) { return AMP_HAS[id] ? AMP_HAS[id](stats(w)) : partFits(id, w.type); }
 
 /* ---------- 증강 (무기 고유, 5강마다 3택) ---------- */
 const laneText = (n) => n >= 4 ? '모든 레인의 적을 조준' : `조준 범위가 양옆 ${n}레인으로 확대`;
@@ -1807,7 +1817,7 @@ const AUGS = {
   // 공용 수치형
   a_dmg:  { name: '고출력',   abbr: '출력', min: 0, for: 'all', v: [13, 25, 50, 125], ap: pct('dmgPct'),  d: v => `공격력 +${v}%` },
   a_rate: { name: '속사',     abbr: '속사', min: 0, for: 'all', v: [9.6, 19.5, 40, 102],  ap: pct('ratePct'), d: v => `공격 속도 +${v}%` },
-  a_crit: { name: '정밀 타격', abbr: '정밀', min: 0, max: 2, for: 'all', v: [14, 27, 55, 55],   ap: pct('crit'),    d: v => `치명타 확률 +${v}%` },
+  a_crit: { name: '정밀 타격', abbr: '정밀', min: 0, max: 2, for: 'all', v: [14, 27, 40, 40], w: [0, 0, 30, 30], ap: (s, v, w) => { s.crit += v / 100; s.critDmg += (w || 0) / 100; }, d: (v, w) => `치명타 확률 +${v}%` + (w ? `, 치명타 피해 +${w}%` : '') },   // T17q: 영웅 55 → 40 + 치명타 피해
   a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [18, 36, 73, 192], ap: pct('mobPct'),  d: v => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%` },
   // 블래스터
   b_multi:  { name: '연발',   abbr: '연발', min: 2, for: 'blaster', v: [0, 0, 1, 2], w: [0, 0, 46, 50], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄환 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
@@ -2387,7 +2397,7 @@ function bossWavesN() { return hasPact('hunt') ? PACT.huntWaves : CFG.bossWaves;
 function blankStats(lanes, chain) {
   return {
     dmgPct: 0, ratePct: 0, crit: 0.10, critDmg: 0, rangePct: 0, areaPct: 0, bossPct: 0, mobPct: 0, bossM: 1, mobM: 1, goldPct: 0,   // bossM·mobM: 거래(거인 사냥꾼·소탕전)의 곱
-    execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0,
+    execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0, slowDur: 0, burnAmp: 0,   // T17q: 냉각수 탱크·발화 장치
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
     chain, chainGrow: 0, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
     farPct: 0, gamble: 0, shield: 0, magnet: 0, ramp: 0, deathBoom: 0,
@@ -2442,6 +2452,8 @@ function stats(w) {
   s.capBig = s.cap < CAP_NONE ? s.cap * BIG_CAP : CAP_NONE;   // 간격 스킬의 큰 한 방 (T10c)
   s.jump = 140 * rg;
   s.crit = Math.min(1, s.crit);
+  if (s.slowDur) { const k = 1 + s.slowDur; s.slow = 1 - Math.pow(1 - s.slow, k); s.aSlow = 1 - Math.pow(1 - s.aSlow, k); s.meltSlow = 1 - Math.pow(1 - s.meltSlow, k); }   // 냉각수 탱크: 둔화가 (1+v)번 겹친 만큼 (남은 속도에 곱함, 100% 에 안 닿음. T17q)
+  if (s.burnAmp) { const k = 1 + s.burnAmp; s.burn *= k; s.flame *= k; s.pool *= k; }   // 발화 장치: 이 무기의 화상(잔열)·화염 산탄·화염 지대 (T17q)
   s.color = w.gz ? GHOST.col : d.color;   // 망령 블록과 이어진 무기: 창백한 빛
   s.type = w.type;
   s.w = w;
@@ -2595,25 +2607,28 @@ function swapSlots(a, b) {
   for (const w of [S.slots[a], S.slots[b]]) if (w) w.cd = Math.max(w.cd, 0.2);
   return true;
 }
+// 한 무기에 하나만 다는 파츠(one: 도박사의 주사위, 제한 해제기. 여럿 달아도 겹치지 않아서, T17q): k 칸 말고 다른 칸에 같은 파츠가 있나
+function partDup(w, id, k) { return !!PARTS[id].one && w.parts.some((p, i) => p && p.id === id && i !== k); }
 function attachPart(invIdx, slot) {
   const it = S.inv[invIdx], w = S.slots[slot];
   if (!it || it.kind !== 'p' || !w) return { ok: false, reason: 'none' };
   if (PARTS[it.id].base) return { ok: false, reason: 'base' };
   const k = w.parts.indexOf(null);
   if (k < 0) return { ok: false, reason: 'full' };
+  if (partDup(w, it.id, k)) return { ok: false, reason: 'one' };
   w.parts[k] = { id: it.id, g: it.g }; S.inv[invIdx] = null; dirty(w);
   return { ok: true };
 }
 function replacePart(invIdx, slot, k) { // 가득 찬 무기의 파츠 하나와 맞바꾼다. 빠진 파츠는 인벤토리의 그 칸으로 간다
   const it = S.inv[invIdx], w = S.slots[slot];
-  if (!it || it.kind !== 'p' || PARTS[it.id].base || !w || !w.parts[k]) return false;
+  if (!it || it.kind !== 'p' || PARTS[it.id].base || !w || !w.parts[k] || partDup(w, it.id, k)) return false;
   const old = w.parts[k];
   w.parts[k] = { id: it.id, g: it.g }; S.inv[invIdx] = { kind: 'p', id: old.id, g: old.g }; dirty(w);
   return true;
 }
 function putPart(invIdx, slot, k) { // 무기의 k번 파츠 칸에 넣는다. 차 있으면 맞바꾼다
   const it = S.inv[invIdx], w = S.slots[slot];
-  if (!it || it.kind !== 'p' || PARTS[it.id].base || !w) return false;
+  if (!it || it.kind !== 'p' || PARTS[it.id].base || !w || partDup(w, it.id, k)) return false;
   if (w.parts[k]) return replacePart(invIdx, slot, k);
   w.parts[k] = { id: it.id, g: it.g }; S.inv[invIdx] = null; dirty(w);
   return true;
@@ -3171,6 +3186,51 @@ function ghostHeal(e, amt) {
   e.hAcc = (e.hAcc || 0) + v;
   if (e.hAcc >= 0.5 && S.t - (e.hT == null ? -1 : e.hT) >= 0.3) { e.hT = S.t; fxNum(e.x + ((S.t * 7.3) % 1 - 0.5) * e.r, e.y - e.r * 0.5, e.hAcc, 4); e.hAcc = 0; }
 }
+// 적 상태이상 (T17q): 거는 무기(무기 칸 번호, 기지 등은 -1)마다 따로 기록한다. 같은 무기는 센 값과 긴 시간을 남기고,
+// 둔화는 무기끼리 곱으로 합치고(남는 몫끼리 곱함, 100% 에 안 닿음), 화상·취약은 무기마다 따로 더한다. e.slowPct·slowT·burnT·burnDps·fT·fDps·vulnPct·vulnT 는 합친 값(화면·검사용)
+const srcK = (st) => st && st.w ? S.slots.indexOf(st.w) : -1;
+function slowOn(e, st, p, t) {
+  const a = e.sl || (e.sl = []), k = srcK(st);
+  let o = a.find((x) => x.k === k);
+  if (!o) a.push(o = { k, p: 0, t: 0 });
+  o.p = o.t > 0 ? Math.max(o.p, p) : p; o.t = Math.max(o.t, t);
+  slowAgg(e);
+}
+function slowAgg(e) {
+  let m = 1, T = 0;
+  if (e.sl) for (const o of e.sl) if (o.t > 0) { m *= 1 - o.p; if (o.t > T) T = o.t; }
+  e.slowPct = T > 0 ? 1 - m : 0; e.slowT = T;
+}
+function slowTick(e, dt) {
+  if (!e.sl) { e.slowT = 0; e.slowPct = 0; return; }
+  for (const o of e.sl) o.t -= dt;
+  e.sl = e.sl.filter((o) => o.t > 0);
+  slowAgg(e);
+}
+// 화상: f = 1 이면 화염 산탄(스킬), 0 이면 잔열. dps 는 같은 무기 안에서 센 값
+function burnOn(e, st, dps, f) {
+  const a = e.bn || (e.bn = []), k = srcK(st);
+  let o = a.find((x) => x.k === k && x.f === f);
+  if (!o) a.push(o = { k, f, dps: 0, t: 0, st });
+  o.dps = o.t > 0 ? Math.max(o.dps, dps) : dps; o.t = 3; o.st = st;
+  burnAgg(e);
+}
+function burnAgg(e) {
+  e.burnT = 0; e.burnDps = 0; e.fT = 0; e.fDps = 0;
+  if (e.bn) for (const o of e.bn) if (o.f) { e.fT = Math.max(e.fT, o.t); e.fDps += o.dps; } else { e.burnT = Math.max(e.burnT, o.t); e.burnDps += o.dps; }
+}
+function vulnOn(e, st, p, t) {
+  const a = e.vl || (e.vl = []), k = srcK(st);
+  let o = a.find((x) => x.k === k);
+  if (!o) a.push(o = { k, p: 0, t: 0 });
+  o.p = o.t > 0 ? Math.max(o.p, p) : p; o.t = Math.max(o.t, t);
+  vulnAgg(e);
+}
+function vulnAgg(e) {
+  let P = 0, T = 0;
+  if (e.vl) for (const o of e.vl) if (o.t > 0) { P += o.p; if (o.t > T) T = o.t; }
+  e.vulnPct = P; e.vulnT = T;
+}
 function dot(e, amt, st, vap) {
   if (e.dead) return;
   if (e.vulnT > 0) amt *= 1 + e.vulnPct;        // 취약: 받는 피해 증가
@@ -3217,16 +3277,16 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   credit(st, d, e);
   e.hp -= d; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
   if (!noFx) {
-  if (st.flame && !noFl) { e.fT = 3; e.fDps = Math.max(e.fDps || 0, st.dmg * st.flame); e.fSt = st; }   // 화염 산탄: 3초간 화상 (증강 화상과 따로 더해진다)
-  if (st.slow) { e.slowT = 1.5; e.slowPct = Math.max(e.slowPct, e.boss ? st.slow * 0.5 : st.slow); }
-  if (st.burn) { e.burnT = 3; e.burnDps = Math.max(e.burnDps, amt * st.burn); e.burnSt = st; }
+  if (st.flame && !noFl) burnOn(e, st, st.dmg * st.flame, 1);   // 화염 산탄: 3초간 화상 (잔열과 따로 더해진다)
+  if (st.slow) slowOn(e, st, e.boss ? st.slow * 0.5 : st.slow, 1.5);
+  if (st.burn) burnOn(e, st, amt * st.burn, 0);
   if (st.knock && !e.boss) e.y = Math.max(-e.r, e.y - st.knock);
   if (st.stun && !e.boss && rnd() < st.stun) e.stunT = Math.max(e.stunT, 0.8);
   if (st.freeze) {
-    if (e.boss) { e.slowT = Math.max(e.slowT, 1); e.slowPct = Math.max(e.slowPct, 0.4); }
-    else { e.stunT = Math.max(e.stunT, st.freeze); e.ice = true; }
+    if (e.boss) slowOn(e, st, 0.4, 1);
+    else { e.stunT = Math.max(e.stunT, st.freeze * (1 + (st.slowDur || 0))); e.ice = true; }
   }
-  if (st.vuln) { e.vulnPct = Math.max(e.vulnT > 0 ? e.vulnPct || 0 : 0, st.vuln); e.vulnT = st.vulnT; }   // 가장 큰 값을 남기고 시간은 갱신
+  if (st.vuln) vulnOn(e, st, st.vuln, st.vulnT);   // 무기마다 따로 더한다 (T17q)
   if (sparkCap > 0 && S.fx.length < 150) { sparkCap--; S.fx.push({ k: 'spark', d: 0.22, t: 0.22, x: e.x + (rnd() - 0.5) * e.r, y: e.y + (rnd() - 0.5) * e.r, c: st.color }); }
   }
   e.nAcc = (e.nAcc || 0) + d; if (crit) e.nCrit = true;
@@ -3964,7 +4024,7 @@ function acidTick(p, dt, seen) {
     corrode(e, p.cv, dt);                    // 부식 겹
     if (st.rot) hide(e, 'vuW', st.w);        // 부패: 이 무기의 부식이 걸린 채 죽으면 작은 웅덩이
     if (st.slime) { e.slT = 3; hide(e, 'slW', st.w); }   // 점액 흔적: 3초 동안 자국을 남긴다
-    if (p.slow) { e.slowT = Math.max(e.slowT, 0.25); e.slowPct = Math.max(e.slowPct, e.boss ? p.slow * 0.5 : p.slow); }
+    if (p.slow) slowOn(e, st, e.boss ? p.slow * 0.5 : p.slow, 0.25);
     }
     got.add(e);                            // 웅덩이가 겹쳐도 같은 무기의 지속 피해는 한 번만
     const dps = p.dps * cm * (e.boss || e.type === 'heavy' ? (1 + st.bossPct) * (st.bossM || 1) : (1 + st.mobPct) * (st.mobM || 1));
@@ -4143,7 +4203,7 @@ function skillStep(w, i, st, dt) {
           if (e.dead || e.y + e.r <= 0 || !within(e.x - wx, e.y - H, R + e.r * 0.5)) continue;
           const dx = wx - e.x, mv = e.cr || ghW(st) ? 0 : Math.min(Math.abs(dx), e.boss ? pull * 0.5 : pull);   // 보급 상자는 끌려가지 않는다 (망령 블록과 이어진 무기는 끌지 않는다)
           if (mv > 0) { e.x += dx > 0 ? mv : -mv; e.pullT = S.t; e.pullD = dx > 0 ? 1 : -1; }   // pullT, pullD: 화면용 (끌려가는 방향)
-          if (st.fldVuln && !ghW(st)) { e.vulnPct = Math.max(e.vulnT > 0 ? e.vulnPct || 0 : 0, st.fldVuln); e.vulnT = Math.max(e.vulnT, 0.3); }
+          if (st.fldVuln && !ghW(st)) vulnOn(e, st, st.fldVuln, 0.3);
           list.push(e);
         }
         if (st.fldDps && list.length) {      // 압착: 최대 타격 수까지 (기지에 가까운 적부터)
@@ -4190,7 +4250,7 @@ function poolTick(p, dt) {
   for (let i = 0, n = list.length; i < n; i++) {
     const e = list[i]; if (e.dead) continue;
     dot(e, p.dps * dt, st, melt);
-    if (melt && p.slow && !e.dead && !ghW(st)) { e.slowT = Math.max(e.slowT, 0.25); e.slowPct = Math.max(e.slowPct, e.boss ? p.slow * 0.5 : p.slow); }
+    if (melt && p.slow && !e.dead && !ghW(st)) slowOn(e, st, e.boss ? p.slow * 0.5 : p.slow, 0.25);
   }
 }
 // 연쇄 지뢰: 밀어내고 작은 지뢰가 흩어진다
@@ -4583,7 +4643,7 @@ function step(dt) {
       B.wv = 0;
       for (const e of S.enemies) {
         if (e.dead || e.y + e.r <= 0) continue;
-        if (e.boss) { e.slowT = Math.max(e.slowT, 1.5); e.slowPct = Math.max(e.slowPct, 0.4); }
+        if (e.boss) slowOn(e, null, 0.4, 1.5);
         else { e.stunT = Math.max(e.stunT, 1.5); e.ice = true; }
       }
       fx({ k: 'ring', d: 0.7, x: W / 2, y: H, r: Math.hypot(W / 2, H) * 1.05, c: '#8fe3ff', fat: 1 });
@@ -4608,16 +4668,19 @@ function step(dt) {
     const e = S.enemies[i]; if (e.dead) continue;
     if (e.flash > 0) e.flash -= dt;
     if (e.hl > 0) e.hl -= dt;                 // 망령 회복 빛 (화면용)
-    if (e.vulnT > 0) { e.vulnT -= dt; if (e.vulnT <= 0) e.vulnPct = 0; }
+    if (e.vulnT > 0) { if (e.vl) { for (const o of e.vl) o.t -= dt; e.vl = e.vl.filter((o) => o.t > 0); vulnAgg(e); } else { e.vulnT = 0; e.vulnPct = 0; } }
     if (e.cor > 0 && e.corS !== S.t && (e.corH -= dt) <= 0) { e.corH += CORR_DROP; e.corA = 0; if (--e.cor <= 0) e.corV = 0; }   // 부식: 나간 뒤 CORR_HOLD 초 유지, 그 뒤 한 겹씩
-    if (e.burnT > 0) { e.burnT -= dt; dot(e, e.burnDps * dt, e.burnSt); if (e.dead) continue; if (e.burnT <= 0) e.burnDps = 0; }
-    if (e.fT > 0) { e.fT -= dt; if (e.fSt) dot(e, e.fDps * dt, e.fSt); if (e.dead) continue; if (e.fT <= 0) e.fDps = 0; }   // 화염 산탄의 화상
+    if (e.bn && e.bn.length) {                 // 화상 (잔열, 화염 산탄): 무기마다 따로, 피해 기록도 그 무기로 (T17q)
+      for (const o of e.bn) { o.t -= dt; if (!e.dead && o.st) dot(e, o.dps * dt, o.st); }
+      if (e.dead) continue;
+      e.bn = e.bn.filter((o) => o.t > 0); burnAgg(e);
+    }
     if (e.slT > 0) { e.slT -= dt; slimeDrop(e); }   // 점액 흔적
     if (e.cr) { if ((e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
     if (e.stunT > 0) { e.stunT -= dt; if (e.stunT <= 0) e.ice = false; continue; }
     let sp = e.speed;
     if (e.spdMul != null) sp *= e.spdMul;   // 천칭의 교대, 돌격체의 멈춤(0)과 돌진
-    if (e.slowT > 0) { e.slowT -= dt; sp *= 1 - e.slowPct; if (e.slowT <= 0) e.slowPct = 0; }
+    if (e.slowT > 0) { sp *= 1 - e.slowPct; slowTick(e, dt); }
     if (bs.nearSlow && e.y > H * 0.75) sp *= 1 - (e.boss ? bs.nearSlow * 0.5 : bs.nearSlow);
     e.y += sp * H * dt;
     if (e.y + e.r * 0.3 >= H) {
@@ -5047,13 +5110,13 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; },
-  attachPart, replacePart, putPart, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
-  bstats, bdirty, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
-  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, playT, tD: () => tD(),
+  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
@@ -5537,7 +5600,7 @@ const TICKET = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill=
 const BASEICON = (size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z"/><path d="M10 21v-5h4v5"/></svg>`;
 const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 // 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 작은 반짝임. 설정 '파츠 추천'으로 끈다
-const partFit = (it, type) => !!opts.partTip && !!it && it.kind === 'p' && !!type && C.partFits(it.id, type);
+const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 1.500Q13.100 10.900 21 12Q13.100 13.100 12 22.500Q10.900 13.100 3 12Q10.900 10.900 12 1.500z"/></svg>`;   // 네 갈래 반짝임 (세로가 조금 길다)
 function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${C.partDesc(p)}`; }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}</span>`; }
@@ -5559,7 +5622,7 @@ function renderWeapons() {
     const lk = S.locks && S.locks[k], cr = S.corr && S.corr.k === k, closed = C.isClosed(k);
     const ev = w && w.evo && !closed ? evoSlotHtml(w, now) : null;   // 진화하는 중
     const rz = !!w && !!w.rz && !closed, sz = !!w && !!w.sz && !closed, gz = !!w && !!w.gz && !closed;   // 부식 블록과 이어짐: 0강으로 친다 / 봉쇄 블록과 이어짐: 쏘지 않는다 / 망령 블록과 이어짐: 적을 회복시킨다
-    const fit = !closed && target && !!w && partFit(picked, w.type);   // 고른 파츠와 잘 맞는 무기 (파츠 추천)
+    const fit = !closed && target && !!w && partFit(picked, w);   // 고른 파츠와 잘 맞는 무기 (파츠 추천)
     const pw = !closed && !!w && C.hasPact('path') && C.pathW() === w;   // 외길 거래의 대상 무기
     const wl = lk && lk.w > 0, cls = 'slot' + (w ? '' : ' empty') + (w && w.evo ? ' evo' : '') + (rz ? ' rusted' : '') + (sz ? ' sealed' : '') + (gz ? ' ghosted' : '') + (ev ? ' evoing' : '') + (closed ? ' closed' : '') + (mine ? ' sel' : '') + (!closed && target && (picked.kind === 'w' || w) ? ' tg' : '') + (fit ? ' fit' : '') +
       (lk ? (lk.l > 0 ? ' locked' : ' warn-lock') : '') + (cr ? ' warn-corr' : '');
@@ -6568,7 +6631,7 @@ function wpickHtml(k) {
       <p class="cur">빠진 파츠는 인벤토리로 돌아갑니다.</p>
       <div class="d-acts two"><button type="button" class="btn primary" data-act="wputOk">교체</button><button type="button" class="btn" data-act="wputBack">뒤로</button></div></div>`;
   }
-  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal ? partRow(it, `data-wput="${i}"`, false, !bmodal && partFit(it, holder.type)) : '').join('');
+  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal ? partRow(it, `data-wput="${i}"`, false, !bmodal && partFit(it, holder)) : '').join('');
   return `<div class="modal wm wpk">
     <div class="wm-head">
       <div><span class="nm">파츠 고르기</span><span class="st">${name}의 ${k + 1}번 파츠 칸</span></div>
@@ -7070,7 +7133,8 @@ function helpHtml() {
     if (!C.WEAPONS[helpW]) helpW = C.WEAPON_IDS[0];
     const pick = `<div class="hwp">${C.WEAPON_IDS.map(t => `<button type="button" class="hwpb${t === helpW ? ' on' : ''}" data-hw="${t}" style="--wc:${C.WEAPONS[t].color}" aria-label="${C.WEAPONS[t].name}">${icon(t, 24)}</button>`).join('')}</div>`;
     body = pick + helpWCard(helpW) + `<p class="hnote">무기 5개로 시작합니다. 무기는 대장간의 교체(${C.SWAP.lv}강부터)로만 바꿉니다.</p>
-      <p class="hnote">범위 공격은 한 번에 때리는 적 수에 한도가 있고, 기지에 가까운 적부터 맞습니다.</p>`;
+      <p class="hnote">범위 공격은 한 번에 때리는 적 수에 한도가 있고, 기지에 가까운 적부터 맞습니다.</p>
+      <p class="hnote">둔화·화상·취약은 무기마다 따로 걸려 겹칩니다. 둔화는 곱으로 겹쳐 적이 멈추지는 않습니다.</p>`;
   } else if (helpPg === 2) {
     const SH = (n) => SHARD.replace('width="15" height="15"', `width="${n}" height="${n}"`);
     const gen = `<div class="hflow">${hnode('<b class="hgem">◆</b>', '재화')}${HARR}${hnode('<span class="hnext">생성</span>', '정비 때')}${HARR}${hnode(`<span class="pic g1 hpk">${partIcon(wp, 20)}</span>${SH(22)}`, '파츠 · 조각')}</div>
@@ -7430,6 +7494,8 @@ function doShare() {
   try { p = navigator.share({ files: [f], title: '도형 디펜스', text: `웨이브 ${lastRec ? lastRec.wave : Math.max(1, C.S.wn || 0)} · 플레이 시간 ${fmtTime(lastRec ? lastRec.t : C.playT())} · 처치 ${lastRec ? lastRec.kills : C.S.kills}` }); } catch (e) { return shareDownload(); }
   Promise.resolve(p).catch((e) => { if (e && e.name === 'AbortError') return; shareDownload(); });
 }
+const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.';   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
+const oneDup = (i, k, pk) => { const it = C.S.inv[i], w = C.S.slots[k]; return !!(it && w && it.kind === 'p' && C.partDup(w, it.id, pk)); };
 function askPartSwap(i, k) { partSwap = { i, k, sel: -1 }; pswapAt = performance.now(); sel = null; msg = ''; renderAll(); }
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
 function openW(k) { augOpen = false; wmodal = k; bmodal = false; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
@@ -7894,7 +7960,8 @@ function tapSlot(k) {
     else if (it.kind === 'p') {
       if (prepWave()) return say(PREP_MSG, true);
       const g = it.g;
-      if (!C.attachPart(sel.i, k).ok) return askPartSwap(sel.i, k);
+      const ar = C.attachPart(sel.i, k);
+      if (!ar.ok) return ar.reason === 'one' ? say(ONE_MSG, true) : askPartSwap(sel.i, k);
       sel = null; Snd.play('equip');
       renderWeapons(); renderBottom(); equipFx(k, g); return;
     }
@@ -7952,8 +8019,10 @@ function applyDrop(src, t) {               // 반환값: 실제로 옮겼는지
     if (isBasePart(it)) { say(BASE_ONLY, true); return false; }
     if (!w) { say(NO_WEAPON, true); return false; }
     if (prepWave()) { say(PREP_MSG, true); return false; }
-    if (C.attachPart(src.i, t.k).ok) { eqFx = { k: t.k, g: it.g }; return true; }
-    askPartSwap(src.i, t.k); return false;
+    const ar = C.attachPart(src.i, t.k);
+    if (ar.ok) { eqFx = { k: t.k, g: it.g }; return true; }
+    if (ar.reason === 'one') say(ONE_MSG, true); else askPartSwap(src.i, t.k);
+    return false;
   }
   if (!S.slots[src.k] || t.from === 'base') return false;
   if (C.isLocked(src.k) || (t.from === 'slot' && C.isLocked(t.k))) { say(LOCKED, true); return false; }   // 잠긴 칸에서는 꺼내지도, 넣지도 못한다
@@ -8029,8 +8098,9 @@ document.addEventListener('touchmove', (ev) => { if (drag && drag.active && ev.c
 
 function doWput(i) {                        // 인벤토리의 i번 파츠를 지금 고른 파츠 칸에 넣는다 (차 있으면 맞바꾼다)
   const S = C.S, pg = S.inv[i].g, pk = wpick;
+  const dup = !bmodal && oneDup(i, wmodal, pk);
   const ok = bmodal ? C.basePut(i, pk).ok : C.putPart(i, wmodal, pk);
-  if (ok) Snd.play('equip');
+  if (ok) Snd.play('equip'); else if (dup) say(ONE_MSG, true);
   wpick = -1; wpickNew = -1; renderAll(); if (ok) flashNode(pk, pg);
 }
 function act(name) {
@@ -8211,8 +8281,9 @@ function act(name) {
     case 'pswapOk': {
       if (!partSwap || partSwap.sel < 0 || performance.now() - pswapAt < 400) return;
       const pk = partSwap.k, pg = S.inv[partSwap.i].g;
+      const dup = pk !== 'base' && oneDup(partSwap.i, pk, partSwap.sel);
       const ok = pk === 'base' ? C.basePut(partSwap.i, partSwap.sel).ok : C.replacePart(partSwap.i, pk, partSwap.sel);
-      if (ok) Snd.play('equip');
+      if (ok) Snd.play('equip'); else if (dup) say(ONE_MSG, true);
       partSwap = null; renderAll(); if (ok) equipFx(pk, pg); return;
     }
     case 'wputBack': wpickNew = -1; renderOverlay(); return;
@@ -12289,7 +12360,7 @@ function snapshot() {
   if (!S || (mode !== 'play' && mode !== 'pause') || S.over) return {};
   const copy = Object.assign({}, S, {
     bullets: [], shells: [], pools: [], beams: [], mines: [], fx: [], snd: [], abfx: [], rewq: [], pendingAug: S.pendingAug,
-    enemies: S.enemies.map(e => Object.assign({}, e, { burnSt: null, burnT: 0, burnDps: 0, fSt: null, fT: 0, fDps: 0, fcB: null, slT: 0 })),
+    enemies: S.enemies.map(e => Object.assign({}, e, { burnSt: null, burnT: 0, burnDps: 0, fSt: null, fT: 0, fDps: 0, bn: null, fcB: null, slT: 0 })),
   });
   return { S: JSON.parse(JSON.stringify(copy)) };
 }

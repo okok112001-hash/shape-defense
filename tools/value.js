@@ -15,6 +15,7 @@ const fs = require('fs');
 const Core = require(process.env.VALUE_CORE || path.join(__dirname, '..', 'src', 'core.js'));
 const { CFG, WEAPONS, WEAPON_IDS, PARTS, AUGS, SKILLS, ENEMIES } = Core;
 const B = require('./bench.js');              // 시나리오 정의 (SCEN) 만 쓴다
+const MEAS_GONE = require('./meas.js').GONE;   // 기구가 바뀌어 예전 측정을 안 쓰는 항목 (T17q)
 const H = 520, LW = Core.LW, LANES = Core.LANES, AREA = LW * H;
 const CAL_FILE = path.join(__dirname, 'value_cal.json');
 // 시나리오 (T17n, 사용자 결정 2026-12-02): 평소 웨이브 하나 (bench.js 의 wave: 90초마다 보스 하나 + 일반 적 절반, 모든 무기 4개 이음).
@@ -165,7 +166,7 @@ function model(st, ref, c, lay, PP, vr) {
     if (st.slow) sig.push(cov * st.slow * Math.min(1, 1.5 / tau) * (1 - 0.5 * bb));
     if (st.stun) sig.push(cov * Math.min(0.9, st.stun * 0.8 / tau) * (1 - bb));
     if (kn) sig.push(cov * Math.min(0.9, kn / (cb.v * tau)) * (1 - bb));
-    if (st.freeze) sig.push(cov * (Math.min(0.9, st.freeze / tau) * (1 - bb) + bb * 0.4 * Math.min(1, 1 / tau)));
+    if (st.freeze) sig.push(cov * (Math.min(0.9, st.freeze * (1 + st.slowDur) / tau) * (1 - bb) + bb * 0.4 * Math.min(1, 1 / tau)));   // 얼림 시간은 냉각수 탱크만큼 길어짐 (T17q)
   };
   const covOf = (mu) => (mu > 1e-6 ? capE(mu, N) / mu : 1);
   // 큰 한 방 (T10c): 최대 타격 수가 N 에서 st.capBig 로 늘어난 몫 중 실제로 맞는 비율 pm.big (T10c 측정에 맞춤: 초신성 완성 3.20 / 뿌리 1.48 에 예측 3.18 / 1.56, 쌍구전 완성 3.10 에 2.92. 산성비는 비가 레인을 비워 남는 피해를 계산기가 못 봐 예측 4.1 / 1.9 로 크다: T10e 에서 다시 맞춘다)
@@ -503,7 +504,7 @@ function loadItemEq(file) {
     const o = r.kind === 'part' ? { p: [[r.id, r.g]] } : { a: [[r.id, r.g]] };
     const wts = r.team === 'P5' ? PART_TEAM : [r.team.split(':')[1]];
     const D = r.kind === 'part' ? PARTS[r.id] : AUGS[r.id];
-    if (!D) continue;                       // 그 뒤 지운 항목 (예: 박격포 핵탄두 증강은 T5a 에서 진화 줄로 옮김)
+    if (!D || MEAS_GONE[r.id]) continue;    // 그 뒤 지운 항목, 기구가 바뀐 항목(T17q 냉각수 탱크·발화 장치) (예: 박격포 핵탄두 증강은 T5a 에서 진화 줄로 옮김)
     // 측정 당시 수치(r.v, r.w)로 능력치를 만든다 (그 뒤 core.js 수치를 바꿔도 영점이 어긋나지 않게)
     const sts = withVal(D, r.g, r.v ? r.v[r.g] : null, r.w ? r.w[r.g] : LEGACY_W[r.id] != null ? LEGACY_W[r.id] : null, () => wts.map((t) => ({ t, st: statsOf(t, o), ref: statsOf(t, {}) })));
     if (pre) for (const q of sts) uncap(q);
@@ -740,7 +741,14 @@ const HERO_BUDGET = { part: 0.21, aug: 0.50, basepart: 0.086, baseaug: 0.103 }; 
 // 측정으로 판정한 항목은 tools/meas.js 의 측정 기록 표 (T17m. 예전 MEAS_NOTE 글을 숫자로 옮김)
 const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   // 범위 무기 (최대 타격 수가 있는 무기)
 const layFor = (t, PP) => Object.assign({}, t === 'laser' ? LAY.I5 : LAY.X2, { share: (PP || P).w[t].sh || (t === 'laser' ? 1 : 0.4) });
-function partVal(id, g, t, PP) { return eqAll(statsOf(t, { p: [[id, g]] }), statsOf(t, {}), layFor(t, PP), PP); }
+// 키우는 파츠 (T17q): 냉각수 탱크(둔화 세기·얼림 시간)·발화 장치(화상·화염 피해)는 그 상태이상을 주는 증강이 있는 무기에서만 쓸모가 있어,
+// 그 증강(영웅, 없는 등급이면 가장 가까운 등급)을 단 무기에 더한 몫으로 잰다. 표에 없는 무기는 0
+const HOST = {
+  chill: { blaster: 'b_frost', pulse: 'p_frost', tesla: 't_slow', laser: 'l_freeze', acid: 'c_pool' },
+  ember: { laser: 'l_burn', mortar: 'm_fire' },
+};
+const hostOf = (id, t) => { const a = HOST[id] && HOST[id][t]; if (!a) return []; const D = AUGS[a]; return [[a, Math.max(D.min, Math.min(D.max != null ? D.max : 3, 2))]]; };
+function partVal(id, g, t, PP) { const a = hostOf(id, t); return eqAll(statsOf(t, { p: [[id, g]], a }), statsOf(t, { a }), layFor(t, PP), PP); }
 function augVal(id, g, t, PP) { return eqAll(statsOf(t, { a: [[id, g]] }), statsOf(t, {}), layFor(t, PP), PP); }
 const heroEq = (vals, min) => (min >= 3 ? vals[3] / GRADE_RATIO[3] : vals[2]);   // 전설만 있는 항목은 전설 / 2.5 를 영웅 몫으로
 // 거래형 파츠 (T15a 규칙 ①): 한 수치를 깎고 다른 수치를 올린다. 비교할 같은 등급 단순 파츠. 잘 맞는 무기에서 그 파츠의 1.3배(검사 1.15~1.45), 안 맞는 무기에서는 손해.

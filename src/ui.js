@@ -473,7 +473,7 @@ const TICKET = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill=
 const BASEICON = (size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z"/><path d="M10 21v-5h4v5"/></svg>`;
 const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 // 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 작은 반짝임. 설정 '파츠 추천'으로 끈다
-const partFit = (it, type) => !!opts.partTip && !!it && it.kind === 'p' && !!type && C.partFits(it.id, type);
+const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 1.500Q13.100 10.900 21 12Q13.100 13.100 12 22.500Q10.900 13.100 3 12Q10.900 10.900 12 1.500z"/></svg>`;   // 네 갈래 반짝임 (세로가 조금 길다)
 function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${C.partDesc(p)}`; }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}</span>`; }
@@ -495,7 +495,7 @@ function renderWeapons() {
     const lk = S.locks && S.locks[k], cr = S.corr && S.corr.k === k, closed = C.isClosed(k);
     const ev = w && w.evo && !closed ? evoSlotHtml(w, now) : null;   // 진화하는 중
     const rz = !!w && !!w.rz && !closed, sz = !!w && !!w.sz && !closed, gz = !!w && !!w.gz && !closed;   // 부식 블록과 이어짐: 0강으로 친다 / 봉쇄 블록과 이어짐: 쏘지 않는다 / 망령 블록과 이어짐: 적을 회복시킨다
-    const fit = !closed && target && !!w && partFit(picked, w.type);   // 고른 파츠와 잘 맞는 무기 (파츠 추천)
+    const fit = !closed && target && !!w && partFit(picked, w);   // 고른 파츠와 잘 맞는 무기 (파츠 추천)
     const pw = !closed && !!w && C.hasPact('path') && C.pathW() === w;   // 외길 거래의 대상 무기
     const wl = lk && lk.w > 0, cls = 'slot' + (w ? '' : ' empty') + (w && w.evo ? ' evo' : '') + (rz ? ' rusted' : '') + (sz ? ' sealed' : '') + (gz ? ' ghosted' : '') + (ev ? ' evoing' : '') + (closed ? ' closed' : '') + (mine ? ' sel' : '') + (!closed && target && (picked.kind === 'w' || w) ? ' tg' : '') + (fit ? ' fit' : '') +
       (lk ? (lk.l > 0 ? ' locked' : ' warn-lock') : '') + (cr ? ' warn-corr' : '');
@@ -1504,7 +1504,7 @@ function wpickHtml(k) {
       <p class="cur">빠진 파츠는 인벤토리로 돌아갑니다.</p>
       <div class="d-acts two"><button type="button" class="btn primary" data-act="wputOk">교체</button><button type="button" class="btn" data-act="wputBack">뒤로</button></div></div>`;
   }
-  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal ? partRow(it, `data-wput="${i}"`, false, !bmodal && partFit(it, holder.type)) : '').join('');
+  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal ? partRow(it, `data-wput="${i}"`, false, !bmodal && partFit(it, holder)) : '').join('');
   return `<div class="modal wm wpk">
     <div class="wm-head">
       <div><span class="nm">파츠 고르기</span><span class="st">${name}의 ${k + 1}번 파츠 칸</span></div>
@@ -2006,7 +2006,8 @@ function helpHtml() {
     if (!C.WEAPONS[helpW]) helpW = C.WEAPON_IDS[0];
     const pick = `<div class="hwp">${C.WEAPON_IDS.map(t => `<button type="button" class="hwpb${t === helpW ? ' on' : ''}" data-hw="${t}" style="--wc:${C.WEAPONS[t].color}" aria-label="${C.WEAPONS[t].name}">${icon(t, 24)}</button>`).join('')}</div>`;
     body = pick + helpWCard(helpW) + `<p class="hnote">무기 5개로 시작합니다. 무기는 대장간의 교체(${C.SWAP.lv}강부터)로만 바꿉니다.</p>
-      <p class="hnote">범위 공격은 한 번에 때리는 적 수에 한도가 있고, 기지에 가까운 적부터 맞습니다.</p>`;
+      <p class="hnote">범위 공격은 한 번에 때리는 적 수에 한도가 있고, 기지에 가까운 적부터 맞습니다.</p>
+      <p class="hnote">둔화·화상·취약은 무기마다 따로 걸려 겹칩니다. 둔화는 곱으로 겹쳐 적이 멈추지는 않습니다.</p>`;
   } else if (helpPg === 2) {
     const SH = (n) => SHARD.replace('width="15" height="15"', `width="${n}" height="${n}"`);
     const gen = `<div class="hflow">${hnode('<b class="hgem">◆</b>', '재화')}${HARR}${hnode('<span class="hnext">생성</span>', '정비 때')}${HARR}${hnode(`<span class="pic g1 hpk">${partIcon(wp, 20)}</span>${SH(22)}`, '파츠 · 조각')}</div>
@@ -2366,6 +2367,8 @@ function doShare() {
   try { p = navigator.share({ files: [f], title: '도형 디펜스', text: `웨이브 ${lastRec ? lastRec.wave : Math.max(1, C.S.wn || 0)} · 플레이 시간 ${fmtTime(lastRec ? lastRec.t : C.playT())} · 처치 ${lastRec ? lastRec.kills : C.S.kills}` }); } catch (e) { return shareDownload(); }
   Promise.resolve(p).catch((e) => { if (e && e.name === 'AbortError') return; shareDownload(); });
 }
+const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.';   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
+const oneDup = (i, k, pk) => { const it = C.S.inv[i], w = C.S.slots[k]; return !!(it && w && it.kind === 'p' && C.partDup(w, it.id, pk)); };
 function askPartSwap(i, k) { partSwap = { i, k, sel: -1 }; pswapAt = performance.now(); sel = null; msg = ''; renderAll(); }
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
 function openW(k) { augOpen = false; wmodal = k; bmodal = false; wpick = -1; wpickNew = -1; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
@@ -2830,7 +2833,8 @@ function tapSlot(k) {
     else if (it.kind === 'p') {
       if (prepWave()) return say(PREP_MSG, true);
       const g = it.g;
-      if (!C.attachPart(sel.i, k).ok) return askPartSwap(sel.i, k);
+      const ar = C.attachPart(sel.i, k);
+      if (!ar.ok) return ar.reason === 'one' ? say(ONE_MSG, true) : askPartSwap(sel.i, k);
       sel = null; Snd.play('equip');
       renderWeapons(); renderBottom(); equipFx(k, g); return;
     }
@@ -2888,8 +2892,10 @@ function applyDrop(src, t) {               // 반환값: 실제로 옮겼는지
     if (isBasePart(it)) { say(BASE_ONLY, true); return false; }
     if (!w) { say(NO_WEAPON, true); return false; }
     if (prepWave()) { say(PREP_MSG, true); return false; }
-    if (C.attachPart(src.i, t.k).ok) { eqFx = { k: t.k, g: it.g }; return true; }
-    askPartSwap(src.i, t.k); return false;
+    const ar = C.attachPart(src.i, t.k);
+    if (ar.ok) { eqFx = { k: t.k, g: it.g }; return true; }
+    if (ar.reason === 'one') say(ONE_MSG, true); else askPartSwap(src.i, t.k);
+    return false;
   }
   if (!S.slots[src.k] || t.from === 'base') return false;
   if (C.isLocked(src.k) || (t.from === 'slot' && C.isLocked(t.k))) { say(LOCKED, true); return false; }   // 잠긴 칸에서는 꺼내지도, 넣지도 못한다
@@ -2965,8 +2971,9 @@ document.addEventListener('touchmove', (ev) => { if (drag && drag.active && ev.c
 
 function doWput(i) {                        // 인벤토리의 i번 파츠를 지금 고른 파츠 칸에 넣는다 (차 있으면 맞바꾼다)
   const S = C.S, pg = S.inv[i].g, pk = wpick;
+  const dup = !bmodal && oneDup(i, wmodal, pk);
   const ok = bmodal ? C.basePut(i, pk).ok : C.putPart(i, wmodal, pk);
-  if (ok) Snd.play('equip');
+  if (ok) Snd.play('equip'); else if (dup) say(ONE_MSG, true);
   wpick = -1; wpickNew = -1; renderAll(); if (ok) flashNode(pk, pg);
 }
 function act(name) {
@@ -3147,8 +3154,9 @@ function act(name) {
     case 'pswapOk': {
       if (!partSwap || partSwap.sel < 0 || performance.now() - pswapAt < 400) return;
       const pk = partSwap.k, pg = S.inv[partSwap.i].g;
+      const dup = pk !== 'base' && oneDup(partSwap.i, pk, partSwap.sel);
       const ok = pk === 'base' ? C.basePut(partSwap.i, partSwap.sel).ok : C.replacePart(partSwap.i, pk, partSwap.sel);
-      if (ok) Snd.play('equip');
+      if (ok) Snd.play('equip'); else if (dup) say(ONE_MSG, true);
       partSwap = null; renderAll(); if (ok) equipFx(pk, pg); return;
     }
     case 'wputBack': wpickNew = -1; renderOverlay(); return;
@@ -7225,7 +7233,7 @@ function snapshot() {
   if (!S || (mode !== 'play' && mode !== 'pause') || S.over) return {};
   const copy = Object.assign({}, S, {
     bullets: [], shells: [], pools: [], beams: [], mines: [], fx: [], snd: [], abfx: [], rewq: [], pendingAug: S.pendingAug,
-    enemies: S.enemies.map(e => Object.assign({}, e, { burnSt: null, burnT: 0, burnDps: 0, fSt: null, fT: 0, fDps: 0, fcB: null, slT: 0 })),
+    enemies: S.enemies.map(e => Object.assign({}, e, { burnSt: null, burnT: 0, burnDps: 0, fSt: null, fT: 0, fDps: 0, bn: null, fcB: null, slT: 0 })),
   });
   return { S: JSON.parse(JSON.stringify(copy)) };
 }

@@ -400,8 +400,8 @@ function scene(type, lines, secs, opt) {
     const seen = []; for (let i = 0; i < 70; i++) { const h = e.hp; Core.step(1 / 60); if (h - e.hp > 0) seen.push(h - e.hp); }
     assert(seen.length >= 6 && S.beams.length === 0, '상시 빔: 따로 켜진 빔이 계속 때린다'); assert(seen[0] > 0 && Math.abs(st.alwaysM - 3 * SKILLS.laser[0].nodes[0].sc * CM) < 1e-9);
     const base = st.dmg * st.alwaysM * 0.1 / st.cd; assert(Math.abs(seen[0] - base) < 1e-6 * base, '첫 틱 = D x 3.0 x 배율 x 0.1 / 간격 ' + seen[0] + ' ' + base);
-    w.parts[0] = { id: 'ember', g: 3 }; Core.dirty(w); const st3 = Core.stats(w); st3.crit = 0; const e3 = foe2(250, 280); let burns = 0; for (let i = 0; i < 60; i++) { Core.step(1 / 60); if (e3.burnT > 0 && !burns) burns = i; }
-    assert(burns > 0 && burns <= 40, '적중 효과(파츠 화상)는 0.5초에 한 번 적용된다'); }
+    w.augs[0] = { id: 'l_burn', g: 3 }; Core.dirty(w); const st3 = Core.stats(w); st3.crit = 0; const e3 = foe2(250, 280); let burns = 0; for (let i = 0; i < 60; i++) { Core.step(1 / 60); if (e3.burnT > 0 && !burns) burns = i; }
+    assert(burns > 0 && burns <= 40, '적중 효과(잔열 화상)는 0.5초에 한 번 적용된다'); }
   { game(1); const w = put('laser', 2, 100, true); w.sk[1] = [1, 0, 0]; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w); st.crit = 0;
     const f1 = foe2(250, 400), l1 = foe2(150, 200), l2 = foe2(150, 450), r1 = foe2(350, 300), o1 = foe2(50, 200); w.cd = 0; Core.step(1 / 60);
     assert(1e12 - l1.hp > 0 && 1e12 - r1.hp > 0 && l2.hp === 1e12 && o1.hp === 1e12, '프리즘: 첫 적보다 위의 양옆 레인 적만'); assert(Math.abs(1e12 - l1.hp - st.dmg * 0.12 * SKILLS.laser[1].nodes[0].sc) < 1e-3 * st.dmg, 'D의 12% x 배율');
@@ -1502,7 +1502,7 @@ function scene(type, lines, secs, opt) {
     for (const t of F[id]) { assert(WEAPONS[t], id + ': 모르는 무기 ' + t); if (D.area) assert(AREA.includes(t), id + ': 범위 무기가 아닌 ' + t); }
     assert(F[id].length < (D.area ? AREA : WEAPON_IDS).length, id + ': 모든 무기를 추천');
   }
-  assert(Core.partFits('range', 'pulse') && !Core.partFits('range', 'rail') && !Core.partFits('dmg', 'blaster') && !Core.partFits('shield', 'blaster'));
+  assert(Core.partFits('range', 'mortar') && !Core.partFits('range', 'rail') && !Core.partFits('dmg', 'blaster') && !Core.partFits('shield', 'blaster'));
   ok(`파츠 추천 표: 파츠 ${Object.keys(F).length}종, 무기 파츠만, 아는 무기만, 범위 전용은 범위 무기만`);
 }
 
@@ -1881,5 +1881,32 @@ ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 �
   assert(Math.abs(bt + Core.WARN_T - P.bossAt) < 0.05, '보스 시각은 준비 뒤부터 45초 ' + bt);
 }
 ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시계·플레이 시간 멈춤, 바로 시작, 초읽기, 웨이브 설명');
+{
+  game(3); const S = Core.S; S.spawnAcc = -1e9;
+  const a = put('blaster', 0, 1), b = put('pulse', 1, 1), l = put('laser', 2, 1), r = put('rail', 3, 1), r2 = put('rail', 4, 1);
+  a.augs[0] = { id: 'b_frost', g: 0 }; b.augs[0] = { id: 'p_frost', g: 3 }; l.augs[0] = { id: 'l_burn', g: 3 }; r.augs[0] = { id: 'r_mark', g: 0 }; r2.augs[0] = { id: 'r_mark', g: 1 };
+  for (const w of [a, b, l, r, r2]) { w.cd = 1e9; Core.dirty(w); }
+  const sa = Core.stats(a), sb = Core.stats(b), sl = Core.stats(l), sr = Core.stats(r), sr2 = Core.stats(r2);
+  for (const s of [sa, sb, sl, sr, sr2]) s.crit = 0;
+  const e = foe2(250, 300);
+  Core.hit(e, 1, sa); Core.hit(e, 1, sb);
+  assert(Math.abs(e.slowPct - (1 - (1 - 0.62) * (1 - 0.55))) < 1e-9 && e.slowT === 1.5, '둔화: 무기끼리 곱 ' + e.slowPct);
+  Core.hit(e, 1, sa); assert(Math.abs(e.slowPct - (1 - 0.38 * 0.45)) < 1e-9, '같은 무기는 겹치지 않음');
+  const lb = Object.assign({}, sl, { w: a });   // 다른 무기에서 온 잔열 (가짜)
+  Core.hit(e, 100, sl); Core.hit(e, 100, lb); assert(e.bn.length === 2 && Math.abs(e.burnDps - 2 * 100 * sl.burn) < 1e-9, '화상: 무기마다 따로 더함');
+  Core.hit(e, 1, sr); Core.hit(e, 1, sr2); assert(Math.abs(e.vulnPct - (0.28 + 0.57)) < 1e-9, '취약: 무기마다 따로 더함 ' + e.vulnPct);
+  for (let i = 0; i < 300; i++) Core.step(1 / 60); assert(e.slowT === 0 && e.slowPct === 0 && e.vulnT === 0 && !e.bn.length && e.burnT === 0, '시간이 지나면 모두 풀림');
+  a.parts = [{ id: 'chill', g: 3 }, { id: 'ramp', g: 3 }, { id: 'ramp', g: 2 }]; Core.dirty(a); const sa2 = Core.stats(a); sa2.crit = 0;
+  assert(Math.abs(sa2.ramp - 0.58) < 1e-9 && Math.abs(sa2.slow - (1 - Math.pow(0.38, 1 + Core.PARTS.chill.v[3] / 100))) < 1e-9, '과열 엔진은 더하고, 냉각수 탱크는 둔화를 (1+v)번 겹친 만큼');
+  const b0 = Core.newWeapon('blaster'); b0.parts[0] = { id: 'chill', g: 3 }; const sb0 = Core.stats(b0); assert(sb0.slow === 0, '둔화 없는 무기는 냉각수 탱크로 둔화가 생기지 않음');
+  l.parts = [{ id: 'ember', g: 3 }, null, null]; Core.dirty(l); assert(Math.abs(Core.stats(l).burn - 0.88 * (1 + Core.PARTS.ember.v[3] / 100)) < 1e-9, '발화 장치 전설: 화상 피해 +v%');
+  S.inv[0] = { kind: 'p', id: 'gamble', g: 2 }; S.inv[1] = { kind: 'p', id: 'gamble', g: 3 };
+  b.parts = [null, null, null]; Core.dirty(b);
+  assert(Core.attachPart(0, 1).ok && Core.attachPart(1, 1).reason === 'one' && !Core.putPart(1, 1, 2) && Core.putPart(1, 1, 0) && b.parts[0].g === 3, '주사위: 한 무기에 하나 (같은 칸 맞바꿈은 됨)');
+  S.base.parts = [{ id: 'shield', g: 3 }, { id: 'shield', g: 3 }, { id: 'wire', g: 3 }, { id: 'wire', g: 3 }]; Core.bdirty(); const bs = Core.bstats();
+  assert(Math.abs(bs.shield - (1 - 0.7 * 0.7)) < 1e-9 && Math.abs(bs.nearSlow - (1 - 0.58 * 0.58)) < 1e-9 && Math.abs(bs.hpPct - 0.6) < 1e-9, '방패 발생기·감속 철조망: 곱으로 겹침');
+  S.base.parts = [{ id: 'shield', g: 3 }, { id: 'shield', g: 3 }, { id: 'shield', g: 3 }, null]; Core.bdirty(); assert(Core.bstats().shield === 0.6, '방패 상한 60%');
+}
+ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로, 냉각수 탱크·발화 장치는 키우기, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);

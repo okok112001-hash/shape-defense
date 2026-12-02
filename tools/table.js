@@ -41,15 +41,16 @@ function rules(D, base) {
     if (D === AUGS.h_wave && k === 'wave') r = 'min';
     if (D === AUGS.h_bomb) r = k === 'bombCd' ? 'min' : 'max';
     if (D === PARTS.filter) r = 'mul';     // 1 - (1-a)(1-b): 첫 판별은 전설 100% 에서 포화라 큰 값으로 보인다
+    if (D.one) r = 'one';                  // 한 무기에 하나만 달 수 있음 (T17q: 도박사의 주사위, 제한 해제기)
     if (D === PARTS.barrier) r = 'each';   // 비상 방벽은 여러 개면 하나씩 따로 쓰인다 (막을 때마다 하나 사라짐)
     out[k] = { r, d: d1 };
   }
   return out;
 }
-const RULE_KO = { add: '더함', max: '큰 값 하나', min: '작은 값 하나', last: '나중 것', mul: '남는 몫끼리 곱', each: '하나씩 따로' };
+const RULE_KO = { add: '더함', max: '큰 값 하나', min: '작은 값 하나', last: '나중 것', mul: '남는 몫끼리 곱', each: '하나씩 따로', one: '무기마다 하나' };
 const KEY_KO = {
   dmgPct: '공격력', ratePct: '공격 속도', crit: '치명타 확률', critDmg: '치명타 피해', rangePct: '사거리·범위', bossPct: '보스 피해', mobPct: '일반 적 피해', goldPct: '처치 재화',
-  execPct: '처형', firstPct: '선제', dbl: '즉시 한 번 더', farPct: '먼 적 피해', slow: '둔화', burn: '화상', gamble: '주사위 최대', ramp: '과열 최대', spread: '최대 타격 수', nolimit: '제한 해제',
+  execPct: '처형', firstPct: '선제', dbl: '즉시 한 번 더', farPct: '먼 적 피해', slow: '둔화', burn: '화상', slowDur: '둔화 키움', burnAmp: '화상 키움', gamble: '주사위 최대', ramp: '과열 최대', spread: '최대 타격 수', nolimit: '제한 해제',
   shield: '받는 피해 감소', hpPct: '기지 최대 체력', dmgAll: '모든 무기 공격력', regenPct: '초당 회복', goldAll: '재화', heal: '처치 회복 확률', bossHeal: '보스 처치 회복', nearSlow: '기지 앞 둔화',
   luck: '강화 성공률', save: '조각 아낌 확률', magnet: '조각 획득 확률', rangeAll: '모든 무기 사거리·범위', revive: '부활 회복', pipeStep: '이음당 공속', mold: '황금 블록', moldD: '황금 블록 공격력',
   pipeLow: '1~2개 이음 감소 줄임', blkCut: '보스 블록 지속 감소', shots: '추가 탄', shotMul: '추가 탄 피해', splash: '폭발', lanes: '레인', knock: '밀치기', closePct: '근접 피해', pierce: '관통', pk: '관통 뒤 피해',
@@ -73,7 +74,8 @@ function maxSum(key, base) {
   for (const t of ts) {
     const ps = ITEMS.filter((it) => it.kind === 'p' && (base || !it.D.area || WEAPONS[t].cap)).map((it) => ({ id: it.id, v: contrib(it) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
     const as = ITEMS.filter((it) => it.kind === 'a' && (base ? it.base : it.D.for === 'all' || it.D.for === t)).map((it) => ({ id: it.id, v: contrib(it) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3);
-    const nP = base ? 4 : 3, sum = b0 + (ps.length ? ps[0].v * nP : 0) + as.reduce((a, x) => a + x.v, 0);
+    const nP = base ? 4 : 3, mul = ps.length && ITEM[ps[0].id].rules[key].r === 'mul';   // 남는 몫끼리 곱하는 수치 (방패 발생기, T17q)
+    const sum = mul ? 1 - (1 - b0) * Math.pow(1 - ps[0].v, nP) * as.reduce((a, x) => a * (1 - x.v), 1) : b0 + (ps.length ? ps[0].v * nP : 0) + as.reduce((a, x) => a + x.v, 0);
     if (!best || sum > best.sum) best = { t, sum, p: ps[0], nP, as };
   }
   return best;
@@ -81,7 +83,7 @@ function maxSum(key, base) {
 const CAPS = [
   { key: 'crit', cap: 1, base: false, txt: '치명타 확률', how: '더하고 100%에서 자름 (기본 10%)' },
   { key: 'dbl', cap: 1, base: false, txt: '이중 장전기 (즉시 한 번 더)', how: '더함. 100%가 넘으면 늘 한 번 더라 남는 몫은 버려짐' },
-  { key: 'shield', cap: 0.6, base: true, txt: '방패 발생기 (받는 피해 감소)', how: '더하고 60%에서 자름 (강화 장갑의 감소는 따로 곱함)' },
+  { key: 'shield', cap: 0.6, base: true, txt: '방패 발생기 (받는 피해 감소)', how: '남는 몫끼리 곱하고 60%에서 자름 (강화 장갑의 감소는 따로 곱함, T17q)' },
   { key: 'save', cap: 1, base: true, txt: '절약 회로 (조각 아낌)', how: '더함. 100% 넘으면 남음' },
 ];
 
@@ -185,27 +187,29 @@ function capSec() {
   // 큰 값 하나만 남는 수치: 한 무기에 함께 달 수 있는 항목
   h += '<h3>한 무기 안에서 큰 값 하나만 남는 수치</h3><p class="mut">같은 파츠를 여러 칸에 달거나, 아래 항목끼리 함께 달면 가장 큰 값 하나만 듭니다. 나머지는 버려집니다.</p><table class="rule"><tr><th>수치</th><th>항목 (같이 달 수 있는 무기)</th></tr>';
   const keys = {};
-  for (const it of ITEMS) for (const [k, x] of Object.entries(it.rules)) if (!['add', 'mul', 'each'].includes(x.r) && k !== 'vulnT') (keys[k] = keys[k] || []).push(it);
-  const lone = [];
+  for (const it of ITEMS) for (const [k, x] of Object.entries(it.rules)) if (!['add', 'mul', 'each', 'one'].includes(x.r) && k !== 'vulnT') (keys[k] = keys[k] || []).push(it);
+  const lone = []; let nMeet = 0;
   // 같은 무기에 함께 달 수 있는가: 파츠(같은 것 여러 칸), 공용 증강, 같은 무기의 증강 둘, 기지 파츠
-  const meet = (L) => L.some((it) => it.kind === 'p') || L.some((it) => it.D.for === 'all') || new Set(L.map((it) => it.D.for)).size < L.length;
+  const meet = (L) => L.some((it) => it.kind === 'p' && !it.D.one) || L.length > 1 && L.some((it) => it.D.for === 'all') || new Set(L.map((it) => it.D.for)).size < L.length;
   for (const k in keys) {
     const L = keys[k];
     const where = (it) => (it.base ? '기지' : it.kind === 'p' ? '모든 무기' : it.D.for === 'all' ? '모든 무기' : wn(it.D.for));
     if (!meet(L)) { lone.push(`${KEY_KO[k] || k}(${L.map((it) => it.D.name).join('·')})`); continue; }
+    nMeet++;
     h += `<tr><td><b>${esc(KEY_KO[k] || k)}</b><small>${RULE_KO[L[0].rules[k].r]}</small></td><td>${L.map((it) => `${esc(it.D.name)} <span class="mut">(${esc(where(it))})</span>`).join(', ')}${L.some((it) => it.kind === 'p') ? '<small>파츠는 같은 것을 여러 칸에 달아도 하나만 듦</small>' : ''}</td></tr>`;
   }
+  if (!nMeet) h += '<tr><td colspan="2">없음 (T17q: 상태이상은 증강·스킬에서만, 같은 파츠가 겹치지 않는 것은 무기마다 하나)</td></tr>';
   h += '</table>';
   h += `<p class="mut">큰 값(작은 값) 규칙이지만 한 무기에 둘이 모일 수 없어 버려질 일이 없는 것: ${esc(lone.join(', '))}. 같은 증강은 다시 고르면 등급만 바뀝니다.</p>`;
   return h;
 }
 // 적에게 걸리는 상태이상 (src/core.js 의 hit, dot, 적 이동에서 읽은 규칙)
 const STATUS = [
-  ['둔화', '적에게 가장 센 둔화 하나. 맞을 때마다 시간이 1.5초로 다시 참(약한 둔화에 맞아도 센 둔화가 이어짐). 보스는 절반. 감속 철조망(기지 앞)은 이것과 따로 곱함. 끈적한 산·용융선·냉동 광선(보스)도 같은 둔화 칸을 씀', '냉각수 탱크, 냉각탄, 빙결장, 정전기장, 끈적한 산, 긴 열기'],
-  ['화상', '적에게 가장 센 화상(초당 피해) 하나. 시간은 3초로 다시 참. 피해 기록은 마지막에 맞힌 무기로 감. 화염 산탄의 불은 따로 더해짐', '발화 장치, 잔열 / 화염 산탄(따로)'],
+  ['둔화', '무기마다 따로 시간을 재고, 여러 무기의 둔화는 남는 속도끼리 곱함(50%와 50%면 75%, 100%에 안 닿음). 같은 무기는 센 값 하나. 보스는 절반. 감속 철조망(기지 앞)은 이것과 따로 곱함. 끈적한 산·용융선·냉동 광선(보스)·빙결 파동(보스)도 같은 방식. 냉각수 탱크는 둔화를 새로 주지 않고 그 무기의 둔화를 (1+v)번 겹친 만큼 키움', '냉각탄, 빙결장, 정전기장, 끈적한 산, 긴 열기 / 냉각수 탱크(키움)'],
+  ['화상', '무기마다 따로 쌓아 더함(같은 무기는 센 값 하나, 시간은 3초로 다시 참). 피해 기록은 건 무기로. 화염 산탄의 불도 따로. 발화 장치는 화상을 새로 주지 않고 그 무기의 화상·화염 피해를 키움', '잔열, 화염 산탄, 화염 지대 / 발화 장치(키움)'],
   ['기절·얼림', '같은 칸을 씀. 남은 시간 중 긴 것 하나(겹쳐서 늘지 않음). 보스는 안 걸림(냉동 광선·빙결 파동은 보스에게 40% 둔화)', '감전, 충격 마비, 냉동 광선, 빙결 파동, 묵직한 탄, 구전 폭발'],
-  ['기절 확률', '맞을 때마다 따로 굴림. 한 무기 안에서는 큰 확률 하나', '감전, 충격 마비'],
-  ['취약', '적에게 가장 큰 값 하나. 시간은 마지막에 건 무기의 시간으로 바뀜', '표식, 약화(역장)'],
+  ['기절 확률', '맞을 때마다 따로 굴림. 한 무기에 둘이 모이지 않음', '감전, 충격 마비'],
+  ['취약', '무기마다 따로 시간을 재고 더함(같은 무기는 센 값 하나)', '표식, 약화(역장)'],
   ['부식 겹', '산성 웅덩이 안에서 쌓임(최대 5겹). 산성 분사기가 여럿이어도 겹은 하나. 취약과는 곱함', '산성 분사기, 부식액'],
   ['밀치기', '맞을 때마다 세기만큼 밀림(합). 보스 제외', '충격탄, 파동 밀치기, 슬러그탄, 충격파'],
 ];

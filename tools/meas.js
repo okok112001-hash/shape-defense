@@ -279,14 +279,14 @@ const MEAS = [
   { id: 'a_boom', k: 'a', g: 3, t: 'shotgun', team: 'X2', v: 42, wv: 10.4, src: 'item_eq_w3_shotgun.json', date: '2026-12-02' },
   { id: 'a_boom', k: 'a', g: 2, t: 'tesla', team: 'X2', v: 11, wv: 2, src: 'item_eq_w_tesla.json', date: '2026-12-02' },
   { id: 'a_boom', k: 'a', g: 3, t: 'tesla', team: 'X2', v: 42, wv: 15.1, src: 'item_eq_w3_tesla.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'acid', team: 'X2', v: 55, wv: 47.2, src: 'item_eq_w_acid.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'blaster', team: 'X2', v: 55, wv: 48.5, src: 'item_eq_w_blaster.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'laser', team: 'I5', v: 55, wv: 50.3, src: 'item_eq_w_laser.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'mortar', team: 'X2', v: 55, wv: 47.4, src: 'item_eq_w_mortar.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'pulse', team: 'X2', v: 55, wv: 49.6, src: 'item_eq_w_pulse.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'rail', team: 'X2', v: 55, wv: '?45.9', src: 'item_eq_w_rail.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'shotgun', team: 'X2', v: 55, wv: 50.9, src: 'item_eq_w_shotgun.json', date: '2026-12-02' },
-  { id: 'a_crit', k: 'a', g: 2, t: 'tesla', team: 'X2', v: 55, wv: 48.2, src: 'item_eq_w_tesla.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'acid', team: 'X2', v: 55, w: 0, wv: 47.2, src: 'item_eq_w_acid.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'blaster', team: 'X2', v: 55, w: 0, wv: 48.5, src: 'item_eq_w_blaster.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'laser', team: 'I5', v: 55, w: 0, wv: 50.3, src: 'item_eq_w_laser.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'mortar', team: 'X2', v: 55, w: 0, wv: 47.4, src: 'item_eq_w_mortar.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'pulse', team: 'X2', v: 55, w: 0, wv: 49.6, src: 'item_eq_w_pulse.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'rail', team: 'X2', v: 55, w: 0, wv: '?45.9', src: 'item_eq_w_rail.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'shotgun', team: 'X2', v: 55, w: 0, wv: 50.9, src: 'item_eq_w_shotgun.json', date: '2026-12-02' },
+  { id: 'a_crit', k: 'a', g: 2, t: 'tesla', team: 'X2', v: 55, w: 0, wv: 48.2, src: 'item_eq_w_tesla.json', date: '2026-12-02' },
   { id: 'a_mob', k: 'a', g: 2, t: 'acid', team: 'X2', v: 73, wv: 46.4, src: 'item_eq_w_acid.json', date: '2026-12-02' },
   { id: 'a_mob', k: 'a', g: 3, t: 'acid', team: 'X2', v: 192, wv: 125.3, src: 'item_eq_w3_acid.json', date: '2026-12-02' },
   { id: 'a_mob', k: 'a', g: 2, t: 'blaster', team: 'X2', v: 73, wv: 23.1, src: 'item_eq_w_blaster.json', date: '2026-12-02' },
@@ -526,4 +526,6 @@ const MEAS = [
 const NOTE = {
   filter: '판단값 (1·2개 이음, 보스 블록 지속은 계산기로 못 잼. 연결 모드 측정 도구 없음)',
 };
-module.exports = { MEAS, NOTE };
+// T17q (2026-12-02): 냉각수 탱크·발화 장치는 기구가 바뀌어(둔화·화상을 주던 파츠 → 무기의 둔화 시간·화상 피해를 키우는 파츠) 예전 측정을 보정에 안 쓴다. 기록으로만 남는다
+const GONE = { chill: 'T17q', ember: 'T17q' };
+module.exports = { MEAS: MEAS.filter((r) => !GONE[r.id]), NOTE, GONE };
