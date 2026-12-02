@@ -1110,7 +1110,7 @@ function fitAll() {
 }
 
 /* ---------- 명령 ---------- */
-Object.assign(module.exports, { measK, measRows, buildTables, baseFSG, partVal, augVal, fitExchange, PAIR, pairFSG, loadItemEq, loadSkillEq, predCell, fitParams, paramList });
+Object.assign(module.exports, { partBudget, augBudget, judge, GRADE_RATIO, TRADE, JUDGE_LO, JUDGE_HI, measK, measRows, buildTables, baseFSG, partVal, augVal, fitExchange, PAIR, pairFSG, loadItemEq, loadSkillEq, predCell, fitParams, paramList });
 if (require.main === module) {
 const args = process.argv.slice(2);
 const cmd = args[0] || 'table';

@@ -19,6 +19,7 @@ python build.py                           # 빌드 (루트의 index.html 등 갱
 node tools/evo_test.js                    # 진화·스킬 검사
 node tools/surv.js src/core.js 321 48     # 시드 고정 봇 48판 생존 분포 (321 = hpMul 시간 상수)
 node tools/bench.js weapons|augs|parts|run|skills   # 결정론 벤치 (README 참고)
+node tools/table.js                       # 전체 수치 표 table.html (배포 주소/table.html). 파츠·증강·기지·스킬 수치, 겹침 규칙(자동 판별), 판정 비, 상태이상 규칙. 수치를 바꾸면 다시 만든다
 node tools/value.js                       # 수치 가치 환산표 (tools/value_report.txt). item <id> [등급], line <무기>.<줄> [배율], fit (영점)
 python tests/smoke.py                     # 브라우저에서 15초 플레이, 페이지 오류 확인
 ```
