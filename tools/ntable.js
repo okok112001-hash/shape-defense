@@ -1,0 +1,230 @@
+'use strict';
+/* 수치 대응표 (T17n, 사용자 결정 2026-12-02): 계산기 모델 대신 측정을 바로 쓴다.
+   단위: 그 무기의 공격력 +1% = 1 ("이 항목 = 이 무기 공격력 +몇 %어치"). 공격력은 어느 무기에서나 1.
+   측정: tools/item_eq.js (평소 웨이브, 시드 8). 무기마다 "공격력이 제대로 듣는 자리"에서 잰 것만 쓴다
+     (그 칸 공격력 +50% 가 팀 효과로 그 칸 피해 몫만큼 듣는 자리. 섞인 팀 확인은 item_eq_cw_solo*.json:
+      공격력이 안 듣는 자리에서 재면 다른 수치가 부풀고, 제대로 듣는 자리끼리는 팀이 바뀌어도 값이 거의 같다).
+     X2 = [블래스터, 그 무기, 블래스터, 그 무기, 블래스터], 레이저는 레이저 다섯 자루(섞인 팀에서는 자기 레인을 다 막아 잴 수 없음),
+     박격포는 [레이저, 산탄포, 박격포, 전격기, 펄스] 의 가운데 칸 (X2 에서는 공격력이 몫의 46% 만 들어 다른 수치가 2배쯤 부풂).
+   판정: 항목을 달 수 있는 무기 중 가장 잘 맞는 무기의 값. 예산 = 등급 비 x 영웅 기준 x 웃돈 (거래형 파츠는 x1.3).
+     웃돈 = 1 + 0.45 d², d = 1 - (상위 3개 무기 평균 / 1등). 무기 전용 증강은 웃돈 없음.
+   수치가 측정 때와 다르면: 같은 무기의 잰 두 등급(영웅·전설)으로 수치-값 거듭제곱 꼴(값 ∝ 수치^k)을 잡아 옮긴다. 잰 등급이 하나면 비례.
+     둘째 수치(w)가 측정 때와 다르면 옮길 수 없어 "다시 잼" 표시 (첫째 수치 비로만 어림).
+   측정이 없는 항목: 강화 탄두·고출력(정의상 수치 그대로), 냉각수 탱크·발화 장치(그 무기의 상태이상을 키움, T17q)는 예전 계산기(tools/value.js) 값. 채굴 칩은 판정 안 함.
+   기지 항목·진화 스킬은 여기서 다루지 않는다 (기지는 tools/value.js, 스킬은 T17r).
+   사용: node tools/ntable.js            표와 예산 밖 목록 (tools/ntable_report.txt)
+         node tools/ntable.js item <id>  항목 하나의 무기별 값 */
+const path = require('path');
+const fs = require('fs');
+const Core = require(path.join(__dirname, '..', 'src', 'core.js'));
+const { PARTS, AUGS, WEAPONS, WEAPON_IDS } = Core;
+
+const GR = ['일반', '희귀', '영웅', '전설'];
+const GRADE_RATIO = [0.25, 0.5, 1, 2.5];
+const HERO = { part: 21, aug: 50 };                 // 영웅 예산 (tools/value.js 의 HERO_BUDGET 과 같다)
+const TRADE = { glass: 1, heavy: 1, light: 1, nolimit: 1 };   // 거래형 파츠: 예산 x1.3 (T15a)
+const TRADE_X = 1.3;
+const PREM_K = 0.45, TOP = 3;
+const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
+const NOMEAS = { dmg: 'def', a_dmg: 'def', chill: 'calc', ember: 'calc', gold: 'skip' };
+
+// 무기마다 측정 출처 (팀 이름, 파일). 뒤 파일이 앞 파일의 같은 (항목, 등급)을 덮어쓴다
+const MORTAR_TEAM = 'T:laser-shotgun-mortar-tesla-pulse:2';
+const SRC = {};
+for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json'] };
+SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json'] };
+
+const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
+const defOf = (id) => PARTS[id] || AUGS[id];
+const kindOf = (id) => (PARTS[id] ? 'part' : 'aug');
+const gradesOf = (D) => [0, 1, 2, 3].filter((g) => g >= (D.min || 0) && g <= (D.max != null ? D.max : 3));
+const weaponsOf = (id) => {
+  const D = defOf(id);
+  if (AUGS[id]) return D.for === 'all' ? WEAPON_IDS.slice() : [D.for];
+  return D.area ? WEAPON_IDS.filter(areaW) : WEAPON_IDS.slice();
+};
+const same = (a, b) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < 1e-9);
+
+/* ---------- 측정 읽기 ---------- */
+// 환산: 팀 R(= M*(항목) / M*(기준)) 을 같은 팀 가짜 공격력 꺾은선 [ln(1+d), ln M*] 에서 찾는다 (item_eq.js 와 같다).
+//   다만 꺾은선이 공격력 +100% 뒤에서 앞 구간(0~+100%)보다 완만해지면 앞 구간 기울기를 잇는다: 운반 무기가 너무 세져 그 레인이 남고
+//   다른 레인이 새는 구간(공격력이 제대로 안 듣는 자리)이라, 그대로 쓰면 큰 항목(전설)의 환산이 부푼다 (예: 블래스터 X2 속사 전설 153 → 이으면 약 115).
+function fairEq(pts, lnR) {
+  if (!pts || pts.length < 2 || lnR == null) return null;
+  const P = pts.map(([d, y]) => [Math.log(1 + d), y - pts[0][1]]).sort((a, b) => a[0] - b[0]);
+  const i1 = P.findIndex((p) => Math.abs(p[0] - Math.log(2)) < 1e-6);
+  const sRef = i1 > 0 ? P[i1][1] / P[i1][0] : null;
+  for (let i = 1; i < P.length; i++) {
+    if (sRef != null && P[i - 1][0] >= Math.log(2) - 1e-9) {   // +100% 뒤 구간
+      const s = (P[i][1] - P[i - 1][1]) / (P[i][0] - P[i - 1][0]);
+      if (s < sRef) P[i][1] = P[i - 1][1] + sRef * (P[i][0] - P[i - 1][0]);
+    }
+  }
+  const sl = (i) => (P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]);
+  let x = null;
+  if (lnR <= 0) { const s = sl(0); x = s > 0 ? lnR / s : null; }
+  else { for (let i = 0; i < P.length - 1 && x == null; i++) if (lnR <= P[i + 1][1]) { const s = sl(i); x = s > 0 ? P[i][0] + (lnR - P[i][1]) / s : null; }
+    if (x == null) { const n = P.length - 1, s = sRef != null ? Math.max(sl(n - 1), sRef) : sl(n - 1); x = s > 0 ? P[n][0] + (lnR - P[n][1]) / s : null; } }
+  return x == null ? null : (Math.exp(x) - 1) * 100;
+}
+const M = {};        // M[t][id][g] = { v, w, eq (공격력 %어치), eq0 (item_eq.js 의 환산), R, sat, file }
+const TEAMS = {};    // TEAMS[t] = { share, c50, file }
+for (const t of WEAPON_IDS) {
+  M[t] = {};
+  for (const f of SRC[t].files) {
+    const fp = path.join(__dirname, f);
+    if (!fs.existsSync(fp)) continue;
+    const j = JSON.parse(fs.readFileSync(fp, 'utf8'));
+    const rows = j.rows.filter((r) => r.team === SRC[t].team);
+    if (!rows.length) continue;
+    const pts = j.meta.teams[SRC[t].team] && j.meta.teams[SRC[t].team].curves.wave.pts;
+    const n = rows.find((r) => r.kind === 'none'), f50 = rows.find((r) => r.id === '_eq_d50');
+    if (n && n.sc.wave && n.sc.wave.share && f50 && f50.sc.wave.R && !TEAMS[t]) {   // 가짜 +50% 가 있는 첫 파일
+      const sh = n.sc.wave.share;
+      TEAMS[t] = { share: sh, c50: (f50.sc.wave.R - 1) / 0.5 / sh, file: f };
+    }
+    for (const r of rows) {
+      if (r.kind !== 'part' && r.kind !== 'aug') continue;
+      const s = r.sc.wave; if (!s || s.R == null) continue;
+      const eq = fairEq(pts, Math.log(s.R)); if (eq == null) continue;
+      (M[t][r.id] = M[t][r.id] || {})[r.g] = { v: r.v ? r.v[r.g] : null, w: r.w ? r.w[r.g] : null, eq, eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f };
+    }
+  }
+}
+
+/* ---------- 예전 계산기 (측정이 없는 냉각수 탱크·발화 장치) ---------- */
+let OLD = null;
+function oldPer(id, g) {
+  if (!OLD) { const V = require('./value.js'); OLD = V.buildTables(); }
+  const r = OLD.parts.find((q) => q.id === id) || OLD.augs.find((q) => q.id === id);
+  if (!r || !r.g[g]) return null;
+  if (r.g[g].per && typeof Object.values(r.g[g].per)[0] === 'number') return Object.assign({}, r.g[g].per);   // 파츠: 무기별 값 (보정 포함)
+  const o = {}; for (const t in r.g[g].per) o[t] = r.g[g].per[t].all * 100; return o;
+}
+
+/* ---------- 값: 무기 t 에 단 항목 id 등급 g (지금 수치 v, w) ---------- */
+// 돌려줌: { val (공격력 %어치), how ('측정' | '옮김' | '다시 잼' | '정의' | '계산기'), m (쓴 측정) }
+function valueAt(id, g, t, v, w) {
+  const D = defOf(id);
+  if (v == null) v = D.v[g];
+  if (w == null && D.w) w = D.w[g];
+  if (NOMEAS[id] === 'def') return { val: v, how: '정의' };
+  if (NOMEAS[id] === 'calc') { const o = oldPer(id, g); return o && o[t] != null ? { val: o[t] * (D.v[g] ? v / D.v[g] : 1), how: '계산기' } : null; }
+  const ms = M[t] && M[t][id];
+  if (!ms) return null;
+  const pts = Object.keys(ms).map(Number).map((q) => Object.assign({ g: q }, ms[q]));
+  const hit = pts.find((p) => same(p.v, v) && same(p.w, w));
+  if (hit) return { val: hit.eq, how: '측정', m: hit };
+  // 옮기기 (같은 둘째 수치의 점을 먼저): 잰 두 점 사이는 값 ∝ 수치^k (두 점으로 k), 가장 낮게 잰 수치 밑은 비례(k 1),
+  //   가장 높게 잰 수치 위는 위 두 점의 k (0.5~1.5 로 자름). 잰 점이 하나면 비례
+  const okW = pts.filter((p) => same(p.w, w));
+  const use = (okW.length ? okW : pts).filter((p) => p.v > 0).sort((a, b) => a.v - b.v);
+  if (!use.length || !(v > 0)) { const p0 = (okW.length ? okW : pts)[0]; return { val: p0.eq, how: '다시 잼', m: p0 }; }
+  const kOf = (a, b) => (a.eq > 0 && b.eq > 0 && b.v > a.v * 1.01 ? Math.log(b.eq / a.eq) / Math.log(b.v / a.v) : 1);
+  let base, k = 1;
+  if (v <= use[0].v) base = use[0];
+  else if (v >= use[use.length - 1].v) { base = use[use.length - 1]; if (use.length >= 2) k = Math.max(0.5, Math.min(1.5, kOf(use[use.length - 2], base))); }
+  else { const i = use.findIndex((p) => p.v >= v); base = use[i - 1]; k = kOf(use[i - 1], use[i]); }
+  return { val: base.eq * Math.pow(v / base.v, k), how: okW.length ? '옮김' : '다시 잼', m: base, k };
+}
+
+/* ---------- 판정 ---------- */
+function judgeItem(id, g, over) {   // over: { v, w } 로 수치를 바꿔 볼 때
+  const D = defOf(id), kind = kindOf(id), ws = weaponsOf(id);
+  const per = {};
+  for (const t of ws) { const x = valueAt(id, g, t, over && over.v, over && over.w); if (x) per[t] = x; }
+  const ts = Object.keys(per).sort((a, b) => per[b].val - per[a].val);
+  if (!ts.length) return null;
+  const best = ts[0], bv = per[best].val;
+  const top = ts.slice(0, TOP).map((t) => per[t].val), mean = top.reduce((a, b) => a + b, 0) / top.length;
+  const own = kind === 'aug' && D.for !== 'all';
+  const d = own || !(bv > 0) ? 0 : 1 - Math.max(0, mean) / bv;
+  const prem = 1 + PREM_K * d * d;
+  const budget = GRADE_RATIO[g] * HERO[kind] * prem * (TRADE[id] ? TRADE_X : 1);
+  const r = bv / budget;
+  return { id, g, kind, per, best, bv, top: mean, d, prem, budget, r, flag: r > JUDGE_HI ? '강함' : r < JUDGE_LO ? '약함' : '', own, miss: ws.filter((t) => !per[t]) };
+}
+// 예산 1.0배가 되는 첫째 수치 (가장 잘 맞는 무기가 바뀌어도 따라감)
+function solveV(id, g) {
+  const D = defOf(id);
+  let v = D.v[g]; if (!(v > 0)) return null;
+  for (let i = 0; i < 30; i++) {
+    const J = judgeItem(id, g, { v }); if (!J || !(J.r > 0)) return null;
+    if (Math.abs(Math.log(J.r)) < 0.002) break;
+    const k = (J.per[J.best] && J.per[J.best].k) || 1;
+    v *= Math.pow(J.r, -1 / Math.max(0.3, k));
+  }
+  return v;
+}
+
+/* ---------- 리포트 ---------- */
+const wid = (s) => [...String(s)].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
+const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - wid(s)));
+const lpad = (s, n) => ' '.repeat(Math.max(0, n - wid(s))) + String(s);
+const f1 = (x) => (x == null || isNaN(x) ? '-' : Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2));
+const HOW = { 측정: '', 옮김: '~', '다시 잼': '?', 정의: '=', 계산기: 'c' };
+const ABBR = { blaster: '블래', shotgun: '산탄', laser: '레이', pulse: '펄스', mortar: '박격', tesla: '전격', rail: '저격', acid: '산성' };
+
+function report() {
+  const out = [], flags = [], remeasure = new Set();
+  out.push('도형 디펜스 수치 대응표 (tools/ntable.js, T17n)');
+  out.push(`생성: ${new Date().toISOString()}`);
+  out.push('');
+  out.push('[단위] 그 무기의 공격력 +1% = 1. 칸 = 그 무기에 달았을 때 "공격력 +몇 %어치" (평소 웨이브 측정, 시드 8).');
+  out.push('  표시: (없음) 측정 그대로, ~ 지금 수치로 옮김(같은 무기의 잰 등급에서 값 ∝ 수치^k), ? 둘째 수치가 측정 때와 달라 다시 잴 것, = 정의(공격력 그대로), c 예전 계산기.');
+  out.push(`  판정 = 가장 잘 맞는 무기 값 / 예산. 예산 = 등급 비 [${GRADE_RATIO.join(', ')}] x 영웅(파츠 ${HERO.part}, 증강 ${HERO.aug}) x 웃돈 (거래형 x${TRADE_X}).`);
+  out.push(`  웃돈 = 1 + ${PREM_K} d², d = 1 - 상위 ${TOP}개 무기 평균 / 1등 (무기 전용 증강은 없음). ${JUDGE_LO}~${JUDGE_HI}배 밖이면 강함·약함. "1당" = 수치 1 당 공격력 %어치 (1등 무기).`);
+  out.push('');
+  out.push('[측정 자리] 무기마다 쓴 팀과 그 칸 공격력이 듣는 정도 c (가짜 +50% 의 팀 효과 / 그 칸 피해 몫, 1 = 제대로 들음)');
+  for (const t of WEAPON_IDS) { const q = TEAMS[t]; out.push(`  ${pad(t, 8)} ${pad(SRC[t].team, 38)} 피해 몫 ${q ? (q.share * 100).toFixed(0) + '%' : '-'}  c ${q && q.c50 != null ? q.c50.toFixed(2) : '-'}`); }
+  out.push('');
+  const sec = (title, ids) => {
+    out.push(`=== ${title} ===`);
+    out.push('  ' + pad('항목', 22) + pad('등급', 6) + pad('수치', 10) + WEAPON_IDS.map((t) => lpad(ABBR[t], 7)).join('') + lpad('1등', 7) + lpad('상위3', 7) + lpad('웃돈', 6) + lpad('예산', 7) + lpad('비', 6) + '  판정' + '  ' + '1당' + '  제안');
+    for (const id of ids) {
+      const D = defOf(id);
+      if (NOMEAS[id] === 'skip') continue;
+      for (const g of gradesOf(D)) {
+        const J = judgeItem(id, g); if (!J) { out.push('  ' + pad(`${id} ${D.name}`, 22) + pad(GR[g], 6) + '측정 없음'); continue; }
+        const vs = D.w ? `${D.v[g]}/${D.w[g]}` : `${D.v[g]}`;
+        for (const t in J.per) if (J.per[t].how === '다시 잼') remeasure.add(`${id}.${g}@${t}`);
+        const cells = WEAPON_IDS.map((t) => (J.per[t] ? lpad(f1(J.per[t].val) + HOW[J.per[t].how], 7) : lpad('', 7))).join('');
+        const sv = J.flag ? solveV(id, g) : null;
+        const per1 = D.v[g] > 0 ? J.bv / D.v[g] : null;
+        out.push('  ' + pad(`${id} ${D.name}`, 22) + pad(GR[g], 6) + pad(vs, 10) + cells + lpad(ABBR[J.best], 7) + lpad(f1(J.top), 7) + lpad(J.prem.toFixed(2), 6) + lpad(f1(J.budget), 7) + lpad(J.r.toFixed(2), 6) + '  ' + pad(J.flag, 4) + '  ' + pad(per1 != null ? f1(per1) : '-', 5) + (sv != null ? ' ' + f1(sv) : ''));
+        if (J.flag) flags.push({ J, D, sv });
+      }
+    }
+    out.push('');
+  };
+  sec('무기 파츠', Core.WEAPON_PART_IDS);
+  sec('공용 증강', Object.keys(AUGS).filter((id) => AUGS[id].for === 'all' && AUGS[id].pool !== false));
+  for (const t of WEAPON_IDS) sec(`${t} 전용 증강`, Object.keys(AUGS).filter((id) => AUGS[id].for === t && AUGS[id].pool !== false));
+  out.push(`=== 예산 밖 (${JUDGE_LO}~${JUDGE_HI}배 밖 ${flags.length}개, 강함 ${flags.filter((q) => q.J.flag === '강함').length} 약함 ${flags.filter((q) => q.J.flag === '약함').length}) ===`);
+  flags.sort((a, b) => b.J.r - a.J.r);
+  for (const { J, D, sv } of flags) out.push(`  ${pad(J.id + ' ' + D.name, 22)} ${pad(GR[J.g], 4)} x${J.r.toFixed(2)} ${J.flag}  (${J.best}, 수치 ${D.v[J.g]} → 1.0배 ${sv != null ? f1(sv) : '-'})`);
+  out.push('');
+  out.push(`=== 다시 잴 것 (둘째 수치가 측정 때와 다름) ${remeasure.size}칸 ===`);
+  out.push('  ' + [...remeasure].join(', '));
+  return { text: out.join('\n') + '\n', flags, remeasure };
+}
+
+module.exports = { valueAt, judgeItem, solveV, M, TEAMS, SRC, weaponsOf };
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  if (args[0] === 'item') {
+    const id = args[1], D = defOf(id);
+    if (!D) { console.error('모르는 항목: ' + id); process.exit(1); }
+    for (const g of gradesOf(D)) {
+      const J = judgeItem(id, g); if (!J) { console.log(`${GR[g]}: 측정 없음`); continue; }
+      console.log(`${id} ${D.name} ${GR[g]} 수치 ${D.v[g]}${D.w ? '/' + D.w[g] : ''}: 1등 ${J.best} ${f1(J.bv)}, 상위3 ${f1(J.top)}, 웃돈 ${J.prem.toFixed(3)}, 예산 ${f1(J.budget)}, 비 ${J.r.toFixed(2)} ${J.flag}`);
+      for (const t in J.per) { const x = J.per[t]; console.log(`   ${pad(t, 8)} ${lpad(f1(x.val), 7)} ${x.how}${x.m ? ` (잰 수치 ${x.m.v}${x.m.w != null ? '/' + x.m.w : ''} = ${f1(x.m.eq)}${x.m.sat ? ' 천장' : ''}, ${x.m.file})` : ''}${x.k && x.k !== 1 ? ` k ${x.k.toFixed(2)}` : ''}`); }
+    }
+  } else {
+    const R = report();
+    fs.writeFileSync(path.join(__dirname, 'ntable_report.txt'), R.text);
+    console.log(R.text.split('\n').filter((l) => l.startsWith('===')).join('\n'));
+    console.log('저장: tools/ntable_report.txt');
+  }
+}

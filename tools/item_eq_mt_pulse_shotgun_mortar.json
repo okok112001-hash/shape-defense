@@ -1,0 +1,194 @@
+{
+ "meta": {
+  "created": "2026-12-02T10:25:27.331Z",
+  "runs": 8,
+  "from": 1,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 2.15,
+  "workers": 4,
+  "hash": "31df87cc",
+  "sims": 616,
+  "errors": 0,
+  "only": [
+   "team"
+  ],
+  "grades": null,
+  "nofake": false,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6
+  },
+  "teams": {
+   "T:pulse-shotgun-mortar-tesla-acid:2": {
+    "weapons": [
+     "pulse",
+     "shotgun",
+     "mortar",
+     "tesla",
+     "acid"
+    ],
+    "carry": [
+     2
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        3.077105850572444
+       ],
+       [
+        0.25,
+        3.1134809020419736
+       ],
+       [
+        1,
+        3.1820571635121517
+       ],
+       [
+        3,
+        3.3334364164347643
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "T:pulse-shotgun-mortar-tesla-acid:2",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 3.077105850572444,
+     "se": 0.002734832267670596,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.1642299515274993,
+     "kills": 386.5,
+     "dealt": 253457.46301001761,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 45751,
+     "sims": 136
+    }
+   }
+  },
+  {
+   "team": "T:pulse-shotgun-mortar-tesla-acid:2",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.1134809020419736,
+     "se": 0.0012652876077939707,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18162361023507362,
+     "kills": 383.625,
+     "dealt": 260651.92850506096,
+     "R": 1.0370447187085365,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 81610,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:pulse-shotgun-mortar-tesla-acid:2",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.1319777195970975,
+     "se": 0.0023623163683950503,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2002327552950602,
+     "kills": 382.625,
+     "dealt": 265712.2849776818,
+     "R": 1.0564052477685748,
+     "eq": 0.41894816140016955,
+     "cap": 3,
+     "sat": false,
+     "ms": 81335,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:pulse-shotgun-mortar-tesla-acid:2",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.1820571635121517,
+     "se": 0.004998706362793892,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.23460186133684616,
+     "kills": 383.375,
+     "dealt": 281682.2501358058,
+     "R": 1.1106565344376609,
+     "eq": 0.9999999999999998,
+     "cap": 3,
+     "sat": false,
+     "ms": 82817,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:pulse-shotgun-mortar-tesla-acid:2",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.3334364164347643,
+     "se": 0.006094421178604952,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.31293739392819514,
+     "kills": 358.625,
+     "dealt": 317895.38354936976,
+     "R": 1.292179807879255,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 81429,
+     "sims": 120
+    }
+   }
+  }
+ ]
+}

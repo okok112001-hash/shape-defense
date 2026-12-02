@@ -95,6 +95,12 @@ const Q5 = ['pulse', 'rail', 'acid', 'blaster', 'shotgun'];
 const soloItems = (W) => [...Core.WEAPON_PART_IDS.filter((id) => !P5_SKIP.includes(id) && (!Core.PARTS[id].area || areaW(W))).map((id) => ({ kind: 'part', id })),
   ...Object.keys(Core.AUGS).filter((id) => Core.AUGS[id].for === 'all' && id !== 'a_dmg').map((id) => ({ kind: 'aug', id }))];
 if (SOLO) for (const [tn, ty] of [['S1', PART_TEAM], ['S2', Q5]]) ty.forEach((W, i) => teams.push({ name: `${tn}:${i}:${W}`, sel: 'solo', types: ty.slice(), carry: [i], items: soloItems(W), fakeOnly: true }));
+// --team w1,w2,w3,w4,w5 --carry i[,j]: 정한 팀에서 정한 칸만 운반 (무기 공격력이 제대로 듣는 자리 찾기, T17n). --only team 으로 고르고 항목 id 를 더하면 항목도 (그 무기 증강·파츠)
+if (val('--team')) {
+  const ty = val('--team').split(','), cr = (val('--carry') || '0').split(',').map(Number), W = ty[cr[0]];
+  teams.push({ name: `T:${ty.join('-')}:${cr.join('-')}`, sel: 'team', types: ty, carry: cr, fakeOnly: true,
+    items: [...Core.AUG_POOL[W].filter((id) => id !== 'a_dmg').map((id) => ({ kind: 'aug', id })), ...soloItems(W).filter((it) => it.kind === 'part')] });
+}
 
 // --only: 팀 이름(X2 의 무기 id 또는 P5)과 항목 id. 둘 다 주면 그 팀들 안의 그 항목만. 항목이 든 팀의 기준과 가짜는 자동 포함
 const teamSel = ONLY ? ONLY.filter((x) => teams.some((t) => t.sel === x)) : [];
@@ -110,7 +116,7 @@ const mkSpec = (t, put) => t.types.map((ty, i) => {
 const cfgs = [];
 for (const t of teams) {
   if (teamSel.length && !teamSel.includes(t.sel)) continue;
-  const items = itemSel.length ? t.items.filter((it) => itemSel.includes(it.id)) : t.items;
+  const items = itemSel.length ? t.items.filter((it) => itemSel.includes(it.id)) : t.fakeOnly ? [] : t.items;   // 한 칸 운반 팀은 항목을 적어야 잰다
   const subs = [];
   for (const it of items) for (const g of gradesOf(def(it).min, def(it).max != null ? def(it).max : 3)) {
     subs.push({ key: `${t.name}|${it.kind}|${it.id}|${g}`, team: t.name, kind: it.kind, id: it.id, g, name: def(it).name,
