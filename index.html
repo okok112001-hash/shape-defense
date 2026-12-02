@@ -1827,7 +1827,7 @@ const AUGS = {
   // 산탄포
   s_wide:   { name: '광각 산탄', abbr: '광각', min: 2, for: 'shotgun', v: [0, 0, 1, 3], w: [0, 0, 0, 18], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => (v >= 3 ? '모든 레인에 산탄 발사' : '양옆 2레인까지 산탄 발사') + (w ? `, 공격력 +${w}%` : '') },
   s_pellet: { name: '추가 산탄', abbr: '산탄', min: 2, for: 'shotgun', v: [0, 0, 1, 3], w: [0, 0, 7, 7], ap: (s, v, w) => { s.shots += v; s.dmgPct += w / 100; }, d: (v, w) => `레인마다 산탄 ${v}발 추가 (추가 탄 피해 ${Math.round(CFG.extraShotMul * 100)}%), 공격력 +${w}%` },
-  s_knock:  { name: '충격탄',   abbr: '충격', min: 2, for: 'shotgun', v: [48, 48, 48, 48], w: [0, 0, 0, 100], ap: (s, v, w) => { s.knock += v; s.onKb += w / 100; }, d: (v, w) => `적중한 적을 뒤로 밀어냄 (세기 ${v}, 보스 제외)` + (w ? `, 밀려난 적에게 피해 +${w}%` : '') },
+  s_knock:  { name: '충격탄',   abbr: '충격', min: 2, for: 'shotgun', v: [48, 48, 48, 48], w: [0, 0, 0, 75], ap: (s, v, w) => { s.knock += v; s.dmgPct += w / 100; }, d: (v, w) => `적중한 적을 뒤로 밀어냄 (세기 ${v}, 보스 제외)` + (w ? `, 공격력 +${w}%` : '') },
   s_close:  { name: '근접 사격', abbr: '근접', min: 0, for: 'shotgun', v: [14, 29, 57, 143], ap: pct('closePct'), d: v => `기지 가까이 온 적에게 피해 +${v}%` },
   s_pierce: { name: '철갑 산탄', abbr: '철갑', min: 1, for: 'shotgun', v: [0, 1, 2, 4], w: [0, 67, 53, 25], ap: (s, v, w) => { s.pierce += v; s.pk = 1 - w / 100; }, d: (v, w) => `산탄이 적 ${v}명을 추가로 관통 (관통할 때마다 피해 -${w}%)` },
   // 레이저
@@ -2400,7 +2400,7 @@ function blankStats(lanes, chain) {
     dmgPct: 0, ratePct: 0, crit: 0.10, critDmg: 0, rangePct: 0, areaPct: 0, bossPct: 0, mobPct: 0, bossM: 1, mobM: 1, goldPct: 0,   // bossM·mobM: 거래(거인 사냥꾼·소탕전)의 곱
     execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0, slowDur: 0, burnAmp: 0,   // T17q: 냉각수 탱크·발화 장치
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
-    onSlow: 0, onStun: 0, onIce: 0, onKb: 0,   // T17o: 그 상태이상에 걸린 적에게 추가 피해 (어느 무기가 건 것이든 종류만 같으면)
+    onSlow: 0, onStun: 0, onIce: 0,   // T17o: 그 상태이상에 걸린 적에게 추가 피해 (어느 무기가 건 것이든 종류만 같으면)
     chain, chainGrow: 0, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
     farPct: 0, gamble: 0, shield: 0, magnet: 0, ramp: 0, deathBoom: 0,
     rico: 0, split: 0, splitD: 0, again: 0, slug: 0, freeze: 0, orbit: 0, orbs: 0, nova: 0,
@@ -3200,7 +3200,6 @@ function ghostHeal(e, amt) {
 }
 // 적 상태이상 (T17q): 거는 무기(무기 칸 번호, 기지 등은 -1)마다 따로 기록한다. 같은 무기는 센 값과 긴 시간을 남기고,
 // 둔화는 무기끼리 곱으로 합치고(남는 몫끼리 곱함, 100% 에 안 닿음), 화상·취약은 무기마다 따로 더한다. e.slowPct·slowT·burnT·burnDps·fT·fDps·vulnPct·vulnT 는 합친 값(화면·검사용)
-const KB_T = 3;   // T17o: 밀려난 뒤 이 시간(초) 동안 '밀려난 적' (밀린 적은 사거리 밖으로 나가 1초로는 다시 못 맞힘)
 const srcK = (st) => st && st.w ? S.slots.indexOf(st.w) : -1;
 function slowOn(e, st, p, t) {
   if (S.ch) p *= chRes();   // 저항 (도전 웨이브)
@@ -3277,7 +3276,6 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   if (st.closePct && e.y > H * 0.65) d *= 1 + st.closePct;
   if (st.onSlow && e.slowT > 0) d *= 1 + st.onSlow;                         // T17o: 상태이상에 걸린 적 추가 피해
   if (e.stunT > 0 && (e.ice ? st.onIce : st.onStun)) d *= 1 + (e.ice ? st.onIce : st.onStun);
-  if (st.onKb && S.t - (e.kbT == null ? -9 : e.kbT) < KB_T) d *= 1 + st.onKb;
   }
   if (e.vulnT > 0) d *= 1 + e.vulnPct;        // 취약: 받는 피해 증가
   if (e.cor > 0) d *= 1 + e.cor * e.corV;     // 부식 겹 (T10e)
@@ -3299,7 +3297,7 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   if (st.flame && !noFl) burnOn(e, st, st.dmg * st.flame, 1);   // 화염 산탄: 3초간 화상 (잔열과 따로 더해진다)
   if (st.slow) slowOn(e, st, e.boss ? st.slow * 0.5 : st.slow, 1.5);
   if (st.burn) burnOn(e, st, amt * st.burn, 0);
-  if (st.knock && !e.boss) { e.y = Math.max(-e.r, e.y - st.knock * chRes()); e.kbT = S.t; }                      // chRes: 저항 (도전 웨이브)이면 밀치기·기절·얼림이 절반
+  if (st.knock && !e.boss) e.y = Math.max(-e.r, e.y - st.knock * chRes());                      // chRes: 저항 (도전 웨이브)이면 밀치기·기절·얼림이 절반
   if (st.stun && !e.boss && rnd() < st.stun) e.stunT = Math.max(e.stunT, 0.8 * chRes());
   if (st.freeze) {
     if (e.boss) slowOn(e, st, 0.4, 1);
@@ -3388,7 +3386,7 @@ function nukeBlast(s, R, n0) {
     if (d > R + o.r * 0.5 && d <= 2 * R + o.r * 0.5) list.push(o);
   }
   capPick(list, st.capBig);
-  for (const o of list) { hit(o, st.dmg * st.nShock, st, true); if (!o.boss && !o.dead && !ghW(st)) { o.y = Math.max(-o.r, o.y - st.nShockKn * chRes()); o.kbT = S.t; } }
+  for (const o of list) { hit(o, st.dmg * st.nShock, st, true); if (!o.boss && !o.dead && !ghW(st)) o.y = Math.max(-o.r, o.y - st.nShockKn * chRes()); }
 }
 // 미사일: 조종점(cx, cy)을 지나 지금 표적 자리(tx, ty)로 가는 2차 곡선. 표적은 저장되지 않게 숨김 속성
 function setTarget(o, e) { Object.defineProperty(o, 'tg', { value: e, writable: true, configurable: true, enumerable: false }); }
@@ -4280,7 +4278,7 @@ function mineBlast(m) {
   explode(m.x, m.y, m.R, m.dmg, st);
   if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].mine = m.mini ? 2 : 1;   // 화면용 표시: 지뢰 폭발
   if (!st.mineChain) return;
-  if (!ghW(st)) for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.boss && within(o.x - m.x, o.y - m.y, m.R + o.r * 0.5)) { o.y = Math.max(-o.r, o.y - 20 * chRes()); o.kbT = S.t; } }
+  if (!ghW(st)) for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.boss && within(o.x - m.x, o.y - m.y, m.R + o.r * 0.5)) o.y = Math.max(-o.r, o.y - 20 * chRes()); }
   if (m.mini || S.mines.length >= 60) return;
   for (let k = 0; k < 2; k++) {
     const a = (k + rnd() * 0.8) * Math.PI, d = 40 + rnd() * 30;
@@ -4560,7 +4558,7 @@ function step(dt) {
         if (b.bk) bigFrom(null);
         if (!ghW(b.st)) {                    // 망령 블록과 이어진 무기: 밀치기, 기절, 작은 폭발, 분열 없음
         if (b.kn && !e.boss && !e.dead && !(b.slg && S.t - (e.slkT == null ? -9 : e.slkT) < 1)) {   // 슬러그는 같은 적을 1초에 한 번만 밀어낸다 (여러 자루가 겹쳐도)
-          e.y = Math.max(-e.r, e.y - b.kn * chRes()); e.kbT = S.t; if (b.slg) e.slkT = S.t;
+          e.y = Math.max(-e.r, e.y - b.kn * chRes()); if (b.slg) e.slkT = S.t;
         }
         if (b.stn && !e.boss && !e.dead) e.stunT = Math.max(e.stunT, b.stn * chRes());   // 묵직한 탄: 기절
         if (b.tb) miniBoom(b.x, b.y, 45, b.dmg * 0.4 * b.tb, b.st, e);           // 쌍포탑: 맞으면 작은 폭발
@@ -4722,7 +4720,7 @@ function step(dt) {
         for (let j = 0; j < n; j++) {
           const o = S.enemies[j];
           if (o.dead || Math.hypot(o.x - e.x, o.y - H) > R + o.r * 0.5) continue;
-          if (!o.cr) { o.y = Math.max(-o.r, o.y - (o.boss ? bs.shock * 0.4 : bs.shock) * chRes()); o.kbT = S.t; }
+          if (!o.cr) o.y = Math.max(-o.r, o.y - (o.boss ? bs.shock * 0.4 : bs.shock) * chRes());
           hit(o, bd, bs.st, true);
         }
       }
@@ -4747,7 +4745,7 @@ function step(dt) {
       const v = PARTS.barrier.v[B.parts[k].g];
       B.parts[k] = null; bdirty();
       S.hp = Math.max(1, Math.round(S.maxHp * v / 100));
-      for (const e of S.enemies) if (!e.dead && !e.boss && e.y > H * 0.5) { e.y -= H * 0.3; e.kbT = S.t; }
+      for (const e of S.enemies) if (!e.dead && !e.boss && e.y > H * 0.5) e.y -= H * 0.3;
       fx({ k: 'flash', d: 0.4 }); fx({ k: 'ring', d: 0.7, x: W / 2, y: H, r: H * 0.8, c: '#7af0c1', fat: 1 });
       snd('bosskill'); S.revived = true; S.invDirty = true;
     } else { S.hp = 0; S.over = true; }

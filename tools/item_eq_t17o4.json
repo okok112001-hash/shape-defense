@@ -1,0 +1,235 @@
+{
+ "meta": {
+  "created": "2026-12-02T14:59:58.241Z",
+  "runs": 4,
+  "from": 1,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 0.3,
+  "workers": 4,
+  "hash": "22d4041f",
+  "sims": 384,
+  "errors": 0,
+  "only": [
+   "shotgun",
+   "s_knock"
+  ],
+  "grades": [
+   3
+  ],
+  "nofake": false,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6
+  },
+  "teams": {
+   "X2:shotgun": {
+    "weapons": [
+     "blaster",
+     "shotgun",
+     "blaster",
+     "shotgun",
+     "blaster"
+    ],
+    "carry": [
+     1,
+     3
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        2.9709816116868306
+       ],
+       [
+        0.25,
+        3.090076250564417
+       ],
+       [
+        1,
+        3.3773060851610284
+       ],
+       [
+        3,
+        3.892757140873546
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "X2:shotgun",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 2.9709816116868306,
+     "se": 0.003407003369598983,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.48407791989841803,
+     "kills": 354.5,
+     "dealt": 225325.845589026,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 5267,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.090076250564417,
+     "se": 0.0019517235485419287,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.5380739649145614,
+     "kills": 347,
+     "dealt": 253605.52777298918,
+     "R": 1.1264765217175017,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 7501,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.192963787475382,
+     "se": 0.0013774101608923135,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.57746238191787,
+     "kills": 351.75,
+     "dealt": 281819.89627494325,
+     "R": 1.2485491232623716,
+     "eq": 0.47920060978716217,
+     "cap": 3,
+     "sat": false,
+     "ms": 7695,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.3773060851610284,
+     "se": 0.00204749368472074,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.6384760213582147,
+     "kills": 348.25,
+     "dealt": 337074.5264275847,
+     "R": 1.5012896020893707,
+     "eq": 1,
+     "cap": 3,
+     "sat": false,
+     "ms": 7652,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.892757140873546,
+     "se": 0.0020289511529224553,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.7746362378459323,
+     "kills": 348.5,
+     "dealt": 561472.1567425089,
+     "R": 2.5137496658773766,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 8447,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "aug",
+   "id": "s_knock",
+   "g": 3,
+   "name": "충격탄",
+   "v": [
+    48,
+    48,
+    48,
+    48
+   ],
+   "w": [
+    0,
+    0,
+    0,
+    75
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.4852899201465792,
+     "se": 0.002596688576455158,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.6156134636451025,
+     "kills": 268.25,
+     "dealt": 323900.2663758104,
+     "R": 1.6724812604775516,
+     "eq": 1.312564920908113,
+     "cap": 3,
+     "sat": false,
+     "ms": 4827,
+     "sims": 68
+    }
+   }
+  }
+ ]
+}
