@@ -32,8 +32,8 @@ const NOMEAS = { dmg: 'def', a_dmg: 'def', chill: 'calc', ember: 'calc', gold: '
 const MORTAR_TEAM = 'T:laser-shotgun-mortar-tesla-pulse:2';
 const SRC = {};
 // w·w3: 증강과 무기마다 다를 만한 파츠 7개 (영웅·전설), wx_parts: 나머지 파츠 12개, wr_fix: T17q 로 둘째 수치가 바뀐 정밀 타격과 희귀 등급 둘째 수치가 다른 항목
-for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json'] };
-SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
+for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json', 'item_eq_wl_low.json'] };   // wl_low: 모든 항목의 일반·희귀
+SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
@@ -99,7 +99,7 @@ function oldPer(id, g) {
   if (!OLD) { const V = require('./value.js'); OLD = V.buildTables(); }
   const r = OLD.parts.find((q) => q.id === id) || OLD.augs.find((q) => q.id === id);
   if (!r || !r.g[g]) return null;
-  if (r.g[g].per && typeof Object.values(r.g[g].per)[0] === 'number') return Object.assign({}, r.g[g].per);   // 파츠: 무기별 값 (보정 포함)
+  if (r.g[g].per && typeof Object.values(r.g[g].per)[0] === 'number') { const o = {}; for (const t in r.g[g].per) o[t] = r.g[g].per[t] * 100; return o; }   // 파츠: 무기별 값 (보정 포함, 비율 → %)
   const o = {}; for (const t in r.g[g].per) o[t] = r.g[g].per[t].all * 100; return o;
 }
 
