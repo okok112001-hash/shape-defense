@@ -70,21 +70,31 @@ const ONLY = val('--only') ? val('--only').split(',') : null;
 const GRADES = val('--grades') ? val('--grades').split(',').map(Number) : null;   // 없으면 max(2, 최저 등급) 하나
 const REJSON = val('--rejson');                             // 저장된 json 으로 환산만 다시
 const NOFAKE = args.includes('--nofake');                     // 가짜 d50(검증용)만 뺀다. 마디(25/100/300)는 항상 잰다
+const ALLPARTS = args.includes('--allparts');                 // X2·I5 팀에서 무기 파츠를 모두 잰다 (강화 탄두·채굴 칩 빼고. 범위 전용은 범위 무기만, T17n 대응표)
+const SOLO = args.includes('--solo');                         // 섞인 팀에서 한 칸만 운반하는 팀 (기준·가짜만): 무기마다 공격력이 듣는 정도 c_w 를 섞인 팀에서 확인 (T17n)
 
 // 팀
 const teams = [];
 // 레이저는 I5(레이저 다섯 자루, 다섯 모두 운반): X2 에서는 레이저가 자기 레인을 다 비워 블래스터 레인이 M* 를 정해 버린다(가짜 꺾은선이 평평)
 const I5 = ['laser'];
+const areaW = (W) => Core.WEAPONS[W].cap && !Core.WEAPONS[W].capSk;
+const xParts = (W) => (ALLPARTS ? Core.WEAPON_PART_IDS.filter((id) => !P5_SKIP.includes(id) && (!Core.PARTS[id].area || areaW(W)))
+  : [...X2_PARTS, ...(areaW(W) ? CAP_PARTS : [])]);
 for (const W of Core.WEAPON_IDS) {
   const i5 = I5.includes(W);
   teams.push({
     name: (i5 ? 'I5:' : 'X2:') + W, sel: W, types: [0, 1, 2, 3, 4].map((i) => (i5 || i === 1 || i === 3 ? W : 'blaster')), carry: i5 ? [0, 1, 2, 3, 4] : [1, 3],
-    items: [...Core.AUG_POOL[W].filter((id) => id !== 'a_dmg').map((id) => ({ kind: 'aug', id })), ...X2_PARTS.map((id) => ({ kind: 'part', id })),
-      ...(Core.WEAPONS[W].cap && !Core.WEAPONS[W].capSk ? CAP_PARTS : []).map((id) => ({ kind: 'part', id }))],
+    items: [...Core.AUG_POOL[W].filter((id) => id !== 'a_dmg').map((id) => ({ kind: 'aug', id })), ...xParts(W).map((id) => ({ kind: 'part', id }))],
   });
 }
 teams.push({ name: 'P5', sel: 'P5', types: PART_TEAM.slice(), carry: [0, 1, 2, 3, 4],
   items: Core.WEAPON_PART_IDS.filter((id) => !P5_SKIP.includes(id)).map((id) => ({ kind: 'part', id })) });
+// --solo: 섞인 팀 둘(P5 와 그 밖의 무기 팀 Q5)에서 칸 하나씩만 운반. 기준과 가짜(공격력 +25/50/100/300%)만 잰다 (--only solo)
+const Q5 = ['pulse', 'rail', 'acid', 'blaster', 'shotgun'];
+//   항목도 잴 수 있다 (무기 파츠와 공용 증강, --only solo,a_rate,rate 처럼 항목을 적을 때만)
+const soloItems = (W) => [...Core.WEAPON_PART_IDS.filter((id) => !P5_SKIP.includes(id) && (!Core.PARTS[id].area || areaW(W))).map((id) => ({ kind: 'part', id })),
+  ...Object.keys(Core.AUGS).filter((id) => Core.AUGS[id].for === 'all' && id !== 'a_dmg').map((id) => ({ kind: 'aug', id }))];
+if (SOLO) for (const [tn, ty] of [['S1', PART_TEAM], ['S2', Q5]]) ty.forEach((W, i) => teams.push({ name: `${tn}:${i}:${W}`, sel: 'solo', types: ty.slice(), carry: [i], items: soloItems(W), fakeOnly: true }));
 
 // --only: 팀 이름(X2 의 무기 id 또는 P5)과 항목 id. 둘 다 주면 그 팀들 안의 그 항목만. 항목이 든 팀의 기준과 가짜는 자동 포함
 const teamSel = ONLY ? ONLY.filter((x) => teams.some((t) => t.sel === x)) : [];
@@ -106,7 +116,7 @@ for (const t of teams) {
     subs.push({ key: `${t.name}|${it.kind}|${it.id}|${g}`, team: t.name, kind: it.kind, id: it.id, g, name: def(it).name,
       spec: mkSpec(t, it.kind === 'aug' ? { a: [it.id, g] } : { p: [it.id, g] }) });
   }
-  if (!subs.length) continue;
+  if (!subs.length && !t.fakeOnly) continue;
   cfgs.push({ key: `${t.name}|none`, team: t.name, kind: 'none', id: null, g: null, name: '기준 (대상 없음)', spec: mkSpec(t, null) });
   for (const fid of Object.keys(FAKE_D)) {
     if (NOFAKE && fid === '_eq_d50') continue;
