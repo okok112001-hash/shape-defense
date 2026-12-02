@@ -457,6 +457,8 @@ const PICON = {
   mold: '<path d="M4 9l4-5h8l4 5-8 11z"/><path d="M4 9h16M9.5 4L12 20l2.5-16"/>',
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
+// 특별 파츠(T18) 아이콘: 그림 작업 전까지 비슷한 파츠의 그림을 빌려 쓴다 (docs/tasks.md T18 그림)
+for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -475,10 +477,12 @@ const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 // 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 작은 반짝임. 설정 '파츠 추천'으로 끈다
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 1.500Q13.100 10.900 21 12Q13.100 13.100 12 22.500Q10.900 13.100 3 12Q10.900 10.900 12 1.500z"/></svg>`;   // 네 갈래 반짝임 (세로가 조금 길다)
-function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${C.partDesc(p)}`; }
+// 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 모서리 표시 그림은 따로 할 일 (docs/tasks.md T18)
+function pDesc(p) { const tg = C.partTag(p.id); return (tg ? tg + ' · ' : '') + C.partDesc(p); }
+function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p)}`; }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}</span>`; }
 function partRow(p, attr, selected, fit) {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천)
-  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${C.partDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(16)}</span>` : ''}</button>`;
+  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(16)}</span>` : ''}</button>`;
 }
 
 /* ---------- 무기 칸 ---------- */
@@ -1472,7 +1476,7 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
 }
 // 비교 창: 왼쪽은 지금 장착한 것(바뀌는 것), 오른쪽은 새로 넣을 것. 글이 길면 줄바꿈한다
-const partItem = (p) => ({ g: p.g, pic: picHtml(p), nm: C.PARTS[p.id].name, ds: C.partDesc(p) });
+const partItem = (p) => ({ g: p.g, pic: picHtml(p), nm: C.PARTS[p.id].name, ds: pDesc(p) });
 const augItem = (a) => ({ g: a.g, nm: C.AUGS[a.id].name, ds: C.augDesc(a) });
 function cmpSide(lab, x) {
   const body = x.txt ? `<span class="ct">${x.txt}</span>`
@@ -1699,6 +1703,7 @@ function testHtml() {
       <button type="button" class="btn${off(!C.CFG.waves)}" data-act="testWave">다음 웨이브</button>
       <button type="button" class="btn${off(!!S.pendingBoss)}" data-act="testGold">황금체 부르기</button>
       <button type="button" class="btn${off(full)}" data-act="testTicket">티켓 받기</button>
+      <button type="button" class="btn${off(full)}" data-act="testSp">특별 파츠</button>
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
     </div>
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
@@ -1728,6 +1733,7 @@ function testRun(name, arg) {
     case 'testWave': ok = T.nextWave(); m = '다음 웨이브'; break;
     case 'testGold': ok = T.gold(); m = '황금체 예고'; break;
     case 'testCrate': ok = T.crate(); m = '보급 상자'; break;
+    case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
     case 'testAug': {                        // 선택지 창은 기존 증강 흐름 그대로: 테스트 창을 닫고 띄운다
       const k = testSlot();
@@ -2367,7 +2373,7 @@ function doShare() {
   try { p = navigator.share({ files: [f], title: '도형 디펜스', text: `웨이브 ${lastRec ? lastRec.wave : Math.max(1, C.S.wn || 0)} · 플레이 시간 ${fmtTime(lastRec ? lastRec.t : C.playT())} · 처치 ${lastRec ? lastRec.kills : C.S.kills}` }); } catch (e) { return shareDownload(); }
   Promise.resolve(p).catch((e) => { if (e && e.name === 'AbortError') return; shareDownload(); });
 }
-const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.';   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
+const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.', ONE_BASE = '이 파츠는 기지에 하나만 달 수 있습니다.';   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
 const oneDup = (i, k, pk) => { const it = C.S.inv[i], w = C.S.slots[k]; return !!(it && w && it.kind === 'p' && C.partDup(w, it.id, pk)); };
 function askPartSwap(i, k) { partSwap = { i, k, sel: -1 }; pswapAt = performance.now(); sel = null; msg = ''; renderAll(); }
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
@@ -2800,6 +2806,7 @@ function equipBasePart(i) {
   const g = C.S.inv[i].g, r = C.basePut(i);
   if (r.ok) { sel = null; Snd.play('equip'); renderWeapons(); renderBottom(); equipFx('base', g); return true; }
   if (r.reason === 'full') askPartSwap(i, 'base');
+  else if (r.reason === 'one') say(ONE_BASE, true);
   return false;
 }
 function tapInv(i) {                      // 누르면 고르기만 한다. 다른 것을 누르면 이전 선택은 풀린다
@@ -2882,7 +2889,7 @@ function applyDrop(src, t) {               // 반환값: 실제로 옮겼는지
     const it = S.inv[src.i]; if (!it) return false;
     if (t.from === 'base') {                // 기지 버튼 위에 놓기
       if (prepWave()) { say(PREP_MSG, true); return false; }
-      if (isBasePart(it)) { const g = it.g, r = C.basePut(src.i); if (r.ok) { eqFx = { k: 'base', g }; return true; } if (r.reason === 'full') askPartSwap(src.i, 'base'); return false; }
+      if (isBasePart(it)) { const g = it.g, r = C.basePut(src.i); if (r.ok) { eqFx = { k: 'base', g }; return true; } if (r.reason === 'full') askPartSwap(src.i, 'base'); else if (r.reason === 'one') say(ONE_BASE, true); return false; }
       say('기지에는 기지 파츠만 달 수 있습니다.', true); return false;
     }
     if (t.from === 'inv') return C.moveInv(src.i, t.i);
@@ -3000,7 +3007,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testCrate': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testCrate': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;
@@ -7064,7 +7071,8 @@ function m3Draw(dt) {
     if (o.st) {
       const u = rm ? 1 : Math.min(1, (now - v.stt) / 420);
       if (u < 1) { g.globalAlpha = al * (1 - u); if (o.s === 'gold') m3Gold(g, x, y, R, o.id, now); else m3Block(g, x, y, R, o.s); g.globalAlpha = al; }
-      m3Stone(g, x, y, R * (1.06 - 0.06 * u), o.id, u * (2 - u));
+      if (o.sv) { m3Block(g, x, y, R, o.s); const h = R * 1.05; m3Hatch(g, x - h, y - h, h * 2, h * 2, rgba(C.WEAPONS[o.s].color, 0.45)); }   // 석판 각인기의 돌 (T18, 그림 작업 전 임시: 무기 블록 + 빗금)
+      else m3Stone(g, x, y, R * (1.06 - 0.06 * u), o.id, u * (2 - u));
     } else if (o.s === 'gold') {
       const u = v.gt && !rm ? Math.min(1, (now - v.gt) / 560) : 1;
       if (u < 1 && v.ps && v.ps !== 'gold') { g.globalAlpha = al * (1 - u); m3Block(g, x, y, R, v.ps); g.globalAlpha = al * u; }

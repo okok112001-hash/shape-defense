@@ -25,7 +25,7 @@ function build() {
   const rows = [], fit = {};
   for (const id of Object.keys(PARTS)) {
     const D = PARTS[id];
-    if (D.base) continue;
+    if (D.base || D.sp) continue;   // 특별 파츠(T18)는 추천하지 않는다
     const g = Math.min(D.max != null ? D.max : 3, Math.max(2, D.min || 0));
     const cands = D.area ? AREA_W : WEAPON_IDS;
     const val = {}; for (const t of WEAPON_IDS) {

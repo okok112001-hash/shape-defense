@@ -1777,13 +1777,43 @@ const PARTS = {
   mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 7, 12], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
   filter:  { base: true, board: 1, name: '정화 필터', min: 0, v: [10, 20, 40, 100], w: [5, 10, 20, 50], ap: (s, v, w) => { s.pipeLow = 1 - (1 - s.pipeLow) * (1 - v / 100); s.blkCut = 1 - (1 - s.blkCut) * (1 - w / 100); },   // 여러 개면 곱으로 겹친다 (남는 몫끼리 곱함)
     d: (v, w) => `블록 1~2개 이음의 공격 속도 감소 -${v}% · 부식·봉쇄·망령 블록 지속 -${w}%` },
+  // 특별 파츠 (T18, 사용자 기획 2026-12-03): 전설만. sp 'boss' = 보스 전리품(그 보스를 처치한 보상에서만, boss = 보스 종류), 'chal' = 도전 훈장(도전 웨이브 보상에서만).
+  // 생성·용해로·상자·보상의 보통 뽑기에는 나오지 않는다(아래 PART_IDS 목록에서 빠짐). 하나만 달 수 있다(one). 예산은 전설 예산의 1~2배를 판단으로 (사용자 결정)
+  soul:   { sp: 'boss', boss: 'ghost', one: 1, name: '흡혼 장치', min: 3, v: [0.2, 0.2, 0.2, 0.2], ap: (s, v) => { s.soul = Math.max(s.soul || 0, v / 100); s.noGhost = 1; },
+    d: v => `이 무기로 처치할 때마다 기지 체력을 최대 체력의 ${v}% 회복 · 망령 블록과 이어져도 적을 회복시키지 않음` },
+  slab:   { sp: 'boss', boss: 'stone', one: 1, board: 1, name: '석판 각인기', min: 3, v: [3, 3, 3, 3], ap: (s, v) => { s.slab = Math.max(s.slab || 0, v); },
+    d: v => `웨이브마다 판의 블록 ${v}개가 이 무기 종류의 돌이 됨. 돌은 옮길 수 없지만 이 무기 종류에만 이어지고 하나를 2개로 셈` },
+  reso:   { sp: 'boss', boss: 'corrode', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; s.noRust = 1; },
+    d: () => '이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로) · 부식 블록과 이어져도 0강이 되지 않음' },
+  coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [100, 100, 100, 100], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
+    d: (v, w) => `판에서 끊기거나 봉쇄되어 쏘지 못한 시간의 ${COIL.k}배만큼(최대 ${COIL.cap}초), 다시 쏠 때 공격 속도 +${v}% · 공격력 +${w}%` },
+  quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
+    d: v => `이 무기의 물길 모양이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
+  mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
+    d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
+  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
+    d: (v, w) => `웨이브마다 기지에 처음 닿는 적 ${v}마리(보스 제외)의 피해를 막음 · 기지가 받는 피해 -${w}% (곱으로 겹침)` },
+  heart:  { sp: 'boss', boss: 'giant', one: 1, base: true, name: '거인의 심장', min: 3, v: [40, 40, 40, 40], w: [20, 20, 20, 20], ap: (s, v, w) => { s.hpPct += v / 100; s.fullDmg += w / 100; },
+    d: (v, w) => `기지 최대 체력 +${v}% · 기지 체력이 ${Math.round(HEART_FULL * 100)}% 이상이면 모든 무기의 공격력 +${w}%` },
+  medal:  { sp: 'chal', one: 1, base: true, name: '무결점 훈장', min: 3, v: [4, 4, 4, 4], w: [40, 40, 40, 40], ap: (s, v, w) => { s.clean += v / 100; s.cleanCap = Math.max(s.cleanCap, w / 100); },
+    d: (v, w) => `피해 없이 막은 웨이브가 이어질 때마다 모든 무기의 공격력 +${v}% (최대 +${w}%). 기지가 피해를 받으면 처음부터` },
+  sigil:  { sp: 'chal', one: 1, base: true, board: 1, name: '도전자의 인장', min: 3, v: [60, 60, 60, 60], ap: (s, v) => { s.chalP = Math.max(s.chalP, v / 100); s.chalPick = 1; },
+    d: v => `도전 웨이브 제안 확률 ${Math.round(CHAL.p * 100)}% → ${v}% · 도전 보상 카드 1장 더` },
 };
+// 특별 파츠 수치 (T18)
+const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
+const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 뒤 빨라지는 시간
+const SLAB_N = 2;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
+const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
+const SP_LEGEND = 0.4;                // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만)
+const SP_TAG = { boss: '보스 전리품', chal: '도전 훈장' };
 // 등급 범위: min 부터 max 까지만 나온다(max 가 없으면 전설까지). 범위 밖 등급의 수치는 가까운 등급 값으로 채워 둔다(예전 저장용)
 const gradeOk = (D, g) => g >= D.min && g <= (D.max != null ? D.max : 3);
-const BASE_PART_IDS = Object.keys(PARTS).filter(id => PARTS[id].base);
+const BASE_PART_IDS = Object.keys(PARTS).filter(id => PARTS[id].base && !PARTS[id].sp);   // 특별 파츠(sp)는 보통 뽑기 목록에서 뺀다 (T18)
 const boardOk = (D) => !D.board || !!(S && S.m3);   // 판 항목(board)은 연결 모드에서만 나온다 (T17l)
-const WEAPON_PART_IDS = Object.keys(PARTS).filter(id => !PARTS[id].base);
-const PART_IDS = Object.keys(PARTS);
+const WEAPON_PART_IDS = Object.keys(PARTS).filter(id => !PARTS[id].base && !PARTS[id].sp);
+const PART_IDS = Object.keys(PARTS).filter(id => !PARTS[id].sp);
+const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠 (T18)
 // 파츠 추천 (T13g): 무기 파츠마다 잘 맞는 무기. tools/part_fit.js 가 tools/value.js 의 무기별 종합 가치로 뽑아 아래 표를 쓴다
 // (수치를 바꾸면 node tools/part_fit.js --write). 표에 없는 파츠는 어디에 달아도 비슷하다
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
@@ -1891,6 +1921,7 @@ AUG_POOL.base = Object.keys(AUGS).filter(id => AUGS[id].for === 'base');
 // 항목의 g등급 수치: 둘째 수치(w)가 있는 항목은 둘 다 넘긴다
 const val = (D, g) => [D.v[g], D.w ? D.w[g] : undefined];
 function partDesc(p) { const D = PARTS[p.id], x = val(D, p.g); return D.d(x[0], x[1]); }
+function partTag(id) { const D = PARTS[id]; return !D || !D.sp ? '' : D.sp === 'boss' ? ENEMIES[D.boss].name + ' ' + SP_TAG.boss : SP_TAG.chal; }   // 특별 파츠 출처 (화면용)
 function augDesc(a) { const D = AUGS[a.id], x = val(D, a.g); return D.d(x[0], x[1]); }
 
 /* ---------- 진화와 스킬 ---------- */
@@ -2425,18 +2456,29 @@ function blankStats(lanes, chain) {
     dsv: 0, dsvD: 0, dsvR: 1, dsvPool: 0, rain: 0, rainT: 0, rain2: 0, slime: 0, slimeT: 0, rot: 0,
     };
 }
+// 특별 파츠(T18) 중 다른 무기에 기대는 것: 모방 칩(왼쪽 칸의 첫째 파츠), 강화 공명기(무기 칸의 가장 높은 강화). 그쪽이 바뀌면 능력치 사본을 다시 만든다
+function mimSrc(w) { const k = S.slots.indexOf(w), L = k > 0 ? S.slots[k - 1] : null, p = L && L.parts[0]; return p && p.id !== 'mimic' && !(PARTS[p.id].one && w.parts.some(q => q && q.id === p.id)) ? p : null; }
+function resoMul(w) {   // 무기 칸 중 가장 높은 강화 배수 (이 무기가 진화 전이면 진화한 무기는 100강으로)
+  let m = 0;
+  for (const o of S.slots) if (o) m = Math.max(m, o.evo ? (w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(o.lv) : BAL.lvMul(CFG.maxLv)) : BAL.lvMul(o.lv));
+  return m;
+}
+function statKey(w, s) { let k = ''; if (s.mim) { const p = mimSrc(w); k += p ? p.id + p.g : '-'; } if (s.reso) k += '|' + resoMul(w); return k; }
 function stats(w) {
-  if (w._s) return w._s;
+  if (w._s && (w._s.key == null || w._s.key === statKey(w, w._s))) return w._s;
   const d = WEAPONS[w.type];
   const s = blankStats(d.lanes, d.chain || 0);
   for (const p of w.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
+  if (s.mim) { const p = mimSrc(w); if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g)); }   // 모방 칩: 왼쪽 무기 칸의 첫째 파츠
   for (const a of w.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
   if (w.evo) applySkills(w, s);           // 진화한 무기: 스킬 노드 (증강 뒤에 더한다)
   const bs = bstats();                    // 기지 파츠의 전체 효과
   s.dmgPct += bs.dmgAll + bs.vein * (S.veinN || 0); s.rangePct += bs.rangeAll;   // 수맥: 무기들이 이은 블록 합 S.veinN (웨이브 중만)
   const rg = Math.max(0.4, 1 + s.rangePct);
-  const lv = w.rz ? 0 : w.lv;            // 부식 블록과 이어진 무기(w.rz): 강화 단계를 0으로 친다
-  s.dmg = d.dmg * (w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(lv) : BAL.lvMul(lv)) * Math.max(0.2, 1 + s.dmgPct);
+  const lv = w.rz && !s.noRust ? 0 : w.lv;   // 부식 블록과 이어진 무기(w.rz): 강화 단계를 0으로 친다 (강화 공명기는 그대로)
+  let lm = w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(lv) : BAL.lvMul(lv);
+  if (s.reso) lm = Math.max(lm, resoMul(w));   // 강화 공명기
+  s.dmg = d.dmg * lm * Math.max(0.2, 1 + s.dmgPct);
   s.cd = d.cd / BAL.baseRate / Math.max(0.4, 1 + s.ratePct);
   if (hasPact('glass')) s.dmg *= PACT.glassDmg;
   if (hasPact('focus')) s.dmg *= PACT.focusDmg;
@@ -2458,6 +2500,7 @@ function stats(w) {
   s.color = w.gz ? GHOST.col : d.color;   // 망령 블록과 이어진 무기: 창백한 빛
   s.type = w.type;
   s.w = w;
+  if (s.mim || s.reso) s.key = statKey(w, s);
   Object.defineProperty(w, '_s', { value: s, writable: true, configurable: true, enumerable: false });
   return s;
 }
@@ -2466,9 +2509,12 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, magnet: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0 };   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
+  if (s.fullDmg && S.hFull) s.dmgAll += s.fullDmg;                                   // 거인의 심장: 체력이 가득할 때 (S.hFull 은 step 이 바꾼다)
+  if (s.clean) s.dmgAll += Math.min(s.cleanCap, s.clean * (S.wr && S.wr.d > 0 ? 0 : S.chS || 0));   // 무결점 훈장: 피해 없이 막은 웨이브가 이어진 수 (이번 웨이브에 맞으면 0)
   s.shield = Math.min(0.6, s.shield);
   s.maxHp = Math.round((CFG.baseHp + b.lv * CFG.baseHpPerLv) * (1 + s.hpPct));
   if (hasPact('glass')) s.maxHp = Math.max(1, Math.round(s.maxHp * PACT.glassHp));
@@ -2560,13 +2606,20 @@ function generate() {
   addItem(item);
   return { ok: true, item };
 }
-function bossDrop() {
+function bossDrop(type) {   // type: 처치한 보스 종류 (전설 파츠가 나오면 SP_LEGEND 확률로 그 보스의 전리품, 연결 모드만. T18)
   const nW = weaponCount();
   const rg = subG();
   if (!S.pipe && rg() < (nW < 5 ? 0.6 : 0.12)) return randomWeapon(true, rg);   // 연결 모드는 무기 없음 (교체로만): 황금 티켓 4% · 파츠 96%
   if (CFG.waves && rg() < (hasPact('coin') ? PACT.coinTicket : GOLD.ticket)) return { kind: 't' };   // 파츠 대신 황금 티켓 (웨이브가 없는 측정 도구에서는 나오지 않는다). 행운의 동전: 15%
   if (hasPact('supply')) { let n = 0; for (let i = 0; i < CRATE.gens; i++) n += BAL.bundle(genCost(), rg); return { kind: 's', n }; }   // 보급 독점: 파츠 대신 조각 (보급 상자 조각과 같은 양)
-  return newPart(hasPact('coin') ? 1 : true, rg);   // 행운의 동전: 한 번만 뽑음 (최소 희귀는 그대로)
+  const p = newPart(hasPact('coin') ? 1 : true, rg);   // 행운의 동전: 한 번만 뽑음 (최소 희귀는 그대로)
+  return spSwap(p, rg, (id) => PARTS[id].sp === 'boss' && PARTS[id].boss === type);
+}
+// 특별 파츠 (T18): 전설 파츠를 SP_LEGEND 확률로 고른 특별 파츠(f 에 맞는 것 중 하나)로 바꾼다. 연결 모드만 (도구의 예전 방식과 난수는 그대로)
+function spSwap(p, rg, f) {
+  if (!S.pipe || !p || p.kind !== 'p' || p.g !== 3) return p;
+  const ids = SP_IDS.filter(f); if (!ids.length || rg() >= SP_LEGEND) return p;
+  return { kind: 'p', id: pick(ids, rg), g: 3 };
 }
 // 황금 티켓 사용: 다음 보스가 황금체가 된다 (여러 장이면 차례로. 천칭 차례는 건너뛴다)
 function useTicket(i) {
@@ -2639,6 +2692,7 @@ function basePut(invIdx, k) {
   const it = S.inv[invIdx], b = S.base;
   if (!it || it.kind !== 'p' || !PARTS[it.id].base) return { ok: false, reason: 'none' };
   if (k == null) { k = b.parts.indexOf(null); if (k < 0) return { ok: false, reason: 'full' }; }
+  if (partDup(b, it.id, k)) return { ok: false, reason: 'one' };   // 특별 파츠(T18)는 기지에도 하나만
   const old = b.parts[k];
   b.parts[k] = { id: it.id, g: it.g };
   S.inv[invIdx] = old ? { kind: 'p', id: old.id, g: old.g } : null;
@@ -3139,6 +3193,7 @@ function kill(e, st) {
   S.gold += e.gold * (1 + (st ? st.goldPct : 0) + bs.goldAll) * (e.boss && hasPact('hunt') ? 2 : 1) * killGoldMul();
   if (hasPact('blood') && ++S.bloodN >= PACT.bloodEvery) { S.bloodN = 0; S.hp = Math.min(S.maxHp, S.hp + S.maxHp * PACT.bloodHeal * healMul()); }
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
+  if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
   if (BIGK && !e.boss) flingFx(e);           // 큰 한 방으로 쓰러짐 (T10c)
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
   if (e.boss) fx({ k: 'bosskill', d: 1.1, x: e.x, y: e.y, r: e.r, type: e.type });   // 보스 처치 연출 (화면 흔들림 포함)
@@ -3171,7 +3226,7 @@ function kill(e, st) {
     if (bs.bossHeal) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.bossHeal * healMul());   // 보스를 처치하면 체력 회복
     const rn = hasPact('hunt') ? 2 : 1;   // 사냥철: 보스 보상 2배
     for (let k = 0; k < rn; k++) {           // rewq: 화면에 보여 줄 보상 사건. 황금체는 보스 보상 대신 전설 파츠
-      const d = e.gd ? newPart(false, subG(), 3) : bossDrop(); if (d.kind === 's') addShards(d.n); else S.drops.push(d); S.rewq.push({ item: d, x: e.x, y: e.y, k, n: rn, gold: !!e.gd });
+      const d = e.gd ? newPart(false, subG(), 3) : bossDrop(e.type); if (d.kind === 's') addShards(d.n); else S.drops.push(d); S.rewq.push({ item: d, x: e.x, y: e.y, k, n: rn, gold: !!e.gd });
     }
     if (e.type === 'scale') offerPact();
     if (e.type === 'split') for (let k = 0; k < BOSS_AB.split; k++) spawn('heavy', e.lane, e.x + (k - 1) * 46, e.y - k * 14);
@@ -4483,12 +4538,26 @@ function step(dt) {
     if ((w.rz || 0) !== rz) { w.rz = rz; dirty(w); S.slotDirty = true; }
     const sz = si >= 0 && pl[i][1].indexOf(si) >= 0 ? 1 : 0;  // 봉쇄 블록과 이어져 있으면 쏘지 않는다
     if ((w.sz || 0) !== sz) { w.sz = sz; S.slotDirty = true; }
-    const gz = gi >= 0 && pl[i][1].indexOf(gi) >= 0 ? 1 : 0;  // 망령 블록과 이어져 있으면 공격이 피해 대신 회복 (탄 색이 바뀌므로 능력치 사본을 버린다)
+    const gz = gi >= 0 && pl[i][1].indexOf(gi) >= 0 && !stats(w).noGhost ? 1 : 0;  // 망령 블록과 이어져 있으면 공격이 피해 대신 회복 (탄 색이 바뀌므로 능력치 사본을 버린다). 흡혼 장치는 그대로
     if ((w.gz || 0) !== gz) { w.gz = gz; dirty(w); S.slotDirty = true; }
+    let rm = 1;                                                // 특별 파츠(T18)의 공격 속도 배수
+    if (pl && vOn && !S.prep.rdy) {
+      const ws = stats(w);
+      if (ws.coil) {                                           // 충전 코일: 끊기거나 봉쇄되어 못 쏜 시간 x k 를 모았다가 다시 쏠 때 빨라진다
+        if (sz || pl[i][0] < need) { if (!cold) w.chg = Math.min(COIL.cap, (w.chg || 0) + dt * COIL.k); }
+        else if (w.chg > 0) { rm *= 1 + ws.coil; w.chg = Math.max(0, w.chg - dt); }
+      }
+      if (ws.quick) {                                          // 순발 회로: 이 무기의 물길(이어진 칸들) 모양이 바뀌면 잠시 빨라진다
+        const sig = pl[i][1].slice().sort((a, c) => a - c).join(',');
+        if (w.qSig != null && sig !== w.qSig) w.qT = QUICK.t;
+        w.qSig = sig;
+        if (w.qT > 0) { rm *= 1 + ws.quick; w.qT -= dt; }
+      }
+    }
     if (sz || cold) continue;
     const lk = S.locks[i]; if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
     if (pl && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
-    w.cd -= pl ? dt * pipeRate(pl[i][0]) : dt;
+    w.cd -= pl ? dt * pipeRate(pl[i][0]) * rm : dt;
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
     if (w.ag > 0) {                          // 2연발의 두 번째 발사
       w.ag -= dt;
@@ -4702,10 +4771,15 @@ function step(dt) {
     e.y += sp * H * dt;
     if (e.y + e.r * 0.3 >= H) {
       e.dead = true;
+      if (!e.boss && S.wallN > 0) {           // 철벽 문장 (T18): 웨이브마다 처음 닿는 적 몇 마리(보스 제외)의 피해를 막는다
+        S.wallN--; fx({ k: 'ring', d: 0.45, x: e.x, y: H, r: 60, c: '#7af0c1', fat: 1 }); snd('leak'); continue;
+      }
       const dmg = Math.round(e.leak * BAL.leakMul(tD()) * (1 - bs.shield) * (1 - bs.dmgRed) * (hasPact('blood') ? PACT.bloodDmg : 1) * 10) / 10;
       if (!(S.cheat && S.cheat.god)) S.hp -= dmg;   // 테스트: 기지 무적
       if (S.prep) S.lkW = S.wt;               // 배속 추천: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
+      const d0 = S.wr ? S.wr.d : 0;
       if (S.wr && !S.wr.done) S.wr.d += dmg;  // 이번 웨이브 기록: 받은 피해
+      if (bs.clean && !(d0 > 0) && dmg > 0) bdirty();   // 무결점 훈장: 이번 웨이브 첫 피해에 보너스가 꺼진다
       S.hitFlash = 0.3;
       fx({ k: 'leak', d: 0.5, x: e.x, n: dmg });
       snd('leak');
@@ -4734,6 +4808,8 @@ function step(dt) {
   if (S.beams.some(b => b.t <= 0)) S.beams = S.beams.filter(b => b.t > 0);
   for (const f of S.fx) f.t -= dt;
   if (S.fx.some(f => f.t <= 0)) S.fx = S.fx.filter(f => f.t > 0);
+
+  { const hf = S.hp >= S.maxHp * HEART_FULL; if (hf !== !!S.hFull) { S.hFull = hf; if (bstats().fullDmg) bdirty(); } }   // 거인의 심장 (T18): 체력이 가득한가
 
   // 보스 보상은 빈 칸이 생길 때 들어온다
   while (S.drops.length && freeSlot() >= 0) { S.inv[freeSlot()] = S.drops.shift(); S.newDrop = true; S.invDirty = true; }
@@ -4820,7 +4896,7 @@ function pipeP() {
 function pipeLinks() {
   const b = S.m3, N = b.C, R = b.R, out = [];
   for (let k = 0; k < LANES; k++) {
-    const w = S.slots[k], t = w && w.type, ok = (o) => !!o && !o.st && !o.rb && (o.s === t || o.s === 'gold');   // 굳은 칸(석화체)과 잡석(도전 웨이브)은 이어지지 않고 그 너머로도 안 이어진다
+    const w = S.slots[k], t = w && w.type, ok = (o) => !!o && !o.rb && (o.st ? o.sv === t : o.s === t || o.s === 'gold');   // 굳은 칸(석화체)과 잡석(도전 웨이브)은 이어지지 않고 그 너머로도 안 이어진다. 석판 각인기의 돌(o.sv = 무기 종류)은 그 종류에만 이어진다
     if (!w || !ok(b.g[k])) { out.push([0, [], 0]); continue; }
     const seen = new Set([k]), q = [k];
     while (q.length) {
@@ -4830,8 +4906,8 @@ function pipeLinks() {
         seen.add(j); q.push(j);
       }
     }
-    let au = 0; for (const i of seen) if (b.g[i].s === 'gold') au++;
-    out.push([seen.size, [...seen], au]);
+    let au = 0, sv = 0; for (const i of seen) { if (b.g[i].sv) sv++; else if (b.g[i].s === 'gold') au++; }
+    out.push([seen.size + sv * (SLAB_N - 1), [...seen], au]);   // 석판 각인기의 돌은 하나를 SLAB_N 개로 센다
   }
   return out;
 }
@@ -4842,6 +4918,19 @@ function pipeRate(n) {
 }
 // 병주고 약주고: 새 판에 만능(황금) 블록과 돌을 놓는다. 황금은 아무 칸, 돌은 0행과 황금 칸을 뺀 칸 (판을 깔 때라 부식·봉쇄·망령 블록은 아직 없지만 빼고 고른다)
 function mixedPut(b) { boardPut(b, PACT.mixGold, PACT.mixStone); }
+// 석판 각인기 (T18): 새 판의 블록 몇 개를 그 무기 종류의 돌(o.st, o.sv = 종류)로. 0행·황금·돌은 빼고, 그 종류 블록부터 고르고 모자라면 다른 블록에서 (사용자와 정함)
+function slabPut(b) {
+  for (const w of S.slots) {
+    const n = w ? stats(w).slab : 0; if (!n) continue;
+    const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && o.s !== 'gold'; };
+    const mine = [], other = [];
+    for (let i = b.C; i < b.g.length; i++) if (free(i)) (b.g[i].s === w.type ? mine : other).push(i);
+    for (let k = 0; k < n; k++) {
+      const c = mine.length ? mine : other; if (!c.length) break;
+      const o = b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]; o.st = 1; o.sv = w.type; o.s = w.type;
+    }
+  }
+}
 function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)도 이것으로 황금 블록을 놓는다. 잡석(도전 웨이브)도 0행과 황금·돌 자리는 피해 놓는다
   const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw; };
   const take = (from, n, f) => { const c = []; for (let i = from; i < b.g.length; i++) if (free(i)) c.push(i); for (let k = 0; k < n && c.length; k++) f(b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]); };
@@ -4932,8 +5021,11 @@ function prepGo() {   // 다음 웨이브 시작
   if (S.m3) {   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌, 만능 주형: 만능 블록
     const b = S.m3; m3Fill(b, -b.R - 0.5); if (hasPact('mixed')) mixedPut(b);
     const n = bstats().mold; if (n) boardPut(b, n, 0);
+    slabPut(b);
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
   }
+  S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
+  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; }   // 충전 코일·순발 회로는 웨이브마다 처음부터
   return true;
 }
 function prepStep(dt) {
@@ -4975,7 +5067,9 @@ function chalAfter(dn, was) {
   if (was) chalReward();
   S.chS = S.wr && S.wr.d > 0 ? 0 : (S.chS || 0) + 1;   // 피해 없이 막은 웨이브가 이어진 수 (도전 웨이브도 한 웨이브)
   let off = false;
-  if (!S.chLast && S.chS >= CHAL.streak && !chalScaleNext() && rndG() < CHAL.p) { S.chOff = { c: chalConds(subG()), ok: 0 }; off = true; }
+  if (!S.chLast && S.chS >= CHAL.streak && !chalScaleNext() && rndG() < Math.max(CHAL.p, bstats().chalP)) {   // 도전자의 인장: 확률이 오른다
+    S.chOff = { c: chalConds(subG()), ok: 0 }; off = true; }
+  if (bstats().clean) bdirty();                       // 무결점 훈장: 이어진 수가 바뀌었다
   S.chLast = off;                                       // 제안이 뜬 바로 다음 정비에는 굴리지 않는다 (받았든 넘겼든)
 }
 // 다음 웨이브에 천칭이 나올 차례인가 (사냥철이면 그 웨이브의 두 보스 중 하나라도. 천칭은 보스 수로 센다)
@@ -5003,12 +5097,13 @@ function chalReward() {
   for (const kind of ['g', 's', 'p']) for (let i = 0; i < CHAL.cards[kind]; i++) {
     if (kind === 'g') cards.push({ k: 'g', v: Math.round(v) });
     else if (kind === 's') { let n = 0; for (let j = 0; j < k; j++) n += BAL.bundle(gc, rg); cards.push({ k: 's', n }); }
-    else { const items = []; for (let j = 0; j < CHAL.legend; j++) items.push(newPart(true, rg, 3)); cards.push({ k: 'p', items }); }
+    else { const items = []; for (let j = 0; j < CHAL.legend; j++) items.push(spSwap(newPart(true, rg, 3), rg, (id) => PARTS[id].sp === 'chal')); cards.push({ k: 'p', items }); }
   }
   for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(rg() * (i + 1)); const x = cards[i]; cards[i] = cards[j]; cards[j] = x; }
   S.chRw = { cards, picked: [], done: false };
 }
 // 카드를 한 장 고른다 (CHAL.pick 장까지, 같은 카드는 한 번). 다 고르면 done. 파츠는 인벤토리에 빈 칸이 생길 때 들어온다 (보스 보상과 같다)
+function chalPickN() { return CHAL.pick + (S && S.base && bstats().chalPick ? 1 : 0); }   // 고를 카드 수 (도전자의 인장: 한 장 더)
 function chalPick(i) {
   const R = S && S.chRw;
   if (!R || R.done || S.over || !(i >= 0) || i >= R.cards.length || R.picked.indexOf(i) >= 0) return { ok: false };
@@ -5016,7 +5111,7 @@ function chalPick(i) {
   if (c.k === 'g') S.gold += c.v;
   else if (c.k === 's') addShards(c.n);
   else for (const it of c.items) S.drops.push({ kind: 'p', id: it.id, g: it.g });
-  if (R.picked.length >= CHAL.pick) R.done = true;
+  if (R.picked.length >= chalPickN()) R.done = true;
   S.invDirty = true;
   return { ok: true, card: c, done: R.done };
 }
@@ -5216,6 +5311,13 @@ const test = {
     return S.chOff;
   },
   // 황금 티켓 받기: 인벤토리에 넣는다 (가득 차면 -1)
+  // 특별 파츠 받기 (T18): 보스 전리품·도전 훈장을 인벤토리 빈 칸만큼 차례로 (받은 수)
+  spParts() {
+    if (!testOn()) return 0;
+    let n = 0; for (const id of SP_IDS) if (addItem({ kind: 'p', id, g: 3 }) >= 0) n++;
+    if (n) S.invDirty = true;
+    return n;
+  },
   ticket() {
     if (!testOn()) return -1;
     const i = addItem({ kind: 't' });
@@ -5237,7 +5339,7 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
@@ -5711,6 +5813,8 @@ const PICON = {
   mold: '<path d="M4 9l4-5h8l4 5-8 11z"/><path d="M4 9h16M9.5 4L12 20l2.5-16"/>',
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
+// 특별 파츠(T18) 아이콘: 그림 작업 전까지 비슷한 파츠의 그림을 빌려 쓴다 (docs/tasks.md T18 그림)
+for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -5729,10 +5833,12 @@ const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 // 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 작은 반짝임. 설정 '파츠 추천'으로 끈다
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 1.500Q13.100 10.900 21 12Q13.100 13.100 12 22.500Q10.900 13.100 3 12Q10.900 10.900 12 1.500z"/></svg>`;   // 네 갈래 반짝임 (세로가 조금 길다)
-function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${C.partDesc(p)}`; }
+// 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 모서리 표시 그림은 따로 할 일 (docs/tasks.md T18)
+function pDesc(p) { const tg = C.partTag(p.id); return (tg ? tg + ' · ' : '') + C.partDesc(p); }
+function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p)}`; }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}</span>`; }
 function partRow(p, attr, selected, fit) {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천)
-  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${C.partDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(16)}</span>` : ''}</button>`;
+  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(16)}</span>` : ''}</button>`;
 }
 
 /* ---------- 무기 칸 ---------- */
@@ -6726,7 +6832,7 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
 }
 // 비교 창: 왼쪽은 지금 장착한 것(바뀌는 것), 오른쪽은 새로 넣을 것. 글이 길면 줄바꿈한다
-const partItem = (p) => ({ g: p.g, pic: picHtml(p), nm: C.PARTS[p.id].name, ds: C.partDesc(p) });
+const partItem = (p) => ({ g: p.g, pic: picHtml(p), nm: C.PARTS[p.id].name, ds: pDesc(p) });
 const augItem = (a) => ({ g: a.g, nm: C.AUGS[a.id].name, ds: C.augDesc(a) });
 function cmpSide(lab, x) {
   const body = x.txt ? `<span class="ct">${x.txt}</span>`
@@ -6953,6 +7059,7 @@ function testHtml() {
       <button type="button" class="btn${off(!C.CFG.waves)}" data-act="testWave">다음 웨이브</button>
       <button type="button" class="btn${off(!!S.pendingBoss)}" data-act="testGold">황금체 부르기</button>
       <button type="button" class="btn${off(full)}" data-act="testTicket">티켓 받기</button>
+      <button type="button" class="btn${off(full)}" data-act="testSp">특별 파츠</button>
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
     </div>
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
@@ -6982,6 +7089,7 @@ function testRun(name, arg) {
     case 'testWave': ok = T.nextWave(); m = '다음 웨이브'; break;
     case 'testGold': ok = T.gold(); m = '황금체 예고'; break;
     case 'testCrate': ok = T.crate(); m = '보급 상자'; break;
+    case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
     case 'testAug': {                        // 선택지 창은 기존 증강 흐름 그대로: 테스트 창을 닫고 띄운다
       const k = testSlot();
@@ -7621,7 +7729,7 @@ function doShare() {
   try { p = navigator.share({ files: [f], title: '도형 디펜스', text: `웨이브 ${lastRec ? lastRec.wave : Math.max(1, C.S.wn || 0)} · 플레이 시간 ${fmtTime(lastRec ? lastRec.t : C.playT())} · 처치 ${lastRec ? lastRec.kills : C.S.kills}` }); } catch (e) { return shareDownload(); }
   Promise.resolve(p).catch((e) => { if (e && e.name === 'AbortError') return; shareDownload(); });
 }
-const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.';   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
+const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.', ONE_BASE = '이 파츠는 기지에 하나만 달 수 있습니다.';   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
 const oneDup = (i, k, pk) => { const it = C.S.inv[i], w = C.S.slots[k]; return !!(it && w && it.kind === 'p' && C.partDup(w, it.id, pk)); };
 function askPartSwap(i, k) { partSwap = { i, k, sel: -1 }; pswapAt = performance.now(); sel = null; msg = ''; renderAll(); }
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
@@ -8054,6 +8162,7 @@ function equipBasePart(i) {
   const g = C.S.inv[i].g, r = C.basePut(i);
   if (r.ok) { sel = null; Snd.play('equip'); renderWeapons(); renderBottom(); equipFx('base', g); return true; }
   if (r.reason === 'full') askPartSwap(i, 'base');
+  else if (r.reason === 'one') say(ONE_BASE, true);
   return false;
 }
 function tapInv(i) {                      // 누르면 고르기만 한다. 다른 것을 누르면 이전 선택은 풀린다
@@ -8136,7 +8245,7 @@ function applyDrop(src, t) {               // 반환값: 실제로 옮겼는지
     const it = S.inv[src.i]; if (!it) return false;
     if (t.from === 'base') {                // 기지 버튼 위에 놓기
       if (prepWave()) { say(PREP_MSG, true); return false; }
-      if (isBasePart(it)) { const g = it.g, r = C.basePut(src.i); if (r.ok) { eqFx = { k: 'base', g }; return true; } if (r.reason === 'full') askPartSwap(src.i, 'base'); return false; }
+      if (isBasePart(it)) { const g = it.g, r = C.basePut(src.i); if (r.ok) { eqFx = { k: 'base', g }; return true; } if (r.reason === 'full') askPartSwap(src.i, 'base'); else if (r.reason === 'one') say(ONE_BASE, true); return false; }
       say('기지에는 기지 파츠만 달 수 있습니다.', true); return false;
     }
     if (t.from === 'inv') return C.moveInv(src.i, t.i);
@@ -8254,7 +8363,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testCrate': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testCrate': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;
@@ -12318,7 +12427,8 @@ function m3Draw(dt) {
     if (o.st) {
       const u = rm ? 1 : Math.min(1, (now - v.stt) / 420);
       if (u < 1) { g.globalAlpha = al * (1 - u); if (o.s === 'gold') m3Gold(g, x, y, R, o.id, now); else m3Block(g, x, y, R, o.s); g.globalAlpha = al; }
-      m3Stone(g, x, y, R * (1.06 - 0.06 * u), o.id, u * (2 - u));
+      if (o.sv) { m3Block(g, x, y, R, o.s); const h = R * 1.05; m3Hatch(g, x - h, y - h, h * 2, h * 2, rgba(C.WEAPONS[o.s].color, 0.45)); }   // 석판 각인기의 돌 (T18, 그림 작업 전 임시: 무기 블록 + 빗금)
+      else m3Stone(g, x, y, R * (1.06 - 0.06 * u), o.id, u * (2 - u));
     } else if (o.s === 'gold') {
       const u = v.gt && !rm ? Math.min(1, (now - v.gt) / 560) : 1;
       if (u < 1 && v.ps && v.ps !== 'gold') { g.globalAlpha = al * (1 - u); m3Block(g, x, y, R, v.ps); g.globalAlpha = al * u; }
