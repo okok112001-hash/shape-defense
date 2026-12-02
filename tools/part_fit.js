@@ -1,4 +1,5 @@
-// 파츠 추천 표 (T13g): 무기 파츠마다 "잘 맞는 무기"를 tools/value.js 의 무기별 종합 가치로 뽑는다.
+// 파츠 추천 표 (T13g): 무기 파츠마다 "잘 맞는 무기"를 무기별 값으로 뽑는다.
+//   T17n 부터 값은 수치 대응표(tools/ntable.js, 측정)의 "그 무기 공격력 %어치". 측정이 없는 칸(냉각수 탱크·발화 장치·채굴 칩)만 tools/value.js.
 //   node tools/part_fit.js            표를 보이고 tools/part_fit.txt 에 남긴다
 //   node tools/part_fit.js --write    src/core.js 의 PART_FIT 블록을 새 표로 바꾼다 (수치를 바꾼 뒤)
 //   node tools/part_fit.js --check    core 의 표가 지금 계산과 같은지 본다 (다르면 종료 코드 1)
@@ -14,6 +15,7 @@ const fs = require('fs');
 const V = require('./value.js');
 const { Core, P, partVal, measK } = V;
 const { PARTS, WEAPONS, WEAPON_IDS, GRADES } = Core;
+const NT = require('./ntable.js');
 const FIT_HI = 0.75, FIT_FLAT = 0.5, FIT_MANY = 0.75;
 const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   // value.js 와 같은 범위 무기
 const CORE = path.join(__dirname, '..', 'src', 'core.js');
@@ -26,7 +28,11 @@ function build() {
     if (D.base) continue;
     const g = Math.min(D.max != null ? D.max : 3, Math.max(2, D.min || 0));
     const cands = D.area ? AREA_W : WEAPON_IDS;
-    const val = {}; for (const t of WEAPON_IDS) { const e = partVal(id, g, t, P), m = measK(id, t, g, e, P); val[t] = m ? m.val : e.all; }   // 측정 기록이 있으면 보정한 값 (T17m)
+    const val = {}; for (const t of WEAPON_IDS) {
+      const x = NT.valueAt(id, g, t);   // 대응표 (공격력 %어치)
+      if (x && x.how !== '계산기') { val[t] = x.val / 100; continue; }
+      const e = partVal(id, g, t, P), m = measK(id, t, g, e, P); val[t] = m ? m.val : e.all;   // 측정이 없으면 예전 계산기 (T17m 보정)
+    }
     const vs = cands.map((t) => val[t]), mx = Math.max(...vs), lo = Math.min(...vs);
     let pick = [], why;
     if (!(mx > 0.005)) why = '가치 없음';

@@ -146,7 +146,7 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
   game(); const sg = put('shotgun', 0, 100, true); sg.augs[0] = { id: 'l_burn', g: 3 }; sg.parts[0] = { id: 'rate', g: 2 }; sg.sk[1] = [5, 0, 0]; Core.dirty(sg);
   assert(Core.stats(sg).burn > 0 && Core.stats(sg).flame > 0, '증강 화상과 화염 화상이 함께 있다');
   game(); const pl = put('pulse', 0, 100, true); pl.augs[0] = { id: 'p_frost', g: 3 }; pl.sk[2] = [5, 5, 0]; Core.dirty(pl);
-  assert(Core.stats(pl).slow === 0.55 && Core.stats(pl).fld === 15, '빙결장 둔화와 역장 끌어당김은 따로 있다');
+  assert(Math.abs(Core.stats(pl).slow - Core.AUGS.p_frost.v[3] / 100) < 1e-12 && Core.stats(pl).fld === 15, '빙결장 둔화와 역장 끌어당김은 따로 있다');
   ok('새 줄은 증강과 더해진다 (공격 속도, 화상, 둔화)');
 }
 
@@ -1502,7 +1502,7 @@ function scene(type, lines, secs, opt) {
     for (const t of F[id]) { assert(WEAPONS[t], id + ': 모르는 무기 ' + t); if (D.area) assert(AREA.includes(t), id + ': 범위 무기가 아닌 ' + t); }
     assert(F[id].length < (D.area ? AREA : WEAPON_IDS).length, id + ': 모든 무기를 추천');
   }
-  assert(Core.partFits('range', 'mortar') && !Core.partFits('range', 'rail') && !Core.partFits('dmg', 'blaster') && !Core.partFits('shield', 'blaster'));
+  assert(Core.partFits('range', 'pulse') && !Core.partFits('range', 'rail') && !Core.partFits('dmg', 'blaster') && !Core.partFits('shield', 'blaster'));
   ok(`파츠 추천 표: 파츠 ${Object.keys(F).length}종, 무기 파츠만, 아는 무기만, 범위 전용은 범위 무기만`);
 }
 
@@ -1890,16 +1890,16 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
   for (const s of [sa, sb, sl, sr, sr2]) s.crit = 0;
   const e = foe2(250, 300);
   Core.hit(e, 1, sa); Core.hit(e, 1, sb);
-  assert(Math.abs(e.slowPct - (1 - (1 - 0.62) * (1 - 0.55))) < 1e-9 && e.slowT === 1.5, '둔화: 무기끼리 곱 ' + e.slowPct);
-  Core.hit(e, 1, sa); assert(Math.abs(e.slowPct - (1 - 0.38 * 0.45)) < 1e-9, '같은 무기는 겹치지 않음');
+  assert(Math.abs(e.slowPct - (1 - (1 - 0.62) * (1 - Core.AUGS.p_frost.v[3] / 100))) < 1e-9 && e.slowT === 1.5, '둔화: 무기끼리 곱 ' + e.slowPct);
+  Core.hit(e, 1, sa); assert(Math.abs(e.slowPct - (1 - 0.38 * (1 - Core.AUGS.p_frost.v[3] / 100))) < 1e-9, '같은 무기는 겹치지 않음');
   const lb = Object.assign({}, sl, { w: a });   // 다른 무기에서 온 잔열 (가짜)
   Core.hit(e, 100, sl); Core.hit(e, 100, lb); assert(e.bn.length === 2 && Math.abs(e.burnDps - 2 * 100 * sl.burn) < 1e-9, '화상: 무기마다 따로 더함');
-  Core.hit(e, 1, sr); Core.hit(e, 1, sr2); assert(Math.abs(e.vulnPct - (0.28 + 0.57)) < 1e-9, '취약: 무기마다 따로 더함 ' + e.vulnPct);
+  Core.hit(e, 1, sr); Core.hit(e, 1, sr2); assert(Math.abs(e.vulnPct - (Core.AUGS.r_mark.v[0] / 100 + Core.AUGS.r_mark.v[1] / 100)) < 1e-9, '취약: 무기마다 따로 더함 ' + e.vulnPct);
   for (let i = 0; i < 300; i++) Core.step(1 / 60); assert(e.slowT === 0 && e.slowPct === 0 && e.vulnT === 0 && !e.bn.length && e.burnT === 0, '시간이 지나면 모두 풀림');
   a.parts = [{ id: 'chill', g: 3 }, { id: 'ramp', g: 3 }, { id: 'ramp', g: 2 }]; Core.dirty(a); const sa2 = Core.stats(a); sa2.crit = 0;
-  assert(Math.abs(sa2.ramp - 0.58) < 1e-9 && Math.abs(sa2.slow - (1 - Math.pow(0.38, 1 + Core.PARTS.chill.v[3] / 100))) < 1e-9, '과열 엔진은 더하고, 냉각수 탱크는 둔화를 (1+v)번 겹친 만큼');
+  assert(Math.abs(sa2.ramp - (Core.PARTS.ramp.v[3] + Core.PARTS.ramp.v[2]) / 100) < 1e-9 && Math.abs(sa2.slow - (1 - Math.pow(0.38, 1 + Core.PARTS.chill.v[3] / 100))) < 1e-9, '과열 엔진은 더하고, 냉각수 탱크는 둔화를 (1+v)번 겹친 만큼');
   const b0 = Core.newWeapon('blaster'); b0.parts[0] = { id: 'chill', g: 3 }; const sb0 = Core.stats(b0); assert(sb0.slow === 0, '둔화 없는 무기는 냉각수 탱크로 둔화가 생기지 않음');
-  l.parts = [{ id: 'ember', g: 3 }, null, null]; Core.dirty(l); assert(Math.abs(Core.stats(l).burn - 0.88 * (1 + Core.PARTS.ember.v[3] / 100)) < 1e-9, '발화 장치 전설: 화상 피해 +v%');
+  l.parts = [{ id: 'ember', g: 3 }, null, null]; Core.dirty(l); assert(Math.abs(Core.stats(l).burn - Core.AUGS.l_burn.v[3] / 100 * (1 + Core.PARTS.ember.v[3] / 100)) < 1e-9, '발화 장치 전설: 화상 피해 +v%');
   S.inv[0] = { kind: 'p', id: 'gamble', g: 2 }; S.inv[1] = { kind: 'p', id: 'gamble', g: 3 };
   b.parts = [null, null, null]; Core.dirty(b);
   assert(Core.attachPart(0, 1).ok && Core.attachPart(1, 1).reason === 'one' && !Core.putPart(1, 1, 2) && Core.putPart(1, 1, 0) && b.parts[0].g === 3, '주사위: 한 무기에 하나 (같은 칸 맞바꿈은 됨)');

@@ -33,8 +33,8 @@ const NOMEAS = { dmg: 'def', a_dmg: 'def', chill: 'calc', ember: 'calc', gold: '
 const MORTAR_TEAM = 'T:laser-shotgun-mortar-tesla-pulse:2';
 const SRC = {};
 // w·w3: 증강과 무기마다 다를 만한 파츠 7개 (영웅·전설), wx_parts: 나머지 파츠 12개, wr_fix: T17q 로 둘째 수치가 바뀐 정밀 타격과 희귀 등급 둘째 수치가 다른 항목
-for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json', 'item_eq_wl_low.json', 'item_eq_t17o.json', 'item_eq_t17o2.json', 'item_eq_t17o3.json', 'item_eq_t17o3b.json', 'item_eq_t17o4.json'] };   // wl_low: 모든 항목의 일반·희귀, t17o*: 상태이상 걸린 적 추가 피해 (T17o)
-SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
+for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json', 'item_eq_wl_low.json', 'item_eq_t17o.json', 'item_eq_t17o2.json', 'item_eq_t17o3.json', 'item_eq_t17o3b.json', 'item_eq_t17o4.json', 'item_eq_t17n_fix.json', 'item_eq_t17n_fix2.json', 'item_eq_t17n_fix3.json', 'item_eq_t17n_fix4.json'] };   // wl_low: 모든 항목의 일반·희귀, t17o*: 상태이상 걸린 적 추가 피해 (T17o)
+SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
@@ -69,7 +69,7 @@ function fairEq(pts, lnR) {
     if (x == null) { const n = P.length - 1, s = sRef != null ? Math.max(sl(n - 1), sRef) : sl(n - 1); x = s > 0 ? P[n][0] + (lnR - P[n][1]) / s : null; } }
   return x == null ? null : (Math.exp(x) - 1) * 100;
 }
-const M = {};        // M[t][id][g] = { v, w, eq (공격력 %어치), eq0 (item_eq.js 의 환산), R, sat, file }
+const M = {};        // M[t][id]["수치|둘째"] = { g, v, w, eq (공격력 %어치), eq0 (item_eq.js 의 환산), R, sat, file }
 const TEAMS = {};    // TEAMS[t] = { share, c50, file }
 for (const t of WEAPON_IDS) {
   M[t] = {};
@@ -92,7 +92,16 @@ for (const t of WEAPON_IDS) {
       const lnR = Math.log(s.R), eq = fairEq(pts, lnR); if (eq == null) continue;
       // 잡음: ln M* 의 표준오차(항목, 기준)를 환산한 폭. 값의 NOISY 배를 넘으면 그 칸 대신 같은 무기의 다른 등급 측정을 옮겨 쓴다
       const sg = Math.sqrt((s.se || 0) ** 2 + seB ** 2), hi = fairEq(pts, lnR + sg), lo = fairEq(pts, lnR - sg), ns = hi != null && lo != null ? (hi - lo) / 2 : 0;
-      (M[t][r.id] = M[t][r.id] || {})[r.g] = { v: r.v ? r.v[r.g] : null, w: r.w ? r.w[r.g] : null, eq, ns, noisy: ns > NOISY * Math.abs(eq), eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f };
+      // 점은 (수치, 둘째 수치)마다 하나 (T17n 넷째 세션): 같은 수치를 다시 재면 잡음 폭으로 가중 평균하고, 다른 수치로 잰 점은 모두 남겨 그 사이를 잇는다
+      const v = r.v ? r.v[r.g] : null, w = r.w ? r.w[r.g] : null, key = `${v || 0}|${w || 0}`;   // 둘째 수치 없음(null) = 0
+      const box = (M[t][r.id] = M[t][r.id] || {}), old = box[key];
+      let p = { g: r.g, v, w, eq, ns, eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f, n: 1 };
+      if (old) {
+        const a = old.ns > 0 ? 1 / old.ns ** 2 : 1, b = ns > 0 ? 1 / ns ** 2 : 1;
+        p = Object.assign(p, { eq: (old.eq * a + eq * b) / (a + b), ns: old.ns > 0 && ns > 0 ? 1 / Math.sqrt(a + b) : Math.max(old.ns, ns), file: old.file + '+' + f, n: old.n + 1, sat: old.sat || p.sat });
+      }
+      p.noisy = p.ns > NOISY * Math.abs(p.eq);
+      box[key] = p;
     }
   }
 }
@@ -117,7 +126,7 @@ function valueAt(id, g, t, v, w) {
   if (NOMEAS[id] === 'calc') { const o = oldPer(id, g); return o && o[t] != null ? { val: o[t] * (D.v[g] ? v / D.v[g] : 1), how: '계산기' } : null; }
   const ms = M[t] && M[t][id];
   if (!ms) return null;
-  const all = Object.keys(ms).map(Number).map((q) => Object.assign({ g: q }, ms[q]));
+  const all = Object.values(ms);
   // 쓸 점: 같은 둘째 수치의 잡음 적은 점 → (없으면) 같은 둘째 수치의 잡음 큰 점 → (없으면) 잡음 적은 점 전부
   const clean = all.filter((p) => !p.noisy), sameW = all.filter((p) => same(p.w, w));
   const pts = sameW.some((p) => !p.noisy) ? clean : sameW.length ? sameW : clean.length ? clean : all;

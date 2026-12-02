@@ -1,7 +1,7 @@
 // 전체 수치 표 (T17p): 파츠·증강·기지 항목·진화 스킬의 등급별 수치, 겹침 규칙, 계산기 판정 비, 상태이상 규칙을 한 페이지로.
 //   node tools/table.js   -> 저장소 루트의 table.html (배포 주소/table.html 에서 휴대폰으로 본다)
 // 겹침 규칙(더함/큰 값/작은 값/곱/나중 것)은 항목의 ap 를 빈 능력치에 두 번 적용해 자동으로 판별한다(손으로 적지 않는다).
-// 판정 비는 tools/value.js 의 buildTables 그대로 (value_report.txt 와 같은 값).
+// 판정 비: 무기 파츠·증강은 수치 대응표(tools/ntable.js, 측정. T17n), 기지 항목·스킬은 tools/value.js 의 buildTables (value_report.txt 와 같은 값).
 const fs = require('fs');
 const path = require('path');
 const V = require('./value.js');
@@ -95,6 +95,11 @@ function judgeCell(v, budget) {
   const j = V.judge(v, budget), cls = j.flag === '강함' ? 'hi' : j.flag === '약함' ? 'lo' : 'ok';
   return { r: j.r, cls };
 }
+const NT = require('./ntable.js');
+function ntCell(id, g) {   // 대응표 판정 (T17n): 비 = 가장 잘 맞는 무기 값 / 예산
+  const J = NT.judgeItem(id, g); if (!J) return { note: '측정 없음' };
+  return { r: J.r, cls: J.flag === '강함' ? 'hi' : J.flag === '약함' ? 'lo' : 'ok', best: J.best };
+}
 function ruleChips(it) {
   return Object.entries(it.rules).filter(([k]) => k !== 'vulnT').map(([k, x]) => `<span class="chip ${x.r}">${esc(KEY_KO[k] || k)} · ${RULE_KO[x.r]}</span>`).join('');
 }
@@ -119,8 +124,8 @@ function partRows() {
     const cells = gradeCells(D, (g) => {
       const x = r.g[g];
       if (r.id === 'gold') return { note: '재화' };
-      const c = cnt(judgeCell(x.avg, V.partBudget(r, g, T)));
-      return Object.assign(c, { note: wn(x.best) + (x.mk[x.best] ? ' · 측정' : '') });
+      const c = cnt(ntCell(r.id, g));
+      return Object.assign(c, { note: c.best ? wn(c.best) : c.note });
     });
     h += `<tr><td class="nm"><b>${esc(D.name)}</b>${V.TRADE[r.id] ? '<em>거래형</em>' : ''}${D.area ? '<em>범위 무기</em>' : ''}<small>${esc(descOf(D))}</small>${ruleChips(it)}</td>${cells}</tr>`;
   }
@@ -132,8 +137,8 @@ function augRows(filter) {
     if (!filter(r)) continue;
     const it = ITEM[r.id], D = it.D;
     const cells = gradeCells(D, (g) => {
-      const x = r.g[g], c = cnt(judgeCell(x.e.all, V.augBudget(r, g, T)));
-      return Object.assign(c, { note: (r.for === 'all' ? wn(x.best) : '') + (x.e.mk ? (r.for === 'all' ? ' · ' : '') + '측정' : '') });
+      const c = cnt(ntCell(r.id, g));
+      return Object.assign(c, { note: r.for === 'all' && c.best ? wn(c.best) : c.note || '' });
     });
     h += `<tr><td class="nm"><b>${esc(D.name)}</b><small>${esc(descOf(D))}</small>${ruleChips(it)}</td>${cells}</tr>`;
   }
@@ -221,11 +226,11 @@ function statusSec() {
 /* ---------- 페이지 ---------- */
 const stamp = new Date().toISOString().slice(0, 10);
 const body = `
-<header><h1>도형 디펜스 수치 표</h1><p class="mut">${stamp} · src/core.js 와 tools/value.js 에서 자동 생성 (node tools/table.js)</p></header>
+<header><h1>도형 디펜스 수치 표</h1><p class="mut">${stamp} · src/core.js · tools/ntable.js · tools/value.js 에서 자동 생성 (node tools/table.js)</p></header>
 <nav><a href="#rule">겹침·상한</a><a href="#status">상태이상</a><a href="#part">무기 파츠</a><a href="#aug">증강</a><a href="#base">기지</a><a href="#skill">스킬</a></nav>
-<section class="how"><b>읽는 법</b> 칸의 굵은 숫자 = 등급별 수치(둘째 수치는 / 뒤), 작은 숫자 = 계산기 판정 비(가치 / 예산). <span class="hi pill">1.1 넘음 강함</span> <span class="lo pill">0.9 밑 약함</span>.
-판정은 평소 웨이브 하나 기준, 조건이 가장 잘 맞을 때 값(무기 파츠·공용 증강은 가장 잘 맞는 무기, 칸 아래 이름). '측정' = 측정으로 보정한 값.
-계산기는 항목을 하나씩 따로 재므로 아래의 겹침 손실은 판정에 들지 않습니다. 이름 아래 칩 = 그 항목의 수치가 같은 무기 안에서 겹치는 방식.
+<section class="how"><b>읽는 법</b> 칸의 굵은 숫자 = 등급별 수치(둘째 수치는 / 뒤), 작은 숫자 = 판정 비(값 / 예산). <span class="hi pill">1.1 넘음 강함</span> <span class="lo pill">0.9 밑 약함</span>.
+판정은 평소 웨이브 하나 기준. 무기 파츠·증강은 측정(수치 대응표: 그 무기 공격력 몇 %어치, 가장 잘 맞는 무기 = 칸 아래 이름, 측정 흔들림 약 ±10%), 기지 항목·스킬은 계산기('측정' = 측정으로 보정한 값).
+항목을 하나씩 따로 재므로 아래의 겹침 손실은 판정에 들지 않습니다. 이름 아래 칩 = 그 항목의 수치가 같은 무기 안에서 겹치는 방식.
 <br><b>판정 합계</b> 강함 __HI__ · 약함 __LO__ · 맞음 __OK__</section>
 <h2 id="rule">겹침과 상한</h2>${capSec()}
 <h2 id="status">상태이상 (적에게 걸리는 것)</h2>${statusSec()}
