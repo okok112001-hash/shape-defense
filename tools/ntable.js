@@ -31,7 +31,8 @@ const NOMEAS = { dmg: 'def', a_dmg: 'def', chill: 'calc', ember: 'calc', gold: '
 // 무기마다 측정 출처 (팀 이름, 파일). 뒤 파일이 앞 파일의 같은 (항목, 등급)을 덮어쓴다
 const MORTAR_TEAM = 'T:laser-shotgun-mortar-tesla-pulse:2';
 const SRC = {};
-for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json'] };
+// w·w3: 증강과 무기마다 다를 만한 파츠 7개 (영웅·전설), wx_parts: 나머지 파츠 12개, wr_fix: T17q 로 둘째 수치가 바뀐 정밀 타격과 희귀 등급 둘째 수치가 다른 항목
+for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json'] };
 SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json'] };
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
@@ -43,7 +44,7 @@ const weaponsOf = (id) => {
   if (AUGS[id]) return D.for === 'all' ? WEAPON_IDS.slice() : [D.for];
   return D.area ? WEAPON_IDS.filter(areaW) : WEAPON_IDS.slice();
 };
-const same = (a, b) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < 1e-9);
+const same = (a, b) => Math.abs((a || 0) - (b || 0)) < 1e-9;   // 둘째 수치 없음 = 0
 
 /* ---------- 측정 읽기 ---------- */
 // 환산: 팀 R(= M*(항목) / M*(기준)) 을 같은 팀 가짜 공격력 꺾은선 [ln(1+d), ln M*] 에서 찾는다 (item_eq.js 와 같다).
@@ -197,6 +198,17 @@ function report() {
     }
     out.push('');
   };
+  // 대응 한눈에: 영웅(없으면 가장 가까운 등급)에서 첫째 수치 1 당 공격력 %어치 (1등 무기). 둘째 수치가 있는 항목은 둘을 합친 값을 첫째 수치로 나눈 것
+  out.push('=== 대응 한눈에 (영웅 기준, 1등 무기에서 첫째 수치 1 당 공격력 %어치. 상위 3개 평균도) ===');
+  const allIds = [...Core.WEAPON_PART_IDS, ...Object.keys(AUGS).filter((id) => AUGS[id].for !== 'base' && AUGS[id].pool !== false)];
+  for (const id of allIds) {
+    const D = defOf(id); if (NOMEAS[id] === 'skip') continue;
+    const gs = gradesOf(D), g = gs.includes(2) ? 2 : gs[gs.length - 1];
+    const J = judgeItem(id, g); if (!J || !(D.v[g] > 0)) continue;
+    const desc = PARTS[id] ? Core.partDesc({ id, g }) : Core.augDesc({ id, g });
+    out.push(`  ${pad(id + ' ' + D.name, 22)} ${pad(GR[g], 4)} ${lpad(f1(J.bv / D.v[g]), 6)} (${pad(ABBR[J.best], 4)}) 상위3 ${lpad(f1(J.top / D.v[g]), 6)}   ${String(desc).replace(/\s+/g, ' ')}`);
+  }
+  out.push('');
   sec('무기 파츠', Core.WEAPON_PART_IDS);
   sec('공용 증강', Object.keys(AUGS).filter((id) => AUGS[id].for === 'all' && AUGS[id].pool !== false));
   for (const t of WEAPON_IDS) sec(`${t} 전용 증강`, Object.keys(AUGS).filter((id) => AUGS[id].for === t && AUGS[id].pool !== false));
