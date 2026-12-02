@@ -81,7 +81,7 @@ async function runJobs(file, jobs, label, errors) {
 }
 
 /* ---------- 리포트 도우미 ---------- */
-const COST = { swarm: 6, mix: 3, boss: 2, few: 1.5, early: 1 };    // 시나리오별 대략의 작업 비용 (오래 걸리는 작업부터 돌려 부하를 고르게)
+const COST = { swarm: 6, mix: 3, boss: 2, few: 1.5, early: 1, wave: 4 };    // 시나리오별 대략의 작업 비용 (오래 걸리는 작업부터 돌려 부하를 고르게)
 const gm = (a) => Math.exp(a.reduce((s, v) => s + Math.log(v), 0) / a.length);
 const width = (s) => [...s].reduce((a, c) => a + (c.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);   // 한글은 두 칸
 const pad = (s, n) => { s = String(s); return s + ' '.repeat(Math.max(0, n - width(s))); };

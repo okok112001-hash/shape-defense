@@ -23,7 +23,8 @@
 산출물: `bench_report.txt`(표와 요약), `bench_summary.json`(튜닝 판정용 요약), `bench_raw.json`(원자료), `bench_run.json`(run 모드 요약), `bench_cal.json`(보정 캐시). 튜닝 기록은 `balance_log.md`.
 
 ## 시나리오 모드
-- 시나리오 5개: few(소수 정예), swarm(물량), mix(표준 혼합), boss(보스전), early(초반). 각각 워밍업 10초 + 측정 120초, 기지는 죽지 않음. 보스전은 보스 체력 배수 1.0의 거대체(전력 보스)가 나옵니다.
+- **기본 시나리오는 wave(평소 웨이브) 하나** (T17n, 사용자 결정 2026-12-02): 연결 모드의 평소 웨이브처럼 90초마다 보스 하나(거대체, 체력 x2.86 속도 x0.85) + 일반 적 절반(등장 2.5/초, 600초 시점 적 비율), 모든 무기 4개 이음(공속 x1.25, `rateMul`), 워밍업 10초 + 측정 180초(보스 둘). 이것을 쓰는 측정 도구(`item_eq`, `skill_eq`, `team_eq` 등)도 모두 wave 하나로 잰다.
+- 예전 시나리오 5개: few(소수 정예), swarm(물량), mix(표준 혼합), boss(보스전), early(초반). 각각 워밍업 10초 + 측정 120초, 기지는 죽지 않음. 보스전은 보스 체력 배수 1.0의 거대체(전력 보스)가 나옵니다. 쓰려면 환경변수 `BENCH_SC=few,swarm,mix,boss,early` (옛 json 을 `--rejson` 으로 다시 볼 때도).
 - 셀 "a / b" = 기준팀 대비 leak 변화% / 총 dmg 변화%. leak은 음수가 좋다. "~" 는 잡음 범위 안(같은 시드끼리 짝지은 t검정). 마지막 열은 다섯 시나리오 평균.
 - 비교 대상
   - 무기: [블래스터, 블래스터, X, 블래스터, 블래스터] 대 블래스터 5자루
@@ -105,7 +106,8 @@
 - 쓰는 법: `node tools/value.js` (표와 예산 밖 목록 → `tools/value_report.txt`), `node tools/value.js check` (파츠 검사 셋만, 걸리면 종료 코드 1. T15a), `node tools/value.js item b_frost 2` (항목 하나, 시나리오별), `node tools/value.js line laser.0 0.5` (스킬 줄 하나의 랭크별 누적 R, 배율 sc 를 바꿔 본다). 환경변수 `VALUE_CORE=경로` 로 다른 core.js 를 계산할 수 있다(수치를 바꿔 보기).
 - 영점 다시 맞추기: `node tools/item_eq.js` 와 `node tools/skill_eq.js` 를 새로 잰 뒤 `node tools/value.js fit` (계수 → `value_cal.json`, 예측과 측정 비교 → `value_fit.txt`). 스킬 자료는 `skill_eq_report.txt` 위에 `skill_eq_report_t3*.txt`, 그 위에 `value.js` 의 `SK_T6`(지금 수치로 잰 `_t6b`, `_t6c`)를 덮어 쓴다. 스킬 수치를 바꾸면 다시 재서 `SK_T6` 을 바꾼다. 기지 항목의 교환 비율은 코드 안 `PAIR`(T8 에 96시드로 다시 잰 짝 생존)로 맞춘다. `ITEM_EQ_EXTRA` 의 확인 측정(`item_eq_t8a.json` 등)은 영점에 넣지 않고 `value_fit.txt` 에 "확인" 줄로 비교만 한다(넣으면 계수가 크게 흔들려 측정 없는 항목의 예측이 뒤집힌다).
 
-- 측정 보정 (T17m): 측정 기록 표 `tools/meas.js`(등가 화력은 시나리오별 측정과 그때 수치, 짝 생존은 생존 +%, 팀 배수) 에 있는 항목은 "지금 수치의 계산 x (측정 / 지금 계산기로 그때 수치를 계산한 값)" 으로 판정한다(규칙은 meas.js 첫머리). 보고서의 표·예산 밖 목록에 `[측정 xK, 계산 v]`, 맨 아래에 측정 기록 표. `part_fit.js` 도 보정 값을 쓴다. 새로 재면 `node tools/meas_rows.js item_eq_<태그>.json` 의 출력을 `MEAS` 에 붙인다.
+- 시나리오 (T17n): 평소 웨이브(bench 의 wave) 하나. 조건을 타는 항목은 그 안에서 조건만 흔들어(적 밀도 x0.5~2, 처치 타수 x0.5~2, 쌓이는 것 0~1) 가장 강할 때 값으로 판정하고, 예산에 조건 웃돈 1 + 0.3 x (1 - 약할 때 / 강할 때) 를 곱한다(맞는 무기 웃돈과 곱). `item` 명령은 평소·약할때·강할때·웃돈과 조건별 값을 보인다. 영점(`fit`)은 `item_eq_w_*.json`(영웅)·`item_eq_w3_*.json`(전설)과 wave 칸이 있는 스킬 리포트로 맞춘다.
+- 측정 보정 (T17m, T17n 부터 wave 칸 `wv` 만): 측정 기록 표 `tools/meas.js`(등가 화력은 평소 웨이브 측정과 그때 수치, 짝 생존은 생존 +%) 에 있는 항목은 "지금 수치의 계산 x (측정 / 지금 계산기로 그때 수치를 계산한 값)" 으로 판정한다(규칙은 meas.js 첫머리). 보고서의 표·예산 밖 목록에 `[측정 xK, 계산 v]`, 맨 아래에 측정 기록 표. `part_fit.js` 도 보정 값을 쓴다. 새로 재면 `node tools/meas_rows.js item_eq_<태그>.json` 의 출력을 `MEAS` 에 붙인다.
 
 ## 스킬 성능 (`tools/skill_perf.js`)
 `node tools/skill_perf.js [core.js] [--secs 60]` 진화 무기 다섯 자루에 스킬을 모두 찍은 팀과 스킬 없는 팀을 60초 돌려 시간 비율을 낸다(적이 죽는 경우, 죽지 않는 경우).

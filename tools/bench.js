@@ -16,8 +16,12 @@ const SCEN = {
   mix:   { name: '표준 혼합', rate: 5,   w: null,         lv: 40 },
   boss:  { name: '보스전',   rate: 2.5, w: null,         lv: 40, boss: 30 },   // 보스 체력 배수 1.0의 거대체(전력 보스)
   early: { name: '초반',     rate: 1.5, w: [1, 0, 0, 0], lv: 5 },
+  // 평소 웨이브 (T17n, 사용자 결정 2026-12-02): 연결 모드의 평소 웨이브처럼 90초마다 보스 하나(거대체, BAL.bossHp 2.86 · bossSpd 0.85) + 일반 적 절반(bossFill 0.5),
+  //   모든 무기 4개 이음(공속 x1.25 = PIPE 의 4개). 적 종류 비율은 다른 시나리오처럼 600초 시점. dur 180 = 보스 둘 (측정 구간 [10, 190]초에 15·105초)
+  wave:  { name: '평소 웨이브', rate: 2.5, w: null, lv: 40, boss: 90, bossHp: 2.86, bossSpd: 0.85, rateMul: 1.25, dur: 180 },
 };
-const SC = Object.keys(SCEN);
+// 기본은 wave 하나 (T17n). 예전 다섯 시나리오로 재려면 BENCH_SC=few,swarm,mix,boss,early (옛 측정 json 을 --rejson 으로 다시 볼 때도)
+const SC = process.env.BENCH_SC ? process.env.BENCH_SC.split(',') : ['wave'];
 const WARM = 10, DUR = 120, T0 = 600, DT = 1 / 60;
 const FULL_T = 900, FULL_MARKS = [300, 600, 900];   // run 모드: 15분, 화력 기록 시점(초)
 const CAL_FILE = path.join(__dirname, 'bench_cal.json');
@@ -30,9 +34,9 @@ function init() {
   Core.CFG.waves = false;                     // 벤치와 이것을 쓰는 측정 도구(skill_eq, team_eq, item_eq, mortar_eff)는 예전 연속 등장으로 잰다 (T11 웨이브 전 측정과 이어지게)
   DEFW = Core.BAL.spawnWeights(600);          // 600초 시점의 기본 가중치를 고정해 둔다
   Core.BAL.leakMul = () => 1;                 // 벤치는 기지 체력 변화로 leak 을 센다. 시간에 따라 커지는 기지 피해 배수(BAL.leakMul)를 꺼서 leak 단위와 보정 캐시를 예전과 같게 둔다
-  ORIG = { hpMul: Core.BAL.hpMul, spawnRate: Core.BAL.spawnRate, spawnWeights: Core.BAL.spawnWeights, bossHp: Core.BAL.bossHp, bossSpd: Core.BAL.bossSpd, bossEvery: Core.CFG.bossEvery };
+  ORIG = { hpMul: Core.BAL.hpMul, spawnRate: Core.BAL.spawnRate, spawnWeights: Core.BAL.spawnWeights, bossHp: Core.BAL.bossHp, bossSpd: Core.BAL.bossSpd, bossEvery: Core.CFG.bossEvery, baseRate: Core.BAL.baseRate };
 }
-function restoreBal() { Object.assign(Core.BAL, { hpMul: ORIG.hpMul, spawnRate: ORIG.spawnRate, spawnWeights: ORIG.spawnWeights, bossHp: ORIG.bossHp, bossSpd: ORIG.bossSpd }); Core.CFG.bossEvery = ORIG.bossEvery; }
+function restoreBal() { Object.assign(Core.BAL, { hpMul: ORIG.hpMul, spawnRate: ORIG.spawnRate, spawnWeights: ORIG.spawnWeights, bossHp: ORIG.bossHp, bossSpd: ORIG.bossSpd, baseRate: ORIG.baseRate }); Core.CFG.bossEvery = ORIG.bossEvery; }
 function fnv(h, x) { return Math.imul(h ^ x, 16777619) >>> 0; }
 function strHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = fnv(h, str.charCodeAt(i)); return h >>> 0; }
 
@@ -40,6 +44,8 @@ function strHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++)
 // jit(선택, 기본 없음): 적마다 체력에 exp(jit*u), u는 -1..1 을 곱한다. u는 등장 정보(시각, 종류, 레인, 위치)와 시드의 해시라 구성이 달라도 같은 적이면 같다 (tools/skill_eq.js 가 계단 현상을 줄이려고 쓴다)
 function runSim(spec, sk, seed, M, jit) {
   const sc = SCEN[sk];
+  restoreBal();
+  Core.BAL.baseRate = ORIG.baseRate * (sc.rateMul || 1);   // 4개 이음 (wave): 무기 간격 / 1.25. 무기를 만들기 전에 둔다
   Core.seed(seed);
   Core.newGame(520);
   const S = Core.S;
@@ -58,11 +64,10 @@ function runSim(spec, sk, seed, M, jit) {
   });
   S.t = T0;
   const w0 = sc.w || DEFW;
-  restoreBal();
   Core.BAL.hpMul = () => M;
   Core.BAL.spawnRate = () => sc.rate;
   Core.BAL.spawnWeights = () => w0;
-  Core.BAL.bossHp = 1; Core.BAL.bossSpd = 1;  // 보스 체력/속도 배수 1.0 (전력 보스 시나리오는 보스 보정 배수와 무관하게 같은 조건)
+  Core.BAL.bossHp = sc.bossHp || 1; Core.BAL.bossSpd = sc.bossSpd || 1;  // 보스 체력/속도 배수 1.0 (전력 보스 시나리오는 보스 보정 배수와 무관하게 같은 조건)
   Core.CFG.bossEvery = sc.boss || 60;
   S.nextBoss = sc.boss ? T0 + WARM + 5 : Infinity;   // 자연 보스 없음
   S.bossN = 0; S.bossOnly = 'giant';         // 보스 시나리오는 늘 거대체 (T11 부터 보스가 처음부터 무작위)
@@ -85,7 +90,7 @@ function runSim(spec, sk, seed, M, jit) {
     } });
   };
   hook(S.enemies);
-  const total = Math.round((WARM + DUR) / DT), warm = Math.round(WARM / DT);
+  const total = Math.round((WARM + (sc.dur || DUR)) / DT), warm = Math.round(WARM / DT);
   let leak = 0, d0 = 0, k0 = 0, wd0 = [];
   for (step = 0; step < total; step++) {
     if (step === warm) { d0 = S.dealt; k0 = S.kills; wd0 = S.slots.map((w) => (w ? w.dealt || 0 : 0)); }
