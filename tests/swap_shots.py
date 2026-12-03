@@ -91,7 +91,7 @@ async def run(b, TH):
         if i == 0:
             check('증강 다시 고르기' in h and await ev("Core.S.pendingAug.lv") == 5, '머리 ' + h)
             await shot('aug1')
-            await ev("document.querySelector('[data-act=prepGo]').click()"); await pg.wait_for_timeout(150)
+            await ev("Core.S.prep.up=1"); await ev("document.querySelector('[data-act=prepGo]').click()"); await pg.wait_for_timeout(150)
             check(await ev("Core.S.prep.phase") == 'rest' and await ev("!!Core.S.pendingAug"), '고르는 동안 다음 웨이브 안 됨')
         if i == 1:
             await tap('[data-act=skipAug]'); await pg.wait_for_timeout(450)
@@ -109,7 +109,7 @@ async def run(b, TH):
     check(await ev(f"document.querySelector('.fg-name .nm').innerText.startsWith(Core.WEAPONS[{to!r}].name)"), '대장간에 새 무기 이름')
     await shot('done')
     await tap('[data-act=wclose]')
-    await tap('[data-act=prepGo]'); await pg.wait_for_timeout(400)
+    await pg.evaluate("Core.S.prep.up=1"); await tap('[data-act=prepGo]'); await pg.wait_for_timeout(400)
     check(await ev("Core.S.prep.phase") == 'wave', '그 뒤 다음 웨이브')
     check(not errs, f'페이지 오류 없음 {errs[:2]}')
     await c.close()

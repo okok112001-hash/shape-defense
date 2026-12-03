@@ -128,6 +128,7 @@ const meltSet = new Set();   // 용해로 모드에서 고른 인벤토리 칸 (
 let augSel = -1, augRep = -1, augSkip = false, augIntro = false;   // 증강 비교 창: 고른 선택지, 교체할 칸, 건너뛰기 확인, 처음 뜨는 연출
 let lastUp = null;             // 무기 창 안의 강화 결과 표시
 let augOpen = false;           // 대장간 카드의 증강 목록이 펼쳐짐 (T16d)
+let prepAsk = false;   // 다음 웨이브 확인 창 (정비 때 강화를 안 했을 때)
 let confirmDrop = false, dropArmI = -1, dropArmAt = 0, armWhat = 'melt';   // armWhat: 무장한 버튼 (melt)
 let downOnBtn = true;                       // 마지막 누름이 버튼 위에서 시작했는가 (아니면 그 뒤에 생긴 버튼이 받는 click은 무시한다)
 const incoming = new WeakSet();             // 보스 보상이 날아오는 중인 물건: 도착할 때까지 칸 안을 숨긴다   // 분해: 첫 번째 누름으로 무장하고 두 번째에 실행한다. 3초가 지나면 풀린다
@@ -1251,7 +1252,7 @@ function wmHtml(w) {
   const S = C.S, st = C.stats(w), d = C.WEAPONS[w.type], c = d.color;
   const dealt = w.dealt || 0, share = S.dealt > 0 ? Math.round(dealt / S.dealt * 100) : 0;
   const cells = [fwCell('dmg', '공격력', fmt(st.dmg)), fwCell('cd', '간격', st.cd.toFixed(2) + '<i>초</i>'), fwCell('crit', '치명', Math.round(st.crit * 100) + '<i>%</i>')];
-  if (st.capOn) cells.push(fwCell('cap', '최대', st.cap < C.CAP_NONE ? st.cap + '<i>명</i>' : '∞'));
+  if (st.capOn) cells.push(fwCell('cap', '최대', st.cap < C.CAP_NONE ? st.cap + '<i>마리</i>' : '∞'));
   return `<div class="modal wm fg">${fgHead()}${fgChips(wmodal)}
     <div class="fg-card fw" style="--wc:${c}">
       <div class="fg-name fw-name"><span class="nm" style="color:${c}">${d.name}<i>${lvTxt(w)}</i></span>
@@ -1574,7 +1575,7 @@ function swapHtml() {
 
 /* ---------- 겹침 창 ---------- */
 function recHtml(r) {   // 웨이브가 주(크게), 플레이 시간·처치·보스 처치는 작게
-  return `<div class="rec"><div class="rmain"><small>웨이브</small><b>${r.wave}</b></div><div class="rsub"><div><small>플레이 시간</small><b>${fmtTime(r.t)}</b></div><div><small>처치</small><b>${r.kills}</b></div>${r.boss != null ? `<div><small>보스 처치</small><b>${r.boss}</b></div>` : ''}</div></div>`;
+  return `<div class="rec"><div class="rmain"><small>웨이브</small><b>${r.wave}</b></div><div class="rsub"><div><small>플레이 시간</small><b>${fmtTime(r.t)}</b></div><div><small>처치</small><b>${r.kills}</b></div></div></div>`;
 }
 /* ---------- 천칭의 거래 ---------- */
 function pactLines(id) { const d = C.PACTS[id]; return `<span class="up">▲ ${d.up}</span><span class="dn">▼ ${d.dn}</span>`; }
@@ -1724,12 +1725,14 @@ function testHtml() {
     <div class="tgrid">${chk}</div>
     <div class="wm-sec">${S.pipe ? '무기 바꾸기 (고른 칸, 0강)' : '무기 받기'}</div>
     <div class="twp">${ws}</div>
-    <div class="wm-sec">장착한 무기</div>
+    <div class="wm-sec">장착한 무기 · 기지</div>
     <div class="tgrid">
       <button type="button" class="btn${off(!any)}" data-act="testMax">모두 100강</button>
       <button type="button" class="btn${off(!any)}" data-act="testEvo">모두 진화</button>
       <button type="button" class="btn${off(!evo)}" data-act="testSkReset">스킬 초기화</button>
       <button type="button" class="btn${off(!any)}" data-act="testAug">증강 뽑기 ${wn}</button>
+      <button type="button" class="btn" data-act="testBMax">기지 100강</button>
+      <button type="button" class="btn" data-act="testBAug">기지 증강 뽑기</button>
     </div>
     <div class="wm-sec">전장 <b class="tnow">${fmtTime(S.t)}${C.CFG.waves ? ' · 웨이브 ' + S.wn : ''}</b></div>
     <div class="tgrid">
@@ -1763,6 +1766,7 @@ function testRun(name, arg) {
     }
     case 'testMax': ok = T.maxAll() > 0; m = '모두 100강'; break;
     case 'testEvo': ok = T.evolveAll() > 0; m = '모두 진화'; break;
+    case 'testBMax': ok = T.baseMax(); m = '기지 100강'; break;
     case 'testSkReset': ok = T.resetSkills() > 0; m = '스킬 초기화'; break;
     case 'testT1': case 'testT5': ok = T.addTime(name === 'testT1' ? 60 : 300); m = S.prep ? '웨이브 ' + S.wn : '시간 ' + fmtTime(S.t); break;   // 연결 모드는 웨이브 번호를 올린다
     case 'testBoss': if (S.pendingBoss) return; testBossPick = !testBossPick; Snd.play('tap'); renderOverlay(); return;   // 보스 고르기 목록을 열고 닫는다
@@ -1774,6 +1778,10 @@ function testRun(name, arg) {
     case 'testChal': ok = !!T.chal(); m = '도전 제안'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
+    case 'testBAug': {                       // 기지 증강: 무기 증강과 같은 흐름
+      if (!T.baseAug()) return;
+      testClose(); augSel = -1; augRep = -1; augSkip = false; renderAll(); return;
+    }
     case 'testAug': {                        // 선택지 창은 기존 증강 흐름 그대로: 테스트 창을 닫고 띄운다
       const k = testSlot();
       if (k < 0 || !T.aug(k)) return;
@@ -1999,7 +2007,7 @@ function helpWCard(t) {
   const chip = (ic, n) => `<span class="hpc">${ic}<span>${n}</span></span>`;
   return `<div class="hwc" style="--wc:${d.color}">
     <div class="hwt">${icon(t, 30)}<span><b>${d.name}</b><small>${ROLE_LINE[t]}</small></span></div>
-    <div class="hwb">${wRangeSvg(t)}<div class="hwd"><p>${d.desc}</p>${d.cap ? `<span class="hwk">한 번에 최대 <b>${d.cap}명</b></span>` : ''}</div></div>
+    <div class="hwb">${wRangeSvg(t)}<div class="hwd"><p>${d.desc}</p>${d.cap ? `<span class="hwk">한 번에 최대 <b>${d.cap}마리</b></span>` : ''}</div></div>
     <div class="hwr"><i>잘 맞는 파츠</i><span>${fit.length ? fit.map(id => chip(partIcon(id, 15), C.PARTS[id].name)).join('') : '<small>어디에나 비슷함</small>'}</span></div>
     <div class="hwr"><i>진화 스킬</i><span>${C.SKILLS[t].map(l => chip(skIcon(l.nodes[0]), l.name)).join('')}</span></div></div>`;
 }
@@ -2071,7 +2079,8 @@ function helpHtml() {
     body = sec('생성', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);
   } else if (helpPg === 3) {
     if (!C.BOSS_IDS.includes(helpB)) helpB = C.BOSS_IDS[0];
-    const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '빙결'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>`;
+    const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '빙결'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>
+      <dl class="hdl"><dt>화상</dt><dd>몇 초 동안 계속 피해를 줍니다.</dd><dt>둔화</dt><dd>이동이 느려집니다.</dd><dt>빙결</dt><dd>잠깐 얼어서 멈춥니다. 보스는 멈추지 않고 둔화됩니다.</dd><dt>기절</dt><dd>잠깐 멈춥니다. 보스에게는 듣지 않습니다.</dd><dt>취약</dt><dd>받는 피해가 늘어납니다.</dd><dt>부식</dt><dd>산성 웅덩이 안에서 겹이 쌓이고, 겹마다 받는 피해가 ${Math.round(C.CORR_K * 100)}% 늘어납니다(${C.CORR_MAX}겹까지).</dd></dl>`;
     const bosses = `<div class="hbp">${C.BOSS_IDS.map(helpBPick).join('')}</div><div class="hbsel">${bossCard(helpB)}</div>
       <p class="hnote"><b class="gtag">황금 티켓</b> 보스 보상으로 드물게 나옵니다. 쓰면 다음 보스가 황금체가 됩니다.</p>`;
     body = sec('상태 이상', stat) + sec('보스', bosses);
@@ -2163,6 +2172,12 @@ function renderOverlay() {
     const w = S.slots[swK];
     if (!w || w.evo || w.lv < C.SWAP.lv) { swK = -1; swT = null; } else h = swHtml();
   }
+  if (!h && mode === 'play' && S && prepAsk) {         // 다음 웨이브 확인: 이번 정비에 강화를 안 했을 때
+    if (!S.prep || S.prep.phase !== 'rest' || S.prep.up) prepAsk = false;
+    else h = `<div class="modal"><h2>강화 안 했어요</h2><p>이번 정비 때 강화를 한 번도 안 했습니다. 그대로 다음 웨이브로 넘어갈까요?</p>
+      <button type="button" class="btn primary" data-act="prepAskNo">더 정비하기</button>
+      <button type="button" class="btn" data-act="prepAskGo">넘어가기</button></div>`;
+  }
   if (!h && mode === 'play' && S && meltMode) h = fmHtml();   // 대장간의 용해로 탭
   if (!h && mode === 'play' && S && (wmodal >= 0 || bmodal)) {
     if (!bmodal && !S.slots[wmodal]) { wmodal = -1; wpick = -1; }
@@ -2196,7 +2211,7 @@ function renderOverlay() {
 function resetUi() {
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
-  sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
+  prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise');
@@ -2342,9 +2357,9 @@ async function buildShare() {
     g.fillStyle = V.accent; rrect(g, W / 2 - tw / 2, 520, tw, 66, 33); g.fill();
     g.fillStyle = V['on-accent']; g.fillText(label, W / 2, 566);
   }
-  // 플레이 시간, 처치, 보스 처치 (작게)
-  [['플레이 시간', fmtTime(d.t)], ['처치', d.kills], ['보스 처치', d.boss]].forEach(([lab, v], i) => {
-    const x = 70 + i * 320, w = 300;
+  // 플레이 시간, 처치 (작게)
+  [['플레이 시간', fmtTime(d.t)], ['처치', d.kills]].forEach(([lab, v], i) => {
+    const x = 70 + i * 480, w = 460;
     g.fillStyle = V.panel; rrect(g, x, 616, w, 128, 18); g.fill(); g.strokeStyle = V.line; g.lineWidth = 3; g.stroke();
     g.textAlign = 'left'; g.fillStyle = V.dim; g.font = '30px ' + SHARE_FONT; g.fillText(lab, x + 24, 658);
     g.textAlign = 'right'; g.fillStyle = V.ink; g.font = '58px ' + SHARE_FONT; g.fillText(String(v), x + w - 24, 722);
@@ -3044,7 +3059,12 @@ function act(name) {
     case 'restartOk': startGame(reTest()); Snd.play('pick'); return;
     case 'start': startGame(); Snd.play('pick'); return;
     case 'testStart': if (mode === 'start') { startGame(true); Snd.play('pick'); } return;
-    case 'prepGo': if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
+    case 'prepGo':
+      if (mode !== 'play') return;
+      if (S && S.prep && S.prep.phase === 'rest' && !S.prep.up && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done)) { prepAsk = true; Snd.play('tap'); renderOverlay(); return; }   // 이번 정비에 강화를 한 번도 안 했으면 한 번 묻는다
+      if (C.prepGo()) { Snd.play('pick'); prepSync(); } return;
+    case 'prepAskGo': prepAsk = false; renderOverlay(); if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
+    case 'prepAskNo': prepAsk = false; Snd.play('tap'); renderOverlay(); return;
     case 'chTake': chTake(); return;
     case 'chTag': if (mode === 'play' && S && S.ch) say(S.ch.c.map(id => `${C.CHAL_C[id].em} <b>${C.CHAL_C[id].name}</b> ${C.CHAL_C[id].desc}`).join('<br>')); return;
     case 'chRwOk': chRwClose(); return;
@@ -3061,7 +3081,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testCrate': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testCrate': case 'testChal': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;

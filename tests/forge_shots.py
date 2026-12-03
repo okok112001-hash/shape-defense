@@ -169,7 +169,7 @@ async def run(b, TH, full):
     await drag_to("document.querySelector('[data-slot=\"3\"]')", "[...document.querySelectorAll('#bottom [data-inv]')].find(e=>!Core.S.inv[+e.dataset.inv])")
     check(await ev("!!Core.S.slots[3] && !Core.S.inv.some(x=>x&&x.kind==='w')"), '무기 칸을 인벤토리로 끌어도 그대로')
     # 다음 웨이브: 대장간을 열어 둔 채 시작할 수 없게 창이 덮는다. 닫고 시작하면 대장간 버튼이 잠김
-    await tap('[data-act=prepGo]'); await pg.wait_for_timeout(500)
+    await pg.evaluate("Core.S.prep.up=1"); await tap('[data-act=prepGo]'); await pg.wait_for_timeout(500)
     check(await ev("Core.S.prep.phase") == 'wave' and not await has('#forgeBtn'), '웨이브 시작: 판이 나오고 대장간 버튼 없음')
     check(not errs, f'페이지 오류 없음 {errs[:2]}')
     await c.close()

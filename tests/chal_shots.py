@@ -31,7 +31,7 @@ async def main():
             await pg.evaluate(END); await pg.wait_for_timeout(2600)
             await pg.evaluate(f"Core.test.chal({CONDS})"); await pg.wait_for_timeout(1700); await shot('1offer')
             await pg.tap('[data-act=chTake]'); await pg.wait_for_timeout(130); await shot('2stamp0'); await pg.wait_for_timeout(700); await shot('2stamp1')
-            await pg.tap('[data-act=prepGo]'); await pg.wait_for_timeout(1000); await shot('3ready')
+            await pg.evaluate("Core.S.prep.up=1"); await pg.tap('[data-act=prepGo]'); await pg.wait_for_timeout(1000); await shot('3ready')
             await pg.tap('[data-act=readyGo]'); await pg.evaluate("Core.S.wt+=20"); await pg.wait_for_timeout(2500)
             await pg.evaluate("Core.S.enemies.forEach((e,i)=>{if(i%2)e.hp*=.4})"); await pg.wait_for_timeout(3600); await shot('4wave')
             await pg.evaluate(END)
@@ -45,7 +45,7 @@ async def main():
             await pg.tap(f'[data-chc="{oth[1]}"]'); await pg.wait_for_timeout(2300); await shot('8done')
             print(th, 'wave, picked, done, items:', await pg.evaluate("JSON.stringify([Core.S.wn,Core.S.chRw.picked,Core.S.chRw.done,Core.S.inv.filter(Boolean).length])"))
             await pg.tap('[data-act=chRwOk]'); await pg.wait_for_timeout(900); await shot('9after')
-            await pg.tap('[data-act=prepGo]'); await pg.wait_for_timeout(300)
+            await pg.evaluate("Core.S.prep.up=1"); await pg.tap('[data-act=prepGo]'); await pg.wait_for_timeout(300)
             print(th, 'next wave, challenge:', await pg.evaluate("Core.S.wn+' '+!!Core.S.ch"))
             ims = [Image.open(f).convert('RGB').resize((VW, VH)) for f in fs]; cols = 6; rows = (len(ims) + cols - 1) // cols
             sh = Image.new('RGB', (cols * (VW + 6), rows * (VH + 6)), 'gray')

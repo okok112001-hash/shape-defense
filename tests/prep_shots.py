@@ -41,7 +41,7 @@ async def main():
             f = os.path.join(OUT, f'{TH}{"_rm" if RM else ""}_{int(t*100):03d}.png'); await pg.screenshot(path=f)
             frames.append((f, el / 1000, await pg.evaluate(st)))
         await pg.evaluate("window.__t0=performance.now()")
-        await pg.tap('[data-act=prepGo]')
+        await pg.evaluate("Core.S.prep.up=1"); await pg.tap('[data-act=prepGo]')
         for t in BACK:
             await pg.wait_for_function(f"performance.now()-window.__t0>={t*1000}", polling=5)
             el = await pg.evaluate("performance.now()-window.__t0")
