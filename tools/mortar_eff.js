@@ -22,10 +22,12 @@ B.init(); const Core = B.core();
 for (const [id, d] of Object.entries({ _me_k1: 1, _me_k3: 3 })) Core.PARTS[id] = { name: `가짜: 공격력 +${d * 100}%`, v: [d, d, d, d], ap: (s, v) => { s.dmgPct += v; } };
 
 // 블래스터 다섯 자루 팀의 M* (같은 방법으로 잰 값을 리포트에서 읽는다)
-const rep = fs.readFileSync(path.join(__dirname, 'skill_eq_report_t6b.txt'), 'utf8');
-const line = rep.split('\n').find((l) => /^\s+blaster\s+few/.test(l));
-const MB = {}; for (const m of line.matchAll(/(few|swarm|mix|boss|early) ([\d.]+)/g)) MB[m[1]] = +m[2];
-const SC = ['few', 'swarm', 'mix', 'boss', 'early'], KO = { few: '정예', swarm: '물량', mix: '표준', boss: '보스전', early: '초반' };
+// T17r: 기준 시나리오는 평소 웨이브 하나 (예전 다섯은 --old, 체력은 t6b 리포트)
+const OLD = args.includes('--old');
+const rep = fs.readFileSync(path.join(__dirname, OLD ? 'skill_eq_report_t6b.txt' : 'skill_eq_report_t17r_0.txt'), 'utf8');
+const line = rep.split('\n').find((l) => (OLD ? /^\s+blaster\s+few/ : /^\s+blaster\s+wave/).test(l));
+const MB = {}; for (const m of line.matchAll(/(few|swarm|mix|boss|early|wave) ([\d.]+)/g)) MB[m[1]] = +m[2];
+const SC = OLD ? ['few', 'swarm', 'mix', 'boss', 'early'] : ['wave'], KO = { few: '정예', swarm: '물량', mix: '표준', boss: '보스전', early: '초반', wave: '웨이브' };
 
 const zero = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
 const team = (sk, part) => [0, 1, 2, 3, 4].map((i) => (i === 1 || i === 3 ? { t: 'mortar', p: part ? [[part, 0]] : [], a: [], evo: 1, sk } : ALONE ? null : { t: 'blaster', p: [], a: [], evo: 1, sk: zero() }));

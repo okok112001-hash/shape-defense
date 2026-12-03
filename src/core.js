@@ -354,12 +354,12 @@ const BAY = [1, 1, 1, 2, 2];      // 폭탄창: 랭크별 더하는 발수
 const MIRV = [1, 1, 2, 2, 3];     // 분리 탄두: 랭크별 탄두 수
 // 난사 (개틀링 궁극, T9c): 탄띠 SPRAY_ON 초어치를 공격 속도 x(SPRAY_K x 줄 배율)로 쏘고 SPRAY_RL 초 재장전. 탄띠는 실제로 쏜 시간만큼 준다
 // 재장전은 예열 초기화(1.5초)보다 짧아 예열이 유지된다
-const SPRAY_ON = 2.4, SPRAY_RL = 1.2, SPRAY_K = 2.5;
+const SPRAY_ON = 2.4, SPRAY_RL = 1.2, SPRAY_K = 2;
 // 연속 사냥 (저격포 과잉 살상 궁극, T9d): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -STREAK_K x STREAK_F^(연속 처치 수) (줄 배율과 무관)
 //   T10b: 이어서 처치할수록 줄어드는 폭이 STREAK_F 배씩 작아진다 (처치하지 못하면 처음부터). 다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져
 //   대기 -70% 가 계속 걸리면 다른 줄의 두 배 가까이 셌다 (섞인 팀 2.85 대 1.46)
 // 점사 (저격포 줄, T9d): BURST_GAP 초 간격으로 같은 표적에게 더 쏜다. 뒤 발 피해 (BURST_A + BURST_B x r) x 줄 배율, 반동 제어 +RECOIL_K x r
-const STREAK_K = 0.9, STREAK_F = 0.6, BURST_GAP = 0.18, BURST_A = 0.1, BURST_B = 0.06, RECOIL_K = 0.07;
+const STREAK_K = 0.9, STREAK_F = 0.6, BURST_GAP = 0.18, BURST_A = 0.1, BURST_B = 0.06, RECOIL_K = 0.04;
 // 조준 레이저 (저격포 줄, T9e): 표적을 고정해 죽을 때까지 노리고, 저격할 때마다 겹 +1 (최대 MARK_MAX). 표식 이전: 고정한 적이 죽으면 다음 표적으로 옮겨 가며 겹 일부를 이어받는다
 // 균열 (궁극): 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 CRACK_P (보스는 1/4)를 더 깎는다. 한 발에 공격력의 CRACK_Y 배까지 (줄 배율과 무관)
 const MARK_MAX = 5, CRACK_P = 0.1, CRACK_Y = 3;
@@ -373,10 +373,10 @@ const MARK_MAX = 5, CRACK_P = 0.1, CRACK_Y = 3;
 //   산성비: RAIN_CD 초마다, 초당 공격력의 RAIN_K r. 장마 지속 +RAIN_UP r 초 (비가 레인을 금방 비워 간격 x2 에 그쳤다)
 const BIG_CAP = 3;
 const NOVA_N = 15, NOVA_K = 0.36, TWIN_N = 9, HALO_T = 3;
-const NUKE_N = 12, NUKE_R0 = 2.0, NUKE_K = 0.5, NUKE_N2 = 5;
+const NUKE_N = 12, NUKE_R0 = 2.0, NUKE_K = 0.4, NUKE_N2 = 7;
 const SLUG_N = 9, SLUG_K = 3, SLUG_KN = 36, SLUG_STN = 0.18;
-const DRAGON_N = 15, DRAGON_M = 3, GIANT_N = 18, GIANT_M = 6;
-const BALL_N2 = 12, BALL_TW = 1.5, BALL_BOOM_R = 140, BALL_BOOM = 4.2, BALL_STUN = 1.2;
+const DRAGON_N = 15, DRAGON_M = 3, GIANT_N = 18, GIANT_M = 3.6;
+const BALL_N2 = 12, BALL_TW = 1.5, BALL_BOOM_R = 140, BALL_BOOM = 2.2, BALL_STUN = 1.2;
 const RAIN_CD = 16, RAIN_K = 0.55, RAIN_UP = 0.4;
 //   폭우 (T10d): 비가 오는 동안 레인의 PUD_SITE 곳에 웅덩이가 고여 커지고 (한 곳에 PUD_LOBE 덩이가 번져 이어짐), 그친 뒤 PUD_DRY 초 동안 말라 줄어든다.
 //   덩이 하나의 가장 큰 반경은 75 x PUD_R (범위 증강 포함, 덩이마다 흐트러짐). 피해 범위는 그림의 반경을 따른다
@@ -389,78 +389,78 @@ const CORR_K = 0.13, CORR_MAX = 5, CORR_DT = 0.5, CORR_HOLD = 3, CORR_DROP = 0.5
 const DSV_T = 0.02, DSV_POOL = 0.6;   // 연쇄 용해의 새 웅덩이: 범위 DSV_POOL 배, 2초 (T10e: 범위 그대로면 물량에서 연쇄가 이어져 궁극 몫이 너무 컸다)
 const NEWSK = {
   // 블래스터 - 개틀링
-  gatling:  { name: '개틀링 포신', d: (k, c) => `공격 속도 +${pc(0.15 * k * c)}%, 탄 피해 -${5 * k}%. 탄이 가늘고 빨라짐`, ap: (s, k, c) => { s.gat = k; s.ratePct += 0.15 * k * c; } },
+  gatling:  { name: '개틀링 포신', d: (k, c) => `공격 속도 +${pc(0.19 * k * c)}%, 탄 피해 -${5 * k}%. 탄이 가늘고 빨라짐`, ap: (s, k, c) => { s.gat = k; s.ratePct += 0.19 * k * c; } },
   warm:     { name: '가열', d: (k, c) => `쉬지 않고 쏘면 발사마다 공격 속도 +${r1(0.6 * k * c)}% (최대 +${r1(6 * k * c)}%). 1.5초 쉬면 초기화`, ap: (s, k, c) => { s.warm = k; s.warmR = 0.006 * k * c; } },
   spray:    { name: '난사', d: (k, c) => `${SPRAY_ON}초 동안 공격 속도 x${r1(1 + (SPRAY_K * c - 1) * cm(k))}로 난사, ${SPRAY_RL}초 재장전 (쏘는 동안만 탄띠가 줄어듦)`, ap: (s, k, c) => { s.spray = 1 + (SPRAY_K * c - 1) * cm(k); } },
   lightb:   { name: '광탄', d: (k) => `탄이 빛살로 바뀌고 적 ${k}명을 추가로 관통 (관통할 때마다 피해 -65%)`, ap: (s, k) => { s.beam = k; s.pierce += k; s.pk = 0.35; } },
   accel:    { name: '가속 관통', d: (k) => `관통할 때 줄어드는 피해를 ${4 * k}%p 완화 (관통당 -${65 - 4 * k}%)`, ap: (s, k) => { s.pk = Math.min(1, 0.35 + 0.04 * k); } },
   gigab:    { name: '거대탄', d: (k, c) => `${GIANT_N}번째 발사마다 레인 폭 거대탄: 피해 ${r1(GIANT_M * c * cm(k))}배, 모든 적 관통`, ap: (s, k, c) => { s.gnt = 1; s.gntM = GIANT_M * c * cm(k); s.gntEvery = GIANT_N; } },
-  turret:   { name: '보조 포탑', d: (k, c) => `옆에 작은 포탑이 떠서 옆 레인을 공격 (피해 공격력의 ${pc(0.12 * k * c)}%)`, ap: (s, k, c) => { s.tur = k; s.turD = 0.12 * k * c; } },
-  turboost: { name: '포탑 과급', d: (k) => `포탑 공격 속도 +${10 * k}%`, ap: (s, k) => { s.turRate = 0.1 * k; } },
+  turret:   { name: '보조 포탑', d: (k, c) => `옆에 작은 포탑이 떠서 옆 레인을 공격 (피해 공격력의 ${pc(0.15 * k * c)}%)`, ap: (s, k, c) => { s.tur = k; s.turD = 0.15 * k * c; } },
+  turboost: { name: '포탑 과급', d: (k) => `포탑 공격 속도 +${12 * k}%`, ap: (s, k) => { s.turRate = 0.12 * k; } },
   twinturr: { name: '쌍포탑', d: (k) => `반대쪽에 포탑 하나 더. 포탑 탄이 맞으면 작은 폭발 (반경 45, 탄 피해 ${pc(0.4 * cm(k))}%)`, ap: (s, k) => { s.turTwin = cm(k); } },
   // 산탄포 - 슬러그
   slugb:    { name: '슬러그탄', d: (k, c) => `${SLUG_N}번째 발사마다 정면에 대형 탄: 피해 공격력의 ${pc((0.4 + 0.2 * k) * SLUG_K * c)}%, 모든 적 관통, 밀어냄 ${SLUG_KN}`, ap: (s, k, c) => { s.slug = (0.4 + 0.2 * k) * SLUG_K * c; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
   heavyb:   { name: '묵직한 탄', d: (k) => `슬러그에 맞은 적이 ${r1(SLUG_STN * k)}초 기절 (보스 제외)`, ap: (s, k) => { s.slugStun = SLUG_STN * k; } },
   twinslug: { name: '쌍열', d: (k) => `슬러그를 정면과 양옆 3레인 모두에 발사${` (슬러그 피해 x${r1(cm(k))})`}`, ap: (s, k) => { s.slugTwin = 1; s.slug *= cm(k); } },
   // 산탄포 - 용의 숨결
-  flameb:   { name: '화염 산탄', d: (k, c) => `산탄이 부채꼴 불꽃으로 바뀜. 맞은 적은 3초간 초당 공격력의 ${pc(0.3 * k * c)}% 화상`, ap: (s, k, c) => { s.flame = 0.3 * k * c; } },
+  flameb:   { name: '화염 산탄', d: (k, c) => `산탄이 부채꼴 불꽃으로 바뀜. 맞은 적은 3초간 초당 공격력의 ${pc(0.2 * k * c)}% 화상`, ap: (s, k, c) => { s.flame = 0.2 * k * c; } },
   sea:      { name: '불바다', d: (k, c) => `탄이 지나간 자리에 2초간 불길이 남음. 불길 위의 적은 초당 공격력의 ${pc(0.06 * k * c)}% 피해`, ap: (s, k, c) => { s.sea = 0.06 * k * c; } },
   dragon:   { name: '용 머리', d: (k, c) => `${DRAGON_N}번째 발사마다 용 머리 불길이 정면 레인 끝까지 뻗음. 닿는 모든 적에게 공격력의 ${pc(DRAGON_M * c * cm(k))}% 피해`, ap: (s, k, c) => { s.dragon = DRAGON_M * c * cm(k); } },
   // 산탄포 - 지뢰
-  mineb:    { name: '산탄 지뢰', d: (k, c) => `4초마다 사거리 안에 지뢰를 깜. 밟으면 폭발 (반경 60, 공격력의 ${pc(0.6 * k * c)}%). 최대 3개, 12초 유지`, ap: (s, k, c) => { s.mine = 0.6 * k * c; s.mineMax += 3; s.mineCd += 4; } },
+  mineb:    { name: '산탄 지뢰', d: (k, c) => `4초마다 사거리 안에 지뢰를 깜. 밟으면 폭발 (반경 60, 공격력의 ${pc(1.35 * k * c)}%). 최대 3개, 12초 유지`, ap: (s, k, c) => { s.mine = 1.35 * k * c; s.mineMax += 3; s.mineCd += 4; } },
   quickm:   { name: '빠른 매설', d: (k) => `설치 간격 -${r1(0.4 * k)}초 (${r1(4 - 0.4 * k)}초), 최대 ${3 + (k >= 3 ? 1 : 0) + (k >= 5 ? 1 : 0)}개`, ap: (s, k) => { s.mineCd -= 0.4 * k; s.mineMax += (k >= 3 ? 1 : 0) + (k >= 5 ? 1 : 0); } },
   chainm:   { name: '연쇄 지뢰', d: (k) => `지뢰가 터지면 적을 밀어내고 (세기 20) 작은 지뢰 2개가 흩어짐 (피해 ${pc(0.4 * cm(k))}%)`, ap: (s, k) => { s.mineChain = cm(k); } },
   // 레이저 - 지속 빔
   holdb:    { name: '지속 빔', d: (k, c) => `빔이 ${r1(0.2 + 0.1 * k)}초 유지되며 0.1초마다 공격력의 ${pc(0.2 * c)}% 피해`, ap: (s, k, c) => { s.holdT = 0.2 + 0.1 * k; s.holdD = 0.2 * c; } },
   focus:    { name: '초점', d: (k, c) => `빔이 같은 적을 맞히는 동안 틱마다 피해 +${r1(3 * k * c)}% 누적 (최대 20번)`, ap: (s, k, c) => { s.focus = 0.03 * k * c; } },
-  always:   { name: '상시 빔', d: (k, c) => `빔이 꺼지지 않음. 0.1초마다 공격력 x${r1(3 * c * cm(k))} ÷ 공격 간격의 10% 피해. 적중 효과는 0.5초에 한 번`, ap: (s, k, c) => { s.always = 1; s.alwaysM = 3 * c * cm(k); } },
+  always:   { name: '상시 빔', d: (k, c) => `빔이 꺼지지 않음. 0.1초마다 공격력 x${r1(1.75 * c * cm(k))} ÷ 공격 간격의 10% 피해. 적중 효과는 0.5초에 한 번`, ap: (s, k, c) => { s.always = 1; s.alwaysM = 1.75 * c * cm(k); } },
   // 레이저 - 프리즘
-  prismb:   { name: '굴절', d: (k, c) => `빔이 첫 적에게 닿으면 양옆으로 갈라져 옆 레인의 윗쪽 적을 타격 (공격력의 ${pc(0.12 * k * c)}%)`, ap: (s, k, c) => { s.prism = 0.12 * k * c; } },
-  spectrum: { name: '분광', d: (k, c) => `갈라진 빔 피해 +${pc(0.08 * k * c)}%p`, ap: (s, k, c) => { s.prismUp = 0.08 * k * c; } },
+  prismb:   { name: '굴절', d: (k, c) => `빔이 첫 적에게 닿으면 양옆으로 갈라져 옆 레인의 윗쪽 적을 타격 (공격력의 ${pc(0.15 * k * c)}%)`, ap: (s, k, c) => { s.prism = 0.15 * k * c; } },
+  spectrum: { name: '분광', d: (k, c) => `갈라진 빔 피해 +${pc(0.1 * k * c)}%p`, ap: (s, k, c) => { s.prismUp = 0.1 * k * c; } },
   rainbow:  { name: '무지개', d: (k) => `갈라진 빔이 한 번 더 갈라져 모든 레인을 덮음 (바깥 레인은 60%). 빔이 무지개색${`. 갈라진 빔 피해 x${r1(cm(k))}`}`, ap: (s, k) => { s.rainbow = 1; s.prism *= cm(k); s.prismUp *= cm(k); } },
   // 레이저 - 용융
   meltb:    { name: '용융선', d: (k, c) => `빔이 지나간 레인 바닥에 2초간 달궈진 선이 남음. 선 위의 적은 초당 공격력의 ${pc(0.08 * k * c)}% 피해`, ap: (s, k, c) => { s.melt = 0.08 * k * c; s.meltT += 2; } },
-  afterh:   { name: '긴 열기', d: (k, c) => `용융선 유지 +${r1(0.4 * k)}초, 피해 +${pc(0.2 * k * c)}%, 선 위의 적 ${5 * k}% 둔화`, ap: (s, k, c) => { s.meltT += 0.4 * k; s.meltSlow = 0.05 * k; s.melt *= 1 + 0.2 * k * c; } },
+  afterh:   { name: '긴 열기', d: (k, c) => `용융선 유지 +${r1(0.4 * k)}초, 피해 +${pc(0.3 * k * c)}%, 선 위의 적 ${5 * k}% 둔화`, ap: (s, k, c) => { s.meltT += 0.4 * k; s.meltSlow = 0.05 * k; s.melt *= 1 + 0.3 * k * c; } },
   vanish:   { name: '소멸', d: (k) => `이 무기의 빔이나 용융선으로 체력 ${pc(0.15 * cm(k))}% 이하가 된 일반 적은 즉시 증발`, ap: (s, k) => { s.vap = 0.15 * cm(k); } },
   // 펄스 - 초신성
   novab:    { name: '초신성', d: (k, c) => `${NOVA_N}번째 파동마다 거대 파동: 범위 x${r1(1.4 + 0.16 * k)}, 피해 x${r1(1 + NOVA_K * k * c)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k, c) => { s.nova = 1 + NOVA_K * k * c; s.novaR = 1.4 + 0.16 * k; s.novaEvery = NOVA_N; } },
   afterg:   { name: '잔광', d: (k, c) => `초신성이 지나간 범위에 ${HALO_T}초간 빛의 고리가 남아 초당 공격력의 ${pc(0.1 * k * c)}% 피해`, ap: (s, k, c) => { s.halo = 0.1 * k * c; } },
-  twinstar: { name: '쌍성', d: (k) => `${TWIN_N}번째 파동마다 초신성이 터지고, 곧바로 한 번 더 터짐 (두 번째 피해 ${pc(0.7 * cm(k))}%)`, ap: (s, k) => { s.twinStar = cm(k); s.novaEvery = TWIN_N; } },
+  twinstar: { name: '쌍성', d: (k) => `${TWIN_N}번째 파동마다 초신성이 터지고, 곧바로 한 번 더 터짐 (두 번째 피해 ${pc(0.5 * cm(k))}%)`, ap: (s, k) => { s.twinStar = cm(k); s.novaEvery = TWIN_N; } },
   // 펄스 - 위성 구체
-  orbb:     { name: '위성 구체', d: (k, c) => `구체 ${[1, 2, 2, 3, 3][k - 1]}개가 범위 가장자리를 돌며 닿는 적에게 초당 공격력의 ${pc((0.3 + 0.1 * k) * c)}% 피해`, ap: (s, k, c) => { s.orbs = [1, 2, 2, 3, 3][k - 1]; s.orbDps = (0.3 + 0.1 * k) * c; } },
+  orbb:     { name: '위성 구체', d: (k, c) => `구체 ${[1, 2, 2, 3, 3][k - 1]}개가 범위 가장자리를 돌며 닿는 적에게 초당 공격력의 ${pc((0.45 + 0.15 * k) * c)}% 피해`, ap: (s, k, c) => { s.orbs = [1, 2, 2, 3, 3][k - 1]; s.orbDps = (0.45 + 0.15 * k) * c; } },
   orbit:    { name: '궤도 확장', d: (k) => `궤도 반경 +${6 * k}%, 구체 크기 +${8 * k}%`, ap: (s, k) => { s.orbRad = 1 + 0.06 * k; s.orbSize = 1 + 0.08 * k; } },
-  orbchain: { name: '전기 사슬', d: (k, c) => `구체끼리 번개 줄로 이어짐. 줄에 닿는 적도 피해 (구체 피해의 ${pc(0.6 * c * cm(k))}%)와 0.3초 기절 (보스 제외, 적 하나당 2초에 한 번)`, ap: (s, k, c) => { s.orbChain = 1; s.orbChainD = 0.6 * c * cm(k); } },
+  orbchain: { name: '전기 사슬', d: (k, c) => `구체끼리 번개 줄로 이어짐. 줄에 닿는 적도 피해 (구체 피해의 ${pc(0.35 * c * cm(k))}%)와 0.3초 기절 (보스 제외, 적 하나당 2초에 한 번)`, ap: (s, k, c) => { s.orbChain = 1; s.orbChainD = 0.35 * c * cm(k); } },
   // 펄스 - 역장
   fieldb:   { name: '역장', d: (k, c) => `무기 주변에 항상 켜진 넓은 역장 (파동 범위의 150%). 안의 적을 무기 앞으로 천천히 끌어 모으며 (초당 레인 폭의 ${3 * k}%, 보스는 절반) 초당 공격력의 ${pc(0.2 * k * c)}% 압착 피해`, ap: (s, k, c) => { s.fld = 3 * k; s.fldDps = 0.2 * k * c; } },
-  weaken:   { name: '약화', d: (k, c) => `역장 안의 적이 받는 모든 피해 +${pc(0.03 * k * c)}%`, ap: (s, k, c) => { s.fldVuln = 0.03 * k * c; } },
+  weaken:   { name: '약화', d: (k, c) => `역장 안의 적이 받는 모든 피해 +${pc(0.04 * k * c)}%`, ap: (s, k, c) => { s.fldVuln = 0.04 * k * c; } },
   counter:  { name: '반격', d: (k) => `적이 기지에 닿을 때마다 즉시 파동 1회 (0.5초에 한 번${`, 피해 x${r1(cm(k))}`})`, ap: (s, k) => { s.counter = cm(k); } },
   // 박격포 - 핵탄두
   nukeb:    { name: '핵탄두', d: (k, c) => `${NUKE_N}번째 포탄마다 핵탄두: 폭발 범위 x${r1(NUKE_R0 + 0.1 * k)}, 피해 x${r1(1 + NUKE_K * k * c)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k, c) => { s.nuke = 1 + NUKE_K * k * c; s.nukeR = NUKE_R0 + 0.1 * k; s.nukeEvery = NUKE_N; } },
   shockw:   { name: '충격파', d: (k, c) => `핵탄두가 터지면 폭발 범위의 2배까지 충격파: 바깥의 적을 밀어내고 (세기 ${10 + 4 * k}, 보스 제외) 공격력의 ${pc(0.1 * k * c)}% 피해`, ap: (s, k, c) => { s.nShock = 0.1 * k * c; s.nShockKn = 10 + 4 * k; } },
   chainuke: { name: '연쇄 핵', d: (k) => `${NUKE_N2}번째 포탄마다 핵탄두. 터질 때 화면이 흔들림${`. 핵탄두 피해 x${r1(cm(k))}`}`, ap: (s, k) => { s.nukeEvery = NUKE_N2; s.nukeQuake = 1; s.nuke *= cm(k); } },
   // 박격포 - 융단 폭격
-  carpet:   { name: '융단 폭격', d: (k, c) => `포탄이 표적 레인을 따라 세로 한 줄로 떨어지는 3발로 나뉨. 한 발 피해 공격력의 ${pc((0.3 + 0.03 * k) * c)}%, 폭발 범위 80% (핵탄두는 나뉘지 않음)`, ap: (s, k, c) => { s.carpet = 3; s.carpetD = (0.3 + 0.03 * k) * c; } },
+  carpet:   { name: '융단 폭격', d: (k, c) => `포탄이 표적 레인을 따라 세로 한 줄로 떨어지는 3발로 나뉨. 한 발 피해 공격력의 ${pc((0.35 + 0.03 * k) * c)}%, 폭발 범위 80% (핵탄두는 나뉘지 않음)`, ap: (s, k, c) => { s.carpet = 3; s.carpetD = (0.35 + 0.03 * k) * c; } },
   bombbay:  { name: '폭탄창', d: (k, c) => `발수 +${BAY[k - 1]} (${3 + BAY[k - 1]}발), 한 발 피해 +${pc(0.01 * k * c)}%p`, ap: (s, k, c) => { s.carpet += BAY[k - 1]; s.carpetD += 0.01 * k * c; } },
-  airstrike: { name: '공습', d: (k, c) => `${AIR_CD}초마다 폭격기가 레인마다 가장 앞의 적에게 1발 (빈 레인 몫은 다른 적에게). 폭발 범위 x${AIR_R}, 한 발 피해 공격력의 ${pc(1 * c * cm(k))}%, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k, c) => { s.air = 1 * c * cm(k); } },
+  airstrike: { name: '공습', d: (k, c) => `${AIR_CD}초마다 폭격기가 레인마다 가장 앞의 적에게 1발 (빈 레인 몫은 다른 적에게). 폭발 범위 x${AIR_R}, 한 발 피해 공격력의 ${pc(0.5 * c * cm(k))}%, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k, c) => { s.air = 0.5 * c * cm(k); } },
   // 박격포 - 미사일
-  missile:  { name: '추적탄', d: (k) => `포탄이 표적을 따라가는 미사일로 바뀜 (빗나가지 않음). 공격 속도 +${15 * k}%`, ap: (s, k) => { s.msl = 1; s.ratePct += 0.15 * k; } },
+  missile:  { name: '추적탄', d: (k) => `포탄이 표적을 따라가는 미사일로 바뀜 (빗나가지 않음). 공격 속도 +${9 * k}%`, ap: (s, k) => { s.msl = 1; s.ratePct += 0.09 * k; } },
   mirv:     { name: '분리 탄두', d: (k, c) => `착탄 직전에 소형 탄두 ${MIRV[k - 1]}개가 갈라져 주변의 다른 적에게 날아감 (피해 공격력의 ${pc((0.1 + 0.01 * k) * c)}%, 폭발 범위 50%)`, ap: (s, k, c) => { s.mirv = MIRV[k - 1]; s.mirvD = (0.1 + 0.01 * k) * c; } },
-  twinm:    { name: '쌍발', d: (k, c) => `미사일 2발 동시 발사. 둘째는 다른 적을 노림 (피해 ${pc(0.3 * c * cm(k))}%)`, ap: (s, k, c) => { s.mslTwin = 0.3 * c * cm(k); } },
+  twinm:    { name: '쌍발', d: (k, c) => `미사일 2발 동시 발사. 둘째는 다른 적을 노림 (피해 ${pc(0.25 * c * cm(k))}%)`, ap: (s, k, c) => { s.mslTwin = 0.25 * c * cm(k); } },
   // 전격기 - 낙뢰
   thunderb: { name: '낙뢰', d: (k, c) => `3번째 공격마다 무작위 적 ${k}명에게 낙뢰 (피해 공격력의 ${pc(0.8 * c)}%)`, ap: (s, k, c) => { s.th = k; s.thD = 0.8 * c; } },
-  efield:   { name: '전기장', d: (k, c) => `낙뢰 자리에 2초간 전기장 (반경 45). 안의 적은 초당 공격력의 ${pc(0.05 * k * c)}% 피해`, ap: (s, k, c) => { s.efD = 0.05 * k * c; } },
-  cloud:    { name: '먹구름', d: (k, c) => `전장 위의 먹구름이 1초마다 무작위 적 1명에게 낙뢰 (피해 공격력의 ${pc(1 * c * cm(k))}%, 전기장도 남김)`, ap: (s, k, c) => { s.cloud = 1 * c * cm(k); } },
+  efield:   { name: '전기장', d: (k, c) => `낙뢰 자리에 2초간 전기장 (반경 45). 안의 적은 초당 공격력의 ${pc(0.08 * k * c)}% 피해`, ap: (s, k, c) => { s.efD = 0.08 * k * c; } },
+  cloud:    { name: '먹구름', d: (k, c) => `전장 위의 먹구름이 1초마다 무작위 적 1명에게 낙뢰 (피해 공격력의 ${pc(1.6 * c * cm(k))}%, 전기장도 남김)`, ap: (s, k, c) => { s.cloud = 1.6 * c * cm(k); } },
   // 전격기 - 전류 사슬
-  arcb:     { name: '전류 사슬', d: (k, c) => `연쇄된 적 사이에 전기 줄이 1초 남음 (적을 따라 움직임). 줄에 닿는 적은 초당 공격력의 ${pc(0.12 * k * c)}% 피해`, ap: (s, k, c) => { s.arc = 0.12 * k * c; s.arcT = 1; } },
+  arcb:     { name: '전류 사슬', d: (k, c) => `연쇄된 적 사이에 전기 줄이 1초 남음 (적을 따라 움직임). 줄에 닿는 적은 초당 공격력의 ${pc(0.2 * k * c)}% 피해`, ap: (s, k, c) => { s.arc = 0.2 * k * c; s.arcT = 1; } },
   longarc:  { name: '긴 방전', d: (k) => `줄 유지 +${r1(0.3 * k)}초, 줄이 닿는 폭 +${20 * k}%, 줄 피해 +${10 * k}%`, ap: (s, k) => { s.arcT += 0.3 * k; s.arcW = 1 + 0.2 * k; s.arc *= 1 + 0.1 * k; } },
-  hvarc:    { name: '고압 방전', d: (k) => `줄 피해 ${r1(1 + cm(k))}배. 줄이 사라질 때 줄을 따라 방전해 닿아 있던 적에게 줄 피해 1초어치`, ap: (s, k) => { s.arcHv = cm(k); } },
+  hvarc:    { name: '고압 방전', d: (k) => `줄 피해 ${r1(1 + 0.35 * cm(k))}배. 줄이 사라질 때 줄을 따라 방전해 닿아 있던 적에게 줄 피해 1초어치`, ap: (s, k) => { s.arcHv = 0.35 * cm(k); } },
   // 전격기 - 구전
-  ballb:    { name: '구전', d: (k, c) => `4번째 공격마다 천천히 떠가는 번개 구체를 표적 쪽으로 띄움 (4초). 닿는 적은 초당 공격력의 ${pc(0.3 * k * c)}% 피해`, ap: (s, k, c) => { s.ball = 0.3 * k * c; s.ballR = 46; s.ballT = 4; } },
+  ballb:    { name: '구전', d: (k, c) => `4번째 공격마다 천천히 떠가는 번개 구체를 표적 쪽으로 띄움 (4초). 닿는 적은 초당 공격력의 ${pc(0.5 * k * c)}% 피해`, ap: (s, k, c) => { s.ball = 0.5 * k * c; s.ballR = 46; s.ballT = 4; } },
   bigball:  { name: '대형 구전', d: (k) => `구체 크기 +${5 * k}%, 지속 +${r1(0.3 * k)}초`, ap: (s, k) => { s.ballR = 46 * (1 + 0.05 * k); s.ballT = 4 + 0.3 * k; } },
   twinball: { name: '쌍구전', d: (k, c) => `${BALL_N2}번째 공격마다 구체 2개 (하나의 피해 ${pc(BALL_TW)}%)가 좌우로 갈라져 나가고, 사라질 때 크게 터짐 (반경 ${BALL_BOOM_R}, 공격력의 ${pc(BALL_BOOM * c * cm(k))}%, ${BALL_STUN}초 기절, 보스 제외, 최대 ${BIG_CAP}배 많은 적)`, ap: (s, k, c) => { s.ballTwin = 1; s.ball *= BALL_TW; s.ballBoom = BALL_BOOM * c * cm(k); } },
   // 저격포 - 과잉 살상
-  overkill: { name: '과잉 살상', d: (k, c) => `적을 처치하면 남은 피해가 다음으로 체력이 많은 적에게 넘어감 (최대 ${k}회, 적어도 공격력의 ${pc(0.4 * c)}%)`, ap: (s, k, c) => { s.carry = k; s.carryMin = 0.4 * c; } },
-  relay:    { name: '증폭 전달', d: (k) => `넘어갈 때마다 넘어가는 피해 +${15 * k}%`, ap: (s, k) => { s.carryAmp = 0.15 * k; } },
+  overkill: { name: '과잉 살상', d: (k, c) => `적을 처치하면 남은 피해가 다음으로 체력이 많은 적에게 넘어감 (최대 ${k}회, 적어도 공격력의 ${pc(0.55 * c)}%)`, ap: (s, k, c) => { s.carry = k; s.carryMin = 0.55 * c; } },
+  relay:    { name: '증폭 전달', d: (k) => `넘어갈 때마다 넘어가는 피해 +${25 * k}%`, ap: (s, k) => { s.carryAmp = 0.25 * k; } },
   streak:   { name: '연속 사냥', d: (k) => { const f = streakF(k); return `한 발에 잡을 수 있는 적부터 노림. 저격으로 처치하면 다음 저격 대기 -${pc(STREAK_K)}%, 이어서 처치할수록 -${Math.round(STREAK_K * f * 100)}%, -${Math.round(STREAK_K * f * f * 100)}%…로 줄어듦 (못 잡으면 처음부터)`; }, ap: (s, k) => { s.stk = STREAK_K; s.stkF = streakF(k); } },
   // 저격포 - 조준 레이저
   laserm:   { name: '조준 레이저', d: (k, c) => `붉은 레이저로 표적을 고정해 죽을 때까지 노림. 저격할 때마다 표식 1겹 (최대 ${MARK_MAX}겹), 저격 피해 +겹수 x ${pc(0.1 * k * c)}%`, ap: (s, k, c) => { s.mkD = 0.1 * k * c; } },
@@ -469,7 +469,7 @@ const NEWSK = {
   // 저격포 - 점사
   burst:    { name: '점사', d: (k, c) => `저격이 같은 적에게 ${BURST_GAP}초 뒤 1발 더 (피해 ${pc((BURST_A + BURST_B * k) * c)}%). 표적이 죽었으면 체력이 가장 많은 적에게`, ap: (s, k, c) => { s.bst = 1; s.bstD = (BURST_A + BURST_B * k) * c; } },
   recoil:   { name: '반동 제어', d: (k, c) => `점사 탄 피해 +${pc(RECOIL_K * k * c)}%p`, ap: (s, k, c) => { s.bstD += RECOIL_K * k * c; } },
-  burst3:   { name: '3점사', d: (k) => `점사가 3발 (뒤의 두 발 피해는 같음${`, 점사 탄 피해 x${r1(cm(k))}`})`, ap: (s, k) => { s.bst = 2; s.bstD *= cm(k); } },
+  burst3:   { name: '3점사', d: (k) => `점사가 3발 (뒤의 두 발 피해는 같음${`, 점사 탄 피해 x${r1(0.85 * cm(k))}`})`, ap: (s, k) => { s.bst = 2; s.bstD *= 0.85 * cm(k); } },
   // 산성 분사기 - 용해
   dsvb:     { name: '용해', d: (k, c) => `웅덩이 안에서 체력이 ${pc(DSV_T * k)}% 이하가 된 일반 적을 바로 녹임. 녹은 적은 산성 폭발 (반경 70, 공격력의 ${pc(1 * k * c)}%)`, ap: (s, k, c) => { s.dsv = DSV_T * k; s.dsvD = 1 * k * c; s.dsvR = 1; } },
   bigdsv:   { name: '큰 폭발', d: (k, c) => `용해 폭발 범위 +${12 * k}%, 피해 +${pc(2 * k * c)}%p`, ap: (s, k, c) => { s.dsvR = 1 + 0.12 * k; s.dsvD += 2 * k * c; } },
@@ -487,7 +487,7 @@ const SNW = (id, t) => mkNode(id, t, { nw: NEWSK[id], sc: 1 });
 // 줄: 이름, 노드 3개, 세기 배율(sc). 배율은 tools/balance_log.md 에 기록한다
 const LINE = (name, nodes, sc) => { nodes.forEach((n) => { if (n.nw) n.sc = sc == null ? 1 : sc; }); return { name, nodes }; };
 const SC_RAIL = [2, 0.3, 1];   // 저격포 줄 배율 (T5c: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T9d: 과잉 살상 1 -> 2 와 점사 줄은 측정으로 정함)
-const SC_ACID = [0.25, 0.75, 0.21];   // 산성 분사기 줄 배율 (T5d: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T10e: 부식 겹과 함께 섞인 팀 측정으로 다시 정함 0.5, 1.4, 0.5 ->)
+const SC_ACID = [1.5, 0.75, 0.36];   // 산성 분사기 줄 배율 (T5d: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T10e: 부식 겹과 함께 섞인 팀 측정으로 다시 정함 0.5, 1.4, 0.5 ->)
 const SKILLS = {
   blaster: [LINE('탄막', [SNW('gatling', 'root'), SNW('warm', 'up'), SNW('spray', 'cap')], 0.9),
             LINE('빛살', [SNW('lightb', 'root'), SNW('accel', 'up'), SNW('gigab', 'cap')]),
@@ -496,7 +496,7 @@ const SKILLS = {
             LINE('용의 숨결', [SNW('flameb', 'root'), SNW('sea', 'up'), SNW('dragon', 'cap')]),
             LINE('함정', [SNW('mineb', 'root'), SNW('quickm', 'up'), SNW('chainm', 'cap')], 0.42)],
   laser:   [LINE('끈질긴 빛', [SNW('holdb', 'root'), SNW('focus', 'up'), SNW('always', 'cap')], 0.35),
-            LINE('프리즘', [SNW('prismb', 'root'), SNW('spectrum', 'up'), SNW('rainbow', 'cap')], 0.75),
+            LINE('프리즘', [SNW('prismb', 'root'), SNW('spectrum', 'up'), SNW('rainbow', 'cap')], 0.5),
             LINE('달군 바닥', [SNW('meltb', 'root'), SNW('afterh', 'up'), SNW('vanish', 'cap')])],
   pulse:   [LINE('대폭발', [SNW('novab', 'root'), SNW('afterg', 'up'), SNW('twinstar', 'cap')]),
             LINE('공전', [SNW('orbb', 'root'), SNW('orbit', 'up'), SNW('orbchain', 'cap')], 1.8),
@@ -2678,7 +2678,7 @@ function skillStep(w, i, st, dt) {
       break;
     }
     case 'pulse': {
-      if (w.nv > 0) { w.nv -= dt; if (w.nv <= 0) { w.nv = 0; novaBlast(i, st, 0.7 * st.twinStar, false); } }   // 쌍성: 곧바로 한 번 더
+      if (w.nv > 0) { w.nv -= dt; if (w.nv <= 0) { w.nv = 0; novaBlast(i, st, 0.5 * st.twinStar, false); } }   // 쌍성: 곧바로 한 번 더
       if (w.ct > 0) w.ct -= dt;
       if (st.fld) {                          // 역장: 항상 켜져 있다. 안의 적을 옆으로 끌어 무기 앞(가운데)에 모으고 (아래로는 끌지 않는다) 압착 피해를 준다
         const R = st.radius * FLD_R, pull = st.fld * dt, list = FLD; list.length = 0;

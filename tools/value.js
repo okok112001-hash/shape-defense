@@ -259,7 +259,7 @@ function model(st, ref, c, lay, PP, vr) {
       let hits = n * ech;
       if (st.nova) {
         const R2 = R * st.novaR, n2 = bigC(nIn(lam, Math.PI * R2 * R2 / 2)), e = st.novaEvery;   // 큰 한 방: 최대 타격 수 x BIG_CAP (T10c)
-        const nv = st.nova * n2 * (1 + (st.twinStar ? 0.7 : 0));
+        const nv = st.nova * n2 * (1 + (st.twinStar ? 0.5 : 0));
         hits = ((e - 1) * n * ech + nv) / e;
         if (st.halo) dot += st.halo * bigE(nIn(lam, Math.PI * R2 * R2 / 2), N, NB) * Math.min(1, Core.HALO_T / (e * tau));
       }
