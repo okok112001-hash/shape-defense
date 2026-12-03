@@ -1991,7 +1991,7 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
       for (const c of R.cards) {
         if (c.k === 'g') assert.strictEqual(c.v, Math.round(1.3 * wg), '재화 카드 = 1.3 x waveGold');
         else if (c.k === 's') assert(c.n >= k * Math.max(3, 0.75 * per) - k && c.n <= k * 1.25 * per + k, '조각 카드 = 생성 ' + k + '번 분량 ' + c.n);
-        else assert(c.items.length === 2 && c.items.every((it) => it.kind === 'p' && it.g === 3 && Core.PARTS[it.id]), '파츠 카드 = 전설 파츠 2개');
+        else assert(c.items.length === Core.CHAL.legend && c.items.every((it) => it.kind === 'p' && it.g === 3 && Core.PARTS[it.id] && Core.PARTS[it.id].sp === 'chal'), '파츠 카드 = 도전 훈장 1개 (T18)');
       }
       assert(S.gold === 12345 && S.gen === gen0, '카드를 고르기 전에는 받지 않고 생성 횟수·비용은 오르지 않는다');
       assert(!Core.chalPick(-1).ok && !Core.chalPick(10).ok);
@@ -2001,7 +2001,7 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
       assert(Core.chalPick(si).ok && S.shards === sh0 + R.cards[si].n);
       assert(!Core.prepGo(), '아직 한 장 남음'); assert(Core.chalPick(pi).ok && R.done);
       Core.step(DT);
-      assert(S.inv.filter(Boolean).length === inv0 + 2 && S.inv.filter((it) => it && it.kind === 'p' && it.g === 3).length >= 2, '전설 파츠 2개가 인벤토리로 (보스 보상처럼 S.drops)');
+      assert(S.inv.filter(Boolean).length === inv0 + Core.CHAL.legend && S.inv.filter((it) => it && it.kind === 'p' && it.g === 3).length >= Core.CHAL.legend, '파츠 카드의 훈장이 인벤토리로 (보스 보상처럼 S.drops)');
       assert(S.gold === 12345 + R.cards[gi].v, '고르지 않은 카드는 받지 않는다');
     }
     assert(orders.size > 1, '카드 순서는 섞인다');
@@ -2178,12 +2178,12 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     const S3 = pipe(90), w3 = S3.slots[0], e0 = Core.stats(w3).dmg; S3.base.parts[0] = { id: 'medal', g: 3 }; S3.chS = 3; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.12, '훈장 3연속');
     S3.chS = 20; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.4, '훈장 최대'); S3.wr.d = 5; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1, '맞으면 0');
   }
-  // 결전 스위치: 평소 +17% (공격력·공속 곱), 웨이브 중 한 번 5초 x3, 다시는 안 켜짐, 다음 웨이브에 다시
+  // 임계 폭주기: 평소 -44% (공격력·공속 곱), 웨이브 중 한 번 4초 x5.44, 다시는 안 켜짐, 다음 웨이브에 다시
   {
     const S = pipe(92), w = S.slots[0]; w.parts = [null, null, null]; Core.dirty(w); const a = Core.stats(w), d0 = a.dmg, c0 = a.cd;
-    w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 1.17, '평소 공격력'); near(c0 / Core.stats(w).cd, 1.17, '평소 공속');
-    assert(Core.clutchReady(0) && Core.clutch(0)); near(Core.stats(w).dmg / d0, 3, '켜짐 공격력'); near(c0 / Core.stats(w).cd, 3, '켜짐 공속');
-    assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < 5 * 30 + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 1.17, '5초 뒤');
+    w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 0.56, '평소 공격력'); near(c0 / Core.stats(w).cd, 0.56, '평소 공속');
+    assert(Core.clutchReady(0) && Core.clutch(0)); near(Core.stats(w).dmg / d0, 5.44, '켜짐 공격력'); near(c0 / Core.stats(w).cd, 5.44, '켜짐 공속');
+    assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < 4 * 30 + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 0.56, '4초 뒤');
     toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
   }
   // 도전자의 인장: 카드 한 장 더
@@ -2192,6 +2192,6 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     for (let i = 0; i < 3; i++) Core.chalPick(i); assert(!S.chRw.done, '3장으로 안 끝남'); Core.chalPick(3); assert(S.chRw.done, '4장');
   }
 }
-ok('특별 파츠 (T18): 보스 전설은 전리품·도전 40%, 흡혼·공명·모방·석판·충전·순발·관문 결계·심장·훈장·인장·결전 스위치');
+ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·임계 폭주기');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);

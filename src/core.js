@@ -194,11 +194,11 @@ const PARTS = {
     d: (v, w) => `판에서 끊기거나 봉쇄되어 쏘지 못한 시간의 ${COIL.k}배만큼(최대 ${COIL.cap}초), 다시 쏠 때 공격 속도 +${v}% · 공격력 +${w}%` },
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
     d: v => `이 무기의 물길 모양이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
-  clutch: { sp: 'chal', one: 1, name: '결전 스위치', min: 3, v: [17, 17, 17, 17], ap: (s, v) => { s.clutch = Math.max(s.clutch || 0, v / 100); },
-    d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력·공격 속도 +${v}%` },
+  clutch: { sp: 'chal', one: 1, name: '임계 폭주기', min: 3, v: [-44, -44, -44, -44], ap: (s, v) => { s.clutchOn = 1; s.clutch = v / 100; },
+    d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력·공격 속도 ${v}%` },
   mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
     d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
-  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '관문 결계', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
+  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
     d: (v, w) => `웨이브마다 기지에 처음 닿는 적 ${v}마리(보스 제외)의 피해를 막음 · 기지가 받는 피해 -${w}% (곱으로 겹침)` },
   heart:  { sp: 'boss', boss: 'giant', one: 1, base: true, name: '거인의 심장', min: 3, v: [40, 40, 40, 40], w: [20, 20, 20, 20], ap: (s, v, w) => { s.hpPct += v / 100; s.fullDmg += w / 100; },
     d: (v, w) => `기지 최대 체력 +${v}% · 기지 체력이 ${Math.round(HEART_FULL * 100)}% 이상이면 모든 무기의 공격력 +${w}%` },
@@ -210,11 +210,11 @@ const PARTS = {
 // 특별 파츠 수치 (T18)
 const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
 const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 뒤 빨라지는 시간
-const CLUTCH = { t: 5, m: 3 };        // 결전 스위치: 켜는 시간, 그동안 공격력·공속 배수 (+200%). 나머지 시간 +v% 는 잘 맞을 때(5초를 다 쓸 때) 전설 예산 52.5 의 1.5배가 되게:
-                                      // 쏘는 시간 90초 중 5초 x9 + 85초 x(1+v)^2 = 90 x 1.7875 -> v = 17% (2026-12-03)
+const CLUTCH = { t: 4, m: 5.44 };     // 임계 폭주기(처음 이름 결전 스위치): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
+                                      // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const SLAB_N = 2;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
-const SP_LEGEND = { boss: 1, chal: 0.4 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스는 전설이면 늘 그 보스의 전리품 (사용자 2026-12-03)
+const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
 const SP_TAG = { boss: '보스 전리품', chal: '도전 훈장' };
 // 등급 범위: min 부터 max 까지만 나온다(max 가 없으면 전설까지). 범위 밖 등급의 수치는 가까운 등급 값으로 채워 둔다(예전 저장용)
 const gradeOk = (D, g) => g >= D.min && g <= (D.max != null ? D.max : 3);
@@ -892,7 +892,7 @@ function stats(w) {
   if (hasPact('glass')) s.dmg *= PACT.glassDmg;
   if (hasPact('focus')) s.dmg *= PACT.focusDmg;
   if (hasPact('overheat')) s.cd /= PACT.heatRate;
-  if (s.clutch) { const m = w.cbT > 0 ? CLUTCH.m : 1 + s.clutch; s.dmg *= m; s.cd /= m; }   // 결전 스위치 (T18): 켜진 동안 x3, 나머지 +v% (곱)
+  if (s.clutchOn) { const m = w.cbT > 0 ? CLUTCH.m : Math.max(0.05, 1 + s.clutch); s.dmg *= m; s.cd /= m; }   // 임계 폭주기 (T18): 켜진 동안 x5.44, 나머지 x(1+v) (곱)
   if (S.pacts.length) pactStats(w, s);
   if (s.gat) s.dmg *= 1 - 0.05 * s.gat;   // 개틀링 포신: 탄 피해 -5%/랭크 (다른 효과를 모두 적용한 뒤)
   s.evo = !!w.evo;
@@ -2950,7 +2950,7 @@ function step(dt) {
     if ((w.sz || 0) !== sz) { w.sz = sz; S.slotDirty = true; }
     const gz = gi >= 0 && pl[i][1].indexOf(gi) >= 0 && !stats(w).noGhost ? 1 : 0;  // 망령 블록과 이어져 있으면 공격이 피해 대신 회복 (탄 색이 바뀌므로 능력치 사본을 버린다). 흡혼 장치는 그대로
     if ((w.gz || 0) !== gz) { w.gz = gz; dirty(w); S.slotDirty = true; }
-    if (w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 결전 스위치가 꺼진다
+    if (w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 임계 폭주기가 꺼진다
     let rm = 1;                                                // 특별 파츠(T18)의 공격 속도 배수
     if (pl && vOn && !S.prep.rdy) {
       const ws = stats(w);
@@ -3366,7 +3366,7 @@ const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready: 3 };
 // 카드 한 장 = 웨이브 card 개치 재화 (재화 / 조각 = 생성 k 번 분량 / 파츠 = 전설 파츠 legend 개). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // 조건: rush 급습(적이 rush 초 동안), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
-const CHAL = { p: 0.3, streak: 3, up: 2, skip: 3, card: 1.3, legend: 2, cards: { g: 4, s: 4, p: 2 }, pick: 3,
+const CHAL = { p: 0.3, streak: 3, up: 2, skip: 3, card: 1.3, legend: 1, cards: { g: 4, s: 4, p: 2 }, pick: 3,
   rush: 60, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 4 };
 const CHAL_C = {
   raid:   { name: '급습',   em: '⏩', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },
@@ -3436,7 +3436,7 @@ function prepGo() {   // 다음 웨이브 시작
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
-  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 충전 코일·순발 회로·결전 스위치는 웨이브마다 처음부터
+  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 충전 코일·순발 회로·임계 폭주기는 웨이브마다 처음부터
   return true;
 }
 function prepStep(dt) {
@@ -3502,7 +3502,7 @@ function chalAccept() {
   S.chOff.ok = 1; return true;
 }
 // 도전 웨이브를 막은 보상: 뒷면 카드 10장 (재화 4 · 조각 4 · 파츠 2, 섞은 순서). 한 장 = 웨이브 CHAL.card 개치 재화.
-// 값은 지금 정한다 (웨이브를 넘긴 뒤라 n+2 수준, waveGold). 조각은 생성 k 번 분량(생성 횟수·비용은 오르지 않는다), 파츠는 전설 파츠 CHAL.legend 개(보스 보상처럼 S.drops 로)
+// 값은 지금 정한다 (웨이브를 넘긴 뒤라 n+2 수준, waveGold). 조각은 생성 k 번 분량(생성 횟수·비용은 오르지 않는다), 파츠는 도전 훈장 CHAL.legend 개(전설 파츠를 늘 훈장으로 바꿈, T18)(보스 보상처럼 S.drops 로)
 function chalReward() {
   const rg = subG(), gc = genCost(), v = CHAL.card * waveGold(), k = Math.max(1, Math.round(v / gc)), cards = [];
   for (const kind of ['g', 's', 'p']) for (let i = 0; i < CHAL.cards[kind]; i++) {
@@ -3514,8 +3514,8 @@ function chalReward() {
   S.chRw = { cards, picked: [], done: false };
 }
 // 카드를 한 장 고른다 (CHAL.pick 장까지, 같은 카드는 한 번). 다 고르면 done. 파츠는 인벤토리에 빈 칸이 생길 때 들어온다 (보스 보상과 같다)
-// 결전 스위치 (T18): 웨이브 중(준비 시간 제외) 웨이브마다 한 번 켠다
-function clutchReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !w.cb && !!stats(w).clutch; }
+// 임계 폭주기 (T18): 웨이브 중(준비 시간 제외) 웨이브마다 한 번 켠다
+function clutchReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !w.cb && !!stats(w).clutchOn; }
 function clutch(k) { if (!clutchReady(k)) return false; const w = S.slots[k]; w.cb = 1; w.cbT = CLUTCH.t; dirty(w); S.slotDirty = true; return true; }
 function chalPickN() { return CHAL.pick + (S && S.base && bstats().chalPick ? 1 : 0); }   // 고를 카드 수 (도전자의 인장: 한 장 더)
 function chalPick(i) {
