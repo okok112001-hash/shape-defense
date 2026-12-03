@@ -643,7 +643,7 @@ const WAVES = {
   focus: { name: '몰림', k: 0.7, p: 1, desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (막을 무기가 적으니 세기를 낮춘다)
   line:  { name: '일렬', p: 1, desc: '다섯 레인에 가로 한 줄씩 나옵니다' },                               // 다섯 레인에 같은 적이 가로 한 줄로
   elite: { name: '정예', k: 0.9, p: 1, desc: '수는 적지만 단단한 적이 나옵니다' },                       // 수는 적고 단단하다
-};   // desc: 연결 모드의 준비 시간(PREP.ready)에 뜨는 한 줄 (T17e). 그림은 ui ART
+};   // desc: 연결 모드의 준비 시간(PREP.ready)에 뜨는 한 줄 (T17e). 그림은 ui WVIC
 const WAVE_IDS = Object.keys(WAVES);
 const ELITE_HP = 3, ELITE_R = 1.15, ELITE_LEAK = 2;            // 정예: 체력(과 재화) x3, 크기, 기지 피해 배수
 const SWARM_GRP = 4;                                           // 보통 무리 크기
