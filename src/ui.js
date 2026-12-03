@@ -1934,8 +1934,7 @@ function bossSvg(t) {
       g = `<polygon points="${shPts(JUMBLE_SH, r, -0.35).map(f).join(' ')}" ${a}/><path d="${[0, 1, 2, 3].map(k => { const q = a0 + k * Math.PI / 2; return `M${f([Math.cos(q) * r * 0.17, Math.sin(q) * r * 0.17])}L${f([Math.cos(q) * r * 0.82, Math.sin(q) * r * 0.82])}`; }).join('')}" ${b} stroke-linecap="round"/><circle r="${(r * 0.15).toFixed(1)}" fill="${theme.v.panel}" stroke="${col}" stroke-width="2"/><circle r="${(r * 0.05).toFixed(1)}" fill="${col}"/>`; break; }
     case 'corrode': { const pts = []; for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8, q = (i >> 1) % 2 ? r * 0.78 : r; pts.push((Math.cos(an) * q).toFixed(1) + ',' + (Math.sin(an) * q).toFixed(1)); } g = `<polygon points="${pts.join(' ')}" ${a}/><circle r="${r * 0.4}" ${b}/>`; break; }
     case 'charge': g = `<polygon points="${-r},${-r * 0.8} 0,${-r * 0.3} ${r},${-r * 0.8} 0,${r}" ${a}/><path d="M${-r * 0.36} ${-r * 0.12}L0 ${r * 0.16}L${r * 0.36} ${-r * 0.12}M${-r * 0.26} ${r * 0.24}L0 ${r * 0.46}L${r * 0.26} ${r * 0.24}" ${b}/>`; break;
-    case 'stone': { const f = (Q) => Q.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), P = stonePts(0, 0, r), M = [STONE_R[0] * r, STONE_R[1] * r];
-      g = `<polygon points="${f(P)}" fill="${col}" fill-opacity=".28"/><polygon points="${f([P[0], P[1], P[2], M])}" fill="#fff" fill-opacity=".3"/><polygon points="${f([P[2], P[3], P[4], M])}" fill="rgb(60,20,10)" fill-opacity=".14"/><polygon points="${f(P)}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`; break; }
+    case 'stone': g = `<polygon points="${MOAI.map(p => (p[0] * r).toFixed(1) + ',' + (p[1] * r).toFixed(1)).join(' ')}" ${a}/><path transform="scale(${r})" d="${MOAI_D}" fill="none" stroke="${col}" stroke-width="${(2 / r).toFixed(3)}" stroke-linejoin="round"/>`; break;
     case 'ghost': { const hw = r * 0.82, tp = -r * 0.12, bt = r * 0.78, f = (v) => v.toFixed(1); let d = `M${f(-hw)} ${f(bt)}V${f(tp)}A${f(hw)} ${f(hw)} 0 0 1 ${f(hw)} ${f(tp)}V${f(bt)}`;
       for (let i = 0; i < 3; i++) { const x0 = hw - 2 * hw * i / 3, x1 = x0 - 2 * hw / 3; d += `Q${f((x0 + x1) / 2)} ${f(bt - r * 0.48)} ${f(x1)} ${f(bt)}`; }
       g = `<path d="${d}Z" ${a}/>` + [-1, 1].map(k => `<ellipse cx="${f(k * r * 0.3)}" cy="${f(-r * 0.12)}" rx="${f(r * 0.12)}" ry="${f(r * 0.19)}" ${b}/>`).join(''); break; }
@@ -3394,12 +3393,10 @@ function enemyPath(e) {
       ctx.closePath();
       break;
     }
-    case 'stone': {                                                            // 깎인 바위
-      const P = stonePts(x, y, r);
-      for (let i = 0; i < P.length; i++) { if (i) ctx.lineTo(P[i][0], P[i][1]); else ctx.moveTo(P[i][0], P[i][1]); }
+    case 'stone':                                                              // 석상 (모아이)
+      for (let i = 0; i < MOAI.length; i++) { const p = MOAI[i]; if (i) ctx.lineTo(x + p[0] * r, y + p[1] * r); else ctx.moveTo(x + p[0] * r, y + p[1] * r); }
       ctx.closePath();
       break;
-    }
     case 'scale':                                                              // 큰 마름모 (두 쪽)
       ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.82, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.82, y); ctx.closePath();
       break;
@@ -3541,10 +3538,11 @@ function drawChargeMark(e, col) {
   ctx.moveTo(x - r * 0.36, y - r * 0.12); ctx.lineTo(x, y + r * 0.16); ctx.lineTo(x + r * 0.36, y - r * 0.12);
   ctx.moveTo(x - r * 0.26, y + r * 0.24); ctx.lineTo(x, y + r * 0.46); ctx.lineTo(x + r * 0.26, y + r * 0.24); ctx.stroke();
 }
-// 교란체·석화체 모양 (T12 O2). 다른 보스와 같은 그림체: 반투명 채움, 굵은 색 윤곽(drawEnemy0). 교란체는 안쪽 2px 선, 석화체는 선 없이 면의 명암만 (사용자 2026-11-28 B안).
-// 석화체: 깎인 바위
-const STONE_V = [[-0.96, -0.22], [-0.42, -0.92], [0.52, -0.86], [0.98, -0.08], [0.6, 0.84], [-0.62, 0.86]], STONE_R = [-0.08, -0.16];   // 반듯한 변의 육각 바위 (반지름 1 기준 x, y), 면이 모이는 마루
-function stonePts(x, y, r) { return STONE_V.map(p => [x + p[0] * r, y + p[1] * r]); }
+// 교란체·석화체 모양 (T12 O2). 다른 보스와 같은 그림체: 반투명 채움, 굵은 색 윤곽(drawEnemy0). 안쪽 2px 선. 석화체는 석상 얼굴 (사용자 2026-12-03, 예전의 깎인 바위 대신).
+// 석화체: 석상 (모아이). 반지름 1 기준 윤곽과 얼굴 선 (눈썹에서 코로 이어지는 선, 입)
+const MOAI_R = [[0.56, -1.02], [0.66, -0.3], [0.56, -0.16], [0.72, 0.66], [0.42, 1.02]], MOAI = MOAI_R.concat(MOAI_R.slice().reverse().map(p => [-p[0], p[1]]));
+const MOAI_F = [[[-0.44, -0.3], [-0.13, -0.3], [-0.22, 0.3], [0.22, 0.3], [0.13, -0.3], [0.44, -0.3]], [[-0.26, 0.62], [0.26, 0.62]]];
+const MOAI_D = MOAI_F.map(L => 'M' + L.map(p => p.join(' ')).join('L')).join('');
 // 교란체: 바람개비. 날개 하나 (반지름 1 기준 [각도, 거리]): 끝, 뒤로 휘는 배, 다음 날개 뿌리 쪽. 접힌 선은 핀에서 끝과 배 사이(FOLD 각)로
 const BLADE = [[0, 1.1], [0.98, 0.68], [Math.PI / 2 - 0.1, 0.22]], FOLD = 0.4;   // 날개가 가늘어 다른 보스와 덩치가 비슷하게 반지름보다 조금 크게
 const JUMBLE_SH = []; for (let k = 0; k < 4; k++) for (const [a, q] of BLADE) JUMBLE_SH.push([a + k * Math.PI / 2 - Math.PI / 2, q]);
@@ -3565,12 +3563,15 @@ function drawJumbleMark(e, col) {                // 접힌 선 넷과 가운데 
   ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke();
   ctx.beginPath(); ctx.arc(x, y, r * 0.05, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
 }
-// 석화체의 면: 선 없이 바탕색만 달리 한다. 윗면(왼쪽 위 셋째 변까지)은 흰빛을 얹어 밝게, 오른쪽 면은 그늘. 판의 칸을 굳히려 할 때(예고) 밝은 면이 하얗게 깜빡인다 (몸이 떠는 것은 drawEnemy)
-function stoneFacets(e, r) {
-  const x = e.x, y = e.y, P = stonePts(x, y, r), M = [x + STONE_R[0] * r, y + STONE_R[1] * r], b = C.S.m3, k = b && b.sw ? (RM.matches ? 0.6 : 0.5 + 0.5 * Math.sin(performance.now() / 130)) : 0;
-  const face = (Q, fill) => { ctx.beginPath(); Q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
-  face([P[0], P[1], P[2], M], `rgba(255,255,255,${0.28 + 0.45 * k})`);
-  face([P[2], P[3], P[4], M], 'rgba(60,20,10,.14)');
+// 석화체의 얼굴 (안쪽 2px 선). 판의 칸을 굳히려 할 때(예고) 눈썹 밑의 눈이 켜져 깜빡인다 (몸이 떠는 것은 drawEnemy)
+function drawStoneMark(e, col) {
+  const x = e.x, y = e.y, r = e.r, b = C.S.m3;
+  ctx.beginPath();
+  for (const L of MOAI_F) L.forEach((p, i) => i ? ctx.lineTo(x + p[0] * r, y + p[1] * r) : ctx.moveTo(x + p[0] * r, y + p[1] * r));
+  ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.stroke();
+  if (!b || !b.sw) return;
+  ctx.fillStyle = rgba(col, RM.matches ? 0.9 : 0.65 + 0.35 * Math.sin(performance.now() / 130));
+  for (const k of [-1, 1]) ctx.fillRect(x + (k * 0.335 - 0.085) * r, y - 0.2 * r, 0.17 * r, 0.13 * r);
 }
 // 돌격체: 예고하는 레인을 아래로 흐르는 갈매기표와 옅은 띠로 물들이고, 돌진할 때는 지나온 자리에 옅어지는 잔상을 남긴다 (화면용 기록은 적 객체에)
 function drawCharge(e, H, now) {
@@ -3861,7 +3862,6 @@ function drawEnemy0(e) {
   enemyPath(e); e.r = r0;
   ctx.fillStyle = e.flash > 0 ? TC.hit : iced ? 'rgba(160,230,255,.5)' : rgba(col, e.boss ? 0.28 : 0.2);
   ctx.fill();
-  if (e.type === 'stone') { const rr = e.flash > 0 ? r0 * 1.2 : r0; stoneFacets(e, rr); e.r = rr; enemyPath(e); e.r = r0; }   // 면의 명암 (윤곽선 밑에)
   if (drawCorr(e)) { if (e.flash > 0) e.r = r0 * 1.2; enemyPath(e); e.r = r0; }   // 부식 겹: 몸이 산 색으로 차오른다 (경로를 다시 잡고 테두리)
   ctx.lineWidth = e.boss ? 4 : 2.5; ctx.strokeStyle = iced ? '#d6f6ff' : e.stunT > 0 ? '#fff3a0' : e.slowT > 0 ? '#8fe3ff' : col; ctx.stroke();
   if (e.type === 'giant') { ctx.beginPath(); ngon(e.x, e.y, e.r * 0.55, 8, Math.PI / 8); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); }
@@ -3880,6 +3880,7 @@ function drawEnemy0(e) {
   if (e.type === 'charge') drawChargeMark(e, col);
   if (e.type === 'jumble') drawJumbleMark(e, col);
   if (e.type === 'ghost') drawGhostMark(e, col);
+  if (e.type === 'stone') drawStoneMark(e, col);
   if (e.elite) drawElite(e, col);
   drawStatus(e, iced);
   if (e.hp < e.maxHp) {
@@ -6516,8 +6517,13 @@ function draw() {
       c = J ? '255,79,163' : '224,120,92'; rem = J ? b.jw.t : Math.min(...b.sw.map(w => w.t));
       const pts = boardAim(J ? b.jw.rows.map(r => [b.C / 2, r + 0.5]) : b.sw.map(w => [w.i % b.C + 0.5, Math.floor(w.i / b.C) + 0.5]));
       if (pts) {
-        pts.forEach((a, i) => { aimBeam(ctx, e.x, e.y, a[0], a[1], c, rem, nowW, true, H, i > 0); });
-        aimOut = pts.map((a, i) => [e.x, e.y, a[0], a[1], c, rem, i > 0]);
+        const from = pts.map(a => {            // 석화체는 얼굴을 가리지 않게 몸 아래 끝에서 나간다
+          if (J) return [e.x, e.y];
+          const dx = a[0] - e.x, dy = a[1] - e.y, q = Math.hypot(dx, dy) || 1, m = e.r * Math.min(1.3, 1.04 * q / Math.max(1, dy));
+          return [e.x + dx / q * m, e.y + dy / q * m];
+        });
+        pts.forEach((a, i) => { aimBeam(ctx, from[i][0], from[i][1], a[0], a[1], c, rem, nowW, true, H, i > 0); });
+        aimOut = pts.map((a, i) => [from[i][0], from[i][1], a[0], a[1], c, rem, i > 0]);
         continue;
       }
       tx = W / 2;
