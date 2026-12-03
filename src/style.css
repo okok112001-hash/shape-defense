@@ -354,6 +354,7 @@ b { font-weight: 600; }
 /* 강화 결과 연출 */
 #fxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
 /* 기지 피해 (T17h): 화면 가장자리의 붉은 기운. 무늬는 ui hurtPaint, 투명도·크기는 hurtSync 가 매 프레임 */
+#spCv { position: absolute; z-index: 2; pointer-events: none; }   /* 특별 파츠: 무기 칸 위의 그림 (T18) */
 #hurt { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
 #hurt[hidden] { display: none; }
 #hurt > i { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
@@ -628,6 +629,12 @@ b { font-weight: 600; }
   position: relative; overflow: hidden;
   box-shadow: 0 0 9px -1px color-mix(in srgb, var(--g3) 40%, transparent);
 }
+/* 특별 파츠 출처 표시 (T18): 오른쪽 위 모서리의 작은 꼬리표. 칸 색(전설)으로 차고 그림은 바탕색으로 파낸다 */
+.spm { position: absolute; right: -1px; top: -1px; z-index: 1; width: 17px; height: 17px; padding: 1.5px 1px 2.5px 3px; border-bottom-left-radius: 9px; pointer-events: none; background: currentColor; }
+.spm svg { display: block; width: 13px; height: 13px; color: var(--panel); }
+.fpt .spm ~ em { margin-right: 13px; }
+.rw-ic { position: relative; overflow: hidden; }
+.rw-ic .spm { width: 20px; height: 20px; padding-left: 4px; } .rw-ic .spm svg { width: 15px; height: 15px; }
 .cell.kp.g3::after, .pic.g3::after, .prow.g3::after, .pt.g3::after, .aug.g3::after, .arow.g3::after, .cbox.g3::after, .curpart.g3::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%; pointer-events: none; opacity: .35;
   background: linear-gradient(105deg, transparent 0%, var(--sheen) 50%, transparent 100%);

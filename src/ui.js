@@ -460,8 +460,22 @@ const PICON = {
   mold: '<path d="M4 9l4-5h8l4 5-8 11z"/><path d="M4 9h16M9.5 4L12 20l2.5-16"/>',
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
-// 특별 파츠(T18) 아이콘: 그림 작업 전까지 비슷한 파츠의 그림을 빌려 쓴다 (docs/tasks.md T18 그림)
-for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold'], ['roam', 'light'], ['clutch', 'ramp']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
+// 특별 파츠 (T18): 등급이 하나(전설)뿐이라 보통 파츠보다 한 겹 더 그린다 (옅은 면 + 선)
+const SPF = 'fill="currentColor" fill-opacity=".22"';
+Object.assign(PICON, {
+  soul: `<path ${SPF} d="M5.200 7.600a5.600 5.600 0 0 1 11.200 0c0 3.200-1.200 4.600-2.600 5.500-1.700 1.100-1.700 2.200-.4 3 1.400.8 3 .3 3.400-1.100 1 2.500-.8 4.600-3.600 4.500-3.300-.1-5-2.300-4.500-4.700C6.700 13.200 5.200 11.200 5.200 7.600z"/><path d="M8.900 7v1.500M12.800 7v1.500" stroke-width="2.200"/><path d="M3.600 15.200c0 4.400 3.200 6.800 8.400 6.800s8.400-2.400 8.400-6.800"/>`,   // 넋이 잔으로 빨려 든다
+  slab: `<path ${SPF} d="M5.500 3.200 17 2l2.800 2.600-.6 15-2.700 2.200H6.200L4 19.400z"/><path d="M8.600 14 12 6.800l3.400 7.200z"/><path d="M9.800 18h.01M14.200 18h.01" stroke-width="2.600"/>`,   // 무늬를 새긴 돌판, 점 둘 (이음 2개)
+  reso: `<path d="M8.700 2.500v7.200a3.300 3.300 0 0 0 6.600 0V2.500M12 13v9" stroke-width="2.200"/><path d="M5.300 4.500c-1.200 2.200-1.200 4.600 0 6.800M18.700 4.500c1.200 2.200 1.200 4.600 0 6.800"/><path d="M2.200 3c-1.500 3.300-1.500 6.500 0 9.800M21.800 3c1.500 3.300 1.500 6.500 0 9.800" stroke-opacity=".6" stroke-width="1.500"/>`,   // 소리굽쇠
+  coil: `<rect ${SPF} x="8.800" y="1.800" width="6.400" height="20.400" rx="1.600" stroke-width="1.300"/><path d="M5.500 8.200 18.500 5M5.500 12 18.500 8.800M5.500 15.800l13-3.200M5.500 19.600l13-3.200" stroke-width="2.300"/><path d="M18.500 5c1.800-.4 2.700-1.300 2.700-3M5.500 19.600c-1.800.4-2.700 1-2.700 2.600"/>`,   // 심에 감긴 전선
+  quick: `<circle ${SPF} cx="4.600" cy="19" r="2.300"/><path d="M6.900 19h3l3.600-3.600V10L19 4.500"/><path d="M13.700 4H19.500V9.800"/><path d="M4.600 12.500V9l3.200-3.200M18.800 14v2.600l-2.600 2.700" stroke-width="1.500" stroke-opacity=".7"/><path d="M8.300 5.300h.01M15.800 19.700h.01" stroke-width="3"/>`,   // 꺾인 회로와 화살
+  clutch: `<path d="M5 21.500V2.500h14v19M2.800 21.500h18.400"/><path d="M7.600 5.200h8.800v3.600l-8.800 4.400z" fill="currentColor" stroke-width="1.200"/><path d="M5 17.200h4.700a2.300 2.300 0 0 1 4.600 0H19" stroke-width="1.600"/>`,   // 단두대
+  roam: `<circle cx="12" cy="12" r="6.300" stroke-width="2.600" stroke-dasharray="2.600 2.350" stroke-linecap="butt"/><circle ${SPF} cx="12" cy="12" r="4.600"/><path d="M12 12h.01" stroke-width="2.800"/><path d="M3.600 8.200.9 12l2.700 3.800M20.400 8.200l2.700 3.800-2.700 3.800"/>`,   // 좌우로 움직이는 톱니
+  mimic: `<path d="M8 14.500H5v-9.500h9.500v3M5 8H2.300M5 11.800H2.300M8 5V2.300M11.800 5V2.300" stroke-opacity=".6" stroke-width="1.500"/><rect ${SPF} x="8.800" y="8.800" width="10.200" height="10.200" rx="1"/><path d="M19 12h2.700M19 15.800h2.700M12 19v2.700M15.800 19v2.700"/><path d="M13.900 11.900l2 2-2 2-2-2z" fill="currentColor" stroke="none"/>`,   // 칩이 뒤의 칩을 베낀다
+  wall: `<path ${SPF} d="M2.500 21.500V4.500h4.800v3.800h2.400V4.500h4.600v3.800h2.400V4.500h4.800v17z"/><path d="M9 21.500v-4a3 3 0 0 1 6 0v4"/>`,   // 성벽
+  heart: `<path ${SPF} d="M12 21.500C5 16.600 1.800 12.600 1.800 8.300A5.300 5.300 0 0 1 12 5.800a5.300 5.300 0 0 1 10.200 2.500c0 4.300-3.200 8.300-10.200 13.200z"/><path d="M5.500 12h3.200l2-3.300 2.800 5.600 1.600-2.300h3.400" stroke-width="2.200"/>`,   // 뛰는 심장
+  medal: `<path d="M5 1.500 9.800 9M19 1.500 14.200 9M9.500 1.500h5"/><circle ${SPF} cx="12" cy="15.200" r="6.800"/><path d="M9 15.200l2.300 2.300 3.900-4.300"/>`,   // 훈장
+  sigil: `<circle ${SPF} cx="12" cy="5.600" r="4"/><path d="M10.300 9.400c0 2.600-1 4-3.600 4.600M13.700 9.400c0 2.600 1 4 3.600 4.600"/><path ${SPF} d="M3.500 14h17v4h-17z"/><path d="M5.500 22h13"/>`,   // 도장 (도전 웨이브를 받을 때 찍는 것)
+});
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -470,6 +484,26 @@ function partIcon(id, size) {
     return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}><path d="M12 1.2l9.6 3.4v6.6c0 5.700-4 9.700-9.600 11.600C6.400 20.900 2.400 16.900 2.400 11.200V4.600z" stroke-width="1.5" fill="currentColor" fill-opacity=".13"/><g transform="translate(12 11.200) scale(.54) translate(-12 -12)" stroke-width="2.800">${body}</g></svg>`;
   }
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}>${body}</svg>`;
+}
+// 특별 파츠 출처 표시 (T18): 파츠 칸 모서리에 접힌 꼬리표. 보스 전리품은 그 보스의 모습, 도전 훈장은 리본 달린 훈장
+const spm = {};
+function spMark(id) {
+  const D = C.PARTS[id]; if (!D || !D.sp) return '';
+  const t = D.sp === 'boss' ? D.boss : 'chal';
+  if (!spm[t]) {
+    const P = (Q) => 'M' + Q.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', ng = (r, n, a0, f) => Array.from({ length: n }, (_, i) => { const a = a0 + i * 2 * Math.PI / n, q = f ? f(i) * r : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
+    const d = t === 'giant' ? P(ng(10.5, 8, Math.PI / 8)) + P(ng(5.2, 8, Math.PI / 8))
+      : t === 'jammer' ? 'M-4.500-10.500H4.500V-4.500H10.500V4.500H4.500V10.500H-4.500V4.500H-10.500V-4.500H-4.500ZM-1.300-.2-2.200 4.600H2.200L1.300-.2A2.600 2.600 0 1 0-1.300-.2Z'
+      : t === 'shield' ? 'M-9-11.500H9V-3.500L0 2.500-9-3.500ZM-11 1 0 8 11 1V5L0 12-11 5Z'
+      : t === 'corrode' ? P(ng(10.5, 16, 0, i => (i >> 1) % 2 ? 0.74 : 1)) + P(ng(3.8, 10, 0))
+      : t === 'charge' ? 'M-10.500-9 0-3.500 10.500-9 0 11Z'
+      : t === 'stone' ? P(stonePts(0, 0, 11)) + 'M-3.500-12-.5-3.500-6 2.500-4.500 4 1-2 7.500 1 8.300-1 2-4-1.500-12Z'
+      : t === 'jumble' ? P(shPts(JUMBLE_SH, 11, -0.35))
+      : t === 'ghost' ? 'M-8.500 10V-1.500a8.500 8.500 0 0 1 17 0V10L5.700 6.500 2.800 10 0 6.500-2.800 10-5.700 6.500ZM-3.200-4a1.700 2.400 0 1 0 .01 0ZM3.200-4a1.700 2.400 0 1 0 .01 0Z'
+      : 'M-6.500 2.500-9 12-4.500 10.500-1.500 13 0 7 1.500 13 4.500 10.500 9 12 6.500 2.500ZM0-11.500A7.500 7.500 0 1 0 .01-11.500ZM0-7.500A3.500 3.500 0 1 1-.01-7.500Z';
+    spm[t] = `<i class="spm ${t === 'chal' ? 'ch' : 'bo'}"><svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="${d}" fill="currentColor"${t === 'chal' ? '' : ' fill-rule="evenodd"'}/></svg></i>`;
+  }
+  return spm[t];
 }
 const SHARD = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#ffc83d" fill-opacity=".85" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2v20M3 7l18 10M21 7L3 17" stroke="#b07a00" stroke-opacity=".45" stroke-width="1"/></svg>`;
 const FLAME = `<svg viewBox="0 0 24 24" width="16" height="16" ${SVG_ATTR}><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-6z"/></svg>`;
@@ -480,10 +514,10 @@ const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 // 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 작은 반짝임. 설정 '파츠 추천'으로 끈다
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 1.500Q13.100 10.900 21 12Q13.100 13.100 12 22.500Q10.900 13.100 3 12Q10.900 10.900 12 1.500z"/></svg>`;   // 네 갈래 반짝임 (세로가 조금 길다)
-// 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 모서리 표시 그림은 따로 할 일 (docs/tasks.md T18)
+// 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 칸 모서리의 그림은 spMark
 function pDesc(p) { const tg = C.partTag(p.id); return (tg ? tg + ' · ' : '') + C.partDesc(p); }
 function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p)}`; }
-function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}</span>`; }
+function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}${spMark(p.id)}</span>`; }
 function partRow(p, attr, selected, fit) {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천)
   return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(16)}</span>` : ''}</button>`;
 }
@@ -839,7 +873,7 @@ function bossRewards(list) {
     const x = Math.max(34, Math.min(a.width - 34, wr.left - a.left + r.x * sc + off)), y = Math.max(46, Math.min(wr.top - a.top + wr.height - 40, wr.top - a.top + r.y * sc));
     const d = document.createElement('div');
     d.className = 'rw'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.setProperty('--c', col);
-    d.innerHTML = `<span class="rw-ic">${it.kind === 'w' ? icon(it.type, 34) : it.kind === 't' ? TICKET(34) : it.kind === 's' ? SHARD.replace(/width="15" height="15"/, 'width="34" height="34"') : partIcon(it.id, 34)}</span><span class="rw-l">${r.gold ? '황금 보상' : r.crate ? '보급 상자' : it.kind === 's' ? '조각 +' + fmtInt(it.n) : '보스 보상'}</span>`;
+    d.innerHTML = `<span class="rw-ic">${it.kind === 'w' ? icon(it.type, 34) : it.kind === 't' ? TICKET(34) : it.kind === 's' ? SHARD.replace(/width="15" height="15"/, 'width="34" height="34"') : partIcon(it.id, 34) + spMark(it.id)}</span><span class="rw-l">${r.gold ? '황금 보상' : r.crate ? '보급 상자' : it.kind === 's' ? '조각 +' + fmtInt(it.n) : '보스 보상'}</span>`;
     if (r.gold) d.classList.add('gold');
     d._item = it; d.dataset.until = performance.now() + 2600;
     while (rewLayer.children.length > 6) { const f = rewLayer.firstChild; incoming.delete(f._item); f.remove(); }
@@ -925,7 +959,7 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   let inner = '', cls = 'cell';
   if (!it) cls += ' empty';
   else if (it.kind === 'w') { inner = icon(it.type, 20, it.evo) + `<b>${lvTxt(it)}</b>`; cls += ' kw' + (it.evo ? ' evo' : ''); }
-  else if (it.kind === 'p') { inner = partIcon(it.id, 26); cls += ' kp g' + it.g + (isBasePart(it) ? ' kb' : ''); }
+  else if (it.kind === 'p') { inner = partIcon(it.id, 26) + spMark(it.id); cls += ' kp g' + it.g + (isBasePart(it) ? ' kb' : ''); }
   else if (it.kind === 't') { inner = TICKET(26); cls += ' kt'; }
   const meltable = mv && C.meltable(it);
   if (mv) cls += meltable ? ' meltable' : ' dim';
@@ -1173,7 +1207,7 @@ function fwAugPop(augs) {
 // 파츠 이름표 하나 (T16b 규칙 그대로: 비었고 달 수 있는 파츠가 인벤토리에 있으면 .can)
 function fwTag(parts, k, can) {
   const p = parts[k];
-  if (p) return `<button type="button" class="fpt fw-s g${p.g}" data-wpart="${k}">${partIcon(p.id, 18)}<small>${C.PARTS[p.id].name}</small><em>${GR[p.g]}</em></button>`;
+  if (p) return `<button type="button" class="fpt fw-s g${p.g}" data-wpart="${k}">${partIcon(p.id, 18)}${spMark(p.id)}<small>${C.PARTS[p.id].name}</small><em>${GR[p.g]}</em></button>`;
   if (can) return `<button type="button" class="fpt fw-s empty can" data-wpart="${k}" aria-label="파츠 장착">${FPT_ADD}</button>`;
   return `<button type="button" class="fpt fw-s empty" data-wpart="${k}"><small>파츠</small></button>`;
 }
@@ -6591,25 +6625,184 @@ function drawWaveEnd(H, e) {
   }
 }
 // 연결: 레인 아래쪽에 연결 상태 (꺼짐, 공속 -50% ~ +%)
-function spTag(w, k, on) {
-  if (w.cbT > 0) return '선고 ' + Math.ceil(w.cbT) + '초';
-  if (on && w.qT > 0) return '순발';
-  if (!on && w.chg > 0) return '충전 ' + Math.floor(w.chg) + '초';
-  if (on && w.chg > 0) return '방전';
-  if (on && C.clutchReady(k)) return '선고 준비';
-  return '';
-}
+function spRate(w) { const st = C.stats(w); return (w.chg > 0 && st.coil ? 1 + st.coil : 1) * (w.qT > 0 && st.quick ? 1 + st.quick : 1) * (w.cbT > 0 ? C.CLUTCH.m : 1); }   // 특별 파츠 (T18): 잠깐 걸리는 공격 속도 배수 (충전 코일, 순발 회로, 사형 선고)
 function drawPipeTags(S, H) {
   const L = C.pipeLinks(), oa = outA(); if (oa <= 0) return;
   ctx.font = '14px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = oa;   // 웨이브를 막음: 판의 물길과 함께 꺼진다
   for (let k = 0; k < C.LANES; k++) {
     const w = S.slots[k]; if (!w) continue;
-    const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) - 1) * 100);   // fr: 유격 동력기 (T18)
+    const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) * spRate(w) - 1) * 100);   // fr: 유격 동력기 (T18)
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    const sp = w.sz || (w.gz && on) ? '' : spTag(w, k, on);   // 특별 파츠(T18) 상태: 사형 선고·순발 회로·충전 코일 (그림 작업 전 임시 글)
-    ctx.fillText(w.sz ? '봉쇄' : w.gz && on ? '회복' : sp || (on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
+    const sp = sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k) ? '한 번 더' : '';   // 사형 선고: 한 번 눌렀음 (한 번 더 누르면 켜진다)
+    ctx.fillText(sp || (w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;
+}
+/* ---------- 특별 파츠 (T18): 무기 칸 위의 그림 ---------- */
+// 무기 칸은 다시 그려질 때마다 새 요소가 되므로, 그 위에 덮은 캔버스 하나에 매 프레임 그린다 (그릴 것이 있을 때만). 칸 위로 SPUP 만큼 전장에 걸친다.
+// 충전 코일: 못 쏘는 동안 칸 테두리에 전선이 아래(물길)에서부터 감기고, 쏘면 흐르며 풀린다. 순발 회로: 칸 양옆의 회로가 켜지고 남은 시간만큼 남는다.
+// 사형 선고: 칸 위쪽에 단두대 날이 걸려 있다가, 켜면 떨어져 박히고 칸이 타오른다(불길 높이와 테두리가 남은 시간).
+const spCv = document.createElement('canvas'); spCv.id = 'spCv'; spCv.hidden = true; spCv.setAttribute('aria-hidden', 'true'); $('#app').appendChild(spCv);
+const spG = spCv.getContext('2d'), SPUP = 54, spV = new WeakMap();   // 무기마다 화면 상태
+const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn; };
+function spSync(dt) {
+  const S = C.S, on = S && S.pipe && S.m3 && mode !== 'start' && (prepWave() || outBoard()) && S.slots.some(w => w && spHas(w));
+  if (!on) { if (!spCv.hidden) spCv.hidden = true; return; }
+  const a = $('#app').getBoundingClientRect(), r = elW.getBoundingClientRect(); if (r.width < 10) return;
+  const d = Math.min(2.5, window.devicePixelRatio || 1), W = r.width, H = r.height + SPUP, pw = Math.round(W * d), ph = Math.round(H * d);
+  if (spCv.width !== pw || spCv.height !== ph) { spCv.width = pw; spCv.height = ph; spCv.style.width = W + 'px'; spCv.style.height = H + 'px'; }
+  const tp = (r.top - a.top - SPUP).toFixed(1) + 'px', lf = (r.left - a.left).toFixed(1) + 'px';
+  if (spCv.style.top !== tp) spCv.style.top = tp; if (spCv.style.left !== lf) spCv.style.left = lf;
+  if (spCv.hidden) spCv.hidden = false;
+  const g = spG, now = performance.now(), pa = outA();
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  if (pa <= 0) return;
+  let L = null;                                  // 물길 (충전 코일이 있을 때만, 한 프레임에 한 번)
+  for (let k = 0; k < C.LANES; k++) {
+    const w = S.slots[k], el = elW.children[k]; if (!w || !el || C.isClosed(k) || !spHas(w) || (drag && drag.active && drag.src && drag.src.from === 'slot' && drag.src.k === k)) continue;
+    const st = C.stats(w), q = el.getBoundingClientRect(), x = q.left - r.left, y = q.top - r.top + SPUP, col = C.WEAPONS[w.type].color;
+    let v = spV.get(w); if (!v) spV.set(w, v = { chg: 0, qa: 0, qT: 0, cb: w.cbT || 0, f0: -1e9, e0: -1e9, rd: 0 });
+    g.globalAlpha = pa;
+    if (st.coil && (w.chg > 0 || v.chg > 0.004)) spCoil(g, x, y, q.width, q.height, w, v, col, (L || (L = C.pipeLinks()))[k], now, dt, k);
+    if (st.quick) spQuick(g, x, y, q.width, q.height, w, v, col, now, dt, k);
+    if (st.clutchOn) spClutch(g, x, y, q.width, q.height, w, v, col, now, dt, k);
+  }
+  g.globalAlpha = 1;
+}
+// 칸 테두리 위의 점: 아래 가운데에서 한쪽(sd = 1 오른쪽, -1 왼쪽)으로 올라가 위 가운데까지. 거리 s 의 자리와 바깥 방향
+function spEdge(w, h, R, s, sd) {
+  const a = w / 2 - R, b = h - 2 * R, q = R * Math.PI / 2; let x, y, nx, ny;
+  if (s < a) { x = s; y = h; nx = 0; ny = 1; }
+  else if (s < a + q) { const t = (s - a) / R; nx = Math.sin(t); ny = Math.cos(t); x = a + nx * R; y = h - R + ny * R; }
+  else if (s < a + q + b) { x = w / 2; y = h - R - (s - a - q); nx = 1; ny = 0; }
+  else if (s < a + 2 * q + b) { const t = (s - a - q - b) / R; nx = Math.cos(t); ny = -Math.sin(t); x = a + nx * R; y = R + ny * R; }
+  else { x = a - (s - a - 2 * q - b); y = 0; nx = 0; ny = -1; }
+  return [w / 2 + sd * x, y, sd * nx, ny];
+}
+const spHalf = (w, h, R) => (w / 2 - R) * 2 + h - 2 * R + R * Math.PI;   // 테두리 반 바퀴
+function spCoil(g, x, y, w, h, o, v, col, n, now, dt, k) {   // n: 이 무기의 물길 (pipeLinks)
+  const fr = Math.min(1, (o.chg || 0) / C.COIL.cap), on = !o.sz && (n[3] || n[0] >= C.pipeP().need);   // on: 쏘는 중 (풀린다)
+  v.chg += (fr - v.chg) * Math.min(1, dt * 10); if (v.chg < 0.004) return;
+  const light = theme.scheme === 'light', rm = RM.matches, R = 6; x += 1.2; y += 1.2; w -= 2.4; h -= 2.4;
+  const half = spHalf(w, h, R), N = Math.round(half / 4.4), gap = half / N, m = v.chg * N;
+  g.save(); g.translate(x, y); g.lineCap = 'round'; g.lineJoin = 'round';
+  const turns = (pick) => {                      // 감긴 줄: 테두리를 비스듬히 가로지르는 짧은 선들 (기울기와 길이가 조금씩 다르다)
+    g.beginPath();
+    for (const sd of [1, -1]) for (let i = 0; i < m; i++) {
+      if (pick && !pick(i, sd)) continue;
+      const e = Math.min(1, m - i), p = spEdge(w, h, R, Math.min(half - 0.01, (i + 0.5) * gap), sd), z = (2.4 + 0.5 * hash(i * 1.7 + sd + k)) * e, t = sd * (1.1 + 0.4 * hash(i * 2.9 + sd)), tx = p[3] * t, ty = -p[2] * t;
+      g.moveTo(p[0] - p[2] * z - tx, p[1] - p[3] * z - ty); g.lineTo(p[0] + p[2] * z + tx, p[1] + p[3] * z + ty);
+    }
+  };
+  const full = fr >= 0.999, br = rm ? 0.6 : 0.5 + 0.5 * Math.sin(now / (full ? 240 : 420));
+  g.beginPath(); for (const sd of [1, -1]) for (let j = 0; j <= 30; j++) { const p = spEdge(w, h, R, Math.min(half - 0.01, m * gap) * j / 30, sd); if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+  g.lineWidth = 8; g.strokeStyle = rgba(col, on ? 0.26 : full ? 0.12 + 0.2 * br : 0.09); g.stroke();   // 둘레에 번지는 빛 (다 감기면 숨 쉰다)
+  g.lineWidth = 1.4; g.strokeStyle = rgba(light ? '#39435a' : '#000000', light ? 0.45 : 0.6); g.stroke();   // 심
+  turns(); g.lineWidth = 2; g.strokeStyle = col; g.stroke();
+  const ph = rm ? 0 : now / (on ? 26 : 110);     // 흐르는 전류: 감길 때는 천천히, 풀릴 때는 빠르게 무기 위쪽으로
+  turns((i, sd) => (i - ph + (sd > 0 ? 0 : 4.3) + 1e7) % 11 < (on ? 4 : 1.7)); g.lineWidth = light ? 3.2 : 1.2; g.strokeStyle = light ? col : 'rgba(255,255,255,.92)'; g.stroke();   // 밝은 테마: 굵은 마디가 지나간다
+  if (!full) for (const sd of [1, -1]) {         // 감기는(풀리는) 끝의 불꽃
+    const p = spEdge(w, h, R, Math.min(half - 0.1, m * gap), sd), z = 3.6 + 2 * (rm ? 0.5 : hash(Math.floor(now / 60) + sd * 3.1));
+    const gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], z * 2); gr.addColorStop(0, rgba(col, 0.6)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(p[0] - z * 2, p[1] - z * 2, z * 4, z * 4);
+    m3Star(g, p[0], p[1], z, '#ffffff', 0.95);
+  }
+  g.restore();
+}
+function spQuick(g, x, y, w, h, o, v, col, now, dt, k) {
+  const T = C.QUICK.t, q = Math.max(0, o.qT || 0);
+  if (q > v.qT + 0.2) { v.q0 = now; }            // 물길이 바뀌어 다시 켜짐
+  v.qT = q; v.qa += ((q > 0 ? 1 : 0) - v.qa) * Math.min(1, dt * (q > 0 ? 14 : 5)); if (v.qa < 0.01) return;
+  const rm = RM.matches, light = theme.scheme === 'light', e = rm ? 1 : Math.min(1, (now - (v.q0 || 0)) / 260), in1 = 1 - (1 - e) * (1 - e), f = Math.min(in1, Math.max(0.03, q / T)), a0 = g.globalAlpha;
+  g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round'; g.globalAlpha = a0 * v.qa;
+  if (!rm && now - (v.q0 || 0) < 420) {          // 켜지는 순간: 아래 가운데에서 양쪽으로 테두리를 훑고 올라가는 빛
+    const u = (now - v.q0) / 420, half = (w / 2 - 7) * 2 + h - 14 + 7 * Math.PI, s1 = half * (1 - (1 - u) * (1 - u)), s0 = Math.max(0, s1 - half * 0.3 * (1 - u) - 6);
+    for (const sd of [1, -1]) { g.beginPath(); for (let j = 0; j <= 10; j++) { const p = spEdge(w, h, 7, Math.min(half - 0.1, s0 + (s1 - s0) * j / 10), sd); if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); } g.lineWidth = 5; g.strokeStyle = rgba(col, 0.35 * (1 - u)); g.stroke(); g.lineWidth = 2.4; g.strokeStyle = rgba(light ? col : '#ffffff', 1 - u); g.stroke(); }
+  }
+  for (const sd of [-1, 1]) for (let t = 0; t < 2; t++) {   // 한쪽에 회로 두 줄: 아래에서 올라와 45도로 꺾이고 동그란 단자에서 끝난다 (칸마다 꺾이는 자리가 다르다)
+    const H1 = hash(k * 3.7 + sd * 1.9 + t * 5.3), H2 = hash(k * 7.1 + sd * 2.3 + t * 3.9), X = (m) => sd < 0 ? m : w - m;
+    const m0 = t ? 12.5 : 6, m1 = t ? 16 + 1.5 * H1 : 10 + H1, y0 = h - 2, y1 = h * (t ? 0.8 + 0.06 * H1 : 0.62 + 0.14 * H1), y2 = t ? h * (0.6 + 0.07 * H2) : h * (0.3 + 0.1 * H2), jg = Math.abs(m1 - m0), y3 = t ? 0 : 7 + 7 * H1;
+    const P = t ? [[m0, y0], [m0, y1], [m1, y1 - jg], [m1, y2]] : [[m0, y0], [m0, y1], [m1, y1 - jg], [m1, y2], [m0, y2 - jg], [m0, y3]];
+    let len = 0; for (let j = 1; j < P.length; j++) len += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]);
+    const path = () => { g.beginPath(); P.forEach((p, j) => { if (j) g.lineTo(X(p[0]), p[1]); else g.moveTo(X(p[0]), p[1]); }); };
+    path(); g.lineWidth = 1.3; g.strokeStyle = rgba(col, 0.28); g.stroke();   // 꺼진 회로 자국
+    g.setLineDash([len * f, len + 5]); g.lineWidth = 5; g.strokeStyle = rgba(col, 0.2); g.stroke(); g.lineWidth = 2; g.strokeStyle = col; g.stroke();   // 남은 시간만큼 켜진 회로
+    if (!rm) { const sp = 22 + 6 * H2; g.save(); g.beginPath(); g.rect(0, h - 2 - (h - 2 - P[P.length - 1][1]) * f, w, h); g.clip(); path(); g.setLineDash([4.5, sp - 4.5]); g.lineDashOffset = -((now / (7 + 2 * H1)) % sp); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke(); g.restore(); }   // 위로 달리는 신호
+    g.setLineDash([]);
+    const p = P[P.length - 1], lit = f > 0.97 || (!rm && hash(Math.floor(now / 90) + t + sd) < 0.5 && f > 0.6);
+    g.beginPath(); g.arc(X(p[0]), p[1], 2.3, 0, 6.3); g.fillStyle = lit ? col : theme.v.panel; g.fill(); g.lineWidth = 1.4; g.strokeStyle = rgba(col, f > 0.6 ? 1 : 0.4); g.stroke();
+  }
+  g.restore();
+}
+// 단두대 날: (x, y) 는 날 윗변 왼쪽 끝, w 너비. 무거운 머리토막 아래 오른쪽이 깊은 빗날
+const BLD = { hd: 3.6, l: 6.5, r: 17 };         // 머리토막 높이, 왼쪽·오른쪽 날 끝의 깊이
+function spBlade(g, x, y, w, col, gl, light) {
+  const H = BLD, ink = light ? '#39435a' : '#0a1020';
+  g.lineJoin = 'round';
+  const gr = g.createLinearGradient(x, y, x + w, y + 5);   // 강철: 비스듬히 두 번 밝아진다
+  for (const [p, c] of light ? [[0, '#aab4c6'], [0.22, '#e6ebf3'], [0.34, '#b3bccd'], [0.7, '#97a2b6'], [0.82, '#d5dce8'], [1, '#8c97ac']] : [[0, '#8390a8'], [0.22, '#dfe6f2'], [0.34, '#93a0b8'], [0.7, '#6f7c95'], [0.82, '#b9c4d8'], [1, '#65728b']]) gr.addColorStop(p, c);
+  g.beginPath(); g.moveTo(x + 1.5, y + H.hd); g.lineTo(x + w - 1.5, y + H.hd); g.lineTo(x + w - 1.5, y + H.r); g.lineTo(x + 1.5, y + H.l); g.closePath();
+  g.fillStyle = gr; g.fill(); g.lineWidth = 1.1; g.strokeStyle = ink; g.stroke();
+  g.beginPath(); g.moveTo(x + 2, y + H.l - 0.7); g.lineTo(x + w - 2, y + H.r - 0.9); g.lineTo(x + w - 2, y + H.r - 4.4); g.lineTo(x + 2, y + H.l - 2.2); g.closePath(); g.fillStyle = `rgba(255,255,255,${light ? 0.9 : 0.75})`; g.fill();   // 갈아 낸 날면
+  if (gl > 0) { g.beginPath(); g.moveTo(x + 2, y + H.l + 0.8); g.lineTo(x + w - 2, y + H.r + 0.8); g.lineWidth = 2; g.strokeStyle = rgba(col, Math.min(1, gl)); g.stroke(); }   // 날 끝에 맺힌 무기 색
+  m3RR(g, x, y, w, H.hd + 0.8, 1.2); g.fillStyle = light ? '#4b566d' : '#313d55'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1; g.stroke();   // 머리토막과 못
+  g.fillStyle = light ? '#c5cedd' : '#93a0b8'; for (const q of [0.14, 0.5, 0.86]) { g.beginPath(); g.arc(x + w * q, y + H.hd / 2 + 0.4, 0.9, 0, 6.3); g.fill(); }
+}
+// 불길: 바닥에서 솟는 혀. 저마다 높이와 흔들림이 다르고 끝이 가늘게 휜다
+function spFlames(g, x, y, w, hh, n, sd, now) {
+  g.beginPath();
+  for (let j = 0; j < n; j++) {
+    const a = hash(sd + j * 3.7), cx = x + w * (j + 0.5) / n + (a - 0.5) * 4, bw = w / n * (0.85 + 0.4 * a), p = now / (150 + 70 * a) + a * 40;
+    const q = hh * (0.55 + 0.45 * hash(sd + j * 7.9)) * (0.8 + 0.2 * Math.sin(p) + 0.1 * Math.sin(p * 2.3)), tx = cx + Math.sin(p * 0.7 + j) * 4.5;
+    g.moveTo(cx - bw, y); g.bezierCurveTo(cx - bw, y - q * 0.45, tx - 1, y - q * 0.55, tx, y - q); g.bezierCurveTo(tx + 2, y - q * 0.6, cx + bw, y - q * 0.4, cx + bw, y); g.closePath();
+  }
+  g.fill();
+}
+function spClutch(g, x, y, w, h, o, v, col, now, dt, k) {
+  const T = C.CLUTCH.t, t = o.cbT || 0, rm = RM.matches, light = theme.scheme === 'light', rdy = C.clutchReady(k), a0 = g.globalAlpha;
+  if (t > 0 && !(v.cb > 0)) v.f0 = now;          // 켜짐: 날이 떨어진다
+  if (!(t > 0) && v.cb > 0) v.e0 = now;          // 끝남
+  v.cb = t;
+  v.rd += ((rdy || t > 0 ? 1 : 0) - v.rd) * Math.min(1, dt * 5); if (v.rd < 0.01) return;   // 틀과 날이 나타난 정도 (쓰고 나면 서서히 사라진다)
+  const bx = x + 4.5, bw = w - 9, top = y + 1, mine = t <= 0 && rdy && sel && sel.from === 'slot' && sel.k === k, used = !rdy;
+  const el = now - v.f0, u0 = rm ? 1 : Math.min(1, el / 120), hit = el - 120, fr = t / T;
+  const bnc = used && hit > 0 && hit < 160 && !rm ? -3 * Math.sin(Math.PI * hit / 160) : 0, by = used ? top + (h - BLD.r - 3) * u0 * u0 + bnc : top + (mine ? (rm ? -1 : -1.5 + (hash(Math.floor(now / 30)) - 0.5)) : 0) - (1 - v.rd) * 10;
+  g.save(); g.globalAlpha = a0 * v.rd;
+  if (t > 0 && u0 >= 1) {                        // 타오르는 칸: 남은 시간만큼 불길이 낮아진다
+    g.save(); m3RR(g, x + 1, y + 1, w - 2, h - 2, 6); g.clip();
+    const up = rm ? 1 : Math.min(1, hit / 200), hh = (h * 0.3 + h * 0.85 * fr) * up, gr = g.createLinearGradient(0, y + h, 0, y + h - hh);
+    gr.addColorStop(0, rgba(col, light ? 0.6 : 0.65)); gr.addColorStop(0.55, rgba(col, light ? 0.34 : 0.36)); gr.addColorStop(1, rgba(col, 0.05)); g.fillStyle = gr;
+    spFlames(g, x, y + h, w, hh, 6, k + 1.3, rm ? 0 : now); spFlames(g, x, y + h, w, hh * 0.72, 5, k + 5.1, rm ? 0 : now * 1.2);
+    const g2 = g.createLinearGradient(0, y + h, 0, y + h - hh * 0.5); g2.addColorStop(0, 'rgba(255,255,255,.75)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = g2;
+    spFlames(g, x + 3, y + h, w - 6, hh * 0.5, 6, k + 8.7, rm ? 0 : now * 1.35);
+    g.restore();
+  }
+  g.lineCap = 'round';                           // 틀: 양옆 기둥(날이 타고 내리는 홈)과 매단 줄
+  for (const q of [x + 2.6, x + w - 2.6]) { g.beginPath(); g.moveTo(q, y + 4); g.lineTo(q, y + h - 4); g.lineWidth = 2.6; g.strokeStyle = light ? '#4b566d' : '#4a5873'; g.stroke(); g.lineWidth = 0.8; g.strokeStyle = light ? '#b9c3d4' : '#93a0b8'; g.stroke(); }
+  if (!used) { g.beginPath(); for (const q of [0.3, 0.7]) { g.moveTo(x + w * q, y - 5); g.lineTo(bx + bw * q, by); } g.lineWidth = 1.2; g.strokeStyle = light ? '#4b566d' : '#93a0b8'; g.stroke(); }
+  if (t > 0) {                                   // 테두리: 남은 시간 (위 가운데에서부터 꺼져 내려온다)
+    const half = spHalf(w, h, 7), s1 = Math.max(2, (half - 0.1) * fr); g.beginPath();
+    for (const sd of [1, -1]) for (let j = 0; j <= 32; j++) { const p = spEdge(w, h, 7, s1 * j / 32, sd); if (j) g.lineTo(x + p[0], y + p[1]); else g.moveTo(x + p[0], y + p[1]); }
+    g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = rgba(col, 0.25); g.stroke(); g.lineWidth = 2.6; g.strokeStyle = col; g.stroke();
+  }
+  if (used && u0 < 1) { const gr = g.createLinearGradient(0, y, 0, by + 6); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(1, rgba(light ? col : '#ffffff', 0.55)); g.fillStyle = gr; g.fillRect(bx, y, bw, by + 6 - y); }   // 떨어지는 날이 남기는 자취
+  spBlade(g, bx, by, bw, col, used ? 1 : mine ? 1 : rm ? 0.6 : 0.4 + 0.3 * Math.sin(now / 620 + k), light);
+  if (!used && !rm) {                            // 이따금 날을 따라 미끄러지는 빛
+    const u = ((now + k * 700) % 2800) / 560; if (u < 1) m3Star(g, bx + 2 + (bw - 4) * u, by + BLD.l + (BLD.r - BLD.l) * u - 0.5, 6 * Math.sin(Math.PI * u), '#ffffff', 1);
+  }
+  if (t > 0 && !rm && hit >= 0) {
+    for (let j = 0; j < 12; j++) {               // 칸 위로 날아오르는 불티 (자리와 빠르기가 저마다 다르고 꼬리가 남는다)
+      const P = 420 + 420 * hash(j * 3.3 + k), Q = now / P + hash(j * 7.7), n = Math.floor(Q), u = Q - n, sx = x + w * (0.08 + 0.84 * hash(n * 2.3 + j * 5.1)), yy = y + h * 0.5 - (h * 0.5 + 46) * u, dx = Math.sin(u * 5 + j) * 4;
+      g.strokeStyle = rgba(col, 0.9 * Math.sin(Math.PI * u) * Math.min(1, hit / 250)); g.lineWidth = (0.9 + 1.3 * hash(j * 1.9)) * (1.2 - 0.6 * u); g.beginPath(); g.moveTo(sx + dx, yy); g.lineTo(sx + dx * 0.6, yy + 4 + 5 * hash(j)); g.stroke();
+    }
+    if (hit >= 0 && hit < 420) {                 // 박히는 순간: 번쩍임, 날을 따라 옆으로 튀는 불티
+      const u = hit / 420; m3RR(g, x, y, w, h, 6); g.fillStyle = `rgba(255,255,255,${(0.8 * Math.pow(1 - u, 4)).toFixed(3)})`; g.fill();
+      for (let j = 0; j < 18; j++) {
+        const q = hash(j * 4.7 + k), sd = j % 2 ? 1 : -1, vx = sd * (18 + 46 * hash(j * 2.1)), vy = -(20 + 70 * hash(j * 3.9)), e = u * (0.7 + 0.5 * q), X = (e2) => x + w * (0.5 + sd * 0.35 * q) + vx * e2, Y = (e2) => y + h - 8 + vy * e2 + 95 * e2 * e2, e1 = Math.max(0, e - 0.09);
+        g.strokeStyle = rgba(j % 3 ? col : light ? '#ffb020' : '#ffffff', 1 - u); g.lineWidth = 1 + 1.3 * (1 - u); g.beginPath(); g.moveTo(X(e1), Y(e1)); g.lineTo(X(e), Y(e)); g.stroke();
+      }
+    }
+  }
+  g.restore();
 }
 /* ---------- 상태 표시 ---------- */
 const OPOS = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];   // 구체 위치 계산용 (매 프레임 새로 만들지 않는다)
@@ -6788,7 +6981,7 @@ function chFace(c) {
   if (c.k === 'g') return `<span class="cf g"><i>◆</i><b data-n="${fmtInt(c.v).length}">+${fmtInt(c.v)}</b><small>재화</small></span>`;
   if (c.k === 's') return `<span class="cf s">${SHARD.replace('width="15" height="15"', 'width="26" height="26"')}<b data-n="${fmtInt(c.n).length}">+${fmtInt(c.n)}</b><small>강화 조각</small></span>`;
   const p = c.items[0];
-  return `<span class="cf p"><span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}</span><small>${C.PARTS[p.id].name}${c.items.length > 1 ? ' +' + (c.items.length - 1) : ''}</small></span>`;
+  return `<span class="cf p">${picHtml(p)}<small>${C.PARTS[p.id].name}${c.items.length > 1 ? ' +' + (c.items.length - 1) : ''}</small></span>`;
 }
 const chPips = (R) => Array.from({ length: C.chalPickN() }, (_, i) => `<i class="${i < R.picked.length ? 'on' : ''}"></i>`).join('');
 const chInfo = (R) => { const p = R.picked.map(i => R.cards[i]).filter(c => c.k === 'p').pop(); return p ? partLine(p.items[0]) : ''; };
@@ -6958,6 +7151,45 @@ function m3Stone(g, x, y, R, id, a) {
   m3RR(g, x - h, y - h, h * 2, h * 2, 6); g.lineWidth = 2; g.strokeStyle = col; g.stroke();
   m3Glyph(g, G_ROCK, x, y, h * 1.3, col, 2, rgba(col, 0.3)); m3Glyph(g, G_ROCKC, x, y, h * 1.3, col, 1.6);
   g.globalAlpha = a0;
+}
+// 석판 각인기의 돌 (T18): 모서리가 깎인 돌판에 무기 그림을 파 새겼다. 판 바깥 테두리는 무기 색으로 물들고, 아래 점 둘은 이음 2개로 센다는 새김.
+// 그 무기와 이어지면 새긴 홈에 빛이 흘러 천천히 숨 쉰다. 새 판에서는 빈 돌판에 끌이 지나가며 새겨진다. u: 새겨진 정도(0~1), lit: 이어짐
+const m3lit = new Set();                         // 켜진 무기와 이어진 칸 (m3Pipes 가 채운다)
+function m3Engr(t, col) {                        // 한 가지 색으로만 그린 무기 그림 (홈의 그늘과 빛)
+  const k = t + col;
+  if (!(k in m3ic)) { m3ic[k] = null; loadSvgImg(icon(t, 64).split(C.WEAPONS[t].color).join(col)).then(im => { m3ic[k] = im; }); }
+  return m3ic[k];
+}
+function m3Slab(g, x, y, R, o, u, lit, now) {
+  const h = R * 1.08, id = o.id, t = o.s, col = C.WEAPONS[t].color, light = theme.scheme === 'light', a0 = g.globalAlpha;
+  const c = (k) => h * (0.2 + 0.26 * hash(id * 2.7 + k * 3.1)), j = (k) => h * 0.07 * hash(id * 4.9 + k * 1.7);   // 깎인 모서리, 조금 들쭉날쭉한 변
+  const P = [[-h + c(0), -h + j(0)], [h - c(1), -h + j(1)], [h - j(2), -h + c(1) * 0.8], [h - j(3), h - c(2)], [h - c(2) * 0.8, h - j(4)], [-h + c(3), h - j(5)], [-h + j(6), h - c(3) * 0.9], [-h + j(7), -h + c(0) * 0.9]];
+  const poly = (k, dx, dy) => { g.beginPath(); P.forEach((p, i) => { if (i) g.lineTo(p[0] * k + dx, p[1] * k + dy); else g.moveTo(p[0] * k + dx, p[1] * k + dy); }); g.closePath(); };
+  g.save(); g.translate(x, y); g.lineJoin = 'round';
+  poly(1, 0, 1.6); g.fillStyle = rgba(light ? '#1c2740' : '#000000', light ? 0.22 : 0.45); g.fill();   // 바닥에 놓인 그늘
+  poly(1, 0, 0); g.fillStyle = theme.v.panel; g.fill(); g.fillStyle = rgba(TC.stone, light ? 0.42 : 0.4); g.fill();
+  g.save(); g.clip();
+  g.fillStyle = `rgba(255,255,255,${light ? 0.5 : 0.16})`; g.beginPath(); g.moveTo(P[7][0], P[7][1]); g.lineTo(P[0][0], P[0][1]); g.lineTo(P[1][0], P[1][1]); g.lineTo(P[1][0] * 0.8, P[1][1] * 0.8); g.lineTo(P[0][0] * 0.8, P[0][1] * 0.8); g.lineTo(P[7][0] * 0.8, P[7][1] * 0.8); g.lineTo(P[6][0] * 0.8, P[6][1] * 0.8); g.lineTo(P[6][0], P[6][1]); g.closePath(); g.fill();   // 빛 받는 모 (위, 왼쪽)
+  g.fillStyle = rgba(light ? '#3a2e1c' : '#000000', light ? 0.2 : 0.3); g.beginPath(); g.moveTo(P[2][0], P[2][1]); for (const i of [3, 4, 5]) g.lineTo(P[i][0], P[i][1]); for (const i of [5, 4, 3, 2]) g.lineTo(P[i][0] * 0.8, P[i][1] * 0.8); g.closePath(); g.fill();   // 그늘진 모 (아래, 오른쪽)
+  for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? rgba(light ? '#3a2e1c' : '#000000', 0.22) : `rgba(255,255,255,${light ? 0.55 : 0.2})`; g.fillRect((hash(id * 7.1 + k * 2.3) - 0.5) * h * 1.6, (hash(id * 8.9 + k * 1.9) - 0.5) * h * 1.6, 1 + hash(k + id), 1); }   // 돌 결
+  const s = h * 0.66, oy = -h * 0.1, e = Math.min(1, u * 1.15), x1 = -h + 2 * h * e;
+  if (lit > 0) { const gr = g.createRadialGradient(0, oy, 0, 0, oy, h * 0.95), b = RM.matches ? 0.8 : 0.72 + 0.28 * Math.sin(now / 620 + id); gr.addColorStop(0, rgba(col, (light ? 0.34 : 0.42) * b * lit)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(-h, -h, h * 2, h * 2); }   // 홈에서 번지는 빛
+  g.beginPath(); g.rect(-h, -h, x1 + h, h * 2); g.clip();   // 끌이 지나간 데까지 새겨짐
+  const dk = m3Engr(t, light ? '#2b2417' : '#000000'), wh = m3Engr(t, '#ffffff'), im = m3Icon(t);
+  if (dk && wh && im) {
+    g.globalAlpha = a0 * (light ? 0.8 : 0.22); g.drawImage(wh, -s + 0.9, oy - s + 1.2, s * 2, s * 2);
+    g.globalAlpha = a0 * (light ? 0.5 : 0.8); g.drawImage(dk, -s - 0.5, oy - s - 0.9, s * 2, s * 2);
+    g.globalAlpha = a0; g.drawImage(im, -s, oy - s, s * 2, s * 2);
+  }
+  for (const k of [-1, 1]) { g.fillStyle = `rgba(255,255,255,${light ? 0.8 : 0.22})`; g.beginPath(); g.arc(k * h * 0.2 + 0.5, h * 0.73 + 0.7, 1.7, 0, 6.3); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(k * h * 0.2, h * 0.73, 1.7, 0, 6.3); g.fill(); }
+  g.restore();
+  poly(1, 0, 0); g.lineWidth = 2; if (e < 1) { g.strokeStyle = TC.stone; g.stroke(); } g.strokeStyle = rgba(col, e); g.stroke();
+  if (e < 1 && !RM.matches) {                    // 끌 끝의 불티와 떨어지는 돌가루
+    const q = Math.floor(now / 45), ty = oy + (hash(q * 1.3 + id) - 0.5) * s * 1.7;
+    m3Star(g, x1, ty, 4 + 3 * hash(q), light ? col : '#ffffff', 0.9);
+    for (let k = 0; k < 6; k++) { const v = (now / 420 + hash(id + k * 3.7)) % 1; g.fillStyle = rgba(TC.stone, 0.9 * (1 - v)); g.fillRect(x1 - h * 0.35 * hash(k * 5.1 + id) - v * 3, oy + (hash(k * 2.9 + id) - 0.5) * s + v * v * h * 1.1, 1.8, 1.8); }
+  }
+  g.restore();
 }
 // 잡석 (도전 웨이브): 깨진 돌 조각이 쌓인 더미. 굳은 칸과 달리 옮길 수 있으니 틀과 빗금이 없다. 조각 모양과 자리는 블록마다 조금씩 다르다
 const RUB = [[-0.5, 0.48, 0.42], [0.06, 0.56, 0.36], [0.56, 0.44, 0.4], [-0.22, 0.02, 0.4], [0.32, -0.02, 0.36], [0.02, -0.46, 0.31]];   // 아래부터 [x, y, 크기] (블록 반 너비 단위)
@@ -7170,9 +7402,11 @@ const m3ph = [0, 0, 0, 0, 0], m3pp = [0, 0, 0, 0, 0];   // 줄마다 흐름 위�
 const hexLum = (h) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };   // 0~255
 function m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt) {
   const L = C.pipeLinks(), N = b.C, ri = C.rustAt(b), si = C.sealAt(b), gi = C.ghostAt(b), need = C.pipeP().need;   // need: 무기가 켜지는 연결 수 (굵은 물길이면 3)
+  m3lit.clear();
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   L.forEach(([n, cells], k) => {
     if (n < need) return;
+    for (const i of cells) m3lit.add(i);
     const col = C.WEAPONS[S.slots[k].type].color, set = new Set(cells), q = 1 - Math.exp(-(n - 1) / 4);
     const dk = hexLum(col) < 110;                 // 밝은 테마의 저격포처럼 어두운 회색 무기: 칸 바탕과 물길이 한 색으로 뭉치지 않게 바탕은 옅게, 물길은 진하게   // q: 1개 0 -> 많이 이을수록 1 에 가까이
     const par = new Map([[k, -1]]), dep = new Map([[k, 0]]), q2 = [k], kid = new Set();   // 무기 쪽(위)으로 흐르는 방향: 무기 칸에서부터 넓혀 간 부모, 무기 칸에서 몇 칸째인지
@@ -7270,8 +7504,8 @@ function m3Draw(dt) {
     g.globalAlpha = al;
     if (o.st) {
       const u = rm ? 1 : Math.min(1, (now - v.stt) / 420);
-      if (u < 1) { g.globalAlpha = al * (1 - u); if (o.s === 'gold') m3Gold(g, x, y, R, o.id, now); else m3Block(g, x, y, R, o.s); g.globalAlpha = al; }
-      if (o.sv) { m3Block(g, x, y, R, o.s); const h = R * 1.05; m3Hatch(g, x - h, y - h, h * 2, h * 2, rgba(C.WEAPONS[o.s].color, 0.45)); }   // 석판 각인기의 돌 (T18, 그림 작업 전 임시: 무기 블록 + 빗금)
+      if (u < 1 && !o.sv) { g.globalAlpha = al * (1 - u); if (o.s === 'gold') m3Gold(g, x, y, R, o.id, now); else m3Block(g, x, y, R, o.s); g.globalAlpha = al; }
+      if (o.sv) { v.li = (v.li || 0) + ((m3lit.has(i) ? pa : 0) - (v.li || 0)) * Math.min(1, dt * 6); m3Slab(g, x, y, R, o, rm ? 1 : Math.max(0, Math.min(1, (now - v.stt - 250 - 350 * hash(o.id * 3.9)) / 900)), v.li, now); }   // 석판 각인기의 돌: 돌마다 조금씩 다른 때에 새겨진다
       else m3Stone(g, x, y, R * (1.06 - 0.06 * u), o.id, u * (2 - u));
     } else if (o.s === 'gold') {
       const u = v.gt && !rm ? Math.min(1, (now - v.gt) / 560) : 1;
@@ -7432,7 +7666,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  spSync(dt); chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }
