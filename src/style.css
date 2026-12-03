@@ -1553,3 +1553,103 @@ b { font-weight: 600; }
 .fgm .odds { font-size: 11.5px; color: var(--dim); }
 .fgm .odds .g1 { color: var(--g1); } .fgm .odds .g2 { color: var(--g2); } .fgm .odds .g3 { color: var(--g3); }
 .fgm .inv { flex: none; }
+
+/* ---- 도전 웨이브 (T11④ ②) ---- */
+/* 제안: 정비 막대 위의 도면 한 장. 왼쪽 빈칸은 도장 찍는 자리 (ui chSync) */
+#chOff {
+  position: absolute; left: 50%; bottom: 106px; transform: translateX(-50%); z-index: 3; width: min(348px, calc(100% - 14px)); padding: 7px 10px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--danger) 55%, var(--line)); border-radius: 8px; box-shadow: 0 3px 14px rgba(0, 0, 0, .2);
+  background: linear-gradient(transparent 20px, var(--panel) 62px), linear-gradient(var(--hatch) 1px, transparent 1px) 0 0 / 11px 11px, linear-gradient(90deg, var(--hatch) 1px, transparent 1px) 0 0 / 11px 11px, var(--panel);
+  animation: prepin .42s cubic-bezier(.2, .75, .3, 1) .12s backwards;
+}
+#chOff[hidden] { display: none; }
+#chOff.out { animation: prepout .24s ease-in forwards; pointer-events: none; }
+.co-h { display: grid; grid-template-columns: 46px minmax(0, 1fr) 62px; align-items: center; gap: 8px; }
+.co-h .btn { height: 36px; padding: 0; min-width: 0; }
+.btn.chb, #prepBar.ch .btn { background: var(--danger); border-color: var(--danger); color: #fff; }
+#prepBar.ch { border-color: var(--danger); }
+.co-box { position: relative; width: 46px; height: 46px; display: grid; place-items: center; border: 1px dashed color-mix(in srgb, var(--danger) 60%, transparent); border-radius: 3px; }
+.co-box > i { font: 17px var(--font-display); color: color-mix(in srgb, var(--danger) 80%, var(--ink)); }
+#chOff.ok .co-box { border-color: transparent; }
+#chOff.ok .co-box > i { opacity: 0; }
+.stamp { display: block; color: var(--danger); overflow: visible; }
+.stamp text { font: 19px var(--font-display); }
+.co-box .stamp { position: absolute; left: -2px; top: -2px; transform: rotate(-8deg); }
+#chOff.hit .stamp { animation: stampin .3s cubic-bezier(.5, 0, .9, .5) backwards; }
+#chOff.hit .co-h, #chOff.hit .co-c { animation: stampsh .26s ease-out .27s; }
+@keyframes stampin { from { opacity: 0; transform: rotate(-17deg) scale(2.1); } 55% { opacity: .9; } }
+@keyframes stampsh { 25% { transform: translate(1px, 2px); } 60% { transform: translate(-1px, -1px); } }
+.co-c { display: grid; grid-template-columns: 24px 44px minmax(0, 1fr); align-items: center; gap: 6px; min-height: 31px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); line-height: 1.2; }
+.co-c span { font-size: 19px; text-align: center; }
+.co-c b { font: 16px var(--font-display); white-space: nowrap; }
+.co-c small { font-size: 12px; color: var(--dim); word-break: keep-all; }
+.leap { display: block; width: 100%; height: 54px; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.leap text { stroke: none; fill: var(--ink); text-anchor: middle; font: 13px var(--font-display); }
+.leap .lpn { fill: var(--dim); font-size: 11px; opacity: .75; }
+.leap .lp2 { fill: var(--danger); font-size: 16px; }
+.leap .lpb { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 2 4; opacity: .7; }
+.leap .lpa { stroke: var(--danger); stroke-width: 2; stroke-dasharray: 100; }
+.leap .lph { stroke: var(--danger); stroke-width: 2; }
+.leap .lp0 { fill: var(--panel); stroke: var(--dim); }
+.leap .lps { fill: var(--ink); }
+.leap .lpe { stroke: var(--danger); stroke-width: 1.5; fill: var(--panel); }
+.leap .lpd { fill: var(--danger); }
+.lpc rect { fill: #8e2836; stroke: var(--panel); stroke-width: 1.2; }
+.lpc path { stroke: #f3dcc4; stroke-width: .9; }
+#chOff .lpa { animation: lpdraw .8s ease-in-out .35s backwards; }
+#chOff .lph { animation: invfade .2s 1.08s backwards; }
+@keyframes lpdraw { from { stroke-dashoffset: 100; } }
+.hleap { display: flex; justify-content: center; }
+.hleap .leap { width: 210px; height: 60px; }
+/* 준비 카드, 웨이브 중 표시 */
+#readyCard .rc-ch { display: flex; gap: 6px; margin-top: 8px; }
+#readyCard .rc-ch span { padding: 3px 9px; font: 15px var(--font-display); border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--danger) 8%, transparent); white-space: nowrap; }
+#readyCard .rc-st { position: absolute; right: -12px; top: -14px; transform: rotate(9deg); animation: stampin2 .3s cubic-bezier(.5, 0, .9, .5) .3s backwards; }
+@keyframes stampin2 { from { opacity: 0; transform: rotate(20deg) scale(2.1); } 55% { opacity: .9; } }
+.stat.ch small, .stat.ch b { color: var(--danger); }
+#chTag { position: absolute; left: 10px; top: 0; z-index: 3; display: flex; gap: 3px; padding: 4px 7px 5px; font-size: 15px; line-height: 1.2; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, var(--line)); border-top: 0; border-radius: 0 0 6px 6px; background: color-mix(in srgb, var(--panel) 90%, transparent); transition: top .2s; }
+#chTag[hidden] { display: none; }
+#chTag.low { top: 22px; }
+#waveBar .wt { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--danger) 70%, transparent) 0 2px, transparent 2px 5px); }
+#waveBar .wt[hidden] { display: none; }
+#waveBar .wb { z-index: 1; }
+/* 보상 카드 */
+.modal.chrw { gap: 12px; padding: 14px; }
+.cr-h { display: flex; align-items: center; justify-content: space-between; }
+.cr-p { display: flex; gap: 5px; }
+.cr-p i { width: 12px; height: 17px; border: 1.5px solid color-mix(in srgb, var(--danger) 70%, var(--line)); border-radius: 2px; transition: background .25s; }
+.cr-p i.on { background: #8e2836; }
+.cr-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px 8px; padding: 4px 1px; }
+.cc { position: relative; aspect-ratio: 54 / 78; perspective: 420px; transform: translateY(var(--y)) rotate(var(--r)); transition: transform .35s cubic-bezier(.2, .8, .3, 1), opacity .5s; animation: ccdeal .42s cubic-bezier(.2, .8, .3, 1) var(--d) backwards; }
+@keyframes ccdeal { from { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(calc(var(--r) * 6)) scale(.8); } }
+.ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.35, .1, .25, 1); }
+.cb, .cv { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.cb { background: linear-gradient(150deg, #a3323f, #7a202d); box-shadow: 0 2px 5px rgba(0, 0, 0, .3); }
+.cb svg { display: block; width: 100%; height: 100%; fill: none; stroke: #f3dcc4; stroke-linecap: round; stroke-linejoin: round; }
+.cb .g { stroke-width: .5; opacity: .2; }
+.cb .f { stroke-width: 1; opacity: .65; }
+.cb .a { stroke-width: 2; }
+.cb .d { fill: #f3dcc4; stroke: none; }
+.cv { transform: rotateY(180deg); display: grid; background: var(--panel); border: 1.5px solid var(--line); box-shadow: 0 2px 5px rgba(0, 0, 0, .2); }
+.cc.up .ci { transform: rotateY(180deg); }
+.cc.pk { transform: translateY(-4px); }
+.cc.pk .cv { border-color: var(--danger); box-shadow: 0 0 0 1.5px var(--danger), 0 5px 12px rgba(0, 0, 0, .28); }
+.cc.pk.lg .cv { border-color: var(--g3); box-shadow: 0 0 0 1.5px var(--g3), 0 0 14px color-mix(in srgb, var(--g3) 55%, transparent); }
+.chrw.done .cc:not(.pk) { opacity: .5; }
+.cf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; line-height: 1.1; }
+.cf > i { font: normal 24px/1 var(--font-body); color: var(--accent); }
+.chrw .cf b { font: 15px var(--font-display); color: var(--ink); }
+.chrw .cf b[data-n="5"] { font-size: 13px; }
+.chrw .cf b[data-n="6"], .chrw .cf b[data-n="7"] { font-size: 11.5px; }
+.cf small { font-size: 10px; color: var(--dim); word-break: keep-all; }
+.cf.p small { padding: 0 2px; font-weight: 600; color: var(--g3); }
+.cf .pic { width: 36px; height: 36px; color: var(--g3); }
+.cr-i { min-height: 50px; font-size: 12px; line-height: 1.4; }
+.chrw .btn[disabled] { opacity: .4; }
+@media (prefers-reduced-motion: reduce) {
+  #chOff { animation: invfade .24s ease-out backwards; }
+  #chOff.out { animation: prepfade .2s ease-in forwards; }
+  #chOff .lpa, #chOff .lph, #chOff.hit .stamp, #chOff.hit .co-h, #chOff.hit .co-c, #readyCard .rc-st { animation: none; }
+  .cc { animation: invfade .24s ease-out backwards; }
+  .cc, .ci { transition: none; }
+}

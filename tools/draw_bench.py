@@ -13,6 +13,7 @@
      DRAW_T11=1 python tools/draw_bench.py paper index.html none none none      # 정예(적 절반)와 돌격체·석화체·교란체·망령체, 망령 회복 빛 6명 (T11, T12, T13a. 기준 html 이 그 보스를 모르면 같은 자리에 거대체)
      DRAW_GOLD=1 python tools/draw_bench.py paper index.html none none none     # 황금체(전장의 금빛. T12 전에는 레인 옮김과 예고도)와 동전 (0.1초마다 하나, 1초마다 20개 한꺼번에. T11②. 기준 html 은 같은 자리에 거대체 하나)
      DRAW_CRATE=1 python tools/draw_bench.py paper index.html none none none    # 보급 상자: 늘 하나가 날고, 떨어진 상자 하나가 맞고, 1.5초마다 깨짐 효과(재화 동전) (T11③. 기준 html 은 같은 자리에 거대체 하나)
+     DRAW_REGEN=1 python tools/draw_bench.py paper index.html none none none    # 일반 적이 모두 재생 중 (도전 웨이브, T11④. 기준 html 은 그리지 않아 그 비용이 빠진다)
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
 import asyncio, os, pathlib, sys
@@ -87,6 +88,8 @@ window.__game = {'''
               S.enemies.push(e);
               if (nw) { const o = Core.step; let acc = 0, id = 100; Core.step = (dt) => { o(dt); acc += dt; if (!S.crate) Core.test.crate();
                 if (acc >= 1.5) { acc -= 1.5; S.fx.push({ k: 'cropen', d: 1.3, t: 1.3, x: 150, y: H * 0.35, r: d.r, c: 0, v: 1234, g: -1, id: id++ }); } }; } }''')
+        if os.environ.get('DRAW_REGEN'):        # T11④: 일반 적이 모두 재생 빛 (예전 html 은 그리지 않는다)
+            await pg.evaluate('() => { const o = Core.step; Core.step = (dt) => { o(dt); for (const e of Core.S.enemies) if (!e.boss) e.rg = 0.3; }; }')
         if os.environ.get('DRAW_RAIN'):
             await pg.evaluate('''() => { const o = Core.step;
               Core.step = (dt) => { o(dt); const S = Core.S;

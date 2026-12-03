@@ -282,6 +282,9 @@ const Snd = (function () {
     evolveq: [400, evoSnd(0.38)],                                                                           // 진화, 움직임 줄이기 (0.6초)
     rewpop: [150, () => seq('triangle', [659, 988], 0.12, 0.08, 0.06)],   // 보스 보상이 떠오름
     rewland: [60, () => tone('triangle', 520, 780, 0.09, 0.09)],          // 인벤토리에 닿음
+    stamp: [120, () => { hiss(0.1, 0.22, 420, 0.8); tone('sine', 160, 68, 0.14, 0.2); }],                                   // 도전 웨이브: 도장
+    chflip: [40, () => { hiss(0.08, 0.07, 2600, 0.8, 'bandpass'); tone('triangle', 520, 700, 0.06, 0.05, 0.06); }],         // 보상 카드를 뒤집음
+    leap: [500, () => { tone('sine', 330, 784, 0.75, 0.05); tone('triangle', 1047, 1047, 0.3, 0.07, 0.82); tone('sine', 1568, 1568, 0.4, 0.035, 0.86); }],   // 웨이브를 건너뜀
     skill: [60, () => seq('triangle', [659, 988], 0.12, 0.09, 0.06)],
     swap: [300, () => { hiss(0.22, 0.05, 1500, 1.1, 'bandpass'); seq('triangle', [392, 587, 880], 0.12, 0.08, 0.07); }],   // 무기 교체
   };
@@ -1705,6 +1708,7 @@ function testHtml() {
       <button type="button" class="btn${off(full)}" data-act="testTicket">티켓 받기</button>
       <button type="button" class="btn${off(full)}" data-act="testSp">특별 파츠</button>
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
+      ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest')}" data-act="testChal">도전 제안</button>` : ''}
     </div>
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
     <div class="d-acts two"><button type="button" class="btn tune-open" data-act="tuneOpen">수치 조절${tuneN() ? ` <small>${tuneN()}</small>` : ''}</button><button type="button" class="btn primary" data-act="testClose">닫기</button></div></div>`;
@@ -1733,6 +1737,7 @@ function testRun(name, arg) {
     case 'testWave': ok = T.nextWave(); m = '다음 웨이브'; break;
     case 'testGold': ok = T.gold(); m = '황금체 예고'; break;
     case 'testCrate': ok = T.crate(); m = '보급 상자'; break;
+    case 'testChal': ok = !!T.chal(); m = '도전 제안'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
     case 'testAug': {                        // 선택지 창은 기존 증강 흐름 그대로: 테스트 창을 닫고 띄운다
@@ -2007,7 +2012,8 @@ function helpHtml() {
       <p class="hnote">웨이브마다 구성이 다르고(${Object.keys(C.WAVES).filter(v => C.WAVES[v].name).map(v => C.WAVES[v].name).join(', ')}), 웨이브마다 보스가 나옵니다(${C.PREP.bossAt}초쯤). 적을 모두 막으면 정비 시간이 됩니다. 생성, 강화, 파츠 장착은 정비 시간에만 할 수 있고, 웨이브 중에는 무기 옮기기만 됩니다.</p>`;
     const crate = `<svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" class="hcr"><path class="w" d="M11 13C6 7 2 8 1 10c3 0 5 2 7 5M29 13c5-6 9-5 10-3-3 0-5 2-7 5"/><rect class="b" x="10" y="9" width="20" height="18" rx="2"/><path class="p" d="M10 15h20M10 21h20M14 9l12 18"/></svg>`;
     const sup = `<div class="hrow">${crate}<p class="hnote">가끔 날아옵니다. 누르면 그 자리에 떨어지고, 부수면 재화·조각·파츠 중 하나가 나옵니다. 기지 가까이 떨굴수록 무기가 먼저 쏩니다.</p></div>`;
-    body = sec('연결 판', link) + sec('조작', ctl) + sec('웨이브와 정비', wave) + sec('보급 상자', sup);
+    const chl = `<div class="hleap">${leapSvg(7)}</div><p class="hnote">기지 피해 없이 웨이브를 ${C.CHAL.streak}개 이상 이어서 막으면 정비 때 가끔 제안이 옵니다. 적이 더 강하고 조건 두 개가 붙습니다. 막으면 웨이브를 건너뛰고 카드 ${C.CHAL.pick}장을 뒤집습니다.</p>`;
+    body = sec('연결 판', link) + sec('조작', ctl) + sec('웨이브와 정비', wave) + sec('도전 웨이브', chl) + sec('보급 상자', sup);
   } else if (helpPg === 1) {
     if (!C.WEAPONS[helpW]) helpW = C.WEAPON_IDS[0];
     const pick = `<div class="hwp">${C.WEAPON_IDS.map(t => `<button type="button" class="hwpb${t === helpW ? ' on' : ''}" data-hw="${t}" style="--wc:${C.WEAPONS[t].color}" aria-label="${C.WEAPONS[t].name}">${icon(t, 24)}</button>`).join('')}</div>`;
@@ -2131,6 +2137,10 @@ function renderOverlay() {
       h = wpick >= 0 ? wpickHtml(wpick) : bmodal ? bmHtml() : wmHtml(S.slots[wmodal]);
     }
   }
+  if (!h && mode === 'play' && chRwReady()) {            // 도전 보상 카드: 한 번 만든 뒤에는 카드가 스스로 뒤집힌다 (다시 만들면 연출이 처음부터 돈다)
+    if (chR === C.S.chRw && elO.querySelector('.chrw')) return;
+    h = chRwHtml(); chR = C.S.chRw; chRAt = performance.now();
+  } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g.l}:${g.t}"]`); if (t) t.classList.remove('got'); }, 600); }
   if (fade && h) {
@@ -2171,6 +2181,8 @@ const reTest = () => { const S = C.S; if (!S) return false; return isTest(); };
 const OUT = { sw: 640, bar: 260, rise: 560, msg: 1700 }, OUT_RM = { sw: 260, bar: 0, rise: 240, msg: 1400 };
 const outT = () => RM.matches ? OUT_RM : OUT;
 let pOut = null;                            // { t0: 시작, n: 막은 웨이브, sw: 인벤토리로 바꾼 시각 (아직이면 0) }
+const LEAP = { at: 520, d: 900, msg: 1500 };   // 도전 웨이브를 막음: 건너뛰는 선이 그려지는 때와 길이, 글자가 더 머무는 시간 (ms)
+const outMsg = () => outT().msg + (pOut && pOut.ch ? LEAP.msg : 0);
 const outBoard = () => !!pOut && !pOut.sw;  // 판이 가라앉는 중
 const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / (RM.matches ? 200 : 260)) : 1;   // 물길과 연결 표시가 꺼진다
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
@@ -2185,9 +2197,9 @@ function prepSync() {                     // 정비 막대와 단계가 바뀔 �
       if (m3t && now - pOut.t0 > 5000) m3t = null;
       if (now - pOut.t0 >= T.sw && !m3t && !drag && P && P.phase === 'rest') { pOut.sw = now; renderAll(); }
     }
-    else if (now - pOut.sw > T.rise + 300) { elB.classList.remove('rise'); if (now - pOut.t0 > T.msg) pOut = null; }
+    else if (now - pOut.sw > T.rise + 300) { elB.classList.remove('rise'); if (now - pOut.t0 > outMsg()) pOut = null; }
   }
-  const on = !!P && mode === 'play' && P.phase === 'rest' && !S.over && !(pOut && (!pOut.sw || now - pOut.sw < T.bar));
+  const on = !!P && mode === 'play' && P.phase === 'rest' && !S.over && !chWait() && !(pOut && (!pOut.sw || now - pOut.sw < T.bar));
   const vis = !prepEl.hidden && !prepOutAt;   // 보이는 중 (사라지는 중은 아님)
   if (on && !vis) { prepOutAt = 0; prepEl.classList.remove('out'); prepEl.hidden = false; }   // 나타날 때는 위에서 살짝 내려온다 (CSS)
   else if (!on && vis) { if (P && P.phase === 'wave' && mode === 'play') { prepOutAt = now; prepEl.classList.add('out'); } else prepEl.hidden = true; }   // 다음 웨이브: 위로 흐려지며 사라진다
@@ -2201,7 +2213,11 @@ function prepSync() {                     // 정비 막대와 단계가 바뀔 �
     meltMode = false; meltAllArm = false; meltSet.clear(); partSwap = null; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null;
     if (was) closeW(); else renderAll();
   } else if (ph === 'rest') {
-    if (was === 'wave' && mode === 'play' && !S.over) pOut = { t0: now, n: Math.max(1, S.wn || 0), sw: 0, iv: S.intr && S.intr.n === S.wn ? S.intr.v : 0 };   // iv: 이자 거래로 받은 재화   // 웨이브를 막음: 판은 가라앉은 뒤에 바꾼다
+    if (was === 'wave' && mode === 'play' && !S.over) {   // 웨이브를 막음: 판은 가라앉은 뒤에 바꾼다. iv: 이자 거래로 받은 재화, ch: 도전 웨이브를 막아 건너뛰는 웨이브 수 (S.wn 은 이미 넘어가 있다)
+      const r = S.wr && S.wr.done ? S.wr : null, n = Math.max(1, (r ? r.n : S.wn) || 0);
+      pOut = { t0: now, n, sw: 0, iv: S.intr && S.intr.n === n ? S.intr.v : 0, ch: r && r.ch ? S.wn + 1 - n : 0 };
+      if (pOut.ch) setTimeout(() => { if (pOut && pOut.ch) Snd.play('leap'); }, LEAP.at);
+    }
     else renderAll();
   }
 }
@@ -2995,6 +3011,9 @@ function act(name) {
     case 'start': startGame(); Snd.play('pick'); return;
     case 'testStart': if (mode === 'start') { startGame(true); Snd.play('pick'); } return;
     case 'prepGo': if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
+    case 'chTake': chTake(); return;
+    case 'chTag': if (mode === 'play' && S && S.ch) say(S.ch.c.map(id => `${C.CHAL_C[id].em} <b>${C.CHAL_C[id].name}</b> ${C.CHAL_C[id].desc}`).join('<br>')); return;
+    case 'chRwOk': chRwClose(); return;
     case 'readyGo': if (mode === 'play' && C.readyGo()) Snd.play('pick'); return;
     case 'testOpen':
       if (mode !== 'play' || !isTest() || S.over || S.pendingAug || S.pendingPact) return;
@@ -3223,6 +3242,7 @@ $('#app').addEventListener('click', (ev) => {
     if (ds.aug != null) { augSel = +ds.aug; augRep = -1; augOpenAt = performance.now(); } else augRep = +ds.rep;
     Snd.play('tap'); renderOverlay(); return;
   }
+  if (ds.chc != null) { chCard(+ds.chc); return; }   // 도전 보상 카드
   if (ds.pact != null) {
     if (!S || !S.pendingPact || pactSkip || performance.now() - pactOpenAt < 400) return;
     pactSel = +ds.pact; Snd.play('tap'); renderOverlay(); return;
@@ -3399,8 +3419,10 @@ function drawEnemy(e) {
   if (e.type === 'stone' && C.S.m3 && C.S.m3.sw && !RM.matches) {   // 석화체가 판의 칸을 굳히려 할 때: 몸이 잘게 떤다
     ctx.save(); ctx.translate(Math.sin(performance.now() / 19) * 1.3, 0); drawEnemy0(e); ctx.restore(); return;
   }
+  if (e.rg > 0) regenGlow(e, true);
   drawEnemy0(e);
   if (e.hl > 0) healGlow(e);
+  if (e.rg > 0) regenGlow(e);
 }
 // 망령체 (T13a): 둥근 머리에서 곧게 내려와 아래 끝이 세 갈래 물결 옷자락. ph: 옷자락이 일렁이는 위상 (갈래마다 조금씩 다르게)
 function ghostPath(x, y, r, ph) {
@@ -3421,6 +3443,20 @@ function drawGhostMark(e, col) {
 }
 // 망령 회복 (T13a): 망령 블록과 이어진 무기에 맞은 적. 몸 둘레에 옅은 청록 빛이 번졌다 사라진다
 function healGlow(e) { const q = Math.min(1, e.hl / 0.3); VX.glow(e.x, e.y, e.r * 2, TC.ghost, (VX.light ? 0.34 : 0.46) * q); }
+// 재생 (도전 웨이브): 몸 둘레에 옅은 풀빛이 숨 쉬고, 작은 십자가 저마다 다른 때에 떠오르며 옅어진다
+let rgF = 0, rgN = 0;   // 빛 번짐은 한 프레임에 8명까지 (드는 시간이 그리는 장 수에 비례한다. 나머지는 십자만)
+function regenGlow(e, under) {   // under: 몸 아래에 깔리는 빛 (적의 윤곽색과 섞여 탁해지지 않게)
+  const q = Math.min(1, e.rg / 0.3), now = performance.now(), L = VX.light, col = L ? '#2c9a3f' : '#86f59a', sd = (e.born * 7.3 + e.lane * 3.1) % 10, rm = RM.matches;
+  if (under) { if (rgF !== last) { rgF = last; rgN = 0; } if (rgN++ < 8) VX.glow(e.x, e.y, e.r * 2.1, col, (L ? 0.62 : 0.6) * q * (rm ? 1 : 0.8 + 0.2 * Math.sin(now / 330 + sd))); return; }
+  if (rm) return;
+  ctx.lineCap = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = col;
+  for (let k = 0; k < 2; k++) {
+    const u0 = now / (1150 + 260 * k) + hash(sd + k * 4.7), n = Math.floor(u0), u = u0 - n, h = hash(n * 1.9 + sd + k);
+    const x = e.x + (h - 0.5) * e.r * 1.7 + Math.sin(u * 4 + h * 9) * 1.5, y = e.y + e.r * 0.35 - u * e.r * 1.5, z = (3.4 + 2 * hash(h * 31)) * (1 - 0.35 * u);
+    ctx.globalAlpha = q * Math.sin(Math.PI * u) * 0.9; ctx.beginPath(); ctx.moveTo(x - z, y); ctx.lineTo(x + z, y); ctx.moveTo(x, y - z); ctx.lineTo(x, y + z); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+}
 // 정예: 같은 모양의 바깥 윤곽을 한 겹 더
 function drawElite(e, col) { const r0 = e.r; e.r = r0 * 1.3; enemyPath(e); e.r = r0; ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(col, 0.6); ctx.stroke(); }
 // 돌격체의 무늬: 안쪽에 아래를 향한 갈매기표 둘
@@ -6533,7 +6569,7 @@ function draw() {
 }
 // 웨이브를 막음: 웨이브 시작 글자와 같은 자리에 아래에서 살짝 떠오르며 나타났다 서서히 사라진다 (실제 시간). 양옆 가는 선이 천천히 퍼진다
 function drawWaveEnd(H, e) {
-  const T = outT().msg, S = C.S; if (e >= T || !S.prep || S.prep.phase !== 'rest') return;
+  const T = outMsg(), S = C.S; if (e >= T || !S.prep || S.prep.phase !== 'rest') return;
   const rm = RM.matches, al = Math.min(1, e / 320) * Math.min(1, (T - e) / 650), r = rm ? 1 : 1 - Math.pow(1 - Math.min(1, e / 750), 3);
   const y = H * 0.22 + 12 * (1 - r), W = C.W, ink = theme.v.ink, t1 = '웨이브 ' + pOut.n, t2 = ' 막음';
   ctx.font = '30px "Do Hyeon", sans-serif'; const w1 = ctx.measureText(t1).width;
@@ -6548,8 +6584,9 @@ function drawWaveEnd(H, e) {
   ctx.font = '30px "Do Hyeon", sans-serif'; ctx.strokeText(t1, x0, y); ctx.fillStyle = rgba(ink, al); ctx.fillText(t1, x0, y);
   ctx.font = '26px "Do Hyeon", sans-serif'; ctx.strokeText(t2, x0 + w1, y); ctx.fillStyle = rgba(theme.v.ok, al); ctx.fillText(t2, x0 + w1, y);
   ctx.textAlign = 'center';
+  if (pOut.ch) drawLeap(W / 2, y + 20, e - (rm ? 0 : LEAP.at), al, rm);
   if (pOut.iv > 0) {                             // 이자 거래: 아래에 작게, 조금 늦게 떠오른다
-    const e2 = e - 260, a2 = Math.max(0, Math.min(1, e2 / 320)) * Math.min(1, (T - e) / 650), r2 = rm ? 1 : 1 - Math.pow(1 - Math.max(0, Math.min(1, e2 / 750)), 3), y2 = y + 30 + 8 * (1 - r2), t3 = '이자 ◆ +' + fmtInt(pOut.iv);
+    const e2 = e - 260, a2 = Math.max(0, Math.min(1, e2 / 320)) * Math.min(1, (T - e) / 650), r2 = rm ? 1 : 1 - Math.pow(1 - Math.max(0, Math.min(1, e2 / 750)), 3), y2 = y + (pOut.ch ? 104 : 30) + 8 * (1 - r2), t3 = '이자 ◆ +' + fmtInt(pOut.iv);
     ctx.font = '18px "Do Hyeon", sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = rgba(TC.bg, 0.8 * a2); ctx.strokeText(t3, W / 2, y2); ctx.fillStyle = rgba(TC.gold, a2); ctx.fillText(t3, W / 2, y2);
   }
 }
@@ -6582,7 +6619,8 @@ function setText(key, v) { if (hudPrev[key] !== v) { hudPrev[key] = v; hudEl[key
 function hud() {
   const S = C.S; if (!S) return;
   setText('hp', String(Math.ceil(S.hp)));
-  setText('t', String(Math.max(1, S.wn || 0))); setText('k', String(S.kills));
+  const le = pOut && pOut.ch && !RM.matches ? Math.max(0, Math.min(1, (performance.now() - pOut.t0 - LEAP.at) / LEAP.d)) : 1;   // 웨이브를 건너뛰는 동안 숫자도 차례로 오른다
+  setText('t', String(le < 1 ? pOut.n + Math.floor(le * (pOut.ch - 1)) : Math.max(1, S.wn || 0))); setText('k', String(S.kills));
   const w = Math.max(0, S.hp / S.maxHp * 100).toFixed(0) + '%';
   if (hudPrev.w !== w) { hudPrev.w = w; hudEl.fill.style.width = w; hudEl.fill.classList.toggle('low', S.hp / S.maxHp < 0.3); }
 }
@@ -6590,7 +6628,7 @@ function hud() {
 // 보스 시각(wv.bt)마다 작은 마름모: 다가옴 옅게, 예고 중 깜빡임, 나와 있음 진하게, 사라짐 흐리게. 다 차면 남은 적(체력 합)이 줄어드는 만큼 막대가 옅어지고 끝이 숨 쉰다.
 // 요소는 한 번만 만들고 매 프레임 바뀐 값만 쓴다 (손가락이 닿아 있어도 안전하다)
 const waveEl = document.createElement('div'); waveEl.id = 'waveBar'; waveEl.hidden = true; waveEl.setAttribute('aria-hidden', 'true');
-waveEl.innerHTML = '<i class="wf"></i><i class="wb" hidden></i><i class="wb" hidden></i>'; $('#hud').appendChild(waveEl);
+waveEl.innerHTML = '<i class="wf"></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wt" hidden></i>'; $('#hud').appendChild(waveEl);
 const waveF = waveEl.firstChild, waveB = [waveEl.children[1], waveEl.children[2]];
 const wvPrev = { on: false, p: '', o: '', cls: '', pos: '', b: ['', ''] }, wvEnd = { w: null, h: 0 };
 // 배속 추천 (T13d): 적이 쉽게 쓰러지면(core spdTip) 1배 버튼이 숨 쉬듯 빛나고, 아래에서 작은 화살표가 버튼 쪽으로 올라간다.
@@ -6629,7 +6667,7 @@ function readySync() {
       const D = C.WAVES[wv.v] || C.WAVES.mix;
       rdy.on = true; clearTimeout(rdy.off);
       readyEl.innerHTML = `<div class="rc-em" aria-hidden="true">${D.em}</div><div class="rc-t">웨이브 ${wv.n}${D.name ? `<b>${D.name}</b>` : ''}</div>`
-        + `<div class="rc-d">${D.desc}</div><i class="rc-bar"><i></i></i><button type="button" class="btn sm" data-act="readyGo">바로 시작</button>`;
+        + `<div class="rc-d">${D.desc}</div>${S.ch ? `<div class="rc-ch">${S.ch.c.map(id => `<span>${C.CHAL_C[id].em} ${C.CHAL_C[id].name}</span>`).join('')}</div><span class="rc-st">${stampSvg(54)}</span>` : ''}<i class="rc-bar"><i></i></i><button type="button" class="btn sm" data-act="readyGo">바로 시작</button>`;
       rdy.bar = readyEl.querySelector('.rc-bar i'); rdy.k = '';
       readyEl.classList.remove('out'); readyEl.hidden = false;
     }
@@ -6646,7 +6684,7 @@ function waveSync() {
   const S = C.S, wv = S && S.wave, on = !!S && !!S.prep && S.prep.phase === 'wave' && !!wv && (mode === 'play' || mode === 'pause') && !S.over;
   if (wvPrev.on !== on) { wvPrev.on = on; waveEl.hidden = !on; }
   if (!on) return;
-  const T = C.PREP.spawnT, el = S.wt - wv.t0, end = el >= T;
+  const T = wv.sT || C.PREP.spawnT, el = S.wt - wv.t0, end = el >= T;
   const p = Math.min(1, Math.max(0, el / T)).toFixed(3);
   if (wvPrev.p !== p) { wvPrev.p = p; waveF.style.transform = 'scaleX(' + p + ')'; }
   let hp = 0, a0 = '', a1 = '';                  // 남은 적의 체력 합, 나와 있는 웨이브 보스의 종류
@@ -6665,9 +6703,10 @@ function waveSync() {
   if (wvPrev.o !== o) { wvPrev.o = o; waveF.style.opacity = o; }
   const cls = (end ? 'end' : '') + (mode === 'pause' ? ' ps' : '');
   if (wvPrev.cls !== cls) { wvPrev.cls = cls; waveEl.className = cls; }
-  const bt = wv.bt || [], pos = wv.n + ':' + bt.join(',');
+  const bt = wv.bt || [], pos = wv.n + ':' + bt.join(',') + ':' + T;
   if (wvPrev.pos !== pos) {                      // 웨이브가 바뀔 때만 자리를 잡는다
     wvPrev.pos = pos;
+    const td = wv.tide, wt = waveEl.children[3]; wt.hidden = !td; if (td) wt.style.left = (td.at / T * 100).toFixed(2) + '%';   // 밀물(도전): 몰려 나오는 구간
     for (let i = 0; i < 2; i++) { waveB[i].hidden = i >= bt.length; if (i < bt.length) waveB[i].style.left = (Math.min(1, bt[i] / T) * 100).toFixed(2) + '%'; }
   }
   const pb = S.pendingBoss, sh = bt.length - (wv.bq ? wv.bq.length : 0);   // sh: 예고를 시작한 보스 수
@@ -6680,6 +6719,138 @@ function waveSync() {
     c = 'wb ' + c + (ty === 'gold' ? ' gd' : '');
     if (wvPrev.b[i] !== c) { wvPrev.b[i] = c; waveB[i].className = c; }
   }
+}
+
+/* ---------- 도전 웨이브 (T11④ ②) ---------- */
+// 건너뛰는 선: 웨이브 n 에서 n+skip 으로 넘어가는 도면 (사이의 웨이브 자리에는 카드)
+function leapSvg(n) {
+  const k = C.CHAL.skip, X = (i) => 16 + i * 162 / k;
+  let d = '';
+  for (let i = 0; i <= k; i++) { const e = i === 0 || i === k; d += `${e ? '' : `<circle class="lp0" cx="${X(i).toFixed(1)}" cy="37" r="2.2"/>`}<text class="${e ? i ? 'lp2' : 'lp1' : 'lpn'}" x="${X(i).toFixed(1)}" y="${i === k ? 57 : 53}">${n + i}</text>`; }
+  const cards = [[-9, -13], [0, 1], [9, 14]].map(([x, r]) => `<g transform="translate(${97 + x} ${23 + Math.abs(r) * 0.1}) rotate(${r})"><rect x="-5" y="-7.500" width="10" height="15" rx="1.600"/><path d="M-2.200 0L0-3 2.200 0 0 3z"/></g>`).join('');
+  return `<svg class="leap" viewBox="0 0 194 56" aria-hidden="true"><path class="lpb" d="M16 37H178"/><path class="lpa" pathLength="100" d="M17 32C40-7 146-9 174 25"/><path class="lph" d="M165.500 20.500L175.500 28 177 15.500"/>
+    <g class="lpc">${cards}</g><circle class="lps" cx="16" cy="37" r="4"/><circle class="lpe" cx="178" cy="37" r="5.500"/><circle class="lpd" cx="178" cy="37" r="2.200"/>${d}</svg>`;
+}
+// 도장: 잉크가 군데군데 덜 묻은 붉은 도장
+let stampId = 0;
+function stampSvg(n) {
+  const id = 'stm' + (++stampId); let s = '';
+  for (let i = 0; i < 34; i++) {
+    const a = hash(i * 3.7 + 1) * 48, b = hash(i * 8.1 + 2) * 48, z = 0.25 + 1.1 * Math.pow(hash(i * 5.3 + 3), 3);
+    s += `<ellipse cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" rx="${(z * (1 + hash(i * 2.2))).toFixed(2)}" ry="${z.toFixed(2)}" transform="rotate(${Math.round(hash(i) * 180)} ${a.toFixed(1)} ${b.toFixed(1)})"/>`;
+  }
+  return `<svg class="stamp" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><mask id="${id}"><rect width="48" height="48" fill="#fff"/><g fill="#000">${s}</g></mask>
+    <g mask="url(#${id})"><path d="M6.500 3.200C18 2.600 33 3.400 42 2.900c2.300.2 3 1.500 3 3.600.4 12-.3 24 .1 35-.1 2.500-1.300 3.500-3.600 3.500-12 .4-24-.3-35 .2-2.600-.1-3.400-1.500-3.400-3.700-.5-12 .3-24-.1-35 0-2.200 1.200-3.200 3.500-3.300z" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="2.800"/><path d="M8 7.600h32.300v32.700H7.700z" fill="none" stroke="currentColor" stroke-width="1"/><text x="24" y="30.800" text-anchor="middle" fill="currentColor">도전</text></g></svg>`;
+}
+const offEl = document.createElement('div'); offEl.id = 'chOff'; offEl.hidden = true; wrap.appendChild(offEl);   // 정비 때의 도전 제안 (정비 막대 위)
+const tagEl = document.createElement('button'); tagEl.id = 'chTag'; tagEl.type = 'button'; tagEl.dataset.act = 'chTag'; tagEl.hidden = true; tagEl.setAttribute('aria-label', '도전 조건 보기'); wrap.appendChild(tagEl);   // 도전 웨이브 중: 걸린 조건
+let chO = null, chK = '', chT = null, chLow = null, chR = null, chRAt = 0;   // 보이는 제안, 그 상태, 보이는 조건 꼬리표, 보스 막대 아래인가, 열린 보상 카드와 연 때
+const chWait = () => { const R = C.S && C.S.chRw; return !!R && !R.shut; };     // 보상 카드가 남아 있다 (닫을 때까지 정비 막대를 숨긴다)
+const chRwReady = () => { const S = C.S; return chWait() && !!S.prep && S.prep.phase === 'rest' && !S.over && (!pOut || chR === S.chRw); };
+function chSync() {
+  const S = C.S, O = S && S.chOff, out = prepEl.classList.contains('out');
+  const on = !!S && !prepEl.hidden && (!!O || (!!chO && out));   // 제안은 정비 막대와 함께 나타나고 사라진다
+  if (on) {
+    if (O && chO !== O) {
+      chO = O; chK = '';
+      offEl.innerHTML = `<div class="co-h"><span class="co-box"><i>도전</i></span>${leapSvg((S.wn || 0) + 1)}<button type="button" class="btn" data-act="chTake"></button></div>`
+        + O.c.map(id => { const d = C.CHAL_C[id]; return `<div class="co-c"><span aria-hidden="true">${d.em}</span><b>${d.name}</b><small>${d.desc}</small></div>`; }).join('');
+    }
+    const k = O && O.ok ? 'ok' : 'no';
+    if (O && chK !== k) {
+      const was = chK, bx = offEl.querySelector('.co-box'), st = bx.querySelector('.stamp'), b = offEl.querySelector('.btn');
+      chK = k; if (st) st.remove();
+      if (k === 'ok') bx.insertAdjacentHTML('beforeend', stampSvg(50));
+      offEl.classList.toggle('ok', k === 'ok'); offEl.classList.toggle('hit', k === 'ok' && !!was);
+      b.textContent = k === 'ok' ? '취소' : '받기'; b.classList.toggle('chb', k !== 'ok');
+    }
+    if (offEl.classList.contains('out') !== out) offEl.classList.toggle('out', out);
+  } else chO = null;
+  if (offEl.hidden === on) offEl.hidden = !on;
+  const go = !!O && !!O.ok;
+  if (!out && prepEl.classList.contains('ch') !== go) { prepEl.classList.toggle('ch', go); prepEl.querySelector('.btn').textContent = go ? '도전 시작' : '다음 웨이브'; }
+  const X = S && S.ch && !S.over && (mode === 'play' || mode === 'pause') ? S.ch : null;   // 도전 웨이브 중: 위쪽 웨이브 숫자와 조건 꼬리표
+  if (X !== chT) {
+    chT = X; const st = hudEl.t.parentNode; st.classList.toggle('ch', !!X); st.querySelector('small').textContent = X ? '도전' : '웨이브';
+    tagEl.hidden = !X; if (X) tagEl.innerHTML = X.c.map(id => `<span>${C.CHAL_C[id].em}</span>`).join('');
+  }
+  if (X) { const low = S.enemies.some(e => e.boss && !e.dead && !e.cr); if (low !== chLow) { chLow = low; tagEl.classList.toggle('low', low); } }
+  if (!chR && mode === 'play' && chRwReady() && elO.hidden && !drag && !hold) renderOverlay();   // 웨이브를 건너뛰는 연출 뒤에 보상 카드
+}
+function chTake() {
+  const S = C.S, O = S && S.chOff; if (mode !== 'play' || !O || S.pendingAug || S.pendingPact) return;
+  const ok = !O.ok; if (!C.chalAccept(!ok)) return;
+  Snd.play(ok ? 'stamp' : 'tap'); chSync();
+}
+// 보상 카드: 뒷면 10장. 누르면 뒤집히고, 다 고르면 나머지도 뒤집혀 보인다
+const CH_BACK = '<svg viewBox="0 0 54 78" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M9 4v70M18 4v70M27 4v70M36 4v70M45 4v70M4 12h46M4 21h46M4 30h46M4 39h46M4 48h46M4 57h46M4 66h46"/><rect class="f" x="4.500" y="4.500" width="45" height="69" rx="2.500"/><path class="a" d="M12 49C17 24 35 22 41 41M35.500 37.500l6 5 1.800-7.500"/><circle class="d" cx="12" cy="52" r="2.600"/><circle class="d" cx="42" cy="50" r="3.600"/></svg>';
+function chFace(c) {
+  if (c.k === 'g') return `<span class="cf g"><i>◆</i><b data-n="${fmtInt(c.v).length}">+${fmtInt(c.v)}</b><small>재화</small></span>`;
+  if (c.k === 's') return `<span class="cf s">${SHARD.replace('width="15" height="15"', 'width="26" height="26"')}<b data-n="${fmtInt(c.n).length}">+${fmtInt(c.n)}</b><small>강화 조각</small></span>`;
+  const p = c.items[0];
+  return `<span class="cf p"><span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}</span><small>${C.PARTS[p.id].name}${c.items.length > 1 ? ' +' + (c.items.length - 1) : ''}</small></span>`;
+}
+const chPips = (R) => Array.from({ length: C.chalPickN() }, (_, i) => `<i class="${i < R.picked.length ? 'on' : ''}"></i>`).join('');
+const chInfo = (R) => { const p = R.picked.map(i => R.cards[i]).filter(c => c.k === 'p').pop(); return p ? partLine(p.items[0]) : ''; };
+function chRwHtml() {
+  const R = C.S.chRw;
+  const cards = R.cards.map((c, i) => {
+    const pk = R.picked.indexOf(i) >= 0, up = pk || R.done;
+    const st = `--r:${((hash(i * 3.3 + 0.7) - 0.5) * 5).toFixed(1)}deg;--y:${((hash(i * 5.1 + 0.2) - 0.5) * 5).toFixed(1)}px;--d:${Math.round(i * 45 + hash(i * 7.7) * 60)}ms;--fx:${(2 - i % 5) * 60}px;--fy:${i < 5 ? 130 : 45}px`;
+    return `<button type="button" class="cc${up ? ' up' : ''}${pk ? ' pk' : ''}${c.k === 'p' && up ? ' lg' : ''}" data-chc="${i}" aria-label="카드 ${i + 1}" style="${st}"><span class="ci"><span class="cb">${CH_BACK}</span><span class="cv">${up ? chFace(c) : ''}</span></span></button>`;
+  }).join('');
+  return `<div class="modal chrw${R.done ? ' done' : ''}"><div class="cr-h"><h2>도전 보상</h2><span class="cr-p">${chPips(R)}</span></div>
+    <div class="cr-g">${cards}</div><div class="cr-i">${chInfo(R)}</div>
+    <button type="button" class="btn primary" data-act="chRwOk"${R.done ? '' : ' disabled'}>받기</button></div>`;
+}
+function chCard(i) {
+  const S = C.S, R = S && S.chRw, box = elO.querySelector('.chrw');
+  if (mode !== 'play' || !R || chR !== R || !box || R.done || performance.now() - chRAt < (RM.matches ? 250 : 650)) return;
+  const r = C.chalPick(i); if (!r.ok) return;
+  const els = [...box.querySelectorAll('.cc')];
+  const turn = (j, pk) => { const el = els[j], c = R.cards[j]; el.querySelector('.cv').innerHTML = chFace(c); el.classList.add('up'); if (pk) el.classList.add('pk'); if (c.k === 'p') el.classList.add('lg'); };
+  turn(i, true); Snd.play('chflip'); if (r.card.k === 'p') setTimeout(() => Snd.play('legend'), 260);
+  box.querySelector('.cr-p').innerHTML = chPips(R); box.querySelector('.cr-i').innerHTML = chInfo(R);
+  if (!r.done) return;
+  const rest = els.map((_, j) => j).filter(j => R.picked.indexOf(j) < 0);   // 나머지: 조금씩 다른 때에 뒤집혀 옅게 보인다
+  setTimeout(() => box.classList.add('done'), 620);
+  rest.forEach((j, n) => setTimeout(() => { turn(j, false); if (n % 2 === 0) Snd.play('chflip'); }, RM.matches ? 300 : 700 + n * 70 + hash(j * 4.1) * 50));
+  setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, RM.matches ? 400 : 1300);
+}
+function chRwClose() {
+  const S = C.S, R = S && S.chRw; if (mode !== 'play' || !R || !R.done || R.shut) return;
+  R.shut = 1; chR = null; Snd.play('pick'); renderAll(); prepSync();
+}
+// 웨이브를 건너뛰는 선 (전장, 막은 글자 아래): 빛이 포물선을 그리며 날아가고 지나온 길이 옅게 남는다. 닿은 웨이브 숫자가 살짝 커졌다 돌아온다
+function drawLeap(x, y, e, al, rm) {
+  const n = pOut.ch, W = 192, x0 = x - W / 2, by = y + 34, ink = theme.v.ink, red = theme.v.danger;
+  const p = rm ? 1 : Math.max(0, Math.min(1, e / LEAP.d)), q = p * p * (3 - 2 * p), in0 = rm ? 1 : Math.max(0, Math.min(1, (e + 260) / 260));
+  if (in0 <= 0) return;
+  const at = (u) => [x0 + W * u, by - 4 * u * (1 - u) * 34 - 3], A = al * in0, age = Math.max(0, e - LEAP.d), N = 26;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.setLineDash([2, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(ink, 0.4 * A); ctx.beginPath(); ctx.moveTo(x0, by); ctx.lineTo(x0 + W, by); ctx.stroke(); ctx.setLineDash([]);
+  const s = rm ? 1 : Math.min(1, age / 500);
+  for (let i = 0; i < N && q > 0; i++) {         // 지나온 길: 머리 쪽이 진하고 굵다. 닿은 뒤에는 고르게 가라앉는다
+    const a = at(q * i / N), b = at(q * (i + 1) / N), k = (i + 1) / N, f = k * k * (1 - s) + 0.55 * s;
+    ctx.strokeStyle = rgba(red, A * (0.12 + 0.8 * f)); ctx.lineWidth = 1.2 + 2.2 * (k * (1 - s) + 0.35 * s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, px = x0 + W * u, hit = q >= u - 0.001, end = i === n, c = end && hit ? red : ink, t = end && hit && !rm ? Math.max(0, 1 - age / 420) : 0;
+    ctx.fillStyle = rgba(c, A * (hit ? 0.95 : 0.4)); ctx.beginPath(); ctx.arc(px, by, i === 0 || end ? 4 : hit ? 3 : 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.font = `${((end ? 21 : 15) + 7 * t * t).toFixed(1)}px "Do Hyeon", sans-serif`; ctx.lineWidth = 4; ctx.strokeStyle = rgba(TC.bg, 0.8 * A); ctx.strokeText(pOut.n + i, px, by + 22);
+    ctx.fillStyle = rgba(c, A * (end || i === 0 ? (hit ? 1 : 0.45) : 0.5)); ctx.fillText(pOut.n + i, px, by + 22);
+  }
+  if (!rm && p > 0) {
+    const h = at(q), g = p < 1 ? 1 : Math.max(0, 1 - age / 650), r = p < 1 ? 13 : 13 + 26 * (1 - g * g);
+    if (g > 0) { const gr = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], r); gr.addColorStop(0, rgba(red, 0.55 * g * A)); gr.addColorStop(1, rgba(red, 0)); ctx.fillStyle = gr; ctx.fillRect(h[0] - r, h[1] - r, r * 2, r * 2); }
+    if (p < 1) { ctx.fillStyle = rgba(red, A); ctx.beginPath(); ctx.arc(h[0], h[1], 3.6, 0, Math.PI * 2); ctx.fill(); }
+    else if (g > 0) for (let k = 0; k < 8; k++) {
+      const a = -Math.PI * hash(k * 3.1 + pOut.n), d = (10 + 20 * hash(k * 7.7)) * (1 - g * g), z = 1 + 1.4 * hash(k * 5.9);
+      ctx.fillStyle = rgba(red, 0.8 * g * A); ctx.beginPath(); ctx.arc(h[0] + Math.cos(a) * d, h[1] + Math.sin(a) * d * 0.8 + 10 * (1 - g) * (1 - g), z, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 /* ---------- 연결 판 ---------- */
@@ -6787,6 +6958,25 @@ function m3Stone(g, x, y, R, id, a) {
   m3RR(g, x - h, y - h, h * 2, h * 2, 6); g.lineWidth = 2; g.strokeStyle = col; g.stroke();
   m3Glyph(g, G_ROCK, x, y, h * 1.3, col, 2, rgba(col, 0.3)); m3Glyph(g, G_ROCKC, x, y, h * 1.3, col, 1.6);
   g.globalAlpha = a0;
+}
+// 잡석 (도전 웨이브): 깨진 돌 조각이 쌓인 더미. 굳은 칸과 달리 옮길 수 있으니 틀과 빗금이 없다. 조각 모양과 자리는 블록마다 조금씩 다르다
+const RUB = [[-0.5, 0.48, 0.42], [0.06, 0.56, 0.36], [0.56, 0.44, 0.4], [-0.22, 0.02, 0.4], [0.32, -0.02, 0.36], [0.02, -0.46, 0.31]];   // 아래부터 [x, y, 크기] (블록 반 너비 단위)
+function m3Rubble(g, x, y, R, id) {
+  const h = R * 1.05, light = theme.scheme === 'light', col = TC.stone;
+  g.save(); g.translate(x, y); if (hash(id * 6.1) > 0.5) g.scale(-1, 1);
+  g.fillStyle = rgba(light ? '#1c2740' : '#000000', light ? 0.1 : 0.28); g.beginPath(); g.ellipse(0, h * 0.84, h * 0.95, h * 0.13, 0, 0, Math.PI * 2); g.fill();
+  g.lineJoin = 'round'; g.lineWidth = 1.5;
+  RUB.forEach(([px, py, s], k) => {
+    const a0 = hash(id * 1.3 + k * 5.7) * 6.28, n = 5 + (hash(id * 2.1 + k) > 0.5 ? 1 : 0), P = [];
+    const cx = (px + (hash(id * 3.7 + k * 2.9) - 0.5) * 0.14) * h, cy = (py + (hash(id * 4.3 + k * 1.7) - 0.5) * 0.1) * h;
+    for (let j = 0; j < n; j++) { const a = a0 + j / n * 6.283 + (hash(id + k * 7 + j * 3.3) - 0.5) * 0.5, r = s * h * (0.86 + 0.34 * hash(id * 5.9 + k * 3 + j * 1.9)); P.push([cx + Math.cos(a) * r * 1.12, cy + Math.sin(a) * r * 0.88]); }
+    g.beginPath(); P.forEach((p, j) => { if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
+    g.fillStyle = theme.v.panel; g.fill(); g.fillStyle = rgba(col, 0.34 + 0.3 * hash(id * 8.3 + k * 2.2)); g.fill(); g.strokeStyle = col; g.stroke();
+    let t = 0; P.forEach((p, j) => { if (p[1] < P[t][1]) t = j; });   // 윗면: 위 꼭짓점 둘레가 밝다
+    const A = P[(t + n - 1) % n], B = P[(t + 1) % n], T = P[t];
+    g.fillStyle = `rgba(255,255,255,${light ? 0.5 : 0.2})`; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(T[0], T[1]); g.lineTo(B[0], B[1]); g.lineTo(cx + (T[0] - cx) * 0.1, cy + (T[1] - cy) * 0.1); g.closePath(); g.fill();
+  });
+  g.restore();
 }
 // 부식 블록 (부식체): 무기 블록 위로 보랏빛 얼룩이 한 점에서 번져 덮는다. 얼룩은 자리와 크기가 조금씩 다른 덩이가 겹친 것이라 겹친 곳이 짙고,
 // 가장자리가 천천히 일렁인다. 군데군데 짙은 녹 자국, 얼룩에서 흘러내리는 줄기(지나간 자리가 옅게 남는다). 테두리도 보라로 물든다. 아래 막대는 남은 시간.
@@ -6956,7 +7146,7 @@ function m3Ev(b, now) {
   for (const ev of b.ev) {
     if (ev.k === 'jumble') for (const o of ev.old) {          // 바뀌는 블록: 제자리에서 흩어지며 옅어진다 (블록마다 방향과 빠르기가 조금씩 다르게)
       const v = m3vis.get(o.id), h1 = hash(o.id * 1.7), h2 = hash(o.id * 3.1);
-      m3fx.push({ k: 'ghost', s: o.s, x: v ? v.x : o.i % b.C, y: v ? v.y : Math.floor(o.i / b.C), dx: (h1 - 0.5) * 0.6, dy: (h2 - 0.5) * 0.5 - 0.12, rot: (h1 - 0.5) * 0.7, t0: now, d: 380 + 200 * h2 });
+      m3fx.push({ k: 'ghost', s: o.s, rb: v && v.rb ? o.id : 0, x: v ? v.x : o.i % b.C, y: v ? v.y : Math.floor(o.i / b.C), dx: (h1 - 0.5) * 0.6, dy: (h2 - 0.5) * 0.5 - 0.12, rot: (h1 - 0.5) * 0.7, t0: now, d: 380 + 200 * h2 });
     } else if (ev.k === 'stone') { for (let k = 0; k < 8; k++) m3fx.push({ k: 'dust', i: ev.i, sd: hash(ev.i * 7.7 + k * 2.3 + (now % 97)), t0: now + k * 22, d: 560 }); }
     else if (ev.k === 'gold') { for (let k = 0; k < 5; k++) m3fx.push({ k: 'glint', i: ev.i, sd: hash(ev.i * 5.3 + k * 1.9 + (now % 89)), t0: now + k * 80, d: 620 }); }
     else if (ev.k === 'rust' && !RM.matches) {   // 부식이 묻음: 번지기 시작한 점에서 방울이 튀어 떨어진다
@@ -7087,7 +7277,8 @@ function m3Draw(dt) {
       const u = v.gt && !rm ? Math.min(1, (now - v.gt) / 560) : 1;
       if (u < 1 && v.ps && v.ps !== 'gold') { g.globalAlpha = al * (1 - u); m3Block(g, x, y, R, v.ps); g.globalAlpha = al * u; }
       m3Gold(g, x, y, R * (1 + 0.1 * Math.sin(Math.PI * u)), o.id, now);
-    } else m3Block(g, x, y, R, o.s);
+    } else if (o.rb) { v.rb = 1; m3Rubble(g, x, y, R, o.id); }
+    else m3Block(g, x, y, R, o.s);
     if (v.rt && !o.st && o.s !== 'gold') {       // 부식 블록: 얼룩이 번지고, 걷힐 때는 옅어진다
       const f = v.rx ? (rm ? 0 : 1 - (now - v.rx) / 700) : 1;
       if (f <= 0) v.rt = v.rx = 0;
@@ -7125,7 +7316,7 @@ function m3Draw(dt) {
     if (f.k === 'ghost') {
       const e = 1 - (1 - u) * (1 - u);
       g.save(); g.translate(cx(f.x + f.dx * e), cy(f.y + f.dy * e)); g.rotate(f.rot * e); g.globalAlpha = Math.pow(1 - u, 1.6);
-      if (f.s === 'gold') m3Gold(g, 0, 0, Rb * (1 - 0.3 * e), 0, now); else m3Block(g, 0, 0, Rb * (1 - 0.3 * e), f.s);
+      if (f.s === 'gold') m3Gold(g, 0, 0, Rb * (1 - 0.3 * e), 0, now); else if (f.rb) m3Rubble(g, 0, 0, Rb * (1 - 0.3 * e), f.rb); else m3Block(g, 0, 0, Rb * (1 - 0.3 * e), f.s);
       g.restore();
     } else if (f.k === 'dust') {
       const a = f.sd * 6.28, d = Rb * (0.6 + 0.9 * u) * (0.7 + 0.6 * hash(f.sd * 9)), x = cx(f.i % N) + Math.cos(a) * d, y = cy(Math.floor(f.i / N)) + Math.sin(a) * d * 0.7 + u * u * Rb * 0.8;
@@ -7219,7 +7410,7 @@ function frame(ts) {
   const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
   const S = C.S;
   if (mode === 'play' && S && !S.pendingAug && !S.pendingPact && ((wmodal < 0 && !bmodal && !partSwap && skK < 0 && evoK < 0 && swK < 0) || (S.prep && S.prep.phase === 'rest'))) {
-    legendMark();
+    if (!chR) legendMark();   // 보상 카드 창이 열린 동안 들어온 전설 파츠는 닫은 뒤에 금빛으로 알린다
     C.readyScale(1 / speed);                 // 웨이브 앞 준비 시간은 배속과 상관없이 실제 시간
     acc += dt * speed; let n = 0;
     while (acc >= 1 / 60 && n < 12) { C.step(1 / 60); acc -= 1 / 60; n++; }
@@ -7233,7 +7424,7 @@ function frame(ts) {
     if (S.notes && S.notes.length) say(S.notes.splice(0).join('<br>'), true);
     if (S.evq && S.evq.length) drainEvq();
     if (S.revived) { S.revived = false; say('<b>비상 방벽</b>이 기지를 지켰습니다. 방벽 파츠는 사라졌습니다.'); }
-    if (S.newDrop) { S.newDrop = false; legendScan(); }                 // 기다리던 보상이 늦게 들어올 때도 알림 글은 없다
+    if (S.newDrop && !chR) { S.newDrop = false; legendScan(); }                 // 기다리던 보상이 늦게 들어올 때도 알림 글은 없다
     if (S.over) gameOver();
     else if (S.pendingPact) { renderAll(); }   // 천칭이 쓰러짐: 거래 제안 창을 연다
   }
@@ -7241,7 +7432,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  waveSync(); spdSync(); readySync(); hurtSync(ts);
+  chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

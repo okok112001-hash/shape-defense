@@ -3495,11 +3495,11 @@ function chalConds(r, pre) {
   }
   return out.slice(0, 2);
 }
-// 제안을 받는다 (정비 때만, 한 번). 다음 '다음 웨이브'가 도전 웨이브가 된다
-function chalAccept() {
+// 제안을 받는다 (정비 때만). 다음 '다음 웨이브'가 도전 웨이브가 된다. no: 시작하기 전에 무른다
+function chalAccept(no) {
   const P = S && S.prep;
   if (!P || P.phase !== 'rest' || S.over || !S.chOff) return false;
-  S.chOff.ok = 1; return true;
+  S.chOff.ok = no === true ? 0 : 1; return true;
 }
 // 도전 웨이브를 막은 보상: 뒷면 카드 10장 (재화 4 · 조각 4 · 파츠 2, 섞은 순서). 한 장 = 웨이브 CHAL.card 개치 재화.
 // 값은 지금 정한다 (웨이브를 넘긴 뒤라 n+2 수준, waveGold). 조각은 생성 k 번 분량(생성 횟수·비용은 오르지 않는다), 파츠는 도전 훈장 CHAL.legend 개(전설 파츠를 늘 훈장으로 바꿈, T18)(보스 보상처럼 S.drops 로)
@@ -3758,7 +3758,7 @@ const Core = {
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
-  CHAL, CHAL_C, CHAL_IDS, chalAccept, chalPick,
+  CHAL, CHAL_C, CHAL_IDS, chalAccept, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, playT, tD: () => tD(),
   test,
 };
