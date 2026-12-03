@@ -2863,7 +2863,7 @@ function tapSlot(k) {
     }
     renderWeapons(); renderBottom(); return;
   }
-  if (sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k)) { C.clutch(k); sel = null; Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 임계 폭주기 (T18): 웨이브 중 두 번 누르면 켠다
+  if (sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k)) { C.clutch(k); sel = null; Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 사형 선고 (T18): 웨이브 중 두 번 누르면 켠다
   if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
@@ -6592,11 +6592,11 @@ function drawWaveEnd(H, e) {
 }
 // 연결: 레인 아래쪽에 연결 상태 (꺼짐, 공속 -50% ~ +%)
 function spTag(w, k, on) {
-  if (w.cbT > 0) return '폭주 ' + Math.ceil(w.cbT) + '초';
+  if (w.cbT > 0) return '선고 ' + Math.ceil(w.cbT) + '초';
   if (on && w.qT > 0) return '순발';
   if (!on && w.chg > 0) return '충전 ' + Math.floor(w.chg) + '초';
   if (on && w.chg > 0) return '방전';
-  if (on && C.clutchReady(k)) return '폭주 준비';
+  if (on && C.clutchReady(k)) return '선고 준비';
   return '';
 }
 function drawPipeTags(S, H) {
@@ -6606,7 +6606,7 @@ function drawPipeTags(S, H) {
     const w = S.slots[k]; if (!w) continue;
     const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) - 1) * 100);   // fr: 유격 동력기 (T18)
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    const sp = w.sz || (w.gz && on) ? '' : spTag(w, k, on);   // 특별 파츠(T18) 상태: 임계 폭주기·순발 회로·충전 코일 (그림 작업 전 임시 글)
+    const sp = w.sz || (w.gz && on) ? '' : spTag(w, k, on);   // 특별 파츠(T18) 상태: 사형 선고·순발 회로·충전 코일 (그림 작업 전 임시 글)
     ctx.fillText(w.sz ? '봉쇄' : w.gz && on ? '회복' : sp || (on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;

@@ -2178,7 +2178,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     const S3 = pipe(90), w3 = S3.slots[0], e0 = Core.stats(w3).dmg; S3.base.parts[0] = { id: 'medal', g: 3 }; S3.chS = 3; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.12, '훈장 3연속');
     S3.chS = 20; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.4, '훈장 최대'); S3.wr.d = 5; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1, '맞으면 0');
   }
-  // 임계 폭주기: 평소 -44% (공격력·공속 곱), 웨이브 중 한 번 4초 x5.44, 다시는 안 켜짐, 다음 웨이브에 다시
+  // 사형 선고: 평소 -44% (공격력·공속 곱), 웨이브 중 한 번 4초 x5.44, 다시는 안 켜짐, 다음 웨이브에 다시
   {
     const S = pipe(92), w = S.slots[0]; w.parts = [null, null, null]; Core.dirty(w); const a = Core.stats(w), d0 = a.dmg, c0 = a.cd;
     w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 0.56, '평소 공격력'); near(c0 / Core.stats(w).cd, 0.56, '평소 공속');
@@ -2186,7 +2186,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < 4 * 30 + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 0.56, '4초 뒤');
     toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
   }
-  // 유격 동력기: 물길이 없어도 공속 100%, 부식·봉쇄·망령과 무관, 칸을 옮기면 3초 +50% (제자리는 없음), 떼면 다시 꺼짐
+  // 유격 동력기: 물길이 없어도 공속 100%, 부식·봉쇄·망령과 무관, 칸을 옮기면 3초 +77% (제자리는 없음), 떼면 다시 꺼짐
   {
     const S = pipe(93), w = S.slots[0], b = S.m3; for (const o of b.g) o.s = S.slots[1].type === w.type ? 'zz' : S.slots[1].type;
     const used = (sec) => { w.cd = 100; for (let i = 0; i < sec * 60; i++) Core.step(1 / 60); return 100 - w.cd; };
@@ -2194,7 +2194,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     w.parts[0] = { id: 'roam', g: 3 }; Core.dirty(w); near(used(1), 1, '늘 공속 100%', 0.001); assert(Core.pipeLinks()[0][0] === 0 && Core.pipeLinks()[0][3] === 1);
     for (const o of b.g) { o.s = w.type; } b.g[b.C].ru = b.g[b.C].sl = b.g[b.C].gh = 99; near(used(1), 1, '블록을 이어도 그대로', 0.001); assert(!w.rz && !w.sz && !w.gz, '보스 블록 무관');
     Core.swapSlots(0, 0); assert(!(w.mvT > 0), '제자리 바꾸기는 없음');
-    Core.swapSlots(0, 3); assert(S.slots[3] === w); near(used(1), 1.5, '옮긴 뒤 +50%', 0.001); used(2.1); near(used(1), 1, '3초 뒤 보통', 0.001);
+    Core.swapSlots(0, 3); assert(S.slots[3] === w); near(used(1), 1.77, '옮긴 뒤 +77%', 0.001); used(2.1); near(used(1), 1, '3초 뒤 보통', 0.001);
     w.parts[0] = null; Core.dirty(w); for (const o of b.g) o.s = 'zz'; near(used(1), 0, '떼면 꺼짐', 1e-6);
   }
   // 도전자의 인장: 카드 한 장 더
@@ -2203,6 +2203,6 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     for (let i = 0; i < 3; i++) Core.chalPick(i); assert(!S.chRw.done, '3장으로 안 끝남'); Core.chalPick(3); assert(S.chRw.done, '4장');
   }
 }
-ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·임계 폭주기·유격 동력기');
+ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·사형 선고·유격 동력기');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);

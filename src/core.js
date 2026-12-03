@@ -194,9 +194,9 @@ const PARTS = {
     d: (v, w) => `판에서 끊기거나 봉쇄되어 쏘지 못한 시간의 ${COIL.k}배만큼(최대 ${COIL.cap}초), 다시 쏠 때 공격 속도 +${v}% · 공격력 +${w}%` },
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
     d: v => `이 무기의 물길 모양이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
-  clutch: { sp: 'chal', one: 1, name: '임계 폭주기', min: 3, v: [-44, -44, -44, -44], ap: (s, v) => { s.clutchOn = 1; s.clutch = v / 100; },
+  clutch: { sp: 'chal', one: 1, name: '사형 선고', min: 3, v: [-44, -44, -44, -44], ap: (s, v) => { s.clutchOn = 1; s.clutch = v / 100; },
     d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력·공격 속도 ${v}%` },
-  roam:   { sp: 'boss', boss: 'charge', one: 1, board: 1, name: '유격 동력기', min: 3, v: [50, 50, 50, 50], ap: (s, v) => { s.roam = v / 100; },
+  roam:   { sp: 'boss', boss: 'charge', one: 1, board: 1, name: '유격 동력기', min: 3, v: [77, 77, 77, 77], ap: (s, v) => { s.roam = v / 100; },
     d: v => `판과 상관없이 늘 공격(공격 속도 보통). 무기 칸을 옮기면 ${ROAM.t}초 동안 공격 속도 +${v}%` },
   mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
     d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
@@ -212,7 +212,7 @@ const PARTS = {
 // 특별 파츠 수치 (T18)
 const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
 const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 뒤 빨라지는 시간
-const CLUTCH = { t: 4, m: 5.44 };     // 임계 폭주기(처음 이름 결전 스위치): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
+const CLUTCH = { t: 4, m: 5.44 };     // 사형 선고(예전 이름 결전 스위치, 임계 폭주기): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
 const SLAB_N = 2;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
@@ -895,7 +895,7 @@ function stats(w) {
   if (hasPact('glass')) s.dmg *= PACT.glassDmg;
   if (hasPact('focus')) s.dmg *= PACT.focusDmg;
   if (hasPact('overheat')) s.cd /= PACT.heatRate;
-  if (s.clutchOn) { const m = w.cbT > 0 ? CLUTCH.m : Math.max(0.05, 1 + s.clutch); s.dmg *= m; s.cd /= m; }   // 임계 폭주기 (T18): 켜진 동안 x5.44, 나머지 x(1+v) (곱)
+  if (s.clutchOn) { const m = w.cbT > 0 ? CLUTCH.m : Math.max(0.05, 1 + s.clutch); s.dmg *= m; s.cd /= m; }   // 사형 선고 (T18): 켜진 동안 x5.44, 나머지 x(1+v) (곱)
   if (S.pacts.length) pactStats(w, s);
   if (s.gat) s.dmg *= 1 - 0.05 * s.gat;   // 개틀링 포신: 탄 피해 -5%/랭크 (다른 효과를 모두 적용한 뒤)
   s.evo = !!w.evo;
@@ -2953,7 +2953,7 @@ function step(dt) {
     if ((w.sz || 0) !== sz) { w.sz = sz; S.slotDirty = true; }
     const gz = gi >= 0 && pl[i][1].indexOf(gi) >= 0 && !stats(w).noGhost ? 1 : 0;  // 망령 블록과 이어져 있으면 공격이 피해 대신 회복 (탄 색이 바뀌므로 능력치 사본을 버린다). 흡혼 장치는 그대로
     if ((w.gz || 0) !== gz) { w.gz = gz; dirty(w); S.slotDirty = true; }
-    if (w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 임계 폭주기가 꺼진다
+    if (w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 사형 선고가 꺼진다
     let rm = 1;                                                // 특별 파츠(T18)의 공격 속도 배수
     const free = !!pl && !!pl[i][3];                           // 유격 동력기: 판과 상관없이 늘 켜짐
     if (w.mvT > 0) { if (free) rm *= 1 + stats(w).roam; w.mvT = Math.max(0, w.mvT - dt); }
@@ -3442,7 +3442,7 @@ function prepGo() {   // 다음 웨이브 시작
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
-  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 충전 코일·순발 회로·임계 폭주기는 웨이브마다 처음부터
+  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 충전 코일·순발 회로·사형 선고는 웨이브마다 처음부터
   return true;
 }
 function prepStep(dt) {
@@ -3520,7 +3520,7 @@ function chalReward() {
   S.chRw = { cards, picked: [], done: false };
 }
 // 카드를 한 장 고른다 (CHAL.pick 장까지, 같은 카드는 한 번). 다 고르면 done. 파츠는 인벤토리에 빈 칸이 생길 때 들어온다 (보스 보상과 같다)
-// 임계 폭주기 (T18): 웨이브 중(준비 시간 제외) 웨이브마다 한 번 켠다
+// 사형 선고 (T18): 웨이브 중(준비 시간 제외) 웨이브마다 한 번 켠다
 function clutchReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !w.cb && !!stats(w).clutchOn; }
 function clutch(k) { if (!clutchReady(k)) return false; const w = S.slots[k]; w.cb = 1; w.cbT = CLUTCH.t; dirty(w); S.slotDirty = true; return true; }
 function chalPickN() { return CHAL.pick + (S && S.base && bstats().chalPick ? 1 : 0); }   // 고를 카드 수 (도전자의 인장: 한 장 더)
