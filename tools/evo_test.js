@@ -2114,7 +2114,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
 {
   const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
   const P = Core.PARTS, sp = Core.SP_IDS;
-  assert.deepStrictEqual(sp.slice().sort(), ['coil', 'heart', 'medal', 'mimic', 'quick', 'reso', 'sigil', 'slab', 'soul', 'wall'].sort(), '특별 파츠 목록');
+  assert.deepStrictEqual(sp.slice().sort(), ['clutch', 'coil', 'heart', 'medal', 'mimic', 'quick', 'reso', 'sigil', 'slab', 'soul', 'wall'].sort(), '특별 파츠 목록');
   for (const id of sp) { assert(P[id].one && P[id].min === 3, id + ' 전설·하나만'); assert(Core.WEAPON_PART_IDS.indexOf(id) < 0 && Core.BASE_PART_IDS.indexOf(id) < 0, id + ' 보통 뽑기에 없음'); assert(Core.partTag(id), id + ' 출처'); }
   const pipe = (seed) => { Core.seed(seed); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); return Core.S; };
   const toRest = (S) => { S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert.strictEqual(S.prep.phase, 'rest'); };
@@ -2122,7 +2122,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
   {
     const S = pipe(81); let L = 0, T = 0, bad = 0;
     for (let i = 0; i < 20000; i++) { const d = Core.bossDrop('ghost'); if (d.kind !== 'p') continue; if (d.g === 3) { L++; if (d.id === 'soul') T++; else if (P[d.id].sp) bad++; } }
-    assert(!bad && Math.abs(T / L - Core.SP_LEGEND) < 0.05, `전리품 ${T}/${L}`);
+    assert(!bad && L > 0 && T === L, `전리품: 보스 보상의 전설은 늘 ${T}/${L}`);
     let X = 0; for (let i = 0; i < 3000; i++) { const d = Core.bossDrop('summon'); if (d.kind === 'p' && P[d.id].sp) X++; } assert(!X, '전리품 없는 보스');
     S.pipe = false; let Y = 0; for (let i = 0; i < 3000; i++) { const d = Core.bossDrop('ghost'); if (d.kind === 'p' && P[d.id].sp) Y++; } assert(!Y, '예전 방식은 없음'); S.pipe = true;
   }
@@ -2178,12 +2178,20 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     const S3 = pipe(90), w3 = S3.slots[0], e0 = Core.stats(w3).dmg; S3.base.parts[0] = { id: 'medal', g: 3 }; S3.chS = 3; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.12, '훈장 3연속');
     S3.chS = 20; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.4, '훈장 최대'); S3.wr.d = 5; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1, '맞으면 0');
   }
+  // 결전 스위치: 평소 +17% (공격력·공속 곱), 웨이브 중 한 번 5초 x3, 다시는 안 켜짐, 다음 웨이브에 다시
+  {
+    const S = pipe(92), w = S.slots[0]; w.parts = [null, null, null]; Core.dirty(w); const a = Core.stats(w), d0 = a.dmg, c0 = a.cd;
+    w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 1.17, '평소 공격력'); near(c0 / Core.stats(w).cd, 1.17, '평소 공속');
+    assert(Core.clutchReady(0) && Core.clutch(0)); near(Core.stats(w).dmg / d0, 3, '켜짐 공격력'); near(c0 / Core.stats(w).cd, 3, '켜짐 공속');
+    assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < 5 * 30 + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 1.17, '5초 뒤');
+    toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
+  }
   // 도전자의 인장: 카드 한 장 더
   {
     const S = pipe(91); S.base.parts[0] = { id: 'sigil', g: 3 }; Core.bdirty(); S.chRw = { cards: Array.from({ length: 10 }, () => ({ k: 'g', v: 1 })), picked: [], done: false };
     for (let i = 0; i < 3; i++) Core.chalPick(i); assert(!S.chRw.done, '3장으로 안 끝남'); Core.chalPick(3); assert(S.chRw.done, '4장');
   }
 }
-ok('특별 파츠 (T18): 보상 40%, 흡혼·공명·모방·석판·충전·순발·철벽·심장·훈장·인장');
+ok('특별 파츠 (T18): 보스 전설은 전리품·도전 40%, 흡혼·공명·모방·석판·충전·순발·관문 결계·심장·훈장·인장·결전 스위치');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);

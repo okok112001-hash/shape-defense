@@ -1789,9 +1789,11 @@ const PARTS = {
     d: (v, w) => `판에서 끊기거나 봉쇄되어 쏘지 못한 시간의 ${COIL.k}배만큼(최대 ${COIL.cap}초), 다시 쏠 때 공격 속도 +${v}% · 공격력 +${w}%` },
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
     d: v => `이 무기의 물길 모양이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
+  clutch: { sp: 'chal', one: 1, name: '결전 스위치', min: 3, v: [17, 17, 17, 17], ap: (s, v) => { s.clutch = Math.max(s.clutch || 0, v / 100); },
+    d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력·공격 속도 +${v}%` },
   mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
     d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
-  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
+  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '관문 결계', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
     d: (v, w) => `웨이브마다 기지에 처음 닿는 적 ${v}마리(보스 제외)의 피해를 막음 · 기지가 받는 피해 -${w}% (곱으로 겹침)` },
   heart:  { sp: 'boss', boss: 'giant', one: 1, base: true, name: '거인의 심장', min: 3, v: [40, 40, 40, 40], w: [20, 20, 20, 20], ap: (s, v, w) => { s.hpPct += v / 100; s.fullDmg += w / 100; },
     d: (v, w) => `기지 최대 체력 +${v}% · 기지 체력이 ${Math.round(HEART_FULL * 100)}% 이상이면 모든 무기의 공격력 +${w}%` },
@@ -1803,9 +1805,11 @@ const PARTS = {
 // 특별 파츠 수치 (T18)
 const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
 const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 뒤 빨라지는 시간
+const CLUTCH = { t: 5, m: 3 };        // 결전 스위치: 켜는 시간, 그동안 공격력·공속 배수 (+200%). 나머지 시간 +v% 는 잘 맞을 때(5초를 다 쓸 때) 전설 예산 52.5 의 1.5배가 되게:
+                                      // 쏘는 시간 90초 중 5초 x9 + 85초 x(1+v)^2 = 90 x 1.7875 -> v = 17% (2026-12-03)
 const SLAB_N = 2;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
-const SP_LEGEND = 0.4;                // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만)
+const SP_LEGEND = { boss: 1, chal: 0.4 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스는 전설이면 늘 그 보스의 전리품 (사용자 2026-12-03)
 const SP_TAG = { boss: '보스 전리품', chal: '도전 훈장' };
 // 등급 범위: min 부터 max 까지만 나온다(max 가 없으면 전설까지). 범위 밖 등급의 수치는 가까운 등급 값으로 채워 둔다(예전 저장용)
 const gradeOk = (D, g) => g >= D.min && g <= (D.max != null ? D.max : 3);
@@ -2483,6 +2487,7 @@ function stats(w) {
   if (hasPact('glass')) s.dmg *= PACT.glassDmg;
   if (hasPact('focus')) s.dmg *= PACT.focusDmg;
   if (hasPact('overheat')) s.cd /= PACT.heatRate;
+  if (s.clutch) { const m = w.cbT > 0 ? CLUTCH.m : 1 + s.clutch; s.dmg *= m; s.cd /= m; }   // 결전 스위치 (T18): 켜진 동안 x3, 나머지 +v% (곱)
   if (S.pacts.length) pactStats(w, s);
   if (s.gat) s.dmg *= 1 - 0.05 * s.gat;   // 개틀링 포신: 탄 피해 -5%/랭크 (다른 효과를 모두 적용한 뒤)
   s.evo = !!w.evo;
@@ -2613,12 +2618,12 @@ function bossDrop(type) {   // type: 처치한 보스 종류 (전설 파츠가 �
   if (CFG.waves && rg() < (hasPact('coin') ? PACT.coinTicket : GOLD.ticket)) return { kind: 't' };   // 파츠 대신 황금 티켓 (웨이브가 없는 측정 도구에서는 나오지 않는다). 행운의 동전: 15%
   if (hasPact('supply')) { let n = 0; for (let i = 0; i < CRATE.gens; i++) n += BAL.bundle(genCost(), rg); return { kind: 's', n }; }   // 보급 독점: 파츠 대신 조각 (보급 상자 조각과 같은 양)
   const p = newPart(hasPact('coin') ? 1 : true, rg);   // 행운의 동전: 한 번만 뽑음 (최소 희귀는 그대로)
-  return spSwap(p, rg, (id) => PARTS[id].sp === 'boss' && PARTS[id].boss === type);
+  return spSwap(p, rg, (id) => PARTS[id].sp === 'boss' && PARTS[id].boss === type, SP_LEGEND.boss);
 }
 // 특별 파츠 (T18): 전설 파츠를 SP_LEGEND 확률로 고른 특별 파츠(f 에 맞는 것 중 하나)로 바꾼다. 연결 모드만 (도구의 예전 방식과 난수는 그대로)
-function spSwap(p, rg, f) {
+function spSwap(p, rg, f, q) {
   if (!S.pipe || !p || p.kind !== 'p' || p.g !== 3) return p;
-  const ids = SP_IDS.filter(f); if (!ids.length || rg() >= SP_LEGEND) return p;
+  const ids = SP_IDS.filter(f); if (!ids.length || (q < 1 && rg() >= q)) return p;
   return { kind: 'p', id: pick(ids, rg), g: 3 };
 }
 // 황금 티켓 사용: 다음 보스가 황금체가 된다 (여러 장이면 차례로. 천칭 차례는 건너뛴다)
@@ -4540,6 +4545,7 @@ function step(dt) {
     if ((w.sz || 0) !== sz) { w.sz = sz; S.slotDirty = true; }
     const gz = gi >= 0 && pl[i][1].indexOf(gi) >= 0 && !stats(w).noGhost ? 1 : 0;  // 망령 블록과 이어져 있으면 공격이 피해 대신 회복 (탄 색이 바뀌므로 능력치 사본을 버린다). 흡혼 장치는 그대로
     if ((w.gz || 0) !== gz) { w.gz = gz; dirty(w); S.slotDirty = true; }
+    if (w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 결전 스위치가 꺼진다
     let rm = 1;                                                // 특별 파츠(T18)의 공격 속도 배수
     if (pl && vOn && !S.prep.rdy) {
       const ws = stats(w);
@@ -5025,7 +5031,7 @@ function prepGo() {   // 다음 웨이브 시작
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
-  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; }   // 충전 코일·순발 회로는 웨이브마다 처음부터
+  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 충전 코일·순발 회로·결전 스위치는 웨이브마다 처음부터
   return true;
 }
 function prepStep(dt) {
@@ -5097,12 +5103,15 @@ function chalReward() {
   for (const kind of ['g', 's', 'p']) for (let i = 0; i < CHAL.cards[kind]; i++) {
     if (kind === 'g') cards.push({ k: 'g', v: Math.round(v) });
     else if (kind === 's') { let n = 0; for (let j = 0; j < k; j++) n += BAL.bundle(gc, rg); cards.push({ k: 's', n }); }
-    else { const items = []; for (let j = 0; j < CHAL.legend; j++) items.push(spSwap(newPart(true, rg, 3), rg, (id) => PARTS[id].sp === 'chal')); cards.push({ k: 'p', items }); }
+    else { const items = []; for (let j = 0; j < CHAL.legend; j++) items.push(spSwap(newPart(true, rg, 3), rg, (id) => PARTS[id].sp === 'chal', SP_LEGEND.chal)); cards.push({ k: 'p', items }); }
   }
   for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(rg() * (i + 1)); const x = cards[i]; cards[i] = cards[j]; cards[j] = x; }
   S.chRw = { cards, picked: [], done: false };
 }
 // 카드를 한 장 고른다 (CHAL.pick 장까지, 같은 카드는 한 번). 다 고르면 done. 파츠는 인벤토리에 빈 칸이 생길 때 들어온다 (보스 보상과 같다)
+// 결전 스위치 (T18): 웨이브 중(준비 시간 제외) 웨이브마다 한 번 켠다
+function clutchReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !w.cb && !!stats(w).clutch; }
+function clutch(k) { if (!clutchReady(k)) return false; const w = S.slots[k]; w.cb = 1; w.cbT = CLUTCH.t; dirty(w); S.slotDirty = true; return true; }
 function chalPickN() { return CHAL.pick + (S && S.base && bstats().chalPick ? 1 : 0); }   // 고를 카드 수 (도전자의 인장: 한 장 더)
 function chalPick(i) {
   const R = S && S.chRw;
@@ -5339,7 +5348,7 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
@@ -5814,7 +5823,7 @@ const PICON = {
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
 // 특별 파츠(T18) 아이콘: 그림 작업 전까지 비슷한 파츠의 그림을 빌려 쓴다 (docs/tasks.md T18 그림)
-for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
+for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold'], ['clutch', 'ramp']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -8203,6 +8212,7 @@ function tapSlot(k) {
     }
     renderWeapons(); renderBottom(); return;
   }
+  if (sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k)) { C.clutch(k); sel = null; Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 결전 스위치 (T18): 웨이브 중 두 번 누르면 켠다
   if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
@@ -11909,6 +11919,14 @@ function drawWaveEnd(H, e) {
   }
 }
 // 연결: 레인 아래쪽에 연결 상태 (꺼짐, 공속 -50% ~ +%)
+function spTag(w, k, on) {
+  if (w.cbT > 0) return '결전 ' + Math.ceil(w.cbT) + '초';
+  if (on && w.qT > 0) return '순발';
+  if (!on && w.chg > 0) return '충전 ' + Math.floor(w.chg) + '초';
+  if (on && w.chg > 0) return '방전';
+  if (on && C.clutchReady(k)) return '결전 준비';
+  return '';
+}
 function drawPipeTags(S, H) {
   const L = C.pipeLinks(), oa = outA(); if (oa <= 0) return;
   ctx.font = '14px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = oa;   // 웨이브를 막음: 판의 물길과 함께 꺼진다
@@ -11916,7 +11934,8 @@ function drawPipeTags(S, H) {
     const w = S.slots[k]; if (!w) continue;
     const n = L[k][0], x = (k + 0.5) * C.LW, on = n >= C.pipeP().need, pc = Math.round((C.pipeRate(n) - 1) * 100);
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    ctx.fillText(w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐', x, H - 22);
+    const sp = w.sz || (w.gz && on) ? '' : spTag(w, k, on);   // 특별 파츠(T18) 상태: 결전 스위치·순발 회로·충전 코일 (그림 작업 전 임시 글)
+    ctx.fillText(w.sz ? '봉쇄' : w.gz && on ? '회복' : sp || (on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;
 }

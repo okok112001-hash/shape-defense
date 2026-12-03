@@ -458,7 +458,7 @@ const PICON = {
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
 // 특별 파츠(T18) 아이콘: 그림 작업 전까지 비슷한 파츠의 그림을 빌려 쓴다 (docs/tasks.md T18 그림)
-for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
+for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold'], ['clutch', 'ramp']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -2847,6 +2847,7 @@ function tapSlot(k) {
     }
     renderWeapons(); renderBottom(); return;
   }
+  if (sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k)) { C.clutch(k); sel = null; Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 결전 스위치 (T18): 웨이브 중 두 번 누르면 켠다
   if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
@@ -6553,6 +6554,14 @@ function drawWaveEnd(H, e) {
   }
 }
 // 연결: 레인 아래쪽에 연결 상태 (꺼짐, 공속 -50% ~ +%)
+function spTag(w, k, on) {
+  if (w.cbT > 0) return '결전 ' + Math.ceil(w.cbT) + '초';
+  if (on && w.qT > 0) return '순발';
+  if (!on && w.chg > 0) return '충전 ' + Math.floor(w.chg) + '초';
+  if (on && w.chg > 0) return '방전';
+  if (on && C.clutchReady(k)) return '결전 준비';
+  return '';
+}
 function drawPipeTags(S, H) {
   const L = C.pipeLinks(), oa = outA(); if (oa <= 0) return;
   ctx.font = '14px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = oa;   // 웨이브를 막음: 판의 물길과 함께 꺼진다
@@ -6560,7 +6569,8 @@ function drawPipeTags(S, H) {
     const w = S.slots[k]; if (!w) continue;
     const n = L[k][0], x = (k + 0.5) * C.LW, on = n >= C.pipeP().need, pc = Math.round((C.pipeRate(n) - 1) * 100);
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    ctx.fillText(w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐', x, H - 22);
+    const sp = w.sz || (w.gz && on) ? '' : spTag(w, k, on);   // 특별 파츠(T18) 상태: 결전 스위치·순발 회로·충전 코일 (그림 작업 전 임시 글)
+    ctx.fillText(w.sz ? '봉쇄' : w.gz && on ? '회복' : sp || (on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;
 }
