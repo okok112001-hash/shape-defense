@@ -636,14 +636,14 @@ const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력
 // w: 등장 가중치 [basic, runner, swarm, heavy] (없으면 그 시각의 기본 가중치), grp: 무리 하나의 크기, k: 세기 배수, p: 뽑힐 가중치
 const EV_T = ['basic', 'runner', 'swarm', 'heavy'];
 const WAVES = {
-  mix:   { name: '',     p: 2, em: '⚔️', desc: '여러 적이 섞여 나옵니다' },                                // 평소
-  heavy: { name: '대형', w: [1, 0, 0, 4], p: 1, em: '🐘', desc: '크고 단단한 적이 많이 나옵니다' },
-  fast:  { name: '질주', w: [1, 6, 0, 0], k: 0.8, p: 1, em: '💨', desc: '빠른 적이 많이 나옵니다' },      // 질주와 무리는 같은 체력이어도 봇에게 가장 어려워(종류 하나씩 섞어 잼) 세기를 낮춘다
-  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, k: 0.8, p: 1, em: '🐜', desc: '작은 적이 떼 지어 나옵니다' },
-  focus: { name: '몰림', k: 0.7, p: 1, em: '🎯', desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (막을 무기가 적으니 세기를 낮춘다)
-  line:  { name: '일렬', p: 1, em: '🧱', desc: '다섯 레인에 가로 한 줄씩 나옵니다' },                               // 다섯 레인에 같은 적이 가로 한 줄로
-  elite: { name: '정예', k: 0.9, p: 1, em: '👑', desc: '수는 적지만 단단한 적이 나옵니다' },                       // 수는 적고 단단하다
-};   // em, desc: 연결 모드의 준비 시간(PREP.ready)에 뜨는 그림과 한 줄 (T17e)
+  mix:   { name: '',     p: 2, desc: '여러 적이 섞여 나옵니다' },                                // 평소
+  heavy: { name: '대형', w: [1, 0, 0, 4], p: 1, desc: '크고 단단한 적이 많이 나옵니다' },
+  fast:  { name: '질주', w: [1, 6, 0, 0], k: 0.8, p: 1, desc: '빠른 적이 많이 나옵니다' },      // 질주와 무리는 같은 체력이어도 봇에게 가장 어려워(종류 하나씩 섞어 잼) 세기를 낮춘다
+  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, k: 0.8, p: 1, desc: '작은 적이 떼 지어 나옵니다' },
+  focus: { name: '몰림', k: 0.7, p: 1, desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (막을 무기가 적으니 세기를 낮춘다)
+  line:  { name: '일렬', p: 1, desc: '다섯 레인에 가로 한 줄씩 나옵니다' },                               // 다섯 레인에 같은 적이 가로 한 줄로
+  elite: { name: '정예', k: 0.9, p: 1, desc: '수는 적지만 단단한 적이 나옵니다' },                       // 수는 적고 단단하다
+};   // desc: 연결 모드의 준비 시간(PREP.ready)에 뜨는 한 줄 (T17e). 그림은 ui ART
 const WAVE_IDS = Object.keys(WAVES);
 const ELITE_HP = 3, ELITE_R = 1.15, ELITE_LEAK = 2;            // 정예: 체력(과 재화) x3, 크기, 기지 피해 배수
 const SWARM_GRP = 4;                                           // 보통 무리 크기
@@ -3370,28 +3370,28 @@ function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)
 // ready: 웨이브 시작 전 준비 시간 (T17e, 사용자 결정 2026-12-01: 3초, 배속과 상관없이 실제 시간, 일시정지면 멈춤, '바로 시작'으로 건너뜀).
 //   그동안 적이 나오지 않고 웨이브 시계(S.wt)도 멈춰 보스 시각·웨이브 막대는 준비 뒤부터, 플레이 시간에도 들지 않는다(정비 시간 P.rest 에 더함). 남은 시간 P.rdy
 const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready: 3 };
-// 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 정비 때 제안(조건 2개). 받으면 다음 웨이브 n 이 도전:
+// 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 다음 웨이브를 시작할 때 제안(조건 2개 중 하나만 보임, wait 초 안에 안 고르면 보통 웨이브, 2026-12-03). 받으면 그 웨이브 n 이 도전(준비 시간 ready 초 동안 조건을 다 보임):
 // 난이도 수치가 웨이브 n+up 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
 // 카드 한 장 = 웨이브 card 개치 재화 (재화 / 조각 = 생성 k 번 분량 / 파츠 = 전설 파츠 legend 개). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // 조건: rush 급습(적이 rush 초 동안), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
-const CHAL = { p: 0.3, streak: 3, up: 2, skip: 3, card: 1.3, legend: 1, cards: { g: 4, s: 4, p: 2 }, pick: 3,
+const CHAL = { p: 0.3, streak: 3, wait: 15, ready: 6, up: 2, skip: 3, card: 1.3, legend: 1, cards: { g: 4, s: 4, p: 2 }, pick: 3,
   rush: 60, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 4 };
 const CHAL_C = {
-  raid:   { name: '급습',   em: '⏩', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },
-  tide:   { name: '밀물',   em: '🌊', g: 'time', get desc() { return `적의 ${Math.round(CHAL.tideShare * 100)}%가 마지막 ${CHAL.tide}초에 나옵니다`; } },
-  van:    { name: '선봉',   em: '🚩', g: 'time', get desc() { return `보스가 ${CHAL.van}초 일찍 나옵니다`; } },
-  regen:  { name: '재생',   em: '💚', get desc() { return `적이 ${CHAL.regenDelay}초 맞지 않으면 체력을 되찾습니다`; } },
-  resist: { name: '저항',   em: '🪨', get desc() { return `적이 둔화·얼림·기절·밀치기를 ${Math.round((1 - CHAL.resist) * 100)}% 덜 받습니다`; } },
-  guard:  { name: '호위대', em: '🛡️', get desc() { return `보스와 함께 대형 적 ${CHAL.guard}마리가 나옵니다`; } },
-  rubble: { name: '잡석',   em: '🧱', get desc() { return `판에 어느 무기와도 이어지지 않는 잡석 ${CHAL.rubble}개가 생깁니다`; } },
+  raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },
+  tide:   { name: '밀물', g: 'time', get desc() { return `적의 ${Math.round(CHAL.tideShare * 100)}%가 마지막 ${CHAL.tide}초에 나옵니다`; } },
+  van:    { name: '선봉', g: 'time', get desc() { return `보스가 ${CHAL.van}초 일찍 나옵니다`; } },
+  regen:  { name: '재생', get desc() { return `적이 ${CHAL.regenDelay}초 맞지 않으면 체력을 되찾습니다`; } },
+  resist: { name: '저항', get desc() { return `적이 둔화·얼림·기절·밀치기를 ${Math.round((1 - CHAL.resist) * 100)}% 덜 받습니다`; } },
+  guard:  { name: '호위대', get desc() { return `보스와 함께 대형 적 ${CHAL.guard}마리가 나옵니다`; } },
+  rubble: { name: '잡석', get desc() { return `판에 어느 무기와도 이어지지 않는 잡석 ${CHAL.rubble}개가 생깁니다`; } },
 };
 const CHAL_IDS = Object.keys(CHAL_C);
 const chHas = (id) => !!(S && S.ch && S.ch.c.indexOf(id) >= 0);   // 지금 도전 웨이브에 이 조건이 걸려 있나
 function chRes() { return S.ch && S.ch.c.indexOf('resist') >= 0 ? CHAL.resist : 1; }   // 저항: 적이 받는 둔화 세기·얼림과 기절 시간·밀치기 거리에 곱한다 (도전 웨이브가 아니면 1)
 let rdyK = 1;   // 준비 시간이 게임 시간 1초에 줄어드는 양 (화면이 1/배속으로 맞춰 실제 시간으로 흐르게 한다. 도구는 1)
 function readyScale(k) { rdyK = k > 0 ? k : 1; }
-function readyT() { return PREP.ready + (hasPact('gate') ? PACT.gateReady : 0); }   // 이번 준비 시간 (고집 불통이면 더 길다)
+function readyT() { return (S.ch ? CHAL.ready : PREP.ready) + (hasPact('gate') ? PACT.gateReady : 0); }   // 이번 준비 시간 (고집 불통이면 더 길다)
 function rapidStep(dt) {   // 급류: 웨이브 중(준비 시간 뒤) rapidEvery 초마다 판의 한 줄을 예고한다 (교란체 예고가 걸려 있으면 이번은 거른다)
   const b = S.m3; if (!b) return;
   S.rpT = (S.rpT == null ? PACT.rapidEvery : S.rpT) - dt;
@@ -3435,7 +3435,18 @@ function prepGo() {   // 다음 웨이브 시작
   const P = S && S.prep; if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ) return false;   // 증강을 고르는 중(무기 교체 뒤 차례 포함)에는 시작하지 않는다
   if (S.chRw && !S.chRw.done) return false;                       // 도전 보상 카드를 다 고르기 전에는 시작하지 않는다 (증강처럼)
   S.chRw = null;
-  S.ch = S.chOff && S.chOff.ok ? { c: S.chOff.c.slice(), n: S.wn + 1 } : null; S.chOff = null;   // 받은 도전이면 이번 웨이브(n = S.ch.n)가 도전. 안 받은 제안은 사라진다
+  if (S.chOff) { if (chalOpen()) return false; S.chOff.t = CHAL.wait; snd('dare'); return true; }   // 도전 제안이 있으면 먼저 묻는다 (chalAnswer 가 웨이브를 연다)
+  return waveGo();
+}
+function chalOpen() { const P = S && S.prep; return !!P && P.phase === 'rest' && !S.over && !!S.chOff && S.chOff.t > 0; }   // 도전 제안을 묻고 있나
+// 도전 제안에 답한다: 받으면 이번 웨이브(n = S.ch.n)가 도전, 아니면(시간이 다 되어도) 보통 웨이브
+function chalAnswer(yes) {
+  if (!chalOpen()) return false;
+  S.ch = yes === true ? { c: S.chOff.c.slice(), n: S.wn + 1 } : null; S.chOff = null;
+  return waveGo();
+}
+function waveGo() {
+  const P = S.prep;
   P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.invDirty = true; S.slotDirty = true; P.rdy = readyT(); S.rpT = PACT.rapidEvery;
   waveRec();
   if (S.m3) {   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌, 만능 주형: 만능 블록
@@ -3452,6 +3463,10 @@ function prepStep(dt) {
   const P = S.prep;
   if (P.phase === 'rest') {
     P.rest += dt;                          // 정비는 시간 제한이 없다. '다음 웨이브'를 눌러야 시작한다
+    if (chalOpen()) {                      // 도전 제안: 실제 시간 CHAL.wait 초 안에 안 고르면 보통 웨이브
+      const O = S.chOff, t0 = O.t; O.t = Math.max(1e-6, O.t - dt * rdyK);
+      if (O.t <= 1e-6) chalAnswer(false); else if (O.t < 5 && Math.ceil(O.t) < Math.ceil(t0)) snd('tick');
+    }
     return;
   }
   if (!S.wave) { S.wEnd = S.wt; startWave(); waveRec(); P.rdy = readyT(); S.rpT = PACT.rapidEvery; }   // 첫 웨이브도 준비 시간부터
@@ -3488,7 +3503,7 @@ function chalAfter(dn, was) {
   S.chS = S.wr && S.wr.d > 0 ? 0 : (S.chS || 0) + 1;   // 피해 없이 막은 웨이브가 이어진 수 (도전 웨이브도 한 웨이브)
   let off = false;
   if (!S.chLast && S.chS >= CHAL.streak && !chalScaleNext() && rndG() < Math.max(CHAL.p, bstats().chalP)) {   // 도전자의 인장: 확률이 오른다
-    S.chOff = { c: chalConds(subG()), ok: 0 }; off = true; }
+    S.chOff = { c: chalConds(subG()), t: 0 }; off = true; }   // t: 묻는 중 남은 시간 (다음 웨이브를 누르면 CHAL.wait)
   if (bstats().clean) bdirty();                       // 무결점 훈장: 이어진 수가 바뀌었다
   S.chLast = off;                                       // 제안이 뜬 바로 다음 정비에는 굴리지 않는다 (받았든 넘겼든)
 }
@@ -3503,12 +3518,6 @@ function chalConds(r, pre) {
     if (!out.some((o) => CHAL_C[o].g && CHAL_C[o].g === CHAL_C[id].g)) out.push(id);
   }
   return out.slice(0, 2);
-}
-// 제안을 받는다 (정비 때만). 다음 '다음 웨이브'가 도전 웨이브가 된다. no: 시작하기 전에 무른다
-function chalAccept(no) {
-  const P = S && S.prep;
-  if (!P || P.phase !== 'rest' || S.over || !S.chOff) return false;
-  S.chOff.ok = no === true ? 0 : 1; return true;
 }
 // 도전 웨이브를 막은 보상: 뒷면 카드 10장 (재화 4 · 조각 4 · 파츠 2, 섞은 순서). 한 장 = 웨이브 CHAL.card 개치 재화.
 // 값은 지금 정한다 (웨이브를 넘긴 뒤라 n+2 수준, waveGold). 조각은 생성 k 번 분량(생성 횟수·비용은 오르지 않는다), 파츠는 도전 훈장 CHAL.legend 개(전설 파츠를 늘 훈장으로 바꿈, T18)(보스 보상처럼 S.drops 로)
@@ -3592,6 +3601,8 @@ const TUNE = [
   ['CRATE.p', '황금체·보급 상자', '상자 나올 확률 (웨이브마다)', 0, 1, 0.05, '%', () => CRATE.p, (v) => { CRATE.p = v; }],
   ['CRATE.from', '황금체·보급 상자', '상자 나오기 시작 (난이도 시간)', 0, 600, 15, '초', () => CRATE.from, (v) => { CRATE.from = v; }],
   ['CHAL.p', '도전', '제안 확률 (조건이 맞을 때마다)', 0, 1, 0.05, '%', () => CHAL.p, (v) => { CHAL.p = v; }],
+  ['CHAL.wait', '도전', '제안을 고르는 시간', 5, 60, 5, '초', () => CHAL.wait, (v) => { CHAL.wait = v; }],
+  ['CHAL.ready', '도전', '받은 뒤 준비 시간', 1, 15, 1, '초', () => CHAL.ready, (v) => { CHAL.ready = v; }],
   ['CHAL.streak', '도전', '제안까지 피해 없이 막은 웨이브', 1, 10, 1, '개', () => CHAL.streak, (v) => { CHAL.streak = v; }],
   ['CHAL.card', '도전', '카드 한 장 값 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CHAL.card, (v) => { CHAL.card = v; }],
   ['CHAL.legend', '도전', '파츠 카드의 전설 파츠', 0, 5, 1, '개', () => CHAL.legend, (v) => { CHAL.legend = v; }],
@@ -3738,11 +3749,11 @@ const test = {
     if (!testIdle()) return false;
     return !!spawnCrate();
   },
-  // 도전 제안 띄우기: 지금 정비 때 제안을 띄운다 (연속 수·간격·천칭 조건은 보지 않는다). ids: 넣을 조건 (모자라면 무작위로 채움). 반환: 제안 또는 null
+  // 도전 제안 띄우기: 정비 때 바로 묻는다 (연속 수·간격·천칭 조건은 보지 않는다). ids: 넣을 조건 (모자라면 무작위로 채움). 반환: 제안 또는 null
   chal(ids) {
     const P = S && S.prep;
-    if (!testIdle() || !P || P.phase !== 'rest' || !S.m3) return null;
-    S.chOff = { c: chalConds(subG(), Array.isArray(ids) ? ids : []), ok: 0 }; S.chLast = true;
+    if (!testIdle() || !P || P.phase !== 'rest' || !S.m3 || S.augQ || (S.chRw && !S.chRw.done)) return null;
+    S.chRw = null; S.chOff = { c: chalConds(subG(), Array.isArray(ids) ? ids : []), t: CHAL.wait }; S.chLast = true; snd('dare');
     return S.chOff;
   },
   // 황금 티켓 받기: 인벤토리에 넣는다 (가득 차면 -1)
@@ -3779,7 +3790,7 @@ const Core = {
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
-  CHAL, CHAL_C, CHAL_IDS, chalAccept, chalPick, chalPickN,
+  CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, playT, tD: () => tD(),
   test,
 };

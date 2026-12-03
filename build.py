@@ -6,6 +6,10 @@ d=BASE+'src/'
 page=open(d+'page.html').read()
 core=open(d+'core.js').read(); ui=open(d+'ui.js').read()
 assert '</script>' not in core+ui
+import base64, glob
+# 구운 그림을 ui.js 의 ART 에 넣는다
+art=','.join("%s:'data:image/webp;base64,%s'"%(os.path.basename(f)[:-5],base64.b64encode(builtins.open(f,'rb').read()).decode()) for f in sorted(glob.glob(d+'art/*.webp')))
+assert '/*__ART__*/' in ui; ui=ui.replace('/*__ART__*/',art)
 out=page.replace('/*__CSS__*/',open(d+'style.css').read()).replace('/*__CORE__*/',core).replace('/*__UI__*/',ui)
 os.makedirs(BASE+'dist',exist_ok=True)
 open(BASE+'dist/artifact.html','w').write(out)   # PWA 설정이 없는 단일 파일(미리보기용)

@@ -23,6 +23,7 @@ const GHEX = ['#aab6cc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 등급 색 (테�
 const ECOL = { basic: '#ff6b6b', runner: '#ffa06b', swarm: '#ff7fb0', heavy: '#f0508c', giant: '#ff3d3d', split: '#ff3d3d',
   summon: '#ff5fd0', jammer: '#ff2e63', shield: '#ff6b8a', jumble: '#ff4fa3', corrode: '#d04cff', scale: '#8f9bb5',
   charge: '#ff4d2e', stone: '#e0785c', gold: '#ffd84a', ghost: '#3fc6d6' };
+const ART = {/*__ART__*/};   // 입체로 구운 그림 (src/art/*.webp 를 build.py 가 넣는다. 굽기: tools/art)
 const BEST_KEY = 'shape-defense-best';
 const THEME_KEY = 'shape-defense-theme';
 const TEST_KEY = 'shape-defense-test';     // 테스트 모드의 마지막 체크 설정
@@ -283,7 +284,8 @@ const Snd = (function () {
     evolveq: [400, evoSnd(0.38)],                                                                           // 진화, 움직임 줄이기 (0.6초)
     rewpop: [150, () => seq('triangle', [659, 988], 0.12, 0.08, 0.06)],   // 보스 보상이 떠오름
     rewland: [60, () => tone('triangle', 520, 780, 0.09, 0.09)],          // 인벤토리에 닿음
-    stamp: [120, () => { hiss(0.1, 0.22, 420, 0.8); tone('sine', 160, 68, 0.14, 0.2); }],                                   // 도전 웨이브: 도장
+    dare: [600, () => { tone('sine', 62, 44, 1.5, 0.24); tone('sawtooth', 93, 70, 1.1, 0.035, 0.1); hiss(1.5, 0.09, 520, 0.7, 'lowpass', 0.1); tone('sine', 110, 46, 0.5, 0.26, 0.62); hiss(0.18, 0.16, 300, 0.8, 'lowpass', 0.62); }],   // 도전 창: 낮은 으르렁과 불길, 제목에 쿵
+    dareok: [300, () => { hiss(1.1, 0.2, 900, 0.6, 'lowpass'); tone('sine', 130, 40, 0.9, 0.26); tone('sawtooth', 110, 220, 0.5, 0.05); }],   // 도전을 받음: 불길이 솟음
     chflip: [40, () => { hiss(0.08, 0.07, 2600, 0.8, 'bandpass'); tone('triangle', 520, 700, 0.06, 0.05, 0.06); }],         // 보상 카드를 뒤집음
     leap: [500, () => { tone('sine', 330, 784, 0.75, 0.05); tone('triangle', 1047, 1047, 0.3, 0.07, 0.82); tone('sine', 1568, 1568, 0.4, 0.035, 0.86); }],   // 웨이브를 건너뜀
     skill: [60, () => seq('triangle', [659, 988], 0.12, 0.09, 0.06)],
@@ -1775,7 +1777,7 @@ function testRun(name, arg) {
     case 'testWave': ok = T.nextWave(); m = '다음 웨이브'; break;
     case 'testGold': ok = T.gold(); m = '황금체 예고'; break;
     case 'testCrate': ok = T.crate(); m = '보급 상자'; break;
-    case 'testChal': ok = !!T.chal(); m = '도전 제안'; break;
+    case 'testChal': if (!T.chal()) return; testClose(); renderAll(); return;   // 바로 묻는다
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
     case 'testBAug': {                       // 기지 증강: 무기 증강과 같은 흐름
@@ -2054,7 +2056,7 @@ function helpHtml() {
       <p class="hnote">웨이브마다 구성이 다르고(${Object.keys(C.WAVES).filter(v => C.WAVES[v].name).map(v => C.WAVES[v].name).join(', ')}), 웨이브마다 보스가 나옵니다(${C.PREP.bossAt}초쯤). 적을 모두 막으면 정비 시간이 됩니다. 생성, 강화, 파츠 장착은 정비 시간에만 할 수 있고, 웨이브 중에는 무기 옮기기만 됩니다.</p>`;
     const crate = `<svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" class="hcr"><path class="w" d="M11 13C6 7 2 8 1 10c3 0 5 2 7 5M29 13c5-6 9-5 10-3-3 0-5 2-7 5"/><rect class="b" x="10" y="9" width="20" height="18" rx="2"/><path class="p" d="M10 15h20M10 21h20M14 9l12 18"/></svg>`;
     const sup = `<div class="hrow">${crate}<p class="hnote">가끔 날아옵니다. 누르면 그 자리에 떨어지고, 부수면 재화·조각·파츠 중 하나가 나옵니다. 기지 가까이 떨굴수록 무기가 먼저 쏩니다.</p></div>`;
-    const chl = `<div class="hleap">${leapSvg(7)}</div><p class="hnote">기지 피해 없이 웨이브를 ${C.CHAL.streak}개 이상 이어서 막으면 정비 때 가끔 제안이 옵니다. 적이 더 강하고 조건 두 개가 붙습니다. 막으면 웨이브를 건너뛰고 카드 ${C.CHAL.pick}장을 뒤집습니다.</p>`;
+    const chl = `<div class="hleap">${leapSvg(7)}</div><p class="hnote">기지 피해 없이 웨이브를 ${C.CHAL.streak}개 이상 이어서 막으면 다음 웨이브를 시작할 때 가끔 제안이 옵니다. 적이 더 강하고 조건 두 개가 붙는데, 하나는 받은 뒤에 보입니다. 막으면 웨이브를 건너뛰고 카드 ${C.CHAL.pick}장을 뒤집습니다.</p>`;
     body = sec('연결 판', link) + sec('조작', ctl) + sec('웨이브와 정비', wave) + sec('도전 웨이브', chl) + sec('보급 상자', sup);
   } else if (helpPg === 1) {
     if (!C.WEAPONS[helpW]) helpW = C.WEAPON_IDS[0];
@@ -3065,8 +3067,9 @@ function act(name) {
       if (C.prepGo()) { Snd.play('pick'); prepSync(); } return;
     case 'prepAskGo': prepAsk = false; renderOverlay(); if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
     case 'prepAskNo': prepAsk = false; Snd.play('tap'); renderOverlay(); return;
-    case 'chTake': chTake(); return;
-    case 'chTag': if (mode === 'play' && S && S.ch) say(S.ch.c.map(id => `${C.CHAL_C[id].em} <b>${C.CHAL_C[id].name}</b> ${C.CHAL_C[id].desc}`).join('<br>')); return;
+    case 'chYes': dareAns(true); return;
+    case 'chNo': dareAns(false); return;
+    case 'chTag': if (mode === 'play' && S && S.ch) say(S.ch.c.map(id => `<b>${C.CHAL_C[id].name}</b> ${C.CHAL_C[id].desc}`).join('<br>')); return;
     case 'chRwOk': chRwClose(); return;
     case 'readyGo': if (mode === 'play' && C.readyGo()) Snd.play('pick'); return;
     case 'testOpen':
@@ -6879,8 +6882,10 @@ function readySync() {
     if (!rdy.on) {
       const D = C.WAVES[wv.v] || C.WAVES.mix;
       rdy.on = true; clearTimeout(rdy.off);
-      readyEl.innerHTML = `<div class="rc-em" aria-hidden="true">${D.em}</div><div class="rc-t">웨이브 ${wv.n}${D.name ? `<b>${D.name}</b>` : ''}</div>`
-        + `<div class="rc-d">${D.desc}</div>${S.ch ? `<div class="rc-ch">${S.ch.c.map(id => `<span>${C.CHAL_C[id].em} ${C.CHAL_C[id].name}</span>`).join('')}</div><span class="rc-st">${stampSvg(54)}</span>` : ''}<i class="rc-bar"><i></i></i><button type="button" class="btn sm" data-act="readyGo">바로 시작</button>`;
+      const t = `<div class="rc-t">웨이브 ${wv.n}${D.name ? `<b>${D.name}</b>` : ''}</div><div class="rc-d">${D.desc}</div>`, end = '<i class="rc-bar"><i></i></i><button type="button" class="btn sm" data-act="readyGo">바로 시작</button>';
+      readyEl.classList.toggle('ch', !!S.ch);
+      readyEl.innerHTML = S.ch ? `<div class="rc-h">${artImg('w_' + wv.v, 46)}<div>${t}</div></div>` + S.ch.c.map((id, i) => `<div class="rc-c${i ? ' hid' : ''}">${artImg('c_' + id, 40)}<b>${C.CHAL_C[id].name}</b><small>${C.CHAL_C[id].desc}</small>${i ? artImg('c_hide', 40).replace('"art"', '"art q"') : ''}</div>`).join('') + end   // 도전: 봉인된 조건이 여기서 드러난다
+        : `<div class="rc-em">${artImg('w_' + wv.v, 66)}</div>${t}${end}`;
       rdy.bar = readyEl.querySelector('.rc-bar i'); rdy.k = '';
       readyEl.classList.remove('out'); readyEl.hidden = false;
     }
@@ -6934,7 +6939,80 @@ function waveSync() {
   }
 }
 
-/* ---------- 도전 웨이브 (T11④ ②) ---------- */
+/* ---------- 도전 웨이브 (T11④ ②, T19) ---------- */
+// 다음 웨이브를 누르면 뜨는 도전 창: 불길 앞의 악마, 조건 둘(하나는 봉인), 15초 도화선. 받으면 불길이 솟으며 준비 카드로 넘어간다
+const chvEl = document.createElement('div'); chvEl.id = 'chv'; chvEl.hidden = true; elO.parentNode.insertBefore(chvEl, elO);
+const DARE_LINES = ['겁나면 돌아가라.', '네 기지가 얼마나 버티나 보자.', '여기까지다. 아니면 증명해라.', '제법이군. 더 버틸 수 있나?'];
+const dv = { O: null, at: 0, out: 0, go: false, gl: null, k: 0, b: 0, s: '', bar: null, num: null };
+const artImg = (id, n) => `<img class="art" src="${ART[id]}" width="${n}" height="${n}" alt="" draggable="false">`;
+function dareHtml(O) {
+  const S = C.S, d = C.CHAL_C[O.c[0]], n = (S.wn || 0) + 1;
+  return `<canvas class="dv-f"></canvas><div class="dv-in">
+    <div class="dv-d"><img src="${ART.demon}" alt="" draggable="false"><i class="l"></i><i class="r"></i></div>
+    <h2 class="dv-t">도전</h2><p class="dv-q">‘${DARE_LINES[Math.floor(Math.random() * DARE_LINES.length)]}’</p>
+    <div class="dv-cs"><div class="dv-c">${artImg('c_' + O.c[0], 58)}<b>${d.name}</b><small>${d.desc}</small></div>
+      <div class="dv-c q">${artImg('c_hide', 58)}<b>숨은 조건</b><small>받아들이면 드러납니다</small></div></div>
+    <p class="dv-r">막으면 <b>웨이브 ${n + C.CHAL.skip}</b> · 보상 카드 <b>${C.chalPickN()}장</b></p>
+    <div class="dv-fu"><span><i></i></span><b></b></div>
+    <button type="button" class="dv-ok" data-act="chYes">도전한다</button><button type="button" class="dv-no" data-act="chNo">물러난다</button></div>`;
+}
+function dareSync(dt) {
+  const S = C.S, on = mode === 'play' && !!S && C.chalOpen(), O = on ? S.chOff : null;
+  if (on && dv.O !== O) {                        // 연다 (일시정지에서 돌아올 때는 등장 연출 없이)
+    const back = dv.key === O.c.join() && dv.n === S.wn; clearTimeout(dv.out); dv.out = 0; dv.O = O; dv.key = O.c.join(); dv.n = S.wn; dv.go = false; dv.at = performance.now(); dv.b = 0; dv.k = back ? 1 : 0; dv.s = '';
+    chvEl.innerHTML = dareHtml(O); chvEl.className = back ? '' : 'in'; chvEl.hidden = false; dv.bar = chvEl.querySelector('.dv-fu i'); dv.num = chvEl.querySelector('.dv-fu b');
+    fireInit(chvEl.querySelector('canvas'));
+  } else if (!on && dv.O) {                      // 닫는다: 받았으면 불길이 솟았다 걷히고, 아니면 사그라든다
+    dv.O = null;
+    if (mode !== 'play' || !S || S.over) dareEnd();
+    else { dv.key = ''; chvEl.className = dv.go ? 'go' : 'no'; dv.out = setTimeout(dareEnd, RM.matches ? 250 : dv.go ? 1050 : 420); }
+  }
+  if (chvEl.hidden) return;
+  if (O) {
+    const p = Math.max(0, O.t / C.CHAL.wait), s = p.toFixed(3); if (s !== dv.s) { dv.s = s; dv.bar.style.width = (p * 100).toFixed(1) + '%'; const n = String(Math.ceil(O.t)); if (dv.num.textContent !== n) dv.num.textContent = n; chvEl.classList.toggle('hot', O.t <= 5); }
+  }
+  dv.k += ((dv.O ? 1 : dv.go ? 1 : 0) - dv.k) * Math.min(1, dt * (dv.O ? 2.4 : 7)); if (!dv.O && dv.go) dv.b = Math.min(1, dv.b + dt * 2.2);
+  fireDraw();
+}
+function dareEnd() { clearTimeout(dv.out); dv.out = 0; dv.O = null; chvEl.hidden = true; chvEl.innerHTML = ''; const x = dv.gl && dv.gl.g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); dv.gl = null; }
+function dareAns(yes) {
+  if (mode !== 'play' || !dv.O || !C.chalOpen() || performance.now() - dv.at < 500) return;
+  dv.go = yes; if (C.chalAnswer(yes)) { Snd.play(yes ? 'dareok' : 'tap'); prepSync(); } else dv.go = false;
+}
+// 불길 (WebGL 한 장, 화면의 절반 남짓 해상도). 안 되면 배경의 옅은 불빛만 남는다. k 세기, b 받을 때 솟는 정도
+const FIRE_FS = `precision highp float;uniform vec2 R;uniform float T,K,B,Y;
+float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+void main(){
+  vec2 u=gl_FragCoord.xy/R.x;float H=R.y/R.x,x=u.x-.5,y=(u.y-Y*H)/.95;
+  vec2 q=vec2(x*5.2,y*2.-T*1.25);float w=fb(q*.7+vec2(3.,-T*.5));q.x+=(w-.5)*(1.1+1.6*max(y,0.));q.y+=(w-.5)*.8;
+  float f=fb(q),t=fb(q*vec2(2.3,1.1)+vec2(0,-T*1.3)),e=smoothstep(.62,.1,abs(x));
+  float d=f*1.25+t*.6-.4-max(y,0.)*(1.15-.5*e)*(1.-.95*B)-(1.-e)*.2*(1.-B)-(1.-K)*.9+B*.55;
+  float v=clamp(d*1.45,0.,1.12)*mix(smoothstep(-.3,.1,y),1.,B);
+  vec3 c=vec3(1.45*v,1.25*v*v*v,.75*pow(v,6.))*smoothstep(0.,.35,v);
+  c+=vec3(.5,.07,.01)*K*.5*exp(-3.2*length(vec2(x,(y-.28)*.8)));
+  for(int i=0;i<3;i++){float s=float(i),z=9.+5.*s;vec2 g=vec2(u.x*z+sin(T*.7+s*2.+u.y*5.)*.35,u.y*z-T*(1.5+.7*s)),id=floor(g);float r=h(id+s*17.);
+    if(r>.83){vec2 o=fract(g)-.5-.32*(vec2(h(id+3.1),h(id+7.7))*2.-1.);float tw=.5+.5*sin(T*6.+r*90.);c+=vec3(1.,.42,.08)*K*tw*smoothstep(.085,.0,length(o*vec2(1.,.6)))*(1.-.55*u.y/H);}}
+  c=1.-exp(-c*1.25);gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}`;
+function fireInit(cv) {
+  const r = chvEl.getBoundingClientRect(), k = 0.62; cv.width = Math.max(2, Math.round(r.width * k)); cv.height = Math.max(2, Math.round(r.height * k)); dv.gl = null;
+  try {
+    const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!g) return;
+    const p = g.createProgram(), sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); g.attachShader(p, o); };
+    sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'); sh(g.FRAGMENT_SHADER, FIRE_FS); g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) return;
+    g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const a = g.getAttribLocation(p, 'p'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0); g.viewport(0, 0, cv.width, cv.height);
+    const t = chvEl.querySelector('.dv-t').getBoundingClientRect();   // 불길의 밑동: 제목 높이
+    dv.gl = { g, u: (n) => g.getUniformLocation(p, n), y: 1 - (t.top + t.height * 0.6 - r.top) / r.height }; dv.gl.T = dv.gl.u('T'); dv.gl.K = dv.gl.u('K'); dv.gl.B = dv.gl.u('B');
+    g.uniform2f(dv.gl.u('R'), cv.width, cv.height); g.uniform1f(dv.gl.u('Y'), dv.gl.y);
+  } catch (e) { dv.gl = null; }
+}
+function fireDraw() {
+  const L = dv.gl; if (!L || L.g.isContextLost()) return;
+  L.g.uniform1f(L.T, RM.matches ? 3.7 : (performance.now() / 1000) % 600); L.g.uniform1f(L.K, RM.matches ? 1 : dv.k); L.g.uniform1f(L.B, RM.matches ? 0 : dv.b); L.g.drawArrays(L.g.TRIANGLES, 0, 3);
+}
 // 건너뛰는 선: 웨이브 n 에서 n+skip 으로 넘어가는 도면 (사이의 웨이브 자리에는 카드)
 function leapSvg(n) {
   const k = C.CHAL.skip, X = (i) => 16 + i * 162 / k;
@@ -6944,56 +7022,20 @@ function leapSvg(n) {
   return `<svg class="leap" viewBox="0 0 194 56" aria-hidden="true"><path class="lpb" d="M16 37H178"/><path class="lpa" pathLength="100" d="M17 32C40-7 146-9 174 25"/><path class="lph" d="M165.500 20.500L175.500 28 177 15.500"/>
     <g class="lpc">${cards}</g><circle class="lps" cx="16" cy="37" r="4"/><circle class="lpe" cx="178" cy="37" r="5.500"/><circle class="lpd" cx="178" cy="37" r="2.200"/>${d}</svg>`;
 }
-// 도장: 잉크가 군데군데 덜 묻은 붉은 도장
-let stampId = 0;
-function stampSvg(n) {
-  const id = 'stm' + (++stampId); let s = '';
-  for (let i = 0; i < 34; i++) {
-    const a = hash(i * 3.7 + 1) * 48, b = hash(i * 8.1 + 2) * 48, z = 0.25 + 1.1 * Math.pow(hash(i * 5.3 + 3), 3);
-    s += `<ellipse cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" rx="${(z * (1 + hash(i * 2.2))).toFixed(2)}" ry="${z.toFixed(2)}" transform="rotate(${Math.round(hash(i) * 180)} ${a.toFixed(1)} ${b.toFixed(1)})"/>`;
-  }
-  return `<svg class="stamp" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><mask id="${id}"><rect width="48" height="48" fill="#fff"/><g fill="#000">${s}</g></mask>
-    <g mask="url(#${id})"><path d="M6.500 3.200C18 2.600 33 3.400 42 2.900c2.300.2 3 1.500 3 3.600.4 12-.3 24 .1 35-.1 2.500-1.300 3.500-3.600 3.500-12 .4-24-.3-35 .2-2.600-.1-3.400-1.500-3.400-3.700-.5-12 .3-24-.1-35 0-2.200 1.200-3.200 3.500-3.300z" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="2.800"/><path d="M8 7.600h32.300v32.700H7.700z" fill="none" stroke="currentColor" stroke-width="1"/><text x="24" y="30.800" text-anchor="middle" fill="currentColor">도전</text></g></svg>`;
-}
-const offEl = document.createElement('div'); offEl.id = 'chOff'; offEl.hidden = true; wrap.appendChild(offEl);   // 정비 때의 도전 제안 (정비 막대 위)
 const tagEl = document.createElement('button'); tagEl.id = 'chTag'; tagEl.type = 'button'; tagEl.dataset.act = 'chTag'; tagEl.hidden = true; tagEl.setAttribute('aria-label', '도전 조건 보기'); wrap.appendChild(tagEl);   // 도전 웨이브 중: 걸린 조건
-let chO = null, chK = '', chT = null, chLow = null, chR = null, chRAt = 0;   // 보이는 제안, 그 상태, 보이는 조건 꼬리표, 보스 막대 아래인가, 열린 보상 카드와 연 때
+let chT = null, chLow = null, chR = null, chRAt = 0;   // 보이는 조건 꼬리표, 보스 막대 아래인가, 열린 보상 카드와 연 때
 const chWait = () => { const R = C.S && C.S.chRw; return !!R && !R.shut; };     // 보상 카드가 남아 있다 (닫을 때까지 정비 막대를 숨긴다)
 const chRwReady = () => { const S = C.S; return chWait() && !!S.prep && S.prep.phase === 'rest' && !S.over && (!pOut || chR === S.chRw); };
 function chSync() {
-  const S = C.S, O = S && S.chOff, out = prepEl.classList.contains('out');
-  const on = !!S && !prepEl.hidden && (!!O || (!!chO && out));   // 제안은 정비 막대와 함께 나타나고 사라진다
-  if (on) {
-    if (O && chO !== O) {
-      chO = O; chK = '';
-      offEl.innerHTML = `<div class="co-h"><span class="co-box"><i>도전</i></span>${leapSvg((S.wn || 0) + 1)}<button type="button" class="btn" data-act="chTake"></button></div>`
-        + O.c.map(id => { const d = C.CHAL_C[id]; return `<div class="co-c"><span aria-hidden="true">${d.em}</span><b>${d.name}</b><small>${d.desc}</small></div>`; }).join('');
-    }
-    const k = O && O.ok ? 'ok' : 'no';
-    if (O && chK !== k) {
-      const was = chK, bx = offEl.querySelector('.co-box'), st = bx.querySelector('.stamp'), b = offEl.querySelector('.btn');
-      chK = k; if (st) st.remove();
-      if (k === 'ok') bx.insertAdjacentHTML('beforeend', stampSvg(50));
-      offEl.classList.toggle('ok', k === 'ok'); offEl.classList.toggle('hit', k === 'ok' && !!was);
-      b.textContent = k === 'ok' ? '취소' : '받기'; b.classList.toggle('chb', k !== 'ok');
-    }
-    if (offEl.classList.contains('out') !== out) offEl.classList.toggle('out', out);
-  } else chO = null;
-  if (offEl.hidden === on) offEl.hidden = !on;
-  const go = !!O && !!O.ok;
-  if (!out && prepEl.classList.contains('ch') !== go) { prepEl.classList.toggle('ch', go); prepEl.querySelector('.btn').textContent = go ? '도전 시작' : '다음 웨이브'; }
+  const S = C.S;
   const X = S && S.ch && !S.over && (mode === 'play' || mode === 'pause') ? S.ch : null;   // 도전 웨이브 중: 위쪽 웨이브 숫자와 조건 꼬리표
   if (X !== chT) {
     chT = X; const st = hudEl.t.parentNode; st.classList.toggle('ch', !!X); st.querySelector('small').textContent = X ? '도전' : '웨이브';
-    tagEl.hidden = !X; if (X) tagEl.innerHTML = X.c.map(id => `<span>${C.CHAL_C[id].em}</span>`).join('');
+    if (X) tagEl.innerHTML = X.c.map(id => artImg('c_' + id, 25)).join('');
   }
+  const tg = !!X && !(S.prep.rdy > 0); if (tagEl.hidden === tg) tagEl.hidden = !tg;   // 준비 카드가 걷힌 뒤에
   if (X) { const low = S.enemies.some(e => e.boss && !e.dead && !e.cr); if (low !== chLow) { chLow = low; tagEl.classList.toggle('low', low); } }
   if (!chR && mode === 'play' && chRwReady() && elO.hidden && !drag && !hold) renderOverlay();   // 웨이브를 건너뛰는 연출 뒤에 보상 카드
-}
-function chTake() {
-  const S = C.S, O = S && S.chOff; if (mode !== 'play' || !O || S.pendingAug || S.pendingPact) return;
-  const ok = !O.ok; if (!C.chalAccept(!ok)) return;
-  Snd.play(ok ? 'stamp' : 'tap'); chSync();
 }
 // 보상 카드: 뒷면 10장. 누르면 뒤집히고, 다 고르면 나머지도 뒤집혀 보인다
 const CH_BACK = '<svg viewBox="0 0 54 78" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M9 4v70M18 4v70M27 4v70M36 4v70M45 4v70M4 12h46M4 21h46M4 30h46M4 39h46M4 48h46M4 57h46M4 66h46"/><rect class="f" x="4.500" y="4.500" width="45" height="69" rx="2.500"/><path class="a" d="M12 49C17 24 35 22 41 41M35.500 37.500l6 5 1.800-7.500"/><circle class="d" cx="12" cy="52" r="2.600"/><circle class="d" cx="42" cy="50" r="3.600"/></svg>';
@@ -7686,7 +7728,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  spSync(dt); chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  spSync(dt); dareSync(dt); chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

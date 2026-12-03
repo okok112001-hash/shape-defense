@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><body><script>
+// 거리 함수(SDF) 장면을 경로 추적으로 그려 투명 배경 PNG 로 돌려준다. render.py 가 장면 코드를 넣어 부른다.
+const HEAD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D prev; uniform int frame; uniform vec2 res; out vec4 outC;
+#define PI 3.14159265
+uvec4 sd_; 
+uvec4 pcg(uvec4 v){v=v*1664525u+1013904223u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;v^=v>>16u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;return v;}
+vec2 rnd(){sd_=pcg(sd_);return vec2(sd_.xy)/4294967296.;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float smax(float a,float b,float k){return -smin(-a,-b,k);}
+float sBox(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float sSph(vec3 p,float r){return length(p)-r;}
+float sEll(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/k1;}
+float sCap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.))-r;}
+float sCone(vec3 p,vec3 a,vec3 b,float r1,float r2){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return (length(pa-ba*h)-mix(r1,r2,h))*.9;}
+float sCyl(vec3 p,float r,float h,float e){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h)+e;return min(max(d.x,d.y),0.)+length(max(d,0.))-e;}
+float sTor(vec3 p,float R,float r){return length(vec2(length(p.xy)-R,p.z))-r;}
+// 2D 다각형 -> 두께 z, 모서리 r 로 밀어낸 입체
+float ext(float d,float z,float h,float r){vec2 w=vec2(d,abs(z)-h)+r;return min(max(w.x,w.y),0.)+length(max(w,0.))-r;}
+float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
+float tri2(vec2 p,vec2 a,vec2 b,vec2 c){vec2 e0=b-a,e1=c-b,e2=a-c,v0=p-a,v1=p-b,v2=p-c;vec2 q0=v0-e0*clamp(dot(v0,e0)/dot(e0,e0),0.,1.),q1=v1-e1*clamp(dot(v1,e1)/dot(e1,e1),0.,1.),q2=v2-e2*clamp(dot(v2,e2)/dot(e2,e2),0.,1.);float s=sign(e0.x*e2.y-e0.y*e2.x);vec2 d=min(min(vec2(dot(q0,q0),s*(v0.x*e0.y-v0.y*e0.x)),vec2(dot(q1,q1),s*(v1.x*e1.y-v1.y*e1.x))),vec2(dot(q2,q2),s*(v2.x*e2.y-v2.y*e2.x)));return -sqrt(d.x)*sign(d.y);}
+float box2(vec2 p,vec2 b){vec2 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,q.y),0.);}
+struct M{vec3 a;float r;float m;vec3 e;float c;};   // 색, 거칠기, 금속, 스스로 내는 빛, 코팅(광택)
+vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
+float soft(vec3 d,vec3 l,float a,float b){return smoothstep(a,b,dot(d,normalize(l)));}
+`;
+const TAIL = `
+vec3 nor(vec3 p,float e){vec2 k=vec2(1,-1);return normalize(k.xyy*map(p+k.xyy*e).x+k.yyx*map(p+k.yyx*e).x+k.yxy*map(p+k.yxy*e).x+k.xxx*map(p+k.xxx*e).x);}
+float hit(vec3 o,vec3 d,float tm,out float id){float t=0.002;id=-1.;for(int i=0;i<STEPS;i++){vec2 h=map(o+d*t);if(h.x<.0006*(1.+t*.15)){id=h.y;return t;}t+=h.x*SAFE;if(t>tm)break;}return -1.;}
+vec3 hemi(vec3 n){vec2 u=rnd();float a=2.*PI*u.x,z=1.-2.*u.y,r=sqrt(max(0.,1.-z*z));return normalize(n+vec3(r*cos(a),r*sin(a),z)*.999);}
+vec3 ggx(vec3 n,float r){vec2 u=rnd();float a=r*r,ph=2.*PI*u.x,c=sqrt((1.-u.y)/(1.+(a*a-1.)*u.y)),s=sqrt(max(0.,1.-c*c));vec3 t=normalize(abs(n.y)<.9?cross(n,vec3(0,1,0)):cross(n,vec3(1,0,0))),b=cross(n,t);return normalize(t*cos(ph)*s+b*sin(ph)*s+n*c);}
+void main(){
+  ivec2 px=ivec2(gl_FragCoord.xy); sd_=uvec4(px,frame,px.x*7+px.y*131); rnd();
+  vec4 pv=frame>0?texelFetch(prev,px,0):vec4(0);
+  vec2 j=rnd()+rnd()-1.; vec2 uv=(gl_FragCoord.xy+j*.7-.5*res)/res.y*2.;
+  vec3 f=normalize(TA-RO),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);
+  vec3 ro=RO,rd=normalize(f*FOV+r*uv.x+u*uv.y); vec3 col=vec3(0),th=vec3(1); float al=0.;
+  for(int b=0;b<BOUNCE;b++){
+    float id; float t=hit(ro,rd,b==0?TMAX:9.,id);
+    if(t<0.){ if(b>0) col+=th*min(env(rd),vec3(12)); break; }
+    if(b==0) al=1.;
+    vec3 p=ro+rd*t,n=nor(p,.0012); M m=mat(id,p,n); col+=th*m.e;
+    float ff=pow(1.-max(0.,dot(n,-rd)),5.);
+    if(m.c>0.&&rnd().x<m.c*(.04+.96*ff)){ vec3 h=ggx(n,.08); rd=reflect(rd,h); if(dot(rd,n)<0.)break; ro=p+n*.003; continue; }
+    vec3 F=mix(vec3(.04),m.a,m.m); F+=(1.-F)*ff*(1.-m.r*.8); float ps=clamp(max(F.x,max(F.y,F.z)),.05,1.); if(m.m<.5)ps=min(ps,.9);
+    if(rnd().x<ps){ vec3 h=ggx(n,m.r); rd=reflect(rd,h); if(dot(rd,n)<=0.)break; th*=F/ps; }
+    else { if(m.m>.95)break; rd=hemi(n); th*=m.a*(1.-m.m)/(1.-ps)*(1.-F); }
+    ro=p+n*.003;
+    if(b>1){float q=min(.95,max(th.x,max(th.y,th.z))); if(rnd().x>q)break; th/=q;}
+  }
+  if(any(isnan(col))||any(isinf(col)))col=vec3(0); col=min(col,vec3(30));
+  outC=pv+vec4(col*al,al);
+}`;
+const FIN = `#version 300 es
+precision highp float; uniform sampler2D prev; uniform float n,ex; out vec4 o;
+vec3 tm(vec3 x){float m=max(x.r,max(x.g,x.b));float k=m<.7?m:.7+.3*(1.-exp(-(m-.7)/.3));x*=k/max(m,1e-4);return mix(x,vec3(k),.42*smoothstep(1.2,9.,m));}
+void main(){vec4 v=texelFetch(prev,ivec2(gl_FragCoord.xy),0)/n; vec3 c=v.a>0.?v.rgb/v.a:vec3(0); c=tm(c*ex); c=pow(c,vec3(1./2.2)); o=vec4(c*v.a,v.a);}`;
+window.render = async (scene, w, h, spp, ex) => {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); g.getExtension('EXT_color_buffer_float');
+  const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) { const L = s.split('\n'), e = g.getShaderInfoLog(o), k = +(/0:(\d+)/.exec(e) || [])[1]; throw new Error(e + '\n' + (L[k - 1] || '').slice(0, 300)); } return o; };
+  const prog = (f) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3:-1,gl_VertexID==2?3:-1);gl_Position=vec4(p,0,1);}')); g.attachShader(p, sh(g.FRAGMENT_SHADER, f)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); return p; };
+  const P = prog(HEAD + scene + TAIL), F = prog(FIN);
+  const mk = () => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA32F, w, h); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST); const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f }; };
+  let A = mk(), B = mk(); const T = 128; g.viewport(0, 0, w, h); g.enable(g.SCISSOR_TEST); const px = new Float32Array(4);
+  for (let i = 0; i < spp; i++) {
+    g.useProgram(P); g.bindFramebuffer(g.FRAMEBUFFER, B.f); g.bindTexture(g.TEXTURE_2D, A.t);
+    g.uniform1i(g.getUniformLocation(P, 'frame'), i); g.uniform2f(g.getUniformLocation(P, 'res'), w, h);
+    for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) { g.scissor(x, y, T, T); g.drawArrays(g.TRIANGLES, 0, 3); g.flush(); }
+    if (i % 4 === 3) { g.readPixels(0, 0, 1, 1, g.RGBA, g.FLOAT, px); await new Promise(r => setTimeout(r, 0)); }
+    [A, B] = [B, A];
+  }
+  g.disable(g.SCISSOR_TEST); g.useProgram(F); g.bindFramebuffer(g.FRAMEBUFFER, null); g.bindTexture(g.TEXTURE_2D, A.t);
+  g.uniform1f(g.getUniformLocation(F, 'n'), spp); g.uniform1f(g.getUniformLocation(F, 'ex'), ex); g.drawArrays(g.TRIANGLES, 0, 3);
+  if (g.isContextLost()) throw new Error('context lost');
+  const u = cv.toDataURL('image/png'); g.getExtension('WEBGL_lose_context').loseContext(); return u;
+};
+</script>

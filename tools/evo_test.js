@@ -1861,7 +1861,7 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
 ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
 {
   const P = Core.PREP, DT = 1 / 60; P.ready = 3;
-  for (const id of Core.WAVE_IDS) assert(Core.WAVES[id].em && Core.WAVES[id].desc, '웨이브 설명 ' + id);
+  for (const id of Core.WAVE_IDS) assert(Core.WAVES[id].desc, '웨이브 설명 ' + id);
   Core.seed(72); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S;
   Core.step(DT); assert(S.wave && S.prep.phase === 'wave' && S.prep.rdy > 2.9, '첫 웨이브도 준비 시간부터');
   for (let i = 0; i < 170; i++) Core.step(DT);
@@ -1919,17 +1919,18 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
     S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + (S.wave.sT || P.spawnT) + 1; S.enemies = []; Core.step(DT);
     assert.strictEqual(S.prep.phase, 'rest', '웨이브를 막음');
   };
-  const cycle = (S, dmg) => { toRest(S, dmg); return S.chOff && !S.chOff.ok ? S.chOff.c.slice() : null; };   // 막고, 제안이 떴으면 그 조건
+  const cycle = (S, dmg) => { toRest(S, dmg); return S.chOff && !S.chOff.t ? S.chOff.c.slice() : null; };
+  const next = () => { const r = Core.prepGo(); Core.chalAnswer(false); return r; };   // 제안이 있으면 물리고 다음 웨이브   // 막고, 제안이 떴으면 그 조건
   // (a) 제안 규칙: 피해 없이 막은 웨이브 3개 이상 이어지면 p, 바로 다음 정비에는 없음, 피해가 있으면 연속 수 0
   {
     C.p = 1; const S = pipe(101); const seq = [];
-    const go = (dmg) => { const off = cycle(S, dmg); seq.push([S.chS, !!off]); if (off) { assert.strictEqual(off.length, 2); assert(off.every((id) => Core.CHAL_C[id]) && off[0] !== off[1]); } Core.prepGo(); };
+    const go = (dmg) => { const off = cycle(S, dmg); seq.push([S.chS, !!off]); if (off) { assert.strictEqual(off.length, 2); assert(off.every((id) => Core.CHAL_C[id]) && off[0] !== off[1]); } next(); };
     go(0); go(0); go(0); go(0); go(5); go(0); go(0); go(0); go(0); go(0);
     assert.deepStrictEqual(seq, [[1, false], [2, false], [3, true], [4, false], [0, false], [1, false], [2, false], [3, true], [4, false], [5, true]], '연속 수와 제안: ' + JSON.stringify(seq));
     assert(!S.chOff && !S.ch, '받지 않은 제안은 다음 웨이브에서 사라진다');
-    C.p = 0; const S0 = pipe(102); for (let i = 0; i < 8; i++) { assert(!cycle(S0, 0)); Core.prepGo(); } assert(S0.chS === 8, '확률 0 이면 제안 없음');
+    C.p = 0; const S0 = pipe(102); for (let i = 0; i < 8; i++) { assert(!cycle(S0, 0)); next(); } assert(S0.chS === 8, '확률 0 이면 제안 없음');
     C.p = 0.3; const S1 = pipe(103); let off = 0, rolls = 0; const N = 1500;
-    for (let i = 0; i < N; i++) { const before = S1.chLast; const o = cycle(S1, 0); if (!before && S1.chS >= C.streak) rolls++; if (o) off++; Core.prepGo(); }
+    for (let i = 0; i < N; i++) { const before = S1.chLast; const o = cycle(S1, 0); if (!before && S1.chS >= C.streak) rolls++; if (o) off++; next(); }
     assert(Math.abs(off / rolls - 0.3) < 0.04 && off / N < 0.3 / 1.3 + 0.04, '제안 확률 30% (굴린 정비 ' + rolls + ' 중 ' + off + ')');
     C.p = 1;
     // 천칭 차례(다음 보스가 10번째)면 제안하지 않는다. 사냥철이면 그 웨이브의 보스 둘 중 하나라도
@@ -1944,14 +1945,18 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
     assert.deepStrictEqual(T.chal(['regen', 'guard']).c, ['regen', 'guard']);
     { const o = T.chal(['raid', 'tide']); assert(o.c.length === 2 && o.c[0] === 'raid' && Core.CHAL_C[o.c[1]].g !== 'time', '급습·밀물은 함께 안 걸린다'); }
     assert(T.chal(['van']).c[0] === 'van' && T.chal(['nope']).c.length === 2);
-    assert(Core.chalAccept() && X.chOff.ok === 1, '받기'); const Y = pipe(106); assert(!Core.chalAccept(), '제안이 없거나 정비가 아니면 받을 수 없다');
-    for (const id of Core.CHAL_IDS) assert(Core.CHAL_C[id].name && Core.CHAL_C[id].em && typeof Core.CHAL_C[id].desc === 'string' && Core.CHAL_C[id].desc.length > 0, '조건 설명 ' + id);
+    assert(Core.chalOpen() && !Core.prepGo(), '묻는 동안에는 시작하지 않는다');
+    { const n = X.wn; let t = 0; while (X.prep.phase === 'rest' && t < 60) { Core.step(DT); t += DT; } assert(Math.abs(t - C.wait) < 0.1 && X.wn === n + 1 && !X.ch && !X.chOff && X.prep.rdy > P.ready - 0.1, '15초 안에 안 고르면 보통 웨이브 ' + t); }
+    toRest(X); X.chOff = { c: ['regen', 'guard'], t: 0 }; assert(!Core.chalAnswer(true), '묻기 전에는 답할 수 없다'); assert(Core.prepGo() && X.prep.phase === 'rest' && Core.chalOpen(), '다음 웨이브를 누르면 묻는다');
+    assert(Core.chalAnswer(true) && X.ch && X.prep.phase === 'wave' && Math.abs(X.prep.rdy - C.ready) < 1e-9, '받으면 도전 웨이브, 준비 시간 5초');
+    const Y = pipe(106); assert(!Core.chalAnswer(true), '제안이 없으면 답할 수 없다');
+    for (const id of Core.CHAL_IDS) assert(Core.CHAL_C[id].name && typeof Core.CHAL_C[id].desc === 'string' && Core.CHAL_C[id].desc.length > 0, '조건 설명 ' + id);
   }
   // 웨이브 n0(기본 2)번 막은 뒤 한 번 더 막고 도전 웨이브(웨이브 n0 + 2)를 연다. tn: 수치 조절 { 코드 이름: 값 } (게임을 만든 직후에 넣는다)
   const chalGame = (sd, conds, pacts, n0, tn) => {
     const S = pipe(sd); if (pacts) S.pacts = pacts.slice(); for (const k in tn || {}) T.tune(k, tn[k]);
-    for (let i = 0; i < (n0 || 2); i++) { toRest(S); Core.prepGo(); } toRest(S);
-    assert(T.chal(conds) && Core.chalAccept(), '도전 받기'); assert(Core.prepGo(), '도전 웨이브 시작');
+    for (let i = 0; i < (n0 || 2); i++) { toRest(S); next(); } toRest(S);
+    assert(T.chal(conds) && Core.chalAnswer(true), '도전 받기'); S.prep.rdy = 0;
     return S;
   };
   // (b) 난이도 수치는 n+2, 번호는 n, 막으면 n+3, 장기전 +3, 이자 3번, 연속 수는 한 웨이브로
@@ -2102,7 +2107,7 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
   }
   // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
   {
-    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 13, '수치 조절 13개');
+    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 15, '수치 조절 15개');
     pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
     T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 60, '일반 게임은 기본값');
     Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');

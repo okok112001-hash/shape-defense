@@ -1,4 +1,4 @@
-"""도전 웨이브 화면(T11④ ②)을 실제로 눌러 가며 차례로 찍는다: 제안, 도장, 준비 카드, 웨이브 중, 건너뛰는 연출, 보상 카드.
+"""도전 웨이브 화면(T11④ ②)을 실제로 눌러 가며 차례로 찍는다: 도전 창, 받기, 준비 카드, 웨이브 중, 건너뛰는 연출, 보상 카드.
    실행 (먼저 python build.py): python tests/chal_shots.py [테마,…=paper] [가로 세로=360 640] [rm] [c=조건1,조건2]
    결과: dist/chal/<테마>_<이름>.png, 한 장에 모은 <테마>_sheet.png"""
 import asyncio, os, pathlib, sys
@@ -16,7 +16,7 @@ END = "(()=>{const S=Core.S,w=S.wave;S.prep.rdy=0;S.wt=w.t0+95;w.bq=[];S.pending
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); errs = []
+        b = await p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']); errs = []
         for th in THEMES:
             c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True, reduced_motion='reduce' if RM else 'no-preference')
             pg = await c.new_page(); fs = []; pre = th + ('_rm' if RM else '')
@@ -29,9 +29,8 @@ async def main():
             await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
             await pg.evaluate("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11})()")
             await pg.evaluate(END); await pg.wait_for_timeout(2600)
-            await pg.evaluate(f"Core.test.chal({CONDS})"); await pg.wait_for_timeout(1700); await shot('1offer')
-            await pg.tap('[data-act=chTake]'); await pg.wait_for_timeout(130); await shot('2stamp0'); await pg.wait_for_timeout(700); await shot('2stamp1')
-            await pg.evaluate("Core.S.prep.up=1"); await pg.tap('[data-act=prepGo]'); await pg.wait_for_timeout(1000); await shot('3ready')
+            await pg.evaluate(f"Core.test.chal({CONDS})"); await pg.wait_for_timeout(450); await shot('1in0'); await pg.wait_for_timeout(300); await shot('1in1'); await pg.wait_for_timeout(1500); await shot('1offer')
+            await pg.tap('[data-act=chYes]'); await pg.wait_for_timeout(250); await shot('2go0'); await pg.wait_for_timeout(350); await shot('2go1'); await pg.wait_for_timeout(600); await shot('3ready0'); await pg.wait_for_timeout(900); await shot('3ready1')
             await pg.tap('[data-act=readyGo]'); await pg.evaluate("Core.S.wt+=20"); await pg.wait_for_timeout(2500)
             await pg.evaluate("Core.S.enemies.forEach((e,i)=>{if(i%2)e.hp*=.4})"); await pg.wait_for_timeout(3600); await shot('4wave')
             await pg.evaluate(END)
