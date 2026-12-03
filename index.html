@@ -6037,25 +6037,14 @@ function partIcon(id, size) {
   }
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}>${body}</svg>`;
 }
-// 특별 파츠 출처 표시 (T18): 파츠 칸 모서리에 접힌 꼬리표. 보스 전리품은 그 보스의 모습, 도전 훈장은 리본 달린 훈장
-const spm = {};
+// 특별 파츠 출처 표시 (T18): 파츠 칸 모서리에 접힌 꼬리표. 보스 전리품은 모두 왕관, 도전 훈장은 모두 악마 문장(DMN 을 작은 크기에 맞게 면으로)
+const SPM = {
+  boss: '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path fill="currentColor" d="M-11 5.500-11.500-6-5.300-1.200 0-10 5.300-1.200 11.500-6 11 5.500ZM-11 7.500H11V10.500H-11Z"/></svg>',
+  chal: '<svg viewBox="-42 -46 84 84" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12-22Q20-29 20-45 37-29 28-6ZM-12-22Q-20-29-20-45-37-29-28-6ZM0-27 32 5 0 38-32 5ZM4 12 19 2 16 13 7 17ZM-4 12-19 2-16 13-7 17Z"/></svg>',
+};
 function spMark(id) {
-  const D = C.PARTS[id]; if (!D || !D.sp) return '';
-  const t = D.sp === 'boss' ? D.boss : 'chal';
-  if (!spm[t]) {
-    const P = (Q) => 'M' + Q.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', ng = (r, n, a0, f) => Array.from({ length: n }, (_, i) => { const a = a0 + i * 2 * Math.PI / n, q = f ? f(i) * r : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
-    const d = t === 'giant' ? P(ng(10.5, 8, Math.PI / 8)) + P(ng(5.2, 8, Math.PI / 8))
-      : t === 'jammer' ? 'M-4.500-10.500H4.500V-4.500H10.500V4.500H4.500V10.500H-4.500V4.500H-10.500V-4.500H-4.500ZM-1.300-.2-2.200 4.600H2.200L1.300-.2A2.600 2.600 0 1 0-1.300-.2Z'
-      : t === 'shield' ? 'M-9-11.500H9V-3.500L0 2.500-9-3.500ZM-11 1 0 8 11 1V5L0 12-11 5Z'
-      : t === 'corrode' ? P(ng(10.5, 16, 0, i => (i >> 1) % 2 ? 0.74 : 1)) + P(ng(3.8, 10, 0))
-      : t === 'charge' ? 'M-10.500-9 0-3.500 10.500-9 0 11Z'
-      : t === 'stone' ? P(stonePts(0, 0, 11)) + 'M-3.500-12-.5-3.500-6 2.500-4.500 4 1-2 7.500 1 8.300-1 2-4-1.500-12Z'
-      : t === 'jumble' ? P(shPts(JUMBLE_SH, 11, -0.35))
-      : t === 'ghost' ? 'M-8.500 10V-1.500a8.500 8.500 0 0 1 17 0V10L5.700 6.500 2.800 10 0 6.500-2.800 10-5.700 6.500ZM-3.200-4a1.700 2.400 0 1 0 .01 0ZM3.200-4a1.700 2.400 0 1 0 .01 0Z'
-      : 'M-6.500 2.500-9 12-4.500 10.500-1.500 13 0 7 1.500 13 4.500 10.500 9 12 6.500 2.500ZM0-11.500A7.500 7.500 0 1 0 .01-11.500ZM0-7.500A3.500 3.500 0 1 1-.01-7.500Z';
-    spm[t] = `<i class="spm ${t === 'chal' ? 'ch' : 'bo'}"><svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="${d}" fill="currentColor"${t === 'chal' ? '' : ' fill-rule="evenodd"'}/></svg></i>`;
-  }
-  return spm[t];
+  const D = C.PARTS[id];
+  return D && D.sp ? `<i class="spm">${SPM[D.sp]}</i>` : '';
 }
 /* ---------- 웨이브·도전 그림 (T20): 또렷한 선 + 옅은 면 ---------- */
 // 웨이브 종류: 그 웨이브에 나오는 적의 모양과 색 그대로 (48x48)
