@@ -2191,6 +2191,17 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < 4 * 30 + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 0.56, '4초 뒤');
     toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
   }
+  // 사형 선고·이중 장전기 + 저격포: 발사 간격이 조준 시간보다 짧아도 조준한 만큼 쏜다 (다시 조준하느라 사라지지 않음), 켜면 남은 대기 시간도 줄어 바로 쏜다
+  for (const [id, sec] of [['clutch', 4], ['dbl', 40]]) {
+    const S = pipe(96), w = S.slots[0] = Core.newWeapon('rail'); for (let k = 1; k < 5; k++) S.slots[k] = null;
+    w.parts[0] = { id, g: 3 }; if (id === 'clutch') w.parts[1] = { id: 'rate', g: 3 }; Core.dirty(w); toRest(S); Core.prepGo();
+    const go = () => { const b = S.m3; for (const o of b.g) o.s = 'zz'; for (let y = 0; y < b.R; y++) b.g[y * b.C].s = 'rail';
+      if (!S.enemies.some((e) => e.maxHp > 1e14)) { const e = Core.spawn('basic', 0); e.hp = e.maxHp = 1e15; e.speed = 0; e.y = 200; } Core.step(1 / 60); };
+    for (let i = 0; i < 600 && !(w.cd > 1); i++) go(); assert(w.cd > 1, '한 번 쏨');
+    const n0 = w.n; let seen = w.sT, sh = 0, ft = null; if (id === 'clutch') assert(Core.clutch(0));
+    for (let i = 0; i < sec * 60; i++) { go(); if (w.sT !== seen) { seen = w.sT; sh++; if (ft == null) ft = i / 60; } }
+    assert(sh > 8 && sh >= w.n - n0 - 1, `${id}: 조준 ${w.n - n0} 저격 ${sh}`); if (id === 'clutch') assert(ft < 1, '바로 쏨 ' + ft);
+  }
   // 유격 동력기: 물길이 없어도 공속 100%, 부식·봉쇄·망령과 무관, 칸을 옮기면 3초 +77% (제자리는 없음), 떼면 다시 꺼짐
   {
     const S = pipe(93), w = S.slots[0], b = S.m3; for (const o of b.g) o.s = S.slots[1].type === w.type ? 'zz' : S.slots[1].type;

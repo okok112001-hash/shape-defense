@@ -2318,10 +2318,12 @@ function counterPulse(slot, st) {
 
 // 저격포 조준: 표적과 시간은 무기에 저장한다 (표적은 저장 데이터에 들어가지 않게 숨김 속성으로)
 const RAIL_AIM = 0.25;
+// 저격 하나(조준 + 점사)에 드는 시간의 배수: 발사 간격이 그보다 짧아지면(사형 선고 등) 간격 안에 다 쏘도록 함께 짧아진다. w.spd = 지금 대기 시간이 줄어드는 속도(이음 등)
+const aimK = (w, st) => Math.min(1, 0.9 * st.cd / (w.spd || 1) / (RAIL_AIM + (st.bst || 0) * BURST_GAP));
 function setAim(w, t, wx, wy, st) {
-  w.aimT = RAIL_AIM;
+  const d = w.aimT = RAIL_AIM * aimK(w, st);
   Object.defineProperty(w, 'aim', { value: t, writable: true, configurable: true, enumerable: false });
-  const f = fx({ k: 'aim', d: RAIL_AIM, x0: wx, y0: wy, x1: t.x, y1: t.y, c: st.color });
+  const f = fx({ k: 'aim', d, x0: wx, y0: wy, x1: t.x, y1: t.y, c: st.color });
   Object.defineProperty(w, 'aimFx', { value: f, writable: true, configurable: true, enumerable: false });
 }
 // 저격 한 발 (주 표적, 이중 저격, 점사의 뒤 발): 관통 저격, 저격선, 피해, 과잉 살상. bu: 점사 무기의 발 (화면: 총구 불꽃, 탄피)
@@ -2379,7 +2381,7 @@ function railShoot(w, slot, st) {
   snipeEnd(w, st, !st.bst);
   hide(w, 'sT', S.t);                        // 화면용: 마지막으로 쏜 때 (점사의 총구 튐)
   snd('railfire');
-  if (st.bst) { w.bq = st.bst; w.bT = BURST_GAP; hide(w, 'bTg', first); }   // 점사: 같은 표적에게 더 쏜다
+  if (st.bst) { w.bq = st.bst; w.bT = BURST_GAP * aimK(w, st); hide(w, 'bTg', first); }   // 점사: 같은 표적에게 더 쏜다
 }
 // 점사의 뒤 발: 같은 표적 (죽었으면 고정한 적, 없으면 체력이 가장 많은 적). 피해 bstD, 표식 대상이면 겹수 보너스도 받는다
 function burstShot(w, slot, st) {
@@ -2976,7 +2978,9 @@ function step(dt) {
     if (sz || cold) continue;
     const lk = S.locks[i]; if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
     if (pl && !free && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
-    w.cd -= pl ? dt * (free ? 1 : pipeRate(pl[i][0])) * rm : dt;
+    const spd = pl ? (free ? 1 : pipeRate(pl[i][0])) * rm : 1;
+    if (w.spd !== spd) hide(w, 'spd', spd);
+    w.cd -= dt * spd;
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
     if (w.ag > 0) {                          // 2연발의 두 번째 발사
       w.ag -= dt;
@@ -2984,7 +2988,7 @@ function step(dt) {
     }
     if (w.bq > 0) {                          // 점사: 같은 표적에게 BURST_GAP 초 간격으로 더 쏜다
       w.bT -= dt;
-      if (w.bT <= 1e-9) { w.bT += BURST_GAP; w.bq--; burstShot(w, i, stats(w)); }
+      if (w.bT <= 1e-9) { const st = stats(w); w.bT += BURST_GAP * aimK(w, st); w.bq--; burstShot(w, i, st); }
     }
     if (w.aimT > 0) {                        // 저격포 조준 중: 표적을 따라가다 시간이 되면 발사
       w.aimT -= dt;
@@ -2992,7 +2996,7 @@ function step(dt) {
       if (f && a && !a.dead) { f.x1 = a.x; f.y1 = a.y; }
       if (w.aimT <= 0) { w.aimT = 0; railShoot(w, i, stats(w)); }
     }
-    if (w.cd <= 0 && !(w.bq > 0)) {          // 점사가 끝나기 전에는 다음 조준을 시작하지 않는다
+    if (w.cd <= 0 && !(w.bq > 0) && !(w.aimT > 0)) {   // 조준과 점사가 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
       const st = stats(w);
       if (fire(w, i, st)) {
         snd(st.spray ? 'spray' : w.type);
@@ -3002,7 +3006,6 @@ function step(dt) {
           if (!(S.t - (w.lf == null ? -9 : w.lf) <= HEAT_IDLE)) w.ht = 0;
           w.ht = Math.min(HEAT_MAX, (w.ht || 0) + 1); w.lf = S.t; cd /= 1 + st.warmR * w.ht;
         }
-        if (st.again) w.ag = 0.13;
         if (st.spray) {                      // 난사: 탄띠를 쏜 시간만큼 줄이고, 다 쓰면 재장전 (발사 간격이 짧아 남은 시간을 넘겨 끊김 없이 쏜다)
           cd /= st.spray;
           if (w.bl == null) w.bl = SPRAY_ON;
@@ -3010,6 +3013,7 @@ function step(dt) {
           if (w.bl <= 1e-9) { w.bl = SPRAY_ON; w.rl = 1; w.cd = SPRAY_RL; }
           else w.cd = Math.max(0, cd + Math.max(w.cd, -cd));
         } else w.cd = st.dbl && rnd() < st.dbl ? Math.min(0.1, cd) : cd;
+        if (st.again) w.ag = Math.min(0.13, 0.6 * w.cd / spd);   // 다음 발사 전에 두 번째 발사가 나가게
       } else { w.cd = 0.05; if (w.rp) w.rp = Math.max(0, w.rp - 0.02); }
     }
     { const st = stats(w); if (st.evo) skillStep(w, i, st, dt); }
@@ -3534,7 +3538,11 @@ function chalReward() {
 // 카드를 한 장 고른다 (CHAL.pick 장까지, 같은 카드는 한 번). 다 고르면 done. 파츠는 인벤토리에 빈 칸이 생길 때 들어온다 (보스 보상과 같다)
 // 사형 선고 (T18): 웨이브 중(준비 시간 제외) 웨이브마다 한 번 켠다
 function clutchReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !w.cb && !!stats(w).clutchOn; }
-function clutch(k) { if (!clutchReady(k)) return false; const w = S.slots[k]; w.cb = 1; w.cbT = CLUTCH.t; dirty(w); S.slotDirty = true; return true; }
+function clutch(k) { if (!clutchReady(k)) return false; const w = S.slots[k], c0 = stats(w).cd;
+  w.cb = 1; w.cbT = CLUTCH.t; dirty(w); S.slotDirty = true;
+  if (!w.rl && w.cd > 0) w.cd *= stats(w).cd / c0;   // 느릴 때 남은 대기 시간도 같은 비율로 줄여 바로 쏜다 (난사 재장전은 공속과 무관해 그대로)
+  return true;
+}
 function chalPickN() { return CHAL.pick + (S && S.base && bstats().chalPick ? 1 : 0); }   // 고를 카드 수 (도전자의 인장: 한 장 더)
 function chalPick(i) {
   const R = S && S.chRw;
