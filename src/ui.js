@@ -461,7 +461,7 @@ const PICON = {
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
 // 특별 파츠(T18) 아이콘: 그림 작업 전까지 비슷한 파츠의 그림을 빌려 쓴다 (docs/tasks.md T18 그림)
-for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold'], ['clutch', 'ramp']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
+for (const [k, s] of [['soul', 'heal'], ['slab', 'armor'], ['reso', 'save'], ['coil', 'ext'], ['quick', 'rate'], ['mimic', 'spread'], ['wall', 'shield'], ['heart', 'heal'], ['medal', 'luck'], ['sigil', 'mold'], ['roam', 'light'], ['clutch', 'ramp']]) if (!PICON[k]) PICON[k] = PICON[s] || '';
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -1016,7 +1016,7 @@ function lightUpdate() {
   const pl = S.pipe && S.m3 ? C.pipeLinks() : null;
   for (let k = 0; k < C.LANES; k++) {       // 예열: 무기 칸이 붉게 빛난다
     const w = S.slots[k], cell = elW.children[k]; if (!cell) continue;
-    const off = !!w && prepWave() && ((!!S.pipe && !!S.m3 && pl[k][0] < C.pipeP().need) || !!S.warmOn);   // 연결이 모자란 무기, 예열 중: 꺼짐
+    const off = !!w && prepWave() && ((!!S.pipe && !!S.m3 && !pl[k][3] && pl[k][0] < C.pipeP().need) || !!S.warmOn);   // 연결이 모자란 무기, 예열 중: 꺼짐
     if (cell.classList.contains('dormant') !== off) cell.classList.toggle('dormant', off);
     const h = w && w.evo ? C.heatLevel(w) : 0;
     if (h > 0) { cell.classList.add('heat'); cell.style.setProperty('--heat', h.toFixed(2)); }
@@ -6604,7 +6604,7 @@ function drawPipeTags(S, H) {
   ctx.font = '14px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = oa;   // 웨이브를 막음: 판의 물길과 함께 꺼진다
   for (let k = 0; k < C.LANES; k++) {
     const w = S.slots[k]; if (!w) continue;
-    const n = L[k][0], x = (k + 0.5) * C.LW, on = n >= C.pipeP().need, pc = Math.round((C.pipeRate(n) - 1) * 100);
+    const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) - 1) * 100);   // fr: 유격 동력기 (T18)
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
     const sp = w.sz || (w.gz && on) ? '' : spTag(w, k, on);   // 특별 파츠(T18) 상태: 임계 폭주기·순발 회로·충전 코일 (그림 작업 전 임시 글)
     ctx.fillText(w.sz ? '봉쇄' : w.gz && on ? '회복' : sp || (on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);

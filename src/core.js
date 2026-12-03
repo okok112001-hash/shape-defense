@@ -196,6 +196,8 @@ const PARTS = {
     d: v => `이 무기의 물길 모양이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
   clutch: { sp: 'chal', one: 1, name: '임계 폭주기', min: 3, v: [-44, -44, -44, -44], ap: (s, v) => { s.clutchOn = 1; s.clutch = v / 100; },
     d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력·공격 속도 ${v}%` },
+  roam:   { sp: 'boss', boss: 'charge', one: 1, board: 1, name: '유격 동력기', min: 3, v: [50, 50, 50, 50], ap: (s, v) => { s.roam = v / 100; },
+    d: v => `판과 상관없이 늘 공격(공격 속도 보통). 무기 칸을 옮기면 ${ROAM.t}초 동안 공격 속도 +${v}%` },
   mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
     d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
   wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
@@ -212,6 +214,7 @@ const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만�
 const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 뒤 빨라지는 시간
 const CLUTCH = { t: 4, m: 5.44 };     // 임계 폭주기(처음 이름 결전 스위치): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
+const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
 const SLAB_N = 2;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
@@ -1068,7 +1071,7 @@ function unequipWeapon(slot, idx) {
 function swapSlots(a, b) {
   if (isLocked(a) || isLocked(b) || isClosed(a) || isClosed(b)) return false;
   const t = S.slots[a]; S.slots[a] = S.slots[b]; S.slots[b] = t;
-  for (const w of [S.slots[a], S.slots[b]]) if (w) w.cd = Math.max(w.cd, 0.2);
+  for (const w of [S.slots[a], S.slots[b]]) if (w) { w.cd = Math.max(w.cd, 0.2); if (a !== b && stats(w).roam) w.mvT = ROAM.t; }   // 유격 동력기 (T18)
   return true;
 }
 // 한 무기에 하나만 다는 파츠(one: 도박사의 주사위, 제한 해제기. 여럿 달아도 겹치지 않아서, T17q): k 칸 말고 다른 칸에 같은 파츠가 있나
@@ -2952,10 +2955,12 @@ function step(dt) {
     if ((w.gz || 0) !== gz) { w.gz = gz; dirty(w); S.slotDirty = true; }
     if (w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 임계 폭주기가 꺼진다
     let rm = 1;                                                // 특별 파츠(T18)의 공격 속도 배수
+    const free = !!pl && !!pl[i][3];                           // 유격 동력기: 판과 상관없이 늘 켜짐
+    if (w.mvT > 0) { if (free) rm *= 1 + stats(w).roam; w.mvT = Math.max(0, w.mvT - dt); }
     if (pl && vOn && !S.prep.rdy) {
       const ws = stats(w);
       if (ws.coil) {                                           // 충전 코일: 끊기거나 봉쇄되어 못 쏜 시간 x k 를 모았다가 다시 쏠 때 빨라진다
-        if (sz || pl[i][0] < need) { if (!cold) w.chg = Math.min(COIL.cap, (w.chg || 0) + dt * COIL.k); }
+        if (sz || (!free && pl[i][0] < need)) { if (!cold) w.chg = Math.min(COIL.cap, (w.chg || 0) + dt * COIL.k); }
         else if (w.chg > 0) { rm *= 1 + ws.coil; w.chg = Math.max(0, w.chg - dt); }
       }
       if (ws.quick) {                                          // 순발 회로: 이 무기의 물길(이어진 칸들) 모양이 바뀌면 잠시 빨라진다
@@ -2967,8 +2972,8 @@ function step(dt) {
     }
     if (sz || cold) continue;
     const lk = S.locks[i]; if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
-    if (pl && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
-    w.cd -= pl ? dt * pipeRate(pl[i][0]) * rm : dt;
+    if (pl && !free && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
+    w.cd -= pl ? dt * (free ? 1 : pipeRate(pl[i][0])) * rm : dt;
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
     if (w.ag > 0) {                          // 2연발의 두 번째 발사
       w.ag -= dt;
@@ -3308,6 +3313,7 @@ function pipeLinks() {
   const b = S.m3, N = b.C, R = b.R, out = [];
   for (let k = 0; k < LANES; k++) {
     const w = S.slots[k], t = w && w.type, ok = (o) => !!o && !o.rb && (o.st ? o.sv === t : o.s === t || o.s === 'gold');   // 굳은 칸(석화체)과 잡석(도전 웨이브)은 이어지지 않고 그 너머로도 안 이어진다. 석판 각인기의 돌(o.sv = 무기 종류)은 그 종류에만 이어진다
+    if (w && stats(w).roam) { out.push([0, [], 0, 1]); continue; }   // 유격 동력기 (T18): 판과 이어지지 않고 늘 켜져 있다 (네 번째 값)
     if (!w || !ok(b.g[k])) { out.push([0, [], 0]); continue; }
     const seen = new Set([k]), q = [k];
     while (q.length) {
@@ -3753,7 +3759,7 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, waveGold, CRATE, dropCrate,
