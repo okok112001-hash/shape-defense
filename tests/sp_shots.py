@@ -1,4 +1,4 @@
-"""특별 파츠 (T18) 그림 검사와 캡처: 파츠 아이콘과 모서리 출처 표시(인벤토리·대장간), 석판 각인기의 돌, 무기 칸 위의 충전 코일·순발 회로·사형 선고.
+"""특별 파츠 (T18) 그림 검사와 캡처: 파츠 아이콘과 모서리 출처 표시(인벤토리·대장간), 석판 각인기의 돌, 무기 칸 위의 충전 코일·순발 회로·사형 선고·유격 동력기.
    실행 (저장소 루트, 먼저 python build.py): python tests/sp_shots.py [테마들 쉼표로, 기본 paper,navy] [rm]
    결과: dist/sp/<테마>_<이름>.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, sys, pathlib
@@ -49,6 +49,15 @@ async def run(b, TH):
     check(await ev("Core.S.slots[2].cbT > 0"), f'{TH}: 사형 선고 켜짐')
     await wait(1500); await shot('8_clutch_end')
     check(await ev("!(Core.S.slots[2].cbT > 0) && !Core.clutchReady(2)"), f'{TH}: 사형 선고 끝남, 웨이브에 한 번')
+    # 유격 동력기: 남은 시간이 다른 칸들, 옮긴 순간, 끝난 뒤
+    await ev("(()=>{const S=Core.S;S.slots.forEach(w=>{w.parts=[{kind:'p',id:'roam',g:3},null,null];w.cbT=0;Core.dirty(w);});S.slotDirty=true;S.slots[4].mvT=3;})()")
+    await wait(900); await ev("Core.S.slots[3].mvT=3"); await wait(900); await ev("Core.S.slots[2].mvT=3"); await wait(300)
+    await ev("Core.swapSlots(0,1);Core.S.slotDirty=true")
+    for i, t in enumerate([40, 60, 500, 1200]):
+        await wait(t); await shot(f'r_roam_{i}', h=170)
+    await wait(2600); await shot('r_roam_end', h=170)
+    check(await ev("Core.S.slots.every(w => !(w.mvT > 0))"), f'{TH}: 유격 동력기 끝남')
+    await ev("(()=>{const S=Core.S;S.slots.forEach((w,k)=>{w.parts=[{kind:'p',id:['coil','quick','clutch','slab','coil'][k],g:3},null,null];Core.dirty(w);});S.slotDirty=true;})()")
     # 정비 시간: 인벤토리와 대장간
     await ev("""(()=>{const S=Core.S,wv=S.wave;S.inv=Array(15).fill(null);Core.SP_IDS.forEach((id,i)=>S.inv[i]={kind:'p',id,g:3});S.inv[13]={kind:'p',id:'core',g:3};S.inv[14]={kind:'p',id:'dmg',g:2};
       S.base.parts[0]={kind:'p',id:'heart',g:3};S.base.parts[1]={kind:'p',id:'medal',g:3};S.slots[2].parts[1]={kind:'p',id:'mimic',g:3};S.slots[2].parts[2]={kind:'p',id:'dmg',g:2};Core.dirty(S.slots[2]);

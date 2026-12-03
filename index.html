@@ -12249,7 +12249,7 @@ function drawPipeTags(S, H) {
 // 사형 선고: 칸 위쪽에 단두대 날이 걸려 있다가, 켜면 떨어져 박히고 칸이 타오른다(불길 높이와 테두리가 남은 시간).
 const spCv = document.createElement('canvas'); spCv.id = 'spCv'; spCv.hidden = true; spCv.setAttribute('aria-hidden', 'true'); $('#app').appendChild(spCv);
 const spG = spCv.getContext('2d'), SPUP = 54, spV = new WeakMap();   // 무기마다 화면 상태
-const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn; };
+const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn || s.roam; };
 function spSync(dt) {
   const S = C.S, on = S && S.pipe && S.m3 && mode !== 'start' && (prepWave() || outBoard()) && S.slots.some(w => w && spHas(w));
   if (!on) { if (!spCv.hidden) spCv.hidden = true; return; }
@@ -12270,6 +12270,7 @@ function spSync(dt) {
     g.globalAlpha = pa;
     if (st.coil && (w.chg > 0 || v.chg > 0.004)) spCoil(g, x, y, q.width, q.height, w, v, col, (L || (L = C.pipeLinks()))[k], now, dt, k);
     if (st.quick) spQuick(g, x, y, q.width, q.height, w, v, col, now, dt, k);
+    if (st.roam) spRoam(g, x, y, q.width, q.height, w, v, col, now, dt, k);
     if (st.clutchOn) spClutch(g, x, y, q.width, q.height, w, v, col, now, dt, k);
   }
   g.globalAlpha = 1;
@@ -12335,6 +12336,38 @@ function spQuick(g, x, y, w, h, o, v, col, now, dt, k) {
     g.setLineDash([]);
     const p = P[P.length - 1], lit = f > 0.97 || (!rm && hash(Math.floor(now / 90) + t + sd) < 0.5 && f > 0.6);
     g.beginPath(); g.arc(X(p[0]), p[1], 2.3, 0, 6.3); g.fillStyle = lit ? col : theme.v.panel; g.fill(); g.lineWidth = 1.4; g.strokeStyle = rgba(col, f > 0.6 ? 1 : 0.4); g.stroke();
+  }
+  g.restore();
+}
+// 유격 동력기 (T22): 칸을 옮기면 칸 아래에 무한궤도가 깔려 달려온 쪽으로 구르고, 남은 시간만큼 켜져 있다. 옮긴 순간 떠나온 칸에서 바람 줄기가 따라온다
+function spRoam(g, x, y, w, h, o, v, col, now, dt, k) {
+  const q = Math.max(0, o.mvT || 0), f = q / C.ROAM.t, rm = RM.matches, light = theme.scheme === 'light', wn = C.S.wn;
+  if (q > 0 && (v.mk !== k || q > v.mT + 0.2)) { v.m0 = now; v.md = v.mk == null || v.mw !== wn ? 0 : v.mk - k; if (v.md) v.mdir = v.md > 0 ? -1 : 1; }   // md: 떠나온 칸 (칸 수, 정비 때 옮긴 것은 빼고)
+  v.mT = q; v.mk = k; v.mw = wn;
+  v.ma = (v.ma || 0) + ((q > 0 ? 1 : 0) - (v.ma || 0)) * Math.min(1, dt * (q > 0 ? 16 : 6)); if (v.ma < 0.01) return;
+  const dir = v.mdir || 1, e = now - v.m0, e1 = rm ? 1 : Math.min(1, e / 220), up = Math.pow(1 - e1, 3);
+  v.mr = ((v.mr || 0) + (rm ? 0 : dt * dir * (14 + 34 * Math.sqrt(f)))) % 600;   // 궤도가 구른 거리: 시간이 줄수록 느려진다
+  g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round'; g.globalAlpha *= v.ma;
+  if (!rm && v.md && e < 420) {                  // 바람 줄기 (높이·길이·빠르기가 저마다 다르다)
+    const D = v.md * (w + 6), u = e / 420;
+    for (let j = 0; j < 9; j++) {
+      const H1 = hash(j * 3.1 + k), H2 = hash(j * 5.7 + k), hd = w / 2 + D * (1 - Math.min(1, u * (1.5 + 0.8 * H1))), tl = hd + D * 0.55 * (1 - u) * (0.6 + 0.6 * H2), yy = h * (0.08 + 0.1 * j) + 4 * H2;
+      const gr = g.createLinearGradient(hd, 0, tl, 0); gr.addColorStop(0, rgba(col, 0.7 * (1 - u))); gr.addColorStop(1, rgba(col, 0));
+      g.strokeStyle = gr; g.lineWidth = 1.2 + 1.8 * H1; g.beginPath(); g.moveTo(hd, yy); g.lineTo(tl, yy); g.stroke();
+    }
+  }
+  const L = 3, W = w - 6, H = 10.6, t = h - 8.6 + 5 * up, r = H / 2;
+  const belt = (c) => {                          // 궤도: 마디(점선), 안쪽 띠, 바퀴
+    m3RR(g, L, t, W, H, r); g.fillStyle = theme.v.panel; g.fill();
+    g.setLineDash([3.6, 2.4]); g.lineDashOffset = -v.mr; g.lineCap = 'butt'; g.lineWidth = 2.8; g.strokeStyle = c; g.stroke(); g.setLineDash([]);
+    m3RR(g, L + 1.5, t + 1.5, W - 3, H - 3, r - 1.5); g.fillStyle = rgba(c, light ? 0.14 : 0.2); g.fill(); g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = c; g.beginPath(); for (let i = 0; i < 6; i++) { const X = L + r + (W - H) * i / 5; g.moveTo(X + 1.7, t + r); g.arc(X, t + r, 1.7, 0, 6.3); } g.fill();
+  };
+  belt(light ? '#a9b1bf' : '#56627a');           // 꺼진 궤도 위에 남은 시간만큼 켜진 궤도 (뒤에서부터 꺼진다)
+  if (f > 0) { const z = (w + 4) * f; g.save(); g.beginPath(); g.rect(dir > 0 ? w + 2 - z : -2, t - 4, z, H + 8); g.clip(); belt(col); g.restore(); }
+  if (!rm && q > 0) for (let j = 0; j < 6; j++) {   // 뒤로 튀는 불티 (꼬리가 남는다)
+    const Q = now / (300 + 220 * hash(j * 3.3 + k)) + hash(j * 7.7), n = Math.floor(Q), u = Q - n, b = hash(n * 2.3 + j * 5.1), X = (u2) => (dir > 0 ? L + 2 : L + W - 2) - dir * u2 * (6 + 12 * b), Y = (u2) => t + H - 1 - Math.sin(Math.PI * u2 * 0.85) * (4 + 12 * b), u0 = Math.max(0, u - 0.2);
+    g.strokeStyle = rgba(col, 0.8 * (1 - u) * Math.min(1, f * 4)); g.lineWidth = 0.9 + 0.9 * b; g.beginPath(); g.moveTo(X(u0), Y(u0)); g.lineTo(X(u), Y(u)); g.stroke();
   }
   g.restore();
 }
