@@ -600,8 +600,8 @@ function abList() {
   if (!S) return out;
   for (const j of Object.keys(S.locks || {})) { const lk = S.locks[j]; if (lk.w > 0) out.push({ kind: 'lock', i: +j, rem: lk.w, nm: C.ENEMIES.jammer.name, txt: `${+j + 1}번 칸 잠금 예고` }); }
   const b = S.m3;   // 판에 거는 능력 (교란체, 석화체)
-  if (b && b.jw) out.push({ kind: 'jumble', i: b.jw.rows.join(''), rem: b.jw.t, nm: b.jw.rp ? C.PACTS.rapid.name : C.ENEMIES.jumble.name, txt: '판 한 줄이 바뀝니다' });   // 급류(거래)의 예고도 같은 모양
-  if (b && b.sw) out.push({ kind: 'stone', i: b.sw.map(w => w.i).join('.'), rem: Math.min(...b.sw.map(w => w.t)), nm: C.ENEMIES.stone.name, txt: `판 ${b.sw.length}칸이 굳습니다` });
+  if (b && b.jw) out.push({ kind: 'jumble', i: b.jw.rows.join(''), rem: b.jw.t, nm: b.jw.rp ? C.PACTS.rapid.name : C.ENEMIES.jumble.name, txt: '블록 한 줄이 바뀝니다' });   // 급류(거래)의 예고도 같은 모양
+  if (b && b.sw) out.push({ kind: 'stone', i: b.sw.map(w => w.i).join('.'), rem: Math.min(...b.sw.map(w => w.t)), nm: C.ENEMIES.stone.name, txt: `블록 ${b.sw.length}개가 굳습니다` });
   if (S.corr) out.push({ kind: 'corr', i: S.corr.k, rem: S.corr.t, nm: C.ENEMIES.corrode.name, txt: `${S.corr.k + 1}번 칸 강화 -5 예고` });
   const ri = b ? C.rustAt(b) : -1;   // 부식 블록 (예고가 아니라 지금 걸려 있는 것. 막대는 남은 시간)
   if (ri >= 0) out.push({ kind: 'rust', i: b.g[ri].id, rem: b.g[ri].ru, T: C.RUST.dur, nm: C.ENEMIES.corrode.name, txt: '부식 블록과 이은 무기는 0강' });
@@ -1947,14 +1947,14 @@ const BOSS_HELP = {
   giant: ['체력이 아주 많고 크고 단단한 보스입니다.', '무기와 강화를 한곳에 몰아서 기지에 닿기 전에 쓰러뜨리세요.'],
   split: ['쓰러뜨리면 대형 적 셋으로 갈라집니다.', '갈라진 적이 한꺼번에 오니 범위 공격 무기를 준비하세요.'],
   summon: ['지나가는 동안 졸개를 계속 불러냅니다.', '졸개가 쌓이기 전에 범위 공격 무기로 쓸어내세요.'],
-  jammer: [`판의 블록 하나를 봉쇄합니다. 봉쇄 블록과 이어진 무기는 이어져 있는 동안 쏘지 못합니다. 봉쇄는 ${C.SEAL.dur}초 뒤 풀리고, 잠시 뒤 다른 블록에 다시 걸립니다.`, '봉쇄 블록을 밀어서 무기 줄에서 떼어 내세요. 봉쇄는 블록과 함께 옮겨집니다.'],
+  jammer: [`블록 하나를 봉쇄합니다. 봉쇄 블록과 이어진 무기는 이어져 있는 동안 쏘지 못합니다. 봉쇄는 ${C.SEAL.dur}초 뒤 풀리고, 잠시 뒤 다른 블록에 다시 걸립니다.`, '봉쇄 블록을 밀어서 무기 줄에서 떼어 내세요. 봉쇄는 블록과 함께 옮겨집니다.'],
   shield: ['방패로 정면에서 오는 공격을 막습니다.', '옆 레인에 있는 무기로 공격하세요.'],
-  jumble: [`판의 한 줄을 골라 깜빡여 알린 뒤(${C.AB_WARN}초) 그 줄의 블록을 모두 새 블록으로 바꿉니다.`, '예고된 줄에 기대지 않게 다른 줄로 이어 두고, 바뀐 뒤 다시 이으세요.'],
-  corrode: [`판의 블록 하나를 부식시킵니다. 부식 블록과 이어진 무기는 이어져 있는 동안 0강이 됩니다(증강·진화 능력은 그대로). 부식은 ${C.RUST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '부식 블록을 밀어서 무기 줄에서 떼어 내세요. 부식은 블록과 함께 옮겨집니다.'],
+  jumble: [`블록판의 한 줄을 골라 깜빡여 알린 뒤(${C.AB_WARN}초) 그 줄의 블록을 모두 새 블록으로 바꿉니다.`, '예고된 줄에 기대지 않게 다른 줄로 이어 두고, 바뀐 뒤 다시 이으세요.'],
+  corrode: [`블록 하나를 부식시킵니다. 부식 블록과 이어진 무기는 이어져 있는 동안 0강이 됩니다(증강·진화 능력은 그대로). 부식은 ${C.RUST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '부식 블록을 밀어서 무기 줄에서 떼어 내세요. 부식은 블록과 함께 옮겨집니다.'],
   charge: ['천천히 내려오다 멈춰서 다른 레인을 깜빡여 예고하고, 그 레인으로 옮겨 가며 빠르게 돌진합니다.', '예고된 레인으로 무기를 옮겨 모으세요.'],
-  stone: [`판의 한 칸을 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않으며, 그 웨이브가 끝날 때까지 풀리지 않습니다.`, '예고된 칸의 블록은 빼 두세요. 오래 살려 두면 돌이 계속 쌓이니 먼저 쓰러뜨리세요.'],
-  ghost: [`판의 블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
-  gold: ['맞힐 때마다 깎은 만큼 재화가 나옵니다. 쓰러뜨리면 전설 파츠. 있는 동안 판에 황금 블록이 생깁니다. 황금 블록은 어느 무기에나 이어집니다.', `황금 블록을 무기에 이을수록 황금체에게 주는 피해가 커집니다(하나마다 +${Math.round(C.GOLD.blkDmg * 100)}%).`],
+  stone: [`블록 하나를 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않으며, 그 웨이브가 끝날 때까지 풀리지 않습니다.`, '예고된 칸의 블록은 빼 두세요. 오래 살려 두면 돌이 계속 쌓이니 먼저 쓰러뜨리세요.'],
+  ghost: [`블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
+  gold: ['맞힐 때마다 깎은 만큼 재화가 나옵니다. 쓰러뜨리면 전설 파츠. 있는 동안 블록판에 황금 블록이 생깁니다. 황금 블록은 어느 무기에나 이어집니다.', `황금 블록을 무기에 이을수록 황금체에게 주는 피해가 커집니다(하나마다 +${Math.round(C.GOLD.blkDmg * 100)}%).`],
   scale: ['4초마다 패턴이 바뀝니다. 밝게 빛나는 쪽에 따라 받는 피해와 속도가 달라집니다. 10번째 보스마다 나타나고, 쓰러뜨리면 거래를 제안합니다.', '오른쪽이 밝을 때 피해가 잘 들어갑니다. 그때 화력을 몰아 주세요. 왼쪽이 밝을 때는 느리게 움직이니 서두르지 않아도 됩니다.'],
 };
 function bossCard(t) {
@@ -1964,7 +1964,7 @@ function bossCard(t) {
 }
 // 도움말 (T16a): 목차(묶음 버튼 5개) → 누르면 그 묶음 페이지. 시작 화면이나 일시정지 화면에서 연다
 const HELP_PG = [
-  { name: '기본', sub: '연결 판 · 조작 · 웨이브 · 보급 상자' },
+  { name: '기본', sub: '블록판 · 조작 · 웨이브 · 보급 상자' },
   { name: '무기', sub: '8종 · 공격 범위 · 잘 맞는 파츠' },
   { name: '성장', sub: '생성 · 등급 · 파츠 · 강화 · 진화 · 용해로' },
   { name: '적', sub: '상태 이상 · 보스 11종' },
@@ -2063,7 +2063,7 @@ function helpHtml() {
     const win = `<span class="hbox win">${ANVIL(22)}</span>`;
     const PP = C.pipeP(), rows = [1, 2, 3, 4, 5].map(n => { const v = C.pipeRate(n); return `<span class="hlk"><b>${n}</b><i><s style="width:${Math.min(100, v / 1.5 * 100).toFixed(0)}%"></s></i><small>${v <= 0 ? '안 쏨' : Math.abs(v - 1) < 1e-9 ? '보통' : (v > 1 ? '+' : '−') + Math.round(Math.abs(v - 1) * 100) + '%'}</small></span>`; }).join('');
     const link = `<div class="hlink">${helpBoardSvg(25)}<div class="hlks"><span class="hlkh">이은 수 · 공격 속도</span>${rows}</div></div>
-      <p class="hnote">웨이브 중에는 무기 아래 판에서 블록을 이웃 칸 쪽으로 밀어 자리를 바꿉니다. 무기 바로 아래 칸부터 그 무기 블록을 이으면 무기가 공격합니다.${PP.need > 1 ? ` ${PP.need}개 이상 이어야 공격합니다.` : ''}</p>`;
+      <p class="hnote">웨이브 중에는 무기 아래 블록판에서 블록을 이웃 칸 쪽으로 밀어 자리를 바꿉니다. 무기 바로 아래 칸부터 그 무기 블록을 이으면 무기가 공격합니다.${PP.need > 1 ? ` ${PP.need}개 이상 이어야 공격합니다.` : ''}</p>`;
     const ctl = `<div class="hgrid3">
       ${hnode(hbox(partIcon(wp, 22), 'g1') + HARR + slot('blaster'), '장착')}
       ${hnode(slot('blaster') + HSWAP + slot('mortar'), '자리 바꾸기')}
@@ -2074,7 +2074,7 @@ function helpHtml() {
     const crate = `<svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" class="hcr"><path class="w" d="M11 13C6 7 2 8 1 10c3 0 5 2 7 5M29 13c5-6 9-5 10-3-3 0-5 2-7 5"/><rect class="b" x="10" y="9" width="20" height="18" rx="2"/><path class="p" d="M10 15h20M10 21h20M14 9l12 18"/></svg>`;
     const sup = `<div class="hrow">${crate}<p class="hnote">가끔 날아옵니다. 누르면 그 자리에 떨어지고, 부수면 재화·조각·파츠 중 하나가 나옵니다. 기지 가까이 떨굴수록 무기가 먼저 쏩니다.</p></div>`;
     const chl = `<div class="hleap">${leapSvg(7)}</div><p class="hnote">기지 피해 없이 웨이브를 ${C.CHAL.streak}개 이상 이어서 막으면 다음 웨이브를 시작할 때 가끔 제안이 옵니다. 적이 더 강하고 조건 두 개가 붙는데, 하나는 받은 뒤에 보입니다. 막으면 웨이브를 건너뛰고 카드 ${C.CHAL.pick}장을 뒤집습니다.</p>`;
-    body = sec('연결 판', link) + sec('조작', ctl) + sec('웨이브와 정비', wave) + sec('도전 웨이브', chl) + sec('보급 상자', sup);
+    body = sec('블록판', link) + sec('조작', ctl) + sec('웨이브와 정비', wave) + sec('도전 웨이브', chl) + sec('보급 상자', sup);
   } else if (helpPg === 1) {
     if (!C.WEAPONS[helpW]) helpW = C.WEAPON_IDS[0];
     const pick = `<div class="hwp">${C.WEAPON_IDS.map(t => `<button type="button" class="hwpb${t === helpW ? ' on' : ''}" data-hw="${t}" style="--wc:${C.WEAPONS[t].color}" aria-label="${C.WEAPONS[t].name}">${icon(t, 24)}</button>`).join('')}</div>`;
@@ -7128,7 +7128,7 @@ function m3Reset() { m3vis.clear(); m3b = null; m3t = null; m3fx.length = 0; }
 function m3Mount() {
   if (m3cv && elB.contains(m3cv)) return;
   elB.classList.remove('melting'); elB.classList.add('m3on');
-  elB.innerHTML = '<canvas id="m3cv" aria-label="연결 판"></canvas>';
+  elB.innerHTML = '<canvas id="m3cv" aria-label="블록판"></canvas>';
   m3cv = elB.querySelector('#m3cv'); m3g = m3cv.getContext('2d');
   m3cv.addEventListener('pointerdown', m3Down);
   m3cv.addEventListener('pointermove', m3Move);

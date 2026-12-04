@@ -179,7 +179,7 @@ const PARTS = {
   barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 30, 75],      ap: mx('revive'),    d: v => `기지가 파괴될 피해를 한 번 막고 체력을 ${v}% 회복. 발동하면 이 파츠는 사라짐` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
   ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.8, 1.6, 3.3, 8.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
-  mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 7, 12], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
+  mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 7, 12], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
   filter:  { base: true, board: 1, name: '정화 필터', min: 0, v: [10, 20, 40, 100], w: [5, 10, 20, 50], ap: (s, v, w) => { s.pipeLow = 1 - (1 - s.pipeLow) * (1 - v / 100); s.blkCut = 1 - (1 - s.blkCut) * (1 - w / 100); },   // 여러 개면 곱으로 겹친다 (남는 몫끼리 곱함)
     d: (v, w) => `블록 1~2개 이음의 공격 속도 감소 -${v}% · 부식·봉쇄·망령 블록 지속 -${w}%` },
   // 특별 파츠 (T18, 사용자 기획 2026-12-03): 전설만. sp 'boss' = 보스 전리품(그 보스를 처치한 보상에서만, boss = 보스 종류), 'chal' = 도전 훈장(도전 웨이브 보상에서만).
@@ -187,17 +187,17 @@ const PARTS = {
   soul:   { sp: 'boss', boss: 'ghost', one: 1, name: '흡혼 장치', min: 3, v: [0.2, 0.2, 0.2, 0.2], ap: (s, v) => { s.soul = Math.max(s.soul || 0, v / 100); s.noGhost = 1; },
     d: v => `이 무기로 처치할 때마다 기지 체력을 최대 체력의 ${v}% 회복 · 망령 블록과 이어져도 적을 회복시키지 않음` },
   slab:   { sp: 'boss', boss: 'stone', one: 1, board: 1, name: '석판 각인기', min: 3, v: [3, 3, 3, 3], ap: (s, v) => { s.slab = Math.max(s.slab || 0, v); },
-    d: v => `웨이브마다 판의 블록 ${v}개가 이 무기 종류의 돌이 됨. 돌은 옮길 수 없지만 이 무기 종류에만 이어지고 하나를 2개로 셈` },
+    d: v => `웨이브마다 블록 ${v}개가 이 무기 종류의 돌이 됨. 돌은 옮길 수 없지만 이 무기 종류에만 이어지고 하나를 2개로 셈` },
   reso:   { sp: 'boss', boss: 'corrode', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; s.noRust = 1; },
     d: () => '이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로) · 부식 블록과 이어져도 0강이 되지 않음' },
   coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [100, 100, 100, 100], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
-    d: (v, w) => `판에서 끊기거나 봉쇄되어 쏘지 못한 시간의 ${COIL.k}배만큼(최대 ${COIL.cap}초), 다시 쏠 때 공격 속도 +${v}% · 공격력 +${w}%` },
+    d: (v, w) => `블록판에서 끊기거나 봉쇄되어 쏘지 못한 시간의 ${COIL.k}배만큼(최대 ${COIL.cap}초), 다시 쏠 때 공격 속도 +${v}% · 공격력 +${w}%` },
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
     d: v => `이 무기의 물길 모양이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
   clutch: { sp: 'chal', one: 1, name: '사신의 서약', min: 3, v: [-44, -44, -44, -44], ap: (s, v) => { s.clutchOn = 1; s.clutch = v / 100; },
     d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력·공격 속도 ${v}%` },
   roam:   { sp: 'boss', boss: 'charge', one: 1, board: 1, name: '유격 동력기', min: 3, v: [77, 77, 77, 77], ap: (s, v) => { s.roam = v / 100; },
-    d: v => `판과 상관없이 늘 공격(공격 속도 보통). 무기 칸을 옮기면 ${ROAM.t}초 동안 공격 속도 +${v}%` },
+    d: v => `블록판과 상관없이 늘 공격(공격 속도 보통). 무기 칸을 옮기면 ${ROAM.t}초 동안 공격 속도 +${v}%` },
   mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
     d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
   wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
@@ -596,9 +596,9 @@ Object.defineProperty(ENEMIES, 'charge', { enumerable: false, value: { hp: 280, 
   hint: '멈췄다가 예고한 레인으로 돌진합니다', tip: ['예고한 레인으로 돌진', '그 레인에 무기 모으기'] } });
 // T12 O2: 약탈체 -> 교란체, 시계체 -> 석화체. 둘 다 연결 판에 거는 능력이라 판이 없는 예전 방식(도구)에서는 능력이 없는 보스다
 Object.defineProperty(ENEMIES, 'jumble', { enumerable: false, value: { hp: 320, speed: 0.030, r: 48, leak: 15, gold: 55, boss: true, name: '교란체',
-  hint: '판의 한 줄을 새 블록으로 바꿉니다', tip: ['판 한 줄을 바꿈', '예고된 줄 피하기'] } });
+  hint: '블록판의 한 줄을 새 블록으로 바꿉니다', tip: ['블록 한 줄을 바꿈', '예고된 줄 피하기'] } });
 Object.defineProperty(ENEMIES, 'stone', { enumerable: false, value: { hp: 320, speed: 0.026, r: 50, leak: 20, gold: 55, boss: true, name: '석화체',
-  hint: '판의 칸 하나를 돌로 굳힙니다', tip: ['판 칸을 돌로', '빨리 쓰러뜨리기'] } });
+  hint: '블록 하나를 돌로 굳힙니다', tip: ['블록을 돌로', '빨리 쓰러뜨리기'] } });
 // T13a: 망령체. 연결 판에 거는 능력이라 판이 없는 예전 방식(도구)에서는 능력이 없는 보스다
 Object.defineProperty(ENEMIES, 'ghost', { enumerable: false, value: { hp: 340, speed: 0.026, r: 50, leak: 22, gold: 55, boss: true, name: '망령체',
   hint: '망령 블록을 만듭니다. 이어진 무기는 적을 회복시킵니다', tip: ['이은 무기가 적을 회복', '망령 블록 떼기'] } });
@@ -701,10 +701,10 @@ const PACTS = {
   coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 15%',   dn: '보스 보상 파츠를 한 번만 뽑음 (원래 세 번 중 가장 좋은 것)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
   thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +40%', dn: '블록을 3개 이상 이어야 공격함' },
-  mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 판에 어느 무기와도 이어지는 황금 블록 2개', dn: '웨이브마다 판에 옮길 수 없는 돌 2개' },
+  mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 2개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 2개' },
   // T17l 판 거래 2개 (연결 모드만)
-  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +25%',                dn: '웨이브 중 10초마다 판의 한 줄이 새 블록으로 바뀜' },
-  gate:     { name: '고집 불통',      board: 1, up: '준비 시간 +30초 · 블록을 하나 더 이을 때마다 오르는 공격 속도 2배', dn: '준비 시간이 끝나면 판의 블록을 옮길 수 없음' },
+  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +25%',                dn: '웨이브 중 10초마다 블록판의 한 줄이 새 블록으로 바뀜' },
+  gate:     { name: '고집 불통',      board: 1, up: '준비 시간 +30초 · 블록을 하나 더 이을 때마다 오르는 공격 속도 2배', dn: '준비 시간이 끝나면 블록을 옮길 수 없음' },
 };
 const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
@@ -3388,7 +3388,7 @@ const CHAL_C = {
   regen:  { name: '재생', get desc() { return `적이 ${CHAL.regenDelay}초 맞지 않으면 체력을 되찾습니다`; } },
   resist: { name: '저항', get desc() { return `적이 둔화·얼림·기절·밀치기를 ${Math.round((1 - CHAL.resist) * 100)}% 덜 받습니다`; } },
   guard:  { name: '호위대', get desc() { return `보스와 함께 대형 적 ${CHAL.guard}마리가 나옵니다`; } },
-  rubble: { name: '잡석', get desc() { return `판에 어느 무기와도 이어지지 않는 잡석 ${CHAL.rubble}개가 생깁니다`; } },
+  rubble: { name: '잡석', get desc() { return `블록판에 어느 무기와도 이어지지 않는 잡석 ${CHAL.rubble}개가 생깁니다`; } },
 };
 const CHAL_IDS = Object.keys(CHAL_C);
 const chHas = (id) => !!(S && S.ch && S.ch.c.indexOf(id) >= 0);   // 지금 도전 웨이브에 이 조건이 걸려 있나
@@ -3578,17 +3578,17 @@ const TUNE = [
   ['PREP.bossAt', '보스 공통', '등장 시각', 5, 85, 5, '초', () => PREP.bossAt, (v) => { PREP.bossAt = v; }],
   ['BAL.bossHp', '보스 공통', '체력 배수', 0.2, 8, 0.1, '배', () => BAL.bossHp, (v) => { BAL.bossHp = v; }],
   ['BAL.bossSpd', '보스 공통', '속도 배수', 0.2, 2, 0.05, '배', () => BAL.bossSpd, (v) => { BAL.bossSpd = v; }],
-  ['JUMBLE.every', '판 보스', '교란체 간격', 2, 40, 1, '초', () => JUMBLE.every, (v) => { JUMBLE.every = v; }],
-  ['JUMBLE.rows', '판 보스', '교란체 줄 수', 1, 5, 1, '줄', () => JUMBLE.rows, (v) => { JUMBLE.rows = v; }],
-  ['STONE.every', '판 보스', '석화체 간격', 2, 40, 1, '초', () => STONE.every, (v) => { STONE.every = v; }],
-  ['STONE.n', '판 보스', '석화체 칸 수', 1, 5, 1, '칸', () => STONE.n, (v) => { STONE.n = v; }],
-  ['RUST.dur', '판 보스', '부식 지속', 1, 30, 1, '초', () => RUST.dur, (v) => { RUST.dur = v; }],
-  ['RUST.gap', '판 보스', '부식 쉼', 0, 30, 1, '초', () => RUST.gap, (v) => { RUST.gap = v; }],
-  ['SEAL.dur', '판 보스', '봉쇄 지속', 1, 30, 1, '초', () => SEAL.dur, (v) => { SEAL.dur = v; }],
-  ['SEAL.gap', '판 보스', '봉쇄 쉼', 0, 30, 1, '초', () => SEAL.gap, (v) => { SEAL.gap = v; }],
-  ['GHOST.warn', '판 보스', '망령 예고', 0, 10, 0.5, '초', () => GHOST.warn, (v) => { GHOST.warn = v; }],
-  ['GHOST.dur', '판 보스', '망령 지속', 1, 30, 1, '초', () => GHOST.dur, (v) => { GHOST.dur = v; }],
-  ['GHOST.gap', '판 보스', '망령 쉼', 0, 30, 1, '초', () => GHOST.gap, (v) => { GHOST.gap = v; }],
+  ['JUMBLE.every', '블록판 보스', '교란체 간격', 2, 40, 1, '초', () => JUMBLE.every, (v) => { JUMBLE.every = v; }],
+  ['JUMBLE.rows', '블록판 보스', '교란체 줄 수', 1, 5, 1, '줄', () => JUMBLE.rows, (v) => { JUMBLE.rows = v; }],
+  ['STONE.every', '블록판 보스', '석화체 간격', 2, 40, 1, '초', () => STONE.every, (v) => { STONE.every = v; }],
+  ['STONE.n', '블록판 보스', '석화체 칸 수', 1, 5, 1, '칸', () => STONE.n, (v) => { STONE.n = v; }],
+  ['RUST.dur', '블록판 보스', '부식 지속', 1, 30, 1, '초', () => RUST.dur, (v) => { RUST.dur = v; }],
+  ['RUST.gap', '블록판 보스', '부식 쉼', 0, 30, 1, '초', () => RUST.gap, (v) => { RUST.gap = v; }],
+  ['SEAL.dur', '블록판 보스', '봉쇄 지속', 1, 30, 1, '초', () => SEAL.dur, (v) => { SEAL.dur = v; }],
+  ['SEAL.gap', '블록판 보스', '봉쇄 쉼', 0, 30, 1, '초', () => SEAL.gap, (v) => { SEAL.gap = v; }],
+  ['GHOST.warn', '블록판 보스', '망령 예고', 0, 10, 0.5, '초', () => GHOST.warn, (v) => { GHOST.warn = v; }],
+  ['GHOST.dur', '블록판 보스', '망령 지속', 1, 30, 1, '초', () => GHOST.dur, (v) => { GHOST.dur = v; }],
+  ['GHOST.gap', '블록판 보스', '망령 쉼', 0, 30, 1, '초', () => GHOST.gap, (v) => { GHOST.gap = v; }],
   ['BOSS_AB.sumEvery', '다른 보스', '소환체 간격', 1, 20, 0.5, '초', () => BOSS_AB.sumEvery, (v) => { BOSS_AB.sumEvery = v; }],
   ['BOSS_AB.sumN', '다른 보스', '소환체 졸개 수', 1, 10, 1, '마리', () => BOSS_AB.sumN, (v) => { BOSS_AB.sumN = v; }],
   ['BOSS_AB.shield', '다른 보스', '방패체 정면 피해', 0, 1, 0.05, '%', () => BOSS_AB.shield, (v) => { BOSS_AB.shield = v; }],
