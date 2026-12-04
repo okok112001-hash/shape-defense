@@ -7241,7 +7241,7 @@ function waveSync() {
 // 다음 웨이브를 누르면 뜨는 도전 창: 선으로 그린 악마 문장, 조건 둘(하나는 숨김), 15초 띠. 받으면 눈이 번뜩이며 준비 카드로 넘어간다
 const chvEl = document.createElement('div'); chvEl.id = 'chv'; chvEl.hidden = true; elO.parentNode.insertBefore(chvEl, elO);
 const DARE_LINES = ['겁나면 돌아가라.', '네 기지가 얼마나 버티나 보자.', '여기까지다. 아니면 증명해라.', '제법이군. 더 버틸 수 있나?'];
-const dv = { O: null, at: 0, out: 0, go: false, s: '', bar: null, num: null };
+const dv = { k: -1, fx: null, pre: null, O: null, at: 0, out: 0, go: false, s: '', bar: null, num: null };
 const EMBERS = `<div class="dv-e">${Array.from({ length: 14 }, (_, i) => { const q = (k) => hash(i * 7.3 + k), d = 5 + q(2) * 6; return `<i style="left:${(4 + q(1) * 92).toFixed(1)}%;--s:${(2.5 + q(3) * 3.5).toFixed(1)}px;--x:${((q(4) - 0.5) * 90).toFixed(0)}px;--y:${(-38 - q(5) * 42).toFixed(0)}vh;animation-duration:${d.toFixed(1)}s;animation-delay:${(-q(6) * d).toFixed(1)}s"></i>`; }).join('')}</div>`;   // 떠오르는 불티
 function dareHtml(O) {
   const S = C.S, d = C.CHAL_C[O.c[0]], n = (S.wn || 0) + 1;
@@ -7257,22 +7257,78 @@ function dareHtml(O) {
 function dareSync() {
   const S = C.S, on = mode === 'play' && !!S && C.chalOpen(), O = on ? S.chOff : null;
   if (on && dv.O !== O) {                        // 연다 (일시정지에서 돌아올 때는 등장 연출 없이)
-    const back = dv.key === O.c.join() && dv.n === S.wn; clearTimeout(dv.out); dv.out = 0; dv.O = O; dv.key = O.c.join(); dv.n = S.wn; dv.go = false; dv.at = performance.now(); dv.s = '';
-    chvEl.innerHTML = dareHtml(O); chvEl.className = back ? '' : 'in'; chvEl.hidden = false; dv.bar = chvEl.querySelector('.dv-fu i'); dv.num = chvEl.querySelector('.dv-fu b');
+    const back = dv.key === O.c.join() && dv.n === S.wn; clearTimeout(dv.out); dv.out = 0; dv.O = O; dv.fx = dv.pre = null; dv.key = O.c.join(); dv.n = S.wn; dv.go = false; dv.at = performance.now(); dv.s = '';
+    dv.k = S.cheat ? window.__dvk = ((window.__dvk === undefined ? -1 : window.__dvk) + 1) % 3 : 0; chvEl.innerHTML = dareHtml(O) + (S.cheat ? `<i class="dv-k">연출 ${dv.k + 1}</i>` : ''); chvEl.className = back ? '' : 'in'; chvEl.hidden = false; dv.bar = chvEl.querySelector('.dv-fu i'); dv.num = chvEl.querySelector('.dv-fu b');
   } else if (!on && dv.O) {                      // 닫는다: 받았으면 문장이 커지며 걷히고, 아니면 사그라든다
     dv.O = null;
     if (mode !== 'play' || !S || S.over) dareEnd();
-    else { dv.key = ''; chvEl.className = dv.go ? 'go' : 'no'; dv.out = setTimeout(dareEnd, RM.matches ? 250 : dv.go ? 1050 : 420); }
+    else { dv.key = ''; chvEl.className = dv.go ? 'go' : 'no'; dv.out = setTimeout(dareEnd, RM.matches ? 250 : dv.go ? DVG.end[dv.k] : 420); if (dv.go && !RM.matches) dvGo(); }
   }
   if (chvEl.hidden) return;
+  if (dv.fx) dvDraw(); else if (O && !dv.k && !dv.pre && !RM.matches && performance.now() - dv.at > 1300) dvPre();
   if (O) {
     const p = Math.max(0, O.t / C.CHAL.wait), s = p.toFixed(3); if (s !== dv.s) { dv.s = s; dv.bar.style.width = (p * 100).toFixed(1) + '%'; const n = Math.ceil(O.t) + '초'; if (dv.num.textContent !== n) dv.num.textContent = n; chvEl.classList.toggle('hot', O.t <= 5); }
   }
 }
-function dareEnd() { clearTimeout(dv.out); dv.out = 0; dv.O = null; chvEl.hidden = true; chvEl.innerHTML = ''; }
+function dareEnd() { clearTimeout(dv.out); dv.out = 0; dv.O = null; dv.fx = dv.pre = null; chvEl.hidden = true; chvEl.innerHTML = ''; }
 function dareAns(yes) {
   if (mode !== 'play' || !dv.O || !C.chalOpen() || performance.now() - dv.at < 500) return;
   dv.go = yes; if (C.chalAnswer(yes)) { Snd.play(yes ? 'dareok' : 'tap'); prepSync(); } else dv.go = false;
+}
+/* 도전을 받는 연출 (T24 후보 셋, 테스트 모드에서 차례로): 0 불티(문장의 선이 부서져 준비 카드의 테두리가 된다) 1 문(문장이 가운데로 갈라지며 어둠이 열린다) 2 눈(선이 걷히고 눈만 남았다 감긴다) */
+const DVG = { end: [1500, 1000, 1150], seg: 2.6, go: 170, gap: 210, fly: 470, fade: 520 };
+function dvGo() {
+  const sv = chvEl.querySelector('.dv-d'), a = chvEl.getBoundingClientRect(), r = sv.getBoundingClientRect();
+  chvEl.classList.add('k' + dv.k); readyEl.style.setProperty('--cd', ['.62s', '.2s', '.66s'][dv.k]); readyEl.classList.toggle('brn', dv.k === 0);
+  if (dv.k === 1) {
+    const h = (c) => `<div class="dv-h ${c}"><svg class="dv-d" viewBox="-50 -50 100 92" style="left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px">${DMN}</svg></div>`, d = document.createElement('div');
+    d.className = 'dv-g'; d.style.setProperty('--y', (r.top - a.top + r.height * .54).toFixed(1) + 'px'); d.innerHTML = h('l') + h('r') + '<i></i>'; chvEl.appendChild(d);
+  }
+  if (dv.k !== 0) return;
+  if (!dv.pre) dvPre();
+  const m = sv.getScreenCTM(), at = (q) => [q.x * m.a + m.e - a.left, q.y * m.d + m.f - a.top], { cv, d, P } = dv.pre; dv.pre = null; cv.style.visibility = '';
+  dv.fx = { c: cv.getContext('2d'), d, W: a.width, H: a.height, P: P.map(p => ({ a: at(p[0]), b: at(p[1]) })), t0: performance.now(), x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height * .58, s: m.a, card: null };
+}
+// 불티 준비: 문장의 선을 잘게 나눈 자리와 캔버스. 창이 떠 있는 동안 미리 해 두어 누르는 순간이 끊기지 않게
+function dvPre() {
+  const cv = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1), P = [];
+  cv.width = Math.round(chvEl.clientWidth * d); cv.height = Math.round(chvEl.clientHeight * d); cv.style.visibility = 'hidden'; chvEl.appendChild(cv); cv.getContext('2d').clearRect(0, 0, 1, 1);
+  chvEl.querySelectorAll('.dv-d .ln').forEach(p => { const L = p.getTotalLength(), n = Math.round(L / DVG.seg); let q = p.getPointAtLength(0); for (let i = 1; i <= n; i++) { const b = p.getPointAtLength(L * i / n); P.push([q, b]); q = b; } });
+  dv.pre = { cv, d, P };
+}
+// 준비 카드 테두리를 같은 간격으로 나눈 자리 (모서리 반지름 10)
+function dvRim(n) {
+  const a = chvEl.getBoundingClientRect(), w = readyEl.parentNode.getBoundingClientRect(), W = readyEl.offsetWidth - 1.5, H = readyEl.offsetHeight - 1.5, R = 9.5;
+  const x0 = w.left - a.left + readyEl.offsetLeft - W / 2, y0 = w.top - a.top + readyEl.offsetTop - H / 2, c = Math.PI * R / 2, S = [W - 2 * R, c, H - 2 * R, c, W - 2 * R, c, H - 2 * R, c], T = S.reduce((p, q) => p + q, 0);
+  const pt = (l) => {
+    l = (l % T + T) % T; let i = 0; while (l > S[i] && i < 7) l -= S[i++];
+    const e = i >> 1, cx = [x0 + W - R, x0 + W - R, x0 + R, x0 + R][e], cy = [y0 + R, y0 + H - R, y0 + H - R, y0 + R][e], dx = [1, 0, -1, 0][e], dy = [0, 1, 0, -1][e], nx = dy, ny = -dx;
+    if (i % 2) { const t = l / R; return [cx + R * (nx * Math.cos(t) + dx * Math.sin(t)), cy + R * (ny * Math.cos(t) + dy * Math.sin(t))]; }
+    return [cx + nx * R - dx * (S[i] - l), cy + ny * R - dy * (S[i] - l)];
+  };
+  return { pt, T, x: x0 + W / 2, y: y0 + H / 2, n };
+}
+function dvDraw() {
+  const f = dv.fx, t = performance.now() - f.t0, { c, d, P } = f, V = DVG, N = P.length;
+  if (!f.card) {                               // 준비 카드가 놓인 뒤: 문장을 도는 차례대로 테두리 자리를 나눠 준다 (길이 서로 엇갈리지 않게)
+    if (readyEl.hidden || !readyEl.offsetWidth) return;
+    const K = f.card = dvRim(N), an = (x, y, p) => Math.atan2(p[1] - y, p[0] - x), Q = Array.from({ length: N }, (_, i) => K.T * i / N).sort((p, q) => an(K.x, K.y, K.pt(p)) - an(K.x, K.y, K.pt(q)));
+    P.sort((p, q) => an(f.x, f.y, p.a) - an(f.x, f.y, q.a)).forEach((p, i) => { p.l = Q[i]; p.e = K.pt(Q[i]); p.w = V.go + V.gap * (.65 * hash(i * 3.7) + .35 * v01((p.a[1] - f.y) / (90 * f.s) + .5)); p.f = V.fly * (.85 + .35 * hash(i * 9.1)); p.k = (hash(i * 5.3) - .5) * 60; p.z = 1.5 + 1.5 * hash(i * 7.9); });
+  }
+  const K = f.card, half = K.T / N / 2; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, f.W, f.H); c.lineCap = 'round';
+  for (const p of P) {
+    const b = t - p.w; c.lineCap = 'round';
+    if (b < 0) { const g = v01(t / V.go); c.strokeStyle = g > .5 ? '#ff9a8c' : '#d9484c'; c.lineWidth = 1.4 * f.s * (1 + .25 * g); c.beginPath(); c.moveTo(p.a[0], p.a[1]); c.lineTo(p.b[0], p.b[1]); c.stroke(); continue; }
+    const u = b / p.f;
+    if (u < 1) {                               // 떨어져 나와 잠깐 떠 있다가 테두리로 빨려 간다
+      const pos = (x) => { const s = x * x * x * (x * (x * 6 - 15) + 10), o = Math.sin(Math.PI * x) * p.k, dx = p.e[0] - p.a[0], dy = p.e[1] - p.a[1], m = Math.hypot(dx, dy) || 1; return [p.a[0] + dx * s - dy / m * o * .5, p.a[1] + dy * s + dx / m * o * .5 - 16 * Math.sin(Math.PI * Math.min(1, x * 1.4)) * (1 - x)]; };
+      const h = pos(u), q = pos(Math.max(0, u - .05)), o = pos(Math.max(0, u - .1)), col = u < .35 ? '#ffb3a4' : u < .7 ? '#ff7a70' : '#e0555a';
+      c.strokeStyle = rgba(col, .4); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.strokeStyle = col; c.lineWidth = p.z * (1 - .35 * u); c.beginPath(); c.moveTo(q[0] + (h[0] - q[0]) * .45, q[1] + (h[1] - q[1]) * .45); c.lineTo(h[0], h[1]); c.stroke(); continue;
+    }
+    const z = (b - p.f) / V.fade; if (z >= 1) continue;
+    const g = 1 - z, w = half * (.4 + .65 * v01(z * 5)), s = K.pt(p.l - w), m = K.pt(p.l), e = K.pt(p.l + w);   // 닿은 자리가 달아올랐다 식는다
+    for (const [lw, al] of [[6, .16], [1.6 + 1.4 * g, .9]]) { c.lineCap = 'butt'; c.strokeStyle = rgba(lw > 5 ? '#ff7a70' : '#e0555a', al * g); c.lineWidth = lw; c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(m[0], m[1]); c.lineTo(e[0], e[1]); c.stroke(); }
+  }
 }
 // 건너뛰는 선: 웨이브 n 에서 n+skip 으로 넘어가는 도면 (사이의 웨이브 자리에는 카드)
 function leapSvg(n) {
