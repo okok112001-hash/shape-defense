@@ -1014,7 +1014,7 @@ function scene(type, lines, secs, opt) {
     run(S, 3 * WT + Core.WARN_T + 0.1);
     const e = gold(S); assert(e && e.boss && e.type === 'gold', '황금체 등장');
     assert(Math.abs(e.maxHp / (Core.ENEMIES.giant.hp * BAL.hpMul(e.born) * BAL.bossHp) - G.hp) < 1e-9, '체력 거대체 x1.5');
-    assert(Math.abs(e.gd.G / Core.waveGold(e.born) - G.waves) < 1e-9);
+    assert(Math.abs(e.gd.G / Core.waveGold(e.born) - G.old) < 1e-9);
     const t0 = e.born, lane = e.lane, x0 = e.x; let moved = false, tHit = null, others = 0;
     run(S, t0 + 17, () => {
       if (S.enemies.some((o) => !o.boss)) others++;
@@ -1129,11 +1129,25 @@ function scene(type, lines, secs, opt) {
       assert(f, '깨짐 표시');
       assert.strictEqual(S.kills, k0, '처치 아님'); assert.strictEqual(S.bossKills, 0); assert.strictEqual(S.crN, 1);
       got[f.c]++;
-      if (f.c === 0) { assert(Math.abs((S.gold - g0) / (wg * C.waves * (1 + Core.bstats().goldAll)) - 1) < 1e-6, '재화 ' + (S.gold - g0)); assert(!S.inv.some(Boolean)); }
+      if (f.c === 0) { assert(Math.abs((S.gold - g0) / (wg * C.old * (1 + Core.bstats().goldAll)) - 1) < 1e-6, '재화 ' + (S.gold - g0)); assert(!S.inv.some(Boolean)); }
       if (f.c === 1) { const one = 4.5 * Math.pow(gc / 10, BAL.bundleExp); assert(S.shards === f.v && S.shards >= C.gens * Math.max(3, Math.floor(one * 0.75)) && S.shards <= C.gens * Math.ceil(one * 1.25), '조각 ' + S.shards); assert.strictEqual(S.gold, g0); }
       if (f.c === 2) { const ps = S.inv.filter(Boolean); assert(ps.length === 1 && ps[0].kind === 'p' && ps[0].g >= 1, '파츠'); assert.strictEqual(S.gold, g0); assert(S.rewq.some((q) => q.crate)); }
     }
     assert(got.every((v) => v >= 5), '셋 다 나옴 ' + got);
+  }
+  // 연결 모드(90초 웨이브): 황금체 재화 2개치, 상자는 재화든 조각이든 0.7개치 (2026-12-04)
+  {
+    const got = [0, 0, 0];
+    for (let sd = 1; sd < 25; sd++) {
+      Core.seed(sd); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S; for (let i = 0; i < 400 && (S.prep.phase !== 'wave' || S.prep.rdy > 0); i++) Core.step(DT);
+      S.wn = 10; S.gen = 65; const wg = Core.waveGold(), gc = Core.genCost();
+      const e = Core.spawn('crate', 2, 250, 300); e.cr = { t: 9, id: 1 }; e.hp = 1; Core.hit(e, 1e9, Core.stats(S.slots[0]), true, true, true);
+      const f = S.fx.find((o) => o.k === 'cropen'); assert(f, '깨짐'); got[f.c]++;
+      if (f.c === 0) assert(Math.abs(f.v / wg - 0.7) < 1e-6, '상자 재화 ' + f.v / wg);
+      if (f.c === 1) assert(Math.abs(f.v / (0.7 * wg / gc * 4.5 * Math.pow(gc / 10, BAL.bundleExp)) - 1) < 0.15, '상자 조각 ' + f.v);
+      if (sd === 1) { assert(Core.test.gold()); for (let i = 0; i < 300 && !S.enemies.some((o) => o.gd); i++) Core.step(DT); const b = S.enemies.find((o) => o.gd); assert(b && Math.abs(b.gd.G / Core.waveGold() - 2) < 1e-6, '황금체 재화'); }
+    }
+    assert(got[0] && got[1]);
   }
   // (d) 떨어진 상자는 황금체(보스)가 나와도 남는다
   {

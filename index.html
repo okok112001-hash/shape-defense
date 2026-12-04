@@ -1966,7 +1966,7 @@ const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸
 const SLAB_N = 2;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
-const SP_TAG = { boss: '보스 전리품', chal: '도전 훈장' };
+const SP_TAG = { boss: '보스 파츠', chal: '도전 파츠' };   // 화면에 쓰는 이름 (사용자 2026-12-04. 주석의 보스 전리품·도전 훈장은 예전 이름)
 // 등급 범위: min 부터 max 까지만 나온다(max 가 없으면 전설까지). 범위 밖 등급의 수치는 가까운 등급 값으로 채워 둔다(예전 저장용)
 const gradeOk = (D, g) => g >= D.min && g <= (D.max != null ? D.max : 3);
 const BASE_PART_IDS = Object.keys(PARTS).filter(id => PARTS[id].base && !PARTS[id].sp);   // 특별 파츠(sp)는 보통 뽑기 목록에서 뺀다 (T18)
@@ -2403,15 +2403,16 @@ const SWARM_GRP = 4;                                           // 보통 무리 
 // 이어진 황금 블록 하나마다 그 무기가 황금체에게 주는 피해(= 받는 재화)가 +blkDmg 씩 늘어난다.
 // 체력은 그 시점 거대체의 hp배. 맞힐 때마다 깎은 체력만큼 재화 (다 깎으면 보통 웨이브 waves개치), 처치하면 보스 보상 대신 전설 파츠.
 // coin: 다 깎았을 때 튀는 동전 수 (동전 하나 = 받는 재화의 1/coin. 화면은 받은 양만큼 동전을 터뜨린다). ticket: 보스 보상이 파츠 대신 황금 티켓이 될 확률
-const GOLD = { T: 15, hp: 1.5, waves: 5, coin: 150, ticket: 0.04, blk0: 1, blk: 2.5, blkDmg: 0.5 };
+// waves: 연결 모드(90초 웨이브). old: 예전 방식(도구, 20초 웨이브)의 값
+const GOLD = { T: 15, hp: 1.5, waves: 2, old: 5, coin: 150, ticket: 0.04, blk0: 1, blk: 2.5, blkDmg: 0.5 };
 // 체력 배수 GOLD.hp 와 속도는 나타날 때 정한다 (appearBoss)
 Object.defineProperty(ENEMIES, 'gold', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: 44, leak: ENEMIES.giant.leak, gold: 0, boss: true, name: '황금체',
   hint: '맞힐 때마다 재화가 나옵니다. 황금 블록을 무기에 이으면 피해가 커집니다', tip: ['맞힐 때마다 재화', '황금 블록 잇기'] } });
 // 보급 상자 (T11③): 1분 뒤부터 보스 아닌 웨이브의 등장 시간 안에 p 확률로 날아온다 (2분에 그런 웨이브가 4개라 기대값 2분에 하나. 황금체가 보스로 바뀌어 0.28 -> 0.25).
 // fly 초 동안 전장을 가로질러 날다가 누르면 그 자리에 fall 초 동안 떨어져 stay 초 머문다. 날 때는 맞지 않고, 떨어진 뒤에는 적처럼 맞는다 (움직이지 않음).
-// 체력은 그 시점 거대체의 hp 배. 깨면 셋 중 하나: 재화(보통 웨이브 waves 개치) / 강화 조각(생성 gens 번치 묶음) / 파츠(partN 번 뽑아 가장 좋은 것, 최소 희귀)
+// 체력은 그 시점 거대체의 hp 배. 깨면 셋 중 하나: 재화(보통 웨이브 waves 개치) / 강화 조각(같은 재화로 생성하는 횟수만큼의 묶음, 적어도 gens 번치) / 파츠(partN 번 뽑아 가장 좋은 것, 최소 희귀)
 // 높이: 가운데 yc0~yc1 (화면 높이 비율)에서 위아래 ay 만큼 물결친다 (주기 per0~per1 초). r: 몸 반지름
-const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 1, r: 24, waves: 3, gens: 3, partN: 2,
+const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 1, r: 24, waves: 0.7, old: 3, gens: 3, partN: 2,
   yc0: 0.3, yc1: 0.62, ay: 0.16, per0: 2.6, per1: 3.6 };
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
 const SCALE_EVERY = 10;
@@ -3208,7 +3209,7 @@ function waveGold(t) {
 function goldInit(e) {
   e.hp *= GOLD.hp; e.maxHp *= GOLD.hp;
   e.speed = Math.max(0.01, 1 - (e.y + e.r * 0.3) / H) / GOLD.T;
-  e.gd = { G: waveGold(S.t) * GOLD.waves, bt: GOLD.blk0, got: 0, acc: 0 };
+  e.gd = { G: waveGold(S.t) * (S.prep ? GOLD.waves : GOLD.old), bt: GOLD.blk0, got: 0, acc: 0 };
 }
 // 황금 블록 (연결 모드): GOLD.blk 초마다 판의 보통 블록 하나(굳은 칸, 이미 황금인 블록 빼고)를 황금 블록으로 바꾼다
 function goldBlk(e, dt) {
@@ -3274,8 +3275,9 @@ function crateOpen(e) {
   e.dead = true; S.crN = (S.crN || 0) + 1;
   const rg = subG();
   let k = Math.floor(rg() * 3), v = 0, it = null;
-  if (k === 0) { v = waveGold(S.t) * CRATE.waves * (1 + bstats().goldAll); S.gold += v; }
-  else if (k === 1) { for (let i = 0; i < CRATE.gens; i++) v += BAL.bundle(genCost(), rg); addShards(v); }
+  const wg = waveGold(S.t) * (S.prep ? CRATE.waves : CRATE.old), n = S.prep ? Math.max(CRATE.gens, Math.round(wg / genCost())) : CRATE.gens;   // 예전 방식(도구)은 예전 값 그대로
+  if (k === 0) { v = wg * (1 + bstats().goldAll); S.gold += v; }
+  else if (k === 1) { for (let i = 0; i < n; i++) v += BAL.bundle(genCost(), rg); addShards(v); }
   else { it = newPart(CRATE.partN, rg); S.drops.push(it); S.rewq.push({ item: it, x: e.x, y: e.y, k: 0, n: 1, crate: 1 }); }
   const o = { k: 'cropen', d: 1.3, t: 1.3, x: e.x, y: e.y, r: e.r, c: k, v, g: it ? it.g : -1 }; S.fx.push(o);   // 보상 표시는 효과 수 제한과 상관없이
   snd('crateopen');
@@ -5348,6 +5350,7 @@ const TUNE = [
   ['SCALE_T', '다른 보스', '천칭 교대 간격', 1, 20, 0.5, '초', () => SCALE_T, (v) => { SCALE_T = v; }],
   ['GOLD.hp', '황금체·보급 상자', '황금체 체력 (거대체의)', 0.2, 8, 0.1, '배', () => GOLD.hp, (v) => { GOLD.hp = v; }],
   ['GOLD.T', '황금체·보급 상자', '황금체 기지까지', 3, 60, 1, '초', () => GOLD.T, (v) => { GOLD.T = v; }],
+  ['CRATE.waves', '황금체·보급 상자', '상자 재화·조각 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CRATE.waves, (v) => { CRATE.waves = v; }],
   ['GOLD.waves', '황금체·보급 상자', '황금체 재화 (웨이브 몇 개치)', 0.5, 20, 0.5, '개', () => GOLD.waves, (v) => { GOLD.waves = v; }],
   ['GOLD.blk0', '황금체·보급 상자', '첫 황금 블록까지', 0, 10, 0.5, '초', () => GOLD.blk0, (v) => { GOLD.blk0 = v; }],
   ['GOLD.blk', '황금체·보급 상자', '황금 블록 간격', 0.5, 10, 0.5, '초', () => GOLD.blk, (v) => { GOLD.blk = v; }],
