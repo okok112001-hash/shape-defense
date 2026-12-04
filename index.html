@@ -1406,11 +1406,21 @@ b { font-weight: 600; }
 @media (max-height: 660px) { .tgrid .btn, .tchk { height: 36px; } .twb { height: 44px; } .modal.testm { gap: 7px; } }
 
 /* 황금 웨이브와 티켓 (T11②). --gold 는 전설 등급(--g3)의 주황과 헷갈리지 않는 노란 금색 */
-.gtag, .info b.gtag, #toast b.gtag { color: var(--gold); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
 .ctag { color: var(--crate); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
-.cell.kt { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel)); }
-.cell.kt svg, .cell.ki svg { display: block; }
-.cell.ki { color: var(--ink); background: var(--panel); }
+/* 아이템 (T25b): 칸은 무늬 없이, 그림이 주인공. 파츠 칸은 등급 색 테두리와 네 귀의 볼트로 구분한다 */
+.cell.ki svg { display: block; }
+.iti { color: var(--ink); }
+.itag, .info b.itag, #toast b.itag { color: var(--ink); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
+.itn { position: relative; display: block; line-height: 0; }
+.itn > b, .chrw .cf .itn > b { position: absolute; z-index: 1; isolation: isolate; left: calc(100% - 8px); bottom: -4px; font: 16px/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.itn > b::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: var(--panel); -webkit-text-stroke: 4px var(--panel); }
+.ghost .itn > b { --panel: var(--panel-2); font-size: 16px; }
+.cell.kp::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; --bt: radial-gradient(circle, currentColor 0 1.7px, transparent 2.1px);
+  background: var(--bt) 3px 3px / 6px 6px, var(--bt) calc(100% - 3px) 3px / 6px 6px, var(--bt) 3px calc(100% - 3px) / 6px 6px, var(--bt) calc(100% - 3px) calc(100% - 3px) / 6px 6px;
+  background-repeat: no-repeat;
+}
+.cell.kp.kb::before { background-position: 3px 3px, calc(100% - 3px) 3px, 9px calc(100% - 5px), calc(100% - 9px) calc(100% - 5px); }
 .want { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .wantb { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-align: left; }
 .wantb > svg { width: 34px; height: 34px; flex: none; }
@@ -1717,8 +1727,7 @@ b { font-weight: 600; }
 .cc.up .cv { border-color: var(--qc); }
 .cc.pk .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 5px 12px rgba(0, 0, 0, .28); }
 .cc.pk.q2 .cv, .cc.pk.q3 .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 0 14px color-mix(in srgb, var(--qc) 55%, transparent); }
-.cf.it { color: var(--ink); gap: 2px; }
-.chrw .cf.it b { font-size: 13px; }
+.cf.it { color: var(--ink); gap: 6px; }
 .cf.it small { font-size: 9.5px; line-height: 1.05; }
 .chrw.done .cc:not(.pk) { opacity: .5; }
 .cf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; line-height: 1.1; }
@@ -6228,21 +6237,38 @@ const chIc = (id, n, c) => `<svg${c ? ` class="${c}"` : ''} viewBox="0 0 24 24" 
 const DMN = '<path class="fa" d="M9-20Q19-27 20-44 33-28 24-3M-9-20Q-19-27-20-44-33-28-24-3"/><path class="ln" pathLength="1" d="M9-20Q19-27 20-44 33-28 24-3"/><path class="ln" pathLength="1" d="M-9-20Q-19-27-20-44-33-28-24-3"/><path class="fa" d="M0-30 30 4 0 38-30 4z"/><path class="ln" pathLength="1" d="M0-30 30 4 0 38-30 4z"/><path class="ey" d="M4 10L17 2L14 11L7 13zM-4 10L-17 2L-14 11L-7 13z"/>';
 const SHARD = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#ffc83d" fill-opacity=".85" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2v20M3 7l18 10M21 7L3 17" stroke="#b07a00" stroke-opacity=".45" stroke-width="1"/></svg>`;
 const FLAME = `<svg viewBox="0 0 24 24" width="16" height="16" ${SVG_ATTR}><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-6z"/></svg>`;
-// 황금 티켓: 양옆이 파인 표 가운데 별
-const TICKET = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h18v3.5a2 2 0 0 0 0 4v3.5H3V14a2 2 0 0 0 0-4z"/><path d="M12 8.6l1.05 2.15 2.35.33-1.7 1.65.4 2.35L12 13.97l-2.1 1.1.4-2.35-1.7-1.65 2.35-.33z" fill="currentColor" stroke="none"/></svg>`;
-// 아이템 그림 (T25). 임시 그림이다: T25b(그림 작업)에서 후보를 보고 다시 정한다
-const IF = 'fill="currentColor" fill-opacity=".2"', SAFE_B = `<rect ${IF} x="2.800" y="3" width="18.400" height="16.500" rx="2"/><path d="M6 19.500v2M18 19.500v2"/>`;
-const ITIC = {
-  deal: '<path d="M3 6.5h18v3.5a2 2 0 0 0 0 4v3.5H3V14a2 2 0 0 0 0-4z"/><path d="M12 8.600v6.600M9.800 15.200h4.400M7.800 9.800h8.400M7.800 9.800l-1.500 2.900h3zM16.200 9.800l-1.500 2.900h3z" stroke-width="1.300"/>',
-  wanted: `<path ${IF} d="M5 2.500h14v19H5z"/><path d="M8.500 5.800h7M8.500 18.200h7"/><path d="M12 8.200l4 3.800-4 3.800L8 12z"/>`,
-  flare: `<path ${IF} d="M4 18.800l6.800-7.600 2.900 2.600-6.800 7.600z"/><path d="M16.500 3v3M21 7.500h-3M19.700 4.300l-1.800 1.800M14.500 8.200l-1 1M13.300 4.300l1.300 1.300M19.700 10.700l-1.300-1.300"/>`,
-  reaug: `<path ${IF} d="M12 2l8.700 5v10L12 22l-8.700-5V7z"/><path d="M15.900 10.400a4.200 4.200 0 1 0 .200 2.900M16.300 7.300v3.300h-3.300"/>`,
-  pouch: `<path ${IF} d="M9.300 7.500C5.500 9.500 4 13 4 16c0 3.300 2 5.500 5 5.500h6c3 0 5-2.200 5-5.500 0-3-1.500-6.500-5.300-8.500z"/><path d="M8.300 2.800h7.400l-1.300 4.700H9.600z"/><rect x="9.500" y="12" width="5" height="5" rx="1"/>`,
-  safe: `${SAFE_B}<circle cx="12" cy="11.200" r="4.600"/><path d="M12 8.800v2.400l1.700 1.300"/>`,
-  vault: `${SAFE_B}<path d="M7.800 14.800V8.300l2.700 2.300L12 7l1.500 3.600 2.700-2.300v6.500z"/>`,
-  stone: `<path ${IF} d="M12 2.200l7 6.300-7 13.300-7-13.300z"/><path d="M8.800 9.800L12 6.800l3.200 3M8.800 14L12 11l3.200 3"/>`,
-};
-const itemPic = (it, n) => it.kind === 't' ? TICKET(n) : `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ITIC[it.id]}</svg>`;
+// 아이템 그림 (T25b): 굵은 잉크 바깥선, 명암 두 단계의 옅은 면, 안의 기호만 색(--c), 작은 빛. 24 단위
+const ITIC = (() => {
+  const P = (d, x) => `<path d="${d}" ${x}/>`, K = 'currentColor', V = 'var(--c)';
+  const sh = (d, o) => P(d, `fill="${K}" fill-opacity="${o}" stroke="none"`), cf = (d, o = 1) => P(d, `fill="${V}" fill-opacity="${o}" stroke="none"`);          // 잉크 면, 색 면
+  const ln = (d, w = 1.7, o = 1) => P(d, `stroke="${K}" stroke-width="${w}" stroke-opacity="${o}"`), cl = (d, w, o = 1) => P(d, `stroke="${V}" stroke-width="${w}" stroke-opacity="${o}"`);   // 잉크 선, 색 선
+  const yl = (d, o) => P(d, `fill="#ffc83d" fill-opacity="${o}" stroke="none"`);   // 밝은 금색 면 (강화 조각과 같은 노랑, 테마마다 다른 --gold 는 선에)
+  const hi = (d, w = 1.1) => P(d, `stroke="#fff" stroke-width="${w}" stroke-opacity=".9"`);   // 작은 빛
+  const TK = 'M2 4.300h20v5.900a1.800 1.800 0 0 0 0 3.600v5.900H2v-5.900a1.800 1.800 0 0 0 0-3.600z', TKL = 'M2 4.300h10v15.400H2v-5.900a1.800 1.800 0 0 0 0-3.600z', PERF = 'M4.700 6.400v1.400M4.700 16.200v1.400M19.300 6.400v1.400M19.300 16.200v1.400';
+  const BOX = 'M4.500 2h15a2.300 2.300 0 0 1 2.300 2.300v13a2.300 2.300 0 0 1-2.300 2.300h-15a2.300 2.300 0 0 1-2.300-2.300v-13A2.300 2.300 0 0 1 4.500 2z';
+  const BAG = 'M8.800 7.500C5 10 3.300 13.300 3.300 16.200c0 3.400 2.100 5.600 5.300 5.600h6.800c3.200 0 5.300-2.200 5.300-5.600 0-2.900-1.700-6.200-5.500-8.700z', NECK = 'M7.300 2.300l2.400 1.200L12 2.300l2.300 1.200 2.400-1.200-1.500 5.200H8.800z';
+  const SHEET = 'M4.500 2.200h15v19.200l-2.500-1.700-2.500 1.700-2.500-1.700-2.500 1.700-2.500-1.700-2.500 1.700z', HEX = 'M12 1.800l7.200 5.700v9L12 22.200l-7.200-5.700v-9z';
+  const WING = 'M16.300 9.500C17.500 6 20 4.300 23 4.300c0 2.600-.5 4.500-1.700 6-.2 1.900-1.200 3.200-2.700 3.900-.7.6-1.400.8-2.300.8z';
+  const ring = (r, w) => `<circle cx="12" cy="10.800" r="${r}" stroke="${K}" stroke-width="${w}"/>`;
+  const crown = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${cf('M-11 5.500-11.500-6-5.300-1.200 0-10 5.300-1.200 11.500-6 11 5.500ZM-11 7.500H11V10.500H-11Z')}${sh('M0-10 5.300-1.200 11.500-6 11 5.500H0z', .22)}</g>`;
+  const wing = sh(WING, .08) + ln('M17.600 11.300c1.500-.5 2.700-1.700 3.400-3.500M17.300 13.300c1.100-.2 2-.7 2.700-1.600', .9, .55) + ln(WING);
+  const ARCH = 'M2.300 19.700V10.500C2.300 5.200 6.400 1.700 12 1.700s9.700 3.500 9.700 8.800v9.200z';
+  return {
+    gold: yl(TK, .42) + yl(TKL, .3) + ln(PERF, .9, .5) + yl('M9 7.600h6l3 3.100-6 6.700-6-6.700z', .8) + cf('M12 7.600h3l3 3.100-6 6.700z', .28) + cl('M9 7.600h6l3 3.100-6 6.700-6-6.700zM6 10.700h12', 1.3) + cl('M9 7.600l1.500 3.100L12 7.600l1.500 3.100L15 7.600M10.500 10.700 12 17.400l1.500-6.700', .7, .8) + ln(TK),
+    deal: sh(TK, .07) + sh(TKL, .13) + ln(PERF, .9, .5) + cl('M12 7.300v9.500M9.800 16.900h4.400M7.600 8.900h8.800', 1.4) + cl('M7.600 8.900 5.900 12M7.600 8.900 9.300 12M16.400 8.900 14.700 12M16.400 8.900 18.100 12', .8) + cf('M5.300 12h4.600a2.300 2.300 0 0 1-4.600 0zM14.100 12h4.600a2.300 2.300 0 0 1-4.600 0z') + `<circle cx="12" cy="7" r="1.300" fill="${V}" stroke="none"/>` + ln(TK),
+    wanted: sh(SHEET, .07) + sh('M15.800 2.200h3.700v19.200l-2.500-1.700-1.200.8z', .11) + cf('M12 5l4.800 4.800L12 14.600 7.200 9.800z', .25) + cf('M12 5l4.800 4.800L12 14.600z', .3) + cl('M12 5l4.800 4.800L12 14.600 7.200 9.800z', 1.6) + cf('M12 8l1.800 1.800L12 11.600l-1.800-1.800z') + cl('M8.600 17h6.800', 1.5) + ln(SHEET),
+    vault: cf(ARCH, .26) + cf('M2.300 16.800h19.400v2.900H2.300z', .5) + `<circle cx="12" cy="11" r="6.200" fill="var(--panel)" stroke="none"/>` + cf('M12 4.800a6.200 6.200 0 0 1 0 12.400 8.200 8.200 0 0 0 0-12.400z', .2) + crown(12, 11.100, .37) + `<circle cx="12" cy="11" r="6.200" stroke="${V}" stroke-width="1.900"/>` + hi('M7.500 7.600a6 6 0 0 1 2.200-1.900', .9) + ln('M4.700 19.700v2.100M19.300 19.700v2.100') + ln(ARCH) + ln('M4.700 17.900h.01M19.300 17.900h.01', 1.400),
+    flare: wing + `<g transform="matrix(-1 0 0 1 24 0)">${wing}</g>` + cf('M7.700 8.300h8.600v9.700H7.700z', .28) + cf('M12 8.300h4.300v9.700H12z', .22) + cl('M7.700 13.100h8.600', 1.300) + cf('M10.800 8.300h2.400v3.200l-1.200-.8-1.200.8z') + cl('M7.700 8.300h8.600v9.700H7.700z', 1.700),
+    reaug: cf('M12 12V6.300l4.900 2.850v5.700z', .75) + cf('M12 12l4.900 2.850L12 17.700l-4.900-2.850z', .42) + cf('M12 12 7.100 14.850v-5.700L12 6.300z', .18) + cl('M12 6.300l4.900 2.850v5.700L12 17.700l-4.900-2.850v-5.700z', 1.500) + cl('M12 12V6.300M12 12l4.900 2.850M12 12l-4.900 2.850', .9) + ln('M3.300 15.500A9.500 9.500 0 0 1 17.500 4.300M20.700 8.500A9.500 9.500 0 0 1 6.500 19.700M14.300 4.700l3.400-.3-.5-3.300M9.700 19.300l-3.400.3.500 3.300'),
+    pouch: sh(BAG, .09) + sh(NECK, .09) + sh('M17.300 9.300c2.200 2.100 3.400 4.700 3.400 6.900 0 3.400-2.100 5.600-5.300 5.600H8.600c-1.200 0-2.300-.3-3.100-.9 7.600.5 12.500-3.700 11.800-11.600z', .15) + ln('M10.300 4.500 10.600 6.500M13.700 4.500 13.400 6.500', .8, .6) + yl('M9 11.800h6l2 2.600-5 5.200-5-5.200z', .75) + cf('M12 11.800h3l2 2.600-5 5.200z', .28) + cl('M9 11.800h6l2 2.600-5 5.200-5-5.200zM7 14.400h10', 1.2) + hi('M5.800 14.300c.4-1.400 1-2.500 1.900-3.600') + ln(BAG) + ln(NECK) + cl('M8.700 7.600h6.600', 2) + cl('M15.300 7.700l2.300 1.900', 1.2),
+    safe: sh(BOX, .1) + sh('M2.200 15.800h19.600v1.500a2.300 2.300 0 0 1-2.300 2.300h-15a2.300 2.300 0 0 1-2.300-2.300z', .16) + cf('M8.600 7.900h6.800v6H8.600z', .35) + cf('M12 7.900h3.400v6H12z', .25) + cl('M8.600 7.900h6.800v6H8.600zM8.600 10.100h6.800', 1.100) + cl('M12 7.900v2.200', 1.600) + hi('M7 8.700a5.200 5.200 0 0 1 1-1.500', 1) + ln('M4.500 4.600h.01M19.500 4.600h.01M4.500 17h.01M19.500 17h.01', 1.4, .8) + ring(6.400, 1.500) + ln(BOX) + ln('M6.500 19.600v2.200M17.500 19.600v2.200'),
+    stone: cf(HEX, .16) + cf('M12 1.800l7.200 5.700v9L12 22.200z', .2) + hi('M6.900 8.500 9.800 6.200', 1) + cl('M8.300 12.200 12 8.600l3.700 3.600M8.300 16.500 12 12.900l3.700 3.600', 2.200) + ln(HEX),
+  };
+})();
+const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)' };
+const itemPic = (it, n) => { const id = it.kind === 't' ? 'gold' : it.id; return `<svg class="iti" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" style="--c:${ITCOL[id]}" aria-hidden="true">${ITIC[id]}</svg>`; };
+// 수가 있는 아이템: 그림 크기는 그대로, 수는 오른쪽 아래에 바탕색 외곽선을 둘러 살짝 겹친다
+const itemPicN = (it, n, pre = '') => { const k = itemNum(it), t = pre + k; return k ? `<span class="itn">${itemPic(it, n)}<b data-t="${t}">${t}</b></span>` : itemPic(it, n); };
 const itemName = (it) => it.kind === 't' ? '황금 티켓' : C.ITEMS[it.id].name;
 const itemNum = (it) => it.kind === 'i' && it.id === 'pouch' ? C.ITEM.pouch[it.g] : it.kind === 'i' && it.id === 'stone' ? it.n : 0;   // 칸에 적는 수
 const BASEICON = (size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z"/><path d="M10 21v-5h4v5"/></svg>`;
@@ -6609,7 +6635,7 @@ function bossRewards(list) {
     const x = Math.max(34, Math.min(a.width - 34, wr.left - a.left + r.x * sc + off)), y = Math.max(46, Math.min(wr.top - a.top + wr.height - 40, wr.top - a.top + r.y * sc));
     const d = document.createElement('div');
     d.className = 'rw'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.setProperty('--c', col);
-    d.innerHTML = `<span class="rw-ic">${it.kind === 'w' ? icon(it.type, 34) : it.kind === 't' ? TICKET(34) : it.kind === 's' ? SHARD.replace(/width="15" height="15"/, 'width="34" height="34"') : partIcon(it.id, 34) + spMark(it.id)}</span><span class="rw-l">${r.gold ? '황금 보상' : r.crate ? '보급 상자' : it.kind === 's' ? '조각 +' + fmtInt(it.n) : '보스 보상'}</span>`;
+    d.innerHTML = `<span class="rw-ic">${it.kind === 'w' ? icon(it.type, 34) : it.kind === 't' ? itemPic(it, 34) : it.kind === 's' ? SHARD.replace(/width="15" height="15"/, 'width="34" height="34"') : partIcon(it.id, 34) + spMark(it.id)}</span><span class="rw-l">${r.gold ? '황금 보상' : r.crate ? '보급 상자' : it.kind === 's' ? '조각 +' + fmtInt(it.n) : '보스 보상'}</span>`;
     if (r.gold) d.classList.add('gold');
     d._item = it; d.dataset.until = performance.now() + 2600;
     while (rewLayer.children.length > 6) { const f = rewLayer.firstChild; incoming.delete(f._item); f.remove(); }
@@ -6650,8 +6676,8 @@ function drainEvq(quiet) {
 function itemInfo(it) {
   if (it.kind === 'w') { const d = C.WEAPONS[it.type]; return `<b style="color:${d.color}">${d.name} ${lvTxt(it)}</b> ${d.desc}`; }
   if (it.kind === 'p') return (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
-  if (it.kind === 't') return '<b class="gtag">황금 티켓</b> 쓰면 다음 보스가 황금체가 됩니다.';
-  if (it.kind === 'i') return `<b class="btag">${itemName(it)}</b> ${C.ITEMS[it.id].d(it)}`;
+  if (it.kind === 't') return '<b class="itag">황금 티켓</b> 쓰면 다음 보스가 황금체가 됩니다.';
+  if (it.kind === 'i') return `<b class="itag">${itemName(it)}</b> ${C.ITEMS[it.id].d(it)}`;
   return '';
 }
 // 제조 확률을 정수 %로 (합이 정확히 100이 되도록 가장 큰 나머지부터 올린다)
@@ -6697,8 +6723,7 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   if (!it) cls += ' empty';
   else if (it.kind === 'w') { inner = icon(it.type, 20, it.evo) + `<b>${lvTxt(it)}</b>`; cls += ' kw' + (it.evo ? ' evo' : ''); }
   else if (it.kind === 'p') { inner = partIcon(it.id, 26) + spMark(it.id); cls += ' kp g' + it.g + (isBasePart(it) ? ' kb' : ''); }
-  else if (it.kind === 't') { inner = TICKET(26); cls += ' kt'; }
-  else if (it.kind === 'i') { const n = itemNum(it); inner = itemPic(it, n ? 20 : 26) + (n ? `<b>${n}</b>` : ''); cls += ' ki'; }
+  else { inner = itemPicN(it, 26); cls += ' ki'; }
   const meltable = mv && C.meltable(it);
   if (mv) cls += meltable ? ' meltable' : ' dim';
   if (meltable && meltSet.has(i)) { cls += ' msel'; inner += `<span class="mchk"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg></span>`; }
@@ -7825,7 +7850,7 @@ function helpHtml() {
     const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '빙결'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>
       <dl class="hdl"><dt>화상</dt><dd>몇 초 동안 계속 피해를 줍니다.</dd><dt>둔화</dt><dd>이동이 느려집니다.</dd><dt>빙결</dt><dd>잠깐 얼어서 멈춥니다. 보스는 멈추지 않고 둔화됩니다.</dd><dt>기절</dt><dd>잠깐 멈춥니다. 보스에게는 듣지 않습니다.</dd><dt>취약</dt><dd>받는 피해가 늘어납니다.</dd><dt>부식</dt><dd>산성 웅덩이 안에서 겹이 쌓이고, 겹마다 받는 피해가 ${Math.round(C.CORR_K * 100)}% 늘어납니다(${C.CORR_MAX}겹까지).</dd></dl>`;
     const bosses = `<div class="hbp">${C.BOSS_IDS.map(helpBPick).join('')}</div><div class="hbsel">${bossCard(helpB)}</div>
-      <p class="hnote"><b class="gtag">황금 티켓</b> 보스 보상으로 드물게 나옵니다. 쓰면 다음 보스가 황금체가 됩니다.</p>`;
+      <p class="hnote"><b class="itag">황금 티켓</b> 보스 보상으로 드물게 나옵니다. 쓰면 다음 보스가 황금체가 됩니다.</p>`;
     body = sec('상태 이상', stat) + sec('보스', bosses);
   } else {
     const card = `<span class="hpk2">${[0, 1].map(() => `<span class="hpcd"><i class="u"></i><i class="d"></i></span>`).join('')}</span>`;
@@ -12820,7 +12845,7 @@ function chFace(c) {
   if (c.k === 'g') return `<span class="cf g"><i>◆</i><b data-n="${fmtInt(c.v).length}">+${fmtInt(c.v)}</b><small>재화</small></span>`;
   if (c.k === 's') return `<span class="cf s">${SHARD.replace('width="15" height="15"', 'width="26" height="26"')}<b data-n="${fmtInt(c.n).length}">+${fmtInt(c.n)}</b><small>강화 조각</small></span>`;
   const p = c.items[0];
-  if (p.kind !== 'p') { const n = itemNum(p); return `<span class="cf it">${itemPic(p, n ? 22 : 30)}${n ? `<b>${p.id === 'stone' ? '+' : ''}${n}</b>` : ''}<small>${itemName(p)}</small></span>`; }
+  if (p.kind !== 'p') return `<span class="cf it">${itemPicN(p, 30, p.id === 'stone' ? '+' : '')}<small>${itemName(p)}</small></span>`;
   return `<span class="cf p">${picHtml(p)}<small>${C.PARTS[p.id].name}${c.items.length > 1 ? ' +' + (c.items.length - 1) : ''}</small></span>`;
 }
 const chPips = (R) => Array.from({ length: C.chalPickN() }, (_, i) => `<i class="${i < R.picked.length ? 'on' : ''}"></i>`).join('');
@@ -12968,7 +12993,7 @@ function m3Hatch(g, x, y, w, h, col) {           // 빗금 (쓸 수 없는 칸: 
   for (let k = -h; k < w; k += 7) { g.moveTo(x + k, y + h); g.lineTo(x + k + h, y); }
   g.lineWidth = 3; g.strokeStyle = col; g.stroke(); g.restore();
 }
-// 황금 블록 (황금체): 인벤토리의 황금 티켓 칸처럼 금색 테두리와 옅은 금빛 바탕, 보석 그림. 전설 등급 물건처럼 이따금 빛이 비스듬히 지나간다
+// 황금 블록 (황금체): 금색 테두리와 옅은 금빛 바탕, 보석 그림. 전설 등급 물건처럼 이따금 빛이 비스듬히 지나간다
 function m3Gold(g, x, y, R, id, now) {
   const h = R * 1.05, light = theme.scheme === 'light';
   m3RR(g, x - h, y - h, h * 2, h * 2, 6);

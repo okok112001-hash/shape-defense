@@ -1388,11 +1388,21 @@ b { font-weight: 600; }
 @media (max-height: 660px) { .tgrid .btn, .tchk { height: 36px; } .twb { height: 44px; } .modal.testm { gap: 7px; } }
 
 /* 황금 웨이브와 티켓 (T11②). --gold 는 전설 등급(--g3)의 주황과 헷갈리지 않는 노란 금색 */
-.gtag, .info b.gtag, #toast b.gtag { color: var(--gold); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
 .ctag { color: var(--crate); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
-.cell.kt { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel)); }
-.cell.kt svg, .cell.ki svg { display: block; }
-.cell.ki { color: var(--ink); background: var(--panel); }
+/* 아이템 (T25b): 칸은 무늬 없이, 그림이 주인공. 파츠 칸은 등급 색 테두리와 네 귀의 볼트로 구분한다 */
+.cell.ki svg { display: block; }
+.iti { color: var(--ink); }
+.itag, .info b.itag, #toast b.itag { color: var(--ink); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
+.itn { position: relative; display: block; line-height: 0; }
+.itn > b, .chrw .cf .itn > b { position: absolute; z-index: 1; isolation: isolate; left: calc(100% - 8px); bottom: -4px; font: 16px/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.itn > b::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: var(--panel); -webkit-text-stroke: 4px var(--panel); }
+.ghost .itn > b { --panel: var(--panel-2); font-size: 16px; }
+.cell.kp::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; --bt: radial-gradient(circle, currentColor 0 1.7px, transparent 2.1px);
+  background: var(--bt) 3px 3px / 6px 6px, var(--bt) calc(100% - 3px) 3px / 6px 6px, var(--bt) 3px calc(100% - 3px) / 6px 6px, var(--bt) calc(100% - 3px) calc(100% - 3px) / 6px 6px;
+  background-repeat: no-repeat;
+}
+.cell.kp.kb::before { background-position: 3px 3px, calc(100% - 3px) 3px, 9px calc(100% - 5px), calc(100% - 9px) calc(100% - 5px); }
 .want { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .wantb { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-align: left; }
 .wantb > svg { width: 34px; height: 34px; flex: none; }
@@ -1699,8 +1709,7 @@ b { font-weight: 600; }
 .cc.up .cv { border-color: var(--qc); }
 .cc.pk .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 5px 12px rgba(0, 0, 0, .28); }
 .cc.pk.q2 .cv, .cc.pk.q3 .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 0 14px color-mix(in srgb, var(--qc) 55%, transparent); }
-.cf.it { color: var(--ink); gap: 2px; }
-.chrw .cf.it b { font-size: 13px; }
+.cf.it { color: var(--ink); gap: 6px; }
 .cf.it small { font-size: 9.5px; line-height: 1.05; }
 .chrw.done .cc:not(.pk) { opacity: .5; }
 .cf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; line-height: 1.1; }
