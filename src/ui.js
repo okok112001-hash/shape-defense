@@ -7938,34 +7938,32 @@ function m3Rust(g, x, y, R, id, u, f, rem, now) {
     m3RR(g, bx + 0.5, by + 0.5, (bw - 1) * fr, 3.5, 1.75); g.fillStyle = rgba(col, f * u); g.fill();
   }
 }
-// 봉쇄 블록 (봉쇄체): 블록이 그대로 자물쇠가 된다. 블록 윗변이 내려앉아 몸통이 되고, 뒤에서 열린 고리가 솟았다가 내려와 채워진다. 무기 그림은 몸통 안에 그대로 남는다.
-// 몸통을 채운 붉은 기운이 남은 시간만큼 줄어든다. 풀릴 때는 고리가 튀어 올라 열리고 다시 블록이 된다. u: 채워진 정도(0~1), f: 남은 정도(풀릴 때 1 -> 0), rem: 남은 시간(초)
-const SEAL_OY = -0.26;                           // 몸통 윗변 (블록 반 너비 단위. 채워질 때 불티가 튀는 높이)
+// 봉쇄 블록 (봉쇄체): 쇠사슬 두 줄이 양옆에서 엇갈려 미끄러져 들어와 블록을 위아래로 감고, 무기 그림은 그 사이로 보인다. 테두리는 빨강.
+// 바탕의 붉은 기운이 남은 시간만큼 줄어든다. 풀릴 때는 사슬이 들어온 쪽으로 빠진다. u: 감긴 정도(0~1), f: 남은 정도(풀릴 때 1 -> 0), rem: 남은 시간(초)
+function m3Chain(g, len, n, mt, P) {             // 가로로 놓인 사슬 (가운데가 원점): 앞을 보는 고리 n 개와 그 사이를 꿰는 옆 고리
+  const st = len / n, l = 11, w = 7.6, lw = 2.3, b = (st - l + lw * 2 + 1.2) / 2, x0 = -len / 2;
+  g.lineCap = 'round';
+  const ln = (wd, c) => { g.lineWidth = wd; g.strokeStyle = c; g.stroke(); };
+  for (let i = 0; i < n; i++) { m3RR(g, x0 + (i + 0.5) * st - l / 2, -w / 2, l, w, w / 2); g.fillStyle = P; g.fill(); ln(lw + 2.2, P); g.fillStyle = rgba(mt, 0.16); g.fill(); ln(lw, mt); }
+  g.beginPath(); for (let i = 1; i < n; i++) { g.moveTo(x0 + i * st - b, 0); g.lineTo(x0 + i * st + b, 0); }
+  ln(lw + 2.6, P); ln(lw + 0.5, mt);
+}
 function m3Seal(g, x, y, R, s, u, f, rem) {
-  const h = R * 1.05, col = AB_COL.lock, wc = C.WEAPONS[s].color, P = theme.v.panel, light = theme.scheme === 'light';
+  const h = R * 1.05, col = AB_COL.lock, wc = C.WEAPONS[s].color, P = theme.v.panel, light = theme.scheme === 'light', mt = light ? '#3d465c' : '#cdd5e8';   // mt: 쇠 색
   const ph = (t, a, b) => { const q = Math.max(0, Math.min(1, (t - a) / (b - a))); return 1 - Math.pow(1 - q, 3); };
-  const m = Math.min(ph(u, 0, 0.5), ph(f, 0, 0.65)), open = Math.max(1 - ph(u, 0.5, 0.72), 1 - ph(f, 0.7, 1));   // m: 자물쇠 모양이 된 정도, open: 고리가 열린 정도
-  const top = h * (-1 + (1 + SEAL_OY) * m), bot = h * (1 + 0.05 * m), w = h * (1 - 0.06 * m), fr = Math.min(1, rem / C.SEAL.dur);
-  const hit = Math.sin(Math.PI * Math.max(0, Math.min(1, (u - 0.66) / 0.34))) * 0.05;   // 채워지는 순간 살짝 눌린다
-  g.save(); g.translate(x, y + h * hit); g.scale(1 + hit, 1 - hit);
-  if (m > 0.02) {                                // 고리: 몸통 뒤에서 솟는다 (굵은 선 + 옅은 속)
-    const q = h * 0.5, cy = top - h * 0.27 + (1 - m) * h * 0.9 - open * h * 0.2, e = cy + h * 0.04;
-    const arch = () => { g.beginPath(); g.moveTo(-q, top + 4); g.lineTo(-q, cy); g.arc(0, cy, q, Math.PI, 0); g.lineTo(q, e + (top + 4 - e) * (1 - open)); };   // 열리면 오른쪽 다리가 빠진다
-    g.save(); g.globalAlpha *= Math.min(1, m * 2.5); g.lineCap = 'round'; g.lineJoin = 'round';
-    arch(); if (open < 0.5) { g.fillStyle = P; g.fill(); }   // 고리 안으로 물길이 비치지 않게
-    g.lineWidth = 6; g.strokeStyle = col; g.stroke(); g.lineWidth = 2.2; g.strokeStyle = P; g.stroke(); g.strokeStyle = rgba(col, 0.25); g.stroke();
-    g.restore();
+  const k = Math.min(ph(u, 0, 0.5), ph(f, 0, 0.7)), fr = Math.min(1, rem / C.SEAL.dur), box = () => m3RR(g, -h, -h, h * 2, h * 2, 7);
+  g.save(); g.translate(x, y);
+  box(); g.fillStyle = P; g.fill(); g.fillStyle = rgba(wc, 0.14 * (1 - k)); g.fill(); g.fillStyle = rgba(col, 0.07 * k); g.fill();
+  g.save(); box(); g.clip();
+  if (fr > 0) { g.fillStyle = rgba(col, (light ? 0.2 : 0.3) * k); g.fillRect(-h, h - 2 * h * fr, h * 2, 2 * h * fr); }   // 남은 시간
+  const im = m3Icon(s), z = h * (1.44 - 0.2 * k); if (im) g.drawImage(im, -z / 2, -z / 2, z, z);
+  for (const d of [-1, 1]) {                     // 위 사슬은 왼쪽에서, 아래 사슬은 조금 늦게 오른쪽에서
+    const e = d < 0 ? ph(u, 0.05, 0.6) * ph(f, 0, 0.8) : ph(u, 0.3, 0.85) * ph(f, 0.2, 1);
+    if (e < 0.01) continue;
+    g.save(); g.translate(0, d * h * 0.58); g.rotate(-0.16); g.translate(d * (1 - e) * h * 2.7, 0); g.scale(h / 20, h / 20); m3Chain(g, 60, 4, mt, P); g.restore();
   }
-  const body = () => m3RR(g, -w, top, w * 2, bot - top, 7);
-  body(); g.fillStyle = P; g.fill(); g.fillStyle = rgba(wc, 0.14 * (1 - m)); g.fill(); g.fillStyle = rgba(col, 0.08 * m); g.fill();
-  if (fr > 0) {                                   // 남은 시간
-    const ly = bot - (bot - top) * fr; g.save(); body(); g.clip();
-    g.fillStyle = rgba(col, (light ? 0.22 : 0.32) * m); g.fillRect(-w, ly, w * 2, bot - ly);
-    if (fr < 1) { g.fillStyle = rgba(col, 0.55 * m); g.fillRect(-w, ly - 0.6, w * 2, 1.2); }
-    g.restore();
-  }
-  const im = m3Icon(s), z = h * (1.44 - 0.26 * m); if (im) g.drawImage(im, -z / 2, (top + bot) / 2 - z / 2, z, z);
-  body(); g.lineWidth = 2; if (m < 1) { g.strokeStyle = wc; g.stroke(); } g.strokeStyle = rgba(col, m); g.stroke();
+  g.restore();
+  box(); g.lineWidth = 2; if (k < 1) { g.strokeStyle = wc; g.stroke(); } g.strokeStyle = rgba(col, k); g.stroke();
   g.restore();
 }
 // 망령 블록 (망령체, T13a): 블록이 빛을 잃고 흐려지며, 창백한 청록 안개가 아래에서부터 차올라 덮는다(자리와 크기가 다른 덩이가 겹쳐 가장자리가 천천히 일렁인다).
@@ -8052,8 +8050,8 @@ function m3Ev(b, now) {
     else if (ev.k === 'rust' && !RM.matches) {   // 부식이 묻음: 번지기 시작한 점에서 방울이 튀어 떨어진다
       const o = b.g[ev.i], id = o ? o.id : 0, ox = (hash(id * 1.31) - 0.5) * 0.9, oy = (hash(id * 2.97) - 0.5) * 0.9;   // m3Rust 의 시작점 (블록 반 너비 단위)
       for (let k = 0; k < 7; k++) m3fx.push({ k: 'spl', i: ev.i, ox, oy, sd: hash(id * 3.3 + k * 2.7 + (now % 83)), t0: now + k * 25, d: 520 + 160 * hash(k * 5.1 + id) });
-    } else if (ev.k === 'seal' && !RM.matches) {   // 봉쇄: 고리가 채워질 때 그 자리에서 짧은 불티가 튄다
-      for (let k = 0; k < 5; k++) m3fx.push({ k: 'snap', i: ev.i, ox: 0.5, oy: SEAL_OY, sd: 0.55 + 0.6 * hash(ev.i * 2.9 + k * 3.1 + (now % 71)), t0: now + 440 + k * 12, d: 240 + 120 * hash(k * 4.3 + ev.i) });
+    } else if (ev.k === 'seal' && !RM.matches) {   // 봉쇄: 사슬이 팽팽해질 때 그 끝이 닿은 가장자리에서 짧은 불티가 튄다
+      for (let k = 0; k < 6; k++) { const L = k % 2; m3fx.push({ k: 'snap', i: ev.i, ox: L ? -0.7 : 0.7, oy: L ? 0.7 : -0.7, sd: (L ? 0.5 : 0) + 0.28 * (hash(ev.i * 2.9 + k * 3.1 + (now % 71)) - 0.5), t0: now + (L ? 400 : 240) + k * 8, d: 240 + 120 * hash(k * 4.3 + ev.i) }); }
     } else if (ev.k === 'rustEnd' && !RM.matches) { for (let k = 0; k < 4; k++) m3fx.push({ k: 'fume', i: ev.i, sd: hash(ev.i * 4.1 + k * 3.7 + (now % 79)), t0: now + k * 90, d: 900 }); }
     else if (ev.k === 'ghost' && !RM.matches) {   // 망령이 깃듦: 옅은 빛 알갱이가 둘레에서 블록 쪽으로 모여들며 스민다
       for (let k = 0; k < 7; k++) m3fx.push({ k: 'mote', i: ev.i, sd: hash(ev.i * 3.9 + k * 2.3 + (now % 73)), t0: now + k * 45, d: 650 + 250 * hash(k * 2.7 + ev.i) });
@@ -8180,8 +8178,9 @@ function m3Draw(dt) {
       m3Gold(g, x, y, R * (1 + 0.1 * Math.sin(Math.PI * u)), o.id, now);
     } else if (o.rb) { v.rb = 1; m3Rubble(g, x, y, R, o.id); }
     else {
-      const f = !v.lt ? 0 : !v.lx ? 1 : rm ? 0 : 1 - (now - v.lx) / 520;   // 봉쇄 블록: 블록이 자물쇠로 바뀌고, 풀리면 돌아온다
-      if (f > 0) m3Seal(g, x, y, R, o.s, rm ? 1 : Math.min(1, (now - v.lt) / 650), f, o.sl || 0);
+      const f = !v.lt ? 0 : !v.lx ? 1 : rm ? 0 : 1 - (now - v.lx) / 520;   // 봉쇄 블록: 사슬이 감기고, 풀리면 빠진다
+      if (o.sl > 0) v.lr = o.sl;                  // 일찍 풀려도 남은 시간의 붉은 기운이 한 번에 사라지지 않게
+      if (f > 0) m3Seal(g, x, y, R, o.s, rm ? 1 : Math.min(1, (now - v.lt) / 650), f, v.lr || 0);
       else { v.lt = v.lx = 0; m3Block(g, x, y, R, o.s); }
     }
     if (v.rt && !o.st && o.s !== 'gold') {       // 부식 블록: 얼룩이 번지고, 걷힐 때는 옅어진다
