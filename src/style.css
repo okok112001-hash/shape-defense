@@ -1648,6 +1648,8 @@ b { font-weight: 600; }
 /* 준비 카드: 도전 웨이브면 붉은 테두리에 조건 둘. 숨은 조건은 물음표가 걷히며 드러난다 */
 #readyCard.ch { top: 47%; width: min(336px, 94%); max-width: none; padding: 10px 14px; border-color: color-mix(in srgb, var(--danger) 60%, var(--line)); animation-delay: .25s; }
 .rc-h { display: flex; align-items: center; gap: 11px; align-self: stretch; text-align: left; }
+#readyCard.ch, #chTag { --panel: #21161a; --panel-2: #35252a; --ink: #efe3dc; --dim: #b3a09c; --line: rgba(255, 160, 150, .2); --danger: #ff7a70; }   /* 어두운 도전 전장 위라 모든 테마에서 같은 색 (T26, ui arFloor) */
+#readyCard.ch .btn { color: var(--ink); }
 #readyCard.ch .rc-t { margin: 0; font-size: 21px; }
 #readyCard.ch .rc-d { margin: 0; font-size: 12px; }
 .rc-c { position: relative; display: grid; grid-template-columns: 36px 50px minmax(0, 1fr); align-items: center; gap: 9px; align-self: stretch; min-height: 48px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); text-align: left; line-height: 1.25; }
@@ -1679,7 +1681,7 @@ b { font-weight: 600; }
 .stat.ch small, .stat.ch b { color: var(--danger); }
 #chTag { position: absolute; left: 10px; top: 0; z-index: 3; display: flex; gap: 6px; color: var(--danger); padding: 4px 7px 5px; font-size: 15px; line-height: 1.2; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, var(--line)); border-top: 0; border-radius: 0 0 6px 6px; background: color-mix(in srgb, var(--panel) 90%, transparent); transition: top .2s; }
 #chTag[hidden] { display: none; }
-#chTag.low { top: 22px; }
+#chTag.low { top: 37px; border-top: 1.5px solid color-mix(in srgb, var(--danger) 55%, var(--line)); border-radius: 6px; }   /* 보스 막대와 이름 아래 */
 #waveBar .wt { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--danger) 70%, transparent) 0 2px, transparent 2px 5px); }
 #waveBar .wt[hidden] { display: none; }
 #waveBar .wb { z-index: 1; }

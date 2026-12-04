@@ -911,7 +911,7 @@ function stats(w) {
   s.crit = Math.min(1, s.crit);
   if (s.slowDur) { const k = 1 + s.slowDur; s.slow = 1 - Math.pow(1 - s.slow, k); s.aSlow = 1 - Math.pow(1 - s.aSlow, k); s.meltSlow = 1 - Math.pow(1 - s.meltSlow, k); }   // 냉각수 탱크: 둔화가 (1+v)번 겹친 만큼 (남은 속도에 곱함, 100% 에 안 닿음. T17q)
   if (s.burnAmp) { const k = 1 + s.burnAmp; s.burn *= k; s.flame *= k; s.pool *= k; }   // 발화 장치: 이 무기의 화상(잔열)·화염 산탄·화염 지대 (T17q)
-  s.color = w.gz ? GHOST.col : d.color;   // 망령 블록과 이어진 무기: 창백한 빛
+  s.color = w.gz ? GHOST.col : d.fc || d.color;   // 망령 블록과 이어진 무기: 창백한 빛. fc: 도전 웨이브의 어두운 전장에서 쓰는 색 (ui arStep)
   s.type = w.type;
   s.w = w;
   if (s.mim || s.reso) s.key = statKey(w, s);

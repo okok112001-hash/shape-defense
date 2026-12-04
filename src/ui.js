@@ -6703,7 +6703,70 @@ function drawCoins(g, now, ar) {
     g.globalAlpha = 1;
   }
 }
+/* ---------- 도전 웨이브의 전장 (T26) ---------- */
+// 도전 창의 어둠이 전장에 남는다: 모든 테마에서 어두운 바닥에 옅은 악마 문장. 눈은 준비 카드가 걷히면 떴다가 은은해지고, 막으면 감기며 원래 전장으로 돌아온다
+const AR = { on: false, k: 0, eo: 0, at: 0, S: null, th: null, img: null, key: '' };   // k: 바닥의 진하기, eo: 눈을 뜬 뒤 흐른 시간
+const AR_LN = new Path2D('M9-20Q19-27 20-44 33-28 24-3M-9-20Q-19-27-20-44-33-28-24-3M0-30 30 4 0 38-30 4z'), AR_EY = new Path2D('M4 10L17 2L14 11L7 13zM-4 10L-17 2L-14 11L-7 13z');   // DMN 의 선과 눈
+const AR_TH = Object.assign({}, THEMES.find(t => t.id === 'charcoal'), { id: 'dare' }); AR_TH.v = Object.assign({}, AR_TH.v, { bg: '#170d11', panel: '#21161a', ink: '#efe3dc' });
+const AR_TC = Object.assign({ bg: AR_TH.v.bg }, AR_TH.cv, { grid: 'rgba(255,128,118,.065)', lane: 'rgba(255,140,128,.24)' });
+function arStep(S, now) {
+  const on = !!S && !!S.ch && !!S.prep && S.prep.phase === 'wave', dt = Math.min(0.1, (now - AR.at) / 1000); AR.at = now;
+  if (S !== AR.S) { AR.S = S; AR.k = AR.eo = 0; }
+  if (on !== AR.on || (on && theme !== AR.th)) {   // 무기의 탄·빔도 어두운 바닥에 맞는 색으로 (판과 무기 칸의 색은 그대로)
+    AR.on = on; AR.th = theme; for (const t in WC0) C.WEAPONS[t].fc = on ? WC0[t] : ''; C.GHOST.col = (on ? AR_TC : TC).ghostB;
+    if (S) for (const w of S.slots) if (w) C.dirty(w);
+  }
+  AR.k = on ? 1 : Math.max(0, AR.k - dt / 0.85);
+  AR.eo = !on ? Math.max(0, Math.min(AR.eo, 0.35) - dt * 0.5) : S.prep.rdy > 0 ? 0 : Math.min(9, AR.eo + dt);
+}
+function arPos(W, H) { const s = Math.min(W * 0.011, H * 0.0082); return [W / 2, H * 0.43 + 3 * s, s]; }
+function arBake(W, H) {                       // 움직이지 않는 바닥은 크기마다 한 번 그려 둔다
+  const key = cv.width + ',' + cv.height; if (AR.key === key) return; AR.key = key;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), [x, y, s] = arPos(W, H), q = g.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, Math.max(W, H) * 0.78);
+  c.width = cv.width; c.height = cv.height; g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  q.addColorStop(0, '#2b151a'); q.addColorStop(0.6, '#170d11'); q.addColorStop(1, '#0c0709'); g.fillStyle = q; g.fillRect(0, 0, W, H); fieldGrid(g, AR_TC, W, H);
+  g.translate(x, y); g.scale(s, s); g.lineWidth = 1.8 / s; g.lineJoin = g.lineCap = 'round'; g.fillStyle = 'rgba(217,72,76,.04)'; g.fill(AR_LN); g.strokeStyle = 'rgba(217,72,76,.24)'; g.stroke(AR_LN);
+  AR.img = c; if (window.createImageBitmap) createImageBitmap(c).then(b => { if (AR.img === c) AR.img = b; }, () => {});
+}
+function arFloor(W, H, now) {
+  const t = now / 1000, rm = RM.matches, burn = AR.k < 1 && !rm; arBake(W, H); ctx.save();
+  if (burn) {                                  // 막음: 어둠이 가장자리부터 눈 쪽으로 타 들어가며 사라진다 (받을 때의 연출과 짝)
+    const [x, y, s] = arPos(W, H), q = 1 - AR.k, R = Math.hypot(W / 2, H * 0.6) * 1.12 * (1 - q * q * (3 - 2 * q)), N = 72, P = new Path2D();
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = Math.max(0, R * (1 + 0.09 * Math.sin(a * 3 + 1.3 + q * 2) + 0.05 * Math.sin(a * 7 + 4 - q * 5) + 0.05 * (hash(i * 3.1) - 0.5))); P.lineTo(x + Math.cos(a) * r, y + 7.5 * s + Math.sin(a) * r * 0.86); }
+    P.closePath(); ctx.lineJoin = 'round'; const f = Math.min(1, R / 40);
+    ctx.lineWidth = 9 * f; ctx.strokeStyle = 'rgba(255,140,118,.5)'; ctx.stroke(P); ctx.lineWidth = 4 * f; ctx.strokeStyle = '#ffd9c8'; ctx.stroke(P); ctx.clip(P);
+    ctx.drawImage(AR.img, 0, 0, W, H); ctx.lineWidth = 22 * f; ctx.strokeStyle = '#4d1318'; ctx.stroke(P); ctx.lineWidth = 13 * f; ctx.strokeStyle = '#a32b33'; ctx.stroke(P); ctx.lineWidth = 6 * f; ctx.strokeStyle = '#ff8c75'; ctx.stroke(P);
+  } else { ctx.globalAlpha = AR.k; ctx.drawImage(AR.img, 0, 0, W, H); ctx.globalAlpha = 1; }
+  if (AR.eo > 0) {                             // 눈: 뜨면서 번뜩였다가 은은하게 남고, 가끔 깜빡인다
+    const [x, y, s] = arPos(W, H), o = Math.min(1, AR.eo / 0.35), b = t % 8.3 / 0.24, k = o * (2 - o) * (!rm && AR.eo > 3 && b < 1 ? Math.abs(2 * b - 1) : 1), f = AR.on ? Math.max(0, 1 - Math.max(0, AR.eo - 0.4) / 1.6) : 0;
+    ctx.save(); ctx.translate(x, y + 7.5 * s); ctx.scale(s, s * k); ctx.translate(0, -7.5); ctx.fillStyle = `rgba(255,112,102,${(0.17 + 0.68 * f * f).toFixed(3)})`; ctx.fill(AR_EY); ctx.restore();
+  }
+  if (!rm) for (let q = 0; q < 3; q++) {       // 도전 창에서 이어지는 불티 (밝기 세 묶음)
+    ctx.beginPath();
+    for (let i = q; i < 15; i += 3) {
+      const h1 = hash(i * 7.31), h2 = hash(i * 3.17 + 1), h3 = hash(i * 1.91 + 2), sp = H + 30, u = (t * (13 + 20 * h2) + h3 * sp) % sp, y = H + 12 - u, x = h1 * W + Math.sin(t * (0.4 + h2) + i) * 14, z = (1.5 + 1.7 * h3) * (1 - u * u / (sp * sp));
+      ctx.moveTo(x, y - z); ctx.lineTo(x + z, y); ctx.lineTo(x, y + z); ctx.lineTo(x - z, y); ctx.closePath();
+    }
+    ctx.fillStyle = `rgba(255,122,108,${(AR.k * (0.2 + 0.15 * q)).toFixed(3)})`; ctx.fill();
+  }
+  ctx.restore();
+}
+function fieldGrid(g, T, W, H) {               // 모눈과 레인 구분선
+  g.strokeStyle = T.grid; g.lineWidth = 1; g.beginPath();
+  for (let x = 25; x < W; x += 25) { g.moveTo(x, 0); g.lineTo(x, H); }
+  for (let y = H % 25; y < H; y += 25) { g.moveTo(0, y); g.lineTo(W, y); }
+  g.stroke();
+  g.strokeStyle = T.lane; g.setLineDash([6, 8]); g.beginPath();
+  for (let k = 1; k < C.LANES; k++) { g.moveTo(k * C.LW, 0); g.lineTo(k * C.LW, H); }
+  g.stroke(); g.setLineDash([]);
+}
 function draw() {
+  arStep(C.S, performance.now()); if (!AR.on) { drawAll(); return; }
+  const th = theme, tc = TC, wc = {}; theme = AR_TH; TC = AR_TC;   // 도전 중: 전장을 그리는 동안만 어두운 테마의 색을 쓴다
+  for (const t in WC0) { wc[t] = C.WEAPONS[t].color; C.WEAPONS[t].color = WC0[t]; }
+  try { drawAll(); } finally { theme = th; TC = tc; VX.light = th.scheme === 'light'; for (const t in wc) C.WEAPONS[t].color = wc[t]; }
+}
+function drawAll() {
   const S = C.S, H = C.H, W = C.W;
   ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
   ctx.fillStyle = TC.bg; ctx.fillRect(0, 0, W, H);
@@ -6716,15 +6779,8 @@ function draw() {
     const T = f.d - f.t, q = 1 - T / f.d; ctx.translate(Math.sin(T * 140) * 3 * q, Math.cos(T * 113) * 2.2 * q); break;
   }
   if (evoRun.length) evoShake();             // 진화의 쿵 (실제 시간 기준)
-  // 모눈
-  ctx.strokeStyle = TC.grid; ctx.lineWidth = 1; ctx.beginPath();
-  for (let x = 25; x < W; x += 25) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-  for (let y = H % 25; y < H; y += 25) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-  ctx.stroke();
-  // 레인 구분선
-  ctx.strokeStyle = TC.lane; ctx.setLineDash([6, 8]); ctx.beginPath();
-  for (let k = 1; k < C.LANES; k++) { ctx.moveTo(k * C.LW, 0); ctx.lineTo(k * C.LW, H); }
-  ctx.stroke(); ctx.setLineDash([]);
+  if (AR.k < 1) fieldGrid(ctx, TC, W, H);
+  if (AR.k > 0) arFloor(W, H, performance.now());
   VX.begin(S);
   if (!S) return;
 
