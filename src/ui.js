@@ -618,7 +618,7 @@ function renderWeapons() {
         w.augs.map(a => `<i class="pa"${a ? ` style="background:${GHEX[a.g]};border-color:${GHEX[a.g]}"` : ''}></i>`).join('') + '</span>' +
         (w.evo && C.skillPoints(w).left > 0 ? '<i class="skdot" aria-label="남은 스킬 포인트"></i>' : '') + (ev ? ev.ring : '');
     } else h += '<span class="plus">+</span>';
-    if ((lk && lk.l > 0) || sz) h += `<span class="lockic">${LOCK_SVG(22)}</span>`;
+    if (w) h += chainHtml(w, (lk && lk.l > 0) || sz, now);
     if (gz) h += `<span class="ghic">${GHOST_SVG(15)}</span>`;
     if (fit) h += `<span class="fitic">${FIT_SVG(15)}</span>`;
     if (pw) h += `<span class="pathic" aria-label="외길 대상">${PATH_SVG(11)}</span>`;
@@ -631,6 +631,20 @@ function renderWeapons() {
 // 보스 능력 예고: 칸 표시에 쓰는 도우미
 const AB_COL = { lock: '#ff3d5a', corr: '#c04bff', ghost: '#1fa9bb' };
 const LOCK_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>`;
+// 봉쇄된 무기 칸: 봉쇄 블록과 같은 쇠사슬 두 줄이 양옆에서 들어와 감고, 풀리면 빠진다 (무기 그림과 강화 단계는 사이로 보인다)
+const steel = () => theme.scheme === 'light' ? '#3d465c' : '#cdd5e8';   // 쇠 색
+const chainT = new WeakMap();                    // 무기 -> { on: 감기기 시작한 때, off: 풀린 때 }. 칸을 다시 그려도 연출이 이어진다
+const CHAIN_SVG = (() => {                       // m3Chain 과 같은 모양 (고리 8개)
+  let r = '', d = ''; for (let i = 0; i < 8; i++) { r += `<rect x="${i * 15 + 2}" y="2.2" width="11" height="7.6" rx="3.8"/>`; if (i) d += `M${i * 15 - 4.9} 6h9.8`; }
+  const hal = 'style="stroke:var(--panel)"', cc = 'stroke="currentColor"';
+  return `<svg viewBox="0 0 120 12" width="144" height="14.4" fill="none" stroke-linecap="round" aria-hidden="true"><g ${hal} stroke-width="4.5">${r}</g><g style="fill:var(--panel)">${r}</g><g fill="currentColor" fill-opacity=".16" ${cc} stroke-width="2.3">${r}</g><path d="${d}" ${hal} stroke-width="4.9"/><path d="${d}" ${cc} stroke-width="2.8"/></svg>`;
+})();
+function chainHtml(w, on, now) {
+  let t = chainT.get(w);
+  if (on) { if (!t || t.off) chainT.set(w, t = { on: now, off: 0 }); }
+  else { if (!t) return ''; if (!t.off) t.off = now; if (now - t.off > 450) { chainT.delete(w); return ''; } }
+  return `<span class="chains${on ? '' : ' off'}" style="color:${steel()};--ct:${Math.round((on ? t.on : t.off) - now)}ms"><i>${CHAIN_SVG}</i><i>${CHAIN_SVG}</i></span>`;
+}
 const MIX_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4c3 0 5 10 9 10h4M3 17h4c1.400 0 2.500-1.300 3.400-3M13.600 10c.9-1.700 2-3 3.400-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>`;   // 교란: 섞기
 const PATH_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M12 2.500 20 12h-5v9.500H9V12H4z" fill="currentColor"/></svg>`;   // 외길: 위로 곧은 화살표
 const GHOST_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M4.500 21V10.500a7.500 7.500 0 0 1 15 0V21l-2.500-2-2.500 2-2.500-2-2.500 2-2.500-2zM9.200 8.600a1.300 1.700 0 1 0 0 3.400 1.300 1.700 0 1 0 0-3.400zM14.800 8.600a1.300 1.700 0 1 0 0 3.400 1.300 1.700 0 1 0 0-3.400z"/></svg>`;   // 망령: 둥근 머리, 물결 옷자락, 두 눈
@@ -7949,7 +7963,7 @@ function m3Chain(g, len, n, mt, P) {             // 가로로 놓인 사슬 (가
   ln(lw + 2.6, P); ln(lw + 0.5, mt);
 }
 function m3Seal(g, x, y, R, s, u, f, rem) {
-  const h = R * 1.05, col = AB_COL.lock, wc = C.WEAPONS[s].color, P = theme.v.panel, light = theme.scheme === 'light', mt = light ? '#3d465c' : '#cdd5e8';   // mt: 쇠 색
+  const h = R * 1.05, col = AB_COL.lock, wc = C.WEAPONS[s].color, P = theme.v.panel, light = theme.scheme === 'light', mt = steel();
   const ph = (t, a, b) => { const q = Math.max(0, Math.min(1, (t - a) / (b - a))); return 1 - Math.pow(1 - q, 3); };
   const k = Math.min(ph(u, 0, 0.5), ph(f, 0, 0.7)), fr = Math.min(1, rem / C.SEAL.dur), box = () => m3RR(g, -h, -h, h * 2, h * 2, 7);
   g.save(); g.translate(x, y);

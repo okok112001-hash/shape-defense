@@ -537,8 +537,16 @@ b { font-weight: 600; }
 .slot.rusted, .slot.evo.rusted { border-color: #c04bff; background: color-mix(in srgb, #c04bff 16%, var(--panel)); }   /* 부식 블록과 이어진 무기 (0강으로 침) */
 .slot.rusted .lv.rz { color: #c04bff; text-shadow: none; }
 .slot.locked, .slot.sealed, .slot.evo.sealed { border-color: #ff3d5a; background: color-mix(in srgb, #ff3d5a 25%, var(--panel)); }   /* sealed: 봉쇄 블록과 이어진 무기 */
-.slot.locked > svg, .slot.locked > .lv, .slot.locked > .pips, .slot.sealed > svg, .slot.sealed > .lv, .slot.sealed > .pips { opacity: .35; }
-.slot .lockic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; display: flex; color: #ff5d7a; }
+.slot.locked > svg, .slot.locked > .lv, .slot.sealed > svg, .slot.sealed > .lv { opacity: .6; }
+.slot.locked > .pips, .slot.sealed > .pips { opacity: .3; }
+.slot .chains { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 6px; pointer-events: none; }   /* 봉쇄된 칸을 감은 쇠사슬 (위는 왼쪽에서, 아래는 조금 늦게 오른쪽에서) */
+.slot .chains i { position: absolute; left: 50%; top: 12%; width: 144px; margin: -7px 0 0 -72px; transform: rotate(-9deg); animation: chainin .4s cubic-bezier(.2, .8, .3, 1) var(--ct) backwards; --cx: -112px; }
+.slot .chains i + i { top: 80%; animation-delay: calc(var(--ct) + 160ms); --cx: 112px; }
+.slot .chains svg { display: block; }
+.slot .chains.off i { animation: chainout .4s ease-in var(--ct) both; }
+@keyframes chainin { from { transform: rotate(-9deg) translateX(var(--cx)); } }
+@keyframes chainout { from { transform: rotate(-9deg); } to { transform: rotate(-9deg) translateX(var(--cx)); } }
+@media (prefers-reduced-motion: reduce) { .slot .chains i { animation: none; } .slot .chains.off { display: none; } }
 /* ghosted: 망령 블록과 이어진 무기 (공격이 적을 회복시킨다). 아이콘이 흐려지고 칸 둘레에 청록 안개가 천천히 숨 쉰다 */
 .slot.ghosted, .slot.evo.ghosted { border-color: #1fa9bb; background: color-mix(in srgb, #1fa9bb 18%, var(--panel)); animation: ghbreath 2.6s ease-in-out infinite; }
 .slot.ghosted > svg { opacity: .55; }
