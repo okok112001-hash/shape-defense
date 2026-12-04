@@ -35,7 +35,7 @@ async def run(b, TH):
         for(const [i,t] of [[8,'blaster'],[13,'blaster'],[20,'blaster']]){b.g[i].st=1;b.g[i].sv=t;b.g[i].s=t;}};
       window.__set([0,3,2,3,0]);S.slotDirty=true;})()""")
     await wait(700); await shot('1_carve')
-    await wait(1900); await shot('2_charging')                      # 코일 둘 다 감기는 중, 날 걸림
+    await wait(1900); await shot('2_charging')                      # 코일 둘 다 감기는 중, 두건 표식
     await ev("(()=>{const S=Core.S;S.slots[0].chg=Core.COIL.cap;window.__set([0,2,2,3,3]);})()")   # 순발 켜짐, 5번 코일은 쏘며 풀림
     await wait(130); await shot('3_quick_start')
     await wait(900); await shot('4_quick_on')
