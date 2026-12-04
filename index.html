@@ -1727,6 +1727,21 @@ b { font-weight: 600; }
 .cc.up .cv { border-color: var(--qc); }
 .cc.pk .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 5px 12px rgba(0, 0, 0, .28); }
 .cc.pk.q2 .cv, .cc.pk.q3 .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 0 14px color-mix(in srgb, var(--qc) 55%, transparent); }
+/* 뒤집히는 카드 (T25d, ui cxOpen). 못 고른 귀한 카드는 뒤집히며 한 번 옅게 빛난다 */
+#cx { position: absolute; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
+#cx[hidden] { display: none; }
+#cx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cx > .v-bg { opacity: 0; }
+.cxo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.cxo .cc { position: absolute; text-align: center; transform: none; animation: none; transition: none; aspect-ratio: auto; }
+.cxo .ci, .cc.fly, .cc.fly .ci { transition: none; }
+.cc.fly { visibility: hidden; }
+.xs, .xf { position: absolute; inset: 0; opacity: 0; }
+.xs { --x: #fff; background: linear-gradient(to left, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
+.xs.l { background: linear-gradient(to right, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
+.xf { z-index: 3; background: radial-gradient(circle, #fff 30%, color-mix(in srgb, var(--qc) 35%, #fff)); }
+.chrw.done .cc.up.q2:not(.pk) .cv, .chrw.done .cc.up.q3:not(.pk) .cv { animation: ccmiss 1s ease-out .2s; }
+@keyframes ccmiss { 25% { box-shadow: 0 0 18px 5px var(--qc); } }
 .cf.it { color: var(--ink); gap: 6px; }
 .cf.it small { font-size: 9.5px; line-height: 1.05; }
 .chrw.done .cc:not(.pk) { opacity: .5; }
@@ -6027,6 +6042,9 @@ const Snd = (function () {
     vlock: [200, () => { hiss(0.03, 0.2, 2600, 2, 'bandpass'); tone('square', 820, 420, 0.04, 0.05); hiss(0.06, 0.24, 1300, 1.4, 'bandpass', 0.09); tone('triangle', 210, 90, 0.14, 0.2, 0.09); }],   // 잠금이 풀림: 철컥
     vopen: [300, () => { hiss(0.34, 0.12, 900, 0.7, 'lowpass'); tone('sine', 120, 58, 0.3, 0.16); }],                       // 문이 열림: 묵직하게
     chflip: [40, () => { hiss(0.08, 0.07, 2600, 0.8, 'bandpass'); tone('triangle', 520, 700, 0.06, 0.05, 0.06); }],         // 보상 카드를 뒤집음
+    cx1: [60, () => { tone('triangle', 392, 523, 0.2, 0.07); hiss(0.1, 0.05, 1800, 1.2, 'bandpass'); }],                    // 카드 틈의 빛이 파랑으로
+    cx2: [60, () => { tone('triangle', 523, 698, 0.24, 0.08); tone('sine', 1047, 1397, 0.2, 0.03); hiss(0.12, 0.06, 2200, 1.2, 'bandpass'); }],   // 보라로
+    cx3: [60, () => { tone('triangle', 698, 988, 0.3, 0.09); tone('sine', 1397, 1976, 0.24, 0.035); swell('sawtooth', 65, 98, 0.75, 0.07, 160, 900); swell('noise', 0, 0, 0.75, 0.07, 200, 1500); }],   // 주황으로, 차오르다 터진다
     leap: [500, () => { tone('sine', 330, 784, 0.75, 0.05); tone('triangle', 1047, 1047, 0.3, 0.07, 0.82); tone('sine', 1568, 1568, 0.4, 0.035, 0.86); }],   // 웨이브를 건너뜀
     skill: [60, () => seq('triangle', [659, 988], 0.12, 0.09, 0.06)],
     swap: [300, () => { hiss(0.22, 0.05, 1500, 1.1, 'bandpass'); seq('triangle', [392, 587, 880], 0.12, 0.08, 0.07); }],   // 무기 교체
@@ -8012,7 +8030,7 @@ function renderOverlay() {
 
 /* ---------- 조작 ---------- */
 function resetUi() {
-  vltEnd(false);
+  vltEnd(false); cxEnd();
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
   wantI = -1; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
@@ -8810,7 +8828,7 @@ function vltDraw(dt = 0) {
   if (fin && V.ev < 1) { V.ev = 1; Snd.play('vlock'); vltEl.classList.add('stop'); }
   V.bolt.setAttribute('transform', `scale(${(1 - .24 * vOut(v01((t - V.stop) / 110))).toFixed(3)})`);
   if (t >= op && V.ev < 2) { V.ev = 2; Snd.play('vopen'); Snd.play(V.q === 3 ? 'legend' : V.q === 2 ? 'aug' : 'ticket'); vltEl.classList.add('open'); }
-  if (t >= op + 110 && V.ev < 3) { V.ev = 3; vltBurst(cxp, sy, [12, 24, 46][V.q - 1]); }
+  if (t >= op + 110 && V.ev < 3) { V.ev = 3; fxBurst(V.sp, cxp, sy, [12, 24, 46][V.q - 1]); }
   st(V.door, `perspective(${Math.round(620 * u)}px) rotateY(${(-118 * vBack(o, .9)).toFixed(1)}deg)`);
   // 받은 것: 문 안에서 튀어나와 위로. 그 뒤 인벤토리 칸으로 날아간다
   const b = v01((t - op - 120) / VLT.pop), py = Math.max(72, y0 + 62 - 226 * u * .9);
@@ -8825,15 +8843,36 @@ function vltDraw(dt = 0) {
   const nn = vOut(v01((t - op - 420) / 300)) * (1 - v01(out * 3)); V.n.style.opacity = nn.toFixed(3); st(V.n, `translate(-50%,${(py + 58 + (1 - nn) * 10).toFixed(1)}px)`);
   if (fin) vltLight(dt, lk, v01((t - op) / 420), b, out, cxp, sy, py);
 }
-function vltBurst(x, y, n) {
+function fxBurst(sp, x, y, n) {
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + (Math.random() + Math.random() - 1) * 1.7, v = 170 + Math.random() * 330;
-    vlt.sp.push({ x: x + (Math.random() - .5) * 60, y: y + (Math.random() - .5) * 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: 0, m: .7 + Math.random() * .9, z: 2 + Math.random() * 3.6, r: Math.random() * 6, w: (Math.random() - .5) * 12, c: Math.random() < .3 });
+    sp.push({ x: x + (Math.random() - .5) * 60, y: y + (Math.random() - .5) * 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: 0, m: .7 + Math.random() * .9, z: 2 + Math.random() * 3.6, r: Math.random() * 6, w: (Math.random() - .5) * 12, c: Math.random() < .3 });
+  }
+}
+function fxGlow(c, col, x, y, r, a) {
+  if (a <= .004) return;
+  const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgba(col, a)); q.addColorStop(.4, rgba(col, a * .42)); q.addColorStop(.7, rgba(col, a * .12)); q.addColorStop(1, rgba(col, 0)); c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function fxRays(c, col, X, Y, q, f, t) {       // 받은 것 뒤의 빛줄기. 긴 줄기와 짧은 줄기 두 겹, 끝은 빛이 옅어지며 사라진다
+  const n = [10, 14, 18][q - 1], pw = [.5, .75, 1][q - 1];
+  for (let z = 0; z < 2; z++) {
+    const L = (z ? 120 : 190) * (.72 + .28 * pw) * (.55 + .45 * f), gr = c.createRadialGradient(X, Y, 20, X, Y, L); gr.addColorStop(0, rgba(col, .55 * pw * f)); gr.addColorStop(.45, rgba(col, .24 * pw * f)); gr.addColorStop(1, rgba(col, 0)); c.fillStyle = gr; c.beginPath();
+    for (let i = z; i < n; i += 2) { const a = (i + hash(i * 3.7) * .7) / n * Math.PI * 2 + t * (z ? -.13 : .17), w = (.035 + .07 * hash(i * 5.3)) * (1 + .25 * Math.sin(t * 2.2 + i * 2)); c.moveTo(X, Y); c.lineTo(X + Math.cos(a - w) * L * 1.05, Y + Math.sin(a - w) * L * 1.05); c.lineTo(X + Math.cos(a + w) * L * 1.05, Y + Math.sin(a + w) * L * 1.05); c.closePath(); }
+    c.fill();
+  }
+}
+function fxSparks(c, col, sp, dt, al) {
+  for (const p of sp) {
+    p.l += dt; if (p.l >= p.m) continue;
+    p.vx *= 1 - 1.3 * dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.w * dt;
+    const a = (1 - p.l / p.m) * al, s = p.z * (1 - .4 * p.l / p.m), k = .035;
+    c.strokeStyle = rgba(col, .35 * a); c.lineWidth = s * .7; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * k, p.y - p.vy * k); c.stroke();
+    c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c ? `rgba(255,255,255,${a.toFixed(2)})` : rgba(col, a); c.fillRect(-s, -s, s * 2, s * 2); c.restore();
   }
 }
 // 빛: 창에서 새어 나오다가 문이 열리면 터지고, 받은 것 뒤에서 굵기가 다른 빛줄기가 천천히 돈다 (어두운 바탕 위라 밝은 테마에서도 같다)
 function vltLight(dt, lk, o, b, out, x, y, py) {
-  const V = vlt, c = V.cx, t = V.t / 1000, al = 1 - out, g = (px, yy, r, a) => { if (a <= .004) return; const q = c.createRadialGradient(px, yy, 0, px, yy, r); q.addColorStop(0, rgba(V.col, a)); q.addColorStop(.45, rgba(V.col, a * .38)); q.addColorStop(1, rgba(V.col, 0)); c.fillStyle = q; c.fillRect(px - r, yy - r, r * 2, r * 2); };
+  const V = vlt, c = V.cx, t = V.t / 1000, al = 1 - out, g = (px, yy, r, a) => fxGlow(c, V.col, px, yy, r, a);
   c.setTransform(V.d, 0, 0, V.d, 0, 0); c.clearRect(0, 0, V.W, V.H); c.globalCompositeOperation = 'lighter';
   const pw = [.5, .75, 1][V.q - 1];
   if (lk > 0 && o < 1) {                       // 잠금이 풀리는 동안: 창 둘레로 빛이 새어 나온다 (가운데 물건은 가리지 않게)
@@ -8841,23 +8880,9 @@ function vltLight(dt, lk, o, b, out, x, y, py) {
   }
   g(x, y, 90 + 130 * o, al * pw * (.85 * Math.pow(1 - o, 1.4) + .2) * (o > 0 ? 1 : 0));
   const f = vOut(v01(b * 1.6 - .25)) * al;
-  if (f > 0) {
-    const X = V.px, Y = V.py, n = [10, 14, 18][V.q - 1];
-    for (let z = 0; z < 2; z++) {              // 긴 줄기와 짧은 줄기 두 겹. 끝은 빛이 옅어지며 사라진다
-      const L = (z ? 120 : 190) * (.72 + .28 * pw) * (.55 + .45 * f), gr = c.createRadialGradient(X, Y, 20, X, Y, L); gr.addColorStop(0, rgba(V.col, .55 * pw * f)); gr.addColorStop(.45, rgba(V.col, .24 * pw * f)); gr.addColorStop(1, rgba(V.col, 0)); c.fillStyle = gr; c.beginPath();
-      for (let i = z; i < n; i += 2) { const a = (i + hash(i * 3.7) * .7) / n * Math.PI * 2 + t * (z ? -.13 : .17), w = (.035 + .07 * hash(i * 5.3)) * (1 + .25 * Math.sin(t * 2.2 + i * 2)); c.moveTo(X, Y); c.lineTo(X + Math.cos(a - w) * L * 1.05, Y + Math.sin(a - w) * L * 1.05); c.lineTo(X + Math.cos(a + w) * L * 1.05, Y + Math.sin(a + w) * L * 1.05); c.closePath(); }
-      c.fill();
-    }
-    g(X, Y, 96, .4 * pw * f);
-  }
+  if (f > 0) { fxRays(c, V.col, V.px, V.py, V.q, f, t); g(V.px, V.py, 96, .4 * pw * f); }
   c.globalCompositeOperation = 'source-over';
-  for (const p of V.sp) {
-    p.l += dt; if (p.l >= p.m) continue;
-    p.vx *= 1 - 1.3 * dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.w * dt;
-    const a = (1 - p.l / p.m) * al, s = p.z * (1 - .4 * p.l / p.m), k = .035;
-    c.strokeStyle = rgba(V.col, .35 * a); c.lineWidth = s * .7; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * k, p.y - p.vy * k); c.stroke();
-    c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c ? `rgba(255,255,255,${a.toFixed(2)})` : rgba(V.col, a); c.fillRect(-s, -s, s * 2, s * 2); c.restore();
-  }
+  fxSparks(c, V.col, V.sp, dt, al);
 }
 function vltTap() {                          // 누르면 건너뛴다: 도는 중이면 멈춘 때로, 나온 뒤면 칸으로
   const V = vlt; if (!V || V.t < 250) return;
@@ -9253,6 +9278,7 @@ $('#app').addEventListener('click', (ev) => {
   const S = C.S;
   if (holdEat) { const eat = performance.now() < holdEat; holdEat = 0; if (eat) return; }   // 꾹 눌러 반복한 뒤 손을 뗄 때의 click: 한 번 더 실행하지 않는다 (T14c)
   if (vlt) return;                                   // 금고를 여는 중 (T25c)
+  if (cxs.length && cxSkip()) return;                // 보상 카드가 뒤집히는 중 (T25d)
   if (skFx) return;                                  // 스킬 포인트 연출 중: 연타가 다음 강화나 창 바깥 누름으로 새지 않게 (T14a)
   // 무기 창이나 기지 창의 바깥 부분을 누르면 닫힌다
   if (ev.target === elO && mode === 'play' && S && evoK >= 0) { evoK = -1; renderOverlay(); return; }   // 진화 창은 바깥을 눌러도 닫힌다
@@ -13052,16 +13078,117 @@ function chCard(i) {
   const S = C.S, R = S && S.chRw, box = elO.querySelector('.chrw');
   if (mode !== 'play' || !R || chR !== R || !box || R.done || performance.now() - chRAt < (RM.matches ? 250 : 650)) return;
   const r = C.chalPick(i); if (!r.ok) return;
-  const els = [...box.querySelectorAll('.cc')];
-  const turn = (j, pk) => { const el = els[j], c = R.cards[j]; el.querySelector('.cv').innerHTML = chFace(c); el.classList.add('up'); if (pk) el.classList.add('pk'); el.classList.add('q' + chQ(c)); };
-  turn(i, true); Snd.play('chflip'); if (chQ(r.card) === 3) setTimeout(() => Snd.play('legend'), 260);
-  box.querySelector('.cr-p').innerHTML = chPips(R); box.querySelector('.cr-i').innerHTML = chInfo(R);
-  if (!r.done) return;
-  const rest = els.map((_, j) => j).filter(j => R.picked.indexOf(j) < 0).sort((a, b) => chQ(R.cards[a]) - chQ(R.cards[b]));   // 낮은 등급부터, 전설은 마지막
-     // 나머지: 조금씩 다른 때에 뒤집혀 옅게 보인다
-  setTimeout(() => box.classList.add('done'), 620);
-  rest.forEach((j, n) => setTimeout(() => { turn(j, false); if (n % 2 === 0) Snd.play('chflip'); }, RM.matches ? 300 : 700 + n * 70 + hash(j * 4.1) * 50));
-  setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, RM.matches ? 400 : 1300);
+  const el = box.querySelectorAll('.cc')[i], q = chQ(r.card);
+  Snd.play('chflip'); box.querySelector('.cr-p').innerHTML = chPips(R);
+  const open = () => { chTurn(el, r.card, true); box.querySelector('.cr-i').innerHTML = chInfo(R); };
+  if (RM.matches) { open(); if (q === 3) Snd.play('legend'); if (r.done) chRest(box, R); return; }
+  cxOpen(el, i, r.card, open, r.done ? () => chRest(box, R) : null);
+}
+function chTurn(el, c, pk) { el.querySelector('.cv').innerHTML = chFace(c); el.classList.add('up', 'q' + chQ(c)); if (pk) el.classList.add('pk'); }
+function chRest(box, R) {                    // 다 골랐다. 나머지: 조금씩 다른 때에 뒤집혀 옅게 보인다. 낮은 등급부터, 전설은 마지막
+  if (!box.isConnected) return;
+  const els = box.querySelectorAll('.cc'), rm = RM.matches; box.classList.add('done');
+  R.cards.map((_, j) => j).filter(j => R.picked.indexOf(j) < 0).sort((a, b) => chQ(R.cards[a]) - chQ(R.cards[b]))
+    .forEach((j, n) => setTimeout(() => { if (!box.isConnected) return; chTurn(els[j], R.cards[j], false); if (n % 2 === 0) Snd.play('chflip'); }, rm ? 0 : 80 + n * 70 + hash(j * 4.1) * 50));
+  setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, rm ? 400 : 750);
+}
+/* 고른 카드를 뒤집는 연출 (T25d): 떠올라 돌다가 걸리고, 앞면의 빛이 틈으로 새어 나온다. 빛은 파랑 → 보라 → 주황으로 오르며
+   등급만큼 버티다가 터진다 (일반은 안 걸리고 그냥 뒤집힌다). 누르면 건너뛴다. 값은 등급·단계 순서 (ms, 도) */
+const CXV = { z: 2.1, up: 210, hold: [0, 340, 430, 880], s: [1.16, 1.38, 1.7, 2.1], m: [0, .15, .55, 1], a: [50, 56, 64, 71], veil: [0, .4, .66, .88], turn: 340, stay: [-130, 260, 720, 1450], back: 320, n: [0, 10, 22, 46], col: ['#dfe5f0', '#5cb8ff', '#c48bff', '#ffa63d'], hot: ['#ffffff', '#dff1ff', '#f1e4ff', '#fff0dc'] };   // hot: 빛 가운데의 밝은 심
+const cxEl = document.createElement('div'); cxEl.id = 'cx'; cxEl.className = 'chrw'; cxEl.hidden = true; elO.parentNode.appendChild(cxEl);
+let cxs = [], cxC = null, cxAt = 0;            // 뒤집히는 중인 카드들, 빛 캔버스, 지난 프레임 때
+function cxOpen(el, i, card, open, then) {
+  const a = cxEl.parentNode.getBoundingClientRect(), r = el.getBoundingClientRect(), g = el.parentNode.getBoundingClientRect(), q = chQ(card), w = el.offsetWidth, h = el.offsetHeight;
+  if (cxEl.hidden) {
+    cxEl.innerHTML = '<i class="v-bg"></i><canvas></canvas>'; cxEl.hidden = false; cxAt = performance.now();
+    const cv = cxEl.lastChild, d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(a.width * d); cv.height = Math.round(a.height * d);
+    cxC = { c: cv.getContext('2d'), d, W: a.width, H: a.height };
+  }
+  const o = document.createElement('div'); o.className = 'cxo';
+  o.innerHTML = `<div class="cc" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;zoom:${CXV.z}"><span class="ci"><span class="cb">${CH_BACK}<i class="xs"></i></span><span class="cv">${chFace(card)}<i class="xf"></i></span></span></div>`;
+  cxEl.appendChild(o); el.classList.add('fly');
+  const sd = i % 5 < 2 || (i % 5 === 2 && i < 5) ? -1 : 1, T = [0]; for (let k = 1; k <= q; k++) T.push(CXV.up + CXV.hold.slice(1, k).reduce((x, y) => x + y, 0));
+  cxs.push({ el, i, q, o, open, then, sd, T, B: CXV.up + CXV.hold.slice(1, q + 1).reduce((x, y) => x + y, 0), t: 0, k: 0, ev: 0, sp: [], h, w, r: parseFloat(el.style.getPropertyValue('--r')) || 0,
+    x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, gx: a.width / 2, gy: g.top - a.top + g.height / 2,
+    cc: o.firstChild, ci: o.querySelector('.ci'), xs: o.querySelector('.xs'), xf: o.querySelector('.xf') });
+  o.querySelector('.xs').classList.toggle('l', sd > 0); cxSync();
+}
+// 누르면: 걸려 있으면 바로 터지고, 터진 뒤면 제자리로 돌아간다. true 면 이 누름은 다른 일을 하지 않는다
+function cxSkip() {
+  let eat = false;
+  for (const f of cxs) {
+    const b = f.t - f.B; if (!f.q) continue;
+    if (b < 0) { if (f.t > 260) f.t = f.B; eat = true; } else if (b < CXV.turn) eat = true; else f.t = Math.max(f.t, f.B + CXV.turn + CXV.stay[f.q]);
+  }
+  return eat;
+}
+function cxEnd() { cxs = []; cxEl.hidden = true; cxEl.innerHTML = ''; cxC = null; }
+function cxSync() {
+  if (!cxs.length) return;
+  const now = performance.now(), dt = Math.min(50, now - cxAt); cxAt = now;
+  if (mode !== 'play' || !chR || C.S.over || !cxs[0].el.isConnected) { cxEnd(); return; }
+  const { c, d, W, H } = cxC; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); let veil = 0;
+  for (const f of cxs) { f.t += dt; veil = Math.max(veil, cxDraw(f, c, dt / 1000)); }
+  cxEl.firstChild.style.opacity = veil.toFixed(3);
+  for (const f of cxs.filter(f => f.end)) { f.el.classList.remove('fly'); f.o.remove(); cxs.splice(cxs.indexOf(f), 1); if (f.then) f.then(); }
+  if (!cxs.length) cxEnd();
+}
+function cxDraw(f, c, dt) {
+  const V = CXV, q = f.q, t = f.t, b = t - f.B, tt = t / 1000;
+  let k = 0; while (k < q && t >= f.T[k + 1]) k++;
+  const u = k ? v01((t - f.T[k]) / V.hold[k]) : 0, e = k ? vOut(v01((t - f.T[k]) / 260)) : 0, L = (A) => k ? A[k - 1] + (A[k] - A[k - 1]) * e : A[0];
+  if (k > f.k) { f.k = k; if (b < 0) Snd.play('cx' + k); }
+  const up = v01(t / V.up), lift = up * up * (3 - 2 * up), suck = q > 1 && b < 0 ? v01((b + 150) / 150) : 0;      // suck: 터지기 바로 전 빛이 움츠러든다
+  const bt = b >= V.turn + V.stay[q] ? v01((b - V.turn - V.stay[q]) / V.back) : 0, back = bt * bt * (3 - 2 * bt);
+  if (b >= 0 && !f.ev) {                       // 터진다
+    f.ev = 1; f.open(); f.cc.classList.add('up', 'pk', 'q' + q); if (q) Snd.play(['', 'ticket', 'aug', 'legend'][q]);
+    const r = f.el.getBoundingClientRect(), a = cxEl.getBoundingClientRect(); f.x1 = r.left - a.left + r.width / 2; f.y1 = r.top - a.top + r.height / 2;
+    if (q > 1) for (const o of f.el.parentNode.children) {                  // 둘레의 카드가 밀렸다 돌아온다
+      if (o === f.el) continue;
+      const z = o.getBoundingClientRect(), dx = z.left + z.width / 2 - a.left - f.px, dy = z.top + z.height / 2 - a.top - f.py, m = Math.hypot(dx, dy) || 1, p = (q === 3 ? 9 : 5) * Math.min(1, 90 / m);
+      o.animate([{ translate: '0 0' }, { translate: `${(dx / m * p).toFixed(1)}px ${(dy / m * p).toFixed(1)}px`, offset: .25, easing: 'ease-out' }, { translate: '0 0' }], { duration: 520, delay: m * .35, easing: 'ease-out' });
+    }
+  }
+  let th = V.a[0] * Math.pow(up, 1.4);
+  if (k) th = L(V.a) + 4 * u + Math.sin(t * .095) * [0, .4, .8, 1.7][k] * u;
+  const tn = v01(b / V.turn); if (b >= 0) { const a0 = q ? V.a[q] + 4 : V.a[0]; th = a0 + (180 - a0) * vBack(tn, q ? 1.1 : .5); }
+  const sh = b < 0 && k ? [0, .3, .7, 1.5][k] * u * u : 0, m = L(V.m), sc0 = (1 + (L(V.s) - 1) * lift) * (1 - .05 * suck) * (1 + (b >= 0 ? (.05 + .04 * q) * Math.sin(Math.PI * v01(b / 320)) : 0));
+  let X = f.x + (f.gx - f.x) * m + Math.sin(t * .11) * sh, Y = f.y + (f.gy - f.y) * m - 7 * lift * (1 - m) + Math.cos(t * .093) * sh, sc = sc0;
+  if (back > 0) { X += (f.x1 - X) * back; Y += (f.y1 - Y) * back; sc += (1 - sc) * back; }
+  f.px = X; f.py = Y;
+  f.o.style.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px) rotate(${(f.r * (1 - lift)).toFixed(2)}deg) scale(${(sc / V.z).toFixed(4)})`;
+  f.ci.style.transform = `rotateY(${(th * f.sd).toFixed(2)}deg)`;
+  const col = V.col[q && b >= 0 ? q : k], I = k && b < 0 ? (k - 1 + e) / 3 * (.75 + .25 * u) * (1 - .7 * suck) + .18 : 0;
+  f.xs.style.setProperty('--x', col); f.xs.style.opacity = v01(th / 60).toFixed(2);
+  f.xf.style.opacity = b >= 0 ? (q ? Math.pow(1 - v01((b - 60) / (260 + 110 * q)), 1.6) : 0).toFixed(3) : 1;
+  c.globalCompositeOperation = 'lighter';
+  if (I > 0) cxLeak(c, f, col, X, Y, f.h / 2 * sc, I, tt);
+  if (q && b >= 0) {
+    const al = 1 - back, fl = 1 - v01(b / (300 + 90 * q)), pw = [0, .6, .8, 1][q];
+    fxGlow(c, col, X, Y, (80 + 60 * q) * (.6 + .6 * vOut(v01(b / 420))), pw * (fl * fl * .95 + .22 * al));
+    if (q > 1) fxRays(c, col, X, Y, q, vOut(v01(b / 420)) * al, tt);
+    if (f.ev < 2 && b > 90) { f.ev = 2; fxBurst(f.sp, X, Y, V.n[q]); }
+    c.globalCompositeOperation = 'source-over'; fxSparks(c, col, f.sp, dt, al);
+  }
+  c.globalCompositeOperation = 'source-over';
+  if (bt >= 1) f.end = 1;
+  return L(V.veil) * (1 - back);
+}
+// 틈으로 새는 빛: 앞면이 보는 쪽으로 굵기와 길이가 다른 빛줄기가 퍼지고, 카드 둘레로 옅게 번진다
+function cxLeak(c, f, col, X, Y, hh, I, t) {
+  const d = -f.sd, R = 60 + 190 * I;
+  c.save(); c.translate(X + d * R * .12, Y); c.scale(.62, 1); fxGlow(c, col, 0, 0, hh + R * .55, .3 + .6 * I); c.restore();
+  c.globalCompositeOperation = 'source-over';   // 더해서 겹치면 주황이 노랗게 떠 황금 색과 헷갈린다
+  for (let z = 0; z < 3; z++) {                 // 줄기는 모두 빛이 다 옅어지는 데까지 뻗어 끝이 잘려 보이지 않는다. 길이는 겹마다 다르다
+    const L = R * [1.2, .85, .58][z] + hh * .4, n = [4, 5, 6][z], gr = c.createRadialGradient(X, Y, 6, X, Y, L); gr.addColorStop(0, rgba(col, .4 * I + .08)); gr.addColorStop(.3, rgba(col, .2 * I + .04)); gr.addColorStop(.65, rgba(col, .07 * I)); gr.addColorStop(1, rgba(col, 0));
+    const ht = c.createRadialGradient(X, Y, 6, X, Y, L * .46), w0 = CXV.hot[CXV.col.indexOf(col)]; ht.addColorStop(0, rgba(w0, .95 * I)); ht.addColorStop(.35, rgba(w0, .5 * I)); ht.addColorStop(1, rgba(w0, 0));
+    for (const g of [1.9, 1.25, .5]) { c.fillStyle = g < 1 ? ht : gr; c.beginPath();      // 넓고 옅게, 좁고 진하게 겹쳐 가장자리를 부드럽게
+    for (let i = 0; i < n; i++) {
+      const u = (i + .15 + hash(i * 3.1 + z * 7) * .7) / n * 2 - 1, p = u * .75 + (hash(i * 9.7 + z) - .5) * .25 + Math.sin(t * 2.1 + i * 2.3 + z) * .045, w = (.025 + .1 * hash(i * 5.9 + z * 3)) * (1 + .3 * Math.sin(t * 5 + i * 1.7)) * g, y = Y + u * hh * .9, l = L + hh;
+      c.moveTo(X, y - 1.5 * g); c.lineTo(X + d * Math.cos(p - w) * l, y + Math.sin(p - w) * l); c.lineTo(X + d * Math.cos(p + w) * l, y + Math.sin(p + w) * l); c.lineTo(X, y + 1.5 * g); c.closePath();
+    }
+    c.fill(); }
+  }
 }
 function chRwClose() {
   const S = C.S, R = S && S.chRw; if (mode !== 'play' || !R || !R.done || R.shut) return;
@@ -13719,7 +13846,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  vltSync(); spSync(dt); dareSync(); chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  vltSync(); spSync(dt); dareSync(); chSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

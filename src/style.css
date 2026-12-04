@@ -1709,6 +1709,21 @@ b { font-weight: 600; }
 .cc.up .cv { border-color: var(--qc); }
 .cc.pk .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 5px 12px rgba(0, 0, 0, .28); }
 .cc.pk.q2 .cv, .cc.pk.q3 .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 0 14px color-mix(in srgb, var(--qc) 55%, transparent); }
+/* 뒤집히는 카드 (T25d, ui cxOpen). 못 고른 귀한 카드는 뒤집히며 한 번 옅게 빛난다 */
+#cx { position: absolute; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
+#cx[hidden] { display: none; }
+#cx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cx > .v-bg { opacity: 0; }
+.cxo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.cxo .cc { position: absolute; text-align: center; transform: none; animation: none; transition: none; aspect-ratio: auto; }
+.cxo .ci, .cc.fly, .cc.fly .ci { transition: none; }
+.cc.fly { visibility: hidden; }
+.xs, .xf { position: absolute; inset: 0; opacity: 0; }
+.xs { --x: #fff; background: linear-gradient(to left, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
+.xs.l { background: linear-gradient(to right, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
+.xf { z-index: 3; background: radial-gradient(circle, #fff 30%, color-mix(in srgb, var(--qc) 35%, #fff)); }
+.chrw.done .cc.up.q2:not(.pk) .cv, .chrw.done .cc.up.q3:not(.pk) .cv { animation: ccmiss 1s ease-out .2s; }
+@keyframes ccmiss { 25% { box-shadow: 0 0 18px 5px var(--qc); } }
 .cf.it { color: var(--ink); gap: 6px; }
 .cf.it small { font-size: 9.5px; line-height: 1.05; }
 .chrw.done .cc:not(.pk) { opacity: .5; }

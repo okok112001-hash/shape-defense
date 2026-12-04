@@ -39,9 +39,9 @@ async def main():
             await pg.wait_for_timeout(900); await shot('6cards')
             pi = await pg.evaluate("Core.S.chRw.cards.findIndex(c=>c.q===3)")
             oth = [i for i in range(10) if i != pi][:2]
-            await pg.tap(f'[data-chc="{oth[0]}"]'); await pg.wait_for_timeout(230); await shot('7flip'); await pg.wait_for_timeout(400)
-            await pg.tap(f'[data-chc="{pi}"]'); await pg.wait_for_timeout(700); await shot('7part')
-            await pg.tap(f'[data-chc="{oth[1]}"]'); await pg.wait_for_timeout(2300); await shot('8done')
+            await pg.tap(f'[data-chc="{oth[0]}"]'); await pg.wait_for_timeout(230); await shot('7flip'); await pg.wait_for_function("document.querySelector('#cx').hidden")
+            await pg.tap(f'[data-chc="{pi}"]'); await pg.wait_for_function("document.querySelector('#cx').hidden"); await shot('7part')
+            await pg.tap(f'[data-chc="{oth[1]}"]'); await pg.wait_for_selector('[data-act=chRwOk]:not([disabled])'); await pg.wait_for_timeout(1300); await shot('8done')
             print(th, 'wave, picked, done, items:', await pg.evaluate("JSON.stringify([Core.S.wn,Core.S.chRw.picked,Core.S.chRw.done,Core.S.inv.filter(Boolean).length])"))
             await pg.tap('[data-act=chRwOk]'); await pg.wait_for_timeout(900); await shot('9after')
             await pg.evaluate("Core.S.prep.up=1"); await pg.tap('[data-act=prepGo]'); await pg.wait_for_timeout(300)
