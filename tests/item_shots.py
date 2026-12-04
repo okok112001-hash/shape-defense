@@ -50,7 +50,7 @@ async def main():
             check(await ev("document.querySelector('.qty b').textContent==='5'"), f'{th}: 주머니 창 기본 5개')
             await pg.tap('[data-act=pouchM]'); await pg.wait_for_timeout(150); await pg.tap('[data-act=pouchOk]'); await pg.wait_for_timeout(300)
             check(await ev("Core.S.pch===4&&Core.S.inv.find(o=>o&&o.id==='pouch').n===1"), f'{th}: 주머니 4개 사용, 1개 남음')
-            await pg.tap('[data-inv="9"]'); await pg.wait_for_timeout(250); await shot('promote'); await pg.tap('[data-act=promote]'); await pg.wait_for_timeout(700); await shot('promoted')
+            await pg.tap('[data-inv="9"]'); await pg.wait_for_timeout(250); await shot('promote'); await pg.tap('[data-act=promote]'); await pg.wait_for_timeout(450); await pg.tap('[data-act=promOk]'); await pg.wait_for_timeout(1900); await shot('promoted')
             check(await ev("Core.S.inv[9].g===3&&!Core.S.inv.some(o=>o&&o.id==='stone')"), f'{th}: 승급 (6개)')
             for id_ in ['safe', 'vault']:
                 await pick(id_); await shot(id_); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(1500); await shot(id_ + '_roll')   # 금고 연출 (T25c)

@@ -7,7 +7,7 @@ const argv = process.argv.slice(2);
 const CORE = path.resolve(argv.find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'src', 'core.js'));
 const QUICK = argv.includes('--quick');
 const Core = require(CORE);
-Core.PREP.ready = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
+Core.PREP.ready = Core.PREP.ready0 = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
 const { CFG, BAL, WEAPONS, WEAPON_IDS, SKILLS } = Core;
 const CM = Core.CAP_M;   // 궁극(포인트 3개)의 핵심 수치 배율
 let n = 0;
@@ -1834,7 +1834,7 @@ function scene(type, lines, secs, opt) {
   }
   // 고집 불통: 준비 시간 +30초, 더하는 몫 x2 (굵은 물길과 함께면 +80%p), 준비 뒤 판을 못 옮김
   {
-    const S = pipe(67), r0 = Core.PREP.ready; Core.PREP.ready = 3; take('gate');
+    const S = pipe(67), r0 = Core.PREP.ready; Core.PREP.ready = Core.PREP.ready0 = 3; take('gate');
     Core.step(1 / 60); assert(S.prep.rdy > 32.9, '준비 33초 ' + S.prep.rdy);
     near(Core.pipeRate(3), 0.5 + 2 * 0.5, '3개 150%');
     const b = S.m3; assert(Core.m3Swap(5, 10).ok && !Core.gateLock(), '준비 중에는 옮김');
@@ -1842,7 +1842,7 @@ function scene(type, lines, secs, opt) {
     const r = Core.m3Swap(5, 10); assert(!r.ok && r.gate, '준비 뒤에는 못 옮김');
     take('thick'); near(Core.pipeRate(4), 1 + 0.8, '굵은 물길과 함께 4개 180%');
     S.prep.rdy = 0; S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert(Core.prepGo());
-    assert(!Core.gateLock() && S.prep.rdy > 32.9, '다음 웨이브도 준비 33초'); Core.PREP.ready = r0;
+    assert(!Core.gateLock() && S.prep.rdy > 32.9, '다음 웨이브도 준비 33초'); Core.PREP.ready = Core.PREP.ready0 = r0;
   }
   // 급류: 피해 x1.25, 웨이브 중(준비 뒤) 10초마다 한 줄 예고, 4초 뒤 새 블록. 보스와 상관없다
   {
@@ -1874,7 +1874,7 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
 }
 ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
 {
-  const P = Core.PREP, DT = 1 / 60; P.ready = 3;
+  const P = Core.PREP, DT = 1 / 60; P.ready = P.ready0 = 3;
   for (const id of Core.WAVE_IDS) assert(Core.WAVES[id].desc, '웨이브 설명 ' + id);
   Core.seed(72); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S;
   Core.step(DT); assert(S.wave && S.prep.phase === 'wave' && S.prep.rdy > 2.9, '첫 웨이브도 준비 시간부터');
@@ -1924,7 +1924,7 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
 ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로, 냉각수 탱크·발화 장치는 키우기, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
 /* 17. 도전 웨이브 (T11④ ①): 제안 규칙(연속 수·간격·천칭·30%), 난이도 n+2 와 웨이브 번호 n+3, 장기전·이자, 카드 10장, 조건 7개, 수치 조절 */
 {
-  const DT = 1 / 30, P = Core.PREP, C = Core.CHAL, T = Core.test, BAL_ = Core.BAL; P.ready = 0;
+  const DT = 1 / 30, P = Core.PREP, C = Core.CHAL, T = Core.test, BAL_ = Core.BAL; P.ready = P.ready0 = 0;
   const pipe = (sd) => { Core.seed(sd); T.newGame({ god: true }, 520, 'pipe'); const S = Core.S; S.bossOnly = 'giant'; return S; };
   const toRest = (S, dmg) => {   // 이번 웨이브를 바로 막는다 (dmg: 받은 피해로 기록)
     if (!S.wave) Core.step(DT);
@@ -1962,7 +1962,7 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
     assert(Core.chalOpen() && !Core.prepGo(), '묻는 동안에는 시작하지 않는다');
     { const n = X.wn; let t = 0; while (X.prep.phase === 'rest' && t < 60) { Core.step(DT); t += DT; } assert(Math.abs(t - C.wait) < 0.1 && X.wn === n + 1 && !X.ch && !X.chOff && X.prep.rdy > P.ready - 0.1, '15초 안에 안 고르면 보통 웨이브 ' + t); }
     toRest(X); X.chOff = { c: ['regen', 'guard'], t: 0 }; assert(!Core.chalAnswer(true), '묻기 전에는 답할 수 없다'); assert(Core.prepGo() && X.prep.phase === 'rest' && Core.chalOpen(), '다음 웨이브를 누르면 묻는다');
-    assert(Core.chalAnswer(true) && X.ch && X.prep.phase === 'wave' && Math.abs(X.prep.rdy - C.ready) < 1e-9, '받으면 도전 웨이브, 준비 시간 5초');
+    assert(Core.chalAnswer(true) && X.ch && X.prep.phase === 'wave' && Math.abs(X.prep.rdy - C.rdyUp) < 1e-9, '받으면 도전 웨이브, 준비 시간 +2초');
     const Y = pipe(106); assert(!Core.chalAnswer(true), '제안이 없으면 답할 수 없다');
     for (const id of Core.CHAL_IDS) assert(Core.CHAL_C[id].name && typeof Core.CHAL_C[id].desc === 'string' && Core.CHAL_C[id].desc.length > 0, '조건 설명 ' + id);
   }
@@ -2265,7 +2265,13 @@ Core.seed(null);
     assert(Core.chooseAug(0).ok); for (const evo of [0, 1]) { w.evo = evo; w.lv = evo ? 12 : 100; Core.dirty(w); S.inv[0] = Core.mkItem('reaug'); assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 100 && S.pendingAug.options[0].g === 3, '100강 선택'); Core.skipAug(true); } }
   // 승급석: 1·2·6개, 특별 파츠·전설은 안 됨, 한 칸에 쌓인다
   { const S = pipe(212); rest(S); S.inv[0] = { kind: 'p', id: 'dmg', g: 0 }; S.inv[1] = { kind: 'i', id: 'stone', g: 0, n: 8 }; const st = () => (S.inv[1] ? S.inv[1].n : 0);
-    for (const left of [7, 5]) { assert(Core.promote(0).ok); assert.strictEqual(st(), left); } assert(!Core.promote(0).ok, '6개 필요'); S.drops.push(Core.mkItem('stone', 2)); Core.step(1 / 30); assert.strictEqual(st(), 9, '쌓임'); assert(Core.promote(0).ok && S.inv[0].g === 3 && st() === 3); assert(!Core.promoteInfo(0), '전설'); }
+    for (const left of [7, 5]) { assert(Core.promote(0).ok); assert.strictEqual(st(), left); } assert(!Core.promote(0).ok, '6개 필요'); S.drops.push(Core.mkItem('stone', 2)); Core.step(1 / 30); assert.strictEqual(st(), 9, '쌓임'); assert(Core.promote(0).ok && S.inv[0].g === 3 && st() === 3); assert(!Core.promoteInfo(0), '전설');
+    const w = S.slots[1]; w.parts[2] = { id: 'dmg', g: 0 }; Core.dirty(w); const d0 = Core.stats(w).dmg, at = { k: 1, p: 2 };   // 장착한 파츠와 기지 파츠
+    assert(Core.promoteInfo(at).need === 1 && Core.promote(at).ok && w.parts[2].g === 1 && Core.stats(w).dmg > d0 && st() === 2, '장착 파츠 승급');
+    S.base.parts[0] = { id: 'shield', g: 1 }; Core.bdirty(); assert(Core.promote({ k: 'base', p: 0 }).ok && S.base.parts[0].g === 2 && !S.inv[1], '기지 파츠 승급'); assert(!Core.promoteInfo({ k: 1, p: 0 }), '빈 칸'); }
+  // 준비 시간: 웨이브 1 은 12초, 10 부터 5초, 그 사이는 고르게. 도전은 +2초
+  { const P = Core.PREP, r = [P.ready0, P.ready]; P.ready0 = 12; P.ready = 5; const S = pipe(214), at = (n) => { S.wn = n; return Core.readyT(); };
+    assert(at(1) === 12 && at(10) === 5 && at(40) === 5 && Math.abs(at(4) - (12 - 7 / 3)) < 1e-9); S.ch = { c: [], n: 10 }; assert(at(10) === 7); [P.ready0, P.ready] = r; }
   // 금고: 파츠 금고는 안 가진 보스 파츠부터, 꾸러미 금고는 60/30/10
   { const S = pipe(213); rest(S); const got = new Set(); for (let k = 0; k < Core.WANTED.length; k++) { S.inv[14] = Core.mkItem('vault'); const o = Core.useItem(14); assert(o.ok && Core.PARTS[o.item.id].sp === 'boss'); got.add(o.item.id); S.inv[k] = o.item; S.inv[14] = null; } assert.strictEqual(got.size, Core.WANTED.length, '겹치지 않음');
     const c = [0, 0, 0, 0]; for (let k = 0; k < 4000; k++) { S.inv.fill(null); S.inv[0] = Core.mkItem('safe'); const o = Core.useItem(0); assert(o.ok && S.inv[0] === o.item); c[o.q]++; } assert(Math.abs(c[1] / 4000 - 0.6) < 0.03 && Math.abs(c[3] / 4000 - 0.1) < 0.02, '확률 ' + c); }

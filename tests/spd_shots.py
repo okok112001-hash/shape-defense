@@ -59,6 +59,7 @@ async def main():
         check(await ev("() => !!document.querySelector('.modal.start')"), '뒤로: 시작 화면')
 
         # 추천: 모두 100강, 판 이음, 웨이브 6 난이도
+        await ev("() => { Core.PREP.ready = Core.PREP.ready0 = 0; }")   # 준비 시간 없이 웨이브 시계만 본다
         await tap('text=시작')
         await ev("() => { Core.S.cheat = { god: true }; Core.test.maxAll(); Core.test.addTime(450); }"); await ev(LINK)
         await adv(19); s = await ev(STATE); check(not s['shown'], f'20초 전에는 안 뜸 {s}')
@@ -74,7 +75,7 @@ async def main():
         await next_wave(); await adv(21); s = await until_shown(); check(s['shown'], f'다음 웨이브에 다시 뜸 {s}')
         await tap('#speedBtn'); await shot('5_2x_fading', 300, True)
         await pg.wait_for_timeout(1000); s = await ev(STATE); check(s['hidden'] and s['txt'] == '2배', f'2배를 누르면 사라짐 {s}')
-        await tap('#speedBtn'); await adv(3); s = await ev(STATE); check(s['hidden'] and s['txt'] == '1배', f'1배로 돌아와도 그 웨이브엔 안 뜸 {s}')
+        await tap('#speedBtn'); check(await ev("document.querySelector('#speedBtn').classList.contains('lk')"), '한 번 더: 잠금 2배'); await tap('#speedBtn'); await adv(3); s = await ev(STATE); check(s['hidden'] and s['txt'] == '1배', f'1배로 돌아와도 그 웨이브엔 안 뜸 {s}')
         # 기지가 맞은 웨이브: 19초에 적 하나를 기지에 닿게 한다
         await next_wave(); await adv(19)
         await ev("() => { const S = Core.S; let e = S.enemies.find(o => !o.dead && !o.boss && !o.cr); if (!e) { Core.step(1 / 60); e = S.enemies.find(o => !o.dead && !o.boss && !o.cr); } e.y = Core.H; e.stunT = 0; e.hp = e.maxHp = 1e15; }   // 체력을 크게: 그 프레임에 먼저 맞아 쓰러지지 않게")

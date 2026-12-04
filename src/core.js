@@ -1134,22 +1134,32 @@ function useItem(i, arg) {
   }
   return out;
 }
-// 승급석: 인벤토리의 파츠를 다음 등급으로. 특별 파츠와 다음 등급이 없는 파츠는 안 된다
-function promoteInfo(i) {
-  const it = S && S.inv[i]; if (!it || it.kind !== 'p' || it.g > 2) return null;
+// 승급석: 파츠를 다음 등급으로. 특별 파츠와 다음 등급이 없는 파츠는 안 된다
+// at: 인벤토리 칸 번호, 또는 장착한 파츠 { k: 무기 칸 번호나 'base', p: 파츠 칸 번호 }
+const promHold = (at) => (at.k === 'base' ? S.base : S.slots[at.k]);
+function promPart(at) {
+  if (!S || at == null) return null;
+  if (typeof at === 'number') { const it = S.inv[at]; return it && it.kind === 'p' ? it : null; }
+  const h = promHold(at); return (h && h.parts[at.p]) || null;
+}
+function promoteInfo(at) {
+  const it = promPart(at); if (!it || it.g > 2) return null;
   const D = PARTS[it.id]; if (!D || D.sp || !gradeOk(D, it.g + 1)) return null;
   return { need: ITEM.need[it.g], have: stoneN() };
 }
-function promote(i) {
-  const f = promoteInfo(i), P = S && S.prep;
+function promote(at) {
+  const f = promoteInfo(at), P = S && S.prep;
   if (!f || f.have < f.need || S.over || (P && P.phase !== 'rest')) return { ok: false };
   let n = f.need;
   for (let k = 0; k < S.inv.length && n > 0; k++) {
     const o = S.inv[k]; if (!o || o.kind !== 'i' || o.id !== 'stone') continue;
     const u = Math.min(n, o.n); o.n -= u; n -= u; if (!o.n) S.inv[k] = null;
   }
-  S.inv[i] = Object.assign({}, S.inv[i], { g: S.inv[i].g + 1 }); S.invDirty = true;
-  return { ok: true, g: S.inv[i].g };
+  const it = promPart(at), up = Object.assign({}, it, { g: it.g + 1 });
+  if (typeof at === 'number') S.inv[at] = up;
+  else { const h = promHold(at); h.parts[at.p] = up; if (at.k === 'base') bdirty(); else dirty(h); S.slotDirty = true; }
+  S.invDirty = true;
+  return { ok: true, g: up.g };
 }
 
 /* ---------- 장착과 해제 ---------- */
@@ -3496,13 +3506,14 @@ function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)
 // fill: 웨이브 세기 배수. 예전 방식의 CFG.waveFill(1.2)은 12초에 몰아 나오고 8초 쉬는 구조를 봇에 맞춘 보정이라 쓰지 않는다 (고르게 나오면 연속 등장과 같으니 1)
 // ready: 웨이브 시작 전 준비 시간 (T17e, 사용자 결정 2026-12-01: 3초 → 2026-12-05: 5초, 배속과 상관없이 실제 시간, 일시정지면 멈춤, '바로 시작'으로 건너뜀).
 //   그동안 적이 나오지 않고 웨이브 시계(S.wt)도 멈춰 보스 시각·웨이브 막대는 준비 뒤부터, 플레이 시간에도 들지 않는다(정비 시간 P.rest 에 더함). 남은 시간 P.rdy
-const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready: 5 };
-// 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 다음 웨이브를 시작할 때 제안(조건 2개 중 하나만 보임, wait 초 안에 안 고르면 보통 웨이브, 2026-12-03). 받으면 그 웨이브 n 이 도전(준비 시간 ready 초 동안 조건을 다 보임):
+//   웨이브가 오르면 짧아진다 (사용자 결정 2026-12-05): 웨이브 1 은 ready0 초, 웨이브 readyN 부터 ready 초, 그 사이는 고르게
+const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready0: 12, ready: 5, readyN: 10 };
+// 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 다음 웨이브를 시작할 때 제안(조건 2개 중 하나만 보임, wait 초 안에 안 고르면 보통 웨이브, 2026-12-03). 받으면 그 웨이브 n 이 도전(준비 시간이 연출만큼 rdyUp 초 길고, 그동안 조건을 다 보임):
 // 난이도 수치가 웨이브 n+up 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // 조건: rush 급습(적이 rush 초 동안), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
-const CHAL = { p: 0.3, streak: 3, wait: 15, ready: 7, up: 2, skip: 3, card0: 0.7, card1: 1.5, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
+const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.7, card1: 1.5, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
   rush: 60, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 4 };
 const CHAL_C = {
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },
@@ -3518,7 +3529,8 @@ const chHas = (id) => !!(S && S.ch && S.ch.c.indexOf(id) >= 0);   // 지금 도�
 function chRes() { return S.ch && S.ch.c.indexOf('resist') >= 0 ? CHAL.resist : 1; }   // 저항: 적이 받는 둔화 세기·얼림과 기절 시간·밀치기 거리에 곱한다 (도전 웨이브가 아니면 1)
 let rdyK = 1;   // 준비 시간이 게임 시간 1초에 줄어드는 양 (화면이 1/배속으로 맞춰 실제 시간으로 흐르게 한다. 도구는 1)
 function readyScale(k) { rdyK = k > 0 ? k : 1; }
-function readyT() { return (S.ch ? CHAL.ready : PREP.ready) + (hasPact('gate') ? PACT.gateReady : 0); }   // 이번 준비 시간 (고집 불통이면 더 길다)
+function readyBase(n) { return PREP.ready + (PREP.ready0 - PREP.ready) * Math.max(0, 1 - (Math.max(1, n) - 1) / (PREP.readyN - 1)); }   // 웨이브 n 의 준비 시간
+function readyT() { return readyBase(S.wn) + (S.ch ? CHAL.rdyUp : 0) + (hasPact('gate') ? PACT.gateReady : 0); }   // 이번 준비 시간 (고집 불통이면 더 길다)
 function rapidStep(dt) {   // 급류: 웨이브 중(준비 시간 뒤) rapidEvery 초마다 판의 한 줄을 예고한다 (교란체 예고가 걸려 있으면 이번은 거른다)
   const b = S.m3; if (!b) return;
   S.rpT = (S.rpT == null ? PACT.rapidEvery : S.rpT) - dt;
@@ -3744,7 +3756,7 @@ const TUNE = [
   ['CRATE.from', '황금체·보급 상자', '상자 나오기 시작 (난이도 시간)', 0, 600, 15, '초', () => CRATE.from, (v) => { CRATE.from = v; }],
   ['CHAL.p', '도전', '제안 확률 (조건이 맞을 때마다)', 0, 1, 0.05, '%', () => CHAL.p, (v) => { CHAL.p = v; }],
   ['CHAL.wait', '도전', '제안을 고르는 시간', 5, 60, 5, '초', () => CHAL.wait, (v) => { CHAL.wait = v; }],
-  ['CHAL.ready', '도전', '받은 뒤 준비 시간', 1, 15, 1, '초', () => CHAL.ready, (v) => { CHAL.ready = v; }],
+  ['CHAL.rdyUp', '도전', '더하는 준비 시간', 0, 15, 1, '초', () => CHAL.rdyUp, (v) => { CHAL.rdyUp = v; }],
   ['CHAL.streak', '도전', '제안까지 피해 없이 막은 웨이브', 1, 10, 1, '개', () => CHAL.streak, (v) => { CHAL.streak = v; }],
   ['CHAL.card0', '도전', '일반 카드 값 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CHAL.card0, (v) => { CHAL.card0 = v; }],
   ['CHAL.card1', '도전', '희귀 카드 값 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CHAL.card1, (v) => { CHAL.card1 = v; }],
