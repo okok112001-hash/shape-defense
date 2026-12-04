@@ -1638,7 +1638,6 @@ b { font-weight: 600; }
 #chv.go, #chv.no { pointer-events: none; }
 #chv.go .dv-in > :not(.dv-d) { animation: dvout .2s ease-out forwards; }
 #chv .dv-d .ey { transform-box: fill-box; transform-origin: 50% 50%; }
-.dv-k { position: absolute; left: 12px; top: 10px; font: 13px var(--font-display); color: var(--dd); } #chv.go .dv-k { display: none; }
 #chv canvas { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; pointer-events: none; }
 #chv.go .dv-d .ey { animation: none; }
 #chv.gl::before { display: none; } #chv.gl::after, #chv.gl .dv-e { animation: dvout .35s ease-out forwards; }

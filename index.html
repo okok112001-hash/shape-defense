@@ -1656,7 +1656,6 @@ b { font-weight: 600; }
 #chv.go, #chv.no { pointer-events: none; }
 #chv.go .dv-in > :not(.dv-d) { animation: dvout .2s ease-out forwards; }
 #chv .dv-d .ey { transform-box: fill-box; transform-origin: 50% 50%; }
-.dv-k { position: absolute; left: 12px; top: 10px; font: 13px var(--font-display); color: var(--dd); } #chv.go .dv-k { display: none; }
 #chv canvas { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; pointer-events: none; }
 #chv.go .dv-d .ey { animation: none; }
 #chv.gl::before { display: none; } #chv.gl::after, #chv.gl .dv-e { animation: dvout .35s ease-out forwards; }
@@ -5305,7 +5304,7 @@ const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready: 3 };
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // 조건: rush 급습(적이 rush 초 동안), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
-const CHAL = { p: 0.3, streak: 3, wait: 15, ready: 6, up: 2, skip: 3, card0: 0.7, card1: 1.5, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
+const CHAL = { p: 0.3, streak: 3, wait: 15, ready: 7, up: 2, skip: 3, card0: 0.7, card1: 1.5, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
   rush: 60, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 4 };
 const CHAL_C = {
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },
@@ -12996,7 +12995,7 @@ function waveSync() {
 // 다음 웨이브를 누르면 뜨는 도전 창: 선으로 그린 악마 문장, 조건 둘(하나는 숨김), 15초 띠. 받으면 눈이 번뜩이며 준비 카드로 넘어간다
 const chvEl = document.createElement('div'); chvEl.id = 'chv'; chvEl.hidden = true; elO.parentNode.insertBefore(chvEl, elO);
 const DARE_LINES = ['겁나면 돌아가라.', '네 기지가 얼마나 버티나 보자.', '여기까지다. 아니면 증명해라.', '제법이군. 더 버틸 수 있나?'];
-const dv = { k: -1, fx: null, pre: null, O: null, at: 0, out: 0, go: false, s: '', bar: null, num: null };
+const dv = { fx: null, pre: false, O: null, at: 0, out: 0, go: false, s: '', bar: null, num: null };
 const EMBERS = `<div class="dv-e">${Array.from({ length: 14 }, (_, i) => { const q = (k) => hash(i * 7.3 + k), d = 5 + q(2) * 6; return `<i style="left:${(4 + q(1) * 92).toFixed(1)}%;--s:${(2.5 + q(3) * 3.5).toFixed(1)}px;--x:${((q(4) - 0.5) * 90).toFixed(0)}px;--y:${(-38 - q(5) * 42).toFixed(0)}vh;animation-duration:${d.toFixed(1)}s;animation-delay:${(-q(6) * d).toFixed(1)}s"></i>`; }).join('')}</div>`;   // 떠오르는 불티
 function dareHtml(O) {
   const S = C.S, d = C.CHAL_C[O.c[0]], n = (S.wn || 0) + 1;
@@ -13012,9 +13011,9 @@ function dareHtml(O) {
 function dareSync() {
   const S = C.S, on = mode === 'play' && !!S && C.chalOpen(), O = on ? S.chOff : null;
   if (on && dv.O !== O) {                        // 연다 (일시정지에서 돌아올 때는 등장 연출 없이)
-    const back = dv.key === O.c.join() && dv.n === S.wn; clearTimeout(dv.out); dv.out = 0; dv.O = O; dv.fx = dv.pre = null; dv.key = O.c.join(); dv.n = S.wn; dv.go = false; dv.at = performance.now(); dv.s = '';
-    dv.k = S.cheat ? window.__dvk = ((window.__dvk === undefined ? -1 : window.__dvk) + 1) % DVG.n : 0; chvEl.innerHTML = dareHtml(O) + (S.cheat ? `<i class="dv-k">연출 ${dv.k + 1} ${DVG.name[dv.k]}</i>` : ''); chvEl.className = back ? '' : 'in'; chvEl.hidden = false; dv.bar = chvEl.querySelector('.dv-fu i'); dv.num = chvEl.querySelector('.dv-fu b');
-  } else if (!on && dv.O) {                      // 닫는다: 받았으면 문장이 커지며 걷히고, 아니면 사그라든다
+    const back = dv.key === O.c.join() && dv.n === S.wn; clearTimeout(dv.out); dv.out = 0; dv.O = O; dv.fx = null; dv.pre = false; dv.key = O.c.join(); dv.n = S.wn; dv.go = false; dv.at = performance.now(); dv.s = '';
+    chvEl.innerHTML = dareHtml(O); chvEl.className = back ? '' : 'in'; chvEl.hidden = false; dv.bar = chvEl.querySelector('.dv-fu i'); dv.num = chvEl.querySelector('.dv-fu b');
+  } else if (!on && dv.O) {                      // 닫는다: 받았으면 타 들어가 눈만 남고(dvGo), 아니면 사그라든다
     dv.O = null;
     if (mode !== 'play' || !S || S.over) dareEnd();
     else { dv.key = ''; chvEl.className = dv.go ? 'go' : 'no'; dv.out = setTimeout(dareEnd, RM.matches ? 250 : dv.go ? DVG.end : 420); if (dv.go && !RM.matches) dvGo(); }
@@ -13025,66 +13024,42 @@ function dareSync() {
     const p = Math.max(0, O.t / C.CHAL.wait), s = p.toFixed(3); if (s !== dv.s) { dv.s = s; dv.bar.style.width = (p * 100).toFixed(1) + '%'; const n = Math.ceil(O.t) + '초'; if (dv.num.textContent !== n) dv.num.textContent = n; chvEl.classList.toggle('hot', O.t <= 5); }
   }
 }
-function dareEnd() { clearTimeout(dv.out); dv.out = 0; dv.O = null; dv.fx = dv.pre = null; chvEl.hidden = true; chvEl.innerHTML = ''; }
+function dareEnd() { clearTimeout(dv.out); dv.out = 0; dv.O = null; dv.fx = null; dv.pre = false; chvEl.hidden = true; chvEl.innerHTML = ''; }
 function dareAns(yes) {
   if (mode !== 'play' || !dv.O || !C.chalOpen() || performance.now() - dv.at < 500) return;
   dv.go = yes; if (C.chalAnswer(yes)) { Snd.play(yes ? 'dareok' : 'tap'); prepSync(); } else dv.go = false;
 }
-/* 도전을 받는 연출 (T24): 문장의 선이 서서히 사라지고 눈이 끝까지 남는 동안, 불과 불씨와 걷히는 어둠을 셰이더로 그린다 */
+/* 도전을 받는 연출 (T24): 문장의 선이 서서히 사라지고, 어둠이 화면 가장자리부터 종이처럼 타 들어와 눈만 남았다 감긴다. 타는 어둠과 불씨는 셰이더 */
 const DVF = `precision highp float;
-uniform vec2 R, C; uniform float S, T, D; uniform int K;
+uniform vec2 R, C; uniform float S, T, D;
 float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p) { return ns(p) * .55 + ns(p * 2.03 + 7.1) * .3 + ns(p * 4.1 + 3.7) * .15; }
-float sg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)); }
-vec4 ov(vec4 b, vec3 c, float a) { return vec4(mix(b.rgb, c, a), a + b.a * (1. - a)); }   // 곱하지 않은 색끼리 (b.a 는 따로)
 float st(float e, float w, float x) { return smoothstep(e - w, e + w, x); }
 // 다섯 단계로 끊은 불의 색
 vec3 heat(float f) { vec3 c = vec3(.30, .075, .095); c = mix(c, vec3(.64, .17, .2), st(.2, .025, f)); c = mix(c, vec3(.87, .31, .31), st(.42, .025, f)); c = mix(c, vec3(1., .55, .46), st(.64, .025, f)); return mix(c, vec3(1., .87, .8), st(.84, .025, f)); }
-// 떠오르는 불씨 한 겹: 바람(wd)에 기울어 날리는 작은 조각. 크기·밝기·깜빡임이 저마다 다르다
-vec2 em(vec2 q, float z, float v, float wd, float sd, float dn) {
-  q.x -= wd * q.y * -1.; q.y += T * v + sd * 91.; float sl = cos(q.y * .012 + sd * 5. + T) * .2; q.x += sin(q.y * .012 + sd * 5. + T) * 17. + sin(q.y * .037 + sd) * 4.;
+// 떠오르는 불씨 한 겹 (x 세기, y 밝기): 크기·밝기·깜빡임이 저마다 다르다
+vec2 em(vec2 q, float z, float v, float sd, float dn) {
+  q.x += .06 * q.y; q.y += T * v + sd * 91.; float sl = cos(q.y * .012 + sd * 5. + T) * .2; q.x += sin(q.y * .012 + sd * 5. + T) * 17. + sin(q.y * .037 + sd) * 4.;
   vec2 i = floor(q / z), f = (fract(q / z) - .5) * z; float r = h1(i + sd), a = h1(i + sd + 3.1), b = h1(i + sd + 8.7);
   if (r > dn) return vec2(0);
-  f -= (vec2(a, b) - .5) * z * .55; f.x += f.y * (sl - wd); f.x += f.y * (b - .5) * .5; float w = .65 + min(z, 70.) * .013 * (.3 + 1.2 * a * a), st = 1.5 + min(v, 330.) * .006, d = length(f * vec2(1., 1. / st)), k = .45 + .55 * sin(T * (6. + 9. * b) + a * 40.);
-  k = max(k, .12); return vec2(smoothstep(w + .5, w - .5, d) * (.5 + .5 * k) + .16 * k * exp(-dot(f, f) / (w * w * 14.)), a * k);
+  f -= (vec2(a, b) - .5) * z * .55; f.x += f.y * (sl - .06) + f.y * (b - .5) * .5; float w = .65 + min(z, 70.) * .013 * (.3 + 1.2 * a * a), d = length(f * vec2(1., 1. / (1.5 + v * .006))), k = max(.12, .45 + .55 * sin(T * (6. + 9. * b) + a * 40.));
+  return vec2(smoothstep(w + .5, w - .5, d) * (.5 + .5 * k) + .16 * k * exp(-dot(f, f) / (w * w * 14.)), a * k);
 }
 void main() {
-  vec2 q = vec2(gl_FragCoord.x, 0) / D; q.y = R.y - gl_FragCoord.y / D; vec2 p = (q - C) / S, n = (q - R * vec2(.5, .32)) / (R * vec2(.9, .6));
-  vec3 bg = mix(vec3(.173, .078, .094), vec3(.059, .035, .047), clamp(length(n) / .62, 0., 1.)); bg = mix(bg, vec3(.016, .008, .012), clamp((length(n) - .62) / .38, 0., 1.));
-  vec2 e = p - vec2(0, 7.5); float L = length(e * vec2(.8, 1)) * S / R.y, up = R.y - q.y, A = 1.; vec4 o = vec4(bg, 1.); float dn = 0., near = 1.;
-  float fd = smoothstep(1.2, 1.7, T), soft = 1. - smoothstep(0., 1., fd * 1.9 - .9 + L * .9 * step(.001, fd)); // 바깥부터 부드럽게 걷히는 어둠
-  if (K == 0) {            // 불씨 바람
-    o.a = soft; dn = .8 * smoothstep(.05, .45, T) * (1. - smoothstep(1.4, 2., T));
-  } else if (K == 1) {     // 타들어 감: 어둠이 네 가장자리부터 종이처럼 타 들어와 눈만 남는다
-    vec2 m = vec2(abs(q.x - C.x) / (R.x * .5), e.y < 0. ? -e.y * S / (C.y + 7.5 * S) : e.y * S / (R.y - C.y - 7.5 * S)); float l = pow(pow(m.x, 2.6) + pow(m.y, 2.6), 1. / 2.6), x = clamp((T - .4) / 1.35, 0., 1.);
-    l = mix(length(e) * S / (R.x * .5), l, smoothstep(.1, .8, l)); float r = mix(1.55, -.1, x * (1.22 - .22 * x)), g = r - l - (fb(q * .017) - .5) * .3 * smoothstep(0., .5, l) - (ns(q * .1) - .5) * .05; A = st(0., .006, g);
-    o.a = A; float b = clamp(1. - g / .13, 0., 1.); o = vec4(mix(o.rgb, heat(b * b * 1.05), A * smoothstep(0., .25, b)), A); dn = .55 * smoothstep(.2, .6, T) * (1. - smoothstep(1.5, 1.95, T)); near = .25 + exp(-abs(g) * 5.);
-  } else if (K == 2) {     // 불바다: 아래에서 불길이 일어 눈 아래까지 넘실대다 가라앉는다
-    float F = .52 * smoothstep(.05, .85, T) * (1. - 1.15 * smoothstep(.95, 1.5, T)) - .05, y = up / R.y, w = fb(vec2(q.x * .013, up * .006 - T * 1.5)) - .5;
-    float m = fb(vec2(q.x * .026 + w * 2.4, up * .0095 - T * 2.4)), ed = .12 * pow(abs(q.x / R.x * 2. - 1.), 2.); F *= 1. + ed * 3.;
-    float h = (F - y) * 1.25 + (m - .56) * 1.45 * smoothstep(0., .2, F + .05); o.a = soft; float hm = st(0., .01, h), al = max(o.a, hm * (1. - smoothstep(1.25, 1.5, T)));
-    o.rgb = mix(o.rgb + vec3(.3, .05, .05) * smoothstep(.5, 0., y - F) * F, heat(clamp(h * .8 + .04 + .22 * smoothstep(1.2, 1.5, T), 0., .8)), hm); o.a = al; dn = .6 * smoothstep(.1, .5, T) * (1. - smoothstep(1.5, 2., T));
-  } else {                 // 타는 문장 / 타는 눈
-    vec2 a = vec2(abs(p.x), p.y); float gl = 0., sw = (fb(vec2(p.x * .07, p.y * .05 + T * 2.6)) - .5), h;
-    if (K == 3) {          // 문장 둘레에서 불이 타오르다 잦아든다
-      float pw = smoothstep(0., .4, T) * (1. - smoothstep(.7, 1.35, T)); vec2 b = vec2(abs(p.x + sw * 14.), p.y + 4. + sw * 20.); b.y = b.y < -8. ? -8. + (b.y + 8.) * .66 : b.y;
-      float d = min((b.x / 30. + abs(b.y - 4.) / 34. - 1.) * 22., min(sg(b, vec2(14, -22), vec2(21, -38)), sg(b, vec2(21, -38), vec2(26, -10))) - 3.);
-      float m = fb(vec2(p.x * .1 + sw * 2., p.y * .05 + T * 3.)); h = pw * 1.02 - max(d, 0.) / 20. - m * .95 + .05; gl = exp(-max(d, 0.) / 30.) * pw * .3; if (d < 0.) h = min(h, pw * .42 - m * .8 + .02 + d * .012);
-      h = min(h, .74);
-    } else {               // 두 눈에서 불꽃이 위로 타오른다
-      float pw = smoothstep(.15, .7, T) * (1. - smoothstep(1.3, 1.75, T)), hi = max(0., 7. - a.y); vec2 b = vec2(a.x - hi * .36 + sw * hi * .8, a.y); float y = b.y < 7. ? 7. + (b.y - 7.) * .1 : b.y;
-      float d = sg(vec2(b.x, y), vec2(6.5, 10.5), vec2(15., 5.5)) - 2.2, m = fb(vec2(p.x * .15 + sw * 2., p.y * .065 + T * 3.4)); h = pw * 1.15 - max(d, 0.) / 5.5 - m * .8 - hi / 85.; gl = exp(-length(a - vec2(11, 2)) / 22.) * pw * .4; h = min(h, .6);
-    }
-    o.rgb += vec3(.8, .17, .17) * gl; o.rgb = mix(o.rgb, heat(clamp(h * 1.12, 0., 1.)), st(0., .02, h)); o.a = soft;
-    dn = .55 * smoothstep(.1, .5, T) * (1. - smoothstep(1.4, 1.95, T));
-  }
-  vec3 c = o.rgb * o.a; float al = o.a;
-  if (dn > 0.) {
-    float v = K == 0 ? 2.1 : 1., wd = K == 0 ? .55 : .06; vec2 s = em(q, 58., 150. * v, wd, 1.7, dn), s2 = em(q, 34., 100. * v, wd, 4.2, dn * .7), s3 = em(q, 110., 270. * v, wd * 1.15, 7.9, dn * .7); if (s2.x > s.x) s = s2; if (s3.x > s.x) s = s3;
-    s.x *= near * smoothstep(0., .25, dn);
-    vec2 u = (p - vec2(0, -6)) / vec2(34., 44.); float k = smoothstep(.12, .4, T) * (1. - smoothstep(.75, 1.2, T)) * smoothstep(1.35, .75, length(u)); if (k > 0.) { vec2 s4 = em(q, 15., 75. * v, wd, 2.9, .6 * k); if (s4.x > s.x) s = s4; }   // 사라지는 선에서 떨어지는 불씨
-    vec3 w = mix(vec3(.82, .25, .27), vec3(1., .6, .48), smoothstep(.3, .8, s.y)); float z = clamp(s.x, 0., 1.); c = c * (1. - z) + w * z; al = al * (1. - z) + z;
+  vec2 q = vec2(gl_FragCoord.x, 0) / D; q.y = R.y - gl_FragCoord.y / D; vec2 p = (q - C) / S, n = (q - R * vec2(.5, .32)) / (R * vec2(.9, .6)), e = p - vec2(0, 7.5);   // p: 문장 단위, e: 눈에서 잰 자리
+  vec3 bg = mix(vec3(.173, .078, .094), vec3(.059, .035, .047), clamp(length(n) / .62, 0., 1.)); bg = mix(bg, vec3(.016, .008, .012), clamp((length(n) - .62) / .38, 0., 1.));   // 도전 창의 바탕 (#chv::before)
+  // 어둠: 네 가장자리(l = 1)에서 눈(0)으로 타 들어온다. g 는 남은 거리
+  vec2 m = vec2(abs(q.x - C.x) / (R.x * .5), e.y < 0. ? -e.y * S / (C.y + 7.5 * S) : e.y * S / (R.y - C.y - 7.5 * S)); float l = pow(pow(m.x, 2.6) + pow(m.y, 2.6), 1. / 2.6), x = clamp((T - .4) / .95, 0., 1.);
+  l = mix(length(e) * S / (R.x * .5), l, smoothstep(.1, .8, l));
+  float g = mix(1.55, .36, x * (1.45 - .45 * x)) - .55 * smoothstep(1.5, 1.78, T) - l - (fb(q * .017) - .5) * .3 * smoothstep(0., .5, l) - (ns(q * .1) - .5) * .05, al = st(0., .006, g), b = clamp(1. - g / .13, 0., 1.);
+  vec3 c = mix(bg, heat(b * b * 1.05), smoothstep(0., .25, b)) * al;
+  float dn = .55 * smoothstep(.2, .6, T) * (1. - smoothstep(1.5, 1.95, T));
+  if (dn > 0.) {           // 불씨: 타는 자리 가까이에서 많이, 사라지는 선에서도 떨어진다
+    vec2 s = em(q, 58., 150., 1.7, dn), s2 = em(q, 34., 100., 4.2, dn * .7), s3 = em(q, 110., 270., 7.9, dn * .7); if (s2.x > s.x) s = s2; if (s3.x > s.x) s = s3;
+    s.x *= (.25 + exp(-abs(g) * 5.)) * smoothstep(0., .25, dn);
+    float k = smoothstep(.12, .4, T) * (1. - smoothstep(.75, 1.2, T)) * smoothstep(1.35, .75, length((p - vec2(0, -6)) / vec2(34., 44.))); if (k > 0.) { vec2 s4 = em(q, 15., 75., 2.9, .6 * k); if (s4.x > s.x) s = s4; }
+    float z = clamp(s.x, 0., 1.); c = c * (1. - z) + mix(vec3(.82, .25, .27), vec3(1., .6, .48), smoothstep(.3, .8, s.y)) * z; al = al * (1. - z) + z;
   }
   gl_FragColor = vec4(c, al);
 }`;
@@ -13094,15 +13069,15 @@ function dvGl(cv) {
   g.attachShader(P, sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}')); g.attachShader(P, sh(g.FRAGMENT_SHADER, DVF)); g.linkProgram(P);
   if (!g.getProgramParameter(P, g.LINK_STATUS)) { console.error(g.getShaderInfoLog(g.getAttachedShaders(P)[1])); return null; }
   g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
-  const U = (n) => g.getUniformLocation(P, n), u = { R: U('R'), C: U('C'), S: U('S'), T: U('T'), D: U('D'), K: U('K') };
-  return (k, t, W, H, x, y, s) => { g.viewport(0, 0, cv.width, cv.height); g.uniform2f(u.R, W, H); g.uniform2f(u.C, x, y); g.uniform1f(u.S, s); g.uniform1f(u.T, t); g.uniform1f(u.D, cv.width / W); g.uniform1i(u.K, k); g.drawArrays(g.TRIANGLES, 0, 3); };
+  const U = (n) => g.getUniformLocation(P, n), u = { R: U('R'), C: U('C'), S: U('S'), T: U('T'), D: U('D') };
+  return (t, W, H, x, y, s) => { g.viewport(0, 0, cv.width, cv.height); g.uniform2f(u.R, W, H); g.uniform2f(u.C, x, y); g.uniform1f(u.S, s); g.uniform1f(u.T, t); g.uniform1f(u.D, cv.width / W); g.drawArrays(g.TRIANGLES, 0, 3); };
 }
-const DVG = { n: 5, name: ['불씨', '타들어 감', '불바다', '타는 문장', '타는 눈'], end: 2000, ln: [.1, .8], ey: [[1.45, 1.8], [1.4, 1.62], [1.45, 1.8], [1.45, 1.8], [1.45, 1.8]] };   // ln: 선이 사라지는 때, ey: 눈이 사라지는 때 (초)
+const DVG = { end: 2000, ln: [.1, .8], ey: [1.48, 1.64] };   // end: 창을 지우는 때 (ms), ln: 선이 사라지는 때, ey: 눈이 감기는 때 (초)
 let dvCv = null, dvPaint;                      // 셰이더 캔버스 하나를 계속 쓴다 (창이 떠 있는 동안 미리 만들어 누르는 순간이 끊기지 않게)
 function dvPre() {
   if (!dvCv) { dvCv = document.createElement('canvas'); dvPaint = dvGl(dvCv); }
   const d = Math.min(1.5, window.devicePixelRatio || 1), W = chvEl.clientWidth, H = chvEl.clientHeight; dvCv.width = Math.round(W * d); dvCv.height = Math.round(H * d); dvCv.style.visibility = 'hidden'; chvEl.appendChild(dvCv);
-  if (dvPaint) dvPaint(dv.k, 0, W, H, W / 2, H / 4, 1); dv.pre = true;
+  if (dvPaint) dvPaint(0, W, H, W / 2, H / 4, 1); dv.pre = true;
 }
 function dvGo() {
   if (!dv.pre) dvPre();
@@ -13111,10 +13086,10 @@ function dvGo() {
   chvEl.classList.add(dvPaint ? 'gl' : 'nogl'); dvCv.style.visibility = dvPaint ? '' : 'hidden'; readyEl.style.setProperty('--qd', '1.6s'); dvDraw();
 }
 function dvDraw() {
-  const f = dv.fx, t = (performance.now() - f.t0) / 1000, ss = (a, b) => { const x = v01((t - a) / (b - a)); return x * x * (3 - 2 * x); }, l = 1 - ss(...DVG.ln), q = ss(...DVG.ey[dv.k]);
-  if (dvPaint) dvPaint(dv.k, t, f.W, f.H, f.x, f.y, f.s);
+  const f = dv.fx, t = (performance.now() - f.t0) / 1000, ss = (a, b) => { const x = v01((t - a) / (b - a)); return x * x * (3 - 2 * x); }, l = 1 - ss(...DVG.ln), q = ss(...DVG.ey);
+  if (dvPaint) dvPaint(t, f.W, f.H, f.x, f.y, f.s);
   for (const e of f.ln) e.style.opacity = l.toFixed(3);
-  const w = v01(t / .2), z = ss(DVG.ey[dv.k][0] - .25, DVG.ey[dv.k][0] + .05), mx = (a, b, k) => Math.round(a + (b - a) * k);   // 눈: 번뜩였다가 붉게 식으며 감긴다
+  const w = v01(t / .2), z = ss(DVG.ey[0] - .25, DVG.ey[0] + .05), mx = (a, b, k) => Math.round(a + (b - a) * k);   // 눈: 번뜩였다가 붉게 식으며 감긴다
   f.ey.style.fill = `rgb(255,${mx(mx(122, 230, w), 96, z)},${mx(mx(112, 223, w), 94, z)})`; f.ey.style.opacity = (1 - q * q).toFixed(3); f.ey.style.transform = `scale(${(1 + .12 * w).toFixed(3)},${((1 + .12 * w) * (1 - q)).toFixed(3)})`;
 }
 // 건너뛰는 선: 웨이브 n 에서 n+skip 으로 넘어가는 도면 (사이의 웨이브 자리에는 카드)
