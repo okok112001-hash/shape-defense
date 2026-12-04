@@ -1405,12 +1405,31 @@ b { font-weight: 600; }
   background-repeat: no-repeat;
 }
 .cell.kp.kb::before { background-position: 3px 3px, calc(100% - 3px) 3px, 9px calc(100% - 5px), calc(100% - 9px) calc(100% - 5px); }
-.want { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.wantb { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-align: left; }
-.wantb > svg { width: 34px; height: 34px; flex: none; }
-.wantb span { display: grid; gap: 2px; min-width: 0; }
-.wantb b { font-size: 13.5px; }
-.wantb small { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--dim); white-space: nowrap; }
+/* 보스 수배서 (T27): 벽보 한 장 */
+.want { --pp: color-mix(in srgb, #ffc83d 13%, var(--panel)); --pe: color-mix(in srgb, var(--ink) 82%, transparent); width: 100%; max-width: 340px; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.want.dk { --pp: color-mix(in srgb, #ffc83d 8%, var(--panel)); }
+.want > * { flex: none; }
+.wpo .in { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 16px 8px; background: var(--pp); border: 2px solid var(--pe); border-bottom: 0; border-radius: 3px 3px 0 0; text-align: center; }
+.wpo .wsg { display: block; width: 208px; fill: none; stroke: var(--ink); stroke-width: .62; stroke-linejoin: round; stroke-linecap: round; }
+.wpo .mug { align-self: stretch; height: clamp(64px, calc(100dvh - 456px), 150px); display: grid; place-items: center; overflow: hidden; border: 1.5px solid var(--pe); background: repeating-linear-gradient(0deg, transparent 0 20px, var(--line) 20px 21px), color-mix(in srgb, var(--c) 7%, var(--panel)); }
+.wpo .mug svg { width: auto; height: clamp(62px, calc(100dvh - 462px), 144px); overflow: visible; }
+.wpo .nm { font: 26px/1 var(--font-display); }
+.wpo p { margin: 0; min-height: 36px; display: grid; place-content: center; color: var(--dim); word-break: keep-all; text-wrap: balance; }
+.wpay { position: relative; align-self: stretch; display: flex; align-items: center; gap: 10px; min-height: 100px; margin-top: 8px; padding: 12px 10px 10px; text-align: left; border: 1.5px solid var(--g3); border-radius: 8px; background: color-mix(in srgb, var(--g3) 9%, var(--panel)); }
+.wpay .lb { position: absolute; left: 9px; top: -9px; padding: 0 6px; font: 13px/17px var(--font-display); color: var(--panel); background: var(--g3); border-radius: 4px; }
+.wpay .pic { width: 48px; height: 48px; }
+.wpay .pic > svg { width: 32px; height: 32px; }
+.wpay .tx { display: grid; gap: 3px; min-width: 0; }
+.wpay .tx b { font: 18px/1.1 var(--font-display); color: var(--g3); }
+.wpay .tx small { font-size: 12px; line-height: 1.4; word-break: keep-all; }
+.wtr { display: block; width: 100%; height: 10px; margin-top: -1px; overflow: visible; }
+.wtr .f { fill: var(--pp); }
+.wtr .l { fill: none; stroke: var(--pe); stroke-width: 2; stroke-linejoin: round; }
+.wft { display: grid; gap: 8px; padding: 10px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; }
+.wfs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.wantb { height: 42px; min-width: 0; display: grid; place-items: center; overflow: hidden; border: 1.5px solid var(--line); border-radius: 6px; }
+.wantb svg { width: 32px; height: 32px; }
+.wantb.on { border: 2px solid var(--accent); background: var(--pp); }
 .qty { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; text-align: center; }
 .qty b { font: 28px/1 var(--font-display, inherit); font-variant-numeric: tabular-nums; color: var(--ink); }
 .qty .btn { font-size: 22px; padding: 8px 0; }

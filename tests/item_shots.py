@@ -42,8 +42,11 @@ async def main():
             check(await ev("Core.S.pendingAug&&Core.S.pendingAug.lv===45&&Core.S.pendingAug.slot===1"), f'{th}: 증강 재선택 45강')
             await pg.tap('[data-act=skipAug]'); await pg.wait_for_timeout(600); await pg.tap('[data-act=skipOk]'); await pg.wait_for_timeout(400)
             await pick('wanted'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(400); await shot('want')
-            over = await ev("(()=>{const m=document.querySelector('.want');const r=m.getBoundingClientRect();return [...m.querySelectorAll('*')].filter(e=>{const q=e.getBoundingClientRect();return q.width&&q.right>r.right+1}).length+[...m.querySelectorAll('.wantb')].filter(e=>e.scrollWidth>e.clientWidth+1).length})()")
-            check(over == 0, f'{th}: 보스 고르기 창 넘침 {over}')
+            for t in await ev("Core.WANTED"):      # 보스마다 벽보가 화면 안에 들고 넘치지 않는지
+                await pg.tap(f'[data-wsel="{t}"]'); await pg.wait_for_timeout(120); await shot('want_' + t)
+                over = await ev("(()=>{const m=document.querySelector('.want');return [m.scrollHeight-m.clientHeight,m.getBoundingClientRect().top,...[...m.querySelectorAll('.in,.in p,.wpay,.tx,.wfs')].map(e=>e.scrollWidth-e.clientWidth)]})()")
+                check(over[0] <= 1 and over[1] >= 0 and max(over[2:]) <= 1, f'{th}: 수배서 {t} 넘침 {over}')
+            await pg.tap('[data-wsel="stone"]'); await pg.wait_for_timeout(150); check(await ev("!Core.S.wd"), f'{th}: 얼굴은 보기만')
             await pg.tap('[data-want="stone"]'); await pg.wait_for_timeout(300); check(await ev("Core.S.wd==='stone'"), f'{th}: 수배서'); await shot('wanted')
             await pick('flare'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); check(await ev("Core.S.flr===1"), f'{th}: 신호탄')
             await pick('pouch'); await shot('pouch'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); await shot('pouch_qty')   # 개수 묻는 창 (최대 5)

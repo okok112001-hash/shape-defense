@@ -542,6 +542,7 @@ const DMN = '<path class="fa" d="M9-20Q19-27 20-44 33-28 24-3M-9-20Q-19-27-20-44
 const SHARD = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#ffc83d" fill-opacity=".85" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2v20M3 7l18 10M21 7L3 17" stroke="#b07a00" stroke-opacity=".45" stroke-width="1"/></svg>`;
 const FLAME = `<svg viewBox="0 0 24 24" width="16" height="16" ${SVG_ATTR}><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-6z"/></svg>`;
 // 아이템 그림 (T25b): 굵은 잉크 바깥선, 명암 두 단계의 옅은 면, 안의 기호만 색(--c), 작은 빛. 24 단위
+const WANTD = 'M3.70 4.10L4.18 7.50L4.67 5.12L5.15 7.50L5.63 4.10M6.63 7.50L7.60 4.10L8.57 7.50M7.12 6.41L8.08 6.41M9.57 7.50L9.57 4.10L11.50 7.50L11.50 4.10M12.50 4.10L14.43 4.10M13.47 4.10L13.47 7.50M17.37 4.10L15.43 4.10L15.43 7.50L17.37 7.50M15.43 5.80L16.98 5.80M18.37 4.10L19.33 4.10L20.30 5.29L20.30 6.31L19.33 7.50L18.37 7.50L18.37 4.10';   // WANTED 글자 (폰트 없이 선으로. 수배서 그림과 수배서 창)
 const ITIC = (() => {
   const P = (d, x) => `<path d="${d}" ${x}/>`, K = 'currentColor', V = 'var(--c)';
   const sh = (d, o) => P(d, `fill="${K}" fill-opacity="${o}" stroke="none"`), cf = (d, o = 1) => P(d, `fill="${V}" fill-opacity="${o}" stroke="none"`);          // 잉크 면, 색 면
@@ -560,7 +561,7 @@ const ITIC = (() => {
   return {
     gold: yl(TK, .42) + yl(TKL, .3) + ln(PERF, .9, .5) + yl('M9 7.600h6l3 3.100-6 6.700-6-6.700z', .8) + cf('M12 7.600h3l3 3.100-6 6.700z', .28) + cl('M9 7.600h6l3 3.100-6 6.700-6-6.700zM6 10.700h12', 1.3) + cl('M9 7.600l1.500 3.100L12 7.600l1.500 3.100L15 7.600M10.500 10.700 12 17.400l1.500-6.700', .7, .8) + ln(TK),
     deal: sh(TK, .07) + sh(TKL, .13) + ln(PERF, .9, .5) + cl('M12 7.300v9.500M9.800 16.900h4.400M7.600 8.900h8.800', 1.4) + cl('M7.600 8.900 5.900 12M7.600 8.900 9.300 12M16.400 8.900 14.700 12M16.400 8.900 18.100 12', .8) + cf('M5.300 12h4.600a2.300 2.300 0 0 1-4.600 0zM14.100 12h4.600a2.300 2.300 0 0 1-4.600 0z') + `<circle cx="12" cy="7" r="1.300" fill="${V}" stroke="none"/>` + ln(TK),
-    wanted: yl(BILL, .3) + ln('M3.70 4.10L4.18 7.50L4.67 5.12L5.15 7.50L5.63 4.10M6.63 7.50L7.60 4.10L8.57 7.50M7.12 6.41L8.08 6.41M9.57 7.50L9.57 4.10L11.50 7.50L11.50 4.10M12.50 4.10L14.43 4.10M13.47 4.10L13.47 7.50M17.37 4.10L15.43 4.10L15.43 7.50L17.37 7.50M15.43 5.80L16.98 5.80M18.37 4.10L19.33 4.10L20.30 5.29L20.30 6.31L19.33 7.50L18.37 7.50L18.37 4.10', .95) + cf('M7.03 10.2h3.15l2.23 2.23v3.15l-2.23 2.23h-3.15l-2.23-2.23v-3.15z', .32) + cf('M8.6 10.2h1.57l2.23 2.23v3.15l-2.23 2.23H8.6z', .22) + cl('M7.03 10.2h3.15l2.23 2.23v3.15l-2.23 2.23h-3.15l-2.23-2.23v-3.15z', 1.3) + cf('M6.24 12.94l1.9 1.14-0.3 1.14-1.29-0.38zM10.96 12.94l-1.9 1.14 0.3 1.14 1.29-0.38z') + yl('M17.4 10.3l2.3 2.3-2.3 2.3-2.3-2.3z') + ln('M17.4 10.3l2.3 2.3-2.3 2.3-2.3-2.3z', .7) + ln('M15.3 17h4.2', 1.2) + ln(BILL),   // WANTED(폰트 없이 선으로), 보스 얼굴, 현상금
+    wanted: yl(BILL, .3) + ln(WANTD, .95) + cf('M7.03 10.2h3.15l2.23 2.23v3.15l-2.23 2.23h-3.15l-2.23-2.23v-3.15z', .32) + cf('M8.6 10.2h1.57l2.23 2.23v3.15l-2.23 2.23H8.6z', .22) + cl('M7.03 10.2h3.15l2.23 2.23v3.15l-2.23 2.23h-3.15l-2.23-2.23v-3.15z', 1.3) + cf('M6.24 12.94l1.9 1.14-0.3 1.14-1.29-0.38zM10.96 12.94l-1.9 1.14 0.3 1.14 1.29-0.38z') + yl('M17.4 10.3l2.3 2.3-2.3 2.3-2.3-2.3z') + ln('M17.4 10.3l2.3 2.3-2.3 2.3-2.3-2.3z', .7) + ln('M15.3 17h4.2', 1.2) + ln(BILL),   // WANTED(폰트 없이 선으로), 보스 얼굴, 현상금
     vault: cf(ARCH, .26) + cf('M2.300 16.800h19.400v2.900H2.300z', .5) + `<circle cx="12" cy="11" r="6.200" fill="var(--panel)" stroke="none"/>` + cf('M12 4.800a6.200 6.200 0 0 1 0 12.400 8.200 8.200 0 0 0 0-12.400z', .2) + crown(12, 11.100, .37) + `<circle cx="12" cy="11" r="6.200" stroke="${V}" stroke-width="1.900"/>` + hi('M7.500 7.600a6 6 0 0 1 2.200-1.900', .9) + ln('M4.700 19.700v2.100M19.300 19.700v2.100') + ln(ARCH) + ln('M4.700 17.900h.01M19.300 17.900h.01', 1.400),
     flare: wing + `<g transform="matrix(-1 0 0 1 24 0)">${wing}</g>` + cf('M7.700 8.300h8.600v9.700H7.700z', .28) + cf('M12 8.300h4.300v9.700H12z', .22) + cl('M7.700 13.100h8.600', 1.300) + cf('M10.800 8.300h2.400v3.200l-1.200-.8-1.200.8z') + cl('M7.700 8.300h8.600v9.700H7.700z', 1.700),
     reaug: cf('M12 12V6.300l4.900 2.850v5.700z', .75) + cf('M12 12l4.900 2.850L12 17.700l-4.900-2.850z', .42) + cf('M12 12 7.100 14.850v-5.700L12 6.300z', .18) + cl('M12 6.300l4.900 2.850v5.700L12 17.700l-4.900-2.850v-5.700z', 1.500) + cl('M12 12V6.300M12 12l4.900 2.850M12 12l-4.900 2.850', .9) + ln('M3.300 15.500A9.500 9.500 0 0 1 17.500 4.300M20.700 8.500A9.500 9.500 0 0 1 6.500 19.700M14.300 4.700l3.400-.3-.5-3.300M9.700 19.300l-3.400.3.500 3.300'),
@@ -3045,13 +3046,14 @@ function useTicketAt(i) {
 }
 // 아이템 사용 (T25). arg: 고른 무기 칸이나 보스
 let pouchI = -1, pouchN = 1;               // 황금 블록 주머니: 몇 개 쓸지 묻는 창이 열린 인벤토리 칸과 고른 개수
+let wantT = C.WANTED[0];                    // 수배서 창에서 보고 있는 보스
 let wantI = -1;                             // 보스 수배서: 보스를 고르는 창이 열린 인벤토리 칸
 const ITEM_NO = { dup: '이미 예약되어 있습니다.', scale: '다음 웨이브에는 이미 천칭이 나옵니다.', lv: () => `${C.CFG.augEvery}강부터 쓸 수 있습니다.`, none: '지금은 쓸 수 없습니다.', busy: '' };
 function useItemAt(i, arg) {
   const S = C.S, it = S.inv[i], cell = elB.querySelector(`[data-inv="${i}"]`), from = cell && cell.getBoundingClientRect(), r = C.useItem(i, arg);
   if (!r.ok) {
     if (r.reason === 'full') { say('놓을 자리가 없습니다.', true); return false; }
-    if (r.reason === 'target') { if (it.id === 'wanted') { wantI = i; Snd.play('tap'); renderOverlay(); } return false; }
+    if (r.reason === 'target') { if (it.id === 'wanted') { wantI = i; wantT = C.WANTED[0]; Snd.play('tap'); renderOverlay(); } return false; }
     const m = ITEM_NO[r.reason]; if (m) say(typeof m === 'function' ? m() : m, true); return false;
   }
   wantI = -1; pouchI = -1; sel = null; msg = '';
@@ -3232,10 +3234,22 @@ function pouchHtml(mx) {
     <button type="button" class="btn primary" data-act="pouchOk">사용</button>
     <button type="button" class="btn" data-act="pouchNo">취소</button></div>`;
 }
+// 보스 수배서 (T27): 벽보 한 장에 고른 보스와 현상금(보스 파츠), 아래 얼굴 줄에서 보스를 바꿔 본다
+const WDESC = {
+  ghost: '블록을 망령으로 만듭니다. 이어진 무기는 적을 회복시킵니다.', stone: '블록을 돌로 굳힙니다. 돌은 옮길 수도 이을 수도 없습니다.',
+  corrode: '블록을 부식시킵니다. 이어진 무기는 0강이 됩니다.', jammer: '블록을 봉쇄합니다. 이어진 무기는 쏘지 못합니다.',
+  jumble: '블록판의 한 줄을 모두 새 블록으로 바꿉니다.', charge: '다른 레인으로 옮겨 가며 빠르게 돌진합니다.',
+  shield: '정면에서 오는 공격을 방패로 막습니다.', giant: '체력이 아주 많고 단단합니다.',
+};
+const WTEAR = (() => { let d = 'M0 0'; for (let i = 0; i < 14; i++) d += `L${i * 10 + 5} 7L${i * 10 + 10} 0`; return `<svg class="wtr" viewBox="0 -1 140 10" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="${d}V-1H0z"/><path class="l" d="${d}" vector-effect="non-scaling-stroke"/></svg>`; })();   // 찢어진 아래쪽
 function wantHtml() {
-  return `<div class="modal"><h2>보스 수배서</h2><p>다음 보스를 고르세요. 잡으면 파츠를 받습니다.</p>
-    <div class="want">${C.WANTED.map(t => { const id = C.bossPart(t); return `<button type="button" class="wantb" data-want="${t}">${bossSvg(t)}<span><b>${C.ENEMIES[t].name}</b><small>${partIcon(id, 15)}${C.PARTS[id].name}</small></span></button>`; }).join('')}</div>
-    <button type="button" class="btn" data-act="wantNo">닫기</button></div>`;
+  const t = wantT, p = { kind: 'p', id: C.bossPart(t), g: 3 }, nm = (x) => C.ENEMIES[x].name;
+  return `<div class="want${theme.scheme === 'light' ? '' : ' dk'}"><div class="wpo" style="--c:${ECOL[t]}"><div class="in">
+      <svg class="wsg" viewBox="3.1 3.5 17.8 4.6" role="img" aria-label="보스 수배서"><path d="${WANTD}"/></svg>
+      <div class="mug">${bossSvg(t)}</div><b class="nm">${nm(t)}</b><p>${WDESC[t]}</p>
+      <div class="wpay"><span class="lb">현상금</span>${picHtml(p)}<span class="tx"><b>${C.PARTS[p.id].name}</b><small>${C.partDesc(p)}</small></span></div></div>${WTEAR}</div>
+    <div class="wft"><div class="wfs">${C.WANTED.map(x => `<button type="button" class="wantb${x === t ? ' on' : ''}" data-wsel="${x}" aria-label="${nm(x)}">${bossSvg(x)}</button>`).join('')}</div>
+      <div class="d-acts two"><button type="button" class="btn primary" data-want="${t}">수배</button><button type="button" class="btn" data-act="wantNo">닫기</button></div></div></div>`;
 }
 function tapSlot(k) {
   const S = C.S, w = S.slots[k];
@@ -3679,6 +3693,7 @@ $('#app').addEventListener('click', (ev) => {
   }
   if (partSwap) return;
   if (ds.prm != null) { if (prm && prm.at == null) { prm.at = { k: prm.k, p: +ds.prm }; prm.t0 = performance.now(); Snd.play('tap'); renderOverlay(); } return; }   // 승급할 파츠 고르기
+  if (ds.wsel) { wantT = ds.wsel; Snd.play('tap'); renderOverlay(); return; }
   if (ds.want) { if (wantI >= 0) useItemAt(wantI, ds.want); return; }   // 보스 수배서
   if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
   if (swK >= 0) return;
