@@ -291,7 +291,7 @@ const Snd = (function () {
     chflip: [40, () => { hiss(0.08, 0.07, 2600, 0.8, 'bandpass'); tone('triangle', 520, 700, 0.06, 0.05, 0.06); }],         // 보상 카드를 뒤집음
     cx1: [60, () => { tone('triangle', 392, 523, 0.2, 0.07); hiss(0.1, 0.05, 1800, 1.2, 'bandpass'); }],                    // 카드 틈의 빛이 파랑으로
     cx2: [60, () => { tone('triangle', 523, 698, 0.24, 0.08); tone('sine', 1047, 1397, 0.2, 0.03); hiss(0.12, 0.06, 2200, 1.2, 'bandpass'); }],   // 보라로
-    cx3: [60, () => { tone('triangle', 698, 988, 0.3, 0.09); tone('sine', 1397, 1976, 0.24, 0.035); swell('sawtooth', 65, 98, 1.3, 0.07, 160, 900); swell('noise', 0, 0, 1.3, 0.07, 200, 1500); }],   // 주황으로, 차오르다 터진다
+    cx3: [60, () => { tone('triangle', 698, 988, 0.3, 0.09); tone('sine', 1397, 1976, 0.24, 0.035); swell('sawtooth', 65, 98, 2.1, 0.07, 160, 900); swell('noise', 0, 0, 2.1, 0.07, 200, 1500); }],   // 주황으로, 차오르다 터진다
     leap: [500, () => { tone('sine', 330, 784, 0.75, 0.05); tone('triangle', 1047, 1047, 0.3, 0.07, 0.82); tone('sine', 1568, 1568, 0.4, 0.035, 0.86); }],   // 웨이브를 건너뜀
     skill: [60, () => seq('triangle', [659, 988], 0.12, 0.09, 0.06)],
     swap: [300, () => { hiss(0.22, 0.05, 1500, 1.1, 'bandpass'); seq('triangle', [392, 587, 880], 0.12, 0.08, 0.07); }],   // 무기 교체
@@ -7427,9 +7427,14 @@ function chRest(box, R) {                    // 다 골랐다. 나머지: 조금
     .forEach((j, n) => setTimeout(() => { if (!box.isConnected) return; chTurn(els[j], R.cards[j], false); if (n % 2 === 0) Snd.play('chflip'); }, rm ? 0 : 130 + n * 115 + hash(j * 4.1) * 80));
   setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, rm ? 400 : 1250);
 }
-/* 고른 카드를 뒤집는 연출 (T25d): 떠올라 천천히 계속 돌고, 앞면의 빛이 틈으로 새어 나온다. 빛은 파랑 → 보라 → 주황으로 오르며
-   등급만큼 이어지다가 터진다 (일반은 그냥 뒤집힌다). spd: 전체 빠르기, a: 단계가 끝날 때의 각도 (단계마다 같은 빠르기라 등급이 미리 보이지 않는다). 누르면 건너뛴다. 값은 등급·단계 순서 (ms, 도) */
-const CXV = { spd: .6, z: 2.1, up: 210, hold: [0, 340, 430, 880], s: [1.16, 1.38, 1.7, 2.1], m: [0, .15, .55, 1], a: [30, 52, 80, 137], veil: [0, .4, .66, .88], turn: 340, stay: [-130, 260, 720, 1450], back: 320, n: [0, 10, 22, 46], col: ['#dfe5f0', '#5cb8ff', '#c48bff', '#ffa63d'], hot: ['#ffffff', '#dff1ff', '#f1e4ff', '#fff0dc'] };   // hot: 빛 가운데의 밝은 심
+/* 고른 카드를 뒤집는 연출 (T25d): 떠올라 돌다가, 앞면의 빛이 틈으로 새면 멈칫하고(어라?) 다시 돈다. 더 높은 빛(파랑 → 보라 → 주황)이 들 때마다
+   더 오래 멈칫하고 더 느리게 돌다가 터진다 (일반은 그냥 뒤집힌다). hold: 단계 길이, p: 그 가운데 멈칫하는 동안. spd: 전체 빠르기, a: 단계가 끝날 때의 각도 (단계마다 같은 빠르기라 등급이 미리 보이지 않는다). 누르면 건너뛴다. 값은 등급·단계 순서 (ms, 도) */
+const CXV = { spd: .6, z: 2.1, up: 210, hold: [0, 470, 680, 1290], p: [0, 250, 360, 540], s: [1.16, 1.38, 1.7, 2.1], m: [0, .15, .55, 1], a: [27, 55, 81, 140], veil: [0, .4, .66, .88], turn: 340, stay: [-130, 260, 720, 1450], back: 320, n: [0, 10, 22, 46], col: ['#dfe5f0', '#5cb8ff', '#c48bff', '#ffa63d'], hot: ['#ffffff', '#dff1ff', '#f1e4ff', '#fff0dc'] };   // hot: 빛 가운데의 밝은 심
+// 단계마다 도는 모양 (0~1): 빛이 들면 급히 느려져 거의 멈췄다가, 다시 평소처럼 돈다
+const CXT = CXV.hold.map((H, k) => {
+  const a = [0]; for (let i = 0; i < 80; i++) { const t = (i + .5) / 80 * H, x = v01((t - CXV.p[k]) / 130); a.push(a[i] + .05 + .95 * Math.exp(-t / 28) + .95 * x * x * (3 - 2 * x)); }
+  return a.map(x => x / a[80]);
+});
 const cxEl = document.createElement('div'); cxEl.id = 'cx'; cxEl.className = 'chrw'; cxEl.hidden = true; elO.parentNode.appendChild(cxEl);
 let cxs = [], cxC = null, cxAt = 0;            // 뒤집히는 중인 카드들, 빛 캔버스, 지난 프레임 때
 function cxOpen(el, i, card, open, then) {
@@ -7471,9 +7476,10 @@ function cxSync() {
 function cxDraw(f, c, dt) {
   const V = CXV, q = f.q, t = f.t, b = t - f.B, tt = t / 1000;
   let k = 0; while (k < q && t >= f.T[k + 1]) k++;
-  const u = k ? v01((t - f.T[k]) / V.hold[k]) : 0, e = k ? vOut(v01((t - f.T[k]) / 260)) : 0, L = (A) => k ? A[k - 1] + (A[k] - A[k - 1]) * e : A[0];
+  const u = k ? v01((t - f.T[k]) / V.hold[k]) : 0, e = k ? vOut(v01((t - f.T[k]) / 260)) : 0, L = (A, x = e) => k ? A[k - 1] + (A[k] - A[k - 1]) * x : A[0];
+  const tk = t - f.T[k], g0 = k ? v01((tk - V.p[k]) / (V.hold[k] - V.p[k])) : 0, g = g0 * g0 * (3 - 2 * g0), fl0 = k && b < 0 ? Math.exp(-tk / 120) : 0;      // g: 다시 도는 동안 커지며 가운데로, fl0: 빛이 드는 순간의 번쩍임
   if (k > f.k) { f.k = k; if (b < 0) Snd.play('cx' + k); }
-  const up = v01(t / V.up), lift = up * up * (3 - 2 * up), suck = q > 1 ? v01((b + 150) / 150) * (1 - v01(b / 120)) : 0;      // suck: 터지기 바로 전 빛이 움츠러든다
+  const up = v01(t / V.up), lift = up * up * (3 - 2 * up), suck = k ? v01((tk - V.hold[k] + 140) / 140) * (1 - v01(b / 120)) : 0;      // suck: 단계가 끝날 때 빛이 움츠러든다 (다음 빛이 들거나 터진다)
   const bt = b >= V.turn + V.stay[q] ? v01((b - V.turn - V.stay[q]) / V.back) : 0, back = bt * bt * (3 - 2 * bt);
   if (b >= 0 && !f.ev) {                       // 터진다
     f.ev = 1; f.cc.style.removeProperty('--qc'); f.open(); f.cc.classList.add('up', 'pk', 'q' + q); if (q) Snd.play(['', 'ticket', 'aug', 'legend'][q]);
@@ -7484,16 +7490,17 @@ function cxDraw(f, c, dt) {
       o.animate([{ translate: '0 0' }, { translate: `${(dx / m * p).toFixed(1)}px ${(dy / m * p).toFixed(1)}px`, offset: .25, easing: 'ease-out' }, { translate: '0 0' }], { duration: 860, delay: m * .6, easing: 'ease-out' });
     }
   }
-  let th = k ? V.a[k - 1] + (V.a[k] - V.a[k - 1]) * u : V.a[0] * up * (1 + .545 * (1 - up));      // 멈추지 않고 돈다
+  const ci = u * 80, c0 = Math.min(79, Math.floor(ci)), C = CXT[k];
+  let th = k ? V.a[k - 1] + (V.a[k] - V.a[k - 1]) * (C[c0] + (C[c0 + 1] - C[c0]) * (ci - c0)) : V.a[0] * up * (1 + .545 * (1 - up));
   const tn = v01(b / V.turn); if (b >= 0) { const a0 = f.s0 ? f.s0[3] : V.a[q]; th = a0 + (180 - a0) * (q ? vBack(tn, 1.1) : .15 * tn * (1 - tn) * (1 - tn) + tn * tn * (3 - 2 * tn)); }
-  const sh = b < 0 && k ? [0, .3, .7, 1.5][k] * u * u : 0, m = L(V.m), sc0 = (1 + (L(V.s) - 1) * lift) * (1 - .05 * suck) * (1 + (b >= 0 ? (.05 + .04 * q) * Math.sin(Math.PI * v01(b / 320)) : 0));
+  const sh = b < 0 && k ? [0, .3, .7, 1.5][k] * u * u : 0, m = L(V.m, g), sc0 = (1 + (L(V.s, g) - 1) * lift) * (1 + (b < 0 && k ? .035 * k * Math.sin(Math.PI * v01(tk / 190)) : 0)) * (1 - .05 * suck) * (1 + (b >= 0 ? (.05 + .04 * q) * Math.sin(Math.PI * v01(b / 320)) : 0));
   let X = f.x + (f.gx - f.x) * m + Math.sin(t * .11) * sh, Y = f.y + (f.gy - f.y) * m - 7 * lift * (1 - m) + Math.cos(t * .093) * sh, sc = sc0;
   let vl = L(V.veil); if (f.s0) { const w = 1 - vOut(v01(b / 240)), s = f.s0; X += (s[0] - X) * w; Y += (s[1] - Y) * w; sc += (s[2] - sc) * w; vl += (s[4] - vl) * w; }   // 건너뛰었으면 있던 자리에서 이어진다
   if (back > 0) { X += (f.x1 - X) * back; Y += (f.y1 - Y) * back; sc += (1 - sc) * back; }
   f.px = X; f.py = Y; f.now = [X, Y, sc, th, vl];
   f.o.style.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px) rotate(${(f.r * (1 - lift)).toFixed(2)}deg) scale(${(sc / V.z).toFixed(4)})`;
   f.ci.style.transform = `rotateY(${(th * f.sd).toFixed(2)}deg)`;
-  const col = V.col[q && b >= 0 ? q : k], I = k ? ((k - 1 + e) / 3 * (.75 + .25 * u) * (1 - .5 * suck) + .18) * (1 - v01(b / 240)) : 0;      // 터진 뒤에는 서서히 옅어진다
+  const col = V.col[q && b >= 0 ? q : k], I = k ? ((k - 1 + e) / 3 * (.75 + .25 * u) * (1 - .65 * suck) + .18 + .3 * fl0) * (1 - v01(b / 240)) : 0;      // 터진 뒤에는 서서히 옅어진다
   if (b < 0) f.cc.style.setProperty('--qc', col);
   f.xs.style.setProperty('--x', col); f.xs.style.opacity = v01(th / 60).toFixed(2);
   f.xf.style.opacity = b >= 0 ? (q ? Math.pow(1 - v01((b - 60) / (260 + 110 * q)), 1.6) : 0).toFixed(3) : 1;
@@ -7502,6 +7509,7 @@ function cxDraw(f, c, dt) {
     const ex = f.w / 2 * sc * Math.abs(Math.cos(th * Math.PI / 180)) * .8, o = v01((th - 88) / 45);
     cxLeak(c, -f.sd, col, X, Y, f.h / 2 * sc, I, tt, ex); if (o > 0) cxLeak(c, f.sd, col, X, Y, f.h / 2 * sc, I * o, tt + 9, ex);
   }
+  if (fl0 > .02) { c.globalCompositeOperation = 'source-over'; fxGlow(c, col, X, Y, 90 + 35 * k, .8 * fl0); }
   if (q && b >= 0) {
     const al = 1 - back, fl = 1 - v01(b / (300 + 90 * q)), pw = [0, .6, .8, 1][q];
     fxGlow(c, col, X, Y, (80 + 60 * q) * (.85 + .4 * vOut(v01(b / 420))), pw * (fl * fl * .95 + .22 * al));
