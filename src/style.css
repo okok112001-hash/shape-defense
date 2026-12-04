@@ -285,6 +285,7 @@ b { font-weight: 600; }
 .modal h1 span { color: var(--accent-ink); }
 .modal h2 { margin: 0; font: 24px/1.1 var(--font-display); }
 .modal p { margin: 0; color: var(--dim); }
+.modal p.ask-msg { color: var(--ink); font: 700 18px/1.4 var(--font-display, inherit); }
 .modal ol { margin: 0; padding-left: 18px; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
 .rec { display: grid; gap: 6px; }
 .rec div { border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }

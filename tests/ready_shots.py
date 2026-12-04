@@ -33,7 +33,7 @@ async def main():
             fr = await ev("() => { const r = document.getElementById('fieldWrap').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }")
             for i, v in enumerate(IDS):
                 await ev("() => { Core.S.prep.rdy = 0; }"); await pg.wait_for_timeout(450)
-                await ev(f"() => {{ const S = Core.S; S.wave.v = '{v}'; S.wave.n = {i + 2}; S.prep.rdy = 3; }}"); await pg.wait_for_timeout(700)
+                await ev(f"() => {{ const S = Core.S; S.wave.v = '{v}'; S.wave.n = {i + 2}; S.prep.rdy = 5; }}"); await pg.wait_for_timeout(700)
                 await pg.screenshot(path=os.path.join(OUT, f'{pre}_{i}{v}.png'), clip=fr)
             # 바로 시작 버튼을 눌러 본다 (탭)
             await pg.tap('[data-act=readyGo]'); await pg.wait_for_timeout(500)

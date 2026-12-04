@@ -8,6 +8,7 @@ const CORE = path.resolve(argv.find((a) => !a.startsWith('--')) || path.join(__d
 const QUICK = argv.includes('--quick');
 const Core = require(CORE);
 Core.PREP.ready = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
+Core.CHAL.p = 0;     // 도전 제안(기본 100%)은 도전 묶음에서 따로 본다. 다른 묶음은 제안 없이
 const { CFG, BAL, WEAPONS, WEAPON_IDS, SKILLS } = Core;
 const CM = Core.CAP_M;   // 궁극(포인트 3개)의 핵심 수치 배율
 let n = 0;
@@ -2124,13 +2125,13 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
   // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
   {
     const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 16, '수치 조절 16개');
-    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
+    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 1 && C.resist === 0.5, '되돌리기');
     T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 60, '일반 게임은 기본값');
     Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');
   }
   C.p = 0.3;
 }
-ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이도 n+2·번호 n+3, 장기전 +3·이자 3번, 카드 10장(4/4/2)·고른 3장, 급습·밀물·선봉·재생·저항·호위대·잡석, 수치 조절');
+ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난이도 n+2·번호 n+3, 장기전 +3·이자 3번, 카드 10장(4/4/2)·고른 3장, 급습·밀물·선봉·재생·저항·호위대·잡석, 수치 조절');
 /* T18. 특별 파츠: 보스 전리품·도전 훈장 */
 {
   const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
@@ -2167,7 +2168,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     L.parts[0] = { id: 'dmg', g: 3 }; Core.dirty(L); near(Core.stats(w).dmg / d0, 1.2 + P.dmg.v[3] / 100, '왼쪽 파츠 따라함');
     Core.swapSlots(0, 2); near(Core.stats(w).dmg / d0, 1.2, '왼쪽 칸이 바뀜');
   }
-  // 석판 각인기: 새 판에 그 종류 돌 3개(0행 제외, 옮길 수 없음), 그 종류에만 이어지고 2개로 셈
+  // 석판 각인기: 새 판에 그 종류 돌 3개(0행 제외, 옮길 수 없음), 그 종류에만 이어지고 3개로 셈
   {
     const S = pipe(85), w = S.slots[2]; w.parts[0] = { id: 'slab', g: 3 }; Core.dirty(w); toRest(S); assert(Core.prepGo());
     const b = S.m3, st = []; for (let i = 0; i < b.g.length; i++) if (b.g[i].sv) st.push(i);
@@ -2176,7 +2177,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     // 0행부터 이어 붙여 센다: 무기 2 칸 바로 아래부터 돌까지 같은 종류로 칠한다
     for (let i = 0; i < b.g.length; i++) if (!b.g[i].st) b.g[i].s = 'x';
     const r = Math.floor(st[0] / b.C), c = st[0] % b.C; for (let y = 0; y < r; y++) b.g[y * b.C + 2].s = w.type; for (let x = Math.min(2, c); x <= Math.max(2, c); x++) if (!b.g[r * b.C + x].st) b.g[r * b.C + x].s = w.type;
-    const pl = Core.pipeLinks()[2], ns = pl[1].filter((i) => b.g[i].sv).length; assert(ns >= 1 && pl[0] === pl[1].length + ns, `돌은 2개로: ${pl[0]} ${pl[1].length} ${ns}`);
+    const pl = Core.pipeLinks()[2], ns = pl[1].filter((i) => b.g[i].sv).length; assert(ns >= 1 && pl[0] === pl[1].length + 2 * ns, `돌은 3개로: ${pl[0]} ${pl[1].length} ${ns}`);
     S.slots[2] = Core.newWeapon(w.type === 'blaster' ? 'laser' : 'blaster'); assert(Core.pipeLinks()[2][1].every((i) => !b.g[i].sv), '다른 종류에는 안 이어짐');
   }
   // 충전 코일: 끊긴 시간 x2 를 모았다가 다시 쏠 때 공속 x2. 순발 회로: 물길 모양이 바뀌면 4초

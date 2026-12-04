@@ -472,7 +472,7 @@ const PICON = {
 const SPF = 'fill="currentColor" fill-opacity=".22"';
 Object.assign(PICON, {
   soul: `<path ${SPF} d="M5.200 7.600a5.600 5.600 0 0 1 11.200 0c0 3.200-1.200 4.600-2.600 5.500-1.700 1.100-1.700 2.200-.4 3 1.400.8 3 .3 3.400-1.100 1 2.500-.8 4.600-3.600 4.500-3.300-.1-5-2.300-4.500-4.700C6.700 13.200 5.200 11.200 5.200 7.600z"/><path d="M8.900 7v1.500M12.800 7v1.500" stroke-width="2.200"/><path d="M3.600 15.200c0 4.400 3.200 6.800 8.400 6.800s8.400-2.400 8.400-6.800"/>`,   // 넋이 잔으로 빨려 든다
-  slab: `<path ${SPF} d="M5.500 3.200 17 2l2.800 2.600-.6 15-2.700 2.200H6.200L4 19.400z"/><path d="M8.600 14 12 6.800l3.400 7.200z"/><path d="M9.800 18h.01M14.200 18h.01" stroke-width="2.600"/>`,   // 무늬를 새긴 돌판, 점 둘 (이음 2개)
+  slab: `<path ${SPF} d="M5.500 3.200 17 2l2.800 2.600-.6 15-2.700 2.200H6.200L4 19.400z"/><path d="M8.600 14 12 6.800l3.400 7.200z"/><path d="M8.600 18h.01M12 18h.01M15.400 18h.01" stroke-width="2.600"/>`,   // 무늬를 새긴 돌판, 점 셋 (이음 3개)
   reso: `<path d="M8.700 2.500v7.200a3.300 3.300 0 0 0 6.600 0V2.500M12 13v9" stroke-width="2.200"/><path d="M5.300 4.500c-1.200 2.200-1.200 4.600 0 6.800M18.700 4.500c1.200 2.200 1.200 4.600 0 6.800"/><path d="M2.200 3c-1.500 3.300-1.500 6.500 0 9.800M21.800 3c1.500 3.300 1.500 6.500 0 9.800" stroke-opacity=".6" stroke-width="1.500"/>`,   // 소리굽쇠
   coil: `<rect ${SPF} x="8.800" y="1.800" width="6.400" height="20.400" rx="1.600" stroke-width="1.300"/><path d="M5.500 8.200 18.500 5M5.500 12 18.500 8.800M5.500 15.800l13-3.200M5.500 19.600l13-3.200" stroke-width="2.300"/><path d="M18.500 5c1.800-.4 2.700-1.300 2.700-3M5.500 19.600c-1.800.4-2.700 1-2.700 2.600"/>`,   // 심에 감긴 전선
   quick: `<circle ${SPF} cx="4.600" cy="19" r="2.300"/><path d="M6.900 19h3l3.600-3.600V10L19 4.500"/><path d="M13.700 4H19.500V9.800"/><path d="M4.600 12.500V9l3.200-3.200M18.800 14v2.600l-2.600 2.700" stroke-width="1.500" stroke-opacity=".7"/><path d="M8.300 5.300h.01M15.800 19.700h.01" stroke-width="3"/>`,   // 꺾인 회로와 화살
@@ -2242,7 +2242,7 @@ function renderOverlay() {
   }
   if (!h && mode === 'play' && S && prepAsk) {         // 다음 웨이브 확인: 이번 정비에 강화를 안 했을 때
     if (!S.prep || S.prep.phase !== 'rest' || S.prep.up) prepAsk = false;
-    else h = `<div class="modal"><h2>강화 안 했어요</h2><p>이번 정비 때 강화를 한 번도 안 했습니다. 그대로 다음 웨이브로 넘어갈까요?</p>
+    else h = `<div class="modal"><p class="ask-msg">이번 정비 때 강화를 한 번도 안 했습니다. 그대로 다음 웨이브로 넘어갈까요?</p>
       <button type="button" class="btn primary" data-act="prepAskNo">더 정비하기</button>
       <button type="button" class="btn" data-act="prepAskGo">넘어가기</button></div>`;
   }
@@ -7711,7 +7711,7 @@ function m3Stone(g, x, y, R, id, a) {
   m3Glyph(g, G_ROCK, x, y, h * 1.3, col, 2, rgba(col, 0.3)); m3Glyph(g, G_ROCKC, x, y, h * 1.3, col, 1.6);
   g.globalAlpha = a0;
 }
-// 석판 각인기의 돌 (T18): 모서리가 깎인 돌판에 무기 그림을 파 새겼다. 판 바깥 테두리는 무기 색으로 물들고, 아래 점 둘은 이음 2개로 센다는 새김.
+// 석판 각인기의 돌 (T18): 모서리가 깎인 돌판에 무기 그림을 파 새겼다. 판 바깥 테두리는 무기 색으로 물들고, 아래 점 셋은 이음 3개로 센다는 새김.
 // 그 무기와 이어지면 새긴 홈에 빛이 흘러 천천히 숨 쉰다. 새 판에서는 빈 돌판에 끌이 지나가며 새겨진다. u: 새겨진 정도(0~1), lit: 이어짐
 const m3lit = new Set();                         // 켜진 무기와 이어진 칸 (m3Pipes 가 채운다)
 function m3Engr(t, col) {                        // 한 가지 색으로만 그린 무기 그림 (홈의 그늘과 빛)
@@ -7740,7 +7740,7 @@ function m3Slab(g, x, y, R, o, u, lit, now) {
     g.globalAlpha = a0 * (light ? 0.5 : 0.8); g.drawImage(dk, -s - 0.5, oy - s - 0.9, s * 2, s * 2);
     g.globalAlpha = a0; g.drawImage(im, -s, oy - s, s * 2, s * 2);
   }
-  for (const k of [-1, 1]) { g.fillStyle = `rgba(255,255,255,${light ? 0.8 : 0.22})`; g.beginPath(); g.arc(k * h * 0.2 + 0.5, h * 0.73 + 0.7, 1.7, 0, 6.3); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(k * h * 0.2, h * 0.73, 1.7, 0, 6.3); g.fill(); }
+  for (const k of [-1.4, 0, 1.4]) { g.fillStyle = `rgba(255,255,255,${light ? 0.8 : 0.22})`; g.beginPath(); g.arc(k * h * 0.2 + 0.5, h * 0.73 + 0.7, 1.7, 0, 6.3); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(k * h * 0.2, h * 0.73, 1.7, 0, 6.3); g.fill(); }
   g.restore();
   poly(1, 0, 0); g.lineWidth = 2; if (e < 1) { g.strokeStyle = TC.stone; g.stroke(); } g.strokeStyle = rgba(col, e); g.stroke();
   if (e < 1 && !RM.matches) {                    // 끌 끝의 불티와 떨어지는 돌가루
