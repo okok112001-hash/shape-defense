@@ -784,6 +784,10 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   if (!S.locks) S.locks = {}; if (!S.corr) S.corr = null; if (!S.notes) S.notes = []; if (S.lastBoss === undefined) S.lastBoss = null; if (S.pendingBoss === undefined) S.pendingBoss = null;
   if (S.wt == null) { S.wt = 0; S.wn = 0; S.wEnd = 0; S.wave = null; S.wLast = null; S.wTick = 0; }
   if (S.gT == null) S.gT = 0;
+  { let pk = -1;   // 예전 저장의 황금 블록 주머니(칸마다 3개·5개짜리)는 한 칸에 황금 블록 개수로 합친다
+    for (let i = 0; i < S.inv.length; i++) { const it = S.inv[i]; if (!it || it.kind !== 'i' || it.id !== 'pouch') continue;
+      if (!it.blk) { it.n = ITEM.pouch[Math.max(1, Math.min(2, it.g))] * (it.n || 1); it.blk = 1; }   // blk: 개수가 황금 블록 수인 새 방식 표시
+      it.g = 1; if (pk < 0) pk = i; else { S.inv[pk].n += it.n; S.inv[i] = null; } } }
   syncMaxHp(); }
 function setH(h) {
   if (!h || h === H) return;
@@ -1052,14 +1056,15 @@ const ITEMS = {
   vault:  { name: '보스의 파츠 금고',   g: 3, d: () => '열면 보스 파츠 하나가 나옵니다.' },
   flare:  { name: '보급 신호탄',       g: 2, d: () => `쓰면 다음 웨이브에 보급 상자가 ${ITEM.flare}번 날아옵니다.` },
   reaug:  { name: '증강 재선택권',      g: 2, to: 'slot', d: () => '무기의 지금 단계로 증강을 다시 고릅니다.' },
-  pouch:  { name: '황금 블록 주머니',   g: 1, d: (it) => `쓰면 다음 웨이브 블록판에 황금 블록 ${ITEM.pouch[it.g]}개가 놓입니다.` },
+  pouch:  { name: '황금 블록 주머니',   g: 1, stack: 1, d: () => '쓰면 다음 웨이브 블록판에 황금 블록이 놓입니다. 쓸 개수를 고릅니다.' },
   safe:   { name: '보급형 꾸러미 금고',  g: 1, d: () => '열면 아이템 하나가 나옵니다.' },
   stone:  { name: '승급석',           g: 0, stack: 1, d: () => `파츠를 다음 등급으로 올립니다. 일반 ${ITEM.need[0]}개 · 희귀 ${ITEM.need[1]}개 · 영웅 ${ITEM.need[2]}개` },
 };
 const ITEM = {
   need: [1, 2, 6],            // 승급석: 파츠 등급마다 필요한 수 (오르는 가치의 비. 등급 배수 0.25/0.5/1/2.5 의 차이, 용해로 게이지 차이도 거의 같다)
   stone: [1, 2, 4],           // 보상 등급마다 주는 승급석 (카드 값 0.7/1.5/3 웨이브치. 보급 상자 파츠 기준으로 하나가 약 0.7개치)
-  pouch: [0, 3, 5],           // 황금 블록 주머니: 등급마다 황금 블록 수
+  pouch: [0, 3, 5],           // 황금 블록 주머니: 보상 등급마다 받는 황금 블록 수 (한 칸에 쌓이고 n = 황금 블록 개수)
+  board: 25,                  // 블록판 칸 수 (5x5)
   flare: 2,                   // 보급 신호탄: 그 웨이브의 보급 상자 수 (보통 확률은 굴리지 않는다)
   safeW: [60, 30, 10],        // 보급형 꾸러미 금고: 희귀·영웅·전설 확률
 };
@@ -1071,9 +1076,13 @@ function mkItem(id, q) {   // q: 보상 등급 (1 희귀, 2 영웅, 3 전설). �
   if (id === 'gold') return { kind: 't' };
   const D = ITEMS[id]; if (!D) return null;
   if (id === 'stone') return { kind: 'i', id, g: 0, n: ITEM.stone[Math.min(2, q || 0)] };
-  return { kind: 'i', id, g: id === 'pouch' ? Math.max(1, Math.min(2, q || 1)) : D.g, n: 1 };
+  if (id === 'pouch') return { kind: 'i', id, g: 1, blk: 1, n: ITEM.pouch[Math.max(1, Math.min(2, q || 1))] };
+  return { kind: 'i', id, g: D.g, n: 1 };
 }
 const stackOf = (it) => (it && it.kind === 'i' && ITEMS[it.id] && ITEMS[it.id].stack ? S.inv.find((o) => o && o !== it && o.kind === 'i' && o.id === it.id) : null);   // 이미 있는 같은 물건 무더기
+// 주머니로 지금 더 놓을 수 있는 황금 블록 수: 새 판의 25칸에서 이미 정해진 황금 블록(만능 주형·병주고 약주고·이미 쓴 주머니)과 돌 자리를 뺀다
+function pouchRoom() { return Math.max(0, ITEM.board - (S.pch || 0) - (S && bstats().mold || 0) - (hasPact('mixed') ? PACT.mixGold + PACT.mixStone : 0)); }
+function pouchMax(i) { const it = S && S.inv[i]; return it && it.id === 'pouch' ? Math.min(it.n, pouchRoom()) : 0; }
 const stoneN = () => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id === 'stone' ? o.n : 0), 0);
 // 지금 쓸 수 있나. 반환: '' 또는 이유
 function itemBlock(i, arg) {
@@ -1083,6 +1092,7 @@ function itemBlock(i, arg) {
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
   if (it.id === 'deal') return S.dT ? 'dup' : chalScaleNext() ? 'scale' : PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none';
   if (it.id === 'flare') return S.flr ? 'dup' : '';
+  if (it.id === 'pouch') return pouchMax(i) < 1 ? 'full' : '';
   if (it.id === 'wanted') return S.wd ? 'dup' : arg == null || WANTED.indexOf(arg) >= 0 ? '' : 'none';
   if (it.id === 'reaug') {
     if (arg == null) return '';
@@ -1097,16 +1107,19 @@ function useItem(i, arg) {
   const why = itemBlock(i, arg), it = S && S.inv[i];
   if (why) return { ok: false, reason: why };
   if (ITEMS[it.id].to && arg == null) return { ok: false, reason: 'target' };
-  const out = { ok: true, id: it.id };
+  let pn = 0;
+  if (it.id === 'pouch') { pn = Math.max(1, Math.min(arg == null ? 1 : Math.floor(arg), pouchMax(i))); arg = null; }
+  const out = { ok: true, id: it.id, n: pn };
   if (it.id === 'reaug') {
     const w = S.slots[arg], lv = reaugLv(w), options = rollAugs(w.augs, AUG_POOL[w.type], lv);
     if (!options.length) return { ok: false, reason: 'none' };
     S.pendingAug = { slot: arg, lv, re: 1, options };
   }
-  S.inv[i] = null; S.invDirty = true;
+  if (it.id === 'pouch' && it.n > pn) it.n -= pn; else S.inv[i] = null;
+  S.invDirty = true;
   if (it.id === 'deal') { S.dT = 1; if (S.chOff) { S.chOff = null; S.chLast = false; } }   // 천칭이 나오는 웨이브에는 도전 제안이 없다
   else if (it.id === 'flare') S.flr = 1;
-  else if (it.id === 'pouch') S.pch = (S.pch || 0) + ITEM.pouch[it.g];
+  else if (it.id === 'pouch') S.pch = (S.pch || 0) + pn;
   else if (it.id === 'wanted') S.wd = arg;
   else if (it.id === 'safe' || it.id === 'vault') {
     const r = subG(); let got;
@@ -3925,7 +3938,7 @@ const Core = {
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, playT, tD: () => tD(),

@@ -46,7 +46,10 @@ async def main():
             check(over == 0, f'{th}: 보스 고르기 창 넘침 {over}')
             await pg.tap('[data-want="stone"]'); await pg.wait_for_timeout(300); check(await ev("Core.S.wd==='stone'"), f'{th}: 수배서'); await shot('wanted')
             await pick('flare'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); check(await ev("Core.S.flr===1"), f'{th}: 신호탄')
-            await pick('pouch'); await shot('pouch'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); check(await ev("Core.S.pch===5"), f'{th}: 주머니')
+            await pick('pouch'); await shot('pouch'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); await shot('pouch_qty')   # 개수 묻는 창 (최대 5)
+            check(await ev("document.querySelector('.qty b').textContent==='5'"), f'{th}: 주머니 창 기본 5개')
+            await pg.tap('[data-act=pouchM]'); await pg.wait_for_timeout(150); await pg.tap('[data-act=pouchOk]'); await pg.wait_for_timeout(300)
+            check(await ev("Core.S.pch===4&&Core.S.inv.find(o=>o&&o.id==='pouch').n===1"), f'{th}: 주머니 4개 사용, 1개 남음')
             await pg.tap('[data-inv="9"]'); await pg.wait_for_timeout(250); await shot('promote'); await pg.tap('[data-act=promote]'); await pg.wait_for_timeout(700); await shot('promoted')
             check(await ev("Core.S.inv[9].g===3&&!Core.S.inv.some(o=>o&&o.id==='stone')"), f'{th}: 승급 (6개)')
             for id_ in ['safe', 'vault']:

@@ -1410,6 +1410,10 @@ b { font-weight: 600; }
 .wantb span { display: grid; gap: 2px; min-width: 0; }
 .wantb b { font-size: 13.5px; }
 .wantb small { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.qty { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; text-align: center; }
+.qty b { font: 28px/1 var(--font-display, inherit); font-variant-numeric: tabular-nums; color: var(--ink); }
+.qty .btn { font-size: 22px; padding: 8px 0; }
+.qty-s { display: block; text-align: center; color: var(--dim); font-size: 12px; }
 .btn.primary.gold { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .rw.gold .rw-l { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
 #genHave { display: inline-block; }

@@ -2256,7 +2256,11 @@ Core.seed(null);
   for (let sd = 203; sd < 209; sd++) { const S = pipe(sd); rest(S); S.wn = 8; S.inv[0] = Core.mkItem('flare'); assert(Core.useItem(0).ok); go(S); const k0 = S.crK || 0;
     for (let i = 0; i < 30 * 89; i++) { for (const e of S.enemies) if (e.y > 40) e.dead = true; Core.step(1 / 30); } assert.strictEqual((S.crK || 0) - k0, 2, '상자 2번'); }
   // 황금 블록 주머니: 희귀 3, 영웅 5, 그 웨이브만
-  for (const [q, n] of [[1, 3], [2, 5]]) { const S = pipe(210); rest(S); S.inv[0] = Core.mkItem('pouch', q); assert(Core.useItem(0).ok); const G = () => S.m3.g.filter((o) => o.s === 'gold').length; go(S); assert.strictEqual(G(), n); rest(S); go(S); assert.strictEqual(G(), 0); }
+  for (const [q, n] of [[1, 3], [2, 5]]) { const S = pipe(210); rest(S); S.inv[0] = Core.mkItem('pouch', q); assert.strictEqual(S.inv[0].n, n); assert(Core.useItem(0, n).ok); assert.strictEqual(S.inv[0], null); const G = () => S.m3.g.filter((o) => o.s === 'gold').length; go(S); assert.strictEqual(G(), n); rest(S); go(S); assert.strictEqual(G(), 0); }
+  { const S = pipe(210); rest(S); S.inv[0] = Core.mkItem('pouch', 2); S.inv[1] = { kind: 'i', id: 'pouch', g: 1, n: 1 }; S.inv[2] = { kind: 'i', id: 'pouch', g: 2, n: 1 };   // 주머니는 한 칸에 쌓인다: 예전 저장(g 1 = 3개, g 2 = 5개, blk 없음)은 합쳐진다
+    Core.setState(S); assert.strictEqual(S.inv.filter((o) => o && o.id === 'pouch').length, 1); assert.strictEqual(S.inv[0].n, 13);
+    assert.strictEqual(Core.pouchMax(0), 13); assert(Core.useItem(0, 4).ok); assert.strictEqual(S.inv[0].n, 9); assert.strictEqual(S.pch, 4); assert.strictEqual(Core.pouchMax(0), 9);
+    assert(Core.useItem(0, 99).ok); assert.strictEqual(S.pch, 13); assert.strictEqual(S.inv[0], null); }
   // 증강 재선택권: 47강 → 45강, 100강·진화 무기는 100강 선택(첫째 전설), 5강 아래는 안 됨
   { const S = pipe(211); rest(S); const w = S.slots[1]; S.inv[0] = Core.mkItem('reaug'); w.lv = 4; assert.strictEqual(Core.useItem(0, 1).reason, 'lv'); w.lv = 47; assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 45 && S.pendingAug.slot === 1 && !S.inv[0]);
     assert(Core.chooseAug(0).ok); for (const evo of [0, 1]) { w.evo = evo; w.lv = evo ? 12 : 100; Core.dirty(w); S.inv[0] = Core.mkItem('reaug'); assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 100 && S.pendingAug.options[0].g === 3, '100강 선택'); Core.skipAug(true); } }
