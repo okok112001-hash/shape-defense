@@ -2931,7 +2931,7 @@ function tapSlot(k) {
     }
     renderWeapons(); renderBottom(); return;
   }
-  if (sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k)) { C.clutch(k); sel = null; Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 사형 선고 (T18): 웨이브 중 두 번 누르면 켠다
+  if (sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k)) { C.clutch(k); sel = null; Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 사신의 서약 (T18): 웨이브 중 두 번 누르면 켠다
   if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
@@ -6672,7 +6672,7 @@ function drawWaveEnd(H, e) {
   }
 }
 // 연결: 레인 아래쪽에 연결 상태 (꺼짐, 공속 -50% ~ +%)
-function spRate(w) { const st = C.stats(w); return (w.chg > 0 && st.coil ? 1 + st.coil : 1) * (w.qT > 0 && st.quick ? 1 + st.quick : 1) * (w.cbT > 0 ? C.CLUTCH.m : 1); }   // 특별 파츠 (T18): 잠깐 걸리는 공격 속도 배수 (충전 코일, 순발 회로, 사형 선고)
+function spRate(w) { const st = C.stats(w); return (w.chg > 0 && st.coil ? 1 + st.coil : 1) * (w.qT > 0 && st.quick ? 1 + st.quick : 1) * (w.cbT > 0 ? C.CLUTCH.m : 1); }   // 특별 파츠 (T18): 잠깐 걸리는 공격 속도 배수 (충전 코일, 순발 회로, 사신의 서약)
 function drawPipeTags(S, H) {
   const L = C.pipeLinks(), oa = outA(); if (oa <= 0) return;
   ctx.font = '14px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = oa;   // 웨이브를 막음: 판의 물길과 함께 꺼진다
@@ -6680,7 +6680,7 @@ function drawPipeTags(S, H) {
     const w = S.slots[k]; if (!w) continue;
     const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) * spRate(w) - 1) * 100);   // fr: 유격 동력기 (T18)
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    const sp = sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k) ? '한 번 더' : '';   // 사형 선고: 한 번 눌렀음 (한 번 더 누르면 켜진다)
+    const sp = sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k) ? '한 번 더' : '';   // 사신의 서약: 한 번 눌렀음 (한 번 더 누르면 켜진다)
     ctx.fillText(sp || (w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;
@@ -6688,7 +6688,7 @@ function drawPipeTags(S, H) {
 /* ---------- 특별 파츠 (T18): 무기 칸 위의 그림 ---------- */
 // 무기 칸은 다시 그려질 때마다 새 요소가 되므로, 그 위에 덮은 캔버스 하나에 매 프레임 그린다 (그릴 것이 있을 때만). 칸 위로 SPUP 만큼 전장에 걸친다.
 // 충전 코일: 못 쏘는 동안 칸 테두리에 전선이 아래(물길)에서부터 감기고, 쏘면 흐르며 풀린다. 순발 회로: 칸 양옆의 회로가 켜지고 남은 시간만큼 남는다.
-// 사형 선고 (T23): 평소에는 칸 모서리에 두건 표식, 켜면 저승사자가 솟아 칸 전체를 덮고 눈이 타오른다(옷자락 길이가 남은 시간).
+// 사신의 서약 (T23): 평소에는 칸 모서리에 두건 표식, 켜면 저승사자가 솟아 칸 전체를 덮고 눈이 타오른다(옷자락 길이가 남은 시간).
 const spCv = document.createElement('canvas'); spCv.id = 'spCv'; spCv.hidden = true; spCv.setAttribute('aria-hidden', 'true'); $('#app').appendChild(spCv);
 const spG = spCv.getContext('2d'), SPUP = 54, spV = new WeakMap();   // 무기마다 화면 상태
 const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn || s.roam; };

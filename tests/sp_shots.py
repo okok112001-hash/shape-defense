@@ -1,4 +1,4 @@
-"""특별 파츠 (T18) 그림 검사와 캡처: 파츠 아이콘과 모서리 출처 표시(인벤토리·대장간), 석판 각인기의 돌, 무기 칸 위의 충전 코일·순발 회로·사형 선고·유격 동력기.
+"""특별 파츠 (T18) 그림 검사와 캡처: 파츠 아이콘과 모서리 출처 표시(인벤토리·대장간), 석판 각인기의 돌, 무기 칸 위의 충전 코일·순발 회로·사신의 서약·유격 동력기.
    실행 (저장소 루트, 먼저 python build.py): python tests/sp_shots.py [테마들 쉼표로, 기본 paper,navy] [rm]
    결과: dist/sp/<테마>_<이름>.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, sys, pathlib
@@ -26,7 +26,7 @@ async def run(b, TH):
     y0 = await ev("document.getElementById('weapons').getBoundingClientRect().top") - 66
     async def shot(tag, full=False, h=None):
         await pg.screenshot(path=os.path.join(OUT, pre + tag + '.png'), clip=None if full else {'x': 0, 'y': y0, 'width': VW, 'height': h or VH - y0})
-    # 무기 칸: 충전 코일(끊김) / 순발 회로 / 사형 선고 / 석판 각인기 / 충전 코일(이어짐)
+    # 무기 칸: 충전 코일(끊김) / 순발 회로 / 사신의 서약 / 석판 각인기 / 충전 코일(이어짐)
     await ev("""(()=>{const S=Core.S;S.cheat.god=true;S.spawnAcc=-1e9;S.enemies=[];
       ['laser','tesla','shotgun','blaster','pulse'].forEach((t,k)=>{const w=Core.newWeapon(t);w.lv=w.hi=12+k;S.slots[k]=w;});
       const P=id=>({kind:'p',id,g:3}),s=S.slots;s[0].parts[0]=P('coil');s[1].parts[0]=P('quick');s[2].parts[0]=P('clutch');s[3].parts[0]=P('slab');s[4].parts[0]=P('coil');
@@ -42,13 +42,13 @@ async def run(b, TH):
     await wait(1500); await shot('5_quick_late')
     slot = "[data-slot='2']"
     await pg.tap(slot); await wait(350); await shot('6_clutch_sel')
-    check(await ev("Core.clutchReady(2)"), f'{TH}: 사형 선고 준비')
+    check(await ev("Core.clutchReady(2)"), f'{TH}: 사신의 서약 준비')
     await pg.tap(slot)
     for i, t in enumerate([40, 60, 60, 250, 1200, 1500]):
         await wait(t); await shot(f'7_clutch_{i}')
-    check(await ev("Core.S.slots[2].cbT > 0"), f'{TH}: 사형 선고 켜짐')
+    check(await ev("Core.S.slots[2].cbT > 0"), f'{TH}: 사신의 서약 켜짐')
     await wait(1500); await shot('8_clutch_end')
-    check(await ev("!(Core.S.slots[2].cbT > 0) && !Core.clutchReady(2)"), f'{TH}: 사형 선고 끝남, 웨이브에 한 번')
+    check(await ev("!(Core.S.slots[2].cbT > 0) && !Core.clutchReady(2)"), f'{TH}: 사신의 서약 끝남, 웨이브에 한 번')
     # 유격 동력기: 남은 시간이 다른 칸들, 옮긴 순간, 끝난 뒤
     await ev("(()=>{const S=Core.S;S.slots.forEach(w=>{w.parts=[{kind:'p',id:'roam',g:3},null,null];w.cbT=0;Core.dirty(w);});S.slotDirty=true;S.slots[4].mvT=3;})()")
     await wait(900); await ev("Core.S.slots[3].mvT=3"); await wait(900); await ev("Core.S.slots[2].mvT=3"); await wait(300)

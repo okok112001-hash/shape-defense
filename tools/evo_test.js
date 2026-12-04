@@ -2183,7 +2183,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     const S3 = pipe(90), w3 = S3.slots[0], e0 = Core.stats(w3).dmg; S3.base.parts[0] = { id: 'medal', g: 3 }; S3.chS = 3; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.12, '훈장 3연속');
     S3.chS = 20; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.4, '훈장 최대'); S3.wr.d = 5; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1, '맞으면 0');
   }
-  // 사형 선고: 평소 -44% (공격력·공속 곱), 웨이브 중 한 번 4초 x5.44, 다시는 안 켜짐, 다음 웨이브에 다시
+  // 사신의 서약: 평소 -44% (공격력·공속 곱), 웨이브 중 한 번 4초 x5.44, 다시는 안 켜짐, 다음 웨이브에 다시
   {
     const S = pipe(92), w = S.slots[0]; w.parts = [null, null, null]; Core.dirty(w); const a = Core.stats(w), d0 = a.dmg, c0 = a.cd;
     w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 0.56, '평소 공격력'); near(c0 / Core.stats(w).cd, 0.56, '평소 공속');
@@ -2191,7 +2191,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < 4 * 30 + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 0.56, '4초 뒤');
     toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
   }
-  // 사형 선고·이중 장전기 + 저격포: 발사 간격이 조준 시간보다 짧아도 조준한 만큼 쏜다 (다시 조준하느라 사라지지 않음), 켜면 남은 대기 시간도 줄어 바로 쏜다
+  // 사신의 서약·이중 장전기 + 저격포: 발사 간격이 조준 시간보다 짧아도 조준한 만큼 쏜다 (다시 조준하느라 사라지지 않음), 켜면 남은 대기 시간도 줄어 바로 쏜다
   for (const [id, sec] of [['clutch', 4], ['dbl', 40]]) {
     const S = pipe(96), w = S.slots[0] = Core.newWeapon('rail'); for (let k = 1; k < 5; k++) S.slots[k] = null;
     w.parts[0] = { id, g: 3 }; if (id === 'clutch') w.parts[1] = { id: 'rate', g: 3 }; Core.dirty(w); toRest(S); Core.prepGo();
@@ -2219,6 +2219,6 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
     for (let i = 0; i < 3; i++) Core.chalPick(i); assert(!S.chRw.done, '3장으로 안 끝남'); Core.chalPick(3); assert(S.chRw.done, '4장');
   }
 }
-ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·사형 선고·유격 동력기');
+ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·사신의 서약·유격 동력기');
 Core.seed(null);
 console.log(`\n${n} 묶음 통과`);
