@@ -1,16 +1,16 @@
 """도전을 받는 순간의 연출(T24)을 0.1배로 늦춰 찍어 한 장에 모은다.
-   실행 (먼저 python build.py): python tests/dare_shots.py [테마,…=paper] [후보 0~2] [시각 ms,…] [가로 세로]. 결과: dist/dare/<테마>_<후보>.png"""
+   실행 (먼저 python build.py): python tests/dare_shots.py [테마,…=paper] [후보 0~4] [시각 ms,…] [가로 세로]. 결과: dist/dare/<테마>_<후보>.png"""
 import asyncio, pathlib, sys
 from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[1]; A = sys.argv[1:]
 THEMES = (A[0] if A else 'paper').split(','); K = int(A[1]) if len(A) > 1 else 0
-TIMES = [int(x) for x in A[2].split(',')] if len(A) > 2 else [0, 80, 160, 240, 320, 400, 480, 560, 640, 720, 800, 900, 1000, 1150, 1400, 1800]
+TIMES = [int(x) for x in A[2].split(',')] if len(A) > 2 else [0, 100, 250, 400, 550, 700, 850, 1000, 1150, 1300, 1400, 1500, 1600, 1700, 1850, 2600]
 VW, VH = (int(A[3]), int(A[4])) if len(A) > 4 else (360, 640)
 OUT = ROOT/'dist/dare'; OUT.mkdir(parents=True, exist_ok=True); SLOW = 0.1
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); errs = []
+        b = await p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']); errs = []
         for th in THEMES:
             c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True)
             pg = await c.new_page(); ev = pg.evaluate; pg.on('pageerror', lambda e: errs.append(str(e)))
