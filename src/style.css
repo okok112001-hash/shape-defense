@@ -1728,3 +1728,32 @@ b { font-weight: 600; }
   .cc { animation: invfade .24s ease-out backwards; }
   .cc, .ci { transition: none; }
 }
+
+/* ---- 금고 열기 (T25c, ui vltOpen) ---- */
+#vlt { position: absolute; inset: 0; z-index: 11; overflow: hidden; touch-action: none; --qc: var(--g1); }
+#vlt[hidden] { display: none; }
+#vlt.q2 { --qc: var(--g2); } #vlt.q3 { --qc: var(--g3); }
+.v-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 90% 60% at 50% 46%, rgba(22, 27, 42, .93), rgba(8, 10, 18, .97)); }
+#vlt canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v-s { position: absolute; left: calc(-120 * var(--u)); top: calc(-114 * var(--u)); width: calc(240 * var(--u)); height: calc(240 * var(--u)); transform-origin: 50% 47.5%; color: var(--ink); will-change: transform; }
+.v-b { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v-w { position: absolute; left: calc(50 * var(--u)); top: calc(44 * var(--u)); width: calc(140 * var(--u)); height: calc(140 * var(--u)); border-radius: 50%; overflow: hidden; background: var(--panel); transition: background .25s; }
+.v-w::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 calc(22 * var(--u)) rgba(0, 0, 0, .12), inset 0 6px 22px calc(18 * var(--u)) rgba(0, 0, 0, .2); transition: opacity .3s; }
+.v-r { position: absolute; left: calc(37 * var(--u)); top: 0; height: 100%; display: flex; will-change: transform; }
+.vs { flex: none; width: calc(66 * var(--u)); display: flex; align-items: center; justify-content: center; --qs: var(--g1); background: color-mix(in srgb, var(--qs) 14%, var(--panel)); box-shadow: inset 1.5px 0 0 color-mix(in srgb, var(--ink) 30%, transparent); transition: background .25s, box-shadow .25s; }
+.vs.e { background: color-mix(in srgb, var(--c) 10%, var(--panel)); }
+.vs.g2 { --qs: var(--g2); background: color-mix(in srgb, var(--qs) 20%, var(--panel)); } .vs.g3 { --qs: var(--g3); background: color-mix(in srgb, var(--qs) 28%, var(--panel)); }
+.vs > svg, .v-p > svg { color: var(--qs, var(--ink)); } .vs .iti, .v-p .iti { color: var(--ink); }
+.vs .itn > b, .v-p .itn > b { left: calc(100% - 16px); font-size: 24px; }
+#vlt.open .vs { background: transparent; box-shadow: none; } #vlt.open .vs:not(.hit) > * { opacity: 0; }
+#vlt.open .v-w { background: color-mix(in srgb, var(--qc) 38%, var(--panel)); }
+#vlt.open .v-w::after { box-shadow: inset calc(13 * var(--u)) calc(11 * var(--u)) 0 color-mix(in srgb, var(--qc) 45%, rgba(20, 24, 42, .75)); }
+.v-h { position: absolute; left: calc(48 * var(--u)); top: calc(42 * var(--u)); width: calc(144 * var(--u)); height: calc(144 * var(--u)); border-radius: 50%; border: calc(4.6 * var(--u)) solid var(--ink); }
+.vg { opacity: 0; } #vlt.open .vg { opacity: .28; }
+.v-d { position: absolute; left: calc(40 * var(--u)); top: calc(34 * var(--u)); width: calc(160 * var(--u)); height: calc(160 * var(--u)); transform-origin: 3.75% 50%; }
+.v-d svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.v-p { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; visibility: hidden; --qs: var(--qc); will-change: transform; }
+.v-p > i { position: absolute; inset: 0; border-radius: 13px; border: 2.5px solid var(--qc); background: color-mix(in srgb, var(--qc) 16%, var(--panel)); }
+.v-p.vpt > i::after { content: ''; position: absolute; inset: 5px; --b: radial-gradient(circle, var(--qc) 2.6px, transparent 3.1px) no-repeat; background: var(--b) 0 0 / 8px 8px, var(--b) 100% 0 / 8px 8px, var(--b) 0 100% / 8px 8px, var(--b) 100% 100% / 8px 8px; }
+.v-p > svg, .v-p > span { position: relative; }
+.v-n { position: absolute; left: 50%; top: 0; white-space: nowrap; font: 400 25px/1 var(--font-display); color: #fff; opacity: 0; }

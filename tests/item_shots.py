@@ -50,7 +50,12 @@ async def main():
             await pg.tap('[data-inv="9"]'); await pg.wait_for_timeout(250); await shot('promote'); await pg.tap('[data-act=promote]'); await pg.wait_for_timeout(700); await shot('promoted')
             check(await ev("Core.S.inv[9].g===3&&!Core.S.inv.some(o=>o&&o.id==='stone')"), f'{th}: 승급 (6개)')
             for id_ in ['safe', 'vault']:
-                await pick(id_); await shot(id_); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(500); await shot(id_ + '_got')
+                await pick(id_); await shot(id_); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(1500); await shot(id_ + '_roll')   # 금고 연출 (T25c)
+                check(await ev("!document.querySelector('#vlt').hidden"), f'{th}: {id_} 연출')
+                if id_ == 'safe': await pg.touchscreen.tap(VW * .75, VH - 20)                     # 도는 중에 누르면 건너뛴다 (아래의 대장간 버튼은 안 눌림)
+                await pg.wait_for_function("document.querySelector('#vlt.open .v-n') && +document.querySelector('.v-n').style.opacity > .95"); await shot(id_ + '_open')
+                await pg.wait_for_function("document.querySelector('#vlt').hidden"); await pg.wait_for_timeout(250); await shot(id_ + '_got')
+                check(await ev("document.querySelector('#overlay').hidden && !document.querySelector('.cell.incoming') && !!document.querySelector('.cell.sel')"), f'{th}: {id_} 받은 것이 골라져 있음')
             check(await ev("Core.S.inv.some(o=>o&&o.kind==='p'&&Core.PARTS[o.id].sp==='boss')"), f'{th}: 파츠 금고')
             await pick('deal'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); check(await ev("Core.S.dT===1"), f'{th}: 거래 티켓'); await shot('deal_used')
             ims = [Image.open(f).convert('RGB').resize((VW, VH)) for f in fs]; cols = 6; rows = (len(ims) + cols - 1) // cols

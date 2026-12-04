@@ -285,6 +285,9 @@ const Snd = (function () {
     rewland: [60, () => tone('triangle', 520, 780, 0.09, 0.09)],          // 인벤토리에 닿음
     dare: [600, () => { tone('sine', 62, 44, 1.5, 0.24); tone('sawtooth', 93, 70, 1.1, 0.035, 0.1); hiss(1.5, 0.09, 520, 0.7, 'lowpass', 0.1); tone('sine', 110, 46, 0.5, 0.26, 0.62); hiss(0.18, 0.16, 300, 0.8, 'lowpass', 0.62); }],   // 도전 창: 낮은 으르렁과 불길, 제목에 쿵
     dareok: [300, () => { hiss(1.1, 0.2, 900, 0.6, 'lowpass'); tone('sine', 130, 40, 0.9, 0.26); tone('sawtooth', 110, 220, 0.5, 0.05); }],   // 도전을 받음: 불길이 솟음
+    vtick: [30, () => { hiss(0.018, 0.13, 3400, 2.4, 'bandpass'); tone('square', 1500, 900, 0.016, 0.026); }],            // 금고 다이얼: 딸깍
+    vlock: [200, () => { hiss(0.03, 0.2, 2600, 2, 'bandpass'); tone('square', 820, 420, 0.04, 0.05); hiss(0.06, 0.24, 1300, 1.4, 'bandpass', 0.09); tone('triangle', 210, 90, 0.14, 0.2, 0.09); }],   // 잠금이 풀림: 철컥
+    vopen: [300, () => { hiss(0.34, 0.12, 900, 0.7, 'lowpass'); tone('sine', 120, 58, 0.3, 0.16); }],                       // 문이 열림: 묵직하게
     chflip: [40, () => { hiss(0.08, 0.07, 2600, 0.8, 'bandpass'); tone('triangle', 520, 700, 0.06, 0.05, 0.06); }],         // 보상 카드를 뒤집음
     leap: [500, () => { tone('sine', 330, 784, 0.75, 0.05); tone('triangle', 1047, 1047, 0.3, 0.07, 0.82); tone('sine', 1568, 1568, 0.4, 0.035, 0.86); }],   // 웨이브를 건너뜀
     skill: [60, () => seq('triangle', [659, 988], 0.12, 0.09, 0.06)],
@@ -2271,6 +2274,7 @@ function renderOverlay() {
 
 /* ---------- 조작 ---------- */
 function resetUi() {
+  vltEnd(false);
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
   wantI = -1; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
@@ -2959,13 +2963,14 @@ function useTicketAt(i) {
 let wantI = -1;                             // 보스 수배서: 보스를 고르는 창이 열린 인벤토리 칸
 const ITEM_NO = { dup: '이미 예약되어 있습니다.', scale: '다음 웨이브에는 이미 천칭이 나옵니다.', lv: () => `${C.CFG.augEvery}강부터 쓸 수 있습니다.`, none: '지금은 쓸 수 없습니다.', busy: '' };
 function useItemAt(i, arg) {
-  const S = C.S, it = S.inv[i], r = C.useItem(i, arg);
+  const S = C.S, it = S.inv[i], cell = elB.querySelector(`[data-inv="${i}"]`), from = cell && cell.getBoundingClientRect(), r = C.useItem(i, arg);
   if (!r.ok) {
     if (r.reason === 'target') { if (it.id === 'wanted') { wantI = i; Snd.play('tap'); renderOverlay(); } return false; }
     const m = ITEM_NO[r.reason]; if (m) say(typeof m === 'function' ? m() : m, true); return false;
   }
   wantI = -1; sel = null; msg = '';
-  if (r.item) {                             // 금고: 나온 것을 고른 채로 보여 준다 (돌아가는 연출은 T25b)
+  if (r.item && !RM.matches) vltOpen(i, it, r, from);
+  else if (r.item) {                        // 금고: 나온 것을 고른 채로 보여 준다
     sel = { from: 'inv', i: r.at }; newCell = r.at; setTimeout(() => { if (newCell === r.at) newCell = -1; }, 500);
     Snd.play(r.item.kind === 'p' || r.q === 3 ? 'legend' : 'ticket');
     say(`<b>${r.item.kind === 'p' ? C.PARTS[r.item.id].name : itemName(r.item)}</b>${r.item.id === 'stone' ? ' ' + r.item.n + '개' : ''} 획득`);
@@ -2976,6 +2981,156 @@ function useItemAt(i, arg) {
   else if (r.id === 'pouch') say(`다음 웨이브에 황금 블록 ${S.pch}개가 놓입니다.`);
   else if (r.id === 'wanted') say(`${C.chalScaleNext() ? '천칭 다음 보스는' : '다음 보스는'} <b>${C.ENEMIES[arg].name}</b>입니다.`);
   return true;
+}
+/* ---------- 금고 열기 (T25c): 칸에서 금고가 떠오르고, 다이얼이 딸깍딸깍 돌며 나올 수 있는 것들이 창을 지나가다 멈추면 문이 열려 튀어나온다 ----------
+   무엇이 나올지는 core 가 이미 정했고(저장도 됨) 화면만이다. 누르면 건너뛴다. 다른 화면으로 넘어가면 그 자리에서 끝난다. 움직임 줄이기면 연출 없이 결과만 */
+const VLT = { u: 1.1, n: 20, seg: 66, rise: 420, lock: [260, 420, 640], open: 460, pop: 620, hold: 1500, fly: 460 };   // u: 그림 1단위의 px, n: 지나가는 수, lock: 멈춘 뒤 문이 열릴 때까지 (등급이 높을수록 오래 버틴다)
+const VLTI = [150, 115, 90, 72, 60, 54, 54, 54, 54, 54, 58, 66, 80, 102, 132, 172, 224, 290, 372, 470];                  // 한 칸 돌 때마다 걸리는 시간 (ms)
+const vltEl = document.createElement('div'); vltEl.id = 'vlt'; vltEl.hidden = true; elO.parentNode.appendChild(vltEl);
+let vlt = null;
+const VCROWN = 'M-11 5.500-11.500-6-5.300-1.200 0-10 5.300-1.200 11.500-6 11 5.500ZM-11 7.500H11V10.500H-11Z';
+const vltBody = (id) => {                    // 240 단위. 문의 가운데가 (120,114)
+  const K = 'currentColor', V = 'var(--c)', f = (d, c, o) => `<path d="${d}" fill="${c}" fill-opacity="${o}"/>`, l = (d, c, w, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}"/>`;
+  const FEET = 'M50 208v18h30v-18M160 208v18h30v-18', dot = (d) => l(d, K, 6);
+  const hinge = ['M34 78h16v20H34z', 'M34 130h16v20H34z'].map(d => f(d, 'var(--panel)', 1) + f(d, K, .18) + l(d, K, 3.2)).join('');
+  if (id === 'vault') {
+    const A = 'M24 212V112C24 58 66 22 120 22s96 36 96 90v100z', cr = `<g transform="translate(120 8) scale(1.900)">`;
+    return cr + `<path d="${VCROWN}" fill="var(--panel)" stroke="var(--panel)" stroke-width="5"/></g>` + l(FEET + A, 'var(--panel)', 13) + f(FEET, 'var(--panel)', 1) + l(FEET, K, 5)
+      + cr + `<path d="${VCROWN}" fill="${V}" stroke="${K}" stroke-width="2.100"/><path d="M0-10 5.300-1.200 11.500-6 11 5.500H0z" fill="${K}" fill-opacity=".2"/></g>`
+      + f(A, 'var(--panel)', 1) + f(A, V, .26) + f('M120 22c54 0 96 36 96 90v100h-40c14-28 18-60 14-96C186 72 158 38 120 22z', V, .2)
+      + l('M36 188V112C36 66 72 34 120 34s84 32 84 78v76', V, 2.6, .85) + f('M24 190h192v22H24z', V, .5) + l('M24 190h192', K, 3.2) + dot('M42 201h.01M94 201h.01M146 201h.01M198 201h.01') + l('M44 92c5-18 16-32 31-41', '#fff', 4, .85) + hinge + l(A, K, 5);
+  }
+  const B = 'M44 20h152a20 20 0 0 1 20 20v152a20 20 0 0 1-20 20H44a20 20 0 0 1-20-20V40a20 20 0 0 1 20-20z';
+  const br = (x, y, sx, sy) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy})">${f('M0 20A20 20 0 0 1 20 0H46V13H24A11 11 0 0 0 13 24V46H0z', 'var(--panel)', 1) + f('M0 20A20 20 0 0 1 20 0H46V13H24A11 11 0 0 0 13 24V46H0z', K, .16) + l('M20 0H46V13H24A11 11 0 0 0 13 24V46H0', K, 3)}</g>`;
+  return l(FEET + B, 'var(--panel)', 13) + f(FEET, 'var(--panel)', 1) + l(FEET, K, 5) + f(B, 'var(--panel)', 1) + f(B, V, .26) + f('M24 68h192v48H24zM24 164h192v28a20 20 0 0 1-20 20H44a20 20 0 0 1-20-20z', V, .13) + f('M176 20h20a20 20 0 0 1 20 20v152a20 20 0 0 1-20 20H70c60-8 100-40 110-96 5-34 4-66-4-96z', V, .16)
+    + l('M24 68h192M24 116h192M24 164h192', V, 3, .75) + l('M66 34h34M140 42h30M30 56h14M196 58h14M30 148h12M196 150h12M62 194h30M150 198h26M30 104h8M204 96h8', V, 2.2, .5) + l('M80 27h40', '#fff', 3.5, .8)
+    + br(24, 20, 1, 1) + br(216, 20, -1, 1) + br(24, 212, 1, -1) + br(216, 212, -1, -1) + hinge + l(B, K, 5);
+};
+const VDOOR = (() => {                       // 문: 눈금이 새겨진 다이얼 고리와 둥근 창. 가운데가 (0,0)
+  const K = 'currentColor', V = 'var(--c)', R = (a, b) => `M${a} 0A${a} ${a} 0 1 1-${a} 0A${a} ${a} 0 1 1 ${a} 0zM${b} 0A${b} ${b} 0 1 0-${b} 0A${b} ${b} 0 1 0 ${b} 0z`;
+  let t = ''; for (let i = 0; i < 40; i++) { const a = i * 9 * Math.PI / 180, r0 = 55.5, r1 = i % 5 ? 60 : 64; t += `M${(Math.sin(a) * r0).toFixed(2)} ${(-Math.cos(a) * r0).toFixed(2)}L${(Math.sin(a) * r1).toFixed(2)} ${(-Math.cos(a) * r1).toFixed(2)}`; }
+  return `<svg viewBox="-80 -80 160 160" aria-hidden="true"><g class="vb">${[-26, 26].map(a => `<g transform="rotate(${a})"><path d="M66-7H88V7H66z" fill="var(--panel)" stroke="${K}" stroke-width="3.200"/></g>`).join('')}</g>
+    <path d="${R(74, 50)}" fill="var(--panel)"/><path d="${R(74, 50)}" fill="${V}" fill-opacity=".34"/><path d="M52.300-52.300A74 74 0 0 1-52.300 52.300L-35.400 35.400A50 50 0 0 0 35.400-35.400z" fill="${V}" fill-opacity=".26"/>
+    <g class="vd"><path d="${t}" stroke="${K}" stroke-width="2.200" stroke-opacity=".8" fill="none"/></g>
+    <circle class="vg" r="49" fill="var(--panel)"/><circle r="74" fill="none" stroke="${K}" stroke-width="4.600"/><circle r="50" fill="none" stroke="${K}" stroke-width="3.600"/>
+    <path d="M-8-73H8L0-57z" fill="${V}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M-40-16A43 43 0 0 1-18-39" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".85"/></svg>`;
+})();
+function vltSeq(it, r) {                     // 지나가는 것들: 실제 확률대로, 나올 수 있는 것은 한 번씩은 지나간다. 맨 끝 앞이 받은 것
+  const key = (o) => o.id + '/' + (o.n || 0) + o.g, all = [];
+  if (it.id === 'vault') for (const id of r.can.length > 2 ? r.can : C.WANTED.map(C.bossPart)) all.push([{ kind: 'p', id, g: 3 }, 3, 1]);
+  else for (const q in C.SAFE_POOL) for (const id of C.SAFE_POOL[q]) all.push([C.mkItem(id, +q), +q, C.ITEM.safeW[q - 1] / C.SAFE_POOL[q].length]);
+  const W = all.reduce((a, e) => a + e[2], 0), roll = () => { let x = Math.random() * W; for (const e of all) if ((x -= e[2]) < 0) return e; return all[0]; };
+  const mid = all.slice(0, VLT.n - 1); while (mid.length < VLT.n - 1) mid.push(roll());
+  for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
+  const out = mid.concat([[r.item, r.q || 3]], [roll(), roll()]);
+  for (let i = 1; i < out.length; i++) for (let k = 0; i !== VLT.n - 1 && k < 9 && key(out[i][0]) === key(out[i - 1][0]); k++) out[i] = roll();   // 같은 것이 잇달아 지나가지 않게
+  for (let k = 0; k < 9 && key(out[VLT.n - 2][0]) === key(r.item); k++) out[VLT.n - 2] = roll();
+  return out;
+}
+const vltPic = (o, n) => o.kind === 'p' ? partIcon(o.id, n) : itemPicN(o, n);
+function vltOpen(i, it, r, from) {
+  const S = C.S, q = r.q || 3, a = vltEl.parentNode.getBoundingClientRect(), dst = S.inv[r.at], part = r.item.kind === 'p';
+  incoming.add(dst);                         // 들어갈 칸은 도착할 때까지 비어 보인다
+  const seq = vltSeq(it, r), emb = it.id === 'vault' ? `<svg viewBox="-13 -13 26 26" width="50" height="50" fill="var(--c)"><path d="${VCROWN}"/></svg>` : `<svg viewBox="7 6 10 10" width="50" height="50" fill="none" stroke="var(--c)" stroke-linejoin="round"><path d="M8.600 7.900h6.800v6H8.600zM8.600 10.100h6.800" fill="var(--c)" fill-opacity=".3" stroke-width=".9"/><path d="M12 7.900v2.200" stroke-width="1.300"/></svg>`;
+  vltEl.className = 'q' + q; vltEl.style.setProperty('--u', VLT.u + 'px'); vltEl.style.setProperty('--c', ITCOL[it.id]);
+  vltEl.innerHTML = `<i class="v-bg"></i><div class="v-s"><svg class="v-b" viewBox="0 0 240 240" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${vltBody(it.id)}</svg>
+    <div class="v-w"><div class="v-r"><span class="vs e">${emb}</span>${seq.map(([o, g], k) => `<span class="vs g${g}${k === VLT.n - 1 ? ' hit' : ''}">${vltPic(o, 54)}</span>`).join('')}</div></div><i class="v-h"></i><div class="v-d">${VDOOR}</div></div>
+    <canvas></canvas><div class="v-p g${q}${part ? ' vpt' : ''}"><i></i>${vltPic(r.item, 60)}</div><b class="v-n">${part ? C.PARTS[r.item.id].name : itemName(r.item)}</b>`;
+  const $q = (s) => vltEl.querySelector(s), cv = $q('canvas'), d = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(a.width * d); cv.height = Math.round(a.height * d);
+  const T = [VLT.rise + 60]; for (const x of VLTI) T.push(T[T.length - 1] + x);
+  const stop = T[VLT.n - 1] + 190;
+  vlt = { S, i: r.at, dst, q, T, stop, t: 0, at: performance.now(), W: a.width, H: a.height, d, cx: cv.getContext('2d'), sp: [], tk: 0, ev: 0, end: 0, fr: from ? { x: from.left - a.left + from.width / 2, y: from.top - a.top + from.height / 2 } : { x: a.width / 2, y: a.height * .8 },
+    bg: $q('.v-bg'), s: $q('.v-s'), w: $q('.v-w'), r: $q('.v-r'), door: $q('.v-d'), dial: $q('.vd'), bolt: $q('.vb'), p: $q('.v-p'), pb: $q('.v-p > i'), n: $q('.v-n'), hit: $q('.vs.hit'), col: GHEX[q], lk: VLT.lock[q - 1] };
+  vltEl.hidden = false; Snd.play('equip'); vltDraw();
+}
+// 시간에 따른 자리: 멈춤(stop) → 잠금 풀림 → 문 열림(op) → 튀어나옴 → 머묾 → 칸으로(end)
+const vOut = (x) => 1 - Math.pow(1 - x, 3), vBack = (x, s = 1.6) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2), v01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
+function vltSync() {
+  const V = vlt; if (!V) return;
+  const now = performance.now(), dt = Math.min(50, now - V.at); V.at = now; V.t += dt;
+  if (mode !== 'play' || C.S !== V.S || V.S.over) { vltEnd(false); return; }
+  const op = V.stop + V.lk;
+  if (!V.end && V.t > op + 120 + VLT.pop + VLT.hold) V.end = V.t;
+  if (V.end && V.t - V.end > VLT.fly) { vltEnd(true); return; }
+  vltDraw(dt / 1000);
+}
+function vltDraw(dt = 0) {
+  const V = vlt, t = V.t, u = VLT.u, op = V.stop + V.lk, cxp = V.W / 2, st = (e, s) => { e.style.transform = s; };
+  // 다이얼과 내용물: 한 칸씩 걸리며 돈다
+  let k = 0; while (k < VLT.n && t >= V.T[k + 1]) k++;
+  let pos = 0; if (t >= V.T[0]) { if (k >= VLT.n) pos = VLT.n; else { const iv = V.T[k + 1] - V.T[k], x = v01((t - V.T[k]) / Math.min(iv, 190)); pos = k + (iv < 85 ? x : vBack(x, iv < 130 ? .6 : 1.5)); } }
+  const tick = t < V.T[0] ? 0 : Math.min(VLT.n, k + 1); if (tick > V.tk) { V.tk = tick; Snd.play('vtick'); }
+  const fin = t >= V.stop; if (fin) pos = VLT.n;
+  st(V.r, `translateX(${(-pos * VLT.seg * u).toFixed(2)}px)`); V.dial.setAttribute('transform', `rotate(${(-pos * 9).toFixed(2)})`);
+  // 금고: 칸에서 떠오르고, 잠금이 풀릴 때 덜컥, 빛이 차며 떨린다
+  const r = v01(t / VLT.rise), e = vOut(r), lk = v01((t - V.stop) / V.lk), o = v01((t - op) / VLT.open), dn = vOut(v01((t - op) / 520)), out = V.end ? v01((t - V.end) / VLT.fly) : 0;
+  const y0 = V.H * .5, sy = y0 + dn * 72, sh = fin && lk < 1 ? (V.q === 1 ? .7 : V.q === 2 ? 1.2 : 2) * lk * lk : 0, j = t > V.stop && t < V.stop + 130 ? 4 * (1 - (t - V.stop) / 130) : 0;
+  const sx = V.fr.x + (cxp - V.fr.x) * e + Math.sin(t * .11) * sh, yy = V.fr.y + (sy - V.fr.y) * e - Math.sin(r * Math.PI) * 26 + Math.cos(t * .093) * sh * .6 + j;
+  st(V.s, `translate(${sx.toFixed(1)}px,${yy.toFixed(1)}px) scale(${((.1 + .9 * vBack(r, 1.1)) * (1 - .1 * dn) * (1 - .12 * out)).toFixed(4)})`);
+  V.s.style.opacity = (Math.min(1, r * 5) * (1 - v01(out * 2.4))).toFixed(3); V.bg.style.opacity = (e * (1 - out)).toFixed(3);
+  if (fin && V.ev < 1) { V.ev = 1; Snd.play('vlock'); vltEl.classList.add('stop'); }
+  V.bolt.setAttribute('transform', `scale(${(1 - .24 * vOut(v01((t - V.stop) / 110))).toFixed(3)})`);
+  if (t >= op && V.ev < 2) { V.ev = 2; Snd.play('vopen'); Snd.play(V.q === 3 ? 'legend' : V.q === 2 ? 'aug' : 'ticket'); vltEl.classList.add('open'); }
+  if (t >= op + 110 && V.ev < 3) { V.ev = 3; vltBurst(cxp, sy, [12, 24, 46][V.q - 1]); }
+  st(V.door, `perspective(${Math.round(620 * u)}px) rotateY(${(-118 * vBack(o, .9)).toFixed(1)}deg)`);
+  // 받은 것: 문 안에서 튀어나와 위로. 그 뒤 인벤토리 칸으로 날아간다
+  const b = v01((t - op - 120) / VLT.pop), py = Math.max(72, y0 + 62 - 226 * u * .9);
+  V.p.style.visibility = b > 0 ? 'visible' : 'hidden'; V.hit.firstElementChild.style.visibility = b > 0 ? 'hidden' : '';
+  let X = cxp, Y = sy + (py - sy) * vBack(b, 1.3), z = .86 + .5 * Math.sin(b * Math.PI) + .34 * b, A = 1;
+  if (out > 0) {
+    const c = elB.querySelector(`[data-inv="${V.i}"]`), a = vltEl.getBoundingClientRect(), q = c && c.getBoundingClientRect(), f = out * out * (3 - 2 * out);
+    if (q) { X += (q.left - a.left + q.width / 2 - X) * f; Y += (q.top - a.top + q.height / 2 - Y) * f * f; } z *= 1 - .6 * f; A = 1 - .4 * out * out;
+  }
+  V.px = X; V.py = Y;
+  st(V.p, `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) scale(${z.toFixed(3)})`); V.p.style.opacity = A; V.pb.style.opacity = v01(b * 7 - .2).toFixed(3);
+  const nn = vOut(v01((t - op - 420) / 300)) * (1 - v01(out * 3)); V.n.style.opacity = nn.toFixed(3); st(V.n, `translate(-50%,${(py + 58 + (1 - nn) * 10).toFixed(1)}px)`);
+  if (fin) vltLight(dt, lk, v01((t - op) / 420), b, out, cxp, sy, py);
+}
+function vltBurst(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() + Math.random() - 1) * 1.7, v = 170 + Math.random() * 330;
+    vlt.sp.push({ x: x + (Math.random() - .5) * 60, y: y + (Math.random() - .5) * 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: 0, m: .7 + Math.random() * .9, z: 2 + Math.random() * 3.6, r: Math.random() * 6, w: (Math.random() - .5) * 12, c: Math.random() < .3 });
+  }
+}
+// 빛: 창에서 새어 나오다가 문이 열리면 터지고, 받은 것 뒤에서 굵기가 다른 빛줄기가 천천히 돈다 (어두운 바탕 위라 밝은 테마에서도 같다)
+function vltLight(dt, lk, o, b, out, x, y, py) {
+  const V = vlt, c = V.cx, t = V.t / 1000, al = 1 - out, g = (px, yy, r, a) => { if (a <= .004) return; const q = c.createRadialGradient(px, yy, 0, px, yy, r); q.addColorStop(0, rgba(V.col, a)); q.addColorStop(.45, rgba(V.col, a * .38)); q.addColorStop(1, rgba(V.col, 0)); c.fillStyle = q; c.fillRect(px - r, yy - r, r * 2, r * 2); };
+  c.setTransform(V.d, 0, 0, V.d, 0, 0); c.clearRect(0, 0, V.W, V.H); c.globalCompositeOperation = 'lighter';
+  const pw = [.5, .75, 1][V.q - 1];
+  if (lk > 0 && o < 1) {                       // 잠금이 풀리는 동안: 창 둘레로 빛이 새어 나온다 (가운데 물건은 가리지 않게)
+    const R = 70 + 60 * lk, A = .75 * pw * lk * lk * (1 - o), q = c.createRadialGradient(x, y, 26, x, y, R); q.addColorStop(0, rgba(V.col, 0)); q.addColorStop(.3, rgba(V.col, A)); q.addColorStop(1, rgba(V.col, 0)); c.fillStyle = q; c.fillRect(x - R, y - R, R * 2, R * 2);
+  }
+  g(x, y, 90 + 130 * o, al * pw * (.85 * Math.pow(1 - o, 1.4) + .2) * (o > 0 ? 1 : 0));
+  const f = vOut(v01(b * 1.6 - .25)) * al;
+  if (f > 0) {
+    const X = V.px, Y = V.py, n = [10, 14, 18][V.q - 1];
+    for (let z = 0; z < 2; z++) {              // 긴 줄기와 짧은 줄기 두 겹. 끝은 빛이 옅어지며 사라진다
+      const L = (z ? 120 : 190) * (.72 + .28 * pw) * (.55 + .45 * f), gr = c.createRadialGradient(X, Y, 20, X, Y, L); gr.addColorStop(0, rgba(V.col, .55 * pw * f)); gr.addColorStop(.45, rgba(V.col, .24 * pw * f)); gr.addColorStop(1, rgba(V.col, 0)); c.fillStyle = gr; c.beginPath();
+      for (let i = z; i < n; i += 2) { const a = (i + hash(i * 3.7) * .7) / n * Math.PI * 2 + t * (z ? -.13 : .17), w = (.035 + .07 * hash(i * 5.3)) * (1 + .25 * Math.sin(t * 2.2 + i * 2)); c.moveTo(X, Y); c.lineTo(X + Math.cos(a - w) * L * 1.05, Y + Math.sin(a - w) * L * 1.05); c.lineTo(X + Math.cos(a + w) * L * 1.05, Y + Math.sin(a + w) * L * 1.05); c.closePath(); }
+      c.fill();
+    }
+    g(X, Y, 96, .4 * pw * f);
+  }
+  c.globalCompositeOperation = 'source-over';
+  for (const p of V.sp) {
+    p.l += dt; if (p.l >= p.m) continue;
+    p.vx *= 1 - 1.3 * dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.w * dt;
+    const a = (1 - p.l / p.m) * al, s = p.z * (1 - .4 * p.l / p.m), k = .035;
+    c.strokeStyle = rgba(V.col, .35 * a); c.lineWidth = s * .7; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * k, p.y - p.vy * k); c.stroke();
+    c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c ? `rgba(255,255,255,${a.toFixed(2)})` : rgba(V.col, a); c.fillRect(-s, -s, s * 2, s * 2); c.restore();
+  }
+}
+function vltTap() {                          // 누르면 건너뛴다: 도는 중이면 멈춘 때로, 나온 뒤면 칸으로
+  const V = vlt; if (!V || V.t < 250) return;
+  if (V.t < V.stop) { V.t = V.stop; V.tk = VLT.n; } else if (!V.end && V.t > V.stop + V.lk + 120 + VLT.pop) V.end = V.t;
+}
+function vltEnd(land) {
+  const V = vlt; if (!V) return; vlt = null; vltEl.hidden = true; vltEl.innerHTML = ''; incoming.delete(V.dst);
+  if (C.S !== V.S) return;
+  const i = V.S.inv.indexOf(V.dst);
+  if (land && i >= 0 && !prepWave()) { sel = { from: 'inv', i }; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); Snd.play('rewland'); }
+  renderWeapons(); renderBottom();
 }
 function wantHtml() {
   return `<div class="modal"><h2>보스 수배서</h2><p>다음 보스를 고르세요. 잡으면 파츠를 받습니다.</p>
@@ -3092,6 +3247,7 @@ function endDrag(apply, x, y) {
 $('#app').addEventListener('pointerdown', (ev) => {
   downOnBtn = !!(ev.target.closest && ev.target.closest('button'));
   if (drag) endDrag(false);                // 이전 끌기가 비정상적으로 끝났다면 정리
+  if (vlt) { vltTap(); return; }           // 금고를 여는 중: 누르면 건너뛴다
   if (mode !== 'play' || !C.S || C.S.pendingAug || C.S.pendingPact || fOpen() || partSwap || skK >= 0 || evoK >= 0 || swK >= 0) return;
   if (C.S.crate && !downOnBtn && crateTap(ev)) return;   // 날고 있는 보급 상자: 그 자리에 떨군다
   if (sel && !ev.target.closest('button')) {   // 다른 곳(전장, 빈 공간)을 누르면 선택 취소
@@ -3358,6 +3514,7 @@ function act(name) {
 $('#app').addEventListener('click', (ev) => {
   const S = C.S;
   if (holdEat) { const eat = performance.now() < holdEat; holdEat = 0; if (eat) return; }   // 꾹 눌러 반복한 뒤 손을 뗄 때의 click: 한 번 더 실행하지 않는다 (T14c)
+  if (vlt) return;                                   // 금고를 여는 중 (T25c)
   if (skFx) return;                                  // 스킬 포인트 연출 중: 연타가 다음 강화나 창 바깥 누름으로 새지 않게 (T14a)
   // 무기 창이나 기지 창의 바깥 부분을 누르면 닫힌다
   if (ev.target === elO && mode === 'play' && S && evoK >= 0) { evoK = -1; renderOverlay(); return; }   // 진화 창은 바깥을 눌러도 닫힌다
@@ -7824,7 +7981,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  spSync(dt); dareSync(); chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  vltSync(); spSync(dt); dareSync(); chSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

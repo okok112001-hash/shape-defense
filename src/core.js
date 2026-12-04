@@ -1113,7 +1113,7 @@ function useItem(i, arg) {
     if (it.id === 'vault') {                                  // 아직 없는 보스 파츠부터
       const own = {}; for (const o of S.inv.concat(S.drops, S.base.parts, ...S.slots.map((w) => (w ? w.parts : [])))) if (o && PARTS[o.id]) own[o.id] = 1;
       const all = WANTED.map(bossPart), fresh = all.filter((id) => !own[id]);
-      got = { kind: 'p', id: pick(fresh.length ? fresh : all, r), g: 3 };
+      out.can = fresh.length ? fresh : all; got = { kind: 'p', id: pick(out.can, r), g: 3 };
     } else { const q = 1 + wpick(ITEM.safeW, r); got = mkItem(pick(SAFE_POOL[q], r), q); out.q = q; }
     const st = stackOf(got);
     if (st) { st.n += got.n; out.at = S.inv.indexOf(st); } else { S.inv[i] = got; out.at = i; }
