@@ -206,8 +206,8 @@ const PARTS = {
     d: (v, w) => `기지 최대 체력 +${v}% · 기지 체력이 ${Math.round(HEART_FULL * 100)}% 이상이면 모든 무기의 공격력 +${w}%` },
   medal:  { sp: 'chal', one: 1, base: true, name: '무결점 훈장', min: 3, v: [4, 4, 4, 4], w: [40, 40, 40, 40], ap: (s, v, w) => { s.clean += v / 100; s.cleanCap = Math.max(s.cleanCap, w / 100); },
     d: (v, w) => `피해 없이 막은 웨이브가 이어질 때마다 모든 무기의 공격력 +${v}% (최대 +${w}%). 기지가 피해를 받으면 처음부터` },
-  sigil:  { sp: 'chal', one: 1, base: true, board: 1, name: '도전자의 인장', min: 3, v: [60, 60, 60, 60], ap: (s, v) => { s.chalP = Math.max(s.chalP, v / 100); s.chalPick = 1; },
-    d: v => (v / 100 > CHAL.p ? `도전 웨이브 제안 확률 ${Math.round(CHAL.p * 100)}% → ${v}% · ` : '') + '도전 보상 카드 1장 더' },
+  sigil:  { sp: 'chal', one: 1, base: true, board: 1, name: '도전자의 인장', min: 3, v: [100, 100, 100, 100], ap: (s, v) => { s.chalP = Math.max(s.chalP, v / 100); s.chalPick = 1; },
+    d: v => `도전 웨이브 제안 확률 ${Math.round(CHAL.p * 100)}% → ${v}% · 도전 보상 카드 1장 더` },
 };
 // 특별 파츠 수치 (T18)
 const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
@@ -3502,7 +3502,7 @@ const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready: 5 };
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // 조건: rush 급습(적이 rush 초 동안), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
-const CHAL = { p: 1, streak: 3, wait: 15, ready: 7, up: 2, skip: 3, card0: 0.7, card1: 1.5, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
+const CHAL = { p: 0.3, streak: 3, wait: 15, ready: 7, up: 2, skip: 3, card0: 0.7, card1: 1.5, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
   rush: 60, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 4 };
 const CHAL_C = {
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },

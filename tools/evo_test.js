@@ -8,7 +8,6 @@ const CORE = path.resolve(argv.find((a) => !a.startsWith('--')) || path.join(__d
 const QUICK = argv.includes('--quick');
 const Core = require(CORE);
 Core.PREP.ready = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
-Core.CHAL.p = 0;     // 도전 제안(기본 100%)은 도전 묶음에서 따로 본다. 다른 묶음은 제안 없이
 const { CFG, BAL, WEAPONS, WEAPON_IDS, SKILLS } = Core;
 const CM = Core.CAP_M;   // 궁극(포인트 3개)의 핵심 수치 배율
 let n = 0;
@@ -1923,7 +1922,7 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
   S.base.parts = [{ id: 'shield', g: 3 }, { id: 'shield', g: 3 }, { id: 'shield', g: 3 }, null]; Core.bdirty(); assert(Core.bstats().shield === 0.6, '방패 상한 60%');
 }
 ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로, 냉각수 탱크·발화 장치는 키우기, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
-/* 17. 도전 웨이브 (T11④ ①): 제안 규칙(연속 수·간격·천칭·확률), 난이도 n+2 와 웨이브 번호 n+3, 장기전·이자, 카드 10장, 조건 7개, 수치 조절 */
+/* 17. 도전 웨이브 (T11④ ①): 제안 규칙(연속 수·간격·천칭·30%), 난이도 n+2 와 웨이브 번호 n+3, 장기전·이자, 카드 10장, 조건 7개, 수치 조절 */
 {
   const DT = 1 / 30, P = Core.PREP, C = Core.CHAL, T = Core.test, BAL_ = Core.BAL; P.ready = 0;
   const pipe = (sd) => { Core.seed(sd); T.newGame({ god: true }, 520, 'pipe'); const S = Core.S; S.bossOnly = 'giant'; return S; };
@@ -2125,7 +2124,7 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
   // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
   {
     const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 16, '수치 조절 16개');
-    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 1 && C.resist === 0.5, '되돌리기');
+    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
     T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 60, '일반 게임은 기본값');
     Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');
   }
