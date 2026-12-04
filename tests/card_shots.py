@@ -1,5 +1,5 @@
 """도전 보상 카드를 뒤집는 연출(T25d)을 0.1배로 늦춰 찍어 한 장에 모은다.
-   실행 (먼저 python build.py): python tests/card_shots.py 테마 등급(0~3) [시각 ms,…] [가로 세로]. 결과: dist/card/"""
+   실행 (먼저 python build.py): python tests/card_shots.py 테마 등급(0~3) [시각 ms(0.6배로 늦추기 전),…] [가로 세로]. 결과: dist/card/"""
 import asyncio, pathlib, sys
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -27,7 +27,7 @@ async def main():
         await pg.tap(f'[data-chc="{i}"]'); await ev("window.__t0=performance.now()")
         ims = []
         for t in TIMES:
-            await pg.wait_for_function(f"performance.now()-window.__t0>={t}", polling=5, timeout=120000)
+            await pg.wait_for_function(f"performance.now()-window.__t0>={t/0.6}", polling=5, timeout=120000)
             f = ROOT/'dist/card/_f.png'; await pg.screenshot(path=str(f)); ims.append(Image.open(f).convert('RGB').resize((VW, VH)))
             if '-full' in sys.argv: f.replace(ROOT/f'dist/card/{TH}_{Q}_{t}.png')
         cols = 7; rows = (len(ims)+cols-1)//cols; sh = Image.new('RGB', (cols*(VW+4), rows*(VH+4)), 'gray')

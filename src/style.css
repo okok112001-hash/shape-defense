@@ -1634,47 +1634,20 @@ b { font-weight: 600; }
 @keyframes dvopen { from { opacity: 0; transform: scaleY(0); } }
 @keyframes dvt { from { opacity: 0; letter-spacing: 22px; text-indent: 22px; } }
 @keyframes dvc { from { opacity: 0; transform: translateY(22px); } }
-/* 받음: 문장만 남아 눈이 번뜩이고 다가오며 걷힌다. 물러남: 사그라든다 */
+/* 받음: 선이 서서히 사라지고 눈이 끝까지 남는다 (ui dvGo, 셰이더 DVF). 물러남: 사그라든다 */
 #chv.go, #chv.no { pointer-events: none; }
 #chv.go .dv-in > :not(.dv-d) { animation: dvout .2s ease-out forwards; }
-#chv.go .dv-e { animation: dvout .4s .3s ease-out forwards; }
 #chv .dv-d .ey { transform-box: fill-box; transform-origin: 50% 50%; }
-.dv-k { position: absolute; left: 12px; top: 10px; font: 13px var(--font-display); color: var(--dd); }
-#chv canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* 1 불티 */
-#chv.go .dv-k { display: none; }
-#chv.k0::before, #chv.k0::after { animation: dvout .4s .5s ease-in-out forwards; }
-#chv.k0 .dv-d .ln { visibility: hidden; }
-#chv.k0 .dv-d .fa { animation: dvout .3s .12s ease-out forwards; }
-#chv.k0 .dv-d .ey { animation: dvshut .52s ease-in forwards; }
-@keyframes dvshut { 0% { fill: var(--drb); } 25% { fill: #fff0ea; transform: scale(1.12); } 72% { fill: #ffd9d0; transform: none; opacity: 1; } 100% { fill: #ffd9d0; transform: scaleY(0); opacity: .6; } }
-#readyCard.ch.brn { animation: invfade .34s var(--cd) ease-out backwards; }
-/* 2 문 */
-#chv.k1::before, #chv.k1::after { display: none; } #chv.k1 .dv-in .dv-d { visibility: hidden; }
-#chv.k1 .dv-e { display: none; }
-.dv-g { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.dv-h { z-index: auto; } .dv-h .dv-d { position: absolute; }
-.dv-h.l { clip-path: inset(0 50% 0 0); animation: dvhl .62s .26s cubic-bezier(.7, 0, .25, 1) forwards; } .dv-h.r { clip-path: inset(0 0 0 50%); animation: dvhr .62s .26s cubic-bezier(.7, 0, .25, 1) forwards; }
-.dv-h::after { content: ''; position: absolute; top: 0; bottom: 0; width: 14px; opacity: 0; animation: dvf2 .2s .12s ease-out forwards; }
-.dv-h.l::after { right: 50%; background: linear-gradient(270deg, rgba(255, 122, 112, .5), rgba(217, 72, 76, .12) 35%, transparent); } .dv-h.r::after { left: 50%; background: linear-gradient(90deg, rgba(255, 122, 112, .5), rgba(217, 72, 76, .12) 35%, transparent); }
-#chv.k1 .dv-h .ey { animation: dvflash .3s ease-out forwards; }
-.dv-g > i { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: linear-gradient(transparent, #ff9a8c 12%, #ffd9d0 calc(var(--y)), #ff9a8c 80%, transparent); transform-origin: 50% var(--y); animation: dvcut .34s ease-out forwards; }
-@keyframes dvflash { 40% { fill: #fff0ea; } to { fill: #ffd9d0; } }
-@keyframes dvf2 { to { opacity: 1; } }
-@keyframes dvcut { from { transform: scaleY(0); } 60% { transform: none; opacity: 1; } to { opacity: 0; } }
-@keyframes dvhl { to { transform: translateX(-54%); } } @keyframes dvhr { to { transform: translateX(54%); } }
-/* 3 눈 */
-#chv.k2::before, #chv.k2::after { animation: dvout .36s .74s ease-in-out forwards; }
-#chv.k2 .dv-d .ln { animation: dvun .46s .06s cubic-bezier(.5, 0, .6, 1) forwards; }
-#chv.k2 .dv-d .fa { animation: dvout .3s ease-out forwards; }
-#chv.k2 .dv-d .ey { animation: dvshut2 .78s ease-in-out forwards; }
-@keyframes dvun { from { stroke-dasharray: 0 0 1 1; } 92% { opacity: 1; } to { stroke-dasharray: 0 .5 0 1; opacity: 0; } }
-@keyframes dvshut2 { 0% { fill: var(--drb); } 50% { fill: #ffe6df; transform: scale(1.18); } 80% { fill: #ffe6df; transform: scale(1.2); opacity: 1; } 94% { opacity: 1; } 100% { fill: #ffe6df; transform: scale(1.5, 0); opacity: 0; } }
+.dv-k { position: absolute; left: 12px; top: 10px; font: 13px var(--font-display); color: var(--dd); } #chv.go .dv-k { display: none; }
+#chv canvas { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; pointer-events: none; }
+#chv.go .dv-d .ey { animation: none; }
+#chv.gl::before { display: none; } #chv.gl::after, #chv.gl .dv-e { animation: dvout .35s ease-out forwards; }
+#chv.nogl::before, #chv.nogl::after, #chv.nogl .dv-e { animation: dvout .5s 1.2s ease-in-out forwards; }
 #chv.no { animation: dvout .42s ease-in forwards; }
 @keyframes dvout { to { opacity: 0; } }
 @media (max-height: 660px) { .dv-t { font-size: 30px; } .dv-c { padding: 9px 8px 10px; } }
 /* 준비 카드: 도전 웨이브면 붉은 테두리에 조건 둘. 숨은 조건은 물음표가 걷히며 드러난다 */
-#readyCard.ch { top: 47%; width: min(336px, 94%); max-width: none; padding: 10px 14px; border-color: color-mix(in srgb, var(--danger) 60%, var(--line)); animation-delay: var(--cd, .25s); }
+#readyCard.ch { top: 47%; width: min(336px, 94%); max-width: none; padding: 10px 14px; border-color: color-mix(in srgb, var(--danger) 60%, var(--line)); animation-delay: .25s; }
 .rc-h { display: flex; align-items: center; gap: 11px; align-self: stretch; text-align: left; }
 #readyCard.ch .rc-t { margin: 0; font-size: 21px; }
 #readyCard.ch .rc-d { margin: 0; font-size: 12px; }
@@ -1682,8 +1655,8 @@ b { font-weight: 600; }
 .rc-c svg { color: var(--danger); }
 .rc-c b { font: 18px var(--font-display); color: var(--ink); white-space: nowrap; }
 .rc-c small { font-size: 12.5px; color: var(--ink); word-break: keep-all; }
-.rc-c .q { position: absolute; left: 0; top: 12px; opacity: 0; animation: rcburn .5s calc(var(--cd, .25s) + .55s) ease-in backwards; }
-.rc-c.hid > :not(.q) { animation: rcshow .45s calc(var(--cd, .25s) + .95s) ease-out backwards; }
+.rc-c .q { position: absolute; left: 0; top: 12px; opacity: 0; animation: rcburn .5s var(--qd, .8s) ease-in backwards; }
+.rc-c.hid > :not(.q) { animation: rcshow .45s calc(var(--qd, .8s) + .4s) ease-out backwards; }
 @keyframes rcburn { from { opacity: 1; } 40% { opacity: 1; transform: scale(1.12); } to { opacity: 0; transform: scale(.6); } }
 @keyframes rcshow { from { opacity: 0; transform: translateX(-5px); } }
 #readyCard.ch .rc-bar { margin: 9px 0 8px; } #readyCard.ch .rc-bar i { background: var(--danger); }
@@ -1720,7 +1693,7 @@ b { font-weight: 600; }
 .cr-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px 8px; padding: 4px 1px; }
 .cc { position: relative; aspect-ratio: 54 / 78; perspective: 420px; transform: translateY(var(--y)) rotate(var(--r)); transition: transform .35s cubic-bezier(.2, .8, .3, 1), opacity .5s; animation: ccdeal .42s cubic-bezier(.2, .8, .3, 1) var(--d) backwards; }
 @keyframes ccdeal { from { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(calc(var(--r) * 6)) scale(.8); } }
-.ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.35, .1, .25, 1); }
+.ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.35, .1, .25, 1); }
 .cb, .cv { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .cb { background: linear-gradient(150deg, #a3323f, #7a202d); box-shadow: 0 2px 5px rgba(0, 0, 0, .3); }
 .cb svg { display: block; width: 100%; height: 100%; fill: none; stroke: #f3dcc4; stroke-linecap: round; stroke-linejoin: round; }
@@ -1744,13 +1717,14 @@ b { font-weight: 600; }
 #cx > .v-bg { opacity: 0; }
 .cxo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .cxo .cc { position: absolute; text-align: center; transform: none; animation: none; transition: none; aspect-ratio: auto; }
+.cxo .cv { border-color: var(--qc); }
 .cxo .ci, .cc.fly, .cc.fly .ci { transition: none; }
 .cc.fly { visibility: hidden; }
 .xs, .xf { position: absolute; inset: 0; opacity: 0; }
 .xs { --x: #fff; background: linear-gradient(to left, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
 .xs.l { background: linear-gradient(to right, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
 .xf { z-index: 3; background: radial-gradient(circle, #fff 30%, color-mix(in srgb, var(--qc) 35%, #fff)); }
-.chrw.done .cc.up.q2:not(.pk) .cv, .chrw.done .cc.up.q3:not(.pk) .cv { animation: ccmiss 1s ease-out .2s; }
+.chrw.done .cc.up.q2:not(.pk) .cv, .chrw.done .cc.up.q3:not(.pk) .cv { animation: ccmiss 1.6s ease-out .3s; }
 @keyframes ccmiss { 25% { box-shadow: 0 0 18px 5px var(--qc); } }
 .cf.it { color: var(--ink); gap: 6px; }
 .cf.it small { font-size: 9.5px; line-height: 1.05; }

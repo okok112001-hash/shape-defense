@@ -1652,47 +1652,20 @@ b { font-weight: 600; }
 @keyframes dvopen { from { opacity: 0; transform: scaleY(0); } }
 @keyframes dvt { from { opacity: 0; letter-spacing: 22px; text-indent: 22px; } }
 @keyframes dvc { from { opacity: 0; transform: translateY(22px); } }
-/* 받음: 문장만 남아 눈이 번뜩이고 다가오며 걷힌다. 물러남: 사그라든다 */
+/* 받음: 선이 서서히 사라지고 눈이 끝까지 남는다 (ui dvGo, 셰이더 DVF). 물러남: 사그라든다 */
 #chv.go, #chv.no { pointer-events: none; }
 #chv.go .dv-in > :not(.dv-d) { animation: dvout .2s ease-out forwards; }
-#chv.go .dv-e { animation: dvout .4s .3s ease-out forwards; }
 #chv .dv-d .ey { transform-box: fill-box; transform-origin: 50% 50%; }
-.dv-k { position: absolute; left: 12px; top: 10px; font: 13px var(--font-display); color: var(--dd); }
-#chv canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* 1 불티 */
-#chv.go .dv-k { display: none; }
-#chv.k0::before, #chv.k0::after { animation: dvout .4s .5s ease-in-out forwards; }
-#chv.k0 .dv-d .ln { visibility: hidden; }
-#chv.k0 .dv-d .fa { animation: dvout .3s .12s ease-out forwards; }
-#chv.k0 .dv-d .ey { animation: dvshut .52s ease-in forwards; }
-@keyframes dvshut { 0% { fill: var(--drb); } 25% { fill: #fff0ea; transform: scale(1.12); } 72% { fill: #ffd9d0; transform: none; opacity: 1; } 100% { fill: #ffd9d0; transform: scaleY(0); opacity: .6; } }
-#readyCard.ch.brn { animation: invfade .34s var(--cd) ease-out backwards; }
-/* 2 문 */
-#chv.k1::before, #chv.k1::after { display: none; } #chv.k1 .dv-in .dv-d { visibility: hidden; }
-#chv.k1 .dv-e { display: none; }
-.dv-g { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.dv-h { z-index: auto; } .dv-h .dv-d { position: absolute; }
-.dv-h.l { clip-path: inset(0 50% 0 0); animation: dvhl .62s .26s cubic-bezier(.7, 0, .25, 1) forwards; } .dv-h.r { clip-path: inset(0 0 0 50%); animation: dvhr .62s .26s cubic-bezier(.7, 0, .25, 1) forwards; }
-.dv-h::after { content: ''; position: absolute; top: 0; bottom: 0; width: 14px; opacity: 0; animation: dvf2 .2s .12s ease-out forwards; }
-.dv-h.l::after { right: 50%; background: linear-gradient(270deg, rgba(255, 122, 112, .5), rgba(217, 72, 76, .12) 35%, transparent); } .dv-h.r::after { left: 50%; background: linear-gradient(90deg, rgba(255, 122, 112, .5), rgba(217, 72, 76, .12) 35%, transparent); }
-#chv.k1 .dv-h .ey { animation: dvflash .3s ease-out forwards; }
-.dv-g > i { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: linear-gradient(transparent, #ff9a8c 12%, #ffd9d0 calc(var(--y)), #ff9a8c 80%, transparent); transform-origin: 50% var(--y); animation: dvcut .34s ease-out forwards; }
-@keyframes dvflash { 40% { fill: #fff0ea; } to { fill: #ffd9d0; } }
-@keyframes dvf2 { to { opacity: 1; } }
-@keyframes dvcut { from { transform: scaleY(0); } 60% { transform: none; opacity: 1; } to { opacity: 0; } }
-@keyframes dvhl { to { transform: translateX(-54%); } } @keyframes dvhr { to { transform: translateX(54%); } }
-/* 3 눈 */
-#chv.k2::before, #chv.k2::after { animation: dvout .36s .74s ease-in-out forwards; }
-#chv.k2 .dv-d .ln { animation: dvun .46s .06s cubic-bezier(.5, 0, .6, 1) forwards; }
-#chv.k2 .dv-d .fa { animation: dvout .3s ease-out forwards; }
-#chv.k2 .dv-d .ey { animation: dvshut2 .78s ease-in-out forwards; }
-@keyframes dvun { from { stroke-dasharray: 0 0 1 1; } 92% { opacity: 1; } to { stroke-dasharray: 0 .5 0 1; opacity: 0; } }
-@keyframes dvshut2 { 0% { fill: var(--drb); } 50% { fill: #ffe6df; transform: scale(1.18); } 80% { fill: #ffe6df; transform: scale(1.2); opacity: 1; } 94% { opacity: 1; } 100% { fill: #ffe6df; transform: scale(1.5, 0); opacity: 0; } }
+.dv-k { position: absolute; left: 12px; top: 10px; font: 13px var(--font-display); color: var(--dd); } #chv.go .dv-k { display: none; }
+#chv canvas { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; pointer-events: none; }
+#chv.go .dv-d .ey { animation: none; }
+#chv.gl::before { display: none; } #chv.gl::after, #chv.gl .dv-e { animation: dvout .35s ease-out forwards; }
+#chv.nogl::before, #chv.nogl::after, #chv.nogl .dv-e { animation: dvout .5s 1.2s ease-in-out forwards; }
 #chv.no { animation: dvout .42s ease-in forwards; }
 @keyframes dvout { to { opacity: 0; } }
 @media (max-height: 660px) { .dv-t { font-size: 30px; } .dv-c { padding: 9px 8px 10px; } }
 /* 준비 카드: 도전 웨이브면 붉은 테두리에 조건 둘. 숨은 조건은 물음표가 걷히며 드러난다 */
-#readyCard.ch { top: 47%; width: min(336px, 94%); max-width: none; padding: 10px 14px; border-color: color-mix(in srgb, var(--danger) 60%, var(--line)); animation-delay: var(--cd, .25s); }
+#readyCard.ch { top: 47%; width: min(336px, 94%); max-width: none; padding: 10px 14px; border-color: color-mix(in srgb, var(--danger) 60%, var(--line)); animation-delay: .25s; }
 .rc-h { display: flex; align-items: center; gap: 11px; align-self: stretch; text-align: left; }
 #readyCard.ch .rc-t { margin: 0; font-size: 21px; }
 #readyCard.ch .rc-d { margin: 0; font-size: 12px; }
@@ -1700,8 +1673,8 @@ b { font-weight: 600; }
 .rc-c svg { color: var(--danger); }
 .rc-c b { font: 18px var(--font-display); color: var(--ink); white-space: nowrap; }
 .rc-c small { font-size: 12.5px; color: var(--ink); word-break: keep-all; }
-.rc-c .q { position: absolute; left: 0; top: 12px; opacity: 0; animation: rcburn .5s calc(var(--cd, .25s) + .55s) ease-in backwards; }
-.rc-c.hid > :not(.q) { animation: rcshow .45s calc(var(--cd, .25s) + .95s) ease-out backwards; }
+.rc-c .q { position: absolute; left: 0; top: 12px; opacity: 0; animation: rcburn .5s var(--qd, .8s) ease-in backwards; }
+.rc-c.hid > :not(.q) { animation: rcshow .45s calc(var(--qd, .8s) + .4s) ease-out backwards; }
 @keyframes rcburn { from { opacity: 1; } 40% { opacity: 1; transform: scale(1.12); } to { opacity: 0; transform: scale(.6); } }
 @keyframes rcshow { from { opacity: 0; transform: translateX(-5px); } }
 #readyCard.ch .rc-bar { margin: 9px 0 8px; } #readyCard.ch .rc-bar i { background: var(--danger); }
@@ -1738,7 +1711,7 @@ b { font-weight: 600; }
 .cr-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px 8px; padding: 4px 1px; }
 .cc { position: relative; aspect-ratio: 54 / 78; perspective: 420px; transform: translateY(var(--y)) rotate(var(--r)); transition: transform .35s cubic-bezier(.2, .8, .3, 1), opacity .5s; animation: ccdeal .42s cubic-bezier(.2, .8, .3, 1) var(--d) backwards; }
 @keyframes ccdeal { from { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(calc(var(--r) * 6)) scale(.8); } }
-.ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.35, .1, .25, 1); }
+.ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.35, .1, .25, 1); }
 .cb, .cv { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .cb { background: linear-gradient(150deg, #a3323f, #7a202d); box-shadow: 0 2px 5px rgba(0, 0, 0, .3); }
 .cb svg { display: block; width: 100%; height: 100%; fill: none; stroke: #f3dcc4; stroke-linecap: round; stroke-linejoin: round; }
@@ -1762,13 +1735,14 @@ b { font-weight: 600; }
 #cx > .v-bg { opacity: 0; }
 .cxo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .cxo .cc { position: absolute; text-align: center; transform: none; animation: none; transition: none; aspect-ratio: auto; }
+.cxo .cv { border-color: var(--qc); }
 .cxo .ci, .cc.fly, .cc.fly .ci { transition: none; }
 .cc.fly { visibility: hidden; }
 .xs, .xf { position: absolute; inset: 0; opacity: 0; }
 .xs { --x: #fff; background: linear-gradient(to left, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
 .xs.l { background: linear-gradient(to right, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
 .xf { z-index: 3; background: radial-gradient(circle, #fff 30%, color-mix(in srgb, var(--qc) 35%, #fff)); }
-.chrw.done .cc.up.q2:not(.pk) .cv, .chrw.done .cc.up.q3:not(.pk) .cv { animation: ccmiss 1s ease-out .2s; }
+.chrw.done .cc.up.q2:not(.pk) .cv, .chrw.done .cc.up.q3:not(.pk) .cv { animation: ccmiss 1.6s ease-out .3s; }
 @keyframes ccmiss { 25% { box-shadow: 0 0 18px 5px var(--qc); } }
 .cf.it { color: var(--ink); gap: 6px; }
 .cf.it small { font-size: 9.5px; line-height: 1.05; }
@@ -6072,7 +6046,7 @@ const Snd = (function () {
     chflip: [40, () => { hiss(0.08, 0.07, 2600, 0.8, 'bandpass'); tone('triangle', 520, 700, 0.06, 0.05, 0.06); }],         // 보상 카드를 뒤집음
     cx1: [60, () => { tone('triangle', 392, 523, 0.2, 0.07); hiss(0.1, 0.05, 1800, 1.2, 'bandpass'); }],                    // 카드 틈의 빛이 파랑으로
     cx2: [60, () => { tone('triangle', 523, 698, 0.24, 0.08); tone('sine', 1047, 1397, 0.2, 0.03); hiss(0.12, 0.06, 2200, 1.2, 'bandpass'); }],   // 보라로
-    cx3: [60, () => { tone('triangle', 698, 988, 0.3, 0.09); tone('sine', 1397, 1976, 0.24, 0.035); swell('sawtooth', 65, 98, 0.75, 0.07, 160, 900); swell('noise', 0, 0, 0.75, 0.07, 200, 1500); }],   // 주황으로, 차오르다 터진다
+    cx3: [60, () => { tone('triangle', 698, 988, 0.3, 0.09); tone('sine', 1397, 1976, 0.24, 0.035); swell('sawtooth', 65, 98, 1.3, 0.07, 160, 900); swell('noise', 0, 0, 1.3, 0.07, 200, 1500); }],   // 주황으로, 차오르다 터진다
     leap: [500, () => { tone('sine', 330, 784, 0.75, 0.05); tone('triangle', 1047, 1047, 0.3, 0.07, 0.82); tone('sine', 1568, 1568, 0.4, 0.035, 0.86); }],   // 웨이브를 건너뜀
     skill: [60, () => seq('triangle', [659, 988], 0.12, 0.09, 0.06)],
     swap: [300, () => { hiss(0.22, 0.05, 1500, 1.1, 'bandpass'); seq('triangle', [392, 587, 880], 0.12, 0.08, 0.07); }],   // 무기 교체
@@ -13039,14 +13013,14 @@ function dareSync() {
   const S = C.S, on = mode === 'play' && !!S && C.chalOpen(), O = on ? S.chOff : null;
   if (on && dv.O !== O) {                        // 연다 (일시정지에서 돌아올 때는 등장 연출 없이)
     const back = dv.key === O.c.join() && dv.n === S.wn; clearTimeout(dv.out); dv.out = 0; dv.O = O; dv.fx = dv.pre = null; dv.key = O.c.join(); dv.n = S.wn; dv.go = false; dv.at = performance.now(); dv.s = '';
-    dv.k = S.cheat ? window.__dvk = ((window.__dvk === undefined ? -1 : window.__dvk) + 1) % 3 : 0; chvEl.innerHTML = dareHtml(O) + (S.cheat ? `<i class="dv-k">연출 ${dv.k + 1}</i>` : ''); chvEl.className = back ? '' : 'in'; chvEl.hidden = false; dv.bar = chvEl.querySelector('.dv-fu i'); dv.num = chvEl.querySelector('.dv-fu b');
+    dv.k = S.cheat ? window.__dvk = ((window.__dvk === undefined ? -1 : window.__dvk) + 1) % DVG.n : 0; chvEl.innerHTML = dareHtml(O) + (S.cheat ? `<i class="dv-k">연출 ${dv.k + 1} ${DVG.name[dv.k]}</i>` : ''); chvEl.className = back ? '' : 'in'; chvEl.hidden = false; dv.bar = chvEl.querySelector('.dv-fu i'); dv.num = chvEl.querySelector('.dv-fu b');
   } else if (!on && dv.O) {                      // 닫는다: 받았으면 문장이 커지며 걷히고, 아니면 사그라든다
     dv.O = null;
     if (mode !== 'play' || !S || S.over) dareEnd();
-    else { dv.key = ''; chvEl.className = dv.go ? 'go' : 'no'; dv.out = setTimeout(dareEnd, RM.matches ? 250 : dv.go ? DVG.end[dv.k] : 420); if (dv.go && !RM.matches) dvGo(); }
+    else { dv.key = ''; chvEl.className = dv.go ? 'go' : 'no'; dv.out = setTimeout(dareEnd, RM.matches ? 250 : dv.go ? DVG.end : 420); if (dv.go && !RM.matches) dvGo(); }
   }
   if (chvEl.hidden) return;
-  if (dv.fx) dvDraw(); else if (O && !dv.k && !dv.pre && !RM.matches && performance.now() - dv.at > 1300) dvPre();
+  if (dv.fx) dvDraw(); else if (O && !dv.pre && !RM.matches && performance.now() - dv.at > 1300) dvPre();
   if (O) {
     const p = Math.max(0, O.t / C.CHAL.wait), s = p.toFixed(3); if (s !== dv.s) { dv.s = s; dv.bar.style.width = (p * 100).toFixed(1) + '%'; const n = Math.ceil(O.t) + '초'; if (dv.num.textContent !== n) dv.num.textContent = n; chvEl.classList.toggle('hot', O.t <= 5); }
   }
@@ -13056,60 +13030,92 @@ function dareAns(yes) {
   if (mode !== 'play' || !dv.O || !C.chalOpen() || performance.now() - dv.at < 500) return;
   dv.go = yes; if (C.chalAnswer(yes)) { Snd.play(yes ? 'dareok' : 'tap'); prepSync(); } else dv.go = false;
 }
-/* 도전을 받는 연출 (T24 후보 셋, 테스트 모드에서 차례로): 0 불티(문장의 선이 부서져 준비 카드의 테두리가 된다) 1 문(문장이 가운데로 갈라지며 어둠이 열린다) 2 눈(선이 걷히고 눈만 남았다 감긴다) */
-const DVG = { end: [1500, 1000, 1150], seg: 2.6, go: 170, gap: 210, fly: 470, fade: 520 };
-function dvGo() {
-  const sv = chvEl.querySelector('.dv-d'), a = chvEl.getBoundingClientRect(), r = sv.getBoundingClientRect();
-  chvEl.classList.add('k' + dv.k); readyEl.style.setProperty('--cd', ['.62s', '.2s', '.66s'][dv.k]); readyEl.classList.toggle('brn', dv.k === 0);
-  if (dv.k === 1) {
-    const h = (c) => `<div class="dv-h ${c}"><svg class="dv-d" viewBox="-50 -50 100 92" style="left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px">${DMN}</svg></div>`, d = document.createElement('div');
-    d.className = 'dv-g'; d.style.setProperty('--y', (r.top - a.top + r.height * .54).toFixed(1) + 'px'); d.innerHTML = h('l') + h('r') + '<i></i>'; chvEl.appendChild(d);
+/* 도전을 받는 연출 (T24): 문장의 선이 서서히 사라지고 눈이 끝까지 남는 동안, 불과 불씨와 걷히는 어둠을 셰이더로 그린다 */
+const DVF = `precision highp float;
+uniform vec2 R, C; uniform float S, T, D; uniform int K;
+float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+float fb(vec2 p) { return ns(p) * .55 + ns(p * 2.03 + 7.1) * .3 + ns(p * 4.1 + 3.7) * .15; }
+float sg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)); }
+vec4 ov(vec4 b, vec3 c, float a) { return vec4(mix(b.rgb, c, a), a + b.a * (1. - a)); }   // 곱하지 않은 색끼리 (b.a 는 따로)
+float st(float e, float w, float x) { return smoothstep(e - w, e + w, x); }
+// 다섯 단계로 끊은 불의 색
+vec3 heat(float f) { vec3 c = vec3(.30, .075, .095); c = mix(c, vec3(.64, .17, .2), st(.2, .025, f)); c = mix(c, vec3(.87, .31, .31), st(.42, .025, f)); c = mix(c, vec3(1., .55, .46), st(.64, .025, f)); return mix(c, vec3(1., .87, .8), st(.84, .025, f)); }
+// 떠오르는 불씨 한 겹: 바람(wd)에 기울어 날리는 작은 조각. 크기·밝기·깜빡임이 저마다 다르다
+vec2 em(vec2 q, float z, float v, float wd, float sd, float dn) {
+  q.x -= wd * q.y * -1.; q.y += T * v + sd * 91.; float sl = cos(q.y * .012 + sd * 5. + T) * .2; q.x += sin(q.y * .012 + sd * 5. + T) * 17. + sin(q.y * .037 + sd) * 4.;
+  vec2 i = floor(q / z), f = (fract(q / z) - .5) * z; float r = h1(i + sd), a = h1(i + sd + 3.1), b = h1(i + sd + 8.7);
+  if (r > dn) return vec2(0);
+  f -= (vec2(a, b) - .5) * z * .55; f.x += f.y * (sl - wd); f.x += f.y * (b - .5) * .5; float w = .65 + min(z, 70.) * .013 * (.3 + 1.2 * a * a), st = 1.5 + min(v, 330.) * .006, d = length(f * vec2(1., 1. / st)), k = .45 + .55 * sin(T * (6. + 9. * b) + a * 40.);
+  k = max(k, .12); return vec2(smoothstep(w + .5, w - .5, d) * (.5 + .5 * k) + .16 * k * exp(-dot(f, f) / (w * w * 14.)), a * k);
+}
+void main() {
+  vec2 q = vec2(gl_FragCoord.x, 0) / D; q.y = R.y - gl_FragCoord.y / D; vec2 p = (q - C) / S, n = (q - R * vec2(.5, .32)) / (R * vec2(.9, .6));
+  vec3 bg = mix(vec3(.173, .078, .094), vec3(.059, .035, .047), clamp(length(n) / .62, 0., 1.)); bg = mix(bg, vec3(.016, .008, .012), clamp((length(n) - .62) / .38, 0., 1.));
+  vec2 e = p - vec2(0, 7.5); float L = length(e * vec2(.8, 1)) * S / R.y, up = R.y - q.y, A = 1.; vec4 o = vec4(bg, 1.); float dn = 0., near = 1.;
+  float fd = smoothstep(1.2, 1.7, T), soft = 1. - smoothstep(0., 1., fd * 1.9 - .9 + L * .9 * step(.001, fd)); // 바깥부터 부드럽게 걷히는 어둠
+  if (K == 0) {            // 불씨 바람
+    o.a = soft; dn = .8 * smoothstep(.05, .45, T) * (1. - smoothstep(1.4, 2., T));
+  } else if (K == 1) {     // 타들어 감: 어둠이 네 가장자리부터 종이처럼 타 들어와 눈만 남는다
+    vec2 m = vec2(abs(q.x - C.x) / (R.x * .5), e.y < 0. ? -e.y * S / (C.y + 7.5 * S) : e.y * S / (R.y - C.y - 7.5 * S)); float l = pow(pow(m.x, 2.6) + pow(m.y, 2.6), 1. / 2.6), x = clamp((T - .4) / 1.35, 0., 1.);
+    l = mix(length(e) * S / (R.x * .5), l, smoothstep(.1, .8, l)); float r = mix(1.55, -.1, x * (1.22 - .22 * x)), g = r - l - (fb(q * .017) - .5) * .3 * smoothstep(0., .5, l) - (ns(q * .1) - .5) * .05; A = st(0., .006, g);
+    o.a = A; float b = clamp(1. - g / .13, 0., 1.); o = vec4(mix(o.rgb, heat(b * b * 1.05), A * smoothstep(0., .25, b)), A); dn = .55 * smoothstep(.2, .6, T) * (1. - smoothstep(1.5, 1.95, T)); near = .25 + exp(-abs(g) * 5.);
+  } else if (K == 2) {     // 불바다: 아래에서 불길이 일어 눈 아래까지 넘실대다 가라앉는다
+    float F = .52 * smoothstep(.05, .85, T) * (1. - 1.15 * smoothstep(.95, 1.5, T)) - .05, y = up / R.y, w = fb(vec2(q.x * .013, up * .006 - T * 1.5)) - .5;
+    float m = fb(vec2(q.x * .026 + w * 2.4, up * .0095 - T * 2.4)), ed = .12 * pow(abs(q.x / R.x * 2. - 1.), 2.); F *= 1. + ed * 3.;
+    float h = (F - y) * 1.25 + (m - .56) * 1.45 * smoothstep(0., .2, F + .05); o.a = soft; float hm = st(0., .01, h), al = max(o.a, hm * (1. - smoothstep(1.25, 1.5, T)));
+    o.rgb = mix(o.rgb + vec3(.3, .05, .05) * smoothstep(.5, 0., y - F) * F, heat(clamp(h * .8 + .04 + .22 * smoothstep(1.2, 1.5, T), 0., .8)), hm); o.a = al; dn = .6 * smoothstep(.1, .5, T) * (1. - smoothstep(1.5, 2., T));
+  } else {                 // 타는 문장 / 타는 눈
+    vec2 a = vec2(abs(p.x), p.y); float gl = 0., sw = (fb(vec2(p.x * .07, p.y * .05 + T * 2.6)) - .5), h;
+    if (K == 3) {          // 문장 둘레에서 불이 타오르다 잦아든다
+      float pw = smoothstep(0., .4, T) * (1. - smoothstep(.7, 1.35, T)); vec2 b = vec2(abs(p.x + sw * 14.), p.y + 4. + sw * 20.); b.y = b.y < -8. ? -8. + (b.y + 8.) * .66 : b.y;
+      float d = min((b.x / 30. + abs(b.y - 4.) / 34. - 1.) * 22., min(sg(b, vec2(14, -22), vec2(21, -38)), sg(b, vec2(21, -38), vec2(26, -10))) - 3.);
+      float m = fb(vec2(p.x * .1 + sw * 2., p.y * .05 + T * 3.)); h = pw * 1.02 - max(d, 0.) / 20. - m * .95 + .05; gl = exp(-max(d, 0.) / 30.) * pw * .3; if (d < 0.) h = min(h, pw * .42 - m * .8 + .02 + d * .012);
+      h = min(h, .74);
+    } else {               // 두 눈에서 불꽃이 위로 타오른다
+      float pw = smoothstep(.15, .7, T) * (1. - smoothstep(1.3, 1.75, T)), hi = max(0., 7. - a.y); vec2 b = vec2(a.x - hi * .36 + sw * hi * .8, a.y); float y = b.y < 7. ? 7. + (b.y - 7.) * .1 : b.y;
+      float d = sg(vec2(b.x, y), vec2(6.5, 10.5), vec2(15., 5.5)) - 2.2, m = fb(vec2(p.x * .15 + sw * 2., p.y * .065 + T * 3.4)); h = pw * 1.15 - max(d, 0.) / 5.5 - m * .8 - hi / 85.; gl = exp(-length(a - vec2(11, 2)) / 22.) * pw * .4; h = min(h, .6);
+    }
+    o.rgb += vec3(.8, .17, .17) * gl; o.rgb = mix(o.rgb, heat(clamp(h * 1.12, 0., 1.)), st(0., .02, h)); o.a = soft;
+    dn = .55 * smoothstep(.1, .5, T) * (1. - smoothstep(1.4, 1.95, T));
   }
-  if (dv.k !== 0) return;
-  if (!dv.pre) dvPre();
-  const m = sv.getScreenCTM(), at = (q) => [q.x * m.a + m.e - a.left, q.y * m.d + m.f - a.top], { cv, d, P } = dv.pre; dv.pre = null; cv.style.visibility = '';
-  dv.fx = { c: cv.getContext('2d'), d, W: a.width, H: a.height, P: P.map(p => ({ a: at(p[0]), b: at(p[1]) })), t0: performance.now(), x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height * .58, s: m.a, card: null };
+  vec3 c = o.rgb * o.a; float al = o.a;
+  if (dn > 0.) {
+    float v = K == 0 ? 2.1 : 1., wd = K == 0 ? .55 : .06; vec2 s = em(q, 58., 150. * v, wd, 1.7, dn), s2 = em(q, 34., 100. * v, wd, 4.2, dn * .7), s3 = em(q, 110., 270. * v, wd * 1.15, 7.9, dn * .7); if (s2.x > s.x) s = s2; if (s3.x > s.x) s = s3;
+    s.x *= near * smoothstep(0., .25, dn);
+    vec2 u = (p - vec2(0, -6)) / vec2(34., 44.); float k = smoothstep(.12, .4, T) * (1. - smoothstep(.75, 1.2, T)) * smoothstep(1.35, .75, length(u)); if (k > 0.) { vec2 s4 = em(q, 15., 75. * v, wd, 2.9, .6 * k); if (s4.x > s.x) s = s4; }   // 사라지는 선에서 떨어지는 불씨
+    vec3 w = mix(vec3(.82, .25, .27), vec3(1., .6, .48), smoothstep(.3, .8, s.y)); float z = clamp(s.x, 0., 1.); c = c * (1. - z) + w * z; al = al * (1. - z) + z;
+  }
+  gl_FragColor = vec4(c, al);
+}`;
+function dvGl(cv) {
+  const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!g) return null;
+  const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; }, P = g.createProgram();
+  g.attachShader(P, sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}')); g.attachShader(P, sh(g.FRAGMENT_SHADER, DVF)); g.linkProgram(P);
+  if (!g.getProgramParameter(P, g.LINK_STATUS)) { console.error(g.getShaderInfoLog(g.getAttachedShaders(P)[1])); return null; }
+  g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+  const U = (n) => g.getUniformLocation(P, n), u = { R: U('R'), C: U('C'), S: U('S'), T: U('T'), D: U('D'), K: U('K') };
+  return (k, t, W, H, x, y, s) => { g.viewport(0, 0, cv.width, cv.height); g.uniform2f(u.R, W, H); g.uniform2f(u.C, x, y); g.uniform1f(u.S, s); g.uniform1f(u.T, t); g.uniform1f(u.D, cv.width / W); g.uniform1i(u.K, k); g.drawArrays(g.TRIANGLES, 0, 3); };
 }
-// 불티 준비: 문장의 선을 잘게 나눈 자리와 캔버스. 창이 떠 있는 동안 미리 해 두어 누르는 순간이 끊기지 않게
+const DVG = { n: 5, name: ['불씨', '타들어 감', '불바다', '타는 문장', '타는 눈'], end: 2000, ln: [.1, .8], ey: [[1.45, 1.8], [1.4, 1.62], [1.45, 1.8], [1.45, 1.8], [1.45, 1.8]] };   // ln: 선이 사라지는 때, ey: 눈이 사라지는 때 (초)
+let dvCv = null, dvPaint;                      // 셰이더 캔버스 하나를 계속 쓴다 (창이 떠 있는 동안 미리 만들어 누르는 순간이 끊기지 않게)
 function dvPre() {
-  const cv = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1), P = [];
-  cv.width = Math.round(chvEl.clientWidth * d); cv.height = Math.round(chvEl.clientHeight * d); cv.style.visibility = 'hidden'; chvEl.appendChild(cv); cv.getContext('2d').clearRect(0, 0, 1, 1);
-  chvEl.querySelectorAll('.dv-d .ln').forEach(p => { const L = p.getTotalLength(), n = Math.round(L / DVG.seg); let q = p.getPointAtLength(0); for (let i = 1; i <= n; i++) { const b = p.getPointAtLength(L * i / n); P.push([q, b]); q = b; } });
-  dv.pre = { cv, d, P };
+  if (!dvCv) { dvCv = document.createElement('canvas'); dvPaint = dvGl(dvCv); }
+  const d = Math.min(1.5, window.devicePixelRatio || 1), W = chvEl.clientWidth, H = chvEl.clientHeight; dvCv.width = Math.round(W * d); dvCv.height = Math.round(H * d); dvCv.style.visibility = 'hidden'; chvEl.appendChild(dvCv);
+  if (dvPaint) dvPaint(dv.k, 0, W, H, W / 2, H / 4, 1); dv.pre = true;
 }
-// 준비 카드 테두리를 같은 간격으로 나눈 자리 (모서리 반지름 10)
-function dvRim(n) {
-  const a = chvEl.getBoundingClientRect(), w = readyEl.parentNode.getBoundingClientRect(), W = readyEl.offsetWidth - 1.5, H = readyEl.offsetHeight - 1.5, R = 9.5;
-  const x0 = w.left - a.left + readyEl.offsetLeft - W / 2, y0 = w.top - a.top + readyEl.offsetTop - H / 2, c = Math.PI * R / 2, S = [W - 2 * R, c, H - 2 * R, c, W - 2 * R, c, H - 2 * R, c], T = S.reduce((p, q) => p + q, 0);
-  const pt = (l) => {
-    l = (l % T + T) % T; let i = 0; while (l > S[i] && i < 7) l -= S[i++];
-    const e = i >> 1, cx = [x0 + W - R, x0 + W - R, x0 + R, x0 + R][e], cy = [y0 + R, y0 + H - R, y0 + H - R, y0 + R][e], dx = [1, 0, -1, 0][e], dy = [0, 1, 0, -1][e], nx = dy, ny = -dx;
-    if (i % 2) { const t = l / R; return [cx + R * (nx * Math.cos(t) + dx * Math.sin(t)), cy + R * (ny * Math.cos(t) + dy * Math.sin(t))]; }
-    return [cx + nx * R - dx * (S[i] - l), cy + ny * R - dy * (S[i] - l)];
-  };
-  return { pt, T, x: x0 + W / 2, y: y0 + H / 2, n };
+function dvGo() {
+  if (!dv.pre) dvPre();
+  const sv = chvEl.querySelector('.dv-d'), a = chvEl.getBoundingClientRect(), m = sv.getScreenCTM();
+  dv.fx = { t0: performance.now(), W: a.width, H: a.height, x: m.e - a.left, y: m.f - a.top, s: m.a, ln: sv.querySelectorAll('.ln, .fa'), ey: sv.querySelector('.ey') };
+  chvEl.classList.add(dvPaint ? 'gl' : 'nogl'); dvCv.style.visibility = dvPaint ? '' : 'hidden'; readyEl.style.setProperty('--qd', '1.6s'); dvDraw();
 }
 function dvDraw() {
-  const f = dv.fx, t = performance.now() - f.t0, { c, d, P } = f, V = DVG, N = P.length;
-  if (!f.card) {                               // 준비 카드가 놓인 뒤: 문장을 도는 차례대로 테두리 자리를 나눠 준다 (길이 서로 엇갈리지 않게)
-    if (readyEl.hidden || !readyEl.offsetWidth) return;
-    const K = f.card = dvRim(N), an = (x, y, p) => Math.atan2(p[1] - y, p[0] - x), Q = Array.from({ length: N }, (_, i) => K.T * i / N).sort((p, q) => an(K.x, K.y, K.pt(p)) - an(K.x, K.y, K.pt(q)));
-    P.sort((p, q) => an(f.x, f.y, p.a) - an(f.x, f.y, q.a)).forEach((p, i) => { p.l = Q[i]; p.e = K.pt(Q[i]); p.w = V.go + V.gap * (.65 * hash(i * 3.7) + .35 * v01((p.a[1] - f.y) / (90 * f.s) + .5)); p.f = V.fly * (.85 + .35 * hash(i * 9.1)); p.k = (hash(i * 5.3) - .5) * 60; p.z = 1.5 + 1.5 * hash(i * 7.9); });
-  }
-  const K = f.card, half = K.T / N / 2; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, f.W, f.H); c.lineCap = 'round';
-  for (const p of P) {
-    const b = t - p.w; c.lineCap = 'round';
-    if (b < 0) { const g = v01(t / V.go); c.strokeStyle = g > .5 ? '#ff9a8c' : '#d9484c'; c.lineWidth = 1.4 * f.s * (1 + .25 * g); c.beginPath(); c.moveTo(p.a[0], p.a[1]); c.lineTo(p.b[0], p.b[1]); c.stroke(); continue; }
-    const u = b / p.f;
-    if (u < 1) {                               // 떨어져 나와 잠깐 떠 있다가 테두리로 빨려 간다
-      const pos = (x) => { const s = x * x * x * (x * (x * 6 - 15) + 10), o = Math.sin(Math.PI * x) * p.k, dx = p.e[0] - p.a[0], dy = p.e[1] - p.a[1], m = Math.hypot(dx, dy) || 1; return [p.a[0] + dx * s - dy / m * o * .5, p.a[1] + dy * s + dx / m * o * .5 - 16 * Math.sin(Math.PI * Math.min(1, x * 1.4)) * (1 - x)]; };
-      const h = pos(u), q = pos(Math.max(0, u - .05)), o = pos(Math.max(0, u - .1)), col = u < .35 ? '#ffb3a4' : u < .7 ? '#ff7a70' : '#e0555a';
-      c.strokeStyle = rgba(col, .4); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.strokeStyle = col; c.lineWidth = p.z * (1 - .35 * u); c.beginPath(); c.moveTo(q[0] + (h[0] - q[0]) * .45, q[1] + (h[1] - q[1]) * .45); c.lineTo(h[0], h[1]); c.stroke(); continue;
-    }
-    const z = (b - p.f) / V.fade; if (z >= 1) continue;
-    const g = 1 - z, w = half * (.4 + .65 * v01(z * 5)), s = K.pt(p.l - w), m = K.pt(p.l), e = K.pt(p.l + w);   // 닿은 자리가 달아올랐다 식는다
-    for (const [lw, al] of [[6, .16], [1.6 + 1.4 * g, .9]]) { c.lineCap = 'butt'; c.strokeStyle = rgba(lw > 5 ? '#ff7a70' : '#e0555a', al * g); c.lineWidth = lw; c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(m[0], m[1]); c.lineTo(e[0], e[1]); c.stroke(); }
-  }
+  const f = dv.fx, t = (performance.now() - f.t0) / 1000, ss = (a, b) => { const x = v01((t - a) / (b - a)); return x * x * (3 - 2 * x); }, l = 1 - ss(...DVG.ln), q = ss(...DVG.ey[dv.k]);
+  if (dvPaint) dvPaint(dv.k, t, f.W, f.H, f.x, f.y, f.s);
+  for (const e of f.ln) e.style.opacity = l.toFixed(3);
+  const w = v01(t / .2), z = ss(DVG.ey[dv.k][0] - .25, DVG.ey[dv.k][0] + .05), mx = (a, b, k) => Math.round(a + (b - a) * k);   // 눈: 번뜩였다가 붉게 식으며 감긴다
+  f.ey.style.fill = `rgb(255,${mx(mx(122, 230, w), 96, z)},${mx(mx(112, 223, w), 94, z)})`; f.ey.style.opacity = (1 - q * q).toFixed(3); f.ey.style.transform = `scale(${(1 + .12 * w).toFixed(3)},${((1 + .12 * w) * (1 - q)).toFixed(3)})`;
 }
 // 건너뛰는 선: 웨이브 n 에서 n+skip 으로 넘어가는 도면 (사이의 웨이브 자리에는 카드)
 function leapSvg(n) {
@@ -13173,12 +13179,12 @@ function chRest(box, R) {                    // 다 골랐다. 나머지: 조금
   if (!box.isConnected) return;
   const els = box.querySelectorAll('.cc'), rm = RM.matches; box.classList.add('done');
   R.cards.map((_, j) => j).filter(j => R.picked.indexOf(j) < 0).sort((a, b) => chQ(R.cards[a]) - chQ(R.cards[b]))
-    .forEach((j, n) => setTimeout(() => { if (!box.isConnected) return; chTurn(els[j], R.cards[j], false); if (n % 2 === 0) Snd.play('chflip'); }, rm ? 0 : 80 + n * 70 + hash(j * 4.1) * 50));
-  setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, rm ? 400 : 750);
+    .forEach((j, n) => setTimeout(() => { if (!box.isConnected) return; chTurn(els[j], R.cards[j], false); if (n % 2 === 0) Snd.play('chflip'); }, rm ? 0 : 130 + n * 115 + hash(j * 4.1) * 80));
+  setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, rm ? 400 : 1250);
 }
-/* 고른 카드를 뒤집는 연출 (T25d): 떠올라 돌다가 걸리고, 앞면의 빛이 틈으로 새어 나온다. 빛은 파랑 → 보라 → 주황으로 오르며
-   등급만큼 버티다가 터진다 (일반은 안 걸리고 그냥 뒤집힌다). 누르면 건너뛴다. 값은 등급·단계 순서 (ms, 도) */
-const CXV = { z: 2.1, up: 210, hold: [0, 340, 430, 880], s: [1.16, 1.38, 1.7, 2.1], m: [0, .15, .55, 1], a: [50, 56, 64, 71], veil: [0, .4, .66, .88], turn: 340, stay: [-130, 260, 720, 1450], back: 320, n: [0, 10, 22, 46], col: ['#dfe5f0', '#5cb8ff', '#c48bff', '#ffa63d'], hot: ['#ffffff', '#dff1ff', '#f1e4ff', '#fff0dc'] };   // hot: 빛 가운데의 밝은 심
+/* 고른 카드를 뒤집는 연출 (T25d): 떠올라 천천히 계속 돌고, 앞면의 빛이 틈으로 새어 나온다. 빛은 파랑 → 보라 → 주황으로 오르며
+   등급만큼 이어지다가 터진다 (일반은 그냥 뒤집힌다). spd: 전체 빠르기, a: 단계가 끝날 때의 각도 (단계마다 같은 빠르기라 등급이 미리 보이지 않는다). 누르면 건너뛴다. 값은 등급·단계 순서 (ms, 도) */
+const CXV = { spd: .6, z: 2.1, up: 210, hold: [0, 340, 430, 880], s: [1.16, 1.38, 1.7, 2.1], m: [0, .15, .55, 1], a: [30, 52, 80, 137], veil: [0, .4, .66, .88], turn: 340, stay: [-130, 260, 720, 1450], back: 320, n: [0, 10, 22, 46], col: ['#dfe5f0', '#5cb8ff', '#c48bff', '#ffa63d'], hot: ['#ffffff', '#dff1ff', '#f1e4ff', '#fff0dc'] };   // hot: 빛 가운데의 밝은 심
 const cxEl = document.createElement('div'); cxEl.id = 'cx'; cxEl.className = 'chrw'; cxEl.hidden = true; elO.parentNode.appendChild(cxEl);
 let cxs = [], cxC = null, cxAt = 0;            // 뒤집히는 중인 카드들, 빛 캔버스, 지난 프레임 때
 function cxOpen(el, i, card, open, then) {
@@ -13202,7 +13208,7 @@ function cxSkip() {
   let eat = false;
   for (const f of cxs) {
     const b = f.t - f.B; if (!f.q) continue;
-    if (b < 0) { if (f.t > 260) f.t = f.B; eat = true; } else if (b < CXV.turn) eat = true; else f.t = Math.max(f.t, f.B + CXV.turn + CXV.stay[f.q]);
+    if (b < 0) { if (f.t > 260) { f.t = f.B; f.s0 = f.now; } eat = true; } else if (b < 200) eat = true; else f.t = Math.max(f.t, f.B + CXV.turn + CXV.stay[f.q]);
   }
   return eat;
 }
@@ -13212,7 +13218,7 @@ function cxSync() {
   const now = performance.now(), dt = Math.min(50, now - cxAt); cxAt = now;
   if (mode !== 'play' || !chR || C.S.over || !cxs[0].el.isConnected) { cxEnd(); return; }
   const { c, d, W, H } = cxC; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); let veil = 0;
-  for (const f of cxs) { f.t += dt; veil = Math.max(veil, cxDraw(f, c, dt / 1000)); }
+  for (const f of cxs) { f.t += dt * CXV.spd; veil = Math.max(veil, cxDraw(f, c, dt * CXV.spd / 1000)); }
   cxEl.firstChild.style.opacity = veil.toFixed(3);
   for (const f of cxs.filter(f => f.end)) { f.el.classList.remove('fly'); f.o.remove(); cxs.splice(cxs.indexOf(f), 1); if (f.then) f.then(); }
   if (!cxs.length) cxEnd();
@@ -13222,45 +13228,49 @@ function cxDraw(f, c, dt) {
   let k = 0; while (k < q && t >= f.T[k + 1]) k++;
   const u = k ? v01((t - f.T[k]) / V.hold[k]) : 0, e = k ? vOut(v01((t - f.T[k]) / 260)) : 0, L = (A) => k ? A[k - 1] + (A[k] - A[k - 1]) * e : A[0];
   if (k > f.k) { f.k = k; if (b < 0) Snd.play('cx' + k); }
-  const up = v01(t / V.up), lift = up * up * (3 - 2 * up), suck = q > 1 && b < 0 ? v01((b + 150) / 150) : 0;      // suck: 터지기 바로 전 빛이 움츠러든다
+  const up = v01(t / V.up), lift = up * up * (3 - 2 * up), suck = q > 1 ? v01((b + 150) / 150) * (1 - v01(b / 120)) : 0;      // suck: 터지기 바로 전 빛이 움츠러든다
   const bt = b >= V.turn + V.stay[q] ? v01((b - V.turn - V.stay[q]) / V.back) : 0, back = bt * bt * (3 - 2 * bt);
   if (b >= 0 && !f.ev) {                       // 터진다
-    f.ev = 1; f.open(); f.cc.classList.add('up', 'pk', 'q' + q); if (q) Snd.play(['', 'ticket', 'aug', 'legend'][q]);
+    f.ev = 1; f.cc.style.removeProperty('--qc'); f.open(); f.cc.classList.add('up', 'pk', 'q' + q); if (q) Snd.play(['', 'ticket', 'aug', 'legend'][q]);
     const r = f.el.getBoundingClientRect(), a = cxEl.getBoundingClientRect(); f.x1 = r.left - a.left + r.width / 2; f.y1 = r.top - a.top + r.height / 2;
     if (q > 1) for (const o of f.el.parentNode.children) {                  // 둘레의 카드가 밀렸다 돌아온다
       if (o === f.el) continue;
       const z = o.getBoundingClientRect(), dx = z.left + z.width / 2 - a.left - f.px, dy = z.top + z.height / 2 - a.top - f.py, m = Math.hypot(dx, dy) || 1, p = (q === 3 ? 9 : 5) * Math.min(1, 90 / m);
-      o.animate([{ translate: '0 0' }, { translate: `${(dx / m * p).toFixed(1)}px ${(dy / m * p).toFixed(1)}px`, offset: .25, easing: 'ease-out' }, { translate: '0 0' }], { duration: 520, delay: m * .35, easing: 'ease-out' });
+      o.animate([{ translate: '0 0' }, { translate: `${(dx / m * p).toFixed(1)}px ${(dy / m * p).toFixed(1)}px`, offset: .25, easing: 'ease-out' }, { translate: '0 0' }], { duration: 860, delay: m * .6, easing: 'ease-out' });
     }
   }
-  let th = V.a[0] * Math.pow(up, 1.4);
-  if (k) th = L(V.a) + 4 * u + Math.sin(t * .095) * [0, .4, .8, 1.7][k] * u;
-  const tn = v01(b / V.turn); if (b >= 0) { const a0 = q ? V.a[q] + 4 : V.a[0]; th = a0 + (180 - a0) * vBack(tn, q ? 1.1 : .5); }
+  let th = k ? V.a[k - 1] + (V.a[k] - V.a[k - 1]) * u : V.a[0] * up * (1 + .545 * (1 - up));      // 멈추지 않고 돈다
+  const tn = v01(b / V.turn); if (b >= 0) { const a0 = f.s0 ? f.s0[3] : V.a[q]; th = a0 + (180 - a0) * (q ? vBack(tn, 1.1) : .15 * tn * (1 - tn) * (1 - tn) + tn * tn * (3 - 2 * tn)); }
   const sh = b < 0 && k ? [0, .3, .7, 1.5][k] * u * u : 0, m = L(V.m), sc0 = (1 + (L(V.s) - 1) * lift) * (1 - .05 * suck) * (1 + (b >= 0 ? (.05 + .04 * q) * Math.sin(Math.PI * v01(b / 320)) : 0));
   let X = f.x + (f.gx - f.x) * m + Math.sin(t * .11) * sh, Y = f.y + (f.gy - f.y) * m - 7 * lift * (1 - m) + Math.cos(t * .093) * sh, sc = sc0;
+  let vl = L(V.veil); if (f.s0) { const w = 1 - vOut(v01(b / 240)), s = f.s0; X += (s[0] - X) * w; Y += (s[1] - Y) * w; sc += (s[2] - sc) * w; vl += (s[4] - vl) * w; }   // 건너뛰었으면 있던 자리에서 이어진다
   if (back > 0) { X += (f.x1 - X) * back; Y += (f.y1 - Y) * back; sc += (1 - sc) * back; }
-  f.px = X; f.py = Y;
+  f.px = X; f.py = Y; f.now = [X, Y, sc, th, vl];
   f.o.style.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px) rotate(${(f.r * (1 - lift)).toFixed(2)}deg) scale(${(sc / V.z).toFixed(4)})`;
   f.ci.style.transform = `rotateY(${(th * f.sd).toFixed(2)}deg)`;
-  const col = V.col[q && b >= 0 ? q : k], I = k && b < 0 ? (k - 1 + e) / 3 * (.75 + .25 * u) * (1 - .7 * suck) + .18 : 0;
+  const col = V.col[q && b >= 0 ? q : k], I = k ? ((k - 1 + e) / 3 * (.75 + .25 * u) * (1 - .5 * suck) + .18) * (1 - v01(b / 240)) : 0;      // 터진 뒤에는 서서히 옅어진다
+  if (b < 0) f.cc.style.setProperty('--qc', col);
   f.xs.style.setProperty('--x', col); f.xs.style.opacity = v01(th / 60).toFixed(2);
   f.xf.style.opacity = b >= 0 ? (q ? Math.pow(1 - v01((b - 60) / (260 + 110 * q)), 1.6) : 0).toFixed(3) : 1;
   c.globalCompositeOperation = 'lighter';
-  if (I > 0) cxLeak(c, f, col, X, Y, f.h / 2 * sc, I, tt);
+  if (I > 0) {                                 // 옆면을 지나면 앞면이 이쪽을 보므로 반대쪽으로도 퍼진다
+    const ex = f.w / 2 * sc * Math.abs(Math.cos(th * Math.PI / 180)) * .8, o = v01((th - 88) / 45);
+    cxLeak(c, -f.sd, col, X, Y, f.h / 2 * sc, I, tt, ex); if (o > 0) cxLeak(c, f.sd, col, X, Y, f.h / 2 * sc, I * o, tt + 9, ex);
+  }
   if (q && b >= 0) {
     const al = 1 - back, fl = 1 - v01(b / (300 + 90 * q)), pw = [0, .6, .8, 1][q];
-    fxGlow(c, col, X, Y, (80 + 60 * q) * (.6 + .6 * vOut(v01(b / 420))), pw * (fl * fl * .95 + .22 * al));
+    fxGlow(c, col, X, Y, (80 + 60 * q) * (.85 + .4 * vOut(v01(b / 420))), pw * (fl * fl * .95 + .22 * al));
     if (q > 1) fxRays(c, col, X, Y, q, vOut(v01(b / 420)) * al, tt);
     if (f.ev < 2 && b > 90) { f.ev = 2; fxBurst(f.sp, X, Y, V.n[q]); }
     c.globalCompositeOperation = 'source-over'; fxSparks(c, col, f.sp, dt, al);
   }
   c.globalCompositeOperation = 'source-over';
   if (bt >= 1) f.end = 1;
-  return L(V.veil) * (1 - back);
+  return vl * (1 - back);
 }
 // 틈으로 새는 빛: 앞면이 보는 쪽으로 굵기와 길이가 다른 빛줄기가 퍼지고, 카드 둘레로 옅게 번진다
-function cxLeak(c, f, col, X, Y, hh, I, t) {
-  const d = -f.sd, R = 60 + 190 * I;
+function cxLeak(c, d, col, X, Y, hh, I, t, ex) {      // d: 퍼지는 쪽, ex: 가운데에서 카드 가장자리까지
+  const R = 60 + 190 * I; X += d * ex;
   c.save(); c.translate(X + d * R * .12, Y); c.scale(.62, 1); fxGlow(c, col, 0, 0, hh + R * .55, .3 + .6 * I); c.restore();
   c.globalCompositeOperation = 'source-over';   // 더해서 겹치면 주황이 노랗게 떠 황금 색과 헷갈린다
   for (let z = 0; z < 3; z++) {                 // 줄기는 모두 빛이 다 옅어지는 데까지 뻗어 끝이 잘려 보이지 않는다. 길이는 겹마다 다르다
@@ -13268,7 +13278,7 @@ function cxLeak(c, f, col, X, Y, hh, I, t) {
     const ht = c.createRadialGradient(X, Y, 6, X, Y, L * .46), w0 = CXV.hot[CXV.col.indexOf(col)]; ht.addColorStop(0, rgba(w0, .95 * I)); ht.addColorStop(.35, rgba(w0, .5 * I)); ht.addColorStop(1, rgba(w0, 0));
     for (const g of [1.9, 1.25, .5]) { c.fillStyle = g < 1 ? ht : gr; c.beginPath();      // 넓고 옅게, 좁고 진하게 겹쳐 가장자리를 부드럽게
     for (let i = 0; i < n; i++) {
-      const u = (i + .15 + hash(i * 3.1 + z * 7) * .7) / n * 2 - 1, p = u * .75 + (hash(i * 9.7 + z) - .5) * .25 + Math.sin(t * 2.1 + i * 2.3 + z) * .045, w = (.025 + .1 * hash(i * 5.9 + z * 3)) * (1 + .3 * Math.sin(t * 5 + i * 1.7)) * g, y = Y + u * hh * .9, l = L + hh;
+      const u = (i + .15 + hash(i * 3.1 + z * 7 + d * 13) * .7) / n * 2 - 1, p = u * .75 + (hash(i * 9.7 + z + d * 5) - .5) * .25 + Math.sin(t * 2.1 + i * 2.3 + z) * .045, w = (.025 + .1 * hash(i * 5.9 + z * 3 + d * 17)) * (1 + .3 * Math.sin(t * 5 + i * 1.7)) * g, y = Y + u * hh * .9, l = L + hh;
       c.moveTo(X, y - 1.5 * g); c.lineTo(X + d * Math.cos(p - w) * l, y + Math.sin(p - w) * l); c.lineTo(X + d * Math.cos(p + w) * l, y + Math.sin(p + w) * l); c.lineTo(X, y + 1.5 * g); c.closePath();
     }
     c.fill(); }
