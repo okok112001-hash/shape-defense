@@ -1391,7 +1391,14 @@ b { font-weight: 600; }
 .gtag, .info b.gtag, #toast b.gtag { color: var(--gold); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
 .ctag { color: var(--crate); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
 .cell.kt { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel)); }
-.cell.kt svg { display: block; }
+.cell.kt svg, .cell.ki svg { display: block; }
+.cell.ki { color: var(--ink); background: var(--panel); }
+.want { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wantb { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-align: left; }
+.wantb > svg { width: 34px; height: 34px; flex: none; }
+.wantb span { display: grid; gap: 2px; min-width: 0; }
+.wantb b { font-size: 13.5px; }
+.wantb small { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--dim); white-space: nowrap; }
 .btn.primary.gold { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .rw.gold .rw-l { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
 #genHave { display: inline-block; }
@@ -1687,8 +1694,14 @@ b { font-weight: 600; }
 .cv { transform: rotateY(180deg); display: grid; background: var(--panel); border: 1.5px solid var(--line); box-shadow: 0 2px 5px rgba(0, 0, 0, .2); }
 .cc.up .ci { transform: rotateY(180deg); }
 .cc.pk { transform: translateY(-4px); }
-.cc.pk .cv { border-color: var(--danger); box-shadow: 0 0 0 1.5px var(--danger), 0 5px 12px rgba(0, 0, 0, .28); }
-.cc.pk.lg .cv { border-color: var(--g3); box-shadow: 0 0 0 1.5px var(--g3), 0 0 14px color-mix(in srgb, var(--g3) 55%, transparent); }
+/* 카드 등급 (T25): 앞면 테두리가 등급 색, 고른 카드는 굵게 */
+.cc { --qc: var(--line); } .cc.q0 { --qc: var(--g0); } .cc.q1 { --qc: var(--g1); } .cc.q2 { --qc: var(--g2); } .cc.q3 { --qc: var(--g3); }
+.cc.up .cv { border-color: var(--qc); }
+.cc.pk .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 5px 12px rgba(0, 0, 0, .28); }
+.cc.pk.q2 .cv, .cc.pk.q3 .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 0 14px color-mix(in srgb, var(--qc) 55%, transparent); }
+.cf.it { color: var(--ink); gap: 2px; }
+.chrw .cf.it b { font-size: 13px; }
+.cf.it small { font-size: 9.5px; line-height: 1.05; }
 .chrw.done .cc:not(.pk) { opacity: .5; }
 .cf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; line-height: 1.1; }
 .cf > i { font: normal 24px/1 var(--font-body); color: var(--accent); }

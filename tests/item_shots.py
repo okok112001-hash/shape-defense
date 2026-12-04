@@ -1,0 +1,64 @@
+"""아이템(T25)을 실제로 눌러 가며 확인하고 찍는다: 설명, 사용, 보스 고르기, 증강 다시 고르기, 승급, 금고.
+   실행 (먼저 python build.py): python tests/item_shots.py [테마,…=paper] [가로 세로=360 640]
+   결과: dist/item/<테마>_sheet.png, 실패하면 FAIL 줄과 종료 코드 1"""
+import asyncio, os, pathlib, sys
+from playwright.async_api import async_playwright
+from PIL import Image
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+A = sys.argv[1:]
+THEMES = (A[0] if A else 'paper').split(',')
+VW, VH = (int(A[1]), int(A[2])) if len(A) > 2 else (360, 640)
+OUT = os.path.join(ROOT, 'dist', 'item'); os.makedirs(OUT, exist_ok=True)
+sys.stdout.reconfigure(encoding='utf-8')
+END = "(()=>{const S=Core.S,w=S.wave;S.prep.rdy=0;S.wt=w.t0+95;w.bq=[];S.pendingBoss=null;S.enemies=[]})()"
+fails = []
+def check(ok, what):
+    print(('ok   ' if ok else 'FAIL ') + what)
+    if not ok: fails.append(what)
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); errs = []
+        for th in THEMES:
+            c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True)
+            pg = await c.new_page(); fs = []; ev = pg.evaluate
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+            await pg.add_init_script(f"localStorage.setItem('shape-defense-theme','{th}');localStorage.setItem('shape-defense-mute','1')")
+            await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(500)
+            async def shot(n):
+                f = os.path.join(OUT, f'{th}_{len(fs):02d}_{n}.png'); await pg.screenshot(path=f); fs.append(f)
+            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+            await ev("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11;S.bossN=3;S.slots[1].lv=47})()")
+            await ev(END); await pg.wait_for_timeout(2800)
+            await ev("(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);Core.test.items();S.inv[9]={kind:'p',id:'dmg',g:2};S.inv[10]={kind:'p',id:'dmg',g:0};S.inv[11]={kind:'t'}})()")
+            await pg.wait_for_timeout(500)
+            at = lambda id_: ev(f"Core.S.inv.findIndex(o=>o&&o.id==='{id_}')")
+            async def pick(id_):
+                await pg.tap(f'[data-inv="{await at(id_)}"]'); await pg.wait_for_timeout(250)
+            for id_ in ['deal', 'stone', 'reaug']:
+                await pick(id_); await shot(id_)
+            await pg.tap('[data-slot="1"]'); await pg.wait_for_timeout(400); await shot('reaug_pick')
+            check(await ev("Core.S.pendingAug&&Core.S.pendingAug.lv===45&&Core.S.pendingAug.slot===1"), f'{th}: 증강 재선택 45강')
+            await pg.tap('[data-act=skipAug]'); await pg.wait_for_timeout(600); await pg.tap('[data-act=skipOk]'); await pg.wait_for_timeout(400)
+            await pick('wanted'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(400); await shot('want')
+            over = await ev("(()=>{const m=document.querySelector('.want');const r=m.getBoundingClientRect();return [...m.querySelectorAll('*')].filter(e=>{const q=e.getBoundingClientRect();return q.width&&q.right>r.right+1}).length+[...m.querySelectorAll('.wantb')].filter(e=>e.scrollWidth>e.clientWidth+1).length})()")
+            check(over == 0, f'{th}: 보스 고르기 창 넘침 {over}')
+            await pg.tap('[data-want="stone"]'); await pg.wait_for_timeout(300); check(await ev("Core.S.wd==='stone'"), f'{th}: 수배서'); await shot('wanted')
+            await pick('flare'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); check(await ev("Core.S.flr===1"), f'{th}: 신호탄')
+            await pick('pouch'); await shot('pouch'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); check(await ev("Core.S.pch===5"), f'{th}: 주머니')
+            await pg.tap('[data-inv="9"]'); await pg.wait_for_timeout(250); await shot('promote'); await pg.tap('[data-act=promote]'); await pg.wait_for_timeout(700); await shot('promoted')
+            check(await ev("Core.S.inv[9].g===3&&!Core.S.inv.some(o=>o&&o.id==='stone')"), f'{th}: 승급 (6개)')
+            for id_ in ['safe', 'vault']:
+                await pick(id_); await shot(id_); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(500); await shot(id_ + '_got')
+            check(await ev("Core.S.inv.some(o=>o&&o.kind==='p'&&Core.PARTS[o.id].sp==='boss')"), f'{th}: 파츠 금고')
+            await pick('deal'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(250); check(await ev("Core.S.dT===1"), f'{th}: 거래 티켓'); await shot('deal_used')
+            ims = [Image.open(f).convert('RGB').resize((VW, VH)) for f in fs]; cols = 6; rows = (len(ims) + cols - 1) // cols
+            sh = Image.new('RGB', (cols * (VW + 6), rows * (VH + 6)), 'gray')
+            for i, im in enumerate(ims): sh.paste(im, ((i % cols) * (VW + 6), (i // cols) * (VH + 6)))
+            sh.save(os.path.join(OUT, f'{th}_sheet.png'))
+            await c.close()
+        check(not errs, f'페이지 오류 {errs[:3]}')
+        await b.close()
+    print('FAILS', len(fails)); sys.exit(1 if fails else 0)
+asyncio.run(main())

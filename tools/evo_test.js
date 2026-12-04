@@ -1997,33 +1997,35 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
     // 도전 웨이브에서 기지가 맞으면 연속 수 0
     const S2 = chalGame(112, ['resist', 'regen']); S2.spawnAcc = -1e9; toRest(S2, 3); assert.strictEqual(S2.chS, 0, '도전 웨이브에서 피해를 받으면 연속 0');
   }
-  // (c) 보상 카드: 10장(재화 4·조각 4·파츠 2), 섞음, 값 = 웨이브 1.3개치, 고른 3장만 받는다
+  // (c) 보상 카드 (T25): 10장(일반 4·희귀 3·영웅 2·전설 1), 섞음, 재화·조각 = 웨이브 0.7/1.5개치, 고른 3장만 받는다
   {
-    const orders = new Set();
-    for (let sd = 121; sd < 127; sd++) {
+    const orders = new Set(), kinds = new Set();
+    for (let sd = 121; sd < 151; sd++) {
       const S = chalGame(sd, ['regen', 'guard']); S.spawnAcc = -1e9; S.gold = 12345; const gen0 = S.gen; toRest(S);
       const R = S.chRw, wg = Core.waveGold(), gc = Core.genCost();
       assert(R && R.cards.length === 10 && R.picked.length === 0 && !R.done);
-      const cnt = { g: 0, s: 0, p: 0 }; for (const c of R.cards) cnt[c.k]++; assert.deepStrictEqual(cnt, { g: 4, s: 4, p: 2 }, '카드 구성');
-      orders.add(R.cards.map((c) => c.k).join(''));
-      const k = Math.max(1, Math.round(C.card * wg / gc)), per = 4.5 * Math.pow(gc / 10, BAL_.bundleExp);
+      const cnt = [0, 0, 0, 0]; for (const c of R.cards) cnt[c.q]++; assert.deepStrictEqual(cnt, [4, 3, 2, 1], '카드 등급');
+      orders.add(R.cards.map((c) => c.q).join(''));
+      const per = 4.5 * Math.pow(gc / 10, BAL_.bundleExp);
       for (const c of R.cards) {
-        if (c.k === 'g') assert.strictEqual(c.v, Math.round(1.3 * wg), '재화 카드 = 1.3 x waveGold');
-        else if (c.k === 's') assert(c.n >= k * Math.max(3, 0.75 * per) - k && c.n <= k * 1.25 * per + k, '조각 카드 = 생성 ' + k + '번 분량 ' + c.n);
-        else assert(c.items.length === Core.CHAL.legend && c.items.every((it) => it.kind === 'p' && it.g === 3 && Core.PARTS[it.id] && Core.PARTS[it.id].sp === 'chal'), '파츠 카드 = 도전 훈장 1개 (T18)');
+        const cv = c.q ? C.card1 : C.card0, k = Math.max(1, Math.round(cv * wg / gc));
+        if (c.k === 'g') assert(c.q < 2 && c.v === Math.round(cv * wg), '재화 카드');
+        else if (c.k === 's') assert(c.q < 2 && c.n >= k * Math.max(3, 0.75 * per) - k && c.n <= k * 1.25 * per + k, '조각 카드 = 생성 ' + k + '번 분량 ' + c.n);
+        else if (c.k === 'p') assert(c.q === 3 && c.items.length === 1 && c.items[0].g === 3 && Core.PARTS[c.items[0].id].sp === 'chal', '파츠 카드 = 도전 파츠');
+        else { const it = c.items[0], id = it.kind === 't' ? 'gold' : it.id; kinds.add(c.q + id); assert(c.k === 'i' && Core.CARD_POOL[c.q].includes(id), '아이템 카드 ' + id); if (id === 'stone') assert.strictEqual(it.n, [1, 2, 4][c.q], '승급석 수'); }
       }
       assert(S.gold === 12345 && S.gen === gen0, '카드를 고르기 전에는 받지 않고 생성 횟수·비용은 오르지 않는다');
       assert(!Core.chalPick(-1).ok && !Core.chalPick(10).ok);
-      const gi = R.cards.findIndex((c) => c.k === 'g'), si = R.cards.findIndex((c) => c.k === 's'), pi = R.cards.findIndex((c) => c.k === 'p');
+      const gi = R.cards.findIndex((c) => c.k === 'g'), si = R.cards.findIndex((c) => c.k === 's'), pi = R.cards.findIndex((c) => c.q === 3);
       const sh0 = S.shards, inv0 = S.inv.filter(Boolean).length;
       assert(Core.chalPick(gi).ok && S.gold === 12345 + R.cards[gi].v && !Core.chalPick(gi).ok, '같은 카드는 한 번');
       assert(Core.chalPick(si).ok && S.shards === sh0 + R.cards[si].n);
       assert(!Core.prepGo(), '아직 한 장 남음'); assert(Core.chalPick(pi).ok && R.done);
       Core.step(DT);
-      assert(S.inv.filter(Boolean).length === inv0 + Core.CHAL.legend && S.inv.filter((it) => it && it.kind === 'p' && it.g === 3).length >= Core.CHAL.legend, '파츠 카드의 훈장이 인벤토리로 (보스 보상처럼 S.drops)');
+      assert(S.inv.filter(Boolean).length === inv0 + 1, '전설 카드의 물건이 인벤토리로 (보스 보상처럼 S.drops)');
       assert(S.gold === 12345 + R.cards[gi].v, '고르지 않은 카드는 받지 않는다');
     }
-    assert(orders.size > 1, '카드 순서는 섞인다');
+    assert(orders.size > 1, '카드 순서는 섞인다'); assert(kinds.size >= 11, '여러 아이템 ' + [...kinds]);
     // 저장과 불러오기
     const S3 = chalGame(131, ['regen', 'guard']); S3.spawnAcc = -1e9; toRest(S3); Core.setState(JSON.parse(JSON.stringify(S3)));
     assert(Core.S.chRw.cards.length === 10 && Core.chalPick(0).ok && !Core.prepGo(), '저장·불러오기 뒤에도 카드가 이어진다');
@@ -2121,7 +2123,7 @@ ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로,
   }
   // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
   {
-    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 15, '수치 조절 15개');
+    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 16, '수치 조절 16개');
     pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
     T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 60, '일반 게임은 기본값');
     Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');
@@ -2235,4 +2237,37 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·30%), 난이
 }
 ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·사신의 서약·유격 동력기');
 Core.seed(null);
+/* T25. 아이템: 거래 티켓·보스 수배서·금고 둘·보급 신호탄·증강 재선택권·황금 블록 주머니·승급석 */
+{
+  const pipe = (sd) => { Core.seed(sd); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); return Core.S; };
+  const rest = (S) => { S.prep.phase = 'rest'; S.prep.rdy = 0; S.enemies = []; S.pendingBoss = null; S.wave.bq = []; S.inv.fill(null); S.chOff = null; S.drops = []; };
+  const go = (S) => { assert(Core.prepGo(), '다음 웨이브'); S.prep.rdy = 0; };
+  const boss = (S) => { for (let i = 0; i < 30 * 60 && !S.pendingBoss; i++) { for (const e of S.enemies) if (!e.cr) e.dead = true; Core.step(1 / 30); } return S.pendingBoss; };
+  // 거래 티켓: 다음 웨이브 보스가 천칭, 원래 천칭 차례에는 못 쓰고 도전 제안은 접는다. 다음 것은 보통 보스
+  { const S = pipe(201); rest(S); S.inv[0] = Core.mkItem('deal'); S.inv[1] = Core.mkItem('deal'); S.bossN = 9; assert.strictEqual(Core.itemBlock(0), 'scale', '원래 천칭 차례');
+    S.bossN = 4; S.chOff = { c: ['regen', 'guard'], t: 0 }; assert(Core.useItem(0).ok && !S.inv[0] && !S.chOff); assert.strictEqual(Core.useItem(1).reason, 'dup', '한 번에 하나');
+    S.gT = 1; go(S); assert.strictEqual(boss(S).type, 'scale'); assert(S.gT === 1 && !S.dT, '황금 티켓은 그다음'); rest(S); go(S); assert.strictEqual(boss(S).type, 'gold'); }
+  // 보스 수배서: 고른 보스가 나오고 처치하면 그 보스 파츠
+  for (const t of Core.WANTED) { const S = pipe(202); rest(S); S.inv[0] = Core.mkItem('wanted'); assert.strictEqual(Core.useItem(0).reason, 'target'); assert(!Core.useItem(0, 'gold').ok && Core.useItem(0, t).ok);
+    go(S); assert.strictEqual(boss(S).type, t); let e = null; for (let i = 0; i < 200 && !e; i++) { Core.step(1 / 30); e = S.enemies.find((o) => o.boss && o.type === t && !o.dead); }
+    S.rewq = []; Core.kill(e); const d = S.rewq[0].item; assert(d.kind === 'p' && d.g === 3 && Core.PARTS[d.id].boss === t, '보스 파츠 ' + t); }
+  // 보급 신호탄: 상자가 정확히 2번 (보통 확률 없음)
+  for (let sd = 203; sd < 209; sd++) { const S = pipe(sd); rest(S); S.wn = 8; S.inv[0] = Core.mkItem('flare'); assert(Core.useItem(0).ok); go(S); const k0 = S.crK || 0;
+    for (let i = 0; i < 30 * 89; i++) { for (const e of S.enemies) if (e.y > 40) e.dead = true; Core.step(1 / 30); } assert.strictEqual((S.crK || 0) - k0, 2, '상자 2번'); }
+  // 황금 블록 주머니: 희귀 3, 영웅 5, 그 웨이브만
+  for (const [q, n] of [[1, 3], [2, 5]]) { const S = pipe(210); rest(S); S.inv[0] = Core.mkItem('pouch', q); assert(Core.useItem(0).ok); const G = () => S.m3.g.filter((o) => o.s === 'gold').length; go(S); assert.strictEqual(G(), n); rest(S); go(S); assert.strictEqual(G(), 0); }
+  // 증강 재선택권: 47강 → 45강, 100강·진화 무기는 100강 선택(첫째 전설), 5강 아래는 안 됨
+  { const S = pipe(211); rest(S); const w = S.slots[1]; S.inv[0] = Core.mkItem('reaug'); w.lv = 4; assert.strictEqual(Core.useItem(0, 1).reason, 'lv'); w.lv = 47; assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 45 && S.pendingAug.slot === 1 && !S.inv[0]);
+    assert(Core.chooseAug(0).ok); for (const evo of [0, 1]) { w.evo = evo; w.lv = evo ? 12 : 100; Core.dirty(w); S.inv[0] = Core.mkItem('reaug'); assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 100 && S.pendingAug.options[0].g === 3, '100강 선택'); Core.skipAug(true); } }
+  // 승급석: 1·2·6개, 특별 파츠·전설은 안 됨, 한 칸에 쌓인다
+  { const S = pipe(212); rest(S); S.inv[0] = { kind: 'p', id: 'dmg', g: 0 }; S.inv[1] = { kind: 'i', id: 'stone', g: 0, n: 8 }; const st = () => (S.inv[1] ? S.inv[1].n : 0);
+    for (const left of [7, 5]) { assert(Core.promote(0).ok); assert.strictEqual(st(), left); } assert(!Core.promote(0).ok, '6개 필요'); S.drops.push(Core.mkItem('stone', 2)); Core.step(1 / 30); assert.strictEqual(st(), 9, '쌓임'); assert(Core.promote(0).ok && S.inv[0].g === 3 && st() === 3); assert(!Core.promoteInfo(0), '전설'); }
+  // 금고: 파츠 금고는 안 가진 보스 파츠부터, 꾸러미 금고는 60/30/10
+  { const S = pipe(213); rest(S); const got = new Set(); for (let k = 0; k < Core.WANTED.length; k++) { S.inv[14] = Core.mkItem('vault'); const o = Core.useItem(14); assert(o.ok && Core.PARTS[o.item.id].sp === 'boss'); got.add(o.item.id); S.inv[k] = o.item; S.inv[14] = null; } assert.strictEqual(got.size, Core.WANTED.length, '겹치지 않음');
+    const c = [0, 0, 0, 0]; for (let k = 0; k < 4000; k++) { S.inv.fill(null); S.inv[0] = Core.mkItem('safe'); const o = Core.useItem(0); assert(o.ok && S.inv[0] === o.item); c[o.q]++; } assert(Math.abs(c[1] / 4000 - 0.6) < 0.03 && Math.abs(c[3] / 4000 - 0.1) < 0.02, '확률 ' + c); }
+  // 웨이브 중에는 못 쓴다. 저장·불러오기 뒤에도 예약이 남는다
+  { const S = pipe(214); S.inv[0] = Core.mkItem('flare'); assert.strictEqual(Core.itemBlock(0), 'busy'); rest(S); S.inv[0] = Core.mkItem('wanted'); Core.useItem(0, 'giant'); Core.setState(JSON.parse(JSON.stringify(S))); assert.strictEqual(Core.S.wd, 'giant'); }
+  ok('아이템 (T25): 거래 티켓, 보스 수배서, 금고 둘, 보급 신호탄 2번, 황금 블록 주머니 3·5, 증강 재선택권, 승급석 1·2·6');
+}
+
 console.log(`\n${n} 묶음 통과`);

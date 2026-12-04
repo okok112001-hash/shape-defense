@@ -37,7 +37,7 @@ async def main():
             for i, t in enumerate([700, 350, 350, 500]): await pg.wait_for_timeout(t); await shot(f'5leap{i}')
             await pg.wait_for_selector('.chrw', timeout=6000); await pg.wait_for_timeout(150); await shot('6deal')
             await pg.wait_for_timeout(900); await shot('6cards')
-            pi = await pg.evaluate("Core.S.chRw.cards.findIndex(c=>c.k==='p')")
+            pi = await pg.evaluate("Core.S.chRw.cards.findIndex(c=>c.q===3)")
             oth = [i for i in range(10) if i != pi][:2]
             await pg.tap(f'[data-chc="{oth[0]}"]'); await pg.wait_for_timeout(230); await shot('7flip'); await pg.wait_for_timeout(400)
             await pg.tap(f'[data-chc="{pi}"]'); await pg.wait_for_timeout(700); await shot('7part')
