@@ -680,10 +680,10 @@ const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 1, r: 24, w
   yc0: 0.3, yc1: 0.62, ay: 0.16, per0: 2.6, per1: 3.6 };
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
 const SCALE_EVERY = 10;
-let SCALE_HP = 2.2, SCALE_T = 4;
-const SCALE_HV = [0, 0.5], SCALE_LT = [2, 2];   // [받는 피해 배수, 이동 속도 배수]: 단단함(무적, 느림) / 연약함(2배 피해, 2배 빠름)
+let SCALE_HP = 2.2, SCALE_T = 8;   // 교대 간격 8초 (사용자 2026-12-06, 4 -> 8)
+const SCALE_HV = [0, 0.5], SCALE_LT = [2, 3];   // [받는 피해 배수, 이동 속도 배수]: 단단함 = 일식(무적, 느림) / 연약함 = 해(2배 피해, 3배 빠름. 사용자 2026-12-06, 2 -> 3)
 Object.defineProperty(ENEMIES, 'scale', { enumerable: false, value: { hp: ENEMIES.giant.hp * SCALE_HP, speed: ENEMIES.giant.speed, r: 56, leak: 25, gold: 60, boss: true, name: '천칭',
-  hint: '천칭 등장 · 처치하면 거래를 제안합니다', tip: ['4초마다 단단함/연약함 교대', '연약할 때 집중 공격'] } });
+  hint: '천칭 등장 · 처치하면 거래를 제안합니다', tip: ['해와 일식이 번갈아 바뀜', '해일 때 집중 공격'] } });
 
 /* ---------- 천칭의 거래 (한 판 동안 영구, 한 번씩만) ---------- */
 const PACTS = {
@@ -3063,7 +3063,7 @@ function bossStep(dt) {
         const b = boardOn(); if (b) boardAb(e, dt, b, 'gh', GHOST, 'hitghost');
         break;
       }
-      case 'scale':                          // 4초마다 단단함(피해 x0 무적, 속도 x0.5) <-> 연약함(피해 x2, 속도 x2)
+      case 'scale':                          // SCALE_T 마다 단단함(일식: 피해 x0 무적, 속도 x0.5) <-> 연약함(해: 피해 x2, 속도 x3)
         e.sc.t -= dt;
         if (e.sc.t <= 0) {
           e.sc.t += SCALE_T; e.sc.heavy = !e.sc.heavy;
@@ -3876,6 +3876,7 @@ const TUNE = [
   ['CHASE.spd', '다른 보스', '돌격체 속도', 0.5, 4, 0.1, '배', () => CHASE.spd, (v) => { CHASE.spd = v; }],
   ['SCALE_HP', '다른 보스', '천칭 체력 (거대체의)', 0.5, 8, 0.1, '배', () => SCALE_HP, (v) => { SCALE_HP = v; ENEMIES.scale.hp = ENEMIES.giant.hp * v; }],
   ['SCALE_T', '다른 보스', '천칭 교대 간격', 1, 20, 0.5, '초', () => SCALE_T, (v) => { SCALE_T = v; }],
+  ['SCALE_LT.1', '다른 보스', '천칭 해일 때 속도', 1, 6, 0.25, '배', () => SCALE_LT[1], (v) => { SCALE_LT[1] = v; }],
   ['GOLD.hp', '황금체·보급 상자', '황금체 체력 (거대체의)', 0.2, 8, 0.1, '배', () => GOLD.hp, (v) => { GOLD.hp = v; }],
   ['CRATE.waves', '황금체·보급 상자', '상자 재화·조각 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CRATE.waves, (v) => { CRATE.waves = v; }],
   ['GOLD.waves', '황금체·보급 상자', '황금체 재화 (웨이브 몇 개치)', 0.5, 20, 0.5, '개', () => GOLD.waves, (v) => { GOLD.waves = v; }],
