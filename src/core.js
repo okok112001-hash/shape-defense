@@ -681,7 +681,7 @@ const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 1, r: 24, w
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
 const SCALE_EVERY = 10;
 let SCALE_HP = 2.2, SCALE_T = 8;   // 교대 간격 8초 (사용자 2026-12-06, 4 -> 8)
-const SCALE_HV = [0, 0.5], SCALE_LT = [2, 3];   // [받는 피해 배수, 이동 속도 배수]: 단단함 = 일식(무적, 느림) / 연약함 = 해(2배 피해, 3배 빠름. 사용자 2026-12-06, 2 -> 3)
+const SCALE_HV = [0, 0.5], SCALE_LT = [2, 2];   // [받는 피해 배수, 이동 속도 배수]: 단단함 = 일식(무적, 느림) / 연약함 = 해(2배 피해, 2배 빠름. 3배는 거대체보다 화력이 약 1.37배 더 들어 2로 되돌림, 사용자 2026-12-06)
 Object.defineProperty(ENEMIES, 'scale', { enumerable: false, value: { hp: ENEMIES.giant.hp * SCALE_HP, speed: ENEMIES.giant.speed, r: 56, leak: 25, gold: 60, boss: true, name: '천칭',
   hint: '천칭 등장 · 처치하면 거래를 제안합니다', tip: ['해와 일식이 번갈아 바뀜', '해일 때 집중 공격'] } });
 
@@ -3063,7 +3063,7 @@ function bossStep(dt) {
         const b = boardOn(); if (b) boardAb(e, dt, b, 'gh', GHOST, 'hitghost');
         break;
       }
-      case 'scale':                          // SCALE_T 마다 단단함(일식: 피해 x0 무적, 속도 x0.5) <-> 연약함(해: 피해 x2, 속도 x3)
+      case 'scale':                          // SCALE_T 마다 단단함(일식: 피해 x0 무적, 속도 x0.5) <-> 연약함(해: 피해 x2, 속도 x2)
         e.sc.t -= dt;
         if (e.sc.t <= 0) {
           e.sc.t += SCALE_T; e.sc.heavy = !e.sc.heavy;
