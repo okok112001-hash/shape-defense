@@ -1844,7 +1844,7 @@ function testHtml() {
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
       ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest')}" data-act="testChal">도전 제안</button>` : ''}
     </div>
-    ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
+    ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}${['A2', 'A3', 'B1', 'B2'].map(v => `<button type="button" class="twb" data-tb="scale:${v}">${bossSvg('scale')}<small>천칭 ${v}</small></button>`).join('')}</div>` : ''}
     <div class="d-acts two"><button type="button" class="btn tune-open" data-act="tuneOpen">수치 조절${tuneN() ? ` <small>${tuneN()}</small>` : ''}</button><button type="button" class="btn primary" data-act="testClose">닫기</button></div></div>`;
 }
 function testClose() { testView = false; testMsg = ''; testBossPick = false; testTune = false; tuneArm = false; tuneOut = ''; if (mode === 'pause') { mode = 'play'; last = 0; } }
@@ -1867,7 +1867,8 @@ function testRun(name, arg) {
     case 'testSkReset': ok = T.resetSkills() > 0; m = '스킬 초기화'; break;
     case 'testT1': case 'testT5': ok = T.addTime(name === 'testT1' ? 60 : 300); m = S.prep ? '웨이브 ' + S.wn : '시간 ' + fmtTime(S.t); break;   // 연결 모드는 웨이브 번호를 올린다
     case 'testBoss': if (S.pendingBoss) return; testBossPick = !testBossPick; Snd.play('tap'); renderOverlay(); return;   // 보스 고르기 목록을 열고 닫는다
-    case 'boss': ok = T.boss(arg); m = (C.ENEMIES[arg] ? C.ENEMIES[arg].name : '보스') + ' 예고'; testBossPick = false; break;
+    case 'boss': if (arg.indexOf('scale') === 0) { window.__bcv = { scale: arg.split(':')[1] || null }; arg = 'scale'; }   // T31 천칭 그림 후보 (임시)
+      ok = T.boss(arg); m = (C.ENEMIES[arg] ? C.ENEMIES[arg].name : '보스') + ' 예고'; testBossPick = false; break;
     case 'testClear': T.clear(); m = '적 지움'; break;
     case 'testEnd': ok = T.endWave(); m = '웨이브 끝냄'; break;
     case 'testWave': ok = T.nextWave(); m = '다음 웨이브'; break;
@@ -3800,6 +3801,7 @@ function enemyPath(e) {
       ctx.closePath();
       break;
     case 'scale':                                                              // 큰 마름모 (두 쪽)
+      if (window.__bcv && window.__bcv.scale) { scPath3(e, window.__bcv.scale); return; }
       ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.82, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.82, y); ctx.closePath();
       break;
     case 'charge': ctx.save(); bullXf(e); bullPath(ctx, r); ctx.restore(); break;   // 황소 머리 (무늬는 drawBullMark, 자세는 chPose)
@@ -4419,13 +4421,215 @@ function drawCorrMark(e, col) {
     }
   });
 }
+// ----- 천칭 후보 4차 (T31): 황금체처럼 한 색 계열의 면 나눔·은은한 빛·지나가는 반짝임. 그림 안에 다음 교대까지 남은 시간 -----
+// A1 결정 두 쪽, A2 조리개, A3 도는 갑옷 조각, B1 일식, B2 달의 위상
+// k: 0 = 단단함, 1 = 연약함 (0.25초쯤 걸쳐 넘어간다). p: 지금 상태에서 지난 몫. hv: 지금 단단함인가
+function scSt4(e) {
+  const hv = !e.sc || e.sc.heavy, tgt = hv ? 0 : 1;
+  if (e._sf !== last) { e._sf = last; e.fk = e.fk == null ? tgt : e.fk + (tgt - e.fk) * 0.16; }
+  return { k: e.fk, p: e.sc ? Math.min(1, Math.max(0, 1 - e.sc.t / (C.SCALE_T || 4))) : 0, hv, t: RM.matches ? 0 : performance.now() / 1000, sd: hash(e.born || 1) };
+}
+function scPal4() {
+  return VX.light ? { st: '#56627f', stA: '#9aa5bf', stB: '#59647f', lt: '#fbefc8', ltS: '#b08a2e', ltG: '#f0c75a', core: '#fffaf0', sh: 'rgba(255,255,255,' }
+                  : { st: '#a9b5d0', stA: '#7d89a6', stB: '#3b4560', lt: '#fff1c9', ltS: '#f5dc98', ltG: '#ffd27a', core: '#ffffff', sh: 'rgba(255,255,255,' };
+}
+const sc01 = (u) => u < 0 ? 0 : u > 1 ? 1 : u;
+function scSheen4(x, y, R, t, sd, a) {        // 비스듬한 반짝임이 2.6초마다 한 번 지나간다 (부르는 쪽이 clip)
+  const sw = ((t / 2.6 + sd) % 1) * 1.6 - 0.3; if (sw < -0.2 || sw > 1.2) return;
+  const bx = x - R * 1.2 + sw * R * 2.4, al = Math.sin(sc01((sw + 0.2) / 1.4) * Math.PI);
+  ctx.fillStyle = `rgba(255,255,255,${(a * al).toFixed(3)})`; ctx.beginPath();
+  ctx.moveTo(bx - R * 0.08, y - R * 1.3); ctx.lineTo(bx + R * 0.16, y - R * 1.3); ctx.lineTo(bx - R * 0.42, y + R * 1.3); ctx.lineTo(bx - R * 0.66, y + R * 1.3); ctx.closePath(); ctx.fill();
+}
+function scGrad4(x, y, R, P, k) {             // 단단한 몸의 면: 위가 밝고 아래가 짙다
+  const g = ctx.createLinearGradient(x, y - R, x, y + R); g.addColorStop(0, P.stA); g.addColorStop(1, P.stB); return g;
+}
+function scOrb4(x, y, q, P, k, t, fl, sd) {   // 드러난 빛 구슬 (연약함의 심장)
+  if (k < 0.02) return;
+  VX.glow(x, y, q * 3.4, P.ltG, (VX.light ? 0.4 : 0.5) * k * (0.85 + 0.15 * Math.sin(t * 3.2)));
+  const g = ctx.createRadialGradient(x - q * 0.3, y - q * 0.35, q * 0.08, x, y, q); g.addColorStop(0, P.core); g.addColorStop(0.55, P.lt); g.addColorStop(1, P.ltG);
+  ctx.globalAlpha = k; ctx.beginPath(); ctx.arc(x, y, q, 0, TAU); ctx.fillStyle = fl ? TC.hit : g; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = P.ltS; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, q * 0.68, -2.55, -1.75); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 2; i++) {               // 둘레의 작은 별 (자리와 크기가 매번 다르다)
+    const ph = t / 1.3 + i / 2 + sd, cyc = Math.floor(ph), u = ph - cyc, h = hash(cyc * 3.7 + i * 11 + sd * 9);
+    const a = h * TAU, d = q * (1.25 + 0.5 * hash(cyc + i)), s = (2.5 + 3.5 * hash(cyc * 1.7 + i)) * Math.sin(u * Math.PI);
+    twinkle(x + Math.cos(a) * d, y + Math.sin(a) * d, s, VX.light ? P.ltS : P.core, 0.9 * k * Math.sin(u * Math.PI));
+  }
+}
+// ---- A1: 세로로 긴 결정. 단단할 땐 두 쪽이 맞물려 닫혀 있고 가운데 이음매로 빛이 위아래로 자라며 새어 나온다.
+//      연약하면 두 쪽이 양옆으로 벌어지며 기울고 빛 구슬이 드러난다. 시간이 갈수록 두 쪽이 조금씩 다시 다가온다
+const CRH = [[0, -1.18], [0.7, -0.5], [0.7, 0.44], [0, 1.18]];
+function crHalf(x, y, R, s) { ctx.beginPath(); CRH.forEach((p, j) => { const px = x + p[0] * R * s, py = y + p[1] * R; if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.closePath(); }
+function drawA1(e, S, P, x, y, R, fl) {
+  const { k, p, hv, t, sd } = S, gap = k * R * (hv ? 0.36 : 0.6 - 0.24 * p), rot = k * (hv ? 0.1 : 0.16 - 0.06 * p);
+  const shake = hv && k < 0.5 && p > 0.85 && !RM.matches ? (p - 0.85) * 9 * Math.sin(t * 50) : 0;
+  scOrb4(x, y, R * 0.4, P, k, t, fl, sd);
+  if (hv && k < 0.5 && p > 0.02) {           // 이음매로 새는 빛 (아래에 깔리는 번짐)
+    VX.glow(x, y, R * (0.5 + 0.9 * p), P.ltG, (VX.light ? 0.28 : 0.34) * p * (1 - 2 * k));
+  }
+  for (const s of [-1, 1]) {
+    ctx.save(); ctx.translate(x + s * gap + shake, y + R * 0.1 * Math.abs(Math.sin(rot))); ctx.rotate(s * rot);
+    const al = 1 - 0.55 * k;
+    crHalf(0, 0, R, s); ctx.globalAlpha = al; ctx.fillStyle = fl && k < 0.5 ? TC.hit : scGrad4(0, 0, R * 1.18, P); ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = s < 0 ? 'rgba(0,0,0,.13)' : 'rgba(255,255,255,.16)';   // 왼쪽은 조금 어둡게, 오른쪽은 밝게
+    ctx.beginPath(); ctx.moveTo(0, -R * 1.18); ctx.lineTo(s * R * 0.7, -R * 0.5); ctx.lineTo(s * R * 0.32, -R * 0.28); ctx.lineTo(0, -R * 0.5); ctx.closePath(); ctx.fill();
+    if (k < 0.5) scSheen4(s < 0 ? gap : -gap, 0, R, t, sd, 0.32 * (1 - 2 * k));
+    ctx.restore();
+    ctx.beginPath();                         // 면 나눔 (가는 선, 몸 색)
+    ctx.moveTo(0, -R * 0.5); ctx.lineTo(s * R * 0.32, -R * 0.28); ctx.lineTo(s * R * 0.7, -R * 0.5);
+    ctx.moveTo(s * R * 0.32, -R * 0.28); ctx.lineTo(s * R * 0.32, R * 0.3); ctx.lineTo(s * R * 0.7, R * 0.44); ctx.moveTo(s * R * 0.32, R * 0.3); ctx.lineTo(0, R * 1.18);
+    ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(P.st, 0.6); ctx.stroke();
+    crHalf(0, 0, R, s); ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.strokeStyle = P.st; ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  if (hv && k < 0.5 && p > 0.02) {           // 가운데 이음매의 빛: 가운데에서 위아래로 자란다
+    const h = R * 1.1 * p; ctx.globalAlpha = 1 - 2 * k; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + shake, y - h); ctx.lineTo(x + shake, y + h);
+    ctx.lineWidth = 7; ctx.strokeStyle = rgba(P.ltG, 0.35); ctx.stroke(); ctx.lineWidth = 2.4; ctx.strokeStyle = P.core; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+// ---- A2: 조리개. 단단할 땐 날 여섯 장이 가운데까지 닫힌 원판이고, 시간이 가면 날 사이 틈으로 빛이 바깥까지 자란다.
+//      연약하면 날이 돌며 열려 빛 구슬이 드러나고, 시간이 갈수록 구멍이 조금씩 좁아진다
+function drawA2(e, S, P, x, y, R, fl) {
+  const { k, p, hv, t, sd } = S, n = 6, a = R * k * (hv ? 0.4 : 0.66 - 0.26 * p), th = sd * TAU + t * 0.12 + 1.4 * a / R;
+  const V = []; for (let i = 0; i < n; i++) { const b = th + i * TAU / n; V.push([x + Math.cos(b) * a, y + Math.sin(b) * a]); }
+  const dir = (i) => th + (i - 0.5) * TAU / n + Math.PI / 2 + 0.35;       // 날의 가장자리 방향 (조금 비틀어 바람개비처럼)
+  const seam = (i, L) => { const d = dir(i), cx = V[i][0] + Math.cos(d) * L * 0.5 + Math.cos(d + 1.57) * L * 0.08, cy = V[i][1] + Math.sin(d) * L * 0.5 + Math.sin(d + 1.57) * L * 0.08;
+    ctx.moveTo(V[i][0], V[i][1]); ctx.quadraticCurveTo(cx, cy, V[i][0] + Math.cos(d) * L, V[i][1] + Math.sin(d) * L); };
+  scOrb4(x, y, R * 0.44, P, k, t, fl, sd);
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU);   // 날 판 (구멍만 뚫는다)
+  if (a > 0.5) { ctx.moveTo(V[0][0], V[0][1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(V[i][0], V[i][1]); ctx.closePath(); }
+  ctx.fillStyle = fl && k < 0.5 ? TC.hit : scGrad4(x, y, R, P); ctx.globalAlpha = 1 - 0.3 * k; ctx.fill('evenodd'); ctx.globalAlpha = 1;
+  ctx.clip('evenodd');
+  for (let i = 0; i < n; i += 2) {           // 날 하나 걸러 조금 어둡게
+    const d0 = dir(i), d1 = dir(i + 1);
+    ctx.beginPath(); ctx.moveTo(V[i][0], V[i][1]); ctx.lineTo(V[i][0] + Math.cos(d0) * R * 2.2, V[i][1] + Math.sin(d0) * R * 2.2);
+    ctx.lineTo(V[(i + 1) % n][0] + Math.cos(d1) * R * 2.2, V[(i + 1) % n][1] + Math.sin(d1) * R * 2.2); ctx.lineTo(V[(i + 1) % n][0], V[(i + 1) % n][1]); ctx.closePath();
+    ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fill();
+  }
+  if (k < 0.5) scSheen4(x, y, R, t, sd, 0.3 * (1 - 2 * k));
+  ctx.beginPath(); for (let i = 0; i < n; i++) seam(i, R * 2);
+  ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(P.st, 0.75); ctx.stroke();
+  if (hv && k < 0.5 && p > 0.02) {           // 틈으로 새는 빛 (가운데에서 바깥으로)
+    ctx.globalAlpha = 1 - 2 * k; ctx.lineCap = 'round';
+    ctx.beginPath(); for (let i = 0; i < n; i++) seam(i, R * 1.05 * p);
+    ctx.lineWidth = 6; ctx.strokeStyle = rgba(P.ltG, 0.32); ctx.stroke(); ctx.lineWidth = 2.2; ctx.strokeStyle = P.core; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, R * 0.86, 0, TAU); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(P.st, 0.5); ctx.stroke();   // 테 안쪽 가는 선
+  ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.lineWidth = 3.6; ctx.strokeStyle = P.st; ctx.stroke();
+  if (a > 0.5) { ctx.beginPath(); ctx.moveTo(V[0][0], V[0][1]); for (let i = 1; i < n; i++) ctx.lineTo(V[i][0], V[i][1]); ctx.closePath(); ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = P.st; ctx.stroke(); }
+}
+// ---- A3: 갑옷 조각 셋. 단단할 땐 부채꼴 셋이 맞물린 원판으로 천천히 돌고, 이음매로 빛이 자란다.
+//      연약하면 조각이 바깥으로 물러나며 얇아져(활 모양) 빠르게 돌고, 가운데 빛 구슬이 드러난다. 시간이 갈수록 조각이 다가온다
+function drawA3(e, S, P, x, y, R, fl) {
+  const { k, p, hv, t, sd } = S, rot = sd * TAU + t * (0.25 + 0.9 * k), out = k * R * (hv ? 0.25 : 0.42 - 0.2 * p), ri = R * 0.62 * k, gp = 0.05 + 0.1 * k;
+  scOrb4(x, y, R * 0.42, P, k, t, fl, sd);
+  if (hv && k < 0.5 && p > 0.02) VX.glow(x, y, R * (0.5 + 0.9 * p), P.ltG, (VX.light ? 0.26 : 0.32) * p * (1 - 2 * k));
+  for (let i = 0; i < 3; i++) {
+    const m = rot + i * TAU / 3, a0 = m - Math.PI / 3 + gp, a1 = m + Math.PI / 3 - gp, ox = x + Math.cos(m) * out, oy = y + Math.sin(m) * out, ro = R * (1 - 0.12 * k);
+    const path = () => { ctx.beginPath(); ctx.arc(ox, oy, ro, a0, a1); if (ri > 1) ctx.arc(ox, oy, ri, a1, a0, true); else ctx.lineTo(ox, oy); ctx.closePath(); };
+    path(); ctx.globalAlpha = 1 - 0.35 * k; ctx.fillStyle = fl && k < 0.5 ? TC.hit : scGrad4(x, y, R, P); ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.beginPath(); ctx.arc(ox, oy, ro, a0, (a0 + a1) / 2); ctx.arc(ox, oy, Math.max(ri, ro * 0.3), (a0 + a1) / 2, a0, true); ctx.closePath();
+    ctx.fillStyle = i % 2 ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.14)'; ctx.fill();   // 조각의 반쪽 면은 밝기를 달리
+    if (k < 0.5) scSheen4(x, y, R, t, sd, 0.3 * (1 - 2 * k));
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(ox, oy, ro * 0.8, a0 + 0.08, a1 - 0.08); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(P.st, 0.6); ctx.stroke();   // 조각 안쪽 띠
+    path(); ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.strokeStyle = P.st; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  if (hv && k < 0.5 && p > 0.02) {           // 이음매 셋으로 새는 빛
+    ctx.globalAlpha = 1 - 2 * k; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i < 3; i++) { const m = rot + i * TAU / 3 + Math.PI / 3; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(m) * R * 0.97 * p, y + Math.sin(m) * R * 0.97 * p); }
+    ctx.lineWidth = 7; ctx.strokeStyle = rgba(P.ltG, 0.32); ctx.stroke(); ctx.lineWidth = 2.4; ctx.strokeStyle = P.core; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+// ---- B1: 일식. 단단할 땐 해를 다 가린 짙은 달 (둘레에 옅은 코로나와 가는 빛살, 빛 테가 시계처럼 차고 끝의 반짝임이 커진다).
+//      연약하면 달이 비켜나 빛살 달린 해가 드러나고, 시간이 갈수록 달이 왼쪽에서 다시 먹어 들어온다
+function drawB1(e, S, P, x, y, R, fl) {
+  const { k, p, hv, t, sd } = S, r = R * 0.9;
+  VX.glow(x, y, r * (2.2 + 0.5 * k), P.ltG, (VX.light ? 0.3 : 0.36) + (VX.light ? 0.12 : 0.16) * k);   // 코로나 / 햇무리
+  ctx.lineCap = 'round';
+  ctx.beginPath();                           // 빛살: 길이가 저마다 다르고 천천히 숨 쉬며 돈다
+  for (let i = 0; i < 16; i++) {
+    const b = i * TAU / 16 + t * 0.06 + sd, h = hash(i * 7.1 + sd * 13), L = r * (1.12 + (0.22 + 0.35 * h) * (0.35 + 0.65 * k) * (0.85 + 0.15 * Math.sin(t * 1.7 + i * 2.3)));
+    ctx.moveTo(x + Math.cos(b) * r * 1.06, y + Math.sin(b) * r * 1.06); ctx.lineTo(x + Math.cos(b) * L, y + Math.sin(b) * L);
+  }
+  ctx.lineWidth = 2.2 + 0.8 * k; ctx.strokeStyle = rgba(P.ltG, 0.35 + 0.45 * k); ctx.stroke();
+  // 해
+  const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.1, x, y, r); g.addColorStop(0, P.core); g.addColorStop(0.6, P.lt); g.addColorStop(1, P.ltG);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fl && k > 0.5 ? TC.hit : g; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = P.ltS; ctx.stroke();
+  // 달 (해 안쪽만): 단단할 땐 한가운데, 연약할 땐 왼쪽 바깥에서 들어와 끝날 때 절반쯤 가린다
+  const mx = k * (hv ? -0.8 : -2.05 + 1.25 * p) * r;
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r + 2, 0, TAU); ctx.clip();
+  ctx.beginPath(); ctx.arc(x + mx, y, r * 1.01, 0, TAU); ctx.fillStyle = fl && k < 0.5 ? TC.hit : scGrad4(x, y, r, P); ctx.fill();
+  ctx.save(); ctx.clip(); if (k < 0.5) scSheen4(x + mx, y, r, t, sd, 0.22 * (1 - 2 * k)); ctx.restore();
+  ctx.lineWidth = 3.2; ctx.strokeStyle = P.st; ctx.stroke(); ctx.restore();
+  if (k < 0.5) {                             // 가린 해의 빛 테
+    const a0 = -Math.PI / 2, a1 = a0 + TAU * p, rr = r * 1.09;
+    ctx.globalAlpha = 1 - 2 * k;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.lineWidth = 2; ctx.strokeStyle = rgba(P.ltG, 0.4); ctx.stroke();
+    if (p > 0.01) {
+      ctx.beginPath(); ctx.arc(x, y, rr, a0, a1); ctx.lineWidth = 8; ctx.strokeStyle = rgba(P.ltG, 0.25); ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = P.core; ctx.stroke();
+      const gx = x + Math.cos(a1) * rr, gy = y + Math.sin(a1) * rr;
+      VX.glow(gx, gy, 10 + 22 * p * p, P.ltG, 0.6);
+      twinkle(gx, gy, 5 + 9 * p * p, VX.light ? P.ltS : P.core, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+// ---- B2: 달의 위상. 단단할 땐 어두운 그믐달이고 오른쪽 가장자리의 빛이 시간이 갈수록 초승달로 자란다.
+//      연약하면 환한 보름달이 되고, 시간이 갈수록 왼쪽부터 그림자가 들어와 반달까지 이지러진다
+const MARIA = [[-0.32, -0.28, 0.3, 0.22, 0.4], [0.22, 0.12, 0.26, 0.2, -0.3], [-0.12, 0.42, 0.18, 0.13, 0.2]];
+function drawB2(e, S, P, x, y, R, fl) {
+  const { k, p, hv, t, sd } = S, r = R * 0.92;
+  const ph = hv ? (1 - k) * 0.22 * p + k * 0.55 : k * (1 - 0.45 * p) + (1 - k) * 0.22;   // 밝은 몫
+  VX.glow(x, y, r * 2.3, P.ltG, (VX.light ? 0.12 : 0.16) + (VX.light ? 0.26 : 0.32) * ph);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fl && k < 0.5 ? TC.hit : scGrad4(x, y, r, P); ctx.fill();   // 어두운 몸
+  ctx.save(); ctx.clip();
+  if (ph > 0.005) {                          // 밝은 쪽: 오른쪽 반원 + 위상의 경계 (타원)
+    const rx = r * Math.abs(1 - 2 * ph);
+    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2); ctx.ellipse(x, y, Math.max(0.01, rx), r, 0, Math.PI / 2, -Math.PI / 2, ph < 0.5);
+    const g = ctx.createRadialGradient(x + r * 0.2, y - r * 0.3, r * 0.1, x, y, r * 1.05); g.addColorStop(0, P.core); g.addColorStop(0.6, P.lt); g.addColorStop(1, P.ltG);
+    ctx.fillStyle = fl && k > 0.5 ? TC.hit : g; ctx.fill();
+  }
+  for (const m of MARIA) { ctx.beginPath(); ctx.ellipse(x + m[0] * r, y + m[1] * r, m[2] * r, m[3] * r, m[4], 0, TAU); ctx.fillStyle = rgba(VX.light ? '#8a7a55' : '#6b6450', 0.1 + 0.08 * ph); ctx.fill(); }   // 옅은 바다 셋 (테두리 없음)
+  if (k < 0.5) scSheen4(x, y, r, t, sd, 0.2 * (1 - 2 * k));
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.lineWidth = 3.2; ctx.strokeStyle = VX.lerp(P.st, P.ltS, sc01(ph * 1.6 - 0.3)); ctx.stroke();
+  if (k > 0.3) for (let i = 0; i < 3; i++) {   // 보름달 둘레의 작은 별
+    const q = t / 1.5 + i / 3 + sd, cyc = Math.floor(q), u = q - cyc, h = hash(cyc * 3.1 + i * 7 + sd * 5), a = h * TAU, d = r * (1.15 + 0.35 * hash(cyc + i * 2));
+    twinkle(x + Math.cos(a) * d, y + Math.sin(a) * d, (2.5 + 3.5 * hash(cyc * 1.3 + i)) * Math.sin(u * Math.PI), VX.light ? P.ltS : P.core, 0.85 * k * Math.sin(u * Math.PI));
+  }
+}
+function scPath3(e, v) {                      // 몸 경로 (상태 이상 표시·처치 연출용)
+  const R = e.r, x = e.x, y = e.y;
+  ctx.beginPath();
+  if (v === 'A1') { crHalf(x, y, R * 0.95, 1); crHalf(x, y, R * 0.95, -1); } else ctx.arc(x, y, R * 0.92, 0, TAU);
+}
+function drawScaleCand3(e, v) {
+  const S = scSt4(e), P = scPal4(), fl = e.flash > 0;
+  ctx.lineJoin = 'round';
+  if (v === 'A1') drawA1(e, S, P, e.x, e.y, e.r * 0.95, fl);
+  else if (v === 'A2') drawA2(e, S, P, e.x, e.y, e.r * 0.98, fl);
+  else if (v === 'A3') drawA3(e, S, P, e.x, e.y, e.r * 0.98, fl);
+  else if (v === 'B1') drawB1(e, S, P, e.x, e.y, e.r, fl);
+  else drawB2(e, S, P, e.x, e.y, e.r, fl);
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.globalAlpha = 1;
+}
 function drawEnemy0(e) {
   if (e.gd) { drawGold(e); return; }
   if (e.cr) { drawCrate(e); return; }
   if (e.type === 'scale') {
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 18 + Math.sin(performance.now() / 160) * 4, 0, Math.PI * 2);
+    const cv = window.__bcv && window.__bcv.scale;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r + (cv ? 32 : 18) + Math.sin(performance.now() / 160) * 4, 0, Math.PI * 2);
     ctx.lineWidth = 3; ctx.strokeStyle = rgba(ECOL.scale, 0.5); ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
-    drawScale(e); drawStatus(e, false);
+    if (cv) { drawScaleCand3(e, cv); drawStatus(e, false); }
+    else { drawScale(e); drawStatus(e, false); }
     if (e.hp < e.maxHp) {
       const w = e.r * 1.8, h = 6, x = e.x - w / 2, y = e.y - e.r - 20;
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x, y, w, h);
