@@ -667,6 +667,8 @@ function abList() {
   if (ri >= 0) out.push({ kind: 'rust', i: b.g[ri].id, rem: b.g[ri].ru, T: C.RUST.dur, nm: C.ENEMIES.corrode.name, txt: '부식 블록과 이은 무기는 0강' });
   const si = b ? C.sealAt(b) : -1;   // 봉쇄 블록
   if (si >= 0) out.push({ kind: 'seal', i: b.g[si].id, rem: b.g[si].sl, T: C.SEAL.dur, nm: C.ENEMIES.jammer.name, txt: '봉쇄 블록과 이은 무기는 못 쏨' });
+  const rwi = b ? C.rustWarnAt(b) : -1;   // 부식 예고
+  if (rwi >= 0) out.push({ kind: 'rustw', i: b.g[rwi].id, rem: b.g[rwi].ruw, T: C.RUST.warn, nm: C.ENEMIES.corrode.name, txt: '블록 하나가 부식 블록이 됩니다' });
   const wi = b ? C.ghostWarnAt(b) : -1;   // 망령 예고 (T17c)
   if (wi >= 0) out.push({ kind: 'ghw', i: b.g[wi].id, rem: b.g[wi].ghw, T: C.GHOST.warn, nm: C.ENEMIES.ghost.name, txt: '블록 하나가 망령 블록이 됩니다' });
   const gi = b ? C.ghostAt(b) : -1;   // 망령 블록
@@ -678,7 +680,7 @@ function updateChips() {
   const L = abList(), key = L.map(a => a.kind + a.i).join('|');
   if (key === abKey) return;
   abKey = key;
-  chipsEl.innerHTML = L.map(a => `<div class="abchip ${a.kind}" role="status"><span class="aic">${a.kind === 'lock' || a.kind === 'seal' ? LOCK_SVG(14) : a.kind === 'jumble' ? MIX_SVG(14) : a.kind === 'stone' ? ROCK_SVG(14) : a.kind === 'ghb' || a.kind === 'ghw' ? GHOST_SVG(14) : a.kind === 'rust' ? '<b>+0</b>' : '<b>-5</b>'}</span><span class="atx"><b>${a.nm}</b>: ${a.txt}</span><i class="cd" style="${cdStyle(a.rem, a.T)}"></i></div>`).join('');
+  chipsEl.innerHTML = L.map(a => `<div class="abchip ${a.kind}" role="status"><span class="aic">${a.kind === 'lock' || a.kind === 'seal' ? LOCK_SVG(14) : a.kind === 'jumble' ? MIX_SVG(14) : a.kind === 'stone' ? ROCK_SVG(14) : a.kind === 'ghb' || a.kind === 'ghw' ? GHOST_SVG(14) : a.kind === 'rust' || a.kind === 'rustw' ? '<b>+0</b>' : '<b>-5</b>'}</span><span class="atx"><b>${a.nm}</b>: ${a.txt}</span><i class="cd" style="${cdStyle(a.rem, a.T)}"></i></div>`).join('');
 }
 // 발동하는 순간: 칸 위에 번쩍임
 function abHitFx(kind, i) {
@@ -1829,6 +1831,7 @@ function testHtml() {
       <button type="button" class="btn" data-act="testT5">${S.prep ? '웨이브 +' + Math.round(300 / C.PREP.span) : '시간 +5분'}</button>
       <button type="button" class="btn${off(!!S.pendingBoss)}${testBossPick ? ' on' : ''}" data-act="testBoss" aria-expanded="${testBossPick}">보스 부르기</button>
       <button type="button" class="btn" data-act="testClear">적 지우기</button>
+      <button type="button" class="btn${off(!S.prep || S.prep.phase === 'rest')}" data-act="testEnd">웨이브 끝내기</button>
       <button type="button" class="btn${off(!C.CFG.waves)}" data-act="testWave">다음 웨이브</button>
       <button type="button" class="btn${off(!!S.pendingBoss)}" data-act="testGold">황금체 부르기</button>
       <button type="button" class="btn${off(full)}" data-act="testTicket">티켓 받기</button>
@@ -1862,6 +1865,7 @@ function testRun(name, arg) {
     case 'testBoss': if (S.pendingBoss) return; testBossPick = !testBossPick; Snd.play('tap'); renderOverlay(); return;   // 보스 고르기 목록을 열고 닫는다
     case 'boss': ok = T.boss(arg); m = (C.ENEMIES[arg] ? C.ENEMIES[arg].name : '보스') + ' 예고'; testBossPick = false; break;
     case 'testClear': T.clear(); m = '적 지움'; break;
+    case 'testEnd': ok = T.endWave(); m = '웨이브 끝냄'; break;
     case 'testWave': ok = T.nextWave(); m = '다음 웨이브'; break;
     case 'testGold': ok = T.gold(); m = '황금체 예고'; break;
     case 'testCrate': ok = T.crate(); m = '보급 상자'; break;
@@ -3459,7 +3463,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;
@@ -7802,6 +7806,7 @@ function m3Block(g, x, y, R, s) {              // 무기 블록 (무기 색 테�
 // 판에 쓰는 작은 그림 (24 단위 SVG 경로): 돌(석화체, 능력 칩과 같은 그림), 섞기(교란체), 보석(황금 블록)
 const G_ROCK = new Path2D('M5 18.5 3.5 12 7 6.5l6-2 5.5 3 2 6.5-3 4.5z'), G_ROCKC = new Path2D('M9 7.5 11 12l-3 3M11 12l4.5 1');
 const G_MIX = new Path2D('M3 7h4c3 0 5 10 9 10h4M3 17h4c1.4 0 2.5-1.3 3.4-3M13.6 10c.9-1.7 2-3 3.4-3h3M18 4l3 3-3 3M18 14l3 3-3 3');
+const G_RUST = new Path2D('M12 3.5c3.5 4.5 6 7.4 6 10.5a6 6 0 0 1-12 0c0-3.1 2.5-6 6-10.5z');   // 부식 (예고 배지: 물방울)
 const G_GHOST = new Path2D('M4.5 21V10.5a7.5 7.5 0 0 1 15 0V21l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2z'), G_GHOSTE = new Path2D('M9.2 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4zM14.8 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4z');   // 망령 (예고 배지)
 const G_GEM = new Path2D('M7.5 5h9l4 5L12 20 3.5 10z'), G_GEMF = new Path2D('M3.5 10h17M9.5 5 8 10l4 10 4-10-1.5-5');
 function m3Glyph(g, p, x, y, s, col, lw, fill) {   // 가운데 (x, y), 크기 s 로 그린다
@@ -7983,6 +7988,7 @@ function m3Seal(g, x, y, R, s, u, f, rem) {
 // 망령 블록 (망령체, T13a): 블록이 빛을 잃고 흐려지며, 창백한 청록 안개가 아래에서부터 차올라 덮는다(자리와 크기가 다른 덩이가 겹쳐 가장자리가 천천히 일렁인다).
 // 안개가 거의 덮으면 두 눈이 떠올라 천천히 떠다니고 가끔 감는다. 가는 연기 줄기가 자리와 빠르기를 달리해 위로 피어오르고 지나간 자리가 옅게 남는다.
 // 테두리는 청록으로 천천히 숨 쉰다. 떠날 때는 안개가 위로 떠오르며 옅어진다. 아래 막대는 남은 시간. u: 덮인 정도(0~1), f: 남은 정도(1 -> 0), rem: 남은 시간(초)
+const RW_U = 0.35;   // 부식 예고가 끝날 때 얼룩이 번진 정도 (m3Rust 의 u)
 const GW_U = 0.35;   // 망령 예고가 끝날 때 안개가 덮은 정도 (m3Ghost 의 u. 눈과 연기 줄기는 아직 안 나온다)
 function m3Ghost(g, x, y, R, id, u, f, rem, now) {
   const h = R * 1.05, rm = RM.matches, light = theme.scheme === 'light', col = TC.ghost, pale = light ? TC.ghost : TC.ghostB;
@@ -8156,7 +8162,8 @@ function m3Draw(dt) {
     }
     if (v.s !== o.s) { if (o.s === 'gold') { v.ps = v.s; v.gt = now; } v.s = o.s; }   // 황금 블록이 됨
     if (o.st && !v.st) { v.st = 1; v.stt = now; }                                       // 돌로 굳음
-    if (o.ru > 0) { if (!v.rt || v.rx) { v.rt = now; v.rx = 0; } } else if (v.rt && !v.rx) v.rx = now;   // 부식이 묻음 / 걷힘
+    if (o.ru > 0) { if (!v.rt || v.rx) { v.rt = v.rwt ? now - RW_U * 900 : now; v.rx = 0; } } else if (v.rt && !v.rx) v.rx = now;   // 부식이 묻음 (예고 동안 번진 데서 이어서) / 걷힘
+    if (o.ruw > 0 && !o.st && o.s !== 'gold') { if (!v.rwt) v.rwt = now; } else if (v.rwt) v.rwt = 0;   // 부식 예고: 망령 예고처럼 블록에 걸려 블록과 함께 옮겨진다
     if (o.sl > 0) { if (!v.lt || v.lx) { v.lt = now; v.lx = 0; } } else if (v.lt && !v.lx) v.lx = now;   // 봉쇄가 걸림 / 풀림
     if (o.ghw > 0 && !o.st && o.s !== 'gold') { if (!v.wt) v.wt = now; }   // 망령 예고 (T17c): 블록에 걸려 블록과 함께 옮겨진다
     else if (v.wt) { v.wt = 0; if (o.gh > 0 && (!v.ht || v.hx)) { v.ht = now - GW_U * 1000; v.hx = 0; } }   // 예고가 끝나 망령이 깃듦: 예고 동안 차오른 안개에서 이어서
@@ -8180,6 +8187,8 @@ function m3Draw(dt) {
     if (al <= 0) continue;
     const gw = v.wt ? Math.min(1, (now - v.wt) / 200) * pa : 0;   // 망령 예고가 나타난 정도
     if (gw > 0) { const wx = x - cw / 2 + 3, wy = y - ch / 2 + 1; m3WarnFill(g, wx, wy, cw - 6, ch - 2, AB_COL.ghost, bl, gw * al); gwr.push([wx, wy, cw - 6, ch - 2, AB_COL.ghost, gw * al, G_GHOST, o.ghw, C.GHOST.warn]); }
+    const rw = v.rwt ? Math.min(1, (now - v.rwt) / 200) * pa : 0;   // 부식 예고가 나타난 정도
+    if (rw > 0) { const wx = x - cw / 2 + 3, wy = y - ch / 2 + 1; m3WarnFill(g, wx, wy, cw - 6, ch - 2, AB_COL.corr, bl, rw * al); gwr.push([wx, wy, cw - 6, ch - 2, AB_COL.corr, rw * al, G_RUST, o.ruw, C.RUST.warn]); }
     g.globalAlpha = al;
     if (o.st) {
       const u = rm ? 1 : Math.min(1, (now - v.stt) / 420);
@@ -8202,6 +8211,7 @@ function m3Draw(dt) {
       if (f <= 0) v.rt = v.rx = 0;
       else m3Rust(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.rt) / 900), f, o.ru || 0, now);
     }
+    else if (v.rwt && !o.st && o.s !== 'gold') m3Rust(g, x, y, R, o.id, RW_U * Math.max(0, 1 - (o.ruw || 0) / C.RUST.warn), 1, 0, now);   // 예고 동안 얼룩이 조금씩 번진다
     if (v.ht && !o.st && o.s !== 'gold') {       // 망령 블록: 안개가 서서히 덮고, 떠날 때는 위로 흩어지며 옅어진다
       const f = v.hx ? (rm ? 0 : 1 - (now - v.hx) / 800) : 1;
       if (f <= 0) v.ht = v.hx = 0;

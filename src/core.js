@@ -79,7 +79,8 @@ const BAL = {
   // 지수 안의 (t/2400)^2 항은 후반 긴장감용: 10분 +6%, 20분 +28%, 30분 +75%, 40분 x2.7
   hpK: 321,         // hpMul 의 시간 상수(초). 전체 난이도는 이 값 하나로 맞춘다 (tools/surv.js 의 K 인자가 이 값을 바꾼다)
   hpMul(t) { return 1.2 * Math.pow(1 + Math.pow(t / BAL.hpK, 3.1), 0.9) * Math.exp(0.0013 * t + Math.pow(t / 3000, 2)); },   // 2026-11-24 사용자 요청: 기본 x1.2, 뒤로 갈수록 늘어나는 속도 살짝 더 (0.0012->0.0013, 3400->3000)
-  bossHp: 2.86,     // 모든 보스의 체력 배수 (일반 적과 같은 hpMul 곡선에 곱한다)
+  bossHp: 2.431,    // 모든 보스의 체력 배수 (일반 적과 같은 hpMul 곡선에 곱한다). 2.86 -> 2.431 (x0.85, 사용자 2026-12-05)
+  enemySpd: 0.95,   // 모든 적의 이동 속도 배수 (사용자 2026-12-05, -5%. 황금체의 15초 이동은 GOLD.T 라 그대로)
   bossSpd: 0.85,    // 모든 보스의 이동 속도 배수
   // 기지가 받는 피해 배수: 적이 기지에 닿는 순간의 시간으로 곱한다 (5분 x1.27, 10분 x1.76, 20분 x3.15, 30분 x4.95)
   leakK: 720,       // leakMul 의 시간 상수(초)
@@ -610,14 +611,14 @@ const BOSS_IDS = ['giant', 'split', 'summon', 'jammer', 'shield', 'jumble', 'cor
 let AB_FIRST = 1.5;   // 보스 능력을 처음 쓰기까지(초). 나타나자마자 곧 쓴다
 let CHG_WAIT = 10, CHG_FIRST = AB_FIRST, CHG_WARN = 4, CHG_DASH = 0.9, CHG_SPD = 9, CHG_SIDE = 600;   // 돌격체: 걷는 시간, 첫 돌진까지, 예고(멈춤), 돌진 시간, 돌진 속도 배수, 옆으로 옮기는 속도(px/초)
 // 교란체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 줄 rows 개를 골라 예고(AB_WARN) 뒤 그 줄 블록을 모두 새 블록으로 바꾼다 (굳은 칸은 그대로)
-const JUMBLE = { first: AB_FIRST, every: 13, rows: 1 };   // every 10 -> 13 (사용자 2026-12-01, T17d)
+const JUMBLE = { first: AB_FIRST, every: 14, rows: 1 };   // every 10 -> 13 (사용자 2026-12-01, T17d) -> 14 (2026-12-05)
 // 석화체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 칸 n 개를 골라 예고(AB_WARN) 뒤 그 칸에 있는 블록을 돌로 굳힌다.
 // 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않으며 웨이브가 끝날 때(새 판)까지 그대로다
 const STONE = { first: AB_FIRST, every: 11, n: 1 };   // every 8 -> 11 (사용자 2026-12-01, T17d)
 // 부식체(연결 판): 화면에 들어온 뒤 first 초에 판의 블록 하나(0행, 굳은 칸, 황금 블록은 빼고. 무기와 이어진 블록이 있으면 그중에서)를 부식 블록으로 만든다.
 // 부식 블록과 이어진 무기는 이어져 있는 동안 강화 단계를 0으로 친다 (강화 단계의 공격력 배수만. 증강, 파츠, 진화 능력과 진화한 무기의 100강 몫은 그대로).
 // 부식은 블록에 붙어 있어 블록과 함께 옮겨진다. dur 초 뒤 사라지고, gap 초 뒤 다른 블록에 다시 생긴다. 판이 없는 예전 방식(도구)에서는 예전 능력(예고 칸 무기 강화 -5)
-const RUST = { first: AB_FIRST, dur: 8, gap: 4 };
+const RUST = { first: AB_FIRST, dur: 8, gap: 4, warn: 3 };   // warn: 망령체와 같은 예고 (사용자 2026-12-05)
 // 봉쇄체(연결 판): 부식체와 같은 방식으로 블록 하나를 봉쇄 블록으로 만든다. 봉쇄 블록과 이어진 무기는 이어져 있는 동안 쏘지 못한다 (w.sz).
 // 판이 없는 예전 방식(도구)에서는 예전 능력(예고 칸 잠금)
 const SEAL = { first: AB_FIRST, dur: 8, gap: 4 };
@@ -626,7 +627,7 @@ const SEAL = { first: AB_FIRST, dur: 8, gap: 4 };
 // warn: 예고 시간(초, T17c). 고른 블록에 예고(o.ghw)를 걸고, 예고는 블록과 함께 옮겨지며 그동안은 효과가 없다. 다 되면 그 블록이 망령 블록이 된다
 // (옮길 범위가 블록 하나라 다른 판 능력의 예고 AB_WARN 보다 짧게, 사용자 2026-12-01)
 // col: 그 무기의 탄·빔 색 (화면이 테마에 맞춰 바꾼다. 무기 색처럼 능력치 사본에 들어간다)
-const GHOST = { first: AB_FIRST, dur: 8, gap: 4, warn: 3, col: '#c4f7fb' };
+const GHOST = { first: AB_FIRST, dur: 6, gap: 3.5, warn: 3, col: '#c4f7fb' };
 // 다른 보스의 능력 수치 (T17d 에서 테스트 조절용으로 한곳에): 소환체 간격(초)·졸개 수, 방패체 정면 공격 피해 배수, 분열체가 갈라지는 수
 const BOSS_AB = { sumEvery: 4, sumN: 3, shield: 0.2, split: 3 };
 const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력의 키 -> 화면 사건 이름
@@ -1509,7 +1510,7 @@ function spawn(type, lane, x, y) {
   const cx = (lane + 0.5) * LW;
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
-    r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1), leak: d.leak, gold: d.gold * BAL.goldMul(tD()),
+    r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1), leak: d.leak, gold: d.gold * BAL.goldMul(tD()),
     boss: !!d.boss, born: S.t, f0: -1, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
     fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9,   // 스킬: 화염 화상, 초점 누적, 전기 사슬 기절
   };
@@ -1592,7 +1593,7 @@ function goldBlk(e, dt) {
   const b = S.m3, g = e.gd;
   if (!b || !S.prep || S.prep.phase !== 'wave' || (g.bt -= dt) > 0) return;
   g.bt += GOLD.blk;
-  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석은 황금이 되지 않는다
+  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석은 황금이 되지 않는다
   if (!c.length) return;
   const i = pick(c, rndS); b.g[i].s = 'gold'; b.ev.push({ k: 'gold', i }); snd('goldblk');
 }
@@ -3026,6 +3027,11 @@ function bossStep(dt) {
     if (!alive.ghost || o.st) delete o.ghw;
     else if ((o.ghw -= dt) <= 0) { delete o.ghw; o.gh = GHOST.dur * (1 - bstats().blkCut); b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
   } }
+  // 부식 예고 (망령 예고와 같은 방식, 2026-12-05): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 부식 블록이 된다
+  if (b) { const i = blkAt(b, 'ruw'); if (i >= 0) { const o = b.g[i];
+    if (!alive.corrode || o.st) delete o.ruw;
+    else if ((o.ruw -= dt) <= 0) { delete o.ruw; o.ru = RUST.dur * (1 - bstats().blkCut); b.ev.push({ k: 'rust', i }); snd('hitcorr'); }
+  } }
   // 부식: 예고한 칸의 무기 강화 단계를 5 낮춘다. 0 아래로 내려가면 무기가 파괴된다 (판이 없는 예전 방식)
   if (S.corr) {
     if (!alive.corrode) { S.corr = null; S.slotDirty = true; }
@@ -3419,10 +3425,11 @@ function blkAt(b, k) { for (let i = 0; i < b.g.length; i++) if (b.g[i] && b.g[i]
 function rustAt(b) { return blkAt(b, 'ru'); }   // 부식 블록이 있는 칸 (없으면 -1)
 function sealAt(b) { return blkAt(b, 'sl'); }   // 봉쇄 블록이 있는 칸 (없으면 -1)
 function ghostAt(b) { return blkAt(b, 'gh'); }  // 망령 블록이 있는 칸 (없으면 -1)
+function rustWarnAt(b) { return blkAt(b, 'ruw'); }   // 부식 예고가 걸린 블록이 있는 칸 (없으면 -1)
 function ghostWarnAt(b) { return blkAt(b, 'ghw'); }   // 망령 예고가 걸린 블록이 있는 칸 (없으면 -1)
 // 부식·봉쇄·망령 블록을 걸 칸: 0행, 굳은 칸, 황금 블록, 이미 걸린 블록(망령 예고 포함)은 빼고, 켜진 무기와 이어진 블록이 있으면 그중에서 (없으면 아무 칸)
 function boardPick(b) {
-  const ok = (i) => { const o = b.g[i]; return i >= b.C && o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw; };
+  const ok = (i) => { const o = b.g[i]; return i >= b.C && o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw; };
   const on = new Set(); const need = pipeP().need; for (const [n, cells] of pipeLinks()) if (n >= need) for (const i of cells) if (ok(i)) on.add(i);
   const c = [...on].sort((x, y) => x - y);
   if (!c.length) for (let i = 0; i < b.g.length; i++) if (ok(i)) c.push(i);
@@ -3489,7 +3496,7 @@ function slabPut(b) {
   }
 }
 function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)도 이것으로 황금 블록을 놓는다. 잡석(도전 웨이브)도 0행과 황금·돌 자리는 피해 놓는다
-  const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw; };
+  const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw; };
   const take = (from, n, f) => { const c = []; for (let i = from; i < b.g.length; i++) if (free(i)) c.push(i); for (let k = 0; k < n && c.length; k++) f(b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]); };
   take(0, nGold, (o) => { o.s = 'gold'; });
   take(b.C, nStone, (o) => { o.st = 1; });
@@ -3731,6 +3738,7 @@ const TUNE = [
   ['RUST.gap', '블록판 보스', '부식 쉼', 0, 30, 1, '초', () => RUST.gap, (v) => { RUST.gap = v; }],
   ['SEAL.dur', '블록판 보스', '봉쇄 지속', 1, 30, 1, '초', () => SEAL.dur, (v) => { SEAL.dur = v; }],
   ['SEAL.gap', '블록판 보스', '봉쇄 쉼', 0, 30, 1, '초', () => SEAL.gap, (v) => { SEAL.gap = v; }],
+  ['RUST.warn', '블록판 보스', '부식 예고', 0, 10, 0.5, '초', () => RUST.warn, (v) => { RUST.warn = v; }],
   ['GHOST.warn', '블록판 보스', '망령 예고', 0, 10, 0.5, '초', () => GHOST.warn, (v) => { GHOST.warn = v; }],
   ['GHOST.dur', '블록판 보스', '망령 지속', 1, 30, 1, '초', () => GHOST.dur, (v) => { GHOST.dur = v; }],
   ['GHOST.gap', '블록판 보스', '망령 쉼', 0, 30, 1, '초', () => GHOST.gap, (v) => { GHOST.gap = v; }],
@@ -3932,6 +3940,16 @@ const test = {
     if (i >= 0) S.invDirty = true;
     return i;
   },
+  // 웨이브 끝내기: 지금 웨이브(연결 모드, 준비 시간 포함)의 남은 등장·보스 예고를 없애고 적을 보상 없이 모두 지워, 바로 막은 것으로 한다
+  endWave() {
+    const P = S && S.prep;
+    if (!testOn() || !P || P.phase === 'rest' || !S.wave) return false;
+    const wv = S.wave;
+    wv.bq = []; wv.sT = -1; S.pendingBoss = null; S.spawnAcc = 0; P.rdy = 0;
+    for (const e of S.enemies) e.dead = true;
+    S.enemies = [];
+    return true;
+  },
   // 적 지우기: 보상 없이 모두 없앤다
   clear() {
     if (!testOn()) return 0;
@@ -3950,7 +3968,7 @@ const Core = {
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, playT, tD: () => tD(),

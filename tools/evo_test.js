@@ -1273,7 +1273,10 @@ function scene(type, lines, secs, opt) {
     for (const i of [1, 1 + N]) b.g[i] = { s: 'pulse', id: 6200 + i };
     run(S, 0.1); const d0 = Core.stats(w0).dmg, d1 = Core.stats(w1).dmg;
     const e = summon(S, 'corrode'); e.speed = 0;
-    let t0 = S.t; run(S, 8, () => Core.rustAt(b) < 0); const ri = Core.rustAt(b);
+    let t0 = S.t; run(S, 8, () => Core.rustWarnAt(b) < 0); const rw = Core.rustWarnAt(b), rwid = b.g[rw].id;   // 먼저 블록에 예고 (망령체와 같은 시간)
+    assert(rw >= 0 && Core.rustAt(b) < 0 && Math.abs(b.g[rw].ruw - RU.warn) < 0.1, '부식 예고 ' + rw);
+    run(S, 8, () => Core.rustAt(b) < 0); const ri = Core.rustAt(b);
+    assert(ri === rw && b.g[ri].id === rwid && Core.rustWarnAt(b) < 0 && Math.abs(S.t - t0 - RU.first - RU.warn) < 0.15, '예고한 블록이 부식 블록으로 ' + ri);
     assert([N, 2 * N, 1 + N].includes(ri), '이어진 블록 (0행 아님) ' + ri);
     assert(Math.abs(b.g[ri].ru - RU.dur) < 0.1 && b.ev.some((v) => v.k === 'rust' && v.i === ri), '부식 블록 ' + b.g[ri].ru);
     delete b.g[ri].ru; b.g[2 * N].ru = 5; run(S, 0.05);
@@ -1285,7 +1288,7 @@ function scene(type, lines, secs, opt) {
     assert(w1.rz === 1 && Math.abs(Core.stats(w1).dmg / d1 * BAL.evoMul(20) - 1) < 1e-9, '진화한 무기: 진화 단계만 0');
     b.ev.length = 0; run(S, 3.1, () => Core.rustAt(b) >= 0); assert(Core.rustAt(b) < 0 && b.ev.some((v) => v.k === 'rustEnd'), '시간이 다 되면 사라짐');
     run(S, 0.05); assert(!w1.rz && Core.stats(w1).dmg === d1);
-    t0 = S.t; run(S, RU.gap + 1, () => Core.rustAt(b) < 0); assert(Core.rustAt(b) >= 0 && Math.abs(S.t - t0 - RU.gap) < 0.1, '쉬었다 다시 ' + (S.t - t0));
+    t0 = S.t; run(S, RU.gap + 1, () => Core.rustWarnAt(b) < 0); assert(Core.rustWarnAt(b) >= 0 && Math.abs(S.t - t0 - RU.gap) < 0.1, '쉬었다 다시 예고 ' + (S.t - t0));
     e.dead = true; S.enemies = S.enemies.filter((o) => !o.dead); run(S, 0.1); assert(Core.rustAt(b) < 0 && !w0.rz && !w1.rz, '쓰러지면 사라짐');
   }
   ok('부식 블록 (부식체, 연결 판): 이어진 무기는 강화 단계 0, 블록과 함께 옮겨짐, 시간이 되면 사라졌다 다시');
@@ -1857,7 +1860,7 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
 // T17d: 테스트 수치 조절. 바꾼 값이 실제로 먹고, 일반 게임은 기본값으로 돌아간다
 {
   const T = Core.test;
-  assert(Core.JUMBLE.every === 13 && Core.STONE.every === 11, '교란 13초, 석화 11초');
+  assert(Core.JUMBLE.every === 14 && Core.STONE.every === 11, '교란 14초, 석화 11초');
   Core.seed(71); T.newGame({ god: true }, 520, 'pipe'); const S = Core.S;
   assert(T.tune('BOSS_AB.sumN', 6) === 6 && T.tune('WARN_T', 1) === 1 && T.tune('AB_FIRST', 2.2) === 2 && T.tune('GHOST.warn', 99) === 10, '간격에 맞춤, 범위 안');
   assert(Core.WARN_T === 1 && Core.JUMBLE.first === 2 && Core.GHOST.first === 2, '첫 능력은 모든 보스에');
@@ -1868,9 +1871,9 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
   const t1 = S.t; while (!sw() && S.t - t1 < 5) Core.step(1 / 30);
   assert(sw() === 6 && Math.abs(S.t - t1 - 2) < 0.2, '첫 능력 2초 뒤 졸개 6 ' + sw() + ' ' + (S.t - t1).toFixed(2));
   T.tune('BAL.bossHp', 1); const hp1 = T.boss('giant') && S.pendingBoss; assert(hp1, '거대체');
-  T.tuneReset(); assert(Core.WARN_T === 3 && Core.AB_WARN === 4 && Core.JUMBLE.first === 1.5 && Core.BAL.bossHp === 2.86, '모두 기본값으로');
+  T.tuneReset(); assert(Core.WARN_T === 3 && Core.AB_WARN === 4 && Core.JUMBLE.first === 1.5 && Core.BAL.bossHp === 2.431, '모두 기본값으로');
   T.tune('JUMBLE.every', 20); T.tune('BAL.hpK', 200);
-  Core.newGame(520); assert(Core.JUMBLE.every === 13 && Core.BAL.hpK === 321 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
+  Core.newGame(520); assert(Core.JUMBLE.every === 14 && Core.BAL.hpK === 321 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
 }
 ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
 {
