@@ -9843,10 +9843,10 @@ function drawStatus(e, iced) {
   }
 }
 // 천칭 (T31): 일식. 단단할 땐 해를 다 가린 짙은 달 (둘레에 코로나 빛살, 빛 테가 시계처럼 차고, 끝 무렵 해가 다시 나올 오른쪽 아래에 다이아몬드 반지가 커지며 달이 떨림).
-// 해로 돌아갈 땐 달이 왼쪽 위로 빠져나간다. 연약할 땐 빛살 달린 해이고, 오른쪽 아래에서 달이 조금(22%) 다가왔다가 끝에 단숨에 덮친다 (다 가리는 순간 단단함 시작)
+// 해로 돌아갈 땐 달이 왼쪽 위로 빠져나간다. 연약할 땐 빛살 달린 해이고, 한동안 온전한 해였다가 끝 무렵 오른쪽 아래에서 달이 조금(22%) 다가와 잠깐 멈춘 뒤 단숨에 덮친다 (다 가리는 순간 단단함 시작)
 const SC_HV = '#7f8ca8', SC_LT = '#f3e7bd';   // 체력 막대·거래 문장의 두 색 (등급 네 색과 겹치지 않는다)
 const ECL_D = Math.SQRT1_2;                   // 달이 오는 방향 (오른쪽 아래)
-const ECL = { creep: 0.22, lunge: 0.9, out: 0.6, ring: 1.6, shake: 0.5 };   // 연약한 동안 달이 다가오는 몫 / 덮치는·빠져나가는·반지가 커지는·떨리는 시간(초)
+const ECL = { creep: 0.22, cT: 2.1, pause: 0.8, lunge: 0.9, out: 0.6, ring: 1.6, shake: 0.5 };   // 해일 때 달이 다가오는 몫 / 다가오는·멈추는·덮치는·빠져나가는·반지가 커지는·떨리는 시간(초)
 function eclPal() {
   return theme.scheme === 'light' ? { mA: '#4c556c', mB: '#232838', mS: '#1d2230', rim: 'rgba(255,255,255,.22)', lt: '#fbefc8', ltS: '#b08a2e', ltG: '#f0c75a', core: '#fffaf0' }
                   : { mA: '#262d40', mB: '#0b0e16', mS: '#6f7c9c', rim: 'rgba(200,215,255,.28)', lt: '#fff1c9', ltS: '#f5dc98', ltG: '#ffd27a', core: '#ffffff' };
@@ -9862,7 +9862,8 @@ function drawScale(e) {
   const rm = RM.matches, t = rm ? 0 : performance.now() / 1000, sd = hash(e.born || 1), L = VX.light;
   let m = 0, mo = null;                       // 달 자리 (반지름 단위, 오른쪽 아래가 +), 빠져나가는 이전 달
   if (!hv) {
-    const f = rem > ECL.lunge ? ECL.creep * eclOut(s / Math.max(0.1, D - ECL.lunge), 2) : ECL.creep + (1 - ECL.creep) * eclSm(1 - rem / ECL.lunge);
+    const q = Math.min(1, D * 0.55 / (ECL.cT + ECL.pause + ECL.lunge)), tl = ECL.lunge * q, tp = ECL.pause * q, tc = ECL.cT * q;   // 간격이 짧으면 줄여서 온전한 해가 절반쯤은 보이게
+    const f = rem <= tl ? ECL.creep + (1 - ECL.creep) * eclSm(1 - rem / tl) : rem <= tl + tp ? ECL.creep : ECL.creep * eclOut(1 - (rem - tl - tp) / tc, 2);   // 온전한 해 -> 다가옴 -> 멈춤 -> 덮침
     m = 2.12 * (1 - f);
     if (s < ECL.out) mo = -2.12 * eclOut(s / ECL.out, 3);
   }
