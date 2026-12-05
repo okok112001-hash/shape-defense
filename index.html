@@ -7994,11 +7994,9 @@ function bossSvg(t) {
       const q = r * 0.95, sc = q / 24, st = q * 2 / sc / 4, P = theme.v.panel, f = (v) => v.toFixed(1);
       const ch = (d) => `<g transform="translate(0 ${f(d * q * DOOR.ch)}) rotate(${(DOOR.rot * 180 / Math.PI).toFixed(1)}) scale(${sc.toFixed(3)})" stroke-linecap="round">` + [0, 1, 2, 3].map(i => `<rect x="${f(-q / sc + (i + 0.5) * st - 5.5)}" y="-3.8" width="11" height="7.6" rx="3.8" fill="${P}" stroke="${P}" stroke-width="4.5"/><rect x="${f(-q / sc + (i + 0.5) * st - 5.5)}" y="-3.8" width="11" height="7.6" rx="3.8" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="2.3"/>`).join('') + [1, 2, 3].map(i => { const b = (st - 11 + 5.8) / 2, x0 = -q / sc + i * st; return `<path d="M${f(x0 - b)} 0H${f(x0 + b)}" stroke="${P}" stroke-width="4.9"/><path d="M${f(x0 - b)} 0H${f(x0 + b)}" stroke="${col}" stroke-width="2.8"/>`; }).join('') + '</g>';
       g = `<rect x="${f(-q * DOOR.hw)}" y="${f(-q * DOOR.hh)}" width="${f(q * DOOR.hw * 2)}" height="${f(q * DOOR.hh * 2)}" rx="${f(q * 0.1)}" ${a}/><path d="M0 ${f(-q * DOOR.hh)}V${f(q * DOOR.hh)}" ${b}/>` + ch(-1) + ch(1); break; }
-    case 'shield': {
-      const cx = 0, cy = r * 0.2, R = r * 1.35, a0 = Math.PI * 0.18, a1 = Math.PI * 0.82;
-      g = `<polygon points="${-r},${-r * 0.8} ${r},${-r * 0.8} ${r},${r * 0.1} 0,${r} ${-r},${r * 0.1}" ${a}/><path d="M${(cx + Math.cos(a0) * R).toFixed(1)} ${(cy + Math.sin(a0) * R).toFixed(1)}A${R} ${R} 0 0 1 ${(cx + Math.cos(a1) * R).toFixed(1)} ${(cy + Math.sin(a1) * R).toFixed(1)}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
-      break;
-    }
+    case 'shield': {   // 십자와 징이 있는 문장 방패 (게임 안 heaterPath·drawShieldMark 와 같은 모양)
+      const q = r * 0.95, g2 = svgRec(), f = (v) => (v * q).toFixed(1); heaterPath(g2, q);
+      g = `<path d="${g2.d}" ${a}/><path d="M0 ${f(-0.86)}V${q.toFixed(1)}M${f(-0.86)} ${f(SH_CY)}H${f(0.86)}" fill="none" stroke="${col}" stroke-opacity=".7" stroke-width="2"/><circle cy="${f(SH_CY)}" r="${f(SH_BR * 1.1)}" fill="${theme.v.panel}" stroke="${col}" stroke-width="2.5"/><circle cy="${f(SH_CY)}" r="${f(SH_BR * 1.1)}" fill="${col}" fill-opacity=".45"/>`; break; }
     case 'jumble': { const f = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1), a0 = -0.35 - Math.PI / 2 + FOLD;
       g = `<polygon points="${shPts(JUMBLE_SH, r, -0.35).map(f).join(' ')}" ${a}/><path d="${[0, 1, 2, 3].map(k => { const q = a0 + k * Math.PI / 2; return `M${f([Math.cos(q) * r * 0.17, Math.sin(q) * r * 0.17])}L${f([Math.cos(q) * r * 0.82, Math.sin(q) * r * 0.82])}`; }).join('')}" ${b} stroke-linecap="round"/><circle r="${(r * 0.15).toFixed(1)}" fill="${theme.v.panel}" stroke="${col}" stroke-width="2"/><circle r="${(r * 0.05).toFixed(1)}" fill="${col}"/>`; break; }
     case 'corrode': {   // 얼룩 덩이, 옅은 자국 둘, 늘어진 방울과 떨어지는 방울 (게임 안 drawCorrMark 와 같은 모양)
@@ -8006,7 +8004,9 @@ function bossSvg(t) {
       const q = r * 0.95, y0 = q * 0.8, f = (v) => v.toFixed(1), dr = (px, L, z) => `<path d="M${f(px - z * 0.8)} ${f(y0 - 2)}Q${f(px - z)} ${f(y0 + L * 0.6)} ${f(px)} ${f(y0 + L + z)}Q${f(px + z)} ${f(y0 + L * 0.6)} ${f(px + z * 0.8)} ${f(y0 - 2)}Z" fill="${col}" fill-opacity=".6"/>`;
       g = `<path d="${sm(corrPts(0, 0, q, 0))}" ${a}/>` + CORR_SPOT.map(([sx, sy, sr], k) => `<path d="${sm(corrPts(sx * q, sy * q, sr * q, k * 2))}" fill="${theme.v.panel}" fill-opacity=".45"/>`).join('') +
         dr(-0.42 * q, q * 0.2, q * 0.08) + dr(0.4 * q, q * 0.08, q * 0.06) + `<circle cx="${f(0.06 * q)}" cy="${f(y0 + q * 0.38)}" r="${f(q * 0.09)}" fill="${col}" fill-opacity=".75"/>`; break; }
-    case 'charge': g = `<polygon points="${-r},${-r * 0.8} 0,${-r * 0.3} ${r},${-r * 0.8} 0,${r}" ${a}/><path d="M${-r * 0.36} ${-r * 0.12}L0 ${r * 0.16}L${r * 0.36} ${-r * 0.12}M${-r * 0.26} ${r * 0.24}L0 ${r * 0.46}L${r * 0.26} ${r * 0.24}" ${b}/>`; break;
+    case 'charge': {   // 황소 머리 (게임 안 bullPath·drawBullMark 와 같은 모양)
+      const q = r * 1.05, g2 = svgRec(), P = (x, y) => bullP(q, x, y).map(v => v.toFixed(1)).join(' '); bullPath(g2, q);
+      g = `<path d="${g2.d}" ${a}/>` + [-1, 1].map(k => `<path d="M${BULL_EYE.map(p => P(k * p[0], p[1])).join('L')}Z" fill="${col}"/><path d="M${P(k * BULL_NOSE[0][0], BULL_NOSE[0][1])}L${P(k * BULL_NOSE[1][0], BULL_NOSE[1][1])}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`).join(''); break; }
     case 'stone': g = `<polygon points="${MOAI.map(p => (p[0] * r).toFixed(1) + ',' + (p[1] * r).toFixed(1)).join(' ')}" ${a}/><path transform="scale(${r})" d="${MOAI_D}" fill="none" stroke="${col}" stroke-width="${(2 / r).toFixed(3)}" stroke-linejoin="round"/>`; break;
     case 'ghost': { const hw = r * 0.82, tp = -r * 0.12, bt = r * 0.78, f = (v) => v.toFixed(1); let d = `M${f(-hw)} ${f(bt)}V${f(tp)}A${f(hw)} ${f(hw)} 0 0 1 ${f(hw)} ${f(tp)}V${f(bt)}`;
       for (let i = 0; i < 3; i++) { const x0 = hw - 2 * hw * i / 3, x1 = x0 - 2 * hw / 3; d += `Q${f((x0 + x1) / 2)} ${f(bt - r * 0.48)} ${f(x1)} ${f(bt)}`; }
@@ -9769,9 +9769,7 @@ function enemyPath(e) {
     case 'jammer':                                                             // 네모 두 짝 문 (무늬는 drawDoorMark)
       if (ctx.roundRect) ctx.roundRect(x - r * DOOR.hw, y - r * DOOR.hh, r * DOOR.hw * 2, r * DOOR.hh * 2, r * 0.1); else ctx.rect(x - r * DOOR.hw, y - r * DOOR.hh, r * DOOR.hw * 2, r * DOOR.hh * 2);
       break;
-    case 'shield':                                                             // 아래가 뾰족한 방패
-      ctx.moveTo(x - r, y - r * 0.8); ctx.lineTo(x + r, y - r * 0.8); ctx.lineTo(x + r, y + r * 0.1); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y + r * 0.1); ctx.closePath();
-      break;
+    case 'shield': shieldPath(e); break;                                       // 문장 방패 (무늬는 drawShieldMark, 기울기는 shPose)
     case 'jumble': {                                                           // 바람개비 (날개 넷, 돌아간 각 e._ang)
       const P = shPts(JUMBLE_SH, r, e._ang || 0);
       for (let i = 0; i < P.length; i++) { if (i) ctx.lineTo(x + P[i][0], y + P[i][1]); else ctx.moveTo(x + P[i][0], y + P[i][1]); }
@@ -9785,9 +9783,7 @@ function enemyPath(e) {
     case 'scale':                                                              // 큰 마름모 (두 쪽)
       ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.82, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.82, y); ctx.closePath();
       break;
-    case 'charge':                                                             // 아래를 향한 화살촉 (위가 파임)
-      ctx.moveTo(x - r, y - r * 0.8); ctx.lineTo(x, y - r * 0.3); ctx.lineTo(x + r, y - r * 0.8); ctx.lineTo(x, y + r); ctx.closePath();
-      break;
+    case 'charge': ctx.save(); bullXf(e); bullPath(ctx, r); ctx.restore(); break;   // 황소 머리 (무늬는 drawBullMark, 자세는 chPose)
     case 'corrode': blobPath(ctx, corrPts(x, y, r, RM.matches ? 0 : performance.now() / 1000)); break;   // 일렁이는 얼룩 (무늬는 drawCorrMark)
     case 'ghost': ghostPath(x, y, r, e._gp || 0); break;                       // 망령: 둥근 머리, 물결치는 옷자락
     case 'crate': rrectPath(x, y, r * 0.86, r * 0.15); break;                   // 보급 상자: 모서리가 조금 둥근 네모
@@ -9910,13 +9906,61 @@ function regenGlow(e, under) {   // under: 몸 아래에 깔리는 빛 (적의 �
 }
 // 정예: 같은 모양의 바깥 윤곽을 한 겹 더
 function drawElite(e, col) { const r0 = e.r; e.r = r0 * 1.3; enemyPath(e); e.r = r0; ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(col, 0.6); ctx.stroke(); }
-// 돌격체의 무늬: 안쪽에 아래를 향한 갈매기표 둘
-function drawChargeMark(e, col) {
-  const x = e.x, y = e.y, r = e.r;
-  ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.lineJoin = 'round'; ctx.beginPath();
-  ctx.moveTo(x - r * 0.36, y - r * 0.12); ctx.lineTo(x, y + r * 0.16); ctx.lineTo(x + r * 0.36, y - r * 0.12);
-  ctx.moveTo(x - r * 0.26, y + r * 0.24); ctx.lineTo(x, y + r * 0.46); ctx.lineTo(x + r * 0.26, y + r * 0.24); ctx.stroke();
+// 돌격체 (T31): 황소 머리. 위로 솟았다가 옆으로 넓게 퍼지는 뿔, 옆으로 난 귀, 좁은 주둥이로 좁아지는 얼굴, 날카로운 눈 (사용자가 고름).
+// 가끔 콧김을 내뿜고, 레인을 옮기기 전(1.6초)에는 고개를 숙이며 떨고 콧김이 잦아지며 눈에 빛이 번진다. 옮기는 동안은 그쪽으로 기운다
+// 모양은 반지름 1 기준 오른쪽 반 (왼쪽은 뒤집음). 얼굴은 가로 1.25배, 뿔과 귀는 그만큼 바깥으로. 전체를 BS 배로 줄이고 BY 만큼 내려 뿔 끝이 체력 막대에 닿지 않게
+const bmap = (L, f) => L.map(c => [c[0], ...c.slice(1).map((v, i) => i % 2 ? v : f(v))]);
+const BULL = {
+  head: bmap([['M', -0.34, -0.5], ['Q', 0, -0.57, 0.34, -0.5], ['L', 0.42, -0.3], ['L', 0.4, -0.12], ['Q', 0.36, 0.2, 0.2, 0.58], ['L', 0.19, 0.76], ['Q', 0.16, 0.9, 0, 0.9]], (x) => x * 1.25),
+  horn: bmap([['M', 0.34, -0.5], ['C', 0.72, -0.5, 1.0, -0.58, 0.9, -1.0], ['C', 1.16, -0.68, 1.0, -0.3, 0.42, -0.3]], (x) => x + 0.09),
+  ear: bmap([['M', 0.41, -0.21], ['Q', 0.76, -0.3, 0.97, -0.12], ['Q', 0.72, 0.03, 0.39, -0.06]], (x) => x + 0.1),
+  bs: 0.9, by: 0.07,
+};
+function bullRun(g, r, L, k, rev) {   // k: 1 오른쪽, -1 왼쪽. rev: 끝에서 처음으로 (머리 왼쪽 반을 이어 그릴 때)
+  const X = (v) => k * v * r * BULL.bs, Y = (v) => (v * BULL.bs + BULL.by) * r;
+  if (!rev) { for (const c of L) { if (c[0] === 'M') g.moveTo(X(c[1]), Y(c[2])); else if (c[0] === 'L') g.lineTo(X(c[1]), Y(c[2])); else if (c[0] === 'Q') g.quadraticCurveTo(X(c[1]), Y(c[2]), X(c[3]), Y(c[4])); else g.bezierCurveTo(X(c[1]), Y(c[2]), X(c[3]), Y(c[4]), X(c[5]), Y(c[6])); } return; }
+  for (let i = L.length - 1; i >= 1; i--) {
+    const c = L[i], p = L[i - 1], pe = p[0] === 'Q' ? [p[3], p[4]] : p[0] === 'C' ? [p[5], p[6]] : [p[1], p[2]];
+    if (c[0] === 'L') g.lineTo(X(pe[0]), Y(pe[1])); else if (c[0] === 'Q') g.quadraticCurveTo(X(c[1]), Y(c[2]), X(pe[0]), Y(pe[1])); else g.bezierCurveTo(X(c[3]), Y(c[4]), X(c[1]), Y(c[2]), X(pe[0]), Y(pe[1]));
+  }
 }
+function bullPath(g, r) {   // g: 캔버스 또는 svgRec (가운데가 0,0)
+  bullRun(g, r, BULL.head, 1); bullRun(g, r, BULL.head, -1, true); g.closePath();
+  for (const k of [1, -1]) { bullRun(g, r, BULL.horn, k); g.closePath(); bullRun(g, r, BULL.ear, k); g.closePath(); }
+}
+const BULL_EYE = [[0.442, -0.159], [0.11, 0.06], [0.348, 0.05]], BULL_NOSE = [[0.06, 0.72], [0.11, 0.79]];   // 눈 (바깥 위, 안쪽 아래, 바깥 아래), 콧구멍 틈
+const bullP = (r, x, y) => [x * r * BULL.bs, (y * BULL.bs + BULL.by) * r];
+// 돌격체 상태: 곧 옮겨 갈 때(예고 1.6초) pre 0 -> 1, 옮겨 가는 중 mv, 갈 방향 dir
+function chgState(e) {
+  const c = e.ch, w = c && c.pw && c.ph === 0 && c.t < 1.6, to = w ? C.chaseTo(e) : e.lane;
+  const pre = w && to !== e.lane ? 1 - Math.max(0, c.t) / 1.6 : 0;
+  return { pre, mv: !!(c && c.ph === 2), dir: pre > 0 ? Math.sign(to - e.lane) : c && c.ph === 2 ? Math.sign((c.to + 0.5) * C.LW - e.x) : 0 };
+}
+function chPose(e) {   // 몸을 그리기 전에 한 번: 떨림 e._cx, 숙임 e._cy, 기울기 e._ar
+  const s = chgState(e), t = RM.matches ? 0 : performance.now() / 1000, dt = VX.dt || 0.016; e._cs = s;
+  e._cx = s.pre > 0 && !RM.matches ? Math.sin(t * 46) * 1.4 * s.pre : 0; e._cy = s.pre * e.r * 0.06 * (0.6 + 0.4 * Math.abs(Math.sin(t * 6)));
+  const tg = s.mv ? -s.dir * 0.18 : 0; e._ar = e._ar == null || RM.matches ? tg : e._ar + (tg - e._ar) * Math.min(1, dt * 8);
+}
+function bullXf(e) { ctx.translate(e.x + (e._cx || 0), e.y + (e._cy || 0)); ctx.rotate(e._ar || 0); }
+function drawBullMark(e, col) {
+  const r = e.r, s = e._cs || chgState(e), t = RM.matches ? 0 : performance.now() / 1000, P = (x, y) => bullP(r, x, y);
+  ctx.save(); bullXf(e); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (s.pre > 0.05) for (const k of [-1, 1]) VX.glow(...P(k * 0.24, -0.03), r * 0.34, col, 0.45 * s.pre);
+  ctx.fillStyle = col;
+  for (const k of [-1, 1]) { ctx.beginPath(); BULL_EYE.forEach((p, i) => i ? ctx.lineTo(...P(k * p[0], p[1])) : ctx.moveTo(...P(k * p[0], p[1]))); ctx.closePath(); ctx.fill(); }   // 날카로운 눈: 바깥 위에서 안쪽 아래로 기운 쐐기
+  ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); for (const k of [-1, 1]) { ctx.moveTo(...P(k * BULL_NOSE[0][0], BULL_NOSE[0][1])); ctx.lineTo(...P(k * BULL_NOSE[1][0], BULL_NOSE[1][1])); } ctx.stroke();
+  if (!RM.matches) {   // 콧김: 콧구멍에서 옆 아래로 가는 결 둘이 퍼지며 옅어진다
+    const per = 2.8 - 2.0 * s.pre, u = ((t + hash(e.born || 1) * 3) % per) / Math.min(0.7, per);
+    if (u < 1) { ctx.lineWidth = 2; for (const k of [-1, 1]) for (let j = 0; j < 2; j++) {
+      const [ox, oy] = P(k * (0.14 + 0.24 * u + j * 0.05), 0.84 + 0.1 * u + j * 0.09);
+      ctx.strokeStyle = rgba(col, 0.6 * (1 - u) * (j ? 0.6 : 1)); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox + k * r * 0.08, oy - r * 0.03, ox + k * r * 0.16, oy + r * 0.01); ctx.stroke(); } }
+  }
+  ctx.restore();
+}
+// SVG 경로를 캔버스 경로처럼 만든다 (같은 그림 함수로 도움말 아이콘을 그리려고)
+function svgRec() { let d = ''; const f = (v) => v.toFixed(1);
+  return { moveTo(x, y) { d += `M${f(x)} ${f(y)}`; }, lineTo(x, y) { d += `L${f(x)} ${f(y)}`; }, quadraticCurveTo(a, b, x, y) { d += `Q${f(a)} ${f(b)} ${f(x)} ${f(y)}`; },
+    bezierCurveTo(a, b, c, h, x, y) { d += `C${f(a)} ${f(b)} ${f(c)} ${f(h)} ${f(x)} ${f(y)}`; }, closePath() { d += 'Z'; }, get d() { return d; } }; }
 // 교란체·석화체 모양 (T12 O2). 다른 보스와 같은 그림체: 반투명 채움, 굵은 색 윤곽(drawEnemy0). 안쪽 2px 선. 석화체는 석상 얼굴 (사용자 2026-12-03, 예전의 깎인 바위 대신).
 // 석화체: 석상 (모아이). 반지름 1 기준 윤곽과 얼굴 선 (눈썹에서 코로 이어지는 선, 입)
 const MOAI_R = [[0.56, -1.02], [0.66, -0.3], [0.56, -0.16], [0.72, 0.66], [0.42, 1.02]], MOAI = MOAI_R.concat(MOAI_R.slice().reverse().map(p => [-p[0], p[1]]));
@@ -9977,7 +10021,7 @@ function drawCharge(e, H, now) {
   if (tr.length > 1) {
     for (let i = 0; i < tr.length - 1; i++) {
       const q = tr[i], u = 1 - (now - q.t) / 380, r = e.r * (0.82 + 0.18 * u);
-      ctx.beginPath(); ctx.moveTo(q.x - r, q.y - r * 0.8); ctx.lineTo(q.x, q.y - r * 0.3); ctx.lineTo(q.x + r, q.y - r * 0.8); ctx.lineTo(q.x, q.y + r); ctx.closePath();
+      enemyPath({ type: 'charge', x: q.x, y: q.y, r, _ar: e._ar });
       ctx.fillStyle = rgba(col, 0.16 * u * u); ctx.fill();
     }
   }
@@ -10231,6 +10275,35 @@ function drawShieldArc(e, col) {
   if (h) { ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); }
   ctx.lineCap = 'butt';
 }
+// 방패체 (T31): 십자와 가운데 둥근 징이 있는 문장 방패 (사용자가 고름). 무방비 동안은 조금 내려 두고 천천히 흔들리며 징의 속이 비고,
+// 방패를 들면 그 무기 쪽으로 방패 끝을 돌려 세우고 면이 짙어지며 징이 차오른다. 막는 순간 징과 테두리 안쪽이 희게 번쩍인다 (막는 무기를 가리키는 호는 drawShieldArc)
+const SH_CY = -0.3, SH_BR = 0.17;   // 십자 가로줄 높이, 징 반지름 (반지름 1 기준)
+function heaterPath(g, r) {   // 위 모서리가 둥글고 아래가 뾰족한 방패 (가운데가 0,0)
+  g.moveTo(-0.86 * r, -0.6 * r); g.quadraticCurveTo(-0.86 * r, -0.86 * r, -0.6 * r, -0.86 * r); g.lineTo(0.6 * r, -0.86 * r); g.quadraticCurveTo(0.86 * r, -0.86 * r, 0.86 * r, -0.6 * r);
+  g.lineTo(0.86 * r, 0.02 * r); g.quadraticCurveTo(0.82 * r, 0.6 * r, 0, r); g.quadraticCurveTo(-0.82 * r, 0.6 * r, -0.86 * r, 0.02 * r); g.closePath();
+}
+function shPose(e) {   // 몸을 그리기 전에 한 번: 방패를 든 정도 e._su, 기울기 e._sr, 내림 e._sdy
+  const q = e.sh, w = q && (q.up ? e.shW : C.shTop(e)), k = w ? C.S.slots.indexOf(w) : -1, dt = VX.dt || 0.016, up = !!(q && q.up && k >= 0), rm = RM.matches;
+  const a = e._sa != null ? e._sa : k < 0 ? Math.PI / 2 : Math.atan2(C.H - e.y, (k + 0.5) * C.LW - e.x), d = ((a - Math.PI / 2 + Math.PI * 3) % TAU) - Math.PI;
+  e._su = e._su == null || rm ? +up : e._su + (+up - e._su) * Math.min(1, dt * 7);
+  const t = rm ? 0 : performance.now() / 1000;
+  e._sr = (1 - e._su) * 0.06 * Math.sin(t * 1.3 + (e.lane || 0)) + e._su * Math.max(-0.32, Math.min(0.32, d * 0.45)); e._sdy = (1 - e._su) * e.r * 0.05;
+}
+function shieldPath(e) { ctx.save(); ctx.translate(e.x, e.y + (e._sdy || 0)); ctx.rotate(e._sr || 0); heaterPath(ctx, e.r); ctx.restore(); }
+function drawShieldMark(e, col) {
+  const r = e.r, su = e._su || 0, hit = su > 0.5 && C.S.t - (e.shH == null ? -9 : e.shH) < 0.12;
+  ctx.save(); ctx.translate(e.x, e.y + (e._sdy || 0)); ctx.rotate(e._sr || 0);
+  ctx.save(); ctx.beginPath(); heaterPath(ctx, r); ctx.clip();
+  if (su > 0.01) { ctx.fillStyle = rgba(col, 0.28 * su); ctx.fillRect(-r * 1.2, -r * 1.3, r * 2.4, r * 2.6); }   // 막는 동안 면이 짙어진다
+  ctx.beginPath(); ctx.moveTo(0, -r * 1.2); ctx.lineTo(0, r * 1.2); ctx.moveTo(-r, SH_CY * r); ctx.lineTo(r, SH_CY * r);
+  ctx.lineWidth = 2; ctx.strokeStyle = rgba(col, 0.55 + 0.45 * su); ctx.stroke();
+  ctx.restore();
+  if (hit) { ctx.beginPath(); heaterPath(ctx, r); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(0, SH_CY * r, SH_BR * r * (1 + 0.12 * su), 0, TAU); ctx.fillStyle = theme.v.bg; ctx.fill();   // 가운데 징: 무방비 땐 속이 비고, 막으면 차오른다
+  ctx.fillStyle = hit ? '#fff' : rgba(col, 0.3 + 0.6 * su); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke();
+  ctx.restore();
+  drawShieldArc(e, col);
+}
 // 분열체 (T31): 삼각형 조각. 보스는 삼각형을 네 등분한 조각, 한 번 갈라진 것(e.sp 1)은 좌우 두 쪽, 마지막(e.sp 2)은 한 덩이 (조각 수 = 앞으로 나올 수).
 // 조각 사이 틈이 천천히 벌어졌다 좁혀진다. g: 틈 (주면 고정, 도움말 그림용)
 function splitPieces(e, g) {
@@ -10349,6 +10422,7 @@ function drawEnemy0(e) {
   if (e.type === 'jumble') jumbleSpin(e);   // 바람개비가 돈다 (몸 경로가 이 각을 쓴다)
   if (e.type === 'ghost') e._gp = RM.matches ? 0 : performance.now() / 420 + (e.lane || 0);   // 옷자락이 일렁인다
   const r0 = e.r, big = r0 > 100; if (e.flash > 0) e.r = r0 * (big ? 1.02 : 1.2);   // 맞는 순간 살짝 부풀어 타격감을 준다 (거대체는 조금만, 옅게)
+  if (e.type === 'shield') shPose(e); else if (e.type === 'charge') chPose(e);   // 방패의 기울기, 황소의 자세 (몸 경로와 무늬가 같이 쓴다)
   enemyPath(e); e.r = r0;
   ctx.fillStyle = e.flash > 0 ? big ? rgba(col, 0.4) : TC.hit : iced ? 'rgba(160,230,255,.5)' : rgba(col, e.boss ? 0.28 : e.by === 'summon' ? 0.75 : 0.2);
   ctx.fill();
@@ -10358,9 +10432,9 @@ function drawEnemy0(e) {
   if (e.type === 'summon') drawSummonOrbit(e, col);
   if (e.type === 'jammer') drawDoorMark(e, col);
   if (e.by === 'summon') { ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.3, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); }   // 소환체의 졸개: 속이 차 있고 가운데가 밝다
-  if (e.type === 'shield') drawShieldArc(e, col);
+  if (e.type === 'shield') drawShieldMark(e, col);
   if (e.type === 'corrode') drawCorrMark(e, col);
-  if (e.type === 'charge') drawChargeMark(e, col);
+  if (e.type === 'charge') drawBullMark(e, col);
   if (e.type === 'jumble') drawJumbleMark(e, col);
   if (e.type === 'ghost') drawGhostMark(e, col);
   if (e.type === 'stone') drawStoneMark(e, col);
