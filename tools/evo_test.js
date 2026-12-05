@@ -1016,14 +1016,14 @@ function scene(type, lines, secs, opt) {
     assert(Math.abs(e.maxHp / (Core.ENEMIES.giant.hp * BAL.hpMul(e.born) * BAL.bossHp) - G.hp) < 1e-9, '체력 거대체 x1.5');
     assert(Math.abs(e.gd.G / Core.waveGold(e.born) - G.old) < 1e-9);
     const t0 = e.born, lane = e.lane, x0 = e.x; let moved = false, tHit = null, others = 0;
-    run(S, t0 + 17, () => {
+    run(S, t0 + 90, () => {
       if (S.enemies.some((o) => !o.boss)) others++;
       if (!e.dead && (e.lane !== lane || Math.abs(e.x - x0) > 1e-6)) moved = true;
       if (e.dead && tHit == null) tHit = S.t;
     });
     assert(others > 0, '보스 웨이브의 일반 적');
     assert(!moved, '레인을 옮기지 않음');
-    assert(tHit != null && Math.abs(tHit - t0 - G.T) < 0.15, '15초에 기지 ' + (tHit - t0));
+    assert(tHit != null && Math.abs(e.speed - Core.ENEMIES.giant.speed * Core.BAL.enemySpd * Core.BAL.bossSpd) < 1e-9, '다른 보스와 같은 속도로 기지에 닿음 ' + (tHit - t0));
     assert(!S.inv.some(Boolean) && S.bossKills === 0, '닿으면 보상 없음');
   }
   { // 기지 피해는 거대체와 같은 식 (leak x 기지 피해 배수)
