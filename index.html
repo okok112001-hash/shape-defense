@@ -3387,8 +3387,10 @@ function snd(name) { if (S.snd && S.snd.length < 24) S.snd.push(name); }
 // 보스 능력이 발동한 순간을 화면에 알린다 (번쩍임용)
 function abfx(kind, i) { if (S.abfx && S.abfx.length < 8) S.abfx.push({ kind, i }); }
 function fx(o) { if (S.fx.length < 200) { o.t = o.d; S.fx.push(o); return o; } return null; }
-// 피해 숫자. c: 0 일반, 1 치명타, 2 지속 피해, 3 강화 조각 획득
+// 피해 숫자. c: 0 일반, 1 치명타, 2 지속 피해, 3 강화 조각 획득, 4 망령 회복, 5 천칭 무적(IMMUNE)
 function fxNum(x, y, v, c) { if (S.fx.length < 270) S.fx.push({ k: 'num', d: 0.6, t: 0.6, x, y, v, c }); }
+// 천칭이 단단할 때(피해 0): 숫자 대신 IMMUNE (0.5초에 한 번만)
+function immuneFx(e) { if (S.t - (e.imT == null ? -1 : e.imT) < 0.5) return; e.imT = S.t; fxNum(e.x + (rnd() - 0.5) * e.r * 0.6, e.y - e.r * 0.5, 0, 5); }
 function flushNum(e) {
   if (e.nAcc > 0) { fxNum(e.x + (rnd() - 0.5) * e.r, e.y - e.r * 0.5, e.nAcc, e.nCrit ? 1 : 0); e.nAcc = 0; e.nCrit = false; e.nT = S.t; }
 }
@@ -3754,6 +3756,7 @@ function dot(e, amt, st, vap) {
   if (e.dead || shBlock(e, st)) return;
   if (e.vulnT > 0) amt *= 1 + e.vulnPct;        // 취약: 받는 피해 증가
   if (e.cor > 0) amt *= 1 + e.cor * e.corV;     // 부식 겹 (T10e)
+  if (e.dmgMul === 0) { immuneFx(e); return; }   // 천칭 단단함: 피해 없음 (화상 등 지속 피해도)
   if (e.dmgMul != null) amt *= e.dmgMul;        // 천칭: 단단할 때 0배(무적), 연약할 때 2배
   if (e.gd && st && st.w && st.w.au) amt *= 1 + GOLD.blkDmg * st.w.au;   // 황금 블록이 이어진 무기
   if (st && st.w && st.w.au) { const md = bstats().moldD; if (md) amt *= 1 + md * st.w.au; }   // 만능 주형: 이어진 황금 블록마다 공격력
@@ -3798,6 +3801,7 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   if (ghW(st)) { ghostHeal(e, d); return; }   // 망령 블록과 이어진 무기: 피해 대신 회복 (부가 효과, 폭발탄 없음)
   credit(st, d, e);
   e.hp -= d; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
+  if (e.dmgMul === 0) immuneFx(e);
   if (S.ch) e.dmT = S.t;                                            // 마지막으로 피해를 받은 때 (도전 웨이브 재생)
   if (!noFx) {
   if (st.flame && !noFl) burnOn(e, st, st.dmg * st.flame, 1);   // 화염 산탄: 3초간 화상 (잔열과 따로 더해진다)
@@ -12773,10 +12777,11 @@ function drawFx(f, H) {
     }
     case 'num': {                           // 피해 숫자
       const y = f.y - (1 - p) * 28, al = Math.min(1, p * 2.4), big = f.c === 1;
-      const txt = (f.c === 3 || f.c === 4 ? '+' : '') + fmtDmg(f.v);   // 4: 망령 회복
-      ctx.font = (big ? 25 : f.c === 2 ? 15 : f.c === 4 ? 17 : 19) + 'px "Do Hyeon", sans-serif'; ctx.textAlign = 'center';
+      const txt = f.c === 5 ? 'IMMUNE' : (f.c === 3 || f.c === 4 ? '+' : '') + fmtDmg(f.v);   // 4: 망령 회복, 5: 천칭 무적
+      ctx.font = (big ? 25 : f.c === 2 ? 15 : f.c === 4 ? 17 : f.c === 5 ? 16 : 19) + 'px "Do Hyeon", sans-serif'; ctx.textAlign = 'center';
       ctx.lineWidth = 3.5; ctx.strokeStyle = `rgba(${TC.dmgStroke},${0.85 * al})`; ctx.strokeText(txt, f.x, y);
       ctx.fillStyle = `rgba(${big ? TC.dmgBig : f.c === 2 ? TC.dmg2 : f.c === 3 ? TC.dmg3 : f.c === 4 ? TC.ghostN : TC.dmgN},${al})`;
+      if (f.c === 5) ctx.fillStyle = `rgba(141,153,179,${al})`;
       ctx.fillText(txt, f.x, y);
       break;
     }

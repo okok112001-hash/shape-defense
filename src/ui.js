@@ -6791,10 +6791,11 @@ function drawFx(f, H) {
     }
     case 'num': {                           // 피해 숫자
       const y = f.y - (1 - p) * 28, al = Math.min(1, p * 2.4), big = f.c === 1;
-      const txt = (f.c === 3 || f.c === 4 ? '+' : '') + fmtDmg(f.v);   // 4: 망령 회복
-      ctx.font = (big ? 25 : f.c === 2 ? 15 : f.c === 4 ? 17 : 19) + 'px "Do Hyeon", sans-serif'; ctx.textAlign = 'center';
+      const txt = f.c === 5 ? 'IMMUNE' : (f.c === 3 || f.c === 4 ? '+' : '') + fmtDmg(f.v);   // 4: 망령 회복, 5: 천칭 무적
+      ctx.font = (big ? 25 : f.c === 2 ? 15 : f.c === 4 ? 17 : f.c === 5 ? 16 : 19) + 'px "Do Hyeon", sans-serif'; ctx.textAlign = 'center';
       ctx.lineWidth = 3.5; ctx.strokeStyle = `rgba(${TC.dmgStroke},${0.85 * al})`; ctx.strokeText(txt, f.x, y);
       ctx.fillStyle = `rgba(${big ? TC.dmgBig : f.c === 2 ? TC.dmg2 : f.c === 3 ? TC.dmg3 : f.c === 4 ? TC.ghostN : TC.dmgN},${al})`;
+      if (f.c === 5) ctx.fillStyle = `rgba(141,153,179,${al})`;
       ctx.fillText(txt, f.x, y);
       break;
     }
