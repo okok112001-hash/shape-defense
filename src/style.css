@@ -534,7 +534,7 @@ b { font-weight: 600; }
   0%, 100% { background: color-mix(in srgb, var(--ab) 14%, var(--shade)); box-shadow: 0 0 0 0 var(--ab); }
   50% { background: color-mix(in srgb, var(--ab) 62%, var(--panel)); box-shadow: 0 0 0 3px var(--ab), inset 0 0 0 2px #fff; }
 }
-.slot.rusted, .slot.evo.rusted { border-color: #c04bff; background: color-mix(in srgb, #c04bff 16%, var(--panel)); }   /* 부식 블록과 이어진 무기 (0강으로 침) */
+.slot.rusted, .slot.evo.rusted { border-color: #c04bff; background: color-mix(in srgb, #c04bff 16%, var(--panel)); }   /* 부식 블록과 이어진 무기 (공격력 감소) */
 .slot.rusted .lv.rz { color: #c04bff; text-shadow: none; }
 .slot.locked, .slot.sealed, .slot.evo.sealed { border-color: #ff3d5a; background: color-mix(in srgb, #ff3d5a 25%, var(--panel)); }   /* sealed: 봉쇄 블록과 이어진 무기 */
 .slot.locked > svg, .slot.locked > .lv, .slot.sealed > svg, .slot.sealed > .lv { opacity: .6; }
@@ -551,6 +551,7 @@ b { font-weight: 600; }
 .slot.ghosted, .slot.evo.ghosted { border-color: #1fa9bb; background: color-mix(in srgb, #1fa9bb 18%, var(--panel)); animation: ghbreath 2.6s ease-in-out infinite; }
 .slot.ghosted > svg { opacity: .55; }
 .slot .pathic { position: absolute; right: 3px; bottom: 3px; z-index: 1; pointer-events: none; display: flex; color: var(--accent); }
+.slot .ghic.shic { background: #e0486a; }
 .slot .ghic { position: absolute; left: 3px; top: 3px; z-index: 1; pointer-events: none; display: flex; padding: 2px; border-radius: 50%; background: #1fa9bb; color: #fff; box-shadow: 0 0 0 1.5px var(--panel); }
 @keyframes ghbreath { 0%, 100% { box-shadow: 0 0 0 0 rgba(31, 169, 187, 0), inset 0 0 6px 0 rgba(31, 169, 187, .25); } 50% { box-shadow: 0 0 7px 1px rgba(31, 169, 187, .55), inset 0 0 10px 1px rgba(31, 169, 187, .4); } }
 /* 예고 중인 칸의 아이콘 (잠금, -5, 낚아채는 손) */
@@ -567,7 +568,7 @@ b { font-weight: 600; }
 #abChips { position: absolute; left: 8px; right: 8px; top: 46px; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #abChips:empty { display: none; }
 .abchip { position: relative; display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 12px 7px 5px; overflow: hidden; border: 1.5px solid var(--ab); border-radius: 999px; background: var(--toast); color: var(--ink); font-size: 12px; line-height: 16px; white-space: nowrap; }
-.abchip.lock, .abchip.seal { --ab: #ff3d5a; } .abchip.corr, .abchip.rust, .abchip.rustw { --ab: #c04bff; } .abchip.jumble { --ab: #ff4fa3; } .abchip.stone { --ab: #e0785c; } .abchip.ghb, .abchip.ghw { --ab: #1fa9bb; }
+.abchip.lock, .abchip.seal { --ab: #ff3d5a; } .abchip.corr, .abchip.rust, .abchip.rustw { --ab: #c04bff; } .abchip.jumble { --ab: #ff4fa3; } .abchip.stone { --ab: #e0785c; } .abchip.ghb, .abchip.ghw { --ab: #1fa9bb; } .abchip.shd { --ab: #e0486a; }
 .abchip .aic { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ab); color: #fff; display: flex; align-items: center; justify-content: center; }
 .abchip .aic b { font: 12px var(--font-display); }
 .abchip .atx { overflow: hidden; text-overflow: ellipsis; }

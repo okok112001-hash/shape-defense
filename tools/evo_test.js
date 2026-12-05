@@ -1202,11 +1202,12 @@ function scene(type, lines, secs, opt) {
   {
     const S = pipe(41), b = S.m3, J = Core.JUMBLE, e = summon(S, 'jumble');
     let jw = null; run(S, J.first + 0.5, () => { if (b.jw) { jw = b.jw; return false; } });
-    assert(jw && jw.rows.length === 1 && Math.abs(jw.t - AW) < 0.1, '한 줄 예고');
+    assert(jw && jw.rows.length + jw.cols.length === 1 && !jw.rows.includes(0) && Math.abs(jw.t - AW) < 0.1, '한 줄 예고 (가로면 0행은 빼고)');
     const ids = b.g.map((o) => o.id); b.ev.length = 0;
     run(S, AW + 0.1, () => { if (!b.jw) return false; });
-    for (let i = 0; i < b.g.length; i++) { const r = Math.floor(i / b.C); if (jw.rows.includes(r)) assert(b.g[i].id !== ids[i], '바뀐 줄'); else assert.strictEqual(b.g[i].id, ids[i], '그대로인 줄'); }
+    for (let i = 0; i < b.g.length; i++) { if (jw.rows.includes(Math.floor(i / b.C)) || jw.cols.includes(i % b.C)) assert(b.g[i].id !== ids[i], '바뀐 줄'); else assert.strictEqual(b.g[i].id, ids[i], '그대로인 줄'); }
     assert(b.ev.some((v) => v.k === 'jumble' && v.old.length === 5), '판 사건');
+    { let R = 0, K = 0; for (let k = 0; k < 40; k++) { b.jw = null; e.abT = 0; run(S, 0.05); if (b.jw.rows.length) { R++; assert(!b.jw.rows.includes(0)); } else K++; } assert(R > 8 && K > 8, '가로와 세로 ' + R + ' ' + K); b.jw = null; }
     run(S, J.every, () => { if (b.jw) return false; }); assert(b.jw, '다시 예고');
     e.dead = true; S.enemies = S.enemies.filter((o) => !o.dead); run(S, 0.1); assert(!b.jw, '쓰러지면 예고 끝');
   }
@@ -1262,36 +1263,71 @@ function scene(type, lines, secs, opt) {
     }
     assert(got[0] > 0 && Math.abs(got[1] / got[0] - (1 + 2 * G.blkDmg)) < 1e-6, '황금 피해 ' + got[1] / got[0]);
   }
-  // (f) 부식 블록 (부식체): 화면에 들어온 뒤 RUST.first 초에 무기와 이어진 블록 하나(0행 아님)가 부식. 그 블록과 이어진 무기만 강화 단계를 0으로 친다
-  //     (진화한 무기는 100강 몫이 남는다). 부식은 블록과 함께 옮겨지고, 줄에서 떼면 풀린다. dur 초 뒤 사라지고 gap 초 뒤 다시. 쓰러지면 사라진다
+  // (f) 부식 블록 (부식체, T30): 예고 뒤 무기와 이어진 블록 하나(0행 아님)가 부식. 이어진 무기는 공격력 -cut(여럿이어도 같다). spread 초마다 닿은 같은 종류로 번지고
+  //     (돌·황금 빼고), 떼어 두면 dur 초 뒤 사라진다. 블록과 함께 옮겨지고, 다시 걸 때는 부식된 종류와 다른 종류. 쓰러지면 모두 사라진다
   {
-    const RU = Core.RUST, S = pipe(45), b = S.m3, N = b.C;
+    const RU = Core.RUST, S = pipe(45), b = S.m3, N = b.C, nR = () => b.g.filter((o) => o.ru > 0).length;
     for (let k = 0; k < 5; k++) S.slots[k] = null; S.shards = 1e9;
     const w0 = put('rail', 0, 40), w1 = put('pulse', 1, 100, true); w1.lv = 20; Core.dirty(w1);
-    for (let i = 0; i < b.g.length; i++) b.g[i] = { s: 'shotgun', id: 6000 + i };
-    for (const i of [0, N, 2 * N]) b.g[i] = { s: 'rail', id: 6100 + i };
+    for (let i = 0; i < b.g.length; i++) b.g[i] = { s: ['shotgun', 'mortar'][(i + Math.floor(i / N)) % 2], id: 6000 + i };
+    for (const i of [0, N, 2 * N, 3 * N]) b.g[i] = { s: 'rail', id: 6100 + i };
     for (const i of [1, 1 + N]) b.g[i] = { s: 'pulse', id: 6200 + i };
     run(S, 0.1); const d0 = Core.stats(w0).dmg, d1 = Core.stats(w1).dmg;
     const e = summon(S, 'corrode'); e.speed = 0;
-    let t0 = S.t; run(S, 8, () => Core.rustWarnAt(b) < 0); const rw = Core.rustWarnAt(b), rwid = b.g[rw].id;   // 먼저 블록에 예고 (망령체와 같은 시간)
+    const t0 = S.t; run(S, 8, () => Core.rustWarnAt(b) < 0); const rw = Core.rustWarnAt(b), rwid = b.g[rw].id;
     assert(rw >= 0 && Core.rustAt(b) < 0 && Math.abs(b.g[rw].ruw - RU.warn) < 0.1, '부식 예고 ' + rw);
-    run(S, 8, () => Core.rustAt(b) < 0); const ri = Core.rustAt(b);
-    assert(ri === rw && b.g[ri].id === rwid && Core.rustWarnAt(b) < 0 && Math.abs(S.t - t0 - RU.first - RU.warn) < 0.15, '예고한 블록이 부식 블록으로 ' + ri);
-    assert([N, 2 * N, 1 + N].includes(ri), '이어진 블록 (0행 아님) ' + ri);
-    assert(Math.abs(b.g[ri].ru - RU.dur) < 0.1 && b.ev.some((v) => v.k === 'rust' && v.i === ri), '부식 블록 ' + b.g[ri].ru);
-    delete b.g[ri].ru; b.g[2 * N].ru = 5; run(S, 0.05);
-    assert(w0.rz === 1 && !w1.rz, '이어진 무기만');
-    assert(Math.abs(Core.stats(w0).dmg / d0 * BAL.lvMul(40) - 1) < 1e-9 && Core.stats(w1).dmg === d1, '강화 단계 0');
-    assert(Core.m3Swap(2 * N, 2 * N + 1).ok); run(S, 0.05);
-    assert.strictEqual(Core.rustAt(b), 2 * N + 1, '블록과 함께 옮겨짐'); assert(!w0.rz && Core.stats(w0).dmg === d0, '떼면 풀림');
-    delete b.g[2 * N + 1].ru; b.g[1 + N].ru = 3; run(S, 0.05);
-    assert(w1.rz === 1 && Math.abs(Core.stats(w1).dmg / d1 * BAL.evoMul(20) - 1) < 1e-9, '진화한 무기: 진화 단계만 0');
-    b.ev.length = 0; run(S, 3.1, () => Core.rustAt(b) >= 0); assert(Core.rustAt(b) < 0 && b.ev.some((v) => v.k === 'rustEnd'), '시간이 다 되면 사라짐');
-    run(S, 0.05); assert(!w1.rz && Core.stats(w1).dmg === d1);
-    t0 = S.t; run(S, RU.gap + 1, () => Core.rustWarnAt(b) < 0); assert(Core.rustWarnAt(b) >= 0 && Math.abs(S.t - t0 - RU.gap) < 0.1, '쉬었다 다시 예고 ' + (S.t - t0));
-    e.dead = true; S.enemies = S.enemies.filter((o) => !o.dead); run(S, 0.1); assert(Core.rustAt(b) < 0 && !w0.rz && !w1.rz, '쓰러지면 사라짐');
+    run(S, 8, () => Core.rustAt(b) < 0); const ri = Core.rustAt(b), t1 = S.t, s1 = b.g[ri].s;
+    assert(ri === rw && b.g[ri].id === rwid && Math.abs(S.t - t0 - RU.first - RU.warn) < 0.15, '예고한 블록이 부식 블록으로 ' + ri);
+    assert([N, 2 * N, 3 * N, 1 + N].includes(ri) && Math.abs(b.g[ri].ru - RU.dur) < 0.1, '이어진 블록 (0행 아님) ' + ri);
+    for (const o of b.g) { delete o.ru; delete o.rs; }
+    b.g[2 * N].ru = 5; b.g[2 * N].rs = 1; b.g[3 * N].st = 1; run(S, 0.05);
+    assert(w0.rz === 1 && !w1.rz && Math.abs(Core.stats(w0).dmg / d0 - (1 - RU.cut)) < 1e-9 && Core.stats(w1).dmg === d1, '이어진 무기만 공격력 감소');
+    run(S, 1); assert(b.g[N].ru > 0 && !(b.g[3 * N].ru > 0) && nR() === 2, '닿은 같은 종류로 번짐 (돌은 빼고) ' + nR());
+    run(S, 0.05); assert(Math.abs(Core.stats(w0).dmg / d0 - (1 - RU.cut)) < 1e-9, '여럿이어도 같은 감소');
+    for (const o of b.g) { delete o.ru; delete o.rs; } b.g[N].ru = 2; b.g[N].rs = 3; run(S, 0.05);
+    assert(Core.m3Swap(N, N + 1).ok); run(S, 0.05); assert(b.g[N + 1].ru > 0 && !w0.rz && Core.stats(w0).dmg === d0, '떼면 풀림');
+    b.ev.length = 0; run(S, 2.1, () => Core.rustAt(b) >= 0); assert(!nR() && b.ev.some((v) => v.k === 'rustEnd'), '시간이 다 되면 사라짐');
+    Core.m3Swap(N, N + 1); for (const o of b.g) if (o.s === s1) { o.ru = 99; o.rs = 99; }
+    run(S, RU.every, () => Core.rustWarnAt(b) < 0); const q = Core.rustWarnAt(b);
+    assert(q >= 0 && b.g[q].s !== s1 && Math.abs(S.t - (t1 - RU.warn) - RU.every) < 0.2, '다시 걸 때는 다른 종류 ' + (S.t - t1));
+    e.dead = true; S.enemies = S.enemies.filter((o) => !o.dead); run(S, 0.1); assert(!nR() && Core.rustWarnAt(b) < 0 && !w0.rz && !w1.rz, '쓰러지면 사라짐');
   }
-  ok('부식 블록 (부식체, 연결 판): 이어진 무기는 강화 단계 0, 블록과 함께 옮겨짐, 시간이 되면 사라졌다 다시');
+  ok('부식 블록 (부식체, 연결 판): 이어진 무기 공격력 감소, 닿은 같은 종류로 번짐, 떼면 사라짐, 다음은 다른 종류');
+  // (f2) 초창기 보스 (T30): 거대체, 분열체, 소환체, 방패체
+  {
+    const S = pipe(61), G = Core.GIANT; for (let k = 0; k < 5; k++) S.slots[k] = null;
+    S.bossOnly = 'giant'; S.spawnAcc = -1e9; run(S, 0.2); assert(Core.test.boss()); run(S, Core.WARN_T + 0.1); const e = S.enemies.find((o) => o.type === 'giant');
+    assert(e.r === G.r && Math.abs(e.maxHp / (Core.ENEMIES.giant.hp * BAL.hpMul(Core.tD()) * BAL.bossHp) - G.hp) < 1e-9, '거대체 크기와 체력');
+    const wl = put('blaster', e.lane - 1, 1), wr = put('laser', e.lane + 1, 1); e.speed = 0; e.y = 350; e.hp = e.maxHp = 1e15;
+    for (const i of [e.lane - 1, e.lane + 1]) S.m3.g[i] = { s: S.slots[i].type, id: 7000 + i };
+    run(S, 5); assert(wl.dealt > 0 && wr.dealt > 0, '옆 레인의 한 레인 무기도 거대체를 맞힘');
+  }
+  {
+    const S = pipe(62); for (let k = 0; k < 5; k++) S.slots[k] = null;
+    const e = summon(S, 'split'); e.x = 250; e.lane = 2; Core.kill(e); run(S, 1.2); const L = (n) => S.enemies.filter((o) => o.sp === n);
+    assert(L(1).length === 2 && L(1).map((o) => Math.round(o.x)).sort().join() === '150,350', '둘로 갈라져 옆 레인으로 ' + L(1).map((o) => o.x));
+    for (const o of L(1)) Core.kill(o); run(S, 0.1); assert(L(2).length === 4, '또 둘로'); for (const o of L(2)) Core.kill(o); run(S, 0.1); assert(!S.enemies.some((o) => o.sp), '작은 것은 안 갈라짐');
+  }
+  {
+    const S = pipe(63), M = Core.SUMN; for (let k = 0; k < 5; k++) S.slots[k] = null;
+    const e = summon(S, 'summon'), seen = new Set(); e.speed = 0; e.y = 200; let last = null;
+    for (let k = 0; k < 8; k++) {
+      const n0 = new Set(S.enemies); e.abT = 0; run(S, 0.04); const add = S.enemies.filter((o) => !n0.has(o)); seen.add(e.sk); assert(e.sk !== last); last = e.sk;
+      assert(add.length >= M.n && add.every((o) => o.by === 'summon' && o.type === 'swarm' && o.x >= 12 && o.x <= 488), '졸개 ' + add.length);
+      if (e.sk === 2) { run(S, 1); assert(add.every((o) => o.orb && Math.hypot(o.x - e.x, o.y - e.y) < e.r + 40), '보스 둘레를 돈다'); run(S, M.orb); assert(add.every((o) => !o.orb && o.spdMul === M.dash), '흩어져 달린다'); }
+      S.enemies = [e];
+    }
+    assert(seen.size === 3, '대형 셋');
+  }
+  {
+    const S = pipe(64), H = Core.SHLD; for (let k = 0; k < 5; k++) S.slots[k] = null;
+    const a = put('rail', 0, 1), c = put('mortar', 4, 1), e = summon(S, 'shield'); e.speed = 0; a.cd = c.cd = 1e9;
+    Core.hit(e, 100, Core.stats(a), true); Core.hit(e, 1000, Core.stats(c), true); assert(Core.shTop(e) === c);
+    run(S, H.open + 0.1, () => !e.sh.up); assert(e.sh.up, '방패를 듦');
+    const h0 = e.hp; Core.hit(e, 1e13, Core.stats(c), true); assert(e.hp === h0, '막힌 무기는 피해 없음'); Core.hit(e, 1e13, Core.stats(a), true); assert(e.hp < h0, '다른 무기는 그대로');
+    run(S, H.up + 0.1, () => !!e.sh.up); const h1 = e.hp; assert(!e.sh.up); Core.hit(e, 1e13, Core.stats(c), true); assert(e.hp < h1, '다시 무방비');
+  }
+  ok('초창기 보스 (T30): 거대체 세 레인, 분열체 둘씩 두 번, 소환체 대형 셋, 방패체는 가장 많이 때린 무기를 막음');
   // (g) 봉쇄 블록 (봉쇄체): 부식 블록과 같은 방식. 봉쇄 블록과 이어진 무기만 쏘지 않는다(재장전 시계도 멈춤). 떼면 다시 쏜다. 예전 방식의 칸 잠금은 그대로(위 검사)
   {
     const SL = Core.SEAL, S = pipe(46), b = S.m3, N = b.C;
@@ -1862,7 +1898,7 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
   const T = Core.test;
   assert(Core.JUMBLE.every === 14 && Core.STONE.every === 11, '교란 14초, 석화 11초');
   Core.seed(71); T.newGame({ god: true }, 520, 'pipe'); const S = Core.S;
-  assert(T.tune('BOSS_AB.sumN', 6) === 6 && T.tune('WARN_T', 1) === 1 && T.tune('AB_FIRST', 2.2) === 2 && T.tune('GHOST.warn', 99) === 10, '간격에 맞춤, 범위 안');
+  assert(T.tune('SUMN.n', 6) === 6 && T.tune('WARN_T', 1) === 1 && T.tune('AB_FIRST', 2.2) === 2 && T.tune('GHOST.warn', 99) === 10, '간격에 맞춤, 범위 안');
   assert(Core.WARN_T === 1 && Core.JUMBLE.first === 2 && Core.GHOST.first === 2, '첫 능력은 모든 보스에');
   S.spawnAcc = -1e9; T.clear(); assert(T.boss('summon'), '소환체 부르기');
   const sw = () => S.enemies.filter((e) => e.type === 'swarm').length;

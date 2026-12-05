@@ -602,7 +602,7 @@ function renderWeapons() {
     const mine = sel && sel.from === 'slot' && sel.k === k;
     const lk = S.locks && S.locks[k], cr = S.corr && S.corr.k === k, closed = C.isClosed(k);
     const ev = w && w.evo && !closed ? evoSlotHtml(w, now) : null;   // 진화하는 중
-    const rz = !!w && !!w.rz && !closed, sz = !!w && !!w.sz && !closed, gz = !!w && !!w.gz && !closed;   // 부식 블록과 이어짐: 0강으로 친다 / 봉쇄 블록과 이어짐: 쏘지 않는다 / 망령 블록과 이어짐: 적을 회복시킨다
+    const rz = !!w && !!w.rz && !closed, sz = !!w && !!w.sz && !closed, gz = !!w && !!w.gz && !closed;   // 부식 블록과 이어짐: 공격력이 준다 / 봉쇄 블록과 이어짐: 쏘지 않는다 / 망령 블록과 이어짐: 적을 회복시킨다
     const fit = !closed && target && !!w && picked.kind !== 'i' && partFit(picked, w);   // 고른 파츠와 잘 맞는 무기 (파츠 추천)
     const pw = !closed && !!w && C.hasPact('path') && C.pathW() === w;   // 외길 거래의 대상 무기
     const wl = lk && lk.w > 0, cls = 'slot' + (w ? '' : ' empty') + (w && w.evo ? ' evo' : '') + (rz ? ' rusted' : '') + (sz ? ' sealed' : '') + (gz ? ' ghosted' : '') + (ev ? ' evoing' : '') + (closed ? ' closed' : '') + (mine ? ' sel' : '') + (!closed && target && (picked.kind === 'i' ? (picked.id === 'stone' ? promAts(k).some(promCan) : !C.itemBlock(sel.i, k)) : picked.kind === 'w' || w) ? ' tg' : '') + (fit ? ' fit' : '') +
@@ -612,7 +612,7 @@ function renderWeapons() {
     h += `<button type="button" class="${cls}" data-slot="${k}"${st ? ` style="${st}"` : ''} aria-label="무기 칸 ${k + 1}${closed ? ' 폐쇄됨' : ''}${fit ? ' 잘 맞음' : ''}">`;
     if (closed) h += `<svg class="xmark" viewBox="0 0 24 24" width="30" height="30" ${SVG_ATTR}><path d="M5 5l14 14M19 5L5 19" stroke-width="2.6"/></svg><small class="cl">폐쇄</small>`;
     else if (w) {
-      h += (ev ? ev.html : icon(w.type, 26, w.evo) + `<b class="lv${rz ? ' rz' : ''}">${rz ? (w.evo ? '★+0' : '+0') : lvTxt(w)}</b>`) + '<span class="pips">' +
+      h += (ev ? ev.html : icon(w.type, 26, w.evo) + `<b class="lv${rz ? ' rz' : ''}">${rz ? `-${Math.round(C.RUST.cut * 100)}%` : lvTxt(w)}</b>`) + '<span class="pips">' +
         w.parts.map(p => `<i class="pp"${p ? ` style="background:${GHEX[p.g]};border-color:${GHEX[p.g]}"` : ''}></i>`).join('') +
         '</span><span class="pips">' +
         w.augs.map(a => `<i class="pa"${a ? ` style="background:${GHEX[a.g]};border-color:${GHEX[a.g]}"` : ''}></i>`).join('') + '</span>' +
@@ -620,6 +620,7 @@ function renderWeapons() {
     } else h += '<span class="plus">+</span>';
     if (w) h += chainHtml(w, (lk && lk.l > 0) || sz, now);
     if (gz) h += `<span class="ghic">${GHOST_SVG(15)}</span>`;
+    else if (w && !closed && shBoss(w)) h += `<span class="ghic shic" aria-label="방패에 막힘">${SHD_SVG(15)}</span>`;
     if (fit) h += `<span class="fitic">${FIT_SVG(15)}</span>`;
     if (pw) h += `<span class="pathic" aria-label="외길 대상">${PATH_SVG(11)}</span>`;
     if (wl) h += `<span class="abic lk">${LOCK_SVG(18)}</span><i class="cd" style="${cdStyle(lk.w)}"></i>`;
@@ -647,6 +648,8 @@ function chainHtml(w, on, now) {
 }
 const MIX_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4c3 0 5 10 9 10h4M3 17h4c1.400 0 2.500-1.300 3.400-3M13.600 10c.9-1.700 2-3 3.400-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>`;   // 교란: 섞기
 const PATH_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M12 2.500 20 12h-5v9.500H9V12H4z" fill="currentColor"/></svg>`;   // 외길: 위로 곧은 화살표
+const SHD_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 2.5 20 5.500v6c0 5-3.300 8.200-8 10-4.700-1.800-8-5-8-10v-6z"/></svg>`;   // 방패체가 막는 무기
+const shBoss = (w) => C.S.enemies.find(e => e.sh && e.sh.up && !e.dead && e.shW === w);   // 이 무기를 막고 있는 방패체
 const GHOST_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M4.500 21V10.500a7.500 7.500 0 0 1 15 0V21l-2.500-2-2.500 2-2.500-2-2.500 2-2.500-2zM9.200 8.600a1.300 1.700 0 1 0 0 3.400 1.300 1.700 0 1 0 0-3.400zM14.800 8.600a1.300 1.700 0 1 0 0 3.400 1.300 1.700 0 1 0 0-3.400z"/></svg>`;   // 망령: 둥근 머리, 물결 옷자락, 두 눈
 const ROCK_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M5 18.500 3.500 12 7 6.500l6-2 5.500 3 2 6.500-3 4.500z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7.500 11 12l-3 3M11 12l4.500 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;   // 석화: 돌
 // 줄어드는 막대: 애니메이션 길이와 시작 위치를 남은 시간에 맞춘다. 화면을 다시 그려도 끊기지 않고 이어진다
@@ -660,11 +663,12 @@ function abList() {
   if (!S) return out;
   for (const j of Object.keys(S.locks || {})) { const lk = S.locks[j]; if (lk.w > 0) out.push({ kind: 'lock', i: +j, rem: lk.w, nm: C.ENEMIES.jammer.name, txt: `${+j + 1}번 칸 잠금 예고` }); }
   const b = S.m3;   // 판에 거는 능력 (교란체, 석화체)
-  if (b && b.jw) out.push({ kind: 'jumble', i: b.jw.rows.join(''), rem: b.jw.t, nm: b.jw.rp ? C.PACTS.rapid.name : C.ENEMIES.jumble.name, txt: '블록 한 줄이 바뀝니다' });   // 급류(거래)의 예고도 같은 모양
+  if (b && b.jw) out.push({ kind: 'jumble', i: b.jw.rows.join('') + '/' + (b.jw.cols || []).join(''), rem: b.jw.t, nm: b.jw.rp ? C.PACTS.rapid.name : C.ENEMIES.jumble.name, txt: '블록 한 줄이 바뀝니다' });   // 급류(거래)의 예고도 같은 모양
   if (b && b.sw) out.push({ kind: 'stone', i: b.sw.map(w => w.i).join('.'), rem: Math.min(...b.sw.map(w => w.t)), nm: C.ENEMIES.stone.name, txt: `블록 ${b.sw.length}개가 굳습니다` });
   if (S.corr) out.push({ kind: 'corr', i: S.corr.k, rem: S.corr.t, nm: C.ENEMIES.corrode.name, txt: `${S.corr.k + 1}번 칸 강화 -5 예고` });
   const ri = b ? C.rustAt(b) : -1;   // 부식 블록 (예고가 아니라 지금 걸려 있는 것. 막대는 남은 시간)
-  if (ri >= 0) out.push({ kind: 'rust', i: b.g[ri].id, rem: b.g[ri].ru, T: C.RUST.dur, nm: C.ENEMIES.corrode.name, txt: '부식 블록과 이은 무기는 0강' });
+  if (ri >= 0) { const L = b.g.filter(o => o && o.ru > 0); out.push({ kind: 'rust', i: L.map(o => o.id).join('.'), rem: Math.max(...L.map(o => o.ru)), T: C.RUST.dur, nm: C.ENEMIES.corrode.name, txt: `부식 블록과 이은 무기 공격력 -${Math.round(C.RUST.cut * 100)}%` }); }
+  for (const e of S.enemies) if (e.sh && e.sh.up && e.shW && !e.dead) out.push({ kind: 'shd', i: S.slots.indexOf(e.shW), rem: e.sh.t, T: C.SHLD.up, nm: C.ENEMIES.shield.name, txt: `${C.WEAPONS[e.shW.type].name} 공격을 막음` });
   const si = b ? C.sealAt(b) : -1;   // 봉쇄 블록
   if (si >= 0) out.push({ kind: 'seal', i: b.g[si].id, rem: b.g[si].sl, T: C.SEAL.dur, nm: C.ENEMIES.jammer.name, txt: '봉쇄 블록과 이은 무기는 못 쏨' });
   const rwi = b ? C.rustWarnAt(b) : -1;   // 부식 예고
@@ -680,7 +684,7 @@ function updateChips() {
   const L = abList(), key = L.map(a => a.kind + a.i).join('|');
   if (key === abKey) return;
   abKey = key;
-  chipsEl.innerHTML = L.map(a => `<div class="abchip ${a.kind}" role="status"><span class="aic">${a.kind === 'lock' || a.kind === 'seal' ? LOCK_SVG(14) : a.kind === 'jumble' ? MIX_SVG(14) : a.kind === 'stone' ? ROCK_SVG(14) : a.kind === 'ghb' || a.kind === 'ghw' ? GHOST_SVG(14) : a.kind === 'rust' || a.kind === 'rustw' ? '<b>+0</b>' : '<b>-5</b>'}</span><span class="atx"><b>${a.nm}</b>: ${a.txt}</span><i class="cd" style="${cdStyle(a.rem, a.T)}"></i></div>`).join('');
+  chipsEl.innerHTML = L.map(a => `<div class="abchip ${a.kind}" role="status"><span class="aic">${a.kind === 'lock' || a.kind === 'seal' ? LOCK_SVG(14) : a.kind === 'jumble' ? MIX_SVG(14) : a.kind === 'stone' ? ROCK_SVG(14) : a.kind === 'ghb' || a.kind === 'ghw' ? GHOST_SVG(14) : a.kind === 'rust' || a.kind === 'rustw' ? `<b>½</b>` : a.kind === 'shd' ? SHD_SVG(14) : '<b>-5</b>'}</span><span class="atx"><b>${a.nm}</b>: ${a.txt}</span><i class="cd" style="${cdStyle(a.rem, a.T)}"></i></div>`).join('');
 }
 // 발동하는 순간: 칸 위에 번쩍임
 function abHitFx(kind, i) {
@@ -2019,13 +2023,13 @@ function bossSvg(t) {
   return `<svg viewBox="-36 -36 72 72" width="40" height="40" aria-hidden="true">${g}</svg>`;
 }
 const BOSS_HELP = {
-  giant: ['체력이 아주 많고 크고 단단한 보스입니다.', '무기와 강화를 한곳에 몰아서 기지에 닿기 전에 쓰러뜨리세요.'],
-  split: ['쓰러뜨리면 대형 적 셋으로 갈라집니다.', '갈라진 적이 한꺼번에 오니 범위 공격 무기를 준비하세요.'],
-  summon: ['지나가는 동안 졸개를 계속 불러냅니다.', '졸개가 쌓이기 전에 범위 공격 무기로 쓸어내세요.'],
+  giant: ['세 레인을 차지할 만큼 크고 체력이 아주 많습니다.', '옆 레인 무기도 맞힐 수 있으니 여러 무기로 함께 때리세요.'],
+  split: ['쓰러뜨리면 양옆 레인 둘로 갈라지고, 그 둘이 또 둘씩 갈라집니다.', '여러 레인으로 퍼지니 바깥쪽 무기도 이어 두세요.'],
+  summon: ['화살촉, 뱀, 회전 세 가지 대형으로 졸개를 불러냅니다. 부른 졸개는 속이 꽉 차 있습니다.', '졸개가 쌓이기 전에 범위 공격 무기로 쓸어내세요.'],
   jammer: [`블록 하나를 봉쇄합니다. 봉쇄 블록과 이어진 무기는 이어져 있는 동안 쏘지 못합니다. 봉쇄는 ${C.SEAL.dur}초 뒤 풀리고, 잠시 뒤 다른 블록에 다시 걸립니다.`, '봉쇄 블록을 밀어서 무기 줄에서 떼어 내세요. 봉쇄는 블록과 함께 옮겨집니다.'],
-  shield: ['방패로 정면에서 오는 공격을 막습니다.', '옆 레인에 있는 무기로 공격하세요.'],
-  jumble: [`블록판의 한 줄을 골라 깜빡여 알린 뒤(${C.AB_WARN}초) 그 줄의 블록을 모두 새 블록으로 바꿉니다.`, '예고된 줄에 기대지 않게 다른 줄로 이어 두고, 바뀐 뒤 다시 이으세요.'],
-  corrode: [`블록 하나를 부식시킵니다. 부식 블록과 이어진 무기는 이어져 있는 동안 0강이 됩니다(증강·진화 능력은 그대로). 부식은 ${C.RUST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '부식 블록을 밀어서 무기 줄에서 떼어 내세요. 부식은 블록과 함께 옮겨집니다.'],
+  shield: [`${C.SHLD.open}초 동안 무방비로 있다가, 그동안 가장 많이 때린 무기를 ${C.SHLD.up}초 동안 방패로 완전히 막습니다. 이것을 되풀이합니다.`, '막힌 무기 대신 다른 무기에 블록을 이으세요.'],
+  jumble: [`블록판의 가로나 세로 한 줄을 골라 깜빡여 알린 뒤(${C.AB_WARN}초) 그 줄의 블록을 모두 새 블록으로 바꿉니다.`, '예고된 줄에 기대지 않게 다른 줄로 이어 두고, 바뀐 뒤 다시 이으세요.'],
+  corrode: [`블록 하나를 골라 알린 뒤(${C.RUST.warn}초) 부식시킵니다. 부식 블록과 이어진 무기는 공격력이 ${Math.round(C.RUST.cut * 100)}% 줄고, 부식은 ${C.RUST.spread}초마다 닿아 있는 같은 종류 블록으로 번집니다.`, '부식 블록을 같은 종류에서 떼어 내면 잠시 뒤 사라집니다.'],
   charge: ['천천히 내려오다 멈춰서 다른 레인을 깜빡여 예고하고, 그 레인으로 옮겨 가며 빠르게 돌진합니다.', '예고된 레인으로 무기를 옮겨 모으세요.'],
   stone: [`블록 하나를 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않으며, 그 웨이브가 끝날 때까지 풀리지 않습니다.`, '예고된 칸의 블록은 빼 두세요. 오래 살려 두면 돌이 계속 쌓이니 먼저 쓰러뜨리세요.'],
   ghost: [`블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
@@ -3255,9 +3259,9 @@ function pouchHtml(mx) {
 // 보스 수배서 (T27): 벽보 한 장에 고른 보스와 현상금(보스 파츠), 아래 얼굴 줄에서 보스를 바꿔 본다
 const WDESC = {
   ghost: '블록을 망령으로 만듭니다. 이어진 무기는 적을 회복시킵니다.', stone: '블록을 돌로 굳힙니다. 돌은 옮길 수도 이을 수도 없습니다.',
-  corrode: '블록을 부식시킵니다. 이어진 무기는 0강이 됩니다.', jammer: '블록을 봉쇄합니다. 이어진 무기는 쏘지 못합니다.',
+  corrode: '블록을 부식시킵니다. 이어진 무기는 약해지고 부식이 번집니다.', jammer: '블록을 봉쇄합니다. 이어진 무기는 쏘지 못합니다.',
   jumble: '블록판의 한 줄을 모두 새 블록으로 바꿉니다.', charge: '다른 레인으로 옮겨 가며 빠르게 돌진합니다.',
-  shield: '정면에서 오는 공격을 방패로 막습니다.', giant: '체력이 아주 많고 단단합니다.',
+  shield: '가장 많이 때린 무기를 방패로 막습니다.', giant: '세 레인을 차지할 만큼 크고 단단합니다.',
 };
 const WTEAR = (() => { let d = 'M0 0'; for (let i = 0; i < 14; i++) d += `L${i * 10 + 5} 7L${i * 10 + 10} 0`; return `<svg class="wtr" viewBox="0 -1 140 10" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="${d}V-1H0z"/><path class="l" d="${d}" vector-effect="non-scaling-stroke"/></svg>`; })();   // 찢어진 아래쪽
 function wantHtml() {
@@ -4223,6 +4227,20 @@ function crateTap(ev) {
   if (Math.hypot(x - c.x, y - (c.y - CR_ALT)) > R && Math.hypot(x - c.x, y - c.y) > R * 0.8) return false;
   return C.dropCrate().ok;
 }
+// 방패체: 무방비 동안에는 지금 가장 많이 때린 무기 쪽으로 옅은 점선 호가 따라다니고, 방패를 들면 그 무기 칸을 향한 굵은 호 (남은 시간만큼 짧아진다). 막는 순간 밝아진다
+function drawShieldArc(e, col) {
+  const q = e.sh, w = q && (q.up ? e.shW : C.shTop(e)), k = w ? C.S.slots.indexOf(w) : -1, R = e.r * 1.35;
+  const to = k < 0 ? Math.PI / 2 : Math.atan2(C.H - e.y, (k + 0.5) * C.LW - e.x);
+  e._sa = e._sa == null ? to : e._sa + (to - e._sa) * Math.min(1, (VX.dt || 0.016) * 9);
+  const up = q && q.up && k >= 0, a = Math.PI * (up ? 0.12 + 0.24 * Math.max(0, q.t) / C.SHLD.up : 0.3);
+  if (!up && k < 0) return;
+  ctx.beginPath(); ctx.arc(e.x, e.y, R, e._sa - a, e._sa + a);
+  if (!up) { ctx.lineWidth = 3; ctx.strokeStyle = rgba(col, 0.45); ctx.setLineDash([5, 6]); ctx.stroke(); ctx.setLineDash([]); return; }
+  const h = C.S.t - (e.shH == null ? -9 : e.shH) < 0.1;
+  ctx.lineCap = 'round'; ctx.lineWidth = h ? 13 : 10; ctx.strokeStyle = col; ctx.stroke();
+  if (h) { ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  ctx.lineCap = 'butt';
+}
 function drawEnemy0(e) {
   if (e.gd) { drawGold(e); return; }
   if (e.cr) { drawCrate(e); return; }
@@ -4237,18 +4255,18 @@ function drawEnemy0(e) {
     }
     return;
   }
-  const col = ECOL[e.type], iced = e.stunT > 0 && e.ice;
+  const col = ECOL[e.by || e.type], iced = e.stunT > 0 && e.ice;   // by: 보스가 부르거나 갈라져 나온 적은 그 보스의 색
   if (e.boss) {                             // 보스는 맥동하는 테두리로 눈에 띄게
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 9 + Math.sin(performance.now() / 160) * 4, 0, Math.PI * 2);
     ctx.lineWidth = 3; ctx.strokeStyle = rgba(col, 0.5); ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
   }
   if (e.type === 'jumble') jumbleSpin(e);   // 바람개비가 돈다 (몸 경로가 이 각을 쓴다)
   if (e.type === 'ghost') e._gp = RM.matches ? 0 : performance.now() / 420 + (e.lane || 0);   // 옷자락이 일렁인다
-  const r0 = e.r; if (e.flash > 0) e.r = r0 * 1.2;   // 맞는 순간 살짝 부풀어 타격감을 준다
+  const r0 = e.r, big = r0 > 100; if (e.flash > 0) e.r = r0 * (big ? 1.02 : 1.2);   // 맞는 순간 살짝 부풀어 타격감을 준다 (거대체는 조금만, 옅게)
   enemyPath(e); e.r = r0;
-  ctx.fillStyle = e.flash > 0 ? TC.hit : iced ? 'rgba(160,230,255,.5)' : rgba(col, e.boss ? 0.28 : 0.2);
+  ctx.fillStyle = e.flash > 0 ? big ? rgba(col, 0.4) : TC.hit : iced ? 'rgba(160,230,255,.5)' : rgba(col, e.boss ? 0.28 : e.by === 'summon' ? 0.75 : 0.2);
   ctx.fill();
-  if (drawCorr(e)) { if (e.flash > 0) e.r = r0 * 1.2; enemyPath(e); e.r = r0; }   // 부식 겹: 몸이 산 색으로 차오른다 (경로를 다시 잡고 테두리)
+  if (drawCorr(e)) { if (e.flash > 0) e.r = r0 * (big ? 1.02 : 1.2); enemyPath(e); e.r = r0; }   // 부식 겹: 몸이 산 색으로 차오른다 (경로를 다시 잡고 테두리)
   ctx.lineWidth = e.boss ? 4 : 2.5; ctx.strokeStyle = iced ? '#d6f6ff' : e.stunT > 0 ? '#fff3a0' : e.slowT > 0 ? '#8fe3ff' : col; ctx.stroke();
   if (e.type === 'giant') { ctx.beginPath(); ngon(e.x, e.y, e.r * 0.55, 8, Math.PI / 8); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); }
   if (e.type === 'split') {
@@ -4257,11 +4275,9 @@ function drawEnemy0(e) {
   }
   if (e.type === 'summon') { ctx.lineWidth = 2; ctx.strokeStyle = col; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(e.x + (k - 1) * e.r * 0.36, e.y + e.r * 0.12, e.r * 0.13, 0, Math.PI * 2); ctx.stroke(); } }
   if (e.type === 'jammer') { ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.strokeRect(e.x - e.r * 0.2, e.y - e.r * 0.1, e.r * 0.4, e.r * 0.3); ctx.beginPath(); ctx.arc(e.x, e.y - e.r * 0.1, e.r * 0.13, Math.PI, 0); ctx.stroke(); }
-  if (e.type === 'shield') {                // 정면(아래)을 막는 방패 호
-    ctx.beginPath(); ctx.arc(e.x, e.y + e.r * 0.2, e.r * 1.35, Math.PI * 0.18, Math.PI * 0.82);
-    ctx.lineWidth = 6; ctx.strokeStyle = rgba(col, 0.9); ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
-  }
+  if (e.by === 'summon') { ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.3, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); }   // 소환체의 졸개: 속이 차 있고 가운데가 밝다
+  if (e.sp === 1) { ctx.lineWidth = 2; ctx.strokeStyle = col; for (const d of [-1, 1]) { ctx.beginPath(); ngon(e.x + d * e.r * 0.38, e.y, e.r * 0.27, 6, 0); ctx.stroke(); } }   // 또 둘로 갈라질 것
+  if (e.type === 'shield') drawShieldArc(e, col);
   if (e.type === 'corrode') { ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.4, 0, Math.PI * 2); ctx.stroke(); }
   if (e.type === 'charge') drawChargeMark(e, col);
   if (e.type === 'jumble') drawJumbleMark(e, col);
@@ -4270,7 +4286,7 @@ function drawEnemy0(e) {
   if (e.elite) drawElite(e, col);
   drawStatus(e, iced);
   if (e.hp < e.maxHp) {
-    const w = e.r * 1.8, h = e.boss ? 6 : 4, x = e.x - w / 2, y = e.y - e.r - (e.boss ? 14 : 9);
+    const w = Math.min(130, e.r * 1.8), h = e.boss ? 6 : 4, x = e.x - w / 2, y = e.boss ? Math.max(6, e.y - e.r - 14) : e.y - e.r - 9;
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x, y, w, h);
     ctx.fillStyle = col; ctx.fillRect(x, y, w * Math.max(0, e.hp / e.maxHp), h);
   }
@@ -4330,7 +4346,7 @@ function drawCorr(e) {
 // 보스 소환진: 예고 동안 등장 자리에서 이중 고리가 천천히 돌며 안쪽으로 좁혀든다
 // 소환진 밖의 전장은 살짝 어두워지고(적과 탄은 이 뒤에 그려져 그대로 보인다), 고리는 천천히 맥동한다
 function drawSummon(pb, H) {
-  const u = 1 - Math.max(0, pb.t) / C.WARN_T, col = pb.type === 'gold' ? TC.gold : ECOL[pb.type] || '#ff3d3d', r = C.ENEMIES[pb.type].r, x = pb.x, y = pb.y * H;
+  const u = 1 - Math.max(0, pb.t) / C.WARN_T, col = pb.type === 'gold' ? TC.gold : ECOL[pb.type] || '#ff3d3d', r = pb.type === 'giant' && C.S.pipe ? C.GIANT.r : C.ENEMIES[pb.type].r, x = pb.x, y = pb.y * H;
   const al = Math.min(1, u * 5) * (u > 0.85 ? 0.75 + 0.25 * Math.sin(u * 90) : 1);
   const ro = r * 1.15 + 18 * (1 - u) + 4, ri = ro * 0.74, rot = RM.matches ? 0 : u * 2.2;
   const pu = RM.matches ? 0.5 : 0.5 - 0.5 * Math.cos(u * C.WARN_T * Math.PI * 2 / 1.2);   // 1.2초에 한 번 (게임 시간 기준: 멈추면 같이 멈춘다)
@@ -6957,7 +6973,7 @@ function drawAll() {
     else if ((e.type === 'jumble' && S.m3 && S.m3.jw && !S.m3.jw.rp) || (e.type === 'stone' && S.m3 && S.m3.sw)) {   // 판까지: 예고된 줄의 가운데, 굳을 칸 하나하나의 가운데
       const b = S.m3, J = e.type === 'jumble';
       c = J ? '255,79,163' : '224,120,92'; rem = J ? b.jw.t : Math.min(...b.sw.map(w => w.t));
-      const pts = boardAim(J ? b.jw.rows.map(r => [b.C / 2, r + 0.5]) : b.sw.map(w => [w.i % b.C + 0.5, Math.floor(w.i / b.C) + 0.5]));
+      const pts = boardAim(J ? b.jw.rows.map(r => [b.C / 2, r + 0.5]).concat((b.jw.cols || []).map(q => [q + 0.5, b.R / 2])) : b.sw.map(w => [w.i % b.C + 0.5, Math.floor(w.i / b.C) + 0.5]));
       if (pts) {
         const from = pts.map(a => {            // 석화체는 얼굴을 가리지 않게 몸 아래 끝에서 나간다
           if (J) return [e.x, e.y];
@@ -6979,7 +6995,7 @@ function drawAll() {
   let dsvP = null;                           // 용해를 찍은 무기의 웅덩이 (녹기 시작하는 적)
   for (const p of S.pools) if (p.acid && p.st.dsv && p.r >= 1) (dsvP || (dsvP = [])).push(p);
   for (const e of S.enemies) {
-    const age = e.boss && !e.cr && e.born != null ? S.t - e.born : 9, mt = dsvP && !e.boss && !e.dead ? meltOf(e, dsvP) : 0;
+    const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvP && !e.boss && !e.dead ? meltOf(e, dsvP) : 0;
     if (age < 0.3) {                         // 보스 등장: 작게 시작해 살짝 넘쳤다가 제 크기로 (보이는 효과만)
       const u = age / 0.3, k = Math.max(0.05, 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2));
       ctx.save(); ctx.translate(e.x, e.y); ctx.scale(k, k); ctx.translate(-e.x, -e.y); drawEnemy(e); ctx.restore();
@@ -8086,7 +8102,7 @@ function m3Ev(b, now) {
 const m3ph = [0, 0, 0, 0, 0], m3pp = [0, 0, 0, 0, 0];   // 줄마다 흐름 위치, 물결 위치 (속도가 바뀌어도 튀지 않게 쌓는다)
 const hexLum = (h) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };   // 0~255
 function m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt) {
-  const L = C.pipeLinks(), N = b.C, ri = C.rustAt(b), si = C.sealAt(b), gi = C.ghostAt(b), need = C.pipeP().need;   // need: 무기가 켜지는 연결 수 (굵은 물길이면 3)
+  const L = C.pipeLinks(), N = b.C, si = C.sealAt(b), gi = C.ghostAt(b), need = C.pipeP().need;   // need: 무기가 켜지는 연결 수 (굵은 물길이면 3)
   m3lit.clear();
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   L.forEach(([n, cells], k) => {
@@ -8114,7 +8130,7 @@ function m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt) {
     path();
     if (q > 0.05) { g.strokeStyle = rgba(col, 0.2 * q); g.lineWidth = Rb * (0.5 + 0.55 * q); g.stroke(); }   // 많이 이으면 물길 둘레가 번진다
     g.strokeStyle = rgba(col, dk ? 0.95 : 0.5 + 0.3 * q); g.lineWidth = Rb * (0.28 + 0.3 * q) * (dk ? 1.25 : 1); g.stroke();
-    g.strokeStyle = sl ? rgba(AB_COL.lock, 0.95) : set.has(ri) ? rgba(ECOL.corrode, 0.95) : set.has(gi) ? rgba(TC.ghost, 0.95) : 'rgba(255,255,255,.75)';   // 망령 블록과 이어진 줄: 창백한 물길
+    g.strokeStyle = sl ? rgba(AB_COL.lock, 0.95) : cells.some(i => b.g[i].ru > 0) ? rgba(ECOL.corrode, 0.95) : set.has(gi) ? rgba(TC.ghost, 0.95) : 'rgba(255,255,255,.75)';   // 망령 블록과 이어진 줄: 창백한 물길
     g.lineWidth = Rb * (0.12 + 0.1 * q);
     g.setLineDash([2.5 + 5 * q, 9.5 - 5 * q]); g.lineDashOffset = m3ph[k]; g.stroke(); g.setLineDash([]);   // 무기 쪽으로 흐른다. 빠를수록 무늬가 길게 끌린다
   });
@@ -8146,6 +8162,7 @@ function m3Draw(dt) {
   if (pa > 0) { g.globalAlpha = pa * pa * (3 - 2 * pa); m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt); g.globalAlpha = 1; }   // 무기와 이어진 블록 아래에 물길
   const bl = abBlink(now), wr = [], gwr = [];   // gwr: 망령 예고 (블록을 따라 움직인다)               // 예고 칸 (교란: 줄, 석화: 칸) [x, y, 너비, 높이, 색, 나타난 정도, 그림, 남은 시간]
   if (jw) for (const r of jw.rows) wr.push([3, M3TOP + r * ch + 1, rc.width - 6, ch - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
+  if (jw && jw.cols) for (const q of jw.cols) wr.push([q * cw + 3, M3TOP + 1, cw - 6, ch * R - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
   if (sw) for (const w of sw) wr.push([(w.i % N) * cw + 3, M3TOP + Math.floor(w.i / N) * ch + 1, cw - 6, ch - 2, ECOL.stone, Math.min(1, (AW - w.t) / 0.2), G_ROCK, w.t, w.i]);
   if (pa < 1) for (const q of wr) q[5] *= pa;
   for (const q of wr) m3WarnFill(g, q[0], q[1], q[2], q[3], q[4], bl, q[5]);   // 블록 아래: 깜빡이는 바탕
@@ -8174,7 +8191,7 @@ function m3Draw(dt) {
     seen.add(o.id);
     let x = cx(v.x), y = cy(v.y), R = Rb, al = 1;
     if (v.a0) { const u = Math.max(0, Math.min(1, (now - v.a0) / 280)); al = u; R = Rb * (0.8 + 0.2 * (1 - (1 - u) * (1 - u))); if (u >= 1) v.a0 = 0; }
-    if (jw && !o.st && !rm && jw.rows.indexOf(ty) >= 0) {   // 바뀔 줄의 블록은 들썩인다 (때가 다가올수록 크게)
+    if (jw && !o.st && !rm && C.jwHas(b, i)) {   // 바뀔 줄의 블록은 들썩인다 (때가 다가올수록 크게)
       const q = 1 - jw.t / AW; x += Math.sin(now / 52 + o.id * 1.3) * 1.8 * q; y += Math.cos(now / 67 + o.id * 2.1) * 1.3 * q;
     }
     if (v.sh) { const u = (now - v.sh) / 260; if (u >= 1) v.sh = 0; else x += Math.sin(u * 22) * 2.6 * (1 - u); }
