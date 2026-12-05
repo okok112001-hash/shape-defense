@@ -168,7 +168,7 @@ async def main():
         # ---- 천칭 kill: reward + trade offer
         await fresh()
         await ev("(()=>{const S=Core.S;S.inv.fill(null);S.slots[2].lv=10;Core.dirty(S.slots[2]);S.enemies.push(("+ENEMY+")({}));window.__flip=1})()")
-        await ev("(()=>{const e=Core.S.enemies[0];e.type='scale';e.sc={heavy:true,t:4};e.dmgMul=0.5;e.spdMul=0.6;e.hp=1;e.maxHp=1;})()")
+        await ev("(()=>{const e=Core.S.enemies[0];e.type='scale';e.sc={heavy:true,t:4};e.dmgMul=0;e.spdMul=0.5;e.hp=1;e.maxHp=1;})()")
         await ev("window.__frz=false"); await pg.wait_for_function("Core.S.bossKills>0",timeout=8000)
         await pg.wait_for_timeout(300); await ev("window.__frz=true")
         chk('scale: trade offer opened', await ev("!!Core.S.pendingPact"))

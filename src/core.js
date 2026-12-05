@@ -681,6 +681,7 @@ const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 1, r: 24, w
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
 const SCALE_EVERY = 10;
 let SCALE_HP = 2.2, SCALE_T = 4;
+const SCALE_HV = [0, 0.5], SCALE_LT = [2, 2];   // [받는 피해 배수, 이동 속도 배수]: 단단함(무적, 느림) / 연약함(2배 피해, 2배 빠름)
 Object.defineProperty(ENEMIES, 'scale', { enumerable: false, value: { hp: ENEMIES.giant.hp * SCALE_HP, speed: ENEMIES.giant.speed, r: 56, leak: 25, gold: 60, boss: true, name: '천칭',
   hint: '천칭 등장 · 처치하면 거래를 제안합니다', tip: ['4초마다 단단함/연약함 교대', '연약할 때 집중 공격'] } });
 
@@ -1714,7 +1715,7 @@ function appearBoss() {
   const e = spawn(p.type, p.lane, p.x, p.y * H);
   if (p.wb != null) e.wb = p.wb;
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
-  if (p.type === 'scale') { e.sc = { heavy: true, t: AB_FIRST + 0.5 }; e.dmgMul = 0.5; e.spdMul = 0.6; }
+  if (p.type === 'scale') { e.sc = { heavy: true, t: AB_FIRST + 0.5 }; e.dmgMul = SCALE_HV[0]; e.spdMul = SCALE_HV[1]; }
   if (p.type === 'gold') goldInit(e);
   if (p.type === 'charge' && S.pipe) e.speed *= CHASE.spd * ENEMIES.summon.speed / ENEMIES.charge.speed;
   if (p.type === 'giant' && S.pipe) { e.r = GIANT.r; e.hp *= GIANT.hp; e.maxHp *= GIANT.hp; }
@@ -1873,7 +1874,7 @@ function dot(e, amt, st, vap) {
   if (e.dead || shBlock(e, st)) return;
   if (e.vulnT > 0) amt *= 1 + e.vulnPct;        // 취약: 받는 피해 증가
   if (e.cor > 0) amt *= 1 + e.cor * e.corV;     // 부식 겹 (T10e)
-  if (e.dmgMul) amt *= e.dmgMul;                // 천칭: 단단할 때 0.5배, 연약할 때 1.5배
+  if (e.dmgMul != null) amt *= e.dmgMul;        // 천칭: 단단할 때 0배(무적), 연약할 때 2배
   if (e.gd && st && st.w && st.w.au) amt *= 1 + GOLD.blkDmg * st.w.au;   // 황금 블록이 이어진 무기
   if (st && st.w && st.w.au) { const md = bstats().moldD; if (md) amt *= 1 + md * st.w.au; }   // 만능 주형: 이어진 황금 블록마다 공격력
   if (ghW(st)) { ghostHeal(e, amt); return; }   // 망령 블록과 이어진 무기: 피해 대신 회복
@@ -1904,7 +1905,7 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   }
   if (e.vulnT > 0) d *= 1 + e.vulnPct;        // 취약: 받는 피해 증가
   if (e.cor > 0) d *= 1 + e.cor * e.corV;     // 부식 겹 (T10e)
-  if (e.dmgMul) d *= e.dmgMul;                // 천칭
+  if (e.dmgMul != null) d *= e.dmgMul;        // 천칭 (단단할 때 0)
   if (e.gd && st.w && st.w.au) d *= 1 + GOLD.blkDmg * st.w.au;   // 황금 블록이 이어진 무기
   if (st.w && st.w.au) { const md = bstats().moldD; if (md) d *= 1 + md * st.w.au; }   // 만능 주형: 이어진 황금 블록마다 공격력
   if (!fixed) {
@@ -3058,11 +3059,11 @@ function bossStep(dt) {
         const b = boardOn(); if (b) boardAb(e, dt, b, 'gh', GHOST, 'hitghost');
         break;
       }
-      case 'scale':                          // 4초마다 단단함(피해 x0.5, 속도 x0.6) <-> 연약함(피해 x1.5, 속도 x1.3)
+      case 'scale':                          // 4초마다 단단함(피해 x0 무적, 속도 x0.5) <-> 연약함(피해 x2, 속도 x2)
         e.sc.t -= dt;
         if (e.sc.t <= 0) {
           e.sc.t += SCALE_T; e.sc.heavy = !e.sc.heavy;
-          e.dmgMul = e.sc.heavy ? 0.5 : 1.5; e.spdMul = e.sc.heavy ? 0.6 : 1.3;
+          const m = e.sc.heavy ? SCALE_HV : SCALE_LT; e.dmgMul = m[0]; e.spdMul = m[1];
           fx({ k: 'ring', d: 0.5, x: e.x, y: e.y, r: e.r * 1.7, c: e.sc.heavy ? '#8d99b3' : '#fff2c4', full: 1 });
           snd('alert');
         }
