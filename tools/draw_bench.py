@@ -14,6 +14,7 @@
      DRAW_GOLD=1 python tools/draw_bench.py paper index.html none none none     # 황금체(전장의 금빛. T12 전에는 레인 옮김과 예고도)와 동전 (0.1초마다 하나, 1초마다 20개 한꺼번에. T11②. 기준 html 은 같은 자리에 거대체 하나)
      DRAW_CRATE=1 python tools/draw_bench.py paper index.html none none none    # 보급 상자: 늘 하나가 날고, 떨어진 상자 하나가 맞고, 1.5초마다 깨짐 효과(재화 동전) (T11③. 기준 html 은 같은 자리에 거대체 하나)
      DRAW_DARE=1 python tools/draw_bench.py paper index.html none none none     # 도전 웨이브의 어두운 전장 (T26. 기준 html 은 보통 전장)
+     DRAW_BOSS=giant,summon,corrode python tools/draw_bench.py paper index.html none none none   # 고른 보스를 늘어놓는다 (T31, 보스 그림 비교)
      DRAW_REGEN=1 python tools/draw_bench.py paper index.html none none none    # 일반 적이 모두 재생 중 (도전 웨이브, T11④. 기준 html 은 그리지 않아 그 비용이 빠진다)
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
@@ -74,6 +75,11 @@ window.__game = {'''
               add(nw ? 'charge' : 'giant', 150, H * 0.22); add(Core.STONE ? 'stone' : nw ? 'clock' : 'giant', 350, H * 0.3); add(Core.STONE ? 'jumble' : nw ? 'thief' : 'giant', 250, H * 0.42);
               add(Core.GHOST ? 'ghost' : 'giant', 50, H * 0.5);   // T13a: 망령체 (예전 html 은 그 자리에 거대체)
               if (Core.GHOST) { const o = Core.step; Core.step = (dt) => { o(dt); let n = 0; for (const e of Core.S.enemies) if (!e.boss && n++ < 6) e.hl = 0.3; }; } }''')   # T12: 시계체 -> 석화체, 약탈체 -> 교란체 (예전 html 은 그 자리에 시계체·약탈체). T13a: 일반 적 6명이 늘 망령 회복 빛
+        if os.environ.get('DRAW_BOSS'):         # T31: 보스를 골라 늘어놓는다 (예: DRAW_BOSS=giant,summon,corrode). 같은 보스로 예전 html 과 그림만 비교
+            await pg.evaluate('''(L) => { const S = Core.S, H = Core.H;
+              L.split(',').forEach((type, i) => { const d = Core.ENEMIES[type], x = 90 + (i * 160) % 360, y = H * (0.2 + 0.14 * i);
+                S.enemies.push({ type, lane: Math.floor(x / 100), x, y, r: type === 'giant' && Core.GIANT ? Core.GIANT.r : d.r, hp: 1e15, maxHp: 2e15, speed: 0, leak: d.leak, gold: 0, boss: true, born: S.t - 1, abT: 99,
+                  slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9 }); }); }''', os.environ['DRAW_BOSS'])
         if os.environ.get('DRAW_GOLD'):         # T11②: 황금체 하나와 동전. 예전 html 은 황금 적을 모르므로 같은 자리에 거대체 하나
             await pg.evaluate('''() => { const S = Core.S, nw = !!Core.GOLD, H = Core.H, d = Core.ENEMIES[nw ? 'gold' : 'giant'];
               const e = { type: nw ? 'gold' : 'giant', lane: 2, x: 250, y: H * 0.3, r: d.r, hp: 1e15, maxHp: 2e15, speed: 0, leak: d.leak, gold: 0, boss: true, born: S.t - 1,

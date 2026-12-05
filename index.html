@@ -7981,9 +7981,15 @@ function bossSvg(t) {
   const col = ECOL[t], r = 22, a = `fill="${col}" fill-opacity=".28" stroke="${col}" stroke-width="3" stroke-linejoin="round"`, b = `fill="none" stroke="${col}" stroke-width="2"`;
   let g = '';
   switch (t) {
-    case 'giant': g = `<polygon points="${ngonPts(r, 8, Math.PI / 8)}" ${a}/><polygon points="${ngonPts(r * 0.55, 8, Math.PI / 8)}" ${b}/>`; break;
+    case 'giant': {   // 투구 (게임 안 helmPath·drawHelmMark 와 같은 모양)
+      const q = r * 1.02, f = (v) => (v * q).toFixed(1), cy = -0.1, sy = -0.06, sh = 0.14, vs = `M${f(-0.62)} ${f(sy)}H${f(0.62)}V${f(sy + sh)}H${f(0.08)}V${f(0.62)}H${f(-0.08)}V${f(sy + sh)}H${f(-0.62)}Z`;
+      g = `<path d="M${f(0.82)} ${f(cy)}V${f(0.6)}L${f(0.48)} ${f(0.92)}H${f(-0.48)}L${f(-0.82)} ${f(0.6)}V${f(cy)}A${f(0.82)} ${f(0.82)} 0 0 1 ${f(0.82)} ${f(cy)}Z" ${a}/><path d="M0 ${f(-0.9)}V${f(-0.12)}" ${b} stroke-linecap="round"/>` +
+        `<path d="${vs}" fill="${theme.v.panel}"/><path d="${vs}" fill="${col}" fill-opacity=".5" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`; break; }
     case 'split': g = splitPieces({ type: 'split', x: 0, y: 0, r: r * 0.95 }, 0.13).map(T => `<polygon points="${T.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" ${a}/>`).join(''); break;
-    case 'summon': g = `<polygon points="${ngonPts(r, 5, -Math.PI / 2)}" ${a}/>` + [-1, 0, 1].map(k => `<circle cx="${(k * r * 0.36).toFixed(1)}" cy="${(r * 0.12).toFixed(1)}" r="${(r * 0.13).toFixed(1)}" ${b}/>`).join(''); break;
+    case 'summon': {   // 오각형 몸과 둘레를 도는 졸개 셋 (게임 안 drawSummonOrbit 와 같은 모양)
+      const q = r * 0.86, R = q * 1.28, s = q * 0.24, f = (v) => v.toFixed(1);
+      g = `<polygon points="${ngonPts(q, 5, -Math.PI / 2)}" ${a}/><circle r="${f(q * 0.55)}" fill="none" stroke="${col}" stroke-opacity=".28" stroke-width="2"/>` + [0, 1, 2].map(i => { const an = -0.5 + i * 2 * Math.PI / 3, cx = Math.cos(an) * R, cy = Math.sin(an) * R, a0 = an - 0.6;
+        return `<path d="M${f(Math.cos(a0) * R)} ${f(Math.sin(a0) * R)}A${f(R)} ${f(R)} 0 0 1 ${f(Math.cos(an - 0.14) * R)} ${f(Math.sin(an - 0.14) * R)}" fill="none" stroke="${col}" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/><path d="M${f(cx)} ${f(cy - s)}L${f(cx + s)} ${f(cy)}L${f(cx)} ${f(cy + s)}L${f(cx - s)} ${f(cy)}Z" fill="${col}" fill-opacity=".75" stroke="${col}" stroke-width="1.6"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(s * 0.3)}" fill="#fff"/>`; }).join(''); break; }
     case 'jammer': {   // 문과 사슬 두 줄 (게임 안 drawDoorMark 와 같은 모양, 아이콘은 사슬을 조금 굵게)
       const q = r * 0.95, sc = q / 24, st = q * 2 / sc / 4, P = theme.v.panel, f = (v) => v.toFixed(1);
       const ch = (d) => `<g transform="translate(0 ${f(d * q * DOOR.ch)}) rotate(${(DOOR.rot * 180 / Math.PI).toFixed(1)}) scale(${sc.toFixed(3)})" stroke-linecap="round">` + [0, 1, 2, 3].map(i => `<rect x="${f(-q / sc + (i + 0.5) * st - 5.5)}" y="-3.8" width="11" height="7.6" rx="3.8" fill="${P}" stroke="${P}" stroke-width="4.5"/><rect x="${f(-q / sc + (i + 0.5) * st - 5.5)}" y="-3.8" width="11" height="7.6" rx="3.8" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="2.3"/>`).join('') + [1, 2, 3].map(i => { const b = (st - 11 + 5.8) / 2, x0 = -q / sc + i * st; return `<path d="M${f(x0 - b)} 0H${f(x0 + b)}" stroke="${P}" stroke-width="4.9"/><path d="M${f(x0 - b)} 0H${f(x0 + b)}" stroke="${col}" stroke-width="2.8"/>`; }).join('') + '</g>';
@@ -7995,7 +8001,11 @@ function bossSvg(t) {
     }
     case 'jumble': { const f = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1), a0 = -0.35 - Math.PI / 2 + FOLD;
       g = `<polygon points="${shPts(JUMBLE_SH, r, -0.35).map(f).join(' ')}" ${a}/><path d="${[0, 1, 2, 3].map(k => { const q = a0 + k * Math.PI / 2; return `M${f([Math.cos(q) * r * 0.17, Math.sin(q) * r * 0.17])}L${f([Math.cos(q) * r * 0.82, Math.sin(q) * r * 0.82])}`; }).join('')}" ${b} stroke-linecap="round"/><circle r="${(r * 0.15).toFixed(1)}" fill="${theme.v.panel}" stroke="${col}" stroke-width="2"/><circle r="${(r * 0.05).toFixed(1)}" fill="${col}"/>`; break; }
-    case 'corrode': { const pts = []; for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8, q = (i >> 1) % 2 ? r * 0.78 : r; pts.push((Math.cos(an) * q).toFixed(1) + ',' + (Math.sin(an) * q).toFixed(1)); } g = `<polygon points="${pts.join(' ')}" ${a}/><circle r="${r * 0.4}" ${b}/>`; break; }
+    case 'corrode': {   // 얼룩 덩이, 옅은 자국 둘, 늘어진 방울과 떨어지는 방울 (게임 안 drawCorrMark 와 같은 모양)
+      const sm = (P) => { const n = P.length, m = (i) => [(P[i % n][0] + P[(i + 1) % n][0]) / 2, (P[i % n][1] + P[(i + 1) % n][1]) / 2], h = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1); let d = 'M' + h(m(n - 1)); for (let j = 0; j < n; j++) d += 'Q' + h(P[j]) + ' ' + h(m(j)); return d + 'Z'; };
+      const q = r * 0.95, y0 = q * 0.8, f = (v) => v.toFixed(1), dr = (px, L, z) => `<path d="M${f(px - z * 0.8)} ${f(y0 - 2)}Q${f(px - z)} ${f(y0 + L * 0.6)} ${f(px)} ${f(y0 + L + z)}Q${f(px + z)} ${f(y0 + L * 0.6)} ${f(px + z * 0.8)} ${f(y0 - 2)}Z" fill="${col}" fill-opacity=".6"/>`;
+      g = `<path d="${sm(corrPts(0, 0, q, 0))}" ${a}/>` + CORR_SPOT.map(([sx, sy, sr], k) => `<path d="${sm(corrPts(sx * q, sy * q, sr * q, k * 2))}" fill="${theme.v.panel}" fill-opacity=".45"/>`).join('') +
+        dr(-0.42 * q, q * 0.2, q * 0.08) + dr(0.4 * q, q * 0.08, q * 0.06) + `<circle cx="${f(0.06 * q)}" cy="${f(y0 + q * 0.38)}" r="${f(q * 0.09)}" fill="${col}" fill-opacity=".75"/>`; break; }
     case 'charge': g = `<polygon points="${-r},${-r * 0.8} 0,${-r * 0.3} ${r},${-r * 0.8} 0,${r}" ${a}/><path d="M${-r * 0.36} ${-r * 0.12}L0 ${r * 0.16}L${r * 0.36} ${-r * 0.12}M${-r * 0.26} ${r * 0.24}L0 ${r * 0.46}L${r * 0.26} ${r * 0.24}" ${b}/>`; break;
     case 'stone': g = `<polygon points="${MOAI.map(p => (p[0] * r).toFixed(1) + ',' + (p[1] * r).toFixed(1)).join(' ')}" ${a}/><path transform="scale(${r})" d="${MOAI_D}" fill="none" stroke="${col}" stroke-width="${(2 / r).toFixed(3)}" stroke-linejoin="round"/>`; break;
     case 'ghost': { const hw = r * 0.82, tp = -r * 0.12, bt = r * 0.78, f = (v) => v.toFixed(1); let d = `M${f(-hw)} ${f(bt)}V${f(tp)}A${f(hw)} ${f(hw)} 0 0 1 ${f(hw)} ${f(tp)}V${f(bt)}`;
@@ -9754,7 +9764,7 @@ function enemyPath(e) {
     case 'runner': ctx.moveTo(x, y + r); ctx.lineTo(x - r * 0.9, y - r * 0.8); ctx.lineTo(x + r * 0.9, y - r * 0.8); ctx.closePath(); break;
     case 'swarm': ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); break;
     case 'heavy': ngon(x, y, r, 6, 0); break;
-    case 'giant': ngon(x, y, r, 8, Math.PI / 8); break;
+    case 'giant': helmPath(x, y + helmStep(e).dy, r); break;                     // 투구 (무늬는 drawHelmMark)
     case 'summon': ngon(x, y, r, 5, -Math.PI / 2); break;                       // 오각형
     case 'jammer':                                                             // 네모 두 짝 문 (무늬는 drawDoorMark)
       if (ctx.roundRect) ctx.roundRect(x - r * DOOR.hw, y - r * DOOR.hh, r * DOOR.hw * 2, r * DOOR.hh * 2, r * 0.1); else ctx.rect(x - r * DOOR.hw, y - r * DOOR.hh, r * DOOR.hw * 2, r * DOOR.hh * 2);
@@ -9778,13 +9788,7 @@ function enemyPath(e) {
     case 'charge':                                                             // 아래를 향한 화살촉 (위가 파임)
       ctx.moveTo(x - r, y - r * 0.8); ctx.lineTo(x, y - r * 0.3); ctx.lineTo(x + r, y - r * 0.8); ctx.lineTo(x, y + r); ctx.closePath();
       break;
-    case 'corrode':                                                            // 톱니
-      for (let i = 0; i < 16; i++) {
-        const a = i * Math.PI / 8, q = (i >> 1) % 2 ? r * 0.78 : r;
-        if (i) ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
-      }
-      ctx.closePath();
-      break;
+    case 'corrode': blobPath(ctx, corrPts(x, y, r, RM.matches ? 0 : performance.now() / 1000)); break;   // 일렁이는 얼룩 (무늬는 drawCorrMark)
     case 'ghost': ghostPath(x, y, r, e._gp || 0); break;                       // 망령: 둥근 머리, 물결치는 옷자락
     case 'crate': rrectPath(x, y, r * 0.86, r * 0.15); break;                   // 보급 상자: 모서리가 조금 둥근 네모
     case 'gold':                                                               // 보석 (위가 평평한 면, 아래가 뾰족)
@@ -10250,6 +10254,79 @@ function drawDoorMark(e, col) {
   }
   ctx.lineCap = 'butt';
 }
+// 거대체 (T31): 투구. 둥근 머리, 곧은 옆, 아래로 좁아지는 턱. 안쪽에 T 자 눈 틈과 이마 등줄기 (drawHelmMark).
+// 천천히 들렸다가 쿵 내려앉으며 걷고, 내려앉을 때 발밑 양옆에 먼지가 번졌다 사라진다
+function helmStep(e) { if (RM.matches) return { dy: 0, u: 0 }; const u = (performance.now() / 1500 + hash(e.born || 1)) % 1; return { dy: u < 0.82 ? -e.r * 0.035 * Math.sin(Math.PI * u / 0.82) : 0, u }; }
+function helmPath(x, y, r) {
+  const cy = y - r * 0.1;
+  ctx.moveTo(x + r * 0.82, cy); ctx.lineTo(x + r * 0.82, y + r * 0.6); ctx.lineTo(x + r * 0.48, y + r * 0.92); ctx.lineTo(x - r * 0.48, y + r * 0.92); ctx.lineTo(x - r * 0.82, y + r * 0.6); ctx.lineTo(x - r * 0.82, cy);
+  ctx.arc(x, cy, r * 0.82, Math.PI, 0); ctx.closePath();
+}
+function drawHelmMark(e, col) {
+  const st = helmStep(e), x = e.x, y = e.y + st.dy, r = e.r, sy = y - r * 0.06, sh = r * 0.14;
+  ctx.lineWidth = Math.max(2, r * 0.024); ctx.strokeStyle = col; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y - r * 0.9); ctx.lineTo(x, y - r * 0.12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - r * 0.62, sy); ctx.lineTo(x + r * 0.62, sy); ctx.lineTo(x + r * 0.62, sy + sh); ctx.lineTo(x + r * 0.08, sy + sh); ctx.lineTo(x + r * 0.08, y + r * 0.62); ctx.lineTo(x - r * 0.08, y + r * 0.62); ctx.lineTo(x - r * 0.08, sy + sh); ctx.lineTo(x - r * 0.62, sy + sh); ctx.closePath();
+  ctx.fillStyle = theme.v.bg; ctx.fill(); ctx.fillStyle = rgba(col, 0.5); ctx.fill(); ctx.stroke();
+  if (st.u > 0.8) {   // 쿵: 발밑 양옆으로 먼지 줄 셋이 번지며 옅어진다
+    const q = (st.u - 0.8) / 0.2, by = e.y + r * 0.92; ctx.lineWidth = 2.5;
+    for (const d of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const px = x + d * r * (0.75 + 0.35 * q + k * 0.12), py = by - r * (0.04 + 0.05 * k) * q;
+      ctx.strokeStyle = rgba(col, 0.55 * (1 - q)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + d * r * 0.1 * (0.6 + q), py - r * 0.02); ctx.stroke();
+    }
+  }
+  ctx.lineCap = 'butt';
+}
+// 소환체 (T31): 오각형 몸 둘레를 졸개 모양(속이 찬 마름모) 셋이 옅은 궤적을 남기며 돈다. 부르기 직전에는 빨라지고,
+// 부르는 순간 바깥으로 흩어지며 옅어졌다가 안쪽에서 다시 나와 제자리로 간다
+const smEase = (u) => u * u * (3 - 2 * u);
+function summonMinion(x, y, s, col, a) {
+  ctx.globalAlpha = a;
+  ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath();
+  ctx.fillStyle = rgba(col, 0.75); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, s * 0.3, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawSummonOrbit(e, col) {
+  const x = e.x, y = e.y, r = e.r, rm = RM.matches, pipe = C.S.pipe && e.abT != null && e.abT <= C.SUMN.every;
+  const pre = pipe ? Math.max(0, 1 - e.abT / 1.2) : 0, s = pipe ? C.SUMN.every - e.abT : 99;   // s: 부른 뒤 흐른 시간
+  if (e._oa == null) e._oa = hash(e.born || 1) * 6;
+  if (!rm) e._oa += (0.7 + 2.5 * pre) * (VX.dt || 0.016);
+  let k = 1, al = 1;
+  if (!rm && s < 0.5) { k = 1 + 0.9 * smEase(s / 0.5); al = 1 - s / 0.5; } else if (!rm && s < 1.1) { const q = (s - 0.5) / 0.6; k = 0.6 + 0.4 * smEase(q); al = q; }
+  const R = r * 1.28 * k;
+  ctx.lineWidth = 2; ctx.strokeStyle = rgba(col, 0.28); ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, TAU); ctx.stroke();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const a = e._oa + i * TAU / 3;
+    ctx.lineWidth = 3; ctx.strokeStyle = rgba(col, 0.22 * al); ctx.beginPath(); ctx.arc(x, y, R, a - 0.55 - 0.4 * pre, a - 0.12); ctx.stroke();
+    summonMinion(x + Math.cos(a) * R, y + Math.sin(a) * R, r * 0.22, col, al);
+  }
+  ctx.lineCap = 'butt';
+}
+// 부식체 (T31): 가장자리가 천천히 일렁이는 얼룩 덩이. 안에 옅은 자국 둘(테두리 없이), 아래로 방울이 늘어졌다 떨어진다.
+// 블록을 부식시키려 할 때(예고)는 자국이 커지고 방울이 빨라진다
+function corrPts(x, y, r, t) { const P = []; for (let i = 0; i < 10; i++) { const a = i * TAU / 10, q = r * (0.86 + 0.12 * hash(i * 3.1 + 0.7) + 0.035 * Math.sin(t * 1.3 + i * 2.2)); P.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.94]); } return P; }
+function blobPath(g, P) { const n = P.length; g.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2); for (let j = 0; j < n; j++) { const q = P[(j + 1) % n]; g.quadraticCurveTo(P[j][0], P[j][1], (P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2); } g.closePath(); }
+const CORR_SPOT = [[-0.26, -0.18, 0.3], [0.28, 0.26, 0.21]], CORR_DRIP = [-0.42, 0.06, 0.4];   // 자국 [x, y, 반지름], 방울 자리
+function corrWarn() { const b = C.S.m3, i = b ? C.rustWarnAt(b) : -1; return i >= 0 ? 1 - Math.max(0, b.g[i].ruw) / C.RUST.warn : 0; }
+function drawCorrMark(e, col) {
+  const x = e.x, y = e.y, r = e.r, rm = RM.matches, t = rm ? 0 : performance.now() / 1000, w = corrWarn();
+  e._dp = (e._dp == null ? hash(e.born || 1) * 3 : e._dp) + (rm ? 0 : (1 + 1.5 * w) * (VX.dt || 0.016));
+  ctx.fillStyle = rgba(theme.v.bg, 0.45);
+  CORR_SPOT.forEach(([sx, sy, sr], k) => { ctx.beginPath(); blobPath(ctx, corrPts(x + sx * r, y + sy * r, sr * r * (1 + 0.25 * w + (rm ? 0 : 0.05 * Math.sin(t * 0.8 + k * 2))), t + k * 2)); ctx.fill(); });
+  const y0 = y + r * 0.8;
+  CORR_DRIP.forEach((dx, k) => {
+    const u = rm ? 0.4 : (e._dp / (2.2 + 0.7 * k) + hash(k * 3.3)) % 1, px = x + dx * r;
+    if (u < 0.65) {   // 늘어진다
+      const L = r * 0.22 * smEase(u / 0.65), z = r * 0.07 * (0.6 + 0.4 * u / 0.65);
+      ctx.beginPath(); ctx.moveTo(px - z * 0.8, y0 - 2); ctx.quadraticCurveTo(px - z, y0 + L * 0.6, px, y0 + L + z); ctx.quadraticCurveTo(px + z, y0 + L * 0.6, px + z * 0.8, y0 - 2); ctx.closePath();
+      ctx.fillStyle = rgba(col, 0.6); ctx.fill();
+    } else {          // 떨어지며 옅어진다
+      const q = (u - 0.65) / 0.35; ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.arc(px, y0 + r * 0.29 + q * q * r * 0.7, r * 0.085, 0, TAU); ctx.fillStyle = rgba(col, 0.75); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  });
+}
 function drawEnemy0(e) {
   if (e.gd) { drawGold(e); return; }
   if (e.cr) { drawCrate(e); return; }
@@ -10277,12 +10354,12 @@ function drawEnemy0(e) {
   ctx.fill();
   if (drawCorr(e)) { if (e.flash > 0) e.r = r0 * (big ? 1.02 : 1.2); enemyPath(e); e.r = r0; }   // 부식 겹: 몸이 산 색으로 차오른다 (경로를 다시 잡고 테두리)
   ctx.lineWidth = e.boss ? 4 : 2.5; ctx.strokeStyle = iced ? '#d6f6ff' : e.stunT > 0 ? '#fff3a0' : e.slowT > 0 ? '#8fe3ff' : col; ctx.stroke();
-  if (e.type === 'giant') { ctx.beginPath(); ngon(e.x, e.y, e.r * 0.55, 8, Math.PI / 8); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); }
-  if (e.type === 'summon') { ctx.lineWidth = 2; ctx.strokeStyle = col; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(e.x + (k - 1) * e.r * 0.36, e.y + e.r * 0.12, e.r * 0.13, 0, Math.PI * 2); ctx.stroke(); } }
+  if (e.type === 'giant') drawHelmMark(e, col);
+  if (e.type === 'summon') drawSummonOrbit(e, col);
   if (e.type === 'jammer') drawDoorMark(e, col);
   if (e.by === 'summon') { ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.3, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); }   // 소환체의 졸개: 속이 차 있고 가운데가 밝다
   if (e.type === 'shield') drawShieldArc(e, col);
-  if (e.type === 'corrode') { ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.4, 0, Math.PI * 2); ctx.stroke(); }
+  if (e.type === 'corrode') drawCorrMark(e, col);
   if (e.type === 'charge') drawChargeMark(e, col);
   if (e.type === 'jumble') drawJumbleMark(e, col);
   if (e.type === 'ghost') drawGhostMark(e, col);
