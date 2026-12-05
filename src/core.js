@@ -605,7 +605,7 @@ Object.defineProperty(ENEMIES, 'ghost', { enumerable: false, value: { hp: 340, s
   hint: '망령 블록을 만듭니다. 이어진 무기는 적을 회복시킵니다', tip: ['이은 무기가 적을 회복', '망령 블록 떼기'] } });
 // 연결 판에서 능력이 바뀌는 보스의 안내 (열거되지 않게 둔다: 벤치 캐시의 해시가 그대로)
 Object.defineProperty(ENEMIES.jammer, 'pipeHint', { enumerable: false, value: '봉쇄 블록을 만듭니다. 이어진 무기는 쏘지 못합니다' });
-for (const [k, t] of [['corrode', '부식 블록을 만듭니다. 이어진 무기는 약해지고 부식이 번집니다'], ['shield', '많이 때린 무기를 방패로 막습니다'], ['split', '죽으면 둘로, 또 둘로 갈라집니다'], ['giant', '아주 크고 단단합니다']])
+for (const [k, t] of [['corrode', '부식 블록을 만듭니다. 이어진 무기는 약해지고 부식이 번집니다'], ['shield', '많이 때린 무기를 방패로 막습니다'], ['split', '죽으면 둘로, 또 둘로 갈라집니다'], ['giant', '아주 크고 단단합니다'], ['charge', '가장 적게 때린 무기 쪽으로 옮겨 갑니다']])
   Object.defineProperty(ENEMIES[k], 'pipeHint', { enumerable: false, value: t });
 // 보스는 처음부터 무작위 (같은 보스가 연달아 나오지 않음). 10번째마다는 천칭
 const BOSS_IDS = ['giant', 'split', 'summon', 'jammer', 'shield', 'jumble', 'corrode', 'charge', 'stone', 'ghost', 'gold'];
@@ -620,7 +620,7 @@ const STONE = { first: AB_FIRST, every: 11, n: 1 };   // every 8 -> 11 (사용�
 // 부식 블록과 이어진 무기는 이어져 있는 동안 공격력 -cut (부식 블록이 여럿이어도 같다). 부식은 spread 초마다 상하좌우로 닿은 같은 종류 블록으로 번지고
 // (황금·돌·잡석·다른 능력이 걸린 블록은 빼고), 블록마다 dur 초 뒤 사라진다. 떼어 놓으면 사라지고, 붙여 두면 서로 다시 번져 계속 남는다.
 // 부식은 블록과 함께 옮겨진다. 판이 없는 예전 방식(도구)에서는 예전 능력(예고 칸 무기 강화 -5)
-const RUST = { first: AB_FIRST, every: 12, warn: 3, dur: 8, spread: 3, cut: 0.5 };
+const RUST = { first: AB_FIRST, every: 8, warn: 3, dur: 6, spread: 3, cut: 0.5 };
 // 봉쇄체(연결 판): 부식체와 같은 방식으로 블록 하나를 봉쇄 블록으로 만든다. 봉쇄 블록과 이어진 무기는 이어져 있는 동안 쏘지 못한다 (w.sz).
 // 판이 없는 예전 방식(도구)에서는 예전 능력(예고 칸 잠금)
 const SEAL = { first: AB_FIRST, dur: 8, gap: 4 };
@@ -639,6 +639,8 @@ const SPLIT = { hp: [1.7, 0.7], r: [1.15, 0.72], leak: [1, 0.5], gold: [0.7, 0.4
 const SUMN = { every: 7, n: 10, hp: 1, orb: 2.6, dash: 1.7 };
 // 방패체: open 초 동안 무방비, 그동안 가장 많이 피해를 준 무기를 up 초 동안 방패로 완전히 막는다. 되풀이
 const SHLD = { open: 4, up: 5 };
+// 돌격체: every 초마다 그동안 자기를 가장 적게 때린 무기의 레인으로 옮겨 간다 (지금 레인의 무기면 그대로). spd: 다른 보스(소환체 등 대부분 0.026) 대비 걷는 속도, side: 옆으로 옮기는 속도(px/초)
+const CHASE = { every: 3, spd: 1.2, side: 420 };
 const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력의 키 -> 화면 사건 이름
 
 /* ---------- 웨이브 (T11) ---------- */
@@ -1714,6 +1716,7 @@ function appearBoss() {
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
   if (p.type === 'scale') { e.sc = { heavy: true, t: AB_FIRST + 0.5 }; e.dmgMul = 0.5; e.spdMul = 0.6; }
   if (p.type === 'gold') goldInit(e);
+  if (p.type === 'charge' && S.pipe) e.speed *= CHASE.spd * ENEMIES.summon.speed / ENEMIES.charge.speed;
   if (p.type === 'giant' && S.pipe) { e.r = GIANT.r; e.hp *= GIANT.hp; e.maxHp *= GIANT.hp; }
   fx({ k: 'appear', d: 0.3, x: e.x, y: e.y, r: e.r, type: p.type });
   if (chHas('guard')) chalGuard(p);   // 호위대 (도전 웨이브)
@@ -1802,7 +1805,7 @@ function splitOff(e, n) {
 }
 function credit(st, amt, e) {
   const real = Math.max(0, Math.min(amt, e.hp));
-  if (e.sh && !e.sh.up && st && st.w) { if (!e.shD) hide(e, 'shD', new Map()); e.shD.set(st.w, (e.shD.get(st.w) || 0) + real); }   // 방패체: 무방비 동안 무기마다 준 피해
+  if ((e.sh && !e.sh.up || e.ch && e.ch.pw) && st && st.w) { if (!e.shD) hide(e, 'shD', new Map()); e.shD.set(st.w, (e.shD.get(st.w) || 0) + real); }   // 방패체(무방비 동안)·돌격체: 무기마다 준 피해
   S.dealt = (S.dealt || 0) + real;
   if (st && st.w) st.w.dealt = (st.w.dealt || 0) + real;
   if (e.gd && real > 0) {                       // 황금 적: 맞힐 때마다 재화. 지금까지 깎인 가장 낮은 체력(lo) 아래로 깎은 몫만 (망령 블록으로 채운 체력을 다시 깎아도 재화는 한 번)
@@ -2924,6 +2927,26 @@ function shStep(e, dt) {
   const w = shTop(e); if (!w) { q.t = 0.2; return; }   // 아직 아무도 맞히지 않았다
   q.up = 1; q.t = SHLD.up; hide(e, 'shW', w); S.slotDirty = true; snd('hitlock');
 }
+// 돌격체 (연결 모드): 지금 옮겨 갈 레인. 가장 적게 때린 무기의 칸이고, 같으면 지금 레인, 가까운 칸, 지금까지 피해가 적은 무기 순 (화면의 예고도 이것을 쓴다. 난수를 쓰지 않는다)
+function chaseTo(e) {
+  let b = -1, bv = null;
+  for (let k = 0; k < LANES; k++) {
+    const w = S.slots[k]; if (!w) continue;
+    const v = [e.shD ? e.shD.get(w) || 0 : 0, Math.abs(k - e.lane), w.dealt || 0];
+    if (!bv || (v[0] - bv[0] || v[1] - bv[1] || v[2] - bv[2]) < 0) { b = k; bv = v; }
+  }
+  return b < 0 ? e.lane : b;
+}
+function chaseStep(e, dt) {
+  const c = e.ch && e.ch.pw ? e.ch : (e.ch = { pw: 1, ph: 0, t: CHASE.every, to: e.lane });
+  if (c.ph === 2) {                          // 옮겨 가는 중 (화면: 잔상)
+    const tx = (c.to + 0.5) * LW, dx = tx - e.x, mv = CHASE.side * dt;
+    if (Math.abs(dx) <= mv) { e.x = tx; c.ph = 0; } else e.x += Math.sign(dx) * mv;
+  }
+  if ((c.t -= dt) > 0) return;
+  c.t += CHASE.every; const to = chaseTo(e); hide(e, 'shD', null);
+  if (to !== e.lane) { c.to = e.lane = to; c.ph = 2; snd('dash'); }
+}
 // 소환체 (연결 모드): 대형 셋. 부른 졸개는 e.by = 'summon' (화면에서 다르게 보인다)
 function summonGo(e) {
   if (S.enemies.length >= 150) return;
@@ -2956,20 +2979,26 @@ function rustAb(e, dt, b) {
   const i = boardPick(b, had); if (i < 0) return;
   b.g[i].ruw = RUST.warn; snd('alert');
 }
-function rustOn(b, i) { const o = b.g[i]; o.ru = RUST.dur * (1 - bstats().blkCut); o.rs = RUST.spread; b.ev.push({ k: 'rust', i }); }
+function rustOn(b, i) { const o = b.g[i], re = o.ru != null; o.ru = RUST.dur * (1 - bstats().blkCut); o.rs = RUST.spread; if (!re) b.ev.push({ k: 'rust', i }); }
+const RUST_E = 0.1;   // 남은 시간이 이보다 적은 부식은 사라진 것으로 치고 다시 번진다 (같은 순간에 사라지고 번질 때 끊기지 않게)
+function rustTo(b, i) {   // 판 칸 i 의 부식이 번질 수 있는 이웃 칸들 (화면의 번짐 예고도 이것을 쓴다)
+  const s = b.g[i].s, r = Math.floor(i / b.C), c = i % b.C;
+  return [r > 0 ? i - b.C : -1, r < b.R - 1 ? i + b.C : -1, c > 0 ? i - 1 : -1, c < b.C - 1 ? i + 1 : -1].filter(j => { const p = j >= 0 && b.g[j]; return p && p.s === s && !p.st && !p.rb && !(p.ru > RUST_E) && !p.ruw && !p.sl && !p.gh && !p.ghw; });
+}
+function rustSoon(b, i) {   // 곧(0.2초 안) 이웃 부식이 다시 번져 올 칸: 잠깐 사라졌다 다시 묻지 않고 이어진다
+  for (let j = 0; j < b.g.length; j++) { const p = b.g[j]; if (p && j !== i && p.ru > 0.3 && p.rs < 0.2 && rustTo(b, j).indexOf(i) >= 0) return true; }
+  return false;
+}
 function rustStep(b, dt, on) {   // 부식 블록: 시간이 다 되거나, 굳거나, 황금이 되거나, 부식체가 없어지면 사라진다. spread 초마다 닿은 같은 종류로 번진다
   let add = null;
+  for (const o of b.g) if (o && o.ru != null) { o.ru = on && !o.st && o.s !== 'gold' ? o.ru - dt : 0; o.rs -= dt; }
   for (let i = 0; i < b.g.length; i++) {
-    const o = b.g[i]; if (!o || !(o.ru > 0)) continue;
-    if (!on || o.st || o.s === 'gold' || (o.ru -= dt) <= 0) { delete o.ru; delete o.rs; b.ev.push({ k: 'rustEnd', i }); continue; }
-    if ((o.rs -= dt) > 0) continue;
+    const o = b.g[i]; if (!o || !(o.ru > 0) || o.rs > 0) continue;
     o.rs += RUST.spread;
-    const r = Math.floor(i / b.C), c = i % b.C;
-    for (const j of [r > 0 ? i - b.C : -1, r < b.R - 1 ? i + b.C : -1, c > 0 ? i - 1 : -1, c < b.C - 1 ? i + 1 : -1]) {
-      const p = j >= 0 && b.g[j]; if (p && p.s === o.s && !p.st && !p.rb && !p.ru && !p.ruw && !p.sl && !p.gh && !p.ghw) (add || (add = new Set())).add(j);
-    }
+    if (o.ru > RUST_E) for (const j of rustTo(b, i)) (add || (add = new Set())).add(j);
   }
-  if (add) { for (const j of add) if (!(b.g[j].ru > 0)) rustOn(b, j); snd('hitcorr'); }
+  if (add) { for (const j of add) rustOn(b, j); snd('hitcorr'); }
+  for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && o.ru != null && !(o.ru > 0)) { if (on && rustSoon(b, i)) { o.ru = 1e-3; continue; } delete o.ru; delete o.rs; b.ev.push({ k: 'rustEnd', i }); } }
 }
 function bossStep(dt) {
   const alive = {};
@@ -3038,7 +3067,8 @@ function bossStep(dt) {
           snd('alert');
         }
         break;
-      case 'charge': {                       // 돌격체: 걷다가 멈춰 다른 레인을 예고하고, 그 레인으로 옮겨 가며 빠르게 돌진
+      case 'charge': {                       // 돌격체: 걷다가 멈춰 다른 레인을 예고하고, 그 레인으로 옮겨 가며 빠르게 돌진 (예전 방식)
+        if (S.pipe) { chaseStep(e, dt); break; }
         const c = e.ch || (e.ch = { ph: 0, t: CHG_FIRST, to: e.lane });
         c.t -= dt;
         if (c.ph === 0 && c.t <= 0) {
@@ -3837,9 +3867,8 @@ const TUNE = [
   ['SHLD.up', '다른 보스', '방패체 방패', 1, 15, 0.5, '초', () => SHLD.up, (v) => { SHLD.up = v; }],
   ['SPLIT.hp0', '다른 보스', '분열체 중간 체력 (대형의)', 0.2, 10, 0.1, '배', () => SPLIT.hp[0], (v) => { SPLIT.hp[0] = v; }],
   ['SPLIT.hp1', '다른 보스', '분열체 작은 것 체력 (대형의)', 0.2, 10, 0.1, '배', () => SPLIT.hp[1], (v) => { SPLIT.hp[1] = v; }],
-  ['CHG_WAIT', '다른 보스', '돌격체 걷는 시간', 1, 30, 1, '초', () => CHG_WAIT, (v) => { CHG_WAIT = v; }],
-  ['CHG_WARN', '다른 보스', '돌격체 예고', 0.5, 10, 0.5, '초', () => CHG_WARN, (v) => { CHG_WARN = v; }],
-  ['CHG_SPD', '다른 보스', '돌격체 돌진 속도', 1, 30, 1, '배', () => CHG_SPD, (v) => { CHG_SPD = v; }],
+  ['CHASE.every', '다른 보스', '돌격체가 레인을 고르는 간격', 1, 15, 0.5, '초', () => CHASE.every, (v) => { CHASE.every = v; }],
+  ['CHASE.spd', '다른 보스', '돌격체 속도', 0.5, 4, 0.1, '배', () => CHASE.spd, (v) => { CHASE.spd = v; }],
   ['SCALE_HP', '다른 보스', '천칭 체력 (거대체의)', 0.5, 8, 0.1, '배', () => SCALE_HP, (v) => { SCALE_HP = v; ENEMIES.scale.hp = ENEMIES.giant.hp * v; }],
   ['SCALE_T', '다른 보스', '천칭 교대 간격', 1, 20, 0.5, '초', () => SCALE_T, (v) => { SCALE_T = v; }],
   ['GOLD.hp', '황금체·보급 상자', '황금체 체력 (거대체의)', 0.2, 8, 0.1, '배', () => GOLD.hp, (v) => { GOLD.hp = v; }],
@@ -4058,7 +4087,7 @@ const Core = {
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, playT, tD: () => tD(),

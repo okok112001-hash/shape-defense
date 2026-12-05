@@ -2030,7 +2030,7 @@ const BOSS_HELP = {
   shield: [`${C.SHLD.open}초 동안 무방비로 있다가, 그동안 가장 많이 때린 무기를 ${C.SHLD.up}초 동안 방패로 완전히 막습니다. 이것을 되풀이합니다.`, '막힌 무기 대신 다른 무기에 블록을 이으세요.'],
   jumble: [`블록판의 가로나 세로 한 줄을 골라 깜빡여 알린 뒤(${C.AB_WARN}초) 그 줄의 블록을 모두 새 블록으로 바꿉니다.`, '예고된 줄에 기대지 않게 다른 줄로 이어 두고, 바뀐 뒤 다시 이으세요.'],
   corrode: [`블록 하나를 골라 알린 뒤(${C.RUST.warn}초) 부식시킵니다. 부식 블록과 이어진 무기는 공격력이 ${Math.round(C.RUST.cut * 100)}% 줄고, 부식은 ${C.RUST.spread}초마다 닿아 있는 같은 종류 블록으로 번집니다.`, '부식 블록을 같은 종류에서 떼어 내면 잠시 뒤 사라집니다.'],
-  charge: ['천천히 내려오다 멈춰서 다른 레인을 깜빡여 예고하고, 그 레인으로 옮겨 가며 빠르게 돌진합니다.', '예고된 레인으로 무기를 옮겨 모으세요.'],
+  charge: [`다른 보스보다 빠르고, ${C.CHASE.every}초마다 자기를 가장 적게 때린 무기의 레인으로 옮겨 갑니다.`, '빛나는 레인으로 곧 옮겨 갑니다. 그 무기에 블록을 이어 두세요.'],
   stone: [`블록 하나를 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않으며, 그 웨이브가 끝날 때까지 풀리지 않습니다.`, '예고된 칸의 블록은 빼 두세요. 오래 살려 두면 돌이 계속 쌓이니 먼저 쓰러뜨리세요.'],
   ghost: [`블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
   gold: ['맞힐 때마다 깎은 만큼 재화가 나옵니다. 쓰러뜨리면 전설 파츠. 있는 동안 블록판에 황금 블록이 생깁니다. 황금 블록은 어느 무기에나 이어집니다.', `황금 블록을 무기에 이을수록 황금체에게 주는 피해가 커집니다(하나마다 +${Math.round(C.GOLD.blkDmg * 100)}%).`],
@@ -3260,7 +3260,7 @@ function pouchHtml(mx) {
 const WDESC = {
   ghost: '블록을 망령으로 만듭니다. 이어진 무기는 적을 회복시킵니다.', stone: '블록을 돌로 굳힙니다. 돌은 옮길 수도 이을 수도 없습니다.',
   corrode: '블록을 부식시킵니다. 이어진 무기는 약해지고 부식이 번집니다.', jammer: '블록을 봉쇄합니다. 이어진 무기는 쏘지 못합니다.',
-  jumble: '블록판의 한 줄을 모두 새 블록으로 바꿉니다.', charge: '다른 레인으로 옮겨 가며 빠르게 돌진합니다.',
+  jumble: '블록판의 한 줄을 모두 새 블록으로 바꿉니다.', charge: '가장 적게 때린 무기 쪽으로 옮겨 다닙니다.',
   shield: '가장 많이 때린 무기를 방패로 막습니다.', giant: '세 레인을 차지할 만큼 크고 단단합니다.',
 };
 const WTEAR = (() => { let d = 'M0 0'; for (let i = 0; i < 14; i++) d += `L${i * 10 + 5} 7L${i * 10 + 10} 0`; return `<svg class="wtr" viewBox="0 -1 140 10" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="${d}V-1H0z"/><path class="l" d="${d}" vector-effect="non-scaling-stroke"/></svg>`; })();   // 찢어진 아래쪽
@@ -3966,8 +3966,9 @@ function drawStoneMark(e, col) {
 // 돌격체: 예고하는 레인을 아래로 흐르는 갈매기표와 옅은 띠로 물들이고, 돌진할 때는 지나온 자리에 옅어지는 잔상을 남긴다 (화면용 기록은 적 객체에)
 function drawCharge(e, H, now) {
   const c = e.ch, col = ECOL.charge;
-  if (c && c.ph === 1) {
-    const k = 1 - Math.max(0, c.t) / C.CHG_WARN, L = C.LW, x0 = c.to * L, y0 = Math.max(0, e.y - e.r * 0.4);
+  const pw = c && c.pw && c.ph === 0 && c.t < 1.6 ? C.chaseTo(e) : -1;   // 연결 모드: 곧 옮겨 갈 레인 (그동안 때린 무기에 따라 바뀐다)
+  if (c && c.ph === 1 || pw >= 0 && pw !== e.lane) {
+    const k = 1 - Math.max(0, c.t) / (c.pw ? 1.6 : C.CHG_WARN), L = C.LW, x0 = (c.pw ? pw : c.to) * L, y0 = Math.max(0, e.y - e.r * 0.4);
     const g = ctx.createLinearGradient(0, y0, 0, H);
     const a = (0.07 + 0.16 * k) * (0.75 + 0.25 * Math.sin(now / 70));
     g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.18, rgba(col, a)); g.addColorStop(1, rgba(col, a * 0.55));
@@ -7973,6 +7974,24 @@ function m3Rust(g, x, y, R, id, u, f, rem, now) {
     m3RR(g, bx + 0.5, by + 0.5, (bw - 1) * fr, 3.5, 1.75); g.fillStyle = rgba(col, f * u); g.fill();
   }
 }
+// 부식이 번지기 전: 부식 블록과 닿은 쪽 가장자리에서 얼룩이 스며들어 차오른다 (닿은 자리마다 깊이가 다르고, 다 차면 번진다). d: 부식이 오는 쪽 [x, y], u: 차오른 정도(0~1), f: 남은 정도
+function m3Creep(g, x, y, R, id, d, u, f, now) {
+  const h = R * 1.05, col = ECOL.corrode, rm = RM.matches, light = theme.scheme === 'light', dk = light ? '#6a1794' : '#e7a2ff';
+  g.save(); m3RR(g, x - h, y - h, h * 2, h * 2, 7); g.clip();
+  const ex = x + d[0] * h, ey = y + d[1] * h, n = 6, dep = h * 2 * (0.1 + 0.78 * u), pts = [];
+  for (let i = 0; i <= n; i++) {                  // 물드는 앞쪽 선: 자리마다 앞서거나 뒤처진다
+    const a = (i / n - 0.5) * 2.1 * h, q = dep * (0.72 + 0.5 * hash(id * 3.1 + i * 1.7)) + (rm ? 0 : Math.sin(now / 420 + i * 1.9 + id) * h * 0.05);
+    pts.push([ex - d[0] * q + d[1] * a, ey - d[1] * q + d[0] * a]);
+  }
+  g.beginPath(); g.moveTo(ex + d[0] * 4 - d[1] * 1.05 * h, ey + d[1] * 4 - d[0] * 1.05 * h); g.lineTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < n; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+  g.lineTo(pts[n][0], pts[n][1]); g.lineTo(ex + d[0] * 4 + d[1] * 1.05 * h, ey + d[1] * 4 + d[0] * 1.05 * h); g.closePath();
+  const gr = g.createLinearGradient(ex, ey, ex - d[0] * dep * 1.2, ey - d[1] * dep * 1.2);
+  gr.addColorStop(0, rgba(col, (0.5 + 0.25 * u) * f)); gr.addColorStop(1, rgba(col, (0.2 + 0.2 * u) * f));
+  g.fillStyle = gr; g.fill(); g.lineWidth = 1.4; g.strokeStyle = rgba(dk, (0.35 + 0.4 * u) * f); g.stroke();
+  g.restore();
+  m3RR(g, x - h, y - h, h * 2, h * 2, 7); g.lineWidth = 2; g.strokeStyle = rgba(col, u * u * 0.9 * f); g.stroke();   // 번지기 직전에 테두리도 물든다
+}
 // 봉쇄 블록 (봉쇄체): 쇠사슬 두 줄이 양옆에서 엇갈려 미끄러져 들어와 블록을 위아래로 감고, 무기 그림은 그 사이로 보인다. 테두리는 빨강.
 // 바탕의 붉은 기운이 남은 시간만큼 줄어든다. 풀릴 때는 사슬이 들어온 쪽으로 빠진다. u: 감긴 정도(0~1), f: 남은 정도(풀릴 때 1 -> 0), rem: 남은 시간(초)
 function m3Chain(g, len, n, mt, P) {             // 가로로 놓인 사슬 (가운데가 원점): 앞을 보는 고리 n 개와 그 사이를 꿰는 옆 고리
@@ -8166,6 +8185,11 @@ function m3Draw(dt) {
   if (sw) for (const w of sw) wr.push([(w.i % N) * cw + 3, M3TOP + Math.floor(w.i / N) * ch + 1, cw - 6, ch - 2, ECOL.stone, Math.min(1, (AW - w.t) / 0.2), G_ROCK, w.t, w.i]);
   if (pa < 1) for (const q of wr) q[5] *= pa;
   for (const q of wr) m3WarnFill(g, q[0], q[1], q[2], q[3], q[4], bl, q[5]);   // 블록 아래: 깜빡이는 바탕
+  let creep = null;                              // 부식이 번질 칸 -> [오는 쪽 x, y, 차오른 정도]
+  for (let i = 0; i < b.g.length; i++) {
+    const o = b.g[i]; if (!o || !(o.ru > 0) || o.ru < o.rs + 0.15) continue;   // 번지기 전에 사라질 부식은 빼고
+    for (const j of C.rustTo(b, i)) { const u = Math.max(0, 1 - o.rs / C.RUST.spread), q = creep && creep.get(j); if (!q || q[2] < u) (creep || (creep = new Map())).set(j, [i % N - j % N, Math.floor(i / N) - Math.floor(j / N), u]); }
+  }
   const k = 1 - Math.exp(-dt * 18), seen = new Set();
   g.save(); g.beginPath(); g.rect(0, M3TOP, rc.width, rc.height - M3TOP); g.clip();
   for (let i = 0; i < b.g.length; i++) {
@@ -8179,7 +8203,7 @@ function m3Draw(dt) {
     }
     if (v.s !== o.s) { if (o.s === 'gold') { v.ps = v.s; v.gt = now; } v.s = o.s; }   // 황금 블록이 됨
     if (o.st && !v.st) { v.st = 1; v.stt = now; }                                       // 돌로 굳음
-    if (o.ru > 0) { if (!v.rt || v.rx) { v.rt = v.rwt ? now - RW_U * 900 : now; v.rx = 0; } } else if (v.rt && !v.rx) v.rx = now;   // 부식이 묻음 (예고 동안 번진 데서 이어서) / 걷힘
+    if (o.ru > 0) { if (!v.rt || v.rx) { v.rt = v.rwt || v.ca > 0 ? now - RW_U * 900 : now; v.rx = 0; } } else if (v.rt && !v.rx) v.rx = now;   // 부식이 묻음 (예고 동안 번진 데서 이어서) / 걷힘
     if (o.ruw > 0 && !o.st && o.s !== 'gold') { if (!v.rwt) v.rwt = now; } else if (v.rwt) v.rwt = 0;   // 부식 예고: 망령 예고처럼 블록에 걸려 블록과 함께 옮겨진다
     if (o.sl > 0) { if (!v.lt || v.lx) { v.lt = now; v.lx = 0; } } else if (v.lt && !v.lx) v.lx = now;   // 봉쇄가 걸림 / 풀림
     if (o.ghw > 0 && !o.st && o.s !== 'gold') { if (!v.wt) v.wt = now; }   // 망령 예고 (T17c): 블록에 걸려 블록과 함께 옮겨진다
@@ -8223,6 +8247,9 @@ function m3Draw(dt) {
       if (f > 0) m3Seal(g, x, y, R, o.s, rm ? 1 : Math.min(1, (now - v.lt) / 650), f, v.lr || 0);
       else { v.lt = v.lx = 0; m3Block(g, x, y, R, o.s); }
     }
+    const cq = creep && creep.get(i);
+    if (cq) { v.cd = cq; v.ca = 1; } else if (v.ca > 0) v.ca = Math.max(0, v.ca - dt * 2.5);   // 떼어 놓거나 번지면 옅어진다
+    if (v.ca > 0 && !o.st && o.s !== 'gold') m3Creep(g, x, y, R, o.id, v.cd, v.cd[2], v.ca * pa, now);
     if (v.rt && !o.st && o.s !== 'gold') {       // 부식 블록: 얼룩이 번지고, 걷힐 때는 옅어진다
       const f = v.rx ? (rm ? 0 : 1 - (now - v.rx) / 700) : 1;
       if (f <= 0) v.rt = v.rx = 0;

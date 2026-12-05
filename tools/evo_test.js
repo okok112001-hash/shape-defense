@@ -1327,7 +1327,25 @@ function scene(type, lines, secs, opt) {
     const h0 = e.hp; Core.hit(e, 1e13, Core.stats(c), true); assert(e.hp === h0, '막힌 무기는 피해 없음'); Core.hit(e, 1e13, Core.stats(a), true); assert(e.hp < h0, '다른 무기는 그대로');
     run(S, H.up + 0.1, () => !!e.sh.up); const h1 = e.hp; assert(!e.sh.up); Core.hit(e, 1e13, Core.stats(c), true); assert(e.hp < h1, '다시 무방비');
   }
-  ok('초창기 보스 (T30): 거대체 세 레인, 분열체 둘씩 두 번, 소환체 대형 셋, 방패체는 가장 많이 때린 무기를 막음');
+  {
+    const S = pipe(65), H = Core.CHASE; for (let k = 0; k < 5; k++) S.slots[k] = null;
+    const W = ['rail', 'mortar', 'blaster', 'laser', 'tesla'].map((t, k) => put(t, k, 1)), e = summon(S, 'charge');
+    assert(Math.abs(e.speed / (Core.ENEMIES.summon.speed * BAL.enemySpd * BAL.bossSpd) - H.spd) < 1e-9, '다른 보스보다 20% 빠름');
+    const hitAll = (low) => W.forEach((w, k) => Core.hit(e, k === low ? 10 : 1e4, Core.stats(w), true)); for (const w of W) w.cd = 1e9; for (const o of S.m3.g) o.s = 'pulse';
+    e.speed = 0; for (const low of [4, 4, 0, 2]) {
+      e.ch.t = 1; hitAll(low); assert(Core.chaseTo(e) === low, '예고 레인 ' + low);
+      run(S, 0.8); assert(e.lane !== low || e.ch.ph === 0); run(S, 1.5); assert(e.lane === low && Math.abs(e.x - (low + 0.5) * 100) < 1 && e.ch.ph === 0, '가장 적게 때린 무기의 레인 ' + low + ' ' + e.x);
+    }
+  }
+  {   // 부식: 붙여 두면 계속 남고, 떼어 두면 사라진다
+    const S = pipe(66), b = S.m3, N = b.C; for (let k = 0; k < 5; k++) S.slots[k] = null;
+    for (let i = 0; i < b.g.length; i++) b.g[i] = { s: ['shotgun', 'mortar'][(i + Math.floor(i / N)) % 2], id: 8000 + i }; b.g[6].s = b.g[7].s = 'rail';
+    const e = summon(S, 'corrode'); e.speed = 0; S.wave.bq = []; const on = () => b.g.filter((o) => o.s === 'rail' && o.ru > 0).length;
+    for (const o of b.g) delete o.ruw; e.abT = 1e9; b.g[6].ru = Core.RUST.dur; b.g[6].rs = Core.RUST.spread;
+    let off = 0; run(S, 40, () => { if (!on()) off++; }); assert(!off && on() > 0, '붙은 부식은 계속 남음 ' + off);
+    b.g[7].s = 'shotgun'; delete b.g[7].ru; run(S, Core.RUST.dur + 0.2); assert(!on(), '떼면 사라짐');
+  }
+  ok('초창기 보스 (T30): 거대체 세 레인, 분열체 둘씩 두 번, 소환체 대형 셋, 방패체는 가장 많이 때린 무기를 막음, 돌격체는 가장 적게 때린 무기의 레인으로');
   // (g) 봉쇄 블록 (봉쇄체): 부식 블록과 같은 방식. 봉쇄 블록과 이어진 무기만 쏘지 않는다(재장전 시계도 멈춤). 떼면 다시 쏜다. 예전 방식의 칸 잠금은 그대로(위 검사)
   {
     const SL = Core.SEAL, S = pipe(46), b = S.m3, N = b.C;
