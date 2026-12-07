@@ -71,7 +71,9 @@ const GRADES = val('--grades') ? val('--grades').split(',').map(Number) : null; 
 const REJSON = val('--rejson');                             // 저장된 json 으로 환산만 다시
 const NOFAKE = args.includes('--nofake');                     // 가짜 d50(검증용)만 뺀다. 마디(25/100/300)는 항상 잰다
 const ALLPARTS = args.includes('--allparts');                 // X2·I5 팀에서 무기 파츠를 모두 잰다 (강화 탄두·채굴 칩 빼고. 범위 전용은 범위 무기만, T17n 대응표)
-const SOLO = args.includes('--solo');                         // 섞인 팀에서 한 칸만 운반하는 팀 (기준·가짜만): 무기마다 공격력이 듣는 정도 c_w 를 섞인 팀에서 확인 (T17n)
+const SOLO = args.includes('--solo');
+const SPX = args.includes('--sp');                            // 특별 파츠(보스·도전 파츠) 중 판과 상관없는 무기 파츠도 잰다 (T32a: 분열 탄창, 사령 나팔. --only 로 고른다)
+const spParts = () => (SPX ? Core.SP_IDS.filter((id) => !Core.PARTS[id].base && !Core.PARTS[id].board).map((id) => ({ kind: 'part', id })) : []);                         // 섞인 팀에서 한 칸만 운반하는 팀 (기준·가짜만): 무기마다 공격력이 듣는 정도 c_w 를 섞인 팀에서 확인 (T17n)
 
 // 팀
 const teams = [];
@@ -84,7 +86,7 @@ for (const W of Core.WEAPON_IDS) {
   const i5 = I5.includes(W);
   teams.push({
     name: (i5 ? 'I5:' : 'X2:') + W, sel: W, types: [0, 1, 2, 3, 4].map((i) => (i5 || i === 1 || i === 3 ? W : 'blaster')), carry: i5 ? [0, 1, 2, 3, 4] : [1, 3],
-    items: [...Core.AUG_POOL[W].filter((id) => id !== 'a_dmg').map((id) => ({ kind: 'aug', id })), ...xParts(W).map((id) => ({ kind: 'part', id }))],
+    items: [...Core.AUG_POOL[W].filter((id) => id !== 'a_dmg').map((id) => ({ kind: 'aug', id })), ...xParts(W).map((id) => ({ kind: 'part', id })), ...spParts()],
   });
 }
 teams.push({ name: 'P5', sel: 'P5', types: PART_TEAM.slice(), carry: [0, 1, 2, 3, 4],
@@ -99,7 +101,7 @@ if (SOLO) for (const [tn, ty] of [['S1', PART_TEAM], ['S2', Q5]]) ty.forEach((W,
 if (val('--team')) {
   const ty = val('--team').split(','), cr = (val('--carry') || '0').split(',').map(Number), W = ty[cr[0]];
   teams.push({ name: `T:${ty.join('-')}:${cr.join('-')}`, sel: 'team', types: ty, carry: cr, fakeOnly: true,
-    items: [...Core.AUG_POOL[W].filter((id) => id !== 'a_dmg').map((id) => ({ kind: 'aug', id })), ...soloItems(W).filter((it) => it.kind === 'part')] });
+    items: [...Core.AUG_POOL[W].filter((id) => id !== 'a_dmg').map((id) => ({ kind: 'aug', id })), ...soloItems(W).filter((it) => it.kind === 'part'), ...spParts()] });
 }
 
 // --only: 팀 이름(X2 의 무기 id 또는 P5)과 항목 id. 둘 다 주면 그 팀들 안의 그 항목만. 항목이 든 팀의 기준과 가짜는 자동 포함

@@ -2192,7 +2192,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
 {
   const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
   const P = Core.PARTS, sp = Core.SP_IDS;
-  assert.deepStrictEqual(sp.slice().sort(), ['clutch', 'coil', 'heart', 'medal', 'mimic', 'quick', 'reso', 'roam', 'sigil', 'slab', 'soul', 'wall'].sort(), '특별 파츠 목록');
+  assert.deepStrictEqual(sp.slice().sort(), ['bugle', 'clutch', 'coil', 'cryst', 'heart', 'medal', 'mimic', 'quick', 'reso', 'roam', 'sigil', 'slab', 'smag', 'soul', 'wall'].sort(), '특별 파츠 목록');
   for (const id of sp) { assert(P[id].one && P[id].min === 3, id + ' 전설·하나만'); assert(Core.WEAPON_PART_IDS.indexOf(id) < 0 && Core.BASE_PART_IDS.indexOf(id) < 0, id + ' 보통 뽑기에 없음'); assert(Core.partTag(id), id + ' 출처'); }
   const pipe = (seed) => { Core.seed(seed); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); return Core.S; };
   const toRest = (S) => { S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert.strictEqual(S.prep.phase, 'rest'); };
@@ -2201,7 +2201,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
     const S = pipe(81); let L = 0, T = 0, bad = 0;
     for (let i = 0; i < 20000; i++) { const d = Core.bossDrop('ghost'); if (d.kind !== 'p') continue; if (d.g === 3) { L++; if (d.id === 'soul') T++; else if (P[d.id].sp) bad++; } }
     assert(!bad && L > 0 && T === L, `전리품: 보스 보상의 전설은 늘 ${T}/${L}`);
-    let X = 0; for (let i = 0; i < 3000; i++) { const d = Core.bossDrop('summon'); if (d.kind === 'p' && P[d.id].sp) X++; } assert(!X, '전리품 없는 보스');
+    let X = 0; for (let i = 0; i < 3000; i++) { const d = Core.bossDrop('scale'); if (d.kind === 'p' && P[d.id].sp) X++; } assert(!X, '전리품 없는 보스');
     S.pipe = false; let Y = 0; for (let i = 0; i < 3000; i++) { const d = Core.bossDrop('ghost'); if (d.kind === 'p' && P[d.id].sp) Y++; } assert(!Y, '예전 방식은 없음'); S.pipe = true;
   }
   // 흡혼 장치: 처치마다 기지 회복, 망령 블록 영향 없음
@@ -2210,12 +2210,13 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
     const e = Core.spawn('basic', 0); const h0 = S.hp; Core.kill(e, Core.stats(w)); near(S.hp - h0, S.maxHp * 0.002, '흡혼 회복');
     assert(Core.stats(w).noGhost);
   }
-  // 강화 공명기: 무기 칸 중 가장 높은 강화로, 부식 무시. 다른 무기 강화가 오르면 따라감
+  // 강화 공명기 (T32a 부터 도전 파츠): 무기 칸 중 가장 높은 강화로. 다른 무기 강화가 오르면 따라감. 부식은 그대로 받음
   {
     const S = pipe(83), a = S.slots[0], b = S.slots[1]; a.lv = 0; b.lv = 30; for (const k of [2, 3, 4]) S.slots[k].lv = 0;
     const d0 = Core.stats(a).dmg; a.parts[0] = { id: 'reso', g: 3 }; Core.dirty(a);
     near(Core.stats(a).dmg / d0, Math.pow(1.05, 30), '공명 30강'); b.lv = 40; near(Core.stats(a).dmg / d0, Math.pow(1.05, 40), '공명 따라감');
-    a.rz = 1; Core.dirty(a); near(Core.stats(a).dmg / d0, Math.pow(1.05, 40), '부식 무시');
+    a.rz = 1; Core.dirty(a); near(Core.stats(a).dmg / d0, Math.pow(1.05, 40) * (1 - Core.RUST.cut), '부식은 받음');
+    assert(P.reso.sp === 'chal' && !P.reso.boss, '공명기는 도전 파츠');
   }
   // 모방 칩: 왼쪽 칸의 첫째 파츠 + 공격력 20%. 왼쪽이 바뀌면 따라감
   {
@@ -2286,13 +2287,68 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
     Core.swapSlots(0, 3); assert(S.slots[3] === w); near(used(1), 1.77, '옮긴 뒤 +77%', 0.001); used(2.1); near(used(1), 1, '3초 뒤 보통', 0.001);
     w.parts[0] = null; Core.dirty(w); for (const o of b.g) o.s = 'zz'; near(used(1), 0, '떼면 꺼짐', 1e-6);
   }
+  // 결정 배양기 (T32a): 0행부터 3초마다 닿은 같은 종류로 모두 번짐 (부식과 같은 방식), 결정 하나마다 이어진 같은 종류 무기 +20%, 부식이 이김, 떼면 사라짐
+  {
+    const S = pipe(97), b = S.m3, w = S.slots[1], T = w.type; S.slots[3] = Core.newWeapon(T);   // 1번·3번 칸이 같은 종류 (3번은 파츠 없음)
+    for (const k of [0, 2, 4]) S.slots[k] = Core.newWeapon(T === 'laser' ? 'blaster' : 'laser');
+    w.parts = [{ id: 'cryst', g: 3 }, null, null]; Core.dirty(w); toRest(S); Core.prepGo();
+    const O = S.slots[0].type;
+    const lay = () => { for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; for (const k of ['cy', 'cs', 'ru', 'rs', 'ruw', 'sl', 'gh', 'ghw', 'st', 'sv', 'rb']) delete o[k]; o.s = O; }
+      for (const i of [1, 6, 11, 12, 13, 8, 3]) b.g[i].s = T; };   // 1번 칸 아래 → 둘째 줄 → 셋째 줄 가로 → 3번 칸으로 이어진 U 자
+    lay(); S.prep.rdy = 0; S.spawnAcc = -1e9; S.wave.bq = []; S.pendingBoss = null; S.enemies = []; b.cyT = null;
+    const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) Core.step(1 / 60); };
+    run(2.9); assert(!b.g.some((o) => o.cy > 0), '3초 전에는 없음');
+    run(0.2); assert(b.g[1].cy > 0 && b.g.filter((o) => o.cy > 0).length === 1, '0행에 먼저');
+    run(3); assert(b.g[6].cy > 0 && b.g.filter((o) => o.cy > 0).length === 2, '3초 뒤 이웃으로');
+    run(3); assert(b.g[11].cy > 0 && !(b.g[12].cy > 0), '한 칸씩 (길이 하나라)');
+    run(13); const n = b.g.filter((o) => o.cy > 0).length; assert(n === 7, '모두 번짐 ' + n);
+    assert(b.g.every((o, i) => !(o.cy > 0) || o.s === T), '같은 종류만');
+    near(Core.stats(w).dmg / Core.stats(S.slots[3]).dmg, 1, '파츠 없는 같은 종류 무기도 같이');
+    assert.strictEqual(w.cz, 7); assert.strictEqual(S.slots[3].cz, 7);
+    run(10); assert(b.g.filter((o) => o.cy > 0).length === 7, '붙어 있으면 계속 남음');
+    const e = Core.spawn('corrode', 0); e.boss = true; e.y = 100; e.hp = e.maxHp = 1e15; e.speed = 0; e.abT = 1e9;   // 부식체가 있어야 부식이 남는다
+    b.g[12].ru = 5; b.g[12].rs = 9; run(1 / 60); assert(!(b.g[12].cy > 0), '부식이 이김'); delete b.g[12].ru; delete b.g[12].rs; e.dead = true; S.enemies = [];
+    b.g[11].st = 1; run(1 / 60); assert(!(b.g[11].cy > 0), '굳으면 사라짐'); delete b.g[11].st;
+    // 떼어 놓은 결정은 6초 뒤 사라짐: 3번(0행 아래 둘째 줄 8) 칸을 다른 종류 사이로 옮긴다
+    const sep = 18; b.g[sep].s = T; b.g[sep].cy = 5; b.g[sep].cs = 1; for (const j of [13, 17, 19, 23]) if (b.g[j].s === T && j !== 13) b.g[j].s = O; b.g[13].s = O; delete b.g[13].cy;
+    run(6.5); assert(!(b.g[sep].cy > 0), '떼면 사라짐');
+    // 효과: 결정 하나마다 +20%
+    const st0 = Core.stats(w).dmg, cz = w.cz; w.cz = 0; Core.dirty(w); near(st0 / Core.stats(w).dmg, 1 + 0.2 * cz, '결정마다 +20%'); w.cz = cz; Core.dirty(w);
+    // 파츠를 떼면 모두 사라짐
+    w.parts = [null, null, null]; Core.dirty(w); run(0.5); assert(!b.g.some((o) => o.cy > 0), '파츠가 없으면 사라짐');
+  }
+  // 분열 탄창 (T32a): 공격 한 번에 처음 맞은 적에서 2발 → 맞으면 2발씩, 모두 6발, 같은 적은 다시 안 노림
+  {
+    Core.seed(98); Core.test.newGame({ god: true }, 520); const S = Core.S;
+    for (let k = 0; k < 5; k++) S.slots[k] = null; const w = S.slots[2] = Core.newWeapon('blaster'); w.parts[0] = { id: 'smag', g: 3 }; Core.dirty(w);
+    S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemies = [];
+    const es = []; for (let i = 0; i < 10; i++) { const e = Core.spawn('basic', i % 5); e.x = 40 + 35 * i; e.y = 300 + (i % 3) * 20; e.hp = e.maxHp = 1e9; e.speed = 0; es.push(e); }
+    w.cd = 1e9; const st = Core.stats(w); w.smB = 1; Core.hit(es[0], 1, st);
+    assert.strictEqual(S.bullets.filter((b) => b.smg === 1).length, 2, '1차 2발'); assert(!(w.smB > 0), '공격 한 번에 한 번');
+    Core.hit(es[0], 1, st); assert.strictEqual(S.bullets.filter((b) => b.smg).length, 2, '두 번째 적중은 분열 없음');
+    for (let i = 0; i < 120; i++) Core.step(1 / 60);
+    const got = es.filter((e) => e.hp < e.maxHp).length; assert(got === 7, '맞은 적 = 처음 1 + 1차 2 + 2차 4: ' + got);
+  }
+  // 사령 나팔 (T32a): 처치하면 확률로 아군 탄 (그 적의 최대 체력), 닿은 적에게 min(남은, 적 체력), 아군이 쓰러뜨린 적은 다시 안 나옴
+  {
+    Core.seed(99); Core.test.newGame({ god: true }, 520); const S = Core.S;
+    for (let k = 0; k < 5; k++) S.slots[k] = null; const w = S.slots[2] = Core.newWeapon('blaster'); w.parts[0] = { id: 'bugle', g: 3 }; Core.dirty(w);
+    S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemies = []; w.cd = 1e9; const st = Object.assign({}, Core.stats(w), { bugle: 1 });
+    const d = Core.spawn('basic', 2); d.x = 200; d.y = 500; d.maxHp = 100; d.hp = 1; d.speed = 0; Core.kill(d, st);
+    const al = S.bullets.filter((b) => b.al); assert(al.length === 1 && al[0].al.hp === 100, '아군 하나, 체력 100');
+    const a = Core.spawn('basic', 2); a.x = 200; a.y = 420; a.hp = a.maxHp = 30; a.speed = 0;
+    const c = Core.spawn('basic', 2); c.x = 200; c.y = 340; c.hp = c.maxHp = 500; c.speed = 0;
+    S.bullets = al.map((b) => Object.assign(b, { st })); for (let i = 0; i < 120; i++) Core.step(1 / 60);
+    assert(a.dead, '첫 적 쓰러짐'); assert(Math.abs(c.maxHp - c.hp - 70) < 1e-6, '남은 70 만큼: ' + (c.maxHp - c.hp));
+    assert(!S.bullets.some((b) => b.al), '체력이 다하면 사라짐 (쓰러뜨린 적은 다시 안 나옴)');
+  }
   // 도전자의 인장: 카드 한 장 더
   {
     const S = pipe(91); S.base.parts[0] = { id: 'sigil', g: 3 }; Core.bdirty(); S.chRw = { cards: Array.from({ length: 10 }, () => ({ k: 'g', v: 1 })), picked: [], done: false };
     for (let i = 0; i < 3; i++) Core.chalPick(i); assert(!S.chRw.done, '3장으로 안 끝남'); Core.chalPick(3); assert(S.chRw.done, '4장');
   }
 }
-ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·사신의 서약·유격 동력기');
+ok('특별 파츠 (T18): 보스 전설은 전리품·도전 카드는 훈장, 흡혼·공명·모방·석판·충전·순발·철벽 문장·심장·훈장·인장·사신의 서약·유격 동력기·결정 배양기·분열 탄창·사령 나팔');
 Core.seed(null);
 /* T25. 아이템: 거래 티켓·보스 수배서·금고 둘·보급 신호탄·증강 재선택권·황금 블록 주머니·승급석 */
 {

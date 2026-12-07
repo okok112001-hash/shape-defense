@@ -256,6 +256,7 @@ const Snd = (function () {
     hitstone: [200, () => { tone('sine', 110, 52, 0.28, 0.16); hiss(0.3, 0.12, 700, 0.9, 'bandpass', 0.01); hiss(0.12, 0.06, 3200, 1.5, 'highpass', 0.05); }],   // 석화: 묵직하게 굳고 돌가루
     stonetap: [120, () => { tone('triangle', 180, 120, 0.07, 0.07); hiss(0.04, 0.05, 1600, 2, 'bandpass'); }],                                       // 굳은 칸은 안 움직임: 딱
     hitghost: [250, () => { tone('sine', 620, 880, 0.5, 0.06); tone('sine', 932, 660, 0.55, 0.04, 0.08); hiss(0.6, 0.05, 1200, 0.6, 'bandpass', 0.02); }],              // 망령: 서늘하게 오르내리는 두 음과 바람 소리
+    cryst: [250, () => { tone('sine', 1760, 2093, 0.12, 0.022); tone('triangle', 2637, 2637, 0.16, 0.014, 0.05); }],                                 // 결정이 돋음: 맑은 딩 (T32a 임시)
     hitcorr: [200, () => { hiss(0.35, 0.16, 900, 1.2, 'bandpass'); tone('sawtooth', 160, 60, 0.35, 0.09); }],                                         // 녹아내리는 지글 소리
     clear: [800, () => { pad('triangle', 392, 0.45, 0.05, 0, 0.02); [523, 659, 784].forEach((f, i) => pad('sine', f, 1.2 - i * 0.12, 0.05 - i * 0.008, 0.13 + i * 0.045, 0.06)); pad('sine', 262, 1.3, 0.05, 0.13, 0.08); hiss(0.6, 0.012, 1100, 0.6, 'lowpass', 0.1); }],   // 웨이브를 막음: 내려앉는 음 뒤에 부드럽게 퍼지는 화음
     wave: [500, () => { seq('triangle', [523, 784], 0.16, 0.07, 0.09); hiss(0.25, 0.025, 1800, 0.7, 'lowpass'); }],                                  // 웨이브 시작: 가볍게 올라가는 두 음 (보스 경보보다 작게)
@@ -489,6 +490,10 @@ Object.assign(PICON, {
   wall: `<path ${SPF} d="M2.500 21.500V4.500h4.800v3.800h2.400V4.500h4.600v3.800h2.400V4.500h4.800v17z"/><path d="M9 21.500v-4a3 3 0 0 1 6 0v4"/>`,   // 성벽
   heart: `<path ${SPF} d="M12 21.500C5 16.600 1.800 12.600 1.800 8.300A5.300 5.300 0 0 1 12 5.800a5.300 5.300 0 0 1 10.200 2.500c0 4.300-3.200 8.300-10.200 13.200z"/><path d="M5.500 12h3.200l2-3.300 2.800 5.600 1.600-2.300h3.400" stroke-width="2.200"/>`,   // 뛰는 심장
   medal: `<path d="M5 1.500 9.800 9M19 1.500 14.200 9M9.500 1.500h5"/><circle ${SPF} cx="12" cy="15.200" r="6.800"/><path d="M9 15.200l2.300 2.300 3.900-4.300"/>`,   // 훈장
+  // T32a 임시 아이콘 (T32b 에서 다시): 결정 배양기 = 블록에서 돋은 결정, 분열 탄창 = 하나에서 둘로 갈라지는 탄, 사령 나팔 = 나팔
+  cryst: `<rect x="2.500" y="11.500" width="19" height="10" rx="2" stroke-opacity=".6" stroke-width="1.500"/><path ${SPF} d="M12 2.500l3 5-3 6.500-3-6.500zM6 7.500l2 3.200-2 3.800-2-3.800zM18 7.500l2 3.200-2 3.800-2-3.800z"/>`,
+  smag: `<circle ${SPF} cx="5.500" cy="17.500" r="3"/><path d="M8 15.500 12.500 12M12.500 12l7-7M12.500 12l7 2.500"/><circle cx="19.500" cy="5" r="1.600" fill="currentColor"/><circle cx="19.500" cy="14.500" r="1.600" fill="currentColor"/>`,
+  bugle: `<path ${SPF} d="M15 5.500 21.500 2v15L15 13.500z"/><path d="M15 6.500H4.500v6H15M7.500 12.500v4.500h3V12.500M2.500 8v3"/>`,
   sigil: `<circle ${SPF} cx="12" cy="5.600" r="4"/><path d="M10.300 9.400c0 2.600-1 4-3.600 4.600M13.700 9.400c0 2.600 1 4 3.600 4.600"/><path ${SPF} d="M3.500 14h17v4h-17z"/><path d="M5.500 22h13"/>`,   // 도장 (도전 웨이브를 받을 때 찍는 것)
 });
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -3280,6 +3285,7 @@ const WDESC = {
   corrode: '블록을 부식시킵니다. 이어진 무기는 약해지고 부식이 번집니다.', jammer: '블록을 봉쇄합니다. 이어진 무기는 쏘지 못합니다.',
   jumble: '블록판의 한 줄을 모두 새 블록으로 바꿉니다.', charge: '가장 적게 때린 무기 쪽으로 옮겨 다닙니다.',
   shield: '가장 많이 때린 무기를 방패로 막습니다.', giant: '세 레인을 차지할 만큼 크고 단단합니다.',
+  split: '쓰러지면 양옆으로 갈라지고, 갈라진 것도 또 갈라집니다.', summon: '졸개 무리를 여러 모양으로 불러냅니다.',
 };
 const WTEAR = (() => { let d = 'M0 0'; for (let i = 0; i < 14; i++) d += `L${i * 10 + 5} 7L${i * 10 + 10} 0`; return `<svg class="wtr" viewBox="0 -1 140 10" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="${d}V-1H0z"/><path class="l" d="${d}" vector-effect="non-scaling-stroke"/></svg>`; })();   // 찢어진 아래쪽
 function wantHtml() {
@@ -5629,6 +5635,13 @@ function drawGatShot(b) {
   ctx.beginPath(); lanceTo(b.x, b.y, ux, uy, 4, 1.15, 26 * k * tl + 3); ctx.fillStyle = c; ctx.fill();
 }
 // 보조 포탑의 작은 탄
+// 사령 나팔의 아군 (T32a 임시): 적과 같은 모양을 무기 색의 옅은 면 + 선으로. 남은 체력만큼 진하게
+function drawAlly(b) {
+  const a = b.al, f = Math.max(0.35, Math.min(1, a.hp / a.h0));
+  enemyPath({ type: a.ty, x: b.x, y: b.y, r: a.r });
+  ctx.fillStyle = rgba(b.c, 0.16 * f); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = rgba(b.c, 0.85 * f); ctx.stroke();
+}
 function drawTurShot(b) {
   const L = VX.light, c = b.c, sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, tl = Math.min(1, (b.d0 - b.left) / 40);
   VX.add();
@@ -7230,6 +7243,7 @@ function drawAll() {
   ctx.lineCap = 'round';
   for (const b of S.bullets) {
     const ev = b.st && b.st.evo, k = ev ? 1.2 : 1;   // 진화한 무기의 탄은 20% 크고 더 밝다
+    if (b.al) { drawAlly(b); ctx.lineCap = 'round'; continue; }   // 사령 나팔의 아군 (T32a, 임시 그림: T32b 에서 다시)
     if (b.big) {                            // 거대탄, 슬러그탄
       if (b.r > 30) drawGiant(b); else drawSlug(b, k);
       ctx.lineCap = 'round';
@@ -8018,6 +8032,17 @@ function m3Icon(t) {                              // 무기 아이콘 그림 (�
   if (!(t in m3ic)) { m3ic[t] = null; loadSvgImg(icon(t, 64)).then(im => { m3ic[t] = im; }); }
   return m3ic[t];
 }
+// 결정 블록 (T32a 임시): 네 귀에 무기 색 마름모 결정 (또렷한 선 + 옅은 면 + 반사선 하나)
+function m3CrystTmp(g, x, y, R, s) {
+  const h = R * 1.05, col = C.WEAPONS[s].color, a = h * 0.3;
+  g.lineWidth = 1.6; g.lineJoin = 'round';
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const px = x + sx * (h - a * 0.75), py = y + sy * (h - a * 0.75);
+    g.beginPath(); g.moveTo(px, py - a); g.lineTo(px + a * 0.6, py); g.lineTo(px, py + a); g.lineTo(px - a * 0.6, py); g.closePath();
+    g.fillStyle = rgba(col, 0.35); g.fill(); g.strokeStyle = col; g.stroke();
+    g.beginPath(); g.moveTo(px - a * 0.2, py - a * 0.45); g.lineTo(px - a * 0.38, py); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.2; g.stroke(); g.lineWidth = 1.6;
+  }
+}
 function m3Block(g, x, y, R, s) {              // 무기 블록 (무기 색 테두리 + 아이콘)
   const h = R * 1.05, col = C.WEAPONS[s].color;
   m3RR(g, x - h, y - h, h * 2, h * 2, 7);
@@ -8460,6 +8485,7 @@ function m3Draw(dt) {
       else m3Rust(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.rt) / 900), f, o.ru || 0, now);
     }
     else if (v.rwt && !o.st && o.s !== 'gold') m3Rust(g, x, y, R, o.id, RW_U * Math.max(0, 1 - (o.ruw || 0) / C.RUST.warn), 1, 0, now);   // 예고 동안 얼룩이 조금씩 번진다
+    if (o.cy > 0 && !o.st && o.s !== 'gold' && !(o.ru > 0)) m3CrystTmp(g, x, y, R, o.s);   // 결정 블록 (T32a 임시 그림, T32b 에서 다시)
     if (v.ht && !o.st && o.s !== 'gold') {       // 망령 블록: 안개가 서서히 덮고, 떠날 때는 위로 흩어지며 옅어진다
       const f = v.hx ? (rm ? 0 : 1 - (now - v.hx) / 800) : 1;
       if (f <= 0) v.ht = v.hx = 0;

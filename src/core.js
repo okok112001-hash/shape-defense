@@ -189,8 +189,15 @@ const PARTS = {
     d: v => `이 무기로 처치할 때마다 기지 체력을 최대 체력의 ${v}% 회복 · 망령 블록과 이어져도 적을 회복시키지 않음` },
   slab:   { sp: 'boss', boss: 'stone', one: 1, board: 1, name: '석판 각인기', min: 3, v: [3, 3, 3, 3], ap: (s, v) => { s.slab = Math.max(s.slab || 0, v); },
     d: v => `웨이브마다 블록 ${v}개가 이 무기 종류의 돌이 됨. 돌은 옮길 수 없지만 이 무기 종류에만 이어지고 하나를 ${SLAB_N}개로 셈` },
-  reso:   { sp: 'boss', boss: 'corrode', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; s.noRust = 1; },
-    d: () => '이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로) · 부식 블록과 이어져도 약해지지 않음' },
+  reso:   { sp: 'chal', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; },   // T32a: 부식체 보스 파츠 → 도전 파츠 (부식 무시는 뺌)
+    d: () => '이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로)' },
+  // T32a (사용자 2026-12-07): 부식체·분열체·소환체 보스 파츠
+  cryst:  { sp: 'boss', boss: 'corrode', one: 1, board: 1, name: '결정 배양기', min: 3, v: [20, 20, 20, 20], ap: (s) => { s.cryst = 1; },
+    d: v => `웨이브 중 이 무기 바로 아래 블록에서 결정이 돋아 ${RUST.spread}초마다 닿은 같은 종류 블록으로 번짐. 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +${v}%` },
+  smag:   { sp: 'boss', boss: 'split', one: 1, name: '분열 탄창', min: 3, v: [13, 13, 13, 13], w: [6.5, 6.5, 6.5, 6.5], ap: (s, v, w) => { s.smag = Math.max(s.smag || 0, v / 100); s.smag2 = Math.max(s.smag2 || 0, w / 100); },
+    d: (v, w) => `공격마다 처음 맞은 적에게서 탄 2발이 가장 가까운 적 둘에게 날아감(피해 ${v}%). 그 탄이 맞으면 또 2발씩(피해 ${w}%)` },
+  bugle:  { sp: 'boss', boss: 'summon', one: 1, name: '사령 나팔', min: 3, v: [50, 50, 50, 50], ap: (s, v) => { s.bugle = Math.max(s.bugle || 0, v / 100); },
+    d: v => `이 무기로 쓰러뜨린 적(보스 제외)이 ${v}% 확률로 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력만큼)` },
   coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [100, 100, 100, 100], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
     d: (v, w) => `공격하지 않은 시간동안 충전합니다. 충전한 후에 공격 시 공격 속도 ${v}%, 공격력 ${w}% 증가.` },
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
@@ -217,6 +224,9 @@ const CLUTCH = { t: 4, m: 5.44 };     // 사신의 서약(예전 이름 사형 �
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
 const SLAB_N = 3;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
+const CRYST = { d: 0.2 };             // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +20% (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
+const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
+const BUGLE = { sp: 170 };            // 사령 나팔 (T32a): 아군이 위로 날아가는 속도
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
 const SP_TAG = { boss: '보스 파츠', chal: '도전 파츠' };   // 화면에 쓰는 이름 (사용자 2026-12-04. 주석의 보스 전리품·도전 훈장은 예전 이름)
@@ -909,7 +919,8 @@ function stats(w) {
   if (s.reso) lm = Math.max(lm, resoMul(w));   // 강화 공명기
   s.dmg = d.dmg * lm * Math.max(0.2, 1 + s.dmgPct);
   s.cd = d.cd / BAL.baseRate / Math.max(0.4, 1 + s.ratePct);
-  if (w.rz && !s.noRust) s.dmg *= 1 - RUST.cut;   // 부식 블록과 이어진 무기 (강화 공명기는 그대로)
+  if (w.cz) s.dmg *= 1 + CRYST.d * w.cz;   // 결정 블록과 이어진 무기 (T32a): 결정 하나마다 (더함)
+  if (w.rz) s.dmg *= 1 - RUST.cut;   // 부식 블록과 이어진 무기
   if (hasPact('glass')) s.dmg *= PACT.glassDmg;
   if (hasPact('focus')) s.dmg *= PACT.focusDmg;
   if (hasPact('overheat')) s.cd /= PACT.heatRate;
@@ -1184,7 +1195,7 @@ function moveInv(a, b) { // 인벤토리 안에서 자리 바꾸기
 }
 // 봉쇄체가 잠근 칸(잠금이 실제로 걸린 때만. 예고 중에는 아직 옮길 수 있다)
 function isLocked(k) { const lk = S.locks && S.locks[k]; return !!lk && lk.l > 0; }
-function unrust(w) { if (!w) return; if (w.rz || w.gz) { w.rz = 0; w.gz = 0; dirty(w); } w.sz = 0; }   // 칸을 떠난 무기는 부식·봉쇄·망령 블록과 이어져 있지 않다
+function unrust(w) { if (!w) return; if (w.rz || w.gz || w.cz) { w.rz = 0; w.gz = 0; w.cz = 0; dirty(w); } w.sz = 0; }   // 칸을 떠난 무기는 부식·봉쇄·망령·결정 블록과 이어져 있지 않다
 // 연결 모드: 무기는 인벤토리에 들어가지 않는다 (사용자 결정 2026-11-28. 무기는 교체로만 바꾸고, 장착 해제·분해 없음).
 // 그래서 인벤토리 무기를 장착하는 길은 빈 칸에만 (예전 저장에 남은 무기가 있어도 setState 가 정리한다)
 function equipWeapon(invIdx, slot) {
@@ -1745,6 +1756,32 @@ function flingFx(e) {
   const l = Math.hypot(ax, ay);
   fx({ k: 'fling', d: 0.8, x: e.x, y: e.y, r: e.r, ty: e.type, ax: ax / l, ay: ay / l, b: b.k });
 }
+// 분열 탄창 (T32a, 분열체 보스 파츠): 공격 한 번(w.smB)에 처음 맞은 적 하나에서 가장 가까운 다른 적 둘에게 탄 (1차 st.smag),
+// 그 탄이 맞으면 또 가장 가까운 둘에게 (2차 st.smag2). 거기서 멈춘다. 이 사슬에서 이미 맞았거나 노린 적은 다시 노리지 않는다. 갈라진 탄의 적중(smIn)은 공격으로 세지 않는다
+let smIn = false, alIn = false;
+function smagHit(e, st) {
+  const w = st.w; if (smIn || !w || !(w.smB > 0) || ghW(st)) return;
+  w.smB--; smagGo(e, st, 1, new Set([e]));
+}
+function smagGo(e, st, gen, ch) {
+  const m = gen === 1 ? st.smag : st.smag2; if (!(m > 0)) return;
+  const pk = [];   // 가장 가까운 SMAG.n 명 (화면 안, 사슬 밖)
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const o = S.enemies[i]; if (o.dead || ch.has(o) || o.y + o.r <= 0) continue;
+    const dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+    if (pk.length < SMAG.n) pk.push([dd, o]); else if (dd < pk[SMAG.n - 1][0]) pk[SMAG.n - 1] = [dd, o]; else continue;
+    pk.sort((a, b) => a[0] - b[0]);
+  }
+  for (const [, o] of pk) {
+    ch.add(o);
+    bullet(e.x, e.y, Math.atan2(o.x - e.x, e.y - o.y), st.dmg * m, st, 1e4, { split: 0, rico: 0, pierce: 0, r: 3.5, sp: SMAG.sp, smg: gen, smT: o, smC: ch });
+  }
+}
+// 사령 나팔 (T32a, 소환체 보스 파츠): 쓰러진 적과 같은 모양의 아군 (탄으로 흉내). 위로 천천히 날아가며 닿은 적에게 min(남은 체력, 그 적 체력)만큼 피해(치명타 없음, 부식·취약은 듦)를 주고
+// 그만큼 줄어든다. 0 이 되거나 화면 위로 나가면 사라짐. 같은 적은 두 번 맞히지 않는다. 피해 기록은 이 무기
+function allyGo(e, st) {
+  bullet(e.x, e.y, 0, 0, st, 1e4, { split: 0, rico: 0, pierce: 1e9, r: e.r, sp: BUGLE.sp, al: { hp: e.maxHp, ty: e.type, r: e.r, h0: e.maxHp } });
+}
 function kill(e, st) {
   if (e.dead) return;
   if (e.cr) { crateOpen(e); return; }        // 보급 상자: 처치가 아니다
@@ -1757,6 +1794,7 @@ function kill(e, st) {
   if (hasPact('blood') && ++S.bloodN >= PACT.bloodEvery) { S.bloodN = 0; S.hp = Math.min(S.maxHp, S.hp + S.maxHp * PACT.bloodHeal * healMul()); }
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
   if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
+  if (st && st.bugle && !e.boss && !alIn && rnd() < st.bugle) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다
   if (BIGK && !e.boss) flingFx(e);           // 큰 한 방으로 쓰러짐 (T10c)
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
   if (e.boss) fx({ k: 'bosskill', d: 1.1, x: e.x, y: e.y, r: e.r, type: e.type });   // 보스 처치 연출 (화면 흔들림 포함)
@@ -1939,6 +1977,7 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   e.nAcc = (e.nAcc || 0) + d; if (crit) e.nCrit = true;
   if (e.hp <= 0 || S.t - (e.nT || -1) >= 0.2) flushNum(e);
   const ex = e.x, ey = e.y;
+  if (st.smag) smagHit(e, st);
   if (e.hp <= 0) kill(e, st);
   if (st.splash && !noSplash && !noFx) {
     const R = 62 * (1 + st.areaPct);
@@ -2678,6 +2717,7 @@ function acidTick(p, dt, seen) {
     got.add(e);                            // 웅덩이가 겹쳐도 같은 무기의 지속 피해는 한 번만
     const dps = p.dps * cm * (e.boss || e.type === 'heavy' ? (1 + st.bossPct) * (st.bossM || 1) : (1 + st.mobPct) * (st.mobM || 1));
     dot(e, dps * dt, st);
+    if (st.smag && !gh) smagHit(e, st);   // 분열 탄창: 웅덩이도 공격 한 번에 처음 맞은 적에서
     if (!e.dead && !gh && st.dsv && !e.boss && e.hp / e.maxHp <= st.dsv) dissolve(e, st);   // 용해
   }
 }
@@ -3005,6 +3045,38 @@ function rustStep(b, dt, on) {   // 부식 블록: 시간이 다 되거나, 굳�
   if (add) { for (const j of add) rustOn(b, j); snd('hitcorr'); }
   for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && o.ru != null && !(o.ru > 0)) { if (on && rustSoon(b, i)) { o.ru = 1e-3; continue; } delete o.ru; delete o.rs; b.ev.push({ k: 'rustEnd', i }); } }
 }
+// 결정 배양기 (T32a, 부식체 보스 파츠): 부식 블록과 같은 방식의 결정 블록 (o.cy 남은 시간, o.cs 번짐 시계).
+// 웨이브 중(준비 시간 뒤) 이 파츠를 단 무기 바로 아래(0행) 블록이 그 무기 종류면 RUST.spread 초마다 결정이 돋고, 결정은 spread 초마다 닿은 같은 종류 블록으로 모두 번진다.
+// 블록마다 RUST.dur 초 뒤 사라지지만 이웃 결정이 다시 번져 와 붙어 있는 동안은 남는다(떼면 사라짐). 굳거나·황금·잡석·부식·봉쇄·망령이 되면 바로 사라진다(부식이 이김).
+// 다른 블록으로 바뀌면(교란·급류는 새 블록) 함께 사라지고, 파츠를 단 무기가 없어지면 모두 사라진다
+const cyOk = (o) => !!o && !o.st && !o.rb && o.s !== 'gold' && !(o.ru > 0) && !o.sl && !o.gh;
+function cyOn(b, i) { const o = b.g[i], re = o.cy != null; o.cy = RUST.dur; o.cs = RUST.spread; if (!re) b.ev.push({ k: 'cryst', i }); }
+function cyTo(b, i) {   // 판 칸 i 의 결정이 번질 수 있는 이웃 칸들
+  const s = b.g[i].s, r = Math.floor(i / b.C), c = i % b.C;
+  return [r > 0 ? i - b.C : -1, r < b.R - 1 ? i + b.C : -1, c > 0 ? i - 1 : -1, c < b.C - 1 ? i + 1 : -1].filter(j => { const p = j >= 0 && b.g[j]; return p && p.s === s && cyOk(p) && !(p.cy > RUST_E); });
+}
+function cySoon(b, i, seeds) {   // 곧(0.2초 안) 다시 결정이 올 칸: 잠깐 사라졌다 다시 돋지 않고 이어진다
+  if (seeds.has(i) && b.cyT < 0.2) return true;
+  for (let j = 0; j < b.g.length; j++) { const p = b.g[j]; if (p && j !== i && p.cy > 0.3 && p.cs < 0.2 && cyTo(b, j).indexOf(i) >= 0) return true; }
+  return false;
+}
+function crystStep(b, dt) {
+  const seeds = new Set(), on = boardOn() === b && !S.prep.rdy && S.slots.some(w => w && stats(w).cryst);
+  if (on) for (let k = 0; k < LANES; k++) { const w = S.slots[k]; if (w && stats(w).cryst && b.g[k] && b.g[k].s === w.type) seeds.add(k); }
+  let add = null;
+  for (const o of b.g) if (o && o.cy != null) { o.cy = on && cyOk(o) ? o.cy - dt : 0; o.cs -= dt; }
+  if (on) {
+    b.cyT = (b.cyT == null ? RUST.spread : b.cyT) - dt;
+    if (b.cyT <= 0) { b.cyT += RUST.spread; for (const k of seeds) if (cyOk(b.g[k]) && !(b.g[k].cy > RUST_E)) (add || (add = new Set())).add(k); }
+    for (let i = 0; i < b.g.length; i++) {
+      const o = b.g[i]; if (!o || !(o.cy > 0) || o.cs > 0) continue;
+      o.cs += RUST.spread;
+      if (o.cy > RUST_E) for (const j of cyTo(b, i)) (add || (add = new Set())).add(j);
+    }
+  } else b.cyT = null;
+  if (add) { for (const j of add) cyOn(b, j); snd('cryst'); }
+  for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && o.cy != null && !(o.cy > 0)) { if (on && cyOk(o) && cySoon(b, i, seeds)) { o.cy = 1e-3; continue; } delete o.cy; delete o.cs; b.ev.push({ k: 'crystEnd', i }); } }
+}
 function bossStep(dt) {
   const alive = {};
   for (let i = 0, n = S.enemies.length; i < n; i++) {
@@ -3135,6 +3207,7 @@ function bossStep(dt) {
   S.shOn = !!alive.shield;
   // 부식·봉쇄·망령 블록: 시간이 다 되거나, 굳거나, 그 보스가 없어지면 사라진다
   if (b) rustStep(b, dt, !!alive.corrode);
+  if (b) crystStep(b, dt);   // 결정 배양기 (T32a)
   if (b) for (const [k, boss, end] of [['sl', 'jammer', 'sealEnd'], ['gh', 'ghost', 'ghostEnd']]) {
     const i = blkAt(b, k);
     if (i >= 0) { const o = b.g[i]; if (!alive[boss] || o.st || (o[k] -= dt) <= 0) { delete o[k]; b.ev.push({ k: end, i }); } }
@@ -3209,6 +3282,8 @@ function step(dt) {
     if (vOn && pl[i][0] >= need) vn += pl[i][0];
     const rz = ri && pl[i][1].some(j => S.m3.g[j].ru > 0) ? 1 : 0;  // 부식 블록과 이어져 있으면 공격력이 준다
     if ((w.rz || 0) !== rz) { w.rz = rz; dirty(w); S.slotDirty = true; }
+    let cz = 0; if (pl) for (const j of pl[i][1]) if (S.m3.g[j].cy > 0) cz++;   // 이어진 결정 블록 수 (결정 배양기, T32a)
+    if ((w.cz || 0) !== cz) { w.cz = cz; dirty(w); S.slotDirty = true; }
     const sz = si >= 0 && pl[i][1].indexOf(si) >= 0 ? 1 : 0;  // 봉쇄 블록과 이어져 있으면 쏘지 않는다
     if ((w.sz || 0) !== sz) { w.sz = sz; S.slotDirty = true; }
     const gz = gi >= 0 && pl[i][1].indexOf(gi) >= 0 && !stats(w).noGhost ? 1 : 0;  // 망령 블록과 이어져 있으면 공격이 피해 대신 회복 (탄 색이 바뀌므로 능력치 사본을 버린다). 흡혼 장치는 그대로
@@ -3255,6 +3330,7 @@ function step(dt) {
       const st = stats(w);
       if (fire(w, i, st)) {
         snd(st.spray ? 'spray' : w.type);
+        if (st.smag) w.smB = Math.min(2, (w.smB || 0) + 1);   // 분열 탄창: 공격 한 번에 한 번 (탄이 날아가는 동안 다음 공격이 나가도 되게 둘까지)
         let cd = st.cd;
         if (st.ramp) { w.rp = Math.min(st.ramp, (w.rp || 0) + 0.03); cd /= 1 + w.rp; }
         if (st.warm) {                       // 예열: 쉬지 않고 쏠수록 빨라진다 (1.5초 쉬면 초기화)
@@ -3293,7 +3369,24 @@ function step(dt) {
   for (const b of S.bullets) {
     const mvx = b.vx * dt, mvy = b.vy * dt;
     b.x += mvx; b.y += mvy; b.left -= Math.hypot(mvx, mvy);
-    if (b.left <= 0 || b.y < -20 || b.y > H + 20 || b.x < -20 || b.x > W + 20) { b.dead = true; continue; }
+    if (b.left <= 0 || b.y < -20 - (b.al ? b.r : 0) || b.y > H + 20 || b.x < -20 || b.x > W + 20) { b.dead = true; continue; }
+    if (b.smT) {                             // 분열 탄창의 탄: 노린 적만 따라가 맞힌다 (그 적이 쓰러지면 사라짐)
+      const o = b.smT; if (o.dead) { b.dead = true; continue; }
+      const dx = o.x - b.x, dy = o.y - b.y, l = Math.hypot(dx, dy) || 1;
+      if (l <= o.r + b.r) { smIn = true; hit(o, b.dmg, b.st, true); smIn = false; if (b.smg === 1) smagGo(o, b.st, 2, b.smC); b.dead = true; continue; }
+      const sp = Math.hypot(b.vx, b.vy); b.vx = dx / l * sp; b.vy = dy / l * sp;
+      continue;
+    }
+    if (b.al) {                              // 사령 나팔의 아군: 닿은 적마다 min(남은 체력, 적 체력)
+      for (let i = 0, n = S.enemies.length; i < n; i++) {
+        const o = S.enemies[i];
+        if (o.dead || b.hit.indexOf(o) >= 0 || Math.hypot(o.x - b.x, o.y - b.y) > o.r + b.r * 0.8) continue;
+        b.hit.push(o);
+        const a = Math.min(b.al.hp, o.hp); smIn = alIn = true; hit(o, a, b.st, true, true, true); smIn = alIn = false;
+        if ((b.al.hp -= a) <= 1e-9) { b.dead = true; break; }
+      }
+      continue;
+    }
     for (let i = 0, n = S.enemies.length; i < n; i++) {
       const e = S.enemies[i];
       if (e.dead || b.hit.indexOf(e) >= 0) continue;
@@ -4090,7 +4183,7 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
