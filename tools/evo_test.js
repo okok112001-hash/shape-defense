@@ -2217,6 +2217,15 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
     near(Core.stats(a).dmg / d0, Math.pow(1.05, 30), '공명 30강'); b.lv = 40; near(Core.stats(a).dmg / d0, Math.pow(1.05, 40), '공명 따라감');
     a.rz = 1; Core.dirty(a); near(Core.stats(a).dmg / d0, Math.pow(1.05, 40) * (1 - Core.RUST.cut), '부식은 받음');
     assert(P.reso.sp === 'chal' && !P.reso.boss, '공명기는 도전 파츠');
+    // 같은 단계 공명 (사용자 2026-12-07): 가장 높은 단계와 같으면(혼자 가장 높으면 빼고) 처치마다 45% 조각
+    a.lv = 40; assert(Core.resoTie(a), '같으면 공명'); a.lv = 41; assert(!Core.resoTie(a), '혼자 가장 높으면 없음'); a.lv = 39; assert(!Core.resoTie(a), '낮으면 없음 (단계를 따라감)');
+    a.lv = 40; a.rz = 0; Core.dirty(a); const sa = Core.stats(a); let got = 0, n = 0; S.shards = 0;
+    for (let i = 0; i < 2000; i++) { const e = Core.spawn('basic', 0); const s0 = S.shards; Core.kill(e, sa); if (S.shards > s0) got++; n++; }
+    assert(Math.abs(got / n - Core.RESO.p) < 0.04, '확률 ' + got / n);
+    // 조각 양은 웨이브 기준: 웨이브가 오르면 늘고, 생성 횟수와는 무관
+    const am = () => { let v = 0; for (let i = 0; i < 400; i++) v += Core.killShards(); return v / 400; };
+    S.gen = 0; const g0 = am(); S.gen = 200; const g1 = am(); assert(Math.abs(g1 / g0 - 1) < 0.08, '생성 횟수와 무관 ' + g0 + ' ' + g1);
+    const wn = S.wn; S.wn = wn + 20; const w1 = am(); S.wn = wn; assert(w1 > g0 * 2, '웨이브가 오르면 늘어남 ' + g0 + ' ' + w1);
   }
   // 모방 칩: 왼쪽 칸의 첫째 파츠 + 공격력 20%. 왼쪽이 바뀌면 따라감
   {
