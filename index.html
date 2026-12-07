@@ -14186,50 +14186,90 @@ function m3Icon(t) {                              // 무기 아이콘 그림 (�
   if (!(t in m3ic)) { m3ic[t] = null; loadSvgImg(icon(t, 64)).then(im => { m3ic[t] = im; }); }
   return m3ic[t];
 }
-// 결정 블록 (결정 배양기, T32b): 결정이 온 쪽 가장자리에서 길이가 다른 수정 기둥이 부채꼴로 비스듬히 돋는다. 무기 색, 또렷한 선 + 두 단계 옅은 면,
-// 가장 큰 기둥에 반사선 하나(천천히 반짝임). 자랄 때는 기둥마다 조금씩 다른 때에 한 마디씩 끊어지며 자란다(부식 m3Creep 이 부드럽게 스미는 것과 반대).
-// d: 온 쪽 [x, y], u: 자란 정도(0~1), f: 투명도, e: 사라져 가는 정도(0~1, 기둥 끝부터 옅어짐)
-const CY_U = 0.42;   // 결정이 번지기 직전 이웃 블록에서 미리 돋은 정도 (m3Cryst 의 u)
-function m3Cryst(g, x, y, R, id, s, d, u, f, e, now) {
+// 결정 블록 (결정 배양기, T32c): 칸이 면 깎은 결정 조각 7개로 얼어붙는다. 조각마다 꼭대기에서 모서리로 삼각 면을 나눠 명암 세 단계(빛 보는 면 / 그대로 / 그늘)만 칠하고
+// 선은 조각 경계를 한 번에 긋는다(겹침 없음). 가운데는 얼음이 얇아 무기 그림이 또렷하다. 다 덮으면 서리 테와 꼭짓점 반짝임.
+// 결정이 온 쪽 조각부터 하나씩 탁 채워지고, 사라질 때는 먼 조각부터 빠진다. d: 온 쪽 [x, y], u: 덮은 정도(0~1), f: 투명도, e: 사라져 가는 정도(0~1), ic: 무기 그림을 위에 다시 그림
+const CY_U = 0.42;   // 결정이 번지기 직전 이웃 블록에서 미리 덮은 정도 (m3Cryst 의 u)
+const CY_N = 6, cyCache = new Map();
+let cyCv = null;
+function cyClip(P, a, b, c) {                    // 볼록 다각형을 a·x + b·y <= c 쪽만 남긴다
+  const out = [];
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], fp = a * p[0] + b * p[1] - c, fq = a * q[0] + b * q[1] - c;
+    if (fp <= 0) out.push(p);
+    if (fp * fq < 0) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+  }
+  return out;
+}
+function cyCen(P) { let a = 0, x = 0, y = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; } return a ? [x / (3 * a), y / (3 * a)] : P[0]; }
+function cyVor(S, h) {
+  return S.map((s, k) => {
+    let P = [[-h, -h], [h, -h], [h, h], [-h, h]];
+    S.forEach((t, m) => { if (m !== k) P = cyClip(P, t[0] - s[0], t[1] - s[1], (t[0] * t[0] + t[1] * t[1] - s[0] * s[0] - s[1] * s[1]) / 2); });
+    return P;
+  });
+}
+function cyCells(id, h) {                         // 고른 크기의 조각: 무작위 점을 세 번 고르게 편다(자잘한 조각이 안 생김). 블록마다 한 번만 만든다
+  const key = id + '|' + h.toFixed(1); let c = cyCache.get(key);
+  if (c) return c;
+  let S = [];
+  for (let k = 0; k < CY_N; k++) S.push([(hash(id * 3.1 + k * 1.7) - 0.5) * 1.7 * h, (hash(id * 5.3 + k * 2.9) - 0.5) * 1.7 * h]);
+  for (let it = 0; it < 3; it++) S = cyVor(S, h).map(cyCen);
+  c = cyVor(S, h).map((P, k) => { const m = cyCen(P); return { P, m, a: [m[0] + (hash(id * 9 + k) - 0.5) * h * 0.18, m[1] + (hash(id * 11 + k) - 0.5) * h * 0.18], k }; });
+  if (cyCache.size > 300) cyCache.clear();
+  cyCache.set(key, c); return c;
+}
+function m3Cryst(g, x, y, R, id, s, d, u, f, e, now, ic) {
   if (u <= 0 || f <= 0) return;
-  const h = R * 1.05, col = C.WEAPONS[s].color, light = theme.scheme === 'light', ln = light ? VX.mix(col, -0.28) : col;
-  const tx = -d[1], ty = d[0], nx = -d[0], ny = -d[1], ex = x + d[0] * h, ey = y + d[1] * h, n = hash(id * 5.17) > 0.45 ? 4 : 3;
-  g.save(); m3RR(g, x - h, y - h, h * 2, h * 2, 7); g.clip();
-  const bd = g.createLinearGradient(ex, ey, ex + nx * h * 0.75, ey + ny * h * 0.75);   // 돋은 쪽 바탕이 옅게 물든다
-  bd.addColorStop(0, rgba(col, (light ? 0.2 : 0.24) * u * f)); bd.addColorStop(1, rgba(col, 0));
-  g.fillStyle = bd; g.fillRect(x - h, y - h, h * 2, h * 2);
-  const oc = (hash(id * 2.33) - 0.5) * 0.5 * h, ox = ex + tx * oc - nx * h * 0.3, oy = ey + ty * oc - ny * h * 0.3;   // 송이의 뿌리 (블록 밖, 조금 옆으로 치우침)
-  const AN = n === 3 ? [-0.62, 0.04, 0.58] : [-0.8, -0.28, 0.22, 0.72], P = [];
-  for (let i = 0; i < n; i++) {
-    const hs = hash(id * 3.71 + i * 7.13), a = AN[i] + (hs - 0.5) * 0.22, mid = 1 - Math.abs(a) / 0.9;
-    P.push({ a, L: h * (0.78 + 0.5 * mid) * (0.88 + 0.24 * hash(id * 1.9 + i * 2.3)), w: h * (0.26 + 0.12 * mid) * (0.9 + 0.2 * hash(id * 4.3 + i * 1.1)), dl: hash(id * 6.1 + i * 3.7) * 0.35 });
-  }
-  P.sort((p, q) => p.L - q.L);                    // 짧은 기둥부터 (긴 기둥이 앞에)
-  g.lineJoin = 'round';
-  for (let i = 0; i < n; i++) {
-    const p = P[i], pr = Math.max(0, Math.min(1, (u - p.dl) / (1 - p.dl)));
-    const q = pr * 3, st = Math.min(3, Math.floor(q)), fr = q - st, gr = st >= 3 ? 1 : (st + Math.min(1, fr / 0.3)) / 3;   // 마디마다 탁 자라고 잠깐 멈춘다
-    const L2 = h * 0.3 + p.L * gr * (1 - 0.12 * e), w = p.w * (0.6 + 0.4 * gr); if (L2 < h * 0.36) continue;
-    const ca = Math.cos(p.a), sa = Math.sin(p.a), ax = nx * ca - ny * sa, ay = nx * sa + ny * ca, px = -ay, py = ax;   // 기둥 축, 옆
-    const bx = ox, by = oy, tp = w * 0.75;
-    const at = (s, o) => [bx + ax * s + px * o, by + ay * s + py * o];
-    const b0 = at(0, -w / 2), s0 = at(L2 - tp, -w / 2), tip = at(L2, w * 0.1), s1 = at(L2 - tp * 0.8, w / 2), b1 = at(0, w / 2), rb = at(0, w * 0.12), rm2 = at(L2 - tp * 0.9, w * 0.12);
-    let fa = f, fl = rgba(col, (light ? 0.42 : 0.46) * fa), fd = rgba(col, (light ? 0.18 : 0.2) * fa), sk = rgba(ln, 0.95 * fa);
-    if (e > 0) {                                  // 사라져 감: 끝부터 옅어진다
-      const G = (c, a0) => { const z = g.createLinearGradient(bx, by, tip[0], tip[1]); z.addColorStop(0, rgba(c, a0)); z.addColorStop(0.35, rgba(c, a0 * (1 - 0.3 * e))); z.addColorStop(1, rgba(c, a0 * (1 - e))); return z; };
-      fl = G(col, (light ? 0.42 : 0.46) * fa); fd = G(col, (light ? 0.18 : 0.2) * fa); sk = G(ln, 0.95 * fa);
-    }
-    g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(s0[0], s0[1]); g.lineTo(tip[0], tip[1]); g.lineTo(rm2[0], rm2[1]); g.lineTo(rb[0], rb[1]); g.closePath(); g.fillStyle = fl; g.fill();   // 빛 받는 면
-    g.beginPath(); g.moveTo(rb[0], rb[1]); g.lineTo(rm2[0], rm2[1]); g.lineTo(tip[0], tip[1]); g.lineTo(s1[0], s1[1]); g.lineTo(b1[0], b1[1]); g.closePath(); g.fillStyle = fd; g.fill();   // 그늘진 면
-    g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(s0[0], s0[1]); g.lineTo(tip[0], tip[1]); g.lineTo(s1[0], s1[1]); g.lineTo(b1[0], b1[1]);
-    g.lineWidth = 1.5; g.strokeStyle = sk; g.stroke();
-    g.beginPath(); g.moveTo(rb[0], rb[1]); g.lineTo(rm2[0], rm2[1]); g.lineTo(tip[0], tip[1]); g.lineWidth = 0.9; g.strokeStyle = rgba(ln, 0.5 * fa * (1 - e)); g.stroke();   // 모서리
-    if (i === n - 1 && gr > 0.6) {                // 반사선 하나 (가장 큰 기둥): 천천히 반짝인다
-      const r0 = at(L2 * 0.36, -w * 0.2), r1 = at(L2 * 0.36 + (L2 - tp) * 0.42, -w * 0.2), gl = RM.matches ? 0.8 : 0.55 + 0.45 * Math.sin(now / 700 + id * 1.3);
-      g.beginPath(); g.moveTo(r0[0], r0[1]); g.lineTo(r1[0], r1[1]); g.lineCap = 'round'; g.lineWidth = 1.4; g.strokeStyle = `rgba(255,255,255,${(light ? 0.95 : 0.85) * gl * fa * (1 - e) * (gr - 0.6) / 0.4})`; g.stroke(); g.lineCap = 'butt';
+  const h = R * 1.05, col = C.WEAPONS[s].color, light = theme.scheme === 'light', sc = Math.max(0.8, R / 56);
+  const ln = light ? VX.mix(col, -0.3) : VX.mix(col, 0.15), dk = light ? VX.mix(col, -0.35) : VX.mix(col, -0.2);
+  const Z = Math.min(2.5, window.devicePixelRatio || 1), W = Math.ceil(h * 2 + 2);
+  if (!cyCv) cyCv = document.createElement('canvas');
+  if (cyCv.width < W * Z || cyCv.height < W * Z) { cyCv.width = cyCv.height = Math.ceil(W * Z); }
+  const o = cyCv.getContext('2d');
+  o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, cyCv.width, cyCv.height);
+  o.setTransform(Z, 0, 0, Z, W * Z / 2, W * Z / 2); o.save(); m3RR(o, -h, -h, h * 2, h * 2, 7); o.clip();
+  const cs = cyCells(id, h).map(c => ({ c, o: (h - (c.m[0] * d[0] + c.m[1] * d[1])) / (2 * h) + 0.06 * hash(id + c.k) })).sort((p, q) => p.o - q.o);
+  const n = cs.length, on = [];
+  cs.forEach((q, k) => {                          // 조각마다 덮인 정도: 온 쪽부터 차례로 탁, 사라질 때는 먼 조각부터
+    const a = Math.min(1, Math.max(0, (u * n - k) * 2.5), Math.max(0, ((1 - e) * n - k) * 1.5));
+    if (a > 0.01) on.push([q.c, a]);
+  });
+  o.lineJoin = 'round';
+  for (const [c, a] of on) {
+    const P = c.P, [ax, ay] = c.a;
+    o.globalAlpha = a; o.beginPath(); P.forEach((p, i) => i ? o.lineTo(p[0], p[1]) : o.moveTo(p[0], p[1])); o.closePath();
+    o.fillStyle = rgba(col, light ? 0.34 : 0.38); o.fill();
+    for (let i = 0; i < P.length; i++) {          // 꼭대기에서 모서리로 삼각 면: 빛(왼쪽 위)을 보는 면은 밝게, 반대는 짙게, 옆은 그대로
+      const p = P[i], q = P[(i + 1) % P.length], mx = (p[0] + q[0]) / 2 - ax, my = (p[1] + q[1]) / 2 - ay, dt = (-0.6 * mx - 0.8 * my) / (Math.hypot(mx, my) || 1);
+      if (Math.abs(dt) < 0.3) continue;
+      o.beginPath(); o.moveTo(ax, ay); o.lineTo(p[0], p[1]); o.lineTo(q[0], q[1]); o.closePath();
+      o.fillStyle = dt > 0 ? rgba('#ffffff', light ? 0.5 : 0.2) : rgba(dk, light ? 0.2 : 0.32); o.fill();
     }
   }
-  g.restore();
+  o.globalAlpha = 1; o.beginPath();               // 경계는 한 번에 그어 겹치지 않는다 (조각 투명도가 다를 때는 조각 것만 따로)
+  for (const [c, a] of on) if (a >= 1) { c.P.forEach((p, i) => i ? o.lineTo(p[0], p[1]) : o.moveTo(p[0], p[1])); o.closePath(); }
+  o.lineWidth = 1.3 * sc; o.strokeStyle = rgba(ln, 0.9); o.stroke();
+  for (const [c, a] of on) if (a < 1) { o.beginPath(); c.P.forEach((p, i) => i ? o.lineTo(p[0], p[1]) : o.moveTo(p[0], p[1])); o.closePath(); o.strokeStyle = rgba(ln, 0.9 * a); o.stroke(); }
+  const fz = Math.max(0, Math.min(1, (u - 0.85) / 0.15)) * (1 - e);
+  if (fz > 0) { m3RR(o, -h + 2.2 * sc, -h + 2.2 * sc, h * 2 - 4.4 * sc, h * 2 - 4.4 * sc, 5); o.lineWidth = 1.2 * sc; o.strokeStyle = rgba('#ffffff', (light ? 0.75 : 0.4) * fz); o.stroke(); }   // 서리 테
+  o.globalCompositeOperation = 'destination-out';   // 가운데는 얼음이 얇다
+  const rg = o.createRadialGradient(0, 0, h * 0.18, 0, 0, h * 0.92);
+  rg.addColorStop(0, 'rgba(0,0,0,0.6)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.3)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  o.fillStyle = rg; o.fillRect(-h, -h, h * 2, h * 2); o.globalCompositeOperation = 'source-over'; o.restore();
+  const ga = g.globalAlpha; g.globalAlpha = ga * f;
+  g.drawImage(cyCv, 0, 0, W * Z, W * Z, x - W / 2, y - W / 2, W, W);
+  if (ic) { const im = m3Icon(s); if (im) g.drawImage(im, x - h * 0.72, y - h * 0.72, h * 1.44, h * 1.44); }
+  if (fz > 0) {                                   // 반짝임: 왼쪽 위에 가장 가까운 안쪽 꼭짓점에서 천천히 숨 쉰다
+    let best = null;
+    for (const [c] of on) for (const p of c.P) if (Math.abs(p[0]) < h * 0.9 && Math.abs(p[1]) < h * 0.9 && (!best || p[0] + p[1] < best[0] + best[1])) best = p;
+    if (best) {
+      const gx = x + best[0], gy = y + best[1], gl = RM.matches ? 1 : 0.55 + 0.45 * Math.sin(now / 700 + id * 1.3), r = 4.2 * sc * (0.8 + 0.2 * gl), q = 0.9 * sc;
+      g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? q : r; g[i ? 'lineTo' : 'moveTo'](gx + Math.cos(a) * rr, gy + Math.sin(a) * rr); } g.closePath();
+      g.fillStyle = `rgba(255,255,255,${0.95 * gl * fz})`; g.fill();
+    }
+  }
+  g.globalAlpha = ga;
 }
 function m3Block(g, x, y, R, s) {              // 무기 블록 (무기 색 테두리 + 아이콘)
   const h = R * 1.05, col = C.WEAPONS[s].color;
@@ -14696,11 +14736,11 @@ function m3Draw(dt) {
         v.yt = now; v.yx = 0; v.yd = d || [0, -1, 0]; v.yu = v.ga > 0 && v.gd ? CY_U * v.gd[2] : 0; v.ga = 0;
       }
       v.ye = o.s;
-      m3Cryst(g, x, y, R, o.id, o.s, v.yd, rm ? 1 : v.yu + (1 - v.yu) * Math.min(1, (now - v.yt) / 550), 1, Math.max(0, Math.min(1, 1 - o.cy / 1.1)), now);
+      m3Cryst(g, x, y, R, o.id, o.s, v.yd, rm ? 1 : v.yu + (1 - v.yu) * Math.min(1, (now - v.yt) / 550), 1, Math.max(0, Math.min(1, 1 - o.cy / 1.1)), now, !v.lt);
     } else {
       if (v.yt && !v.yx) v.yx = now;
-      if (v.yx) { const f = rm ? 0 : 1 - (now - v.yx) / 420; if (f <= 0 || o.st || o.s === 'gold' || o.s !== v.ye) v.yt = v.yx = 0; else m3Cryst(g, x, y, R, o.id, o.s, v.yd, 1, f, 1, now); }
-      if (v.ga > 0 && v.gd && !o.st && o.s !== 'gold') m3Cryst(g, x, y, R, o.id, o.s, v.gd, CY_U * v.gd[2], 0.6 * v.ga * pa, 0, now);
+      if (v.yx) { const f = rm ? 0 : 1 - (now - v.yx) / 420; if (f <= 0 || o.st || o.s === 'gold' || o.s !== v.ye) v.yt = v.yx = 0; else m3Cryst(g, x, y, R, o.id, o.s, v.yd, 1, f, 1, now, !v.lt); }
+      if (v.ga > 0 && v.gd && !o.st && o.s !== 'gold') m3Cryst(g, x, y, R, o.id, o.s, v.gd, CY_U * v.gd[2], 0.6 * v.ga * pa, 0, now, 0);
     }
     if (v.ht && !o.st && o.s !== 'gold') {       // 망령 블록: 안개가 서서히 덮고, 떠날 때는 위로 흩어지며 옅어진다
       const f = v.hx ? (rm ? 0 : 1 - (now - v.hx) / 800) : 1;
