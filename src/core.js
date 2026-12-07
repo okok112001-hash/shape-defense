@@ -196,7 +196,7 @@ const PARTS = {
     d: v => `웨이브 중 이 무기 바로 아래 블록에서 결정이 돋아 ${RUST.spread}초마다 닿은 같은 종류 블록으로 번짐. 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +${v}%` },
   smag:   { sp: 'boss', boss: 'split', one: 1, name: '분열 탄창', min: 3, v: [13, 13, 13, 13], w: [6.5, 6.5, 6.5, 6.5], ap: (s, v, w) => { s.smag = Math.max(s.smag || 0, v / 100); s.smag2 = Math.max(s.smag2 || 0, w / 100); },
     d: (v, w) => `공격마다 처음 맞은 적에게서 탄 2발이 가장 가까운 적 둘에게 날아감(피해 ${v}%). 그 탄이 맞으면 또 2발씩(피해 ${w}%)` },
-  bugle:  { sp: 'boss', boss: 'summon', one: 1, name: '사령 나팔', min: 3, v: [42, 42, 42, 42], ap: (s, v) => { s.bugle = Math.max(s.bugle || 0, v / 100); },
+  bugle:  { sp: 'boss', boss: 'summon', one: 1, name: '사령 나팔', min: 3, v: [44, 44, 44, 44], ap: (s, v) => { s.bugle = Math.max(s.bugle || 0, v / 100); },
     d: v => `이 무기로 쓰러뜨린 적(보스 제외)이 ${v}% 확률로 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력만큼). 아군의 ${Math.round(BUGLE.bigP * 100)}%는 체력 ${BUGLE.bigHp}배인 강한 아군` },
   coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [100, 100, 100, 100], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
     d: (v, w) => `공격하지 않은 시간동안 충전합니다. 충전한 후에 공격 시 공격 속도 ${v}%, 공격력 ${w}% 증가.` },
