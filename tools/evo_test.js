@@ -2333,7 +2333,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
   {
     Core.seed(99); Core.test.newGame({ god: true }, 520); const S = Core.S;
     for (let k = 0; k < 5; k++) S.slots[k] = null; const w = S.slots[2] = Core.newWeapon('blaster'); w.parts[0] = { id: 'bugle', g: 3 }; Core.dirty(w);
-    S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemies = []; w.cd = 1e9; const st = Object.assign({}, Core.stats(w), { bugle: 1 });
+    S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemies = []; w.cd = 1e9; const st = Object.assign({}, Core.stats(w), { bugle: 1 }); const bp = Core.BUGLE.bigP; Core.BUGLE.bigP = 0;
     const d = Core.spawn('basic', 2); d.x = 200; d.y = 500; d.maxHp = 100; d.hp = 1; d.speed = 0; Core.kill(d, st);
     const al = S.bullets.filter((b) => b.al); assert(al.length === 1 && al[0].al.hp === 100, '아군 하나, 체력 100');
     const a = Core.spawn('basic', 2); a.x = 200; a.y = 420; a.hp = a.maxHp = 30; a.speed = 0;
@@ -2341,6 +2341,8 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
     S.bullets = al.map((b) => Object.assign(b, { st })); for (let i = 0; i < 120; i++) Core.step(1 / 60);
     assert(a.dead, '첫 적 쓰러짐'); assert(Math.abs(c.maxHp - c.hp - 70) < 1e-6, '남은 70 만큼: ' + (c.maxHp - c.hp));
     assert(!S.bullets.some((b) => b.al), '체력이 다하면 사라짐 (쓰러뜨린 적은 다시 안 나옴)');
+    Core.BUGLE.bigP = 1; const d2 = Core.spawn('basic', 2); d2.maxHp = 100; d2.hp = 1; Core.kill(d2, st); const g = S.bullets.find((b) => b.al);
+    assert(g && g.al.big && g.al.hp === 100 * Core.BUGLE.bigHp, '강한 아군 체력 4배'); Core.BUGLE.bigP = bp; assert.strictEqual(Core.PARTS.bugle.v[3], 44);
   }
   // 도전자의 인장: 카드 한 장 더
   {

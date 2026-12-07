@@ -5640,7 +5640,7 @@ function drawAlly(b) {
   const a = b.al, f = Math.max(0.35, Math.min(1, a.hp / a.h0));
   enemyPath({ type: a.ty, x: b.x, y: b.y, r: a.r });
   ctx.fillStyle = rgba(b.c, 0.16 * f); ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = rgba(b.c, 0.85 * f); ctx.stroke();
+  ctx.lineWidth = a.big ? 3.4 : 2; ctx.strokeStyle = rgba(b.c, 0.85 * f); ctx.stroke();   // 강한 아군: 굵은 선 (임시)
 }
 function drawTurShot(b) {
   const L = VX.light, c = b.c, sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, tl = Math.min(1, (b.d0 - b.left) / 40);
