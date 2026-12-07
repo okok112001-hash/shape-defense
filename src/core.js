@@ -1533,6 +1533,8 @@ function snd(name) { if (S.snd && S.snd.length < 24) S.snd.push(name); }
 function abfx(kind, i) { if (S.abfx && S.abfx.length < 8) S.abfx.push({ kind, i }); }
 function fx(o) { if (S.fx.length < 200) { o.t = o.d; S.fx.push(o); return o; } return null; }
 // 피해 숫자. c: 0 일반, 1 치명타, 2 지속 피해, 3 강화 조각 획득, 4 망령 회복, 5 천칭 무적(IMMUNE)
+// 처치로 강화 조각을 얻음 (T32b, 자석 코어·강화 공명기 공용): 숫자 + 쓰러진 자리에서 튀어 오르는 조각 (전투 난수는 안 씀)
+function shardFx(e, n) { fxNum(e.x, e.y, n, 3); fx({ k: 'shd', d: 0.85, x: e.x, y: e.y, r: e.r, n, sd: (e.x * 0.137 + e.y * 0.071 + S.t * 3.1) % 1 }); }
 function fxNum(x, y, v, c) { if (S.fx.length < 270) S.fx.push({ k: 'num', d: 0.6, t: 0.6, x, y, v, c }); }
 // 천칭이 단단할 때(피해 0): 숫자 대신 IMMUNE (0.5초에 한 번만)
 function immuneFx(e) { if (S.t - (e.imT == null ? -1 : e.imT) < 0.5) return; e.imT = S.t; fxNum(e.x + (rnd() - 0.5) * e.r * 0.6, e.y - e.r * 0.5, 0, 5); }
@@ -1786,6 +1788,7 @@ function smagGo(e, st, gen, ch) {
     if (pk.length < SMAG.n) pk.push([dd, o]); else if (dd < pk[SMAG.n - 1][0]) pk[SMAG.n - 1] = [dd, o]; else continue;
     pk.sort((a, b) => a[0] - b[0]);
   }
+  if (pk.length) fx({ k: 'smx', d: gen === 1 ? 0.42 : 0.34, x: e.x, y: e.y, gen, c: st.color, a: pk.map(([, o]) => Math.atan2(o.y - e.y, o.x - e.x)) });   // 갈라지는 순간 (T32b)
   for (const [, o] of pk) {
     ch.add(o);
     bullet(e.x, e.y, Math.atan2(o.x - e.x, e.y - o.y), st.dmg * m, st, 1e4, { split: 0, rico: 0, pierce: 0, r: 3.5, sp: SMAG.sp, smg: gen, smT: o, smC: ch });
@@ -1814,8 +1817,8 @@ function kill(e, st) {
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
   if (e.boss) fx({ k: 'bosskill', d: 1.1, x: e.x, y: e.y, r: e.r, type: e.type });   // 보스 처치 연출 (화면 흔들림 포함)
   snd(e.boss ? 'bossdie' : 'kill');
-  if (bs.magnet && rnd() < bs.magnet) { const n = killShards(); addShards(n); fxNum(e.x, e.y, n, 3); }
-  if (st && st.reso && rnd() < RESO.p && resoTie(st.w)) { const n = killShards(); addShards(n); fxNum(e.x, e.y, n, 3); }   // 강화 공명기 (T32a 다시): 가장 높은 단계와 같으면 처치마다 조각
+  if (bs.magnet && rnd() < bs.magnet) { const n = killShards(); addShards(n); shardFx(e, n); }
+  if (st && st.reso && rnd() < RESO.p && resoTie(st.w)) { const n = killShards(); addShards(n); shardFx(e, n); }   // 강화 공명기 (T32a 다시): 가장 높은 단계와 같으면 처치마다 조각
   const vw = e.vuW;
   if (vw && e.cor > 0 && S.slots.indexOf(vw) >= 0) { const vs = stats(vw); if (vs.rot) acidPool(e.x, e.y, vs, 0.6 * poolR(0, vs.rot), 2 * vs.rot); }
   for (let i = 0; i < LANES; i++) {           // 조준 레이저: 고정한 적이 죽으면 고정이 풀린다. 표식 이전: 다음 표적 (체력이 가장 많은 적)으로 옮겨 가며 겹 일부를 이어받는다
@@ -4199,7 +4202,7 @@ const Core = {
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, playT, tD: () => tD(),
