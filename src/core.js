@@ -3715,17 +3715,13 @@ function pipeRate(n) {
 }
 // 병주고 약주고: 새 판에 만능(황금) 블록과 돌을 놓는다. 황금은 아무 칸, 돌은 0행과 황금 칸을 뺀 칸 (판을 깔 때라 부식·봉쇄·망령 블록은 아직 없지만 빼고 고른다)
 function mixedPut(b) { boardPut(b, PACT.mixGold, PACT.mixStone); }
-// 석판 각인기 (T18): 새 판의 블록 몇 개를 그 무기 종류의 돌(o.st, o.sv = 종류)로. 0행·황금·돌은 빼고, 그 종류 블록부터 고르고 모자라면 다른 블록에서 (사용자와 정함)
+// 석판 각인기 (T18): 새 판에서 다른 종류 블록 몇 개를 무작위로 골라 그 무기 종류의 돌(o.st, o.sv = 종류)로 바꾼다(그 종류 블록이 늘어남). 0행·황금·돌은 뺀다 (사용자 2026-12-08: 예전엔 그 종류 블록부터 골라 이음이 늘지 않았음)
 function slabPut(b) {
   for (const w of S.slots) {
     const n = w ? stats(w).slab : 0; if (!n) continue;
-    const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && o.s !== 'gold'; };
-    const mine = [], other = [];
-    for (let i = b.C; i < b.g.length; i++) if (free(i)) (b.g[i].s === w.type ? mine : other).push(i);
-    for (let k = 0; k < n; k++) {
-      const c = mine.length ? mine : other; if (!c.length) break;
-      const o = b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]; o.st = 1; o.sv = w.type; o.s = w.type;
-    }
+    const c = [];
+    for (let i = b.C; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && o.s !== 'gold' && o.s !== w.type) c.push(i); }
+    for (let k = 0; k < n && c.length; k++) { const o = b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]; o.st = 1; o.sv = w.type; o.s = w.type; }
   }
 }
 function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)도 이것으로 황금 블록을 놓는다. 잡석(도전 웨이브)도 0행과 황금·돌 자리는 피해 놓는다
