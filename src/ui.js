@@ -6701,6 +6701,51 @@ function drawSplitFx(f, p) {
     ctx.lineWidth = g1 ? 1.6 : 1.1; ctx.strokeStyle = rgba(L ? VX.mix(c, -0.25) : VX.mix(c, 0.55), 0.95 * p); ctx.stroke();
   }
 }
+// 사령 나팔의 소환 (T32e, 사용자가 고른 안 C): 쓰러진 자리에서 넋 한 줄기가 레인 아래로 흘러내리고,
+// 바닥(무기 상태 글자 위)에서 납작한 소환진이 선을 따라 그려지며 열리고 짧은 빛 기둥이 솟았다 사그라든다
+function drawAllySummon(f, p) {
+  const T = (1 - p) * f.d, c = f.c, L = VX.light, ln = L ? VX.mix(c, -0.25) : VX.mix(c, 0.35), sd = f.sd;
+  const R = (f.r * 1.5 + 9) * (f.big ? 1.15 : 1), y = f.y;
+  // 넋: 쓰러진 자리 → 소환 자리, 0.2초. 가볍게 휘는 길을 머리가 내려가고 꼬리가 따라온다
+  const dx = f.x - f.ex, dy = y - f.ey, D = Math.hypot(dx, dy);
+  if (D > R * 1.5 && T < 0.36) {
+    const hd = VX.ease(Math.min(1, T / 0.2), 2), tl = Math.max(hd - 70 / D, VX.ease(Math.max(0, Math.min(1, (T - 0.06) / 0.24)), 2)), bw = (sd - 0.5) * 0.5 * D;
+    const cx = (f.ex + f.x) / 2 + bw * dy / D, cy = (f.ey + y) / 2 - bw * dx / D, at = (u) => { const v = 1 - u; return [v * v * f.ex + 2 * v * u * cx + u * u * f.x, v * v * f.ey + 2 * v * u * cy + u * u * y]; };
+    if (hd - tl > 0.005) {
+      ctx.beginPath(); for (let i = 0; i <= 10; i++) { const [px, py] = at(tl + (hd - tl) * i / 10); ctx[i ? 'lineTo' : 'moveTo'](px, py); }
+      ctx.lineCap = 'round'; ctx.lineWidth = 3.4; ctx.strokeStyle = rgba(c, L ? 0.22 : 0.2); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(ln, 0.75); ctx.stroke();
+      if (hd < 1) { const [hx, hy] = at(hd); VX.spark(hx, hy, (Math.random() - 0.5) * 30, -10 - Math.random() * 20, 0.3 + 0.2 * Math.random(), 0.9 + 0.6 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 3, 2); }
+    }
+  }
+  const q = Math.max(0, (T - 0.14) / (f.d - 0.14)); if (T < 0.14) return;   // 넋이 닿을 무렵부터
+  const sm = 0.8, out = Math.max(0, (q - 0.4) / 0.6), al = 1 - out * out;
+  {                           // 소환진: 납작한 고리가 선이 따라 그려지며 열리고, 조금 퍼지며 옅어진다. 안쪽 고리는 반대로 늦게
+    const tr = VX.ease(Math.min(1, q / 0.35), 2), rx = R * sm * (0.8 + 0.2 * tr + 0.25 * out), ry = rx * 0.3, tilt = (sd - 0.5) * 0.12, P = rx * 6.6;
+    ctx.beginPath(); ctx.ellipse(f.x, y - 2, rx, ry, tilt, 0, Math.PI * 2); ctx.fillStyle = rgba(c, (L ? 0.13 : 0.12) * tr * al); ctx.fill();
+    ctx.setLineDash([P * tr, P]); ctx.lineDashOffset = -P * (0.25 + sd * 0.5);
+    ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(ln, 0.85 * al); ctx.stroke();
+    const t2 = VX.ease(Math.max(0, Math.min(1, (q - 0.12) / 0.35)), 2);
+    if (t2 > 0) { ctx.beginPath(); ctx.ellipse(f.x, y - 2, rx * 0.62, ry * 0.62, -tilt, 0, Math.PI * 2); ctx.setLineDash([P * 0.62 * t2, P]); ctx.lineDashOffset = P * 0.62 * (0.75 - sd * 0.4);
+      ctx.lineWidth = 1; ctx.strokeStyle = rgba(ln, 0.55 * al); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    for (let i = 0; i < 3; i++) {   // 고리 위 작은 마디 셋 (흐트러진 자리, 고리가 그려진 뒤 차례로)
+      const u = Math.max(0, Math.min(1, (tr - 0.5 - i * 0.15) / 0.2)); if (u <= 0) continue;
+      const a = (sd + i * 0.31 + hash(sd * 7 + i) * 0.12) * Math.PI * 2, px = f.x + Math.cos(a) * rx, py = y - 2 + Math.sin(a) * ry;
+      ctx.beginPath(); ctx.moveTo(px, py - 2.5 * u); ctx.lineTo(px, py + 2.5 * u); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(ln, 0.8 * al); ctx.stroke();
+    }
+  }
+  {                           // 빛 기둥: 바닥에서 가는 빛 기둥이 짧게 솟았다 가늘어지며 사그라든다. 바닥에 옅은 빛, 불티 몇 개
+    const up = VX.ease(Math.min(1, q / 0.25), 2), h = (66 + f.r * 2.4) * 0.7 * up, w = R * sm * 0.9 * (1 - 0.5 * out);
+    VX.add();
+    VX.column(f.x, y - h, y, w, c, (L ? 0.42 : 0.34) * al * (0.6 + 0.4 * up));
+    if (q < 0.5) VX.glow(f.x, y - 2, R * sm * 1.1, c, (L ? 0.28 : 0.3) * (1 - q * 2), R * 0.35);
+    VX.norm();
+    const g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, rgba(ln, 0)); g.addColorStop(1, rgba(ln, 0.7 * al));
+    ctx.fillStyle = g; ctx.fillRect(f.x - 0.7, y - h, 1.4, h);
+    if (q < 0.35) for (let n = VX.rate(14); n > 0; n--) VX.spark(f.x + (Math.random() - 0.5) * w * 1.4, y - 2 - Math.random() * h * 0.3, (Math.random() - 0.5) * 10, -40 - 50 * Math.random(), 0.4 + 0.3 * Math.random(), 0.9 + 0.7 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2);
+  }
+}
 // 처치로 강화 조각을 얻음 (T32b, 자석 코어·강화 공명기 공용): 쓰러진 자리에서 작은 노란 육각 조각 2~3개가 돌며 튀어 올랐다가 떨어지고, 꼭대기에서 반짝이고 옅어진다
 const SHD_F = '#ffc83d', SHD_S = '#b07a00';
 function drawShardFx(f, p) {
@@ -6748,6 +6793,7 @@ function drawFx(f, H) {
     case 'rail': drawRailFx(f, p); break;   // 저격선 (넘어가는 피해, 점사 포함)
     case 'hkx': drawHuntX(f, p); break;     // 연속 사냥: 처치한 자리의 ✕ 자국
     case 'smx': drawSplitFx(f, p); break;   // 분열 탄창: 갈라지는 순간
+    case 'als': drawAllySummon(f, p); break;   // 사령 나팔: 소환
     case 'shd': drawShardFx(f, p); break;   // 처치로 강화 조각을 얻음
     case 'chip': drawChip(f, p); break;         // 균열: 떨어져 나가는 조각
     case 'dsv': drawDissolve(f, p); break;      // 용해: 녹아 가라앉는 몸과 거품

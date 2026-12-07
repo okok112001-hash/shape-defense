@@ -1,0 +1,228 @@
+{
+ "meta": {
+  "created": "2026-12-07T21:34:19.748Z",
+  "runs": 12,
+  "from": 1,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 0.52,
+  "workers": 4,
+  "hash": "2a3b381b",
+  "sims": 1104,
+  "errors": 0,
+  "only": [
+   "team",
+   "bugle"
+  ],
+  "grades": [
+   3
+  ],
+  "nofake": false,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6
+  },
+  "teams": {
+   "T:laser-shotgun-mortar-tesla-pulse:2": {
+    "weapons": [
+     "laser",
+     "shotgun",
+     "mortar",
+     "tesla",
+     "pulse"
+    ],
+    "carry": [
+     2
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        3.0732722071810454
+       ],
+       [
+        0.25,
+        3.1084024607594416
+       ],
+       [
+        1,
+        3.2039485935135765
+       ],
+       [
+        3,
+        3.3557238252469284
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 3.0732722071810454,
+     "se": 0.0015428453312333857,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.16307934827280227,
+     "kills": 396,
+     "dealt": 249910.6111182696,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 9967,
+     "sims": 204
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.1084024607594416,
+     "se": 0.0010218350095758005,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.1846015121573028,
+     "kills": 392.3333333333333,
+     "dealt": 259467.10509311684,
+     "R": 1.0357546107580926,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 12466,
+     "sims": 180
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.1420021676916754,
+     "se": 0.0017867255181886496,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2025459171737924,
+     "kills": 386.25,
+     "dealt": 267778.5550872126,
+     "R": 1.0711469181232935,
+     "eq": 0.4746560862538425,
+     "cap": 3,
+     "sat": false,
+     "ms": 12326,
+     "sims": 180
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.2039485935135765,
+     "se": 0.0021932469880913785,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.22941443220059093,
+     "kills": 380.25,
+     "dealt": 283530.10056503076,
+     "R": 1.1395989318430673,
+     "eq": 1,
+     "cap": 3,
+     "sat": false,
+     "ms": 12422,
+     "sims": 180
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.3557238252469284,
+     "se": 0.00175341882780034,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.31331521140740926,
+     "kills": 368.5833333333333,
+     "dealt": 330367.11740529933,
+     "R": 1.3263776008306265,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 12472,
+     "sims": 180
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "bugle",
+   "g": 3,
+   "name": "사령 나팔",
+   "v": [
+    44,
+    44,
+    44,
+    44
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.1646220986388514,
+     "se": 0.0027877465761621816,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.21578140751602962,
+     "kills": 389.6666666666667,
+     "dealt": 270770.3853393234,
+     "R": 1.095652297578849,
+     "eq": 0.6482187014475931,
+     "cap": 3,
+     "sat": false,
+     "ms": 8808,
+     "sims": 180
+    }
+   }
+  }
+ ]
+}

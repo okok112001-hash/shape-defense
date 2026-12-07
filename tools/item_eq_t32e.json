@@ -1,0 +1,422 @@
+{
+ "meta": {
+  "created": "2026-12-07T21:33:48.260Z",
+  "runs": 4,
+  "from": 1,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 0.38,
+  "workers": 4,
+  "hash": "abd8bb33",
+  "sims": 752,
+  "errors": 0,
+  "only": [
+   "blaster",
+   "shotgun",
+   "bugle"
+  ],
+  "grades": [
+   3
+  ],
+  "nofake": false,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6
+  },
+  "teams": {
+   "X2:blaster": {
+    "weapons": [
+     "blaster",
+     "blaster",
+     "blaster",
+     "blaster",
+     "blaster"
+    ],
+    "carry": [
+     1,
+     3
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        2.8663250561544946
+       ],
+       [
+        0.25,
+        2.971375360642459
+       ],
+       [
+        1,
+        3.228772760057678
+       ],
+       [
+        3,
+        3.391978940431915
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   },
+   "X2:shotgun": {
+    "weapons": [
+     "blaster",
+     "shotgun",
+     "blaster",
+     "shotgun",
+     "blaster"
+    ],
+    "carry": [
+     1,
+     3
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        2.9728785036571947
+       ],
+       [
+        0.25,
+        3.097395452154005
+       ],
+       [
+        1,
+        3.385604552746044
+       ],
+       [
+        3,
+        3.90398042667765
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "X2:blaster",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 2.8663250561544946,
+     "se": 0.0011484008242140583,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.4043040209326671,
+     "kills": 344.25,
+     "dealt": 192939.39175283184,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 4701,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 2.971375360642459,
+     "se": 0.0011847539784442336,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.4539895950673278,
+     "kills": 343.25,
+     "dealt": 214267.1077944782,
+     "R": 1.110766485489609,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 5855,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.067274128110634,
+     "se": 0.0016708591356051948,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.4934662251548155,
+     "kills": 343.25,
+     "dealt": 234320.31086431784,
+     "R": 1.2225625075208355,
+     "eq": 0.4892210562194521,
+     "cap": 3,
+     "sat": false,
+     "ms": 5738,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.228772760057678,
+     "se": 0.004084427835394078,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.5469639554664969,
+     "kills": 352.25,
+     "dealt": 271486.46877803805,
+     "R": 1.436842077788883,
+     "eq": 0.9999999999999998,
+     "cap": 3,
+     "sat": false,
+     "ms": 5854,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.391978940431915,
+     "se": 0.0020952355821394772,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.629667512288183,
+     "kills": 349,
+     "dealt": 335532.859689843,
+     "R": 1.691564574310676,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 6904,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "part",
+   "id": "bugle",
+   "g": 3,
+   "name": "사령 나팔",
+   "v": [
+    44,
+    44,
+    44,
+    44
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.035021972115501,
+     "se": 0.007841511593596367,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.4734572244546342,
+     "kills": 341.5,
+     "dealt": 224700.4053001143,
+     "R": 1.1837613053907157,
+     "eq": 0.40405049397046633,
+     "cap": 3,
+     "sat": false,
+     "ms": 5399,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 2.9728785036571947,
+     "se": 0.0015973532474797332,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.48884411344074374,
+     "kills": 344.5,
+     "dealt": 223135.40913829912,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 5668,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.097395452154005,
+     "se": 0.0017050301871815836,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.5390985632118922,
+     "kills": 344.5,
+     "dealt": 254474.49832573158,
+     "R": 1.1326012161856753,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 5614,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.2039060767904894,
+     "se": 0.0025264460083006678,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.5791212049305065,
+     "kills": 339.75,
+     "dealt": 283409.6523845617,
+     "R": 1.2598939781948992,
+     "eq": 0.4871153038795475,
+     "cap": 3,
+     "sat": false,
+     "ms": 5652,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.385604552746044,
+     "se": 0.0026008888465937014,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.6388448945320773,
+     "kills": 338.75,
+     "dealt": 337940.8812241617,
+     "R": 1.5109310482944407,
+     "eq": 1,
+     "cap": 3,
+     "sat": false,
+     "ms": 5694,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.90398042667765,
+     "se": 0.001813331890271165,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.7770526473733662,
+     "kills": 343.5,
+     "dealt": 561512.5731579019,
+     "R": 2.5373035509356177,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 5718,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:shotgun",
+   "kind": "part",
+   "id": "bugle",
+   "g": 3,
+   "name": "사령 나팔",
+   "v": [
+    44,
+    44,
+    44,
+    44
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.1288863624785486,
+     "se": 0.006349384248506244,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.5417620100029263,
+     "kills": 339.75,
+     "dealt": 254810.74647788276,
+     "R": 1.1688353887222869,
+     "eq": 0.3158700458471966,
+     "cap": 3,
+     "sat": false,
+     "ms": 5063,
+     "sims": 60
+    }
+   }
+  }
+ ]
+}
