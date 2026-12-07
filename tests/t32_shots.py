@@ -24,7 +24,7 @@ async def main():
           const b=S.m3;for(let i=0;i<b.g.length;i++)b.g[i].s=['laser','shotgun','pulse'][i%3];for(const i of [1,6,11,12,13,8,3,16])b.g[i].s='blaster';
           S.slotDirty=true;
           setInterval(()=>{const e=S.enemies.filter(o=>!o.dead&&o.y>40);const o=e[Math.floor(Math.random()*e.length)]||{x:80+Math.random()*230,y:120+Math.random()*200,r:12};
-            S.fx.push({k:'shd',d:0.85,t:0.85,x:o.x,y:o.y,r:o.r||12,n:8,sd:Math.random()});S.fx.push({k:'num',d:0.6,t:0.6,x:o.x,y:o.y,v:8,c:3});},450);
+            S.fx.push({k:'shd',d:0.9,t:0.9,x:o.x,y:o.y,r:o.r||12,n:8,sd:Math.random()});},450);
           setInterval(()=>{const w=s[3],st=Core.stats(w);S.bullets.push({x:60+Math.random()*270,y:400,vx:0,vy:-170,sp:170,dmg:0,st,hit:[],left:1e4,d0:1e4,c:st.color,r:15,pierce:1e9,rico:0,split:0,al:{hp:50,ty:['basic','runner','swarm','heavy'][Math.floor(Math.random()*4)],r:Math.random()<0.4?17:12,h0:50,big:Math.random()<0.4?1:0}});},700);
         })()""")
         await pg.wait_for_timeout(1500)
