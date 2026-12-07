@@ -1534,7 +1534,7 @@ function abfx(kind, i) { if (S.abfx && S.abfx.length < 8) S.abfx.push({ kind, i 
 function fx(o) { if (S.fx.length < 200) { o.t = o.d; S.fx.push(o); return o; } return null; }
 // 피해 숫자. c: 0 일반, 1 치명타, 2 지속 피해, 3 강화 조각 획득, 4 망령 회복, 5 천칭 무적(IMMUNE)
 // 처치로 강화 조각을 얻음 (T32b, 자석 코어·강화 공명기 공용): 숫자 + 쓰러진 자리에서 튀어 오르는 조각 (전투 난수는 안 씀)
-function shardFx(e, n) { fxNum(e.x, e.y, n, 3); fx({ k: 'shd', d: 0.85, x: e.x, y: e.y, r: e.r, n, sd: (e.x * 0.137 + e.y * 0.071 + S.t * 3.1) % 1 }); }
+function shardFx(e, n) { fx({ k: 'shd', d: 0.9, x: e.x, y: e.y, r: e.r, n, sd: (e.x * 0.137 + e.y * 0.071 + S.t * 3.1) % 1 }); }
 function fxNum(x, y, v, c) { if (S.fx.length < 270) S.fx.push({ k: 'num', d: 0.6, t: 0.6, x, y, v, c }); }
 // 천칭이 단단할 때(피해 0): 숫자 대신 IMMUNE (0.5초에 한 번만)
 function immuneFx(e) { if (S.t - (e.imT == null ? -1 : e.imT) < 0.5) return; e.imT = S.t; fxNum(e.x + (rnd() - 0.5) * e.r * 0.6, e.y - e.r * 0.5, 0, 5); }

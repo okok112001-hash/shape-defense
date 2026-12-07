@@ -1847,6 +1847,7 @@ function testHtml() {
       <button type="button" class="btn${off(full)}" data-act="testSp">특별 파츠</button>
       <button type="button" class="btn${off(full)}" data-act="testItems">아이템</button>
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
+      ${['a', 'b', 'c'].map(v => `<button type="button" class="btn${SHD_V === v ? ' on' : ''}" data-act="testShd${v.toUpperCase()}">조각 ${v.toUpperCase()}</button>`).join('')}
       ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest')}" data-act="testChal">도전 제안</button>` : ''}
     </div>
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
@@ -1878,6 +1879,7 @@ function testRun(name, arg) {
     case 'testWave': ok = T.nextWave(); m = '다음 웨이브'; break;
     case 'testGold': ok = T.gold(); m = '황금체 예고'; break;
     case 'testCrate': ok = T.crate(); m = '보급 상자'; break;
+    case 'testShd': SHD_V = arg; testClose(); renderAll(); shdDemo(); return;   // T32f 후보: 고른 안으로 바꾸고 5초 동안 시연
     case 'testChal': if (!T.chal()) return; testClose(); renderAll(); return;   // 바로 묻는다
     case 'testItems': ok = T.items() > 0; m = '아이템 받음'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
@@ -3492,6 +3494,7 @@ function act(name) {
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
     case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': testRun(name); return;
+    case 'testShdA': case 'testShdB': case 'testShdC': testRun('testShd', name.slice(-1).toLowerCase()); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;
@@ -6746,17 +6749,51 @@ function drawAllySummon(f, p) {
     if (q < 0.35) for (let n = VX.rate(14); n > 0; n--) VX.spark(f.x + (Math.random() - 0.5) * w * 1.4, y - 2 - Math.random() * h * 0.3, (Math.random() - 0.5) * 10, -40 - 50 * Math.random(), 0.4 + 0.3 * Math.random(), 0.9 + 0.7 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2);
   }
 }
-// 처치로 강화 조각을 얻음 (T32b, 자석 코어·강화 공명기 공용): 쓰러진 자리에서 작은 노란 육각 조각 2~3개가 돌며 튀어 올랐다가 떨어지고, 꼭대기에서 반짝이고 옅어진다
+// 처치로 강화 조각을 얻음 (T32f 후보 A·B·C, 자석 코어·강화 공명기 공용)
 const SHD_F = '#ffc83d', SHD_S = '#b07a00';
+let SHD_V = 'a';
+function shdDemo() {                       // T32f 후보 시연: 5초 동안 살아 있는 적(없으면 전장 아무 곳) 위에 처치 조각 연출을 띄움
+  let k = 0; const id = setInterval(() => {
+    const S = C.S; if (!S || ++k > 14) return clearInterval(id);
+    const E = S.enemies.filter(o => !o.dead && !o.cr && o.y > 30), o = E[Math.floor(Math.random() * E.length)] || { x: 60 + Math.random() * (C.W - 120), y: 120 + Math.random() * 260, r: 14 };
+    S.fx.push({ k: 'shd', d: 0.9, t: 0.9, x: o.x, y: o.y, r: o.r, n: [6, 8, 9, 12, 23][Math.floor(Math.random() * 5)], sd: Math.random() });
+  }, 350);
+}
+function shdIcon(x, y, z, al, sx) {        // 강화 조각 그림(SHARD): 꼭짓점이 위인 노란 육각 + 금선, 마주 보는 꼭짓점을 잇는 옅은 선 셋. sx: 가로 눌림(돌 때)
+  sx = sx == null ? 1 : sx; const P = [];
+  for (let k = 0; k < 6; k++) { const b = -Math.PI / 2 + k * 1.0472; P.push([x + Math.cos(b) * z * sx, y + Math.sin(b) * z]); }
+  ctx.beginPath(); P.forEach((q, k) => ctx[k ? 'lineTo' : 'moveTo'](q[0], q[1])); ctx.closePath();
+  ctx.fillStyle = rgba(SHD_F, 0.92 * al); ctx.fill();
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.1, z * 0.16); ctx.strokeStyle = rgba(SHD_S, al); ctx.stroke();
+  ctx.beginPath(); for (let k = 0; k < 3; k++) { ctx.moveTo(P[k][0], P[k][1]); ctx.lineTo(P[k + 3][0], P[k + 3][1]); }
+  ctx.lineWidth = Math.max(0.8, z * 0.09); ctx.strokeStyle = rgba(SHD_S, 0.45 * al); ctx.stroke(); ctx.lineJoin = 'miter';
+}
+function shdText(txt, x, y, px, al, align) {
+  ctx.font = px + 'px "Do Hyeon", sans-serif'; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(${TC.dmgStroke},${0.85 * al})`; ctx.strokeText(txt, x, y);
+  ctx.fillStyle = `rgba(${TC.dmg3},${al})`; ctx.fillText(txt, x, y); ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'miter';
+}
 function drawShardFx(f, p) {
-  const T = (1 - p) * f.d, m = f.sd > 0.5 || f.n >= 30 ? 3 : 2, al = Math.min(1, p / 0.35), L = VX.light;
-  for (let i = 0; i < m; i++) {
-    const h = hash(f.sd * 17.3 + i * 5.1), a = -Math.PI / 2 + (i - (m - 1) / 2) * 0.8 + (h - 0.5) * 0.45, v = 100 + 40 * hash(f.sd * 9.7 + i * 3.3);
-    const x = f.x + Math.cos(a) * v * T, y = f.y - f.r * 0.3 + Math.sin(a) * v * T + 130 * T * T, z = 5.2 * Math.min(1, T * 10) * (0.85 + 0.3 * h) * (0.45 + 0.55 * al), r = h * 6 + T * (i % 2 ? 7 : -7);
-    ctx.beginPath(); for (let k = 0; k < 6; k++) { const b = r + k * 1.0472; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(b) * z, y + Math.sin(b) * z * 0.82); } ctx.closePath();
-    ctx.fillStyle = rgba(SHD_F, 0.9 * al); ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(SHD_S, al); ctx.stroke();
-    const tw = Math.max(0, 1 - Math.abs(T - (0.3 + 0.08 * i)) / 0.14);   // 꼭대기 무렵 반짝임
-    if (tw > 0) m3Star(ctx, x + z * 0.5, y - z * 0.5, 5 * tw, L ? SHD_S : '#fff6d0', 0.95 * tw * al);
+  if (f.z) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.z, f.z); ctx.translate(-f.x, -f.y); drawShardFx(Object.assign({}, f, { z: 0 }), p); ctx.restore(); return; }
+  const q = 1 - p, T = q * f.d, L = VX.light, txt = '+' + fmtInt(f.n);
+  if (SHD_V === 'a') {                      // A: 조각 그림이 톡 나타나 살짝 떠오르고, 옆에 +N
+    const pop = T < 0.12 ? 1.3 * VX.ease(T / 0.12, 2) : 1 + 0.3 * Math.max(0, 1 - (T - 0.12) / 0.12), al = Math.min(1, p / 0.4);
+    const y = f.y - f.r * 0.4 - 30 * VX.ease(q, 2), z = 8 * pop;
+    ctx.font = '18px "Do Hyeon", sans-serif'; const w = ctx.measureText(txt).width, x0 = f.x - (16 + 3 + w) / 2;
+    shdIcon(x0 + 8, y, z, al);
+    const tw = Math.max(0, 1 - Math.abs(T - 0.2) / 0.12); if (tw > 0) m3Star(ctx, x0 + 8 + z * 0.55, y - z * 0.6, 6 * tw, L ? SHD_S : '#fff6d0', 0.95 * tw * al);
+    shdText(txt, x0 + 19, y + 1, 18, al, 'left');
+  } else if (SHD_V === 'b') {               // B: 피해 숫자처럼 떠오르는 +N, 앞에 작은 조각 그림
+    const al = Math.min(1, p * 2.4), y = f.y - q * 28;
+    ctx.font = '19px "Do Hyeon", sans-serif'; const w = ctx.measureText(txt).width, x0 = f.x - (12 + 2 + w) / 2;
+    shdIcon(x0 + 6, y - 1, 6, al); shdText(txt, x0 + 14, y, 19, al, 'left');
+  } else {                                  // C: 큰 조각 하나가 천천히 돌며 떠오르고(면이 반짝), 아래에 작은 +N
+    const al = Math.min(1, T / 0.08, p / 0.35), y = f.y - f.r * 0.5 - 6 - 26 * VX.ease(q, 2), z = 11 * (0.6 + 0.4 * Math.min(1, T / 0.15));
+    const sx = Math.cos(q * Math.PI * 2) * 0.75 + (Math.cos(q * Math.PI * 2) >= 0 ? 0.25 : -0.25);
+    VX.add(); VX.glow(f.x, y, z * 2.2, SHD_F, (L ? 0.25 : 0.35) * al * Math.max(0, 1 - q * 1.3)); VX.norm();
+    shdIcon(f.x, y, z, al, Math.abs(sx));
+    const tw = Math.max(0, 1 - Math.abs(T - 0.3) / 0.14); if (tw > 0) m3Star(ctx, f.x + z * 0.45 * Math.abs(sx), y - z * 0.55, 7 * tw, L ? SHD_S : '#fff6d0', tw * al);
+    shdText(txt, f.x, y + z + 10, 15, al);
   }
 }
 function drawFx(f, H) {
@@ -6995,7 +7032,8 @@ function drawFx(f, H) {
       }
       ctx.globalAlpha = 1;
       VX.add(); VX.glow(f.x, f.y, f.r * (1.6 + 1.4 * VX.ease(T / 0.5, 2)), col, (light ? 0.5 : 0.6) * Math.max(0, 1 - T / 0.55)); VX.norm();
-      if (f.c < 2) {                          // 받은 재화·조각: 위로 떠오르며 사라지는 글자
+      if (f.c === 1) drawShardFx({ x: Math.max(60, Math.min(C.W - 60, f.x)), y: f.y - f.r * 0.6, r: f.r, n: Math.round(f.v), d: f.d, z: 1.25 }, p);   // 조각: 처치 조각과 같은 연출 (T32f)
+      else if (f.c === 0) {                   // 받은 재화: 위로 떠오르며 사라지는 글자
         const al = Math.min(1, T * 6, p * 2.5), tx = Math.max(60, Math.min(C.W - 60, f.x)), ty = f.y - f.r - (f.c === 0 ? 40 : 10) - 26 * VX.ease(T / f.d, 2);   // 재화는 튀어 오르는 동전 위에
         const txt = (f.c === 0 ? '◆ +' : '조각 +') + fmtInt(Math.round(f.v));
         ctx.font = '22px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
@@ -8871,5 +8909,6 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
 // 점검용
 window.__game = { start: startGame, get mode() { return mode; } };
+window.__shdV = v => { SHD_V = v; };   // T32f 후보 (임시)
 window.__shareBlob = () => buildShare();   // 점검용: 공유 이미지(PNG Blob)를 지금 상태로 만든다
 })();
