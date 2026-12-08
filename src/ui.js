@@ -7193,7 +7193,8 @@ function drawCoins(g, now, ar) {
 }
 /* ---------- 도전 웨이브의 전장 (T26) ---------- */
 // 도전 창의 어둠이 전장에 남는다: 모든 테마에서 어두운 바닥에 옅은 악마 문장. 눈은 준비 카드가 걷히면 떴다가 은은해지고, 막으면 감기며 원래 전장으로 돌아온다
-const AR = { on: false, k: 0, eo: 0, at: 0, S: null, th: null, img: null, key: '' };   // k: 바닥의 진하기, eo: 눈을 뜬 뒤 흐른 시간
+const AR = { on: false, k: 0, eo: 0, at: 0, S: null, th: null, img: null, g: null, key: '' };   // k: 바닥의 진하기, eo: 눈을 뜬 뒤 흐른 시간
+cv.addEventListener('contextrestored', () => { AR.key = ''; });   // 전장 캔버스를 잃었다 되찾으면 바닥도 다시 굽는다
 const AR_LN = new Path2D('M9-20Q19-27 20-44 33-28 24-3M-9-20Q-19-27-20-44-33-28-24-3M0-30 30 4 0 38-30 4z'), AR_EY = new Path2D('M4 10L17 2L14 11L7 13zM-4 10L-17 2L-14 11L-7 13z');   // DMN 의 선과 눈
 const AR_TH = Object.assign({}, THEMES.find(t => t.id === 'charcoal'), { id: 'dare' }); AR_TH.v = Object.assign({}, AR_TH.v, { bg: '#170d11', panel: '#21161a', ink: '#efe3dc' });
 const AR_TC = Object.assign({ bg: AR_TH.v.bg }, AR_TH.cv, { grid: 'rgba(255,128,118,.065)', lane: 'rgba(255,140,128,.24)' });
@@ -7201,6 +7202,7 @@ function arStep(S, now) {
   const on = !!S && !!S.ch && !!S.prep && S.prep.phase === 'wave', dt = Math.min(0.1, (now - AR.at) / 1000); AR.at = now;
   if (S !== AR.S) { AR.S = S; AR.k = AR.eo = 0; }
   if (on !== AR.on || (on && theme !== AR.th)) {   // 무기의 탄·빔도 어두운 바닥에 맞는 색으로 (판과 무기 칸의 색은 그대로)
+    if (on && !AR.on) AR.key = '';                 // 도전마다 바닥을 새로 굽는다 (폰에서 잃은 그림을 다시 쓰지 않게)
     AR.on = on; AR.th = theme; for (const t in WC0) C.WEAPONS[t].fc = on ? WC0[t] : ''; C.GHOST.col = (on ? AR_TC : TC).ghostB;
     if (S) for (const w of S.slots) if (w) C.dirty(w);
   }
@@ -7209,12 +7211,12 @@ function arStep(S, now) {
 }
 function arPos(W, H) { const s = Math.min(W * 0.011, H * 0.0082); return [W / 2, H * 0.43 + 3 * s, s]; }
 function arBake(W, H) {                       // 움직이지 않는 바닥은 크기마다 한 번 그려 둔다
-  const key = cv.width + ',' + cv.height; if (AR.key === key) return; AR.key = key;
+  const key = cv.width + ',' + cv.height; if (AR.key === key && !(AR.g && AR.g.isContextLost && AR.g.isContextLost())) return; AR.key = key;
   const c = document.createElement('canvas'), g = c.getContext('2d'), [x, y, s] = arPos(W, H), q = g.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, Math.max(W, H) * 0.78);
   c.width = cv.width; c.height = cv.height; g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
   q.addColorStop(0, '#2b151a'); q.addColorStop(0.6, '#170d11'); q.addColorStop(1, '#0c0709'); g.fillStyle = q; g.fillRect(0, 0, W, H); fieldGrid(g, AR_TC, W, H);
   g.translate(x, y); g.scale(s, s); g.lineWidth = 1.8 / s; g.lineJoin = g.lineCap = 'round'; g.fillStyle = 'rgba(217,72,76,.04)'; g.fill(AR_LN); g.strokeStyle = 'rgba(217,72,76,.24)'; g.stroke(AR_LN);
-  AR.img = c; if (window.createImageBitmap) createImageBitmap(c).then(b => { if (AR.img === c) AR.img = b; }, () => {});
+  AR.img = c; AR.g = g; if (window.createImageBitmap) createImageBitmap(c).then(b => { if (AR.img === c) AR.img = b; }, () => {});
 }
 function arFloor(W, H, now) {
   const t = now / 1000, rm = RM.matches, burn = AR.k < 1 && !rm; arBake(W, H); ctx.save();
@@ -7862,24 +7864,28 @@ function dvGl(cv) {
   if (!g.getProgramParameter(P, g.LINK_STATUS)) { console.error(g.getShaderInfoLog(g.getAttachedShaders(P)[1])); return null; }
   g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
   const U = (n) => g.getUniformLocation(P, n), u = { R: U('R'), C: U('C'), S: U('S'), T: U('T'), D: U('D') };
+  dvLost = () => g.isContextLost();
   return (t, W, H, x, y, s) => { g.viewport(0, 0, cv.width, cv.height); g.uniform2f(u.R, W, H); g.uniform2f(u.C, x, y); g.uniform1f(u.S, s); g.uniform1f(u.T, t); g.uniform1f(u.D, cv.width / W); g.drawArrays(g.TRIANGLES, 0, 3); };
 }
 const DVG = { end: 2000, ln: [.1, .8], ey: [1.48, 1.64] };   // end: 창을 지우는 때 (ms), ln: 선이 사라지는 때, ey: 눈이 감기는 때 (초)
-let dvCv = null, dvPaint;                      // 셰이더 캔버스 하나를 계속 쓴다 (창이 떠 있는 동안 미리 만들어 누르는 순간이 끊기지 않게)
+let dvCv = null, dvPaint, dvLost = () => false;   // 셰이더 캔버스 하나를 계속 쓴다 (창이 떠 있는 동안 미리 만들어 누르는 순간이 끊기지 않게)
+// 폰은 앱을 내렸다 올리면 WebGL 맥락을 잃곤 한다. 잃은 캔버스는 하얗게 덮으므로 버리고 새로 만든다
+function dvFresh() { if (dvCv && dvPaint && !dvLost()) return; if (dvCv) dvCv.remove(); dvCv = document.createElement('canvas'); dvLost = () => false; dvPaint = dvGl(dvCv); if (dvPaint && dvLost()) dvPaint = null; }
 function dvPre() {
-  if (!dvCv) { dvCv = document.createElement('canvas'); dvPaint = dvGl(dvCv); }
+  dvFresh();
   const d = Math.min(1.5, window.devicePixelRatio || 1), W = chvEl.clientWidth, H = chvEl.clientHeight; dvCv.width = Math.round(W * d); dvCv.height = Math.round(H * d); dvCv.style.visibility = 'hidden'; chvEl.appendChild(dvCv);
   if (dvPaint) dvPaint(0, W, H, W / 2, H / 4, 1); dv.pre = true;
 }
 function dvGo() {
-  if (!dv.pre) dvPre();
+  if (!dv.pre || (dvPaint && dvLost())) dvPre();
   const sv = chvEl.querySelector('.dv-d'), a = chvEl.getBoundingClientRect(), m = sv.getScreenCTM();
   dv.fx = { t0: performance.now(), W: a.width, H: a.height, x: m.e - a.left, y: m.f - a.top, s: m.a, ln: sv.querySelectorAll('.ln, .fa'), ey: sv.querySelector('.ey') };
   chvEl.classList.add(dvPaint ? 'gl' : 'nogl'); dvCv.style.visibility = dvPaint ? '' : 'hidden'; readyEl.style.setProperty('--qd', '1.6s'); dvDraw();
 }
 function dvDraw() {
   const f = dv.fx, t = (performance.now() - f.t0) / 1000, ss = (a, b) => { const x = v01((t - a) / (b - a)); return x * x * (3 - 2 * x); }, l = 1 - ss(...DVG.ln), q = ss(...DVG.ey);
-  if (dvPaint) dvPaint(t, f.W, f.H, f.x, f.y, f.s);
+  if (dvPaint && dvLost() && chvEl.classList.contains('gl')) { dvCv.style.visibility = 'hidden'; chvEl.classList.replace('gl', 'nogl'); }   // 연출 도중 잃으면 셰이더 없는 연출로
+  else if (dvPaint) dvPaint(t, f.W, f.H, f.x, f.y, f.s);
   for (const e of f.ln) e.style.opacity = l.toFixed(3);
   const w = v01(t / .2), z = ss(DVG.ey[0] - .25, DVG.ey[0] + .05), mx = (a, b, k) => Math.round(a + (b - a) * k);   // 눈: 번뜩였다가 붉게 식으며 감긴다
   f.ey.style.fill = `rgb(255,${mx(mx(122, 230, w), 96, z)},${mx(mx(112, 223, w), 94, z)})`; f.ey.style.opacity = (1 - q * q).toFixed(3); f.ey.style.transform = `scale(${(1 + .12 * w).toFixed(3)},${((1 + .12 * w) * (1 - q)).toFixed(3)})`;
