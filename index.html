@@ -1111,7 +1111,11 @@ b { font-weight: 600; }
 }
 
 /* 스킬 창 (T15g 안 A 도면 나무): 머리, 한 뿌리에서 갈라져 올라가는 세 줄 나무, 설명 칸 */
-.modal.skm { gap: 10px; padding: 12px; }
+.modal.skm { gap: 10px; padding: 12px; position: relative; }
+/* 택일 확인 (T33a): 스킬 창 위에 얹는 작은 창 */
+.skask { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 14px; background: var(--overlay); border-radius: inherit; }
+.skaskb { display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; }
+.skaskb .ask-msg b { color: var(--wc); }
 .skhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
 .skem { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
 .skem svg { overflow: visible; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); }
@@ -1124,13 +1128,20 @@ b { font-weight: 600; }
 .skpts b { font: 26px/.9 var(--font-display); color: var(--dim); font-variant-numeric: tabular-nums; }
 .skpts.has b { color: var(--accent-ink); }
 /* 나무: 옅은 모눈이 위아래로 사라진다. 가지(skbr)는 너비를 늘인 viewBox, 잇는 선(skln)은 % 좌표 */
-.sktree { position: relative; flex: none; margin: 0 -4px; }
+.sktree { position: relative; flex: none; margin: 0 -4px; align-self: center; }
 .sktree::before { content: ''; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(var(--hatch) 1px, transparent 1px), linear-gradient(90deg, var(--hatch) 1px, transparent 1px); background-size: 16px 16px; background-position: center -1px;
   -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
 .skbr, .skln { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .skbrl { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
 .skbrl.on { stroke: color-mix(in srgb, var(--wc) 70%, transparent); stroke-width: 1.6; }
+.skln path { fill: none; }
+.skbrl.gone, .skl0.gone, .skl1.gone, .sklg.gone { opacity: .35; }
+/* 택일 갈림 (T33a): 갈라지는 자리의 작은 마름모. 고르기 전에는 강조색 빈 마름모와 '택1', 고르면 무기 색으로 참 */
+.skalt { fill: var(--panel); stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.skalt.on { fill: var(--wc); stroke: var(--wc); }
+.skaltl { position: absolute; z-index: 1; transform: translateX(-50%); padding: 0 3px; font: 11px/13px var(--font-display); color: var(--accent-ink); background: var(--panel); border-radius: 3px; pointer-events: none; white-space: nowrap; }
+.sknd.gone { opacity: .45; }
 .skroot { fill: var(--wc); stroke: var(--panel); stroke-width: 2.5; }
 .skl0 { stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.3; stroke-dasharray: 2.5 3.5; }
 .skl1 { stroke: var(--wc); stroke-width: 2.2; stroke-linecap: round; }
@@ -1151,8 +1162,8 @@ b { font-weight: 600; }
 .sknd .skic, .skdpic .skic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; color: var(--ink); pointer-events: none; }
 .has > .skic, .full > .skic { color: var(--wc); }
 .lock > .skic { color: var(--dim); opacity: .7; }
-.sknd .skic svg { width: 23px; height: 23px; }
-.sknd.t2 .skic svg { width: 22px; height: 22px; }
+.sknd .skic svg { width: var(--ic, 23px); height: var(--ic, 23px); }
+.sknd.t2 .skic svg { width: calc(var(--ic, 23px) - 1px); height: calc(var(--ic, 23px) - 1px); }
 .sklock { position: absolute; right: -1px; top: 1px; width: 12px; height: 12px; color: var(--dim); display: flex; }
 .sklock svg { width: 100%; height: 100%; }
 /* 고른 노드: 도면의 맞춤 표시 (네 모서리 꺾쇠) */
@@ -1163,15 +1174,19 @@ b { font-weight: 600; }
   background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom; }
 .sknd.got .skns { animation: skgot .55s ease-out; }
 @keyframes skgot { 0% { transform: scale(1.16); } 100% { transform: scale(1); } }
-.sknl { position: absolute; z-index: 1; transform: translateX(-50%); padding: 0 4px; font: 12px/14px var(--font-display); color: var(--ink); white-space: nowrap; background: var(--panel); border-radius: 3px; pointer-events: none; }
+.sknl { position: absolute; z-index: 1; transform: translateX(-50%); padding: 0 4px; font: 12px/14px var(--font-display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--panel); border-radius: 3px; pointer-events: none; }
 .sknd.lock + .sknl { color: var(--dim); }
 .sknd.sel + .sknl { color: var(--accent-ink); }
 /* 줄 이름 (T15h 안 C 문장): [뿌리 그림을 담은 육각 문장 | 이름(아래 가는 줄)]. 문장 테두리는 그 줄에 쓴 포인트만큼 위에서부터 그려진다(남은 테두리는 점),
    다 찍으면 문장이 무기 색으로 차고 한 겹 더 (노드를 다 찍었을 때와 같은 말투) */
 .skll { position: absolute; top: 3px; z-index: 1; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none; }
-.skll b { padding: 4px 1px 3px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); font: 15px/1 var(--font-display); letter-spacing: .05em; color: var(--dim); }
+.skll b { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 4px 1px 3px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); font: 15px/1 var(--font-display); letter-spacing: .05em; color: var(--dim); }
 .skll.on b { color: var(--wc); border-bottom-color: color-mix(in srgb, var(--wc) 45%, transparent); }
 .skle { position: relative; width: 24px; height: 24px; flex: none; }
+/* 가지가 좁으면(가지 4~5개, 갈라진 가지) 문장 위, 이름 아래 두 줄까지 */
+.skll.nar { flex-direction: column; gap: 2px; white-space: normal; }
+.skll.nar b { padding: 1px 1px 2px; font-size: 12px; line-height: 13px; letter-spacing: 0; text-align: center; word-break: keep-all; max-height: 28px; }
+.skll.gone { opacity: .45; }
 .skhx { position: absolute; inset: 0; overflow: visible; }
 .skhx .hb { fill: var(--panel); }
 .skhx .h0 { fill: none; stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-width: 1.4; stroke-dasharray: 0 3; stroke-linecap: round; }
@@ -6270,8 +6285,8 @@ let wmodal = -1, wpick = -1;   // 무기 창이 열린 칸, 그 안에서 파츠
 let bmodal = false;            // 기지 창
 let evoK = -1;                 // 진화 창이 열린 칸
 let swK = -1, swT = null;      // 무기 교체 창이 열린 칸, 고른 종류 (T13f)
-let skK = -1, skSel = null, skGot = null;   // 스킬 창: 칸, 고른 노드 {l, t}, 방금 찍은 노드 {l, t}
-const skMem = new WeakMap();                // 무기별로 마지막에 찍은 노드 {l, t}. 무기 객체에 묶여 칸을 옮겨도 따라가고, Core.S 에는 남지 않는다
+let skK = -1, skSel = null, skGot = null, skAsk = null;   // 스킬 창: 칸, 고른 노드 id, 방금 찍은 노드 id, 택일 확인 중인 노드 id
+const skMem = new WeakMap();                // 무기별로 마지막에 찍은 노드 id. 무기 객체에 묶여 칸을 옮겨도 따라가고, Core.S 에는 남지 않는다
 let skFx = null;                // 강화로 스킬 포인트를 받은 연출 {w, S, t0, D}. 끝나면 스킬 창이 뜬다. 그동안 누름을 받지 않는다 (T14a)
 let skIntro = false, skOpenAt = 0;   // 다음 그리기에 스킬 창이 떠오르며 나타남, 그렇게 뜬 때 (0.4초 동안, 그리고 그 전에 시작한 누름은 찍기·노드를 받지 않는다)
 let downAt = 0;                 // 마지막 누름이 시작한 때
@@ -7670,22 +7685,24 @@ const SKICON = {
 };
 const skIcon = (n) => `<svg viewBox="0 0 24 24" ${SVG_ATTR}>${SKICON[n.id] || ''}</svg>`;
 const SK_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
-const skId = (w, l, t) => C.SKILLS[w.type].br[l].ids[t];   // T33a 임시: 예전 (줄, 단계) -> 노드 id
-function skFirst(w) {   // 열 때 고를 노드: 지금 찍을 수 있는 첫 노드 (없으면 첫 칸)
-  for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) if (C.skillInfo(w, skId(w, l, t)).can) return { l, t };
-  return { l: 0, t: 0 };
+function skFirst(w) {   // 열 때 고를 노드: 지금 찍을 수 있는 첫 노드 (없으면 첫 노드)
+  const T = C.SKILLS[w.type];
+  for (const n of T.nodes) if (C.skillInfo(w, n.id).can) return n.id;
+  return T.nodes[0].id;
 }
-// 창을 열 때 고를 노드: 이 무기에서 마지막에 찍은 노드(다 찍어 넘어간 다음 단계 포함). 찍은 적이 없으면 찍을 수 있는 첫 노드
+// 창을 열 때 고를 노드: 이 무기에서 마지막에 찍은 노드(다 찍어 넘어간 다음 노드 포함). 찍은 적이 없으면 찍을 수 있는 첫 노드
 function skOpenSel(w) {
   const m = skMem.get(w);
-  return m && C.skillPoints(w).spent > 0 ? { l: m.l, t: m.t } : skFirst(w);
+  return m && C.SKILLS[w.type].by[m] && C.skillPoints(w).spent > 0 ? m : skFirst(w);
 }
-/* 스킬 창 (T15g, 사용자가 고른 안 A 도면 나무).
-   머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 세 줄이 아래의 한 뿌리에서 갈라져 올라가는 나무(줄 이름은 위, T15h 안 C 문장),
-   설명 칸 [노드 그림 | 이름, 줄 이름표(T15h, 깃발 모양) | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
-   노드는 원(기본·강화)과 마름모(궁극). 바깥 고리는 랭크 마디: 찍은 마디는 무기 색 실선, 남은 마디는 점(아직 그리지 않은 선), 다 찍으면 한 겹 더.
-   잇는 선은 점선이고 아래 노드의 랭크만큼 아래에서 실선이 자란다. 고른 노드는 도면의 맞춤 꺾쇠 */
-function skNodeSvg(i, t, sz, rb, rr, nw) {   // rb 바탕 도형 반지름, rr 랭크 고리 반지름, nw 방금 찍은 마디를 그리며 채움
+/* 스킬 창 (T15g 안 A 도면, T33a 에서 가지 1~5 x 깊이 1~5 의 갈라지는 나무로 일반화. 사용자가 고른 안 A).
+   머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 아래의 한 뿌리에서 가지가 올라가고 노드에서 다시 갈라질 수 있음(가지 이름은 위, T15h 안 C 문장),
+   설명 칸 [노드 그림 | 이름, 가지 이름표(T15h, 깃발 모양) | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
+   노드는 원(랭크형)과 마름모(한 번에 2~3점인 큰 노드). 바깥 고리는 랭크 마디: 찍은 마디는 무기 색 실선, 남은 마디는 점, 다 찍으면 한 겹 더.
+   잇는 선은 점선이고 아래 노드의 랭크만큼 아래에서 실선이 자란다. 고른 노드는 도면의 맞춤 꺾쇠.
+   택일 갈림: 갈라지는 자리에 작은 마름모와 '택1'. 고르면 마름모가 차고 안 고른 쪽 가지 전체가 옅어짐(자물쇠). 찍기 전에 확인 창(skAsk).
+   배치: 잎(갈래 끝) 수만큼 열을 나누고 부모는 자식들 가운데. 깊이만큼 행. 열이 좁으면 노드를 줄이고 노드 이름은 뺀다(설명 칸에 보임) */
+function skNodeSvg(i, t, sz, rb, rr, nw) {   // t 2 = 마름모(큰 노드). rb 바탕 도형 반지름, rr 랭크 고리 반지름, nw 방금 찍은 마디를 그리며 채움
   const c = sz / 2;
   let s = `<svg class="skns" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" aria-hidden="true">`;
   if (t === 2) {
@@ -7695,8 +7712,9 @@ function skNodeSvg(i, t, sz, rb, rr, nw) {   // rb 바탕 도형 반지름, rr �
     s += `<path class="skb" d="${d(rb * 1.16)}"/>`;
   } else {
     s += `<circle class="skhalo" cx="${c}" cy="${c}" r="${rr}"/>`;
-    const seg = 360 / i.max, gap = 11, P = (a) => `${(c + rr * Math.cos(a * Math.PI / 180)).toFixed(2)} ${(c + rr * Math.sin(a * Math.PI / 180)).toFixed(2)}`;
-    for (let j = 0; j < i.max; j++) {
+    const seg = 360 / i.max, gap = i.max > 1 ? 11 : 0, P = (a) => `${(c + rr * Math.cos(a * Math.PI / 180)).toFixed(2)} ${(c + rr * Math.sin(a * Math.PI / 180)).toFixed(2)}`;
+    if (i.max === 1) s += `<circle class="${i.rank ? 'skr1' + (nw ? ' nw' : '') : 'skr0'}"${i.rank ? ' pathLength="1"' : ''} cx="${c}" cy="${c}" r="${rr}"/>`;
+    else for (let j = 0; j < i.max; j++) {
       const on = j < i.rank, a0 = -90 + seg * j + gap / 2, a1 = -90 + seg * (j + 1) - gap / 2;
       s += `<path class="${on ? 'skr1' + (nw && j === i.rank - 1 ? ' nw' : '') : 'skr0'}"${on ? ' pathLength="1"' : ''} d="M${P(a0)}A${rr} ${rr} 0 0 1 ${P(a1)}"/>`;
     }
@@ -7704,6 +7722,7 @@ function skNodeSvg(i, t, sz, rb, rr, nw) {   // rb 바탕 도형 반지름, rr �
   }
   return s + '</svg>';
 }
+const skBig = (n) => (n.cost > 1 ? 2 : 0);
 const skSt = (i) => (i.locked ? ' lock' : '') + (i.rank >= i.max ? ' full' : i.rank > 0 ? ' has' : '') + (i.can ? ' can' : '');
 const skExt = (t, sz) => sz * (t === 2 ? 0.546 : 0.455) + 1.5;   // 노드가 그려지는 바깥 끝(고리). 이름표와 잇는 선은 그 밖에서
 function skMark(cur, nxt) {   // 다음 랭크 글에서 지금과 달라진 숫자만 굵게
@@ -7713,54 +7732,140 @@ function skMark(cur, nxt) {   // 다음 랭크 글에서 지금과 달라진 숫
   let k = 0;
   return nxt.replace(re, (m) => (a[k++] !== m ? `<b>${m}</b>` : m));
 }
-// 줄 문장 (T15h 안 C): 뿌리 그림을 담은 육각. 테두리는 그 줄에 쓴 포인트(뿌리 5 + 강화 5 + 궁극 3 = 13점 만점)만큼 위에서부터 그려지고(남은 테두리는 점),
-// 다 찍으면 무기 색으로 차고 한 겹 더. 방금 찍은 줄은 테두리가 이어 그려진다(p0 → p1)
-const skSpent = (inf) => inf.reduce((a, i) => a + i.rank * i.cost, 0), skLinePt = (inf) => inf.reduce((a, i) => a + i.max * i.cost, 0);
-const skHex = (r) => { let p = ''; for (let j = 0; j < 6; j++) { const a = (-90 + 60 * j) * Math.PI / 180; p += (j ? 'L' : 'M') + (12 + r * Math.cos(a)).toFixed(2) + ' ' + (12 + r * Math.sin(a)).toFixed(2); } return p + 'Z'; };
-function skLineEm(inf, p0) {
-  const sp = skSpent(inf), T = skLinePt(inf), full = inf[2].rank >= inf[2].max;
-  let s = `<svg class="skhx" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${full ? `<path class="hl" d="${skHex(14.2)}"/>` : ''}<path class="hb" d="${skHex(11)}"/>${full ? `<path class="hf" d="${skHex(11)}"/>` : ''}<path class="h0" d="${skHex(11)}"/>`;
-  if (sp > 0) s += `<path class="h1" pathLength="${T}" stroke-dasharray="${sp} ${T}"${p0 != null ? ` style="--p0:${p0};--p1:${sp};--pt:${T}"` : ''} d="${skHex(11)}"/>`;
-  return s + `</svg><span class="skic">${skIcon(inf[0].node)}</span>`;
-}
-const skLineSt = (inf) => (inf[0].rank > 0 ? ' on' : '') + (inf[2].rank >= inf[2].max ? ' full' : '');
-const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
-function skTree(w) {
-  const cmp = innerHeight < 700, SZ = cmp ? [44, 44, 46] : [48, 48, 50], Y = cmp ? [70, 148, 222] : [74, 158, 238], H = cmp ? 278 : 300, yM = H - 10;   // 맨 위 약 40px 는 줄 이름
-  const X = ['16.667%', '50%', '83.333%'], XV = [100, 300, 500], tree = C.SKILLS[w.type].br;   // 가지는 너비 600 의 viewBox 에 그려 늘인다
-  let br = '', ln = '', nd = '';
-  const link = (x, y0, y1, f) => {   // 아래(y0)에서 위(y1)로. f = 아래 노드의 랭크 비율
-    let s = `<line class="skl0" x1="${x}" y1="${y0}" x2="${x}" y2="${y1}"/>`;
-    if (f >= 1) s += `<line class="sklg" x1="${x}" y1="${y0}" x2="${x}" y2="${y1}"/>`;
-    if (f > 0) s += `<line class="skl1" x1="${x}" y1="${y0}" x2="${x}" y2="${(y0 + (y1 - y0) * f).toFixed(1)}"/>`;
+// 가지의 포인트: 쓴 점수와 다 찍을 때의 점수(택일 묶음은 고른 쪽, 아직 안 골랐으면 가장 많이 드는 쪽)
+function skBrPts(w, b) {
+  const T = C.SKILLS[w.type], rk = (id) => C.skillRank(w, id);
+  const tot = (id) => {
+    const n = T.by[id], g = {}; let s = n.max * n.cost;
+    for (const k of n.kids) { const a = T.by[k].alt; if (a) (g[a] = g[a] || []).push(k); else s += tot(k); }
+    for (const a in g) { const on = g[a].filter((k) => rk(k) > 0); s += Math.max(...(on.length ? on : g[a]).map(tot)); }
     return s;
   };
-  for (let l = 0; l < 3; l++) {
-    const x = X[l], xv = XV[l], inf = [0, 1, 2].map((t) => C.skillInfo(w, skId(w, l, t))), any = inf[0].rank > 0;
-    const yb = Y[2] + skExt(0, SZ[0]);
-    br += `<path class="skbrl${any ? ' on' : ''}" d="${l === 1 ? `M300 ${yb}V${yM}` : `M${xv} ${yb}V${yM - 20}Q${xv} ${yM} ${xv + (300 - xv) * 0.4} ${yM}H300`}"/>`;
-    ln += link(x, Y[2] - skExt(0, SZ[0]) - 1, Y[1] + skExt(1, SZ[1]) + 1, inf[0].rank / inf[0].max);
-    ln += link(x, Y[1] - skExt(1, SZ[1]) - 1, Y[0] + skExt(2, SZ[2]) + 1, inf[1].rank / inf[1].max);
-    for (let t = 0; t < 3; t++) {
-      const i = inf[t], sz = SZ[t], y = Y[2 - t], nw = !!(skGot && skGot.l === l && skGot.t === t);
-      const cls = `sknd t${t}${skSt(i)}${skSel.l === l && skSel.t === t ? ' sel' : ''}${nw ? ' got' : ''}`;
-      nd += `<button type="button" class="${cls}" data-sk="${l}:${t}" aria-label="${i.name} ${i.rank}/${i.max}${i.locked ? ' 잠김' : ''}" style="left:calc(${x} - ${sz / 2}px);top:${y - sz / 2}px;width:${sz}px;height:${sz}px">`
-        + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}</button>`
-        + `<span class="sknl" style="left:${x};top:${(y + skExt(t, sz) + (t === 2 ? 5 : 3)).toFixed(1)}px">${i.name}</span>`;
-    }
-    const nw = skGot && skGot.l === l ? skGot : null, p0 = nw ? Math.max(0, skSpent(inf) - inf[nw.t].cost) : null;
-    nd += `<span class="skll${skLineSt(inf)}${nw ? ' nw' : ''}" style="left:${x}"><span class="skle">${skLineEm(inf, p0)}</span><b>${tree[l].name}</b></span>`;
+  const ids = new Set(); const walk = (id) => { ids.add(id); T.by[id].kids.forEach(walk); }; walk(T.br[b].root);
+  let sp = 0; for (const id of ids) sp += rk(id) * T.by[id].cost;
+  return { sp, T: tot(T.br[b].root), root: T.by[T.br[b].root] };
+}
+// 가지 문장 (T15h 안 C): 뿌리 그림을 담은 육각. 테두리는 그 가지에 쓴 포인트만큼 위에서부터 그려지고(남은 테두리는 점),
+// 다 찍으면 무기 색으로 차고 한 겹 더. 방금 찍은 가지는 테두리가 이어 그려진다(p0 → p1)
+const skHex = (r) => { let p = ''; for (let j = 0; j < 6; j++) { const a = (-90 + 60 * j) * Math.PI / 180; p += (j ? 'L' : 'M') + (12 + r * Math.cos(a)).toFixed(2) + ' ' + (12 + r * Math.sin(a)).toFixed(2); } return p + 'Z'; };
+function skLineEm(bp, p0) {
+  const sp = bp.sp, T = bp.T, full = sp >= T;
+  let s = `<svg class="skhx" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${full ? `<path class="hl" d="${skHex(14.2)}"/>` : ''}<path class="hb" d="${skHex(11)}"/>${full ? `<path class="hf" d="${skHex(11)}"/>` : ''}<path class="h0" d="${skHex(11)}"/>`;
+  if (sp > 0) s += `<path class="h1" pathLength="${T}" stroke-dasharray="${sp} ${T}"${p0 != null ? ` style="--p0:${p0};--p1:${sp};--pt:${T}"` : ''} d="${skHex(11)}"/>`;
+  return s + `</svg><span class="skic">${skIcon(bp.root)}</span>`;
+}
+const skLineSt = (bp) => (bp.sp > 0 ? ' on' : '') + (bp.sp >= bp.T ? ' full' : '');
+const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
+const unNeun = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '은' : '는'); };
+// 배치: 나무 너비(창 너비에서), 열(잎) 너비, 노드 크기, 깊이별 높이
+function skLayout(w) {
+  const T = C.SKILLS[w.type], cmp = innerHeight < 700;
+  const ow = (elO && elO.clientWidth) || (elO && elO.parentElement && elO.parentElement.clientWidth) || innerWidth;
+  const W = Math.max(240, Math.min(380, ow - 32) - 27 + 8);   // 창(최대 380, 바깥 여백 16) - 테두리·안쪽 여백 + 나무의 -4px 여백
+  const lf = {}, leaves = (id) => (lf[id] = T.by[id].kids.length ? T.by[id].kids.reduce((a, k) => a + leaves(k), 0) : 1);
+  const roots = T.nodes.filter((n) => n.par == null);
+  const cols = roots.reduce((a, n) => a + leaves(n.id), 0), cw = W / cols;
+  const pos = {}, span = {};
+  const place = (id, c0) => { let c = c0; for (const k of T.by[id].kids) { place(k, c); c += lf[k]; } pos[id] = { x: (c0 + lf[id] / 2) * cw }; span[id] = [c0 * cw, (c0 + lf[id]) * cw]; };
+  { let c = 0; for (const r of roots) { place(r.id, c); c += lf[r.id]; } }
+  const D = Math.max(...T.nodes.map((n) => n.dp)), narrow = T.br.some((b) => span[b.root][1] - span[b.root][0] < 104);
+  let sz = Math.max(30, Math.min(cmp ? 44 : 48, Math.floor(cw * 0.72))), names = cw >= 62;
+  const top = (cmp ? 70 : 74) + (narrow ? 14 : 0), bot = cmp ? 56 : 62;
+  let sp = Math.max(names ? sz + 32 : sz + 20, D <= 3 ? (cmp ? 76 : 82) : 0);
+  if (D > 1) {   // 창이 화면에 들게: 나무 밖의 창 높이 약 284 + 바깥 여백 32 (작은 화면에서 깊은 나무는 줄 간격과 노드를 줄이고 이름을 뺀다)
+    const spMax = Math.floor((innerHeight - 322 - top - bot) / (D - 1));
+    if (sp > spMax) { sp = Math.max(40, spMax); if (names && sp < sz + 28) names = false; sz = Math.max(30, Math.min(sz, sp - (names ? 28 : 14))); }
   }
-  return `<div class="sktree" style="height:${H}px"><svg class="skbr" viewBox="0 0 600 ${H}" preserveAspectRatio="none" aria-hidden="true">${br}</svg>`
-    + `<svg class="skln" aria-hidden="true">${ln}<circle class="skroot" cx="50%" cy="${yM}" r="4"/></svg>${nd}</div>`;
+  const yb = top + (D - 1) * sp, H = Math.round(yb + bot), yM = H - 10;
+  for (const n of T.nodes) pos[n.id].y = yb - (n.dp - 1) * sp;
+  return { T, W, cw, pos, span, sz, names, narrow, H, yM, cx: W / 2 };
+}
+function skTree(w) {
+  const L = skLayout(w), T = L.T, P = L.pos, inf = {}, gone = {};
+  for (const n of T.nodes) { inf[n.id] = C.skillInfo(w, n.id); gone[n.id] = inf[n.id].reason === 'alt' || (n.par != null && gone[n.par]); }
+  const szOf = (n) => L.sz + (skBig(n) ? 2 : 0), ext = (n) => skExt(skBig(n), szOf(n));
+  let br = '', ln = '', nd = '', mk = '';
+  const f1 = (v) => v.toFixed(1);
+  // 부모(아래)에서 자식(위)으로. f = 부모의 랭크 비율만큼 아래에서 실선
+  const link = (d, f, cls) => {
+    let s = `<path class="skl0${cls}" d="${d}"/>`;
+    if (f >= 1) s += `<path class="sklg${cls}" d="${d}"/>`;
+    if (f > 0) s += `<path class="skl1${cls}" pathLength="1" stroke-dasharray="${f1(f)} 2" d="${d}"/>`;
+    return s;
+  };
+  const skJy = (y0, y1) => Math.max(y0 - 8, (y0 + y1) / 2);   // 갈라지는 높이: 부모 바로 위 (자식 이름표 아래로 지나가게)
+  const altMark = (x, y, on) => `<path class="skalt${on ? ' on' : ''}" d="M${f1(x)} ${f1(y - 5)}l5 5l-5 5l-5 -5Z"/>`;
+  for (const n of T.nodes) {
+    const p = P[n.id], i = inf[n.id];
+    if (n.par == null) {   // 가지 뿌리: 아래로 내려가 한 뿌리에서 만남
+      const y0 = p.y + ext(n), dx = L.cx - p.x;
+      br += `<path class="skbrl${i.rank > 0 ? ' on' : ''}${gone[n.id] ? ' gone' : ''}" d="${Math.abs(dx) < 1 ? `M${f1(p.x)} ${f1(y0)}V${L.yM}` : `M${f1(p.x)} ${f1(y0)}V${L.yM - 20}Q${f1(p.x)} ${L.yM} ${f1(p.x + dx * 0.4)} ${L.yM}H${f1(L.cx)}`}"/>`;
+    } else {
+      const q = P[n.par], pn = T.by[n.par], y0 = q.y - ext(pn) - 1, y1 = p.y + ext(n) + 1, fr = inf[n.par].rank / inf[n.par].max, cls = gone[n.id] ? ' gone' : '';
+      let d;
+      if (Math.abs(p.x - q.x) < 1) d = `M${f1(q.x)} ${f1(y0)}V${f1(y1)}`;
+      else { const yJ = skJy(y0, y1), r = Math.min(7, Math.abs(p.x - q.x) / 2, (yJ - y1) / 2), s = Math.sign(p.x - q.x);
+        d = `M${f1(q.x)} ${f1(y0)}V${f1(yJ + r)}Q${f1(q.x)} ${f1(yJ)} ${f1(q.x + s * r)} ${f1(yJ)}H${f1(p.x - s * r)}Q${f1(p.x)} ${f1(yJ)} ${f1(p.x)} ${f1(yJ - r)}V${f1(y1)}`; }
+      ln += link(d, cls ? 0 : fr, cls);   // 안 고른 쪽으로 가는 선은 채우지 않음
+    }
+  }
+  // 택일 표시: 같은 부모(없으면 한 뿌리)에서 갈라지는 같은 묶음
+  const grp = {};
+  for (const n of T.nodes) if (n.alt) { const k = n.par + '|' + n.alt; (grp[k] = grp[k] || []).push(n); }
+  for (const k in grp) {
+    const g = grp[k]; if (g.length < 2) continue;
+    const on = g.some((n) => inf[n.id].rank > 0), n0 = g[0];
+    let x, y;
+    if (n0.par != null) { const q = P[n0.par], pn = T.by[n0.par]; x = q.x; y = skJy(q.y - ext(pn) - 1, P[n0.id].y + ext(n0) + 1); }
+    else { x = g.reduce((a, n) => a + P[n.id].x, 0) / g.length; y = L.yM; }
+    mk += altMark(x, y, on);
+    // '택1' 은 갈라진 두 노드 사이, 노드 높이에 (자리가 없으면 마름모만)
+    const gap = Math.min(...g.map((m) => Math.abs(P[m.id].x - x) - ext(m)));
+    if (!on && gap > 10) nd += `<span class="skaltl" style="left:${f1(x)}px;top:${f1(P[n0.id].y - 7)}px">택1</span>`;
+  }
+  for (const n of T.nodes) {
+    const i = inf[n.id], sz = szOf(n), t = skBig(n), p = P[n.id], nw = skGot === n.id;
+    const cls = `sknd t${t}${skSt(i)}${gone[n.id] ? ' gone' : ''}${skSel === n.id ? ' sel' : ''}${nw ? ' got' : ''}`;
+    nd += `<button type="button" class="${cls}" data-sk="${n.id}" aria-label="${i.name} ${i.rank}/${i.max}${i.locked ? ' 잠김' : ''}" style="left:${f1(p.x - sz / 2)}px;top:${f1(p.y - sz / 2)}px;width:${sz}px;height:${sz}px;--ic:${Math.round(sz * 0.48)}px">`
+      + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}</button>`
+      + (L.names ? `<span class="sknl" style="left:${f1(p.x)}px;top:${f1(p.y + skExt(t, sz) + (t === 2 ? 5 : 3))}px;max-width:${Math.floor(L.cw - 4)}px">${i.name}</span>` : '');
+  }
+  T.br.forEach((b, bi) => {
+    const bp = skBrPts(w, bi), s = L.span[b.root], nw = skGot && C.SKILLS[w.type].by[skGot].br === bi;
+    const p0 = nw ? Math.max(0, bp.sp - T.by[skGot].cost) : null;
+    nd += `<span class="skll${skLineSt(bp)}${nw ? ' nw' : ''}${L.narrow ? ' nar' : ''}${gone[b.root] ? ' gone' : ''}" style="left:${f1((s[0] + s[1]) / 2)}px;max-width:${Math.floor(s[1] - s[0] - 2)}px"><span class="skle">${skLineEm(bp, p0)}</span><b>${b.name}</b></span>`;
+  });
+  return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.cx)}" cy="${L.yM}" r="4"/></svg>${nd}</div>`;
+}
+// 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
+function skAltOthers(w, id) {
+  const T = C.SKILLS[w.type], n = T.by[id];
+  if (!n.alt || C.skillRank(w, id) > 0) return [];
+  return T.nodes.filter((m) => m !== n && m.alt === n.alt).map((m) => C.skillInfo(w, m.id).name);
+}
+function skAskHtml(w) {
+  const i = C.skillInfo(w, skAsk), on = skAltOthers(w, skAsk), o = on.map((x) => `<b>${x}</b>`).join(', ');
+  return `<div class="skask"><div class="skaskb" role="dialog"><p class="ask-msg"><b>${i.name}</b>${eulReul(i.name).slice(-1)} 찍으면 ${o}${unNeun(on[on.length - 1]).slice(-1)} 이번 판에서 찍을 수 없습니다.</p>
+    <div class="d-acts two"><button type="button" class="btn primary" data-act="skAltGo">찍기</button><button type="button" class="btn" data-act="skAltNo">취소</button></div></div></div>`;
+}
+function skDoUp() {   // 고른 노드에 한 랭크 찍기
+  const S = C.S, w = S.slots[skK], r = C.skillUp(skK, skSel);
+  if (!r.ok) return;
+  skGot = skSel; Snd.play('skill');
+  const T = C.SKILLS[w.type], ni = C.skillInfo(w, skSel);
+  if (ni.rank >= ni.max) { const nx = T.by[skSel].kids.find((k) => !C.skillInfo(w, k).locked); if (nx) skSel = nx; }   // 다 찍으면 새로 열린 윗 노드로 이동
+  skMem.set(w, skSel);   // 다음에 이 무기의 창을 열면 여기부터
+  renderWeapons(); renderOverlay();
 }
 function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타나는 첫 그리기 (T14a)
-  const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w);
-  if (!skSel) skSel = skOpenSel(w);
-  const l = skSel.l, t = skSel.t, i = C.skillInfo(w, skId(w, l, t)), cur = C.skillText(w, skId(w, l, t), i.rank), nxt = i.rank < i.max ? C.skillText(w, skId(w, l, t), i.rank + 1) : '';
-  const prev = t > 0 ? C.skillInfo(w, skId(w, l, t - 1)) : null;
+  const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w), T = C.SKILLS[w.type];
+  if (!skSel || !T.by[skSel]) skSel = skOpenSel(w);
+  if (skAsk && (!T.by[skAsk] || !C.skillInfo(w, skAsk).can || !skAltOthers(w, skAsk).length)) skAsk = null;
+  const id = skSel, n = T.by[id], t = skBig(n), i = C.skillInfo(w, id), cur = C.skillText(w, id, i.rank), nxt = i.rank < i.max ? C.skillText(w, id, i.rank + 1) : '';
+  const prev = n.par != null ? C.skillInfo(w, n.par) : null;
   let rows;
-  if (i.locked) rows = `<dt class="req">잠김</dt><dd class="req">${eulReul(prev.name)} ${prev.max}/${prev.max}까지 찍으면 열립니다 <span>(지금 ${prev.rank}/${prev.max})</span></dd>` + (nxt ? `<dt>1랭크</dt><dd class="dim">${nxt}</dd>` : '');
+  if (i.reason === 'alt') rows = `<dt class="req">잠김</dt><dd class="req">${eulReul(C.skillInfo(w, i.alt).name)} 골라 찍을 수 없습니다</dd>` + (nxt ? `<dt>1랭크</dt><dd class="dim">${nxt}</dd>` : '');
+  else if (i.locked) rows = `<dt class="req">잠김</dt><dd class="req">${eulReul(prev.name)} ${prev.max}/${prev.max}까지 찍으면 열립니다 <span>(지금 ${prev.rank}/${prev.max})</span></dd>` + (nxt ? `<dt>1랭크</dt><dd class="dim">${nxt}</dd>` : '');
   else if (i.rank >= i.max) rows = `<dt>지금</dt><dd>${cur}</dd><dt></dt><dd class="dim mx">최대 랭크</dd>`;
   else rows = `<dt>지금</dt><dd class="${i.rank ? '' : 'dim'}">${i.rank ? cur : '아직 찍지 않음'}</dd><dt class="nx">다음</dt><dd class="nx">${skMark(cur, nxt)}</dd>`;
   const pips = i.max === 1 ? `<span class="skpips one"><i class="${i.rank ? 'on' : ''}"></i></span>` : `<span class="skpips">${Array.from({ length: i.max }, (_, j) => `<i class="${j < i.rank ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -7770,10 +7875,10 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
       <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${P.left}</b></div></div>
     ${skTree(w)}
     <div class="skdet"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
-      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt([0, 1, 2].map((u) => C.skillInfo(w, skId(w, l, u))))}">${C.SKILLS[w.type].br[l].name}</span>${i.cost > 1 ? `${i.cost}점` : ''}</small></span>
+      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt(skBrPts(w, n.br))}">${T.br[n.br].name}</span>${i.cost > 1 ? `${i.cost}점` : ''}</small></span>
       <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>
       <dl class="skrows">${rows}</dl></div>
-    <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
+    <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div>${skAsk ? skAskHtml(w) : ''}</div>`;
 }
 // 비교 창: 왼쪽은 지금 장착한 것(바뀌는 것), 오른쪽은 새로 넣을 것. 글이 길면 줄바꿈한다
 const partItem = (p) => ({ g: p.g, pic: picHtml(p), nm: C.PARTS[p.id].name, ds: pDesc(p) });
@@ -8485,7 +8590,7 @@ function renderOverlay() {
     h = chRwHtml(); chR = C.S.chRw; chRAt = performance.now();
   } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
-  if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g.l}:${g.t}"]`); if (t) t.classList.remove('got'); }, 600); }
+  if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
   if (fade && h) {
     const r = fade.getBoundingClientRect(), o = elO.getBoundingClientRect(), st = fade.scrollTop;   // 옮기지 않고 그 자리에 둔다 (안의 연출이 처음부터 다시 돌지 않게)
     Object.assign(fade.style, { left: (r.left - o.left) + 'px', top: (r.top - o.top) + 'px', width: r.width + 'px', height: r.height + 'px' });
@@ -8506,7 +8611,7 @@ function resetUi() {
   vltEnd(false); cxEnd();
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
-  wantI = -1; pouchI = -1; prm = null; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
+  wantI = -1; pouchI = -1; prm = null; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise');
@@ -9812,17 +9917,14 @@ function act(name) {
       if (k < 0 || !S.slots[k] || !S.slots[k].evo) return;
       skK = k; skSel = null; Snd.play('tap'); renderOverlay(); return;
     }
-    case 'skClose': skK = -1; skSel = null; Snd.play('tap'); renderAll(); return;
+    case 'skClose': skK = -1; skSel = null; skAsk = null; Snd.play('tap'); renderAll(); return;
     case 'skUp': {
       if (skK < 0 || !skSel) return;
-      const r = C.skillUp(skK, skId(S.slots[skK], skSel.l, skSel.t));
-      if (!r.ok) return;
-      skGot = { l: skSel.l, t: skSel.t }; Snd.play('skill');
-      const ni = C.skillInfo(S.slots[skK], skId(S.slots[skK], skSel.l, skSel.t));
-      if (ni.rank >= ni.max && skSel.t < 2) skSel = { l: skSel.l, t: skSel.t + 1 };   // 다 찍으면 새로 열린 윗 노드로 이동
-      skMem.set(S.slots[skK], { l: skSel.l, t: skSel.t });   // 다음에 이 무기의 창을 열면 여기부터
-      renderWeapons(); renderOverlay(); return;
+      if (skAltOthers(S.slots[skK], skSel).length && C.skillInfo(S.slots[skK], skSel).can) { skAsk = skSel; Snd.play('tap'); renderOverlay(); return; }   // 택일: 한 번 더 묻는다
+      skDoUp(); return;
     }
+    case 'skAltGo': if (skK < 0 || !skAsk) return; skSel = skAsk; skAsk = null; skDoUp(); return;
+    case 'skAltNo': skAsk = null; Snd.play('tap'); renderOverlay(); return;
     case 'bup': doBaseUpgrade(); return;
     case 'wopen': if (sel && sel.from === 'slot') openW(sel.k); return;
     case 'wclose': closeW(); return;
@@ -9878,7 +9980,7 @@ $('#app').addEventListener('click', (ev) => {
   if (b.id === 'pauseBtn') { pause(); return; }
   if (b.id === 'speedBtn') { if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
   const ds = b.dataset;
-  if (ds.sk != null) { if (skK < 0 || skLock(ev)) return; const [l, t] = ds.sk.split(':').map(Number); skSel = { l, t }; Snd.play('tap'); renderOverlay(); return; }
+  if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
   if (ds.opt) { if (!optsFrom || !OPTS.some(r => r.k === ds.opt)) return; opts[ds.opt] = !opts[ds.opt]; saveOpts(); Snd.play('tap'); renderOverlay(); if (ds.opt === 'partTip') renderWeapons(); return; }   // 설정 창의 켬/끔
   if (ds.hp != null) { if (!helpFrom) return; const k = +ds.hp; if (k < -1 || k >= HELP_PG.length) return; helpPg = k; Snd.play('tap'); renderOverlay(); return; }   // 도움말 목차와 묶음 페이지 (T16a)
   if (ds.hw || ds.hb) {                              // 도움말의 무기·보스 고르기: 스크롤이 튀지 않게 카드만 바꾼다

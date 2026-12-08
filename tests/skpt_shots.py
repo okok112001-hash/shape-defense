@@ -64,14 +64,15 @@ async def checks(b, TH):
     check(await ev("!!document.querySelector('.modal.skm.skrise')"), '스킬 창이 떠오르며 나타남')
     # 2) 창이 뜬 뒤 0.4초 안의 찍기·노드 누름은 무시
     ctr = lambda q: ev(f"(()=>{{const r=document.querySelector({q!r}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()")
-    up, nd = await ctr('[data-act=skUp]'), await ctr('[data-sk="1:0"]')   # 좌표로 바로 누른다 (pg.tap 은 떠오르는 연출이 멈출 때까지 기다린다)
+    n10 = await ev("Core.SKILLS[Core.S.slots[0].type].br[1].ids[0]")   # 둘째 가지 첫 노드 (T33a: 노드 id)
+    up, nd = await ctr('[data-act=skUp]'), await ctr(f'[data-sk="{n10}"]')   # 좌표로 바로 누른다 (pg.tap 은 떠오르는 연출이 멈출 때까지 기다린다)
     ta = await ev("performance.now()")
     k = 0
     while await ev(f"performance.now()-{ta}") < 300:
         await pg.touchscreen.tap(up[0], up[1]); await pg.touchscreen.tap(nd[0], nd[1]); k += 1
     el = await ev(f"performance.now()-{ta}")
     s = await st(); check(s['spent'] == 0 and s['sk'], f'창이 뜬 뒤 {el:.0f}ms 안의 찍기·노드 {k}번씩: 포인트 안 씀 {s}')
-    check(await ev("!document.querySelector('[data-sk=\"1:0\"].sel')"), '0.4초 안의 노드 누름도 무시')
+    check(await ev(f"!document.querySelector('[data-sk=\"{n10}\"].sel')"), '0.4초 안의 노드 누름도 무시')
     await pg.wait_for_timeout(450)
     await pg.tap('[data-act=skUp]'); await pg.wait_for_timeout(150)
     s = await st(); check(s['spent'] == 1, f'0.4초 뒤 찍기는 됨 {s}')

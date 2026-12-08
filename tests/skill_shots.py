@@ -3,7 +3,8 @@
    (T15g 후보 방식: common.js 가 MutationObserver 로 .modal.skm 을 다시 그림).
    결과: dist/skill/<후보>_<테마>_<가로>_<장면>.png 와 _crop.png (창만), 창 높이가 화면에 드는지 줄로 찍음
    장면: a 찍은 칸·찍을 수 있는 칸·잠긴 칸·궁극이 다 보이는 상태(레이저), b 막 진화(펄스, 포인트 3), c 다 찍음에 가까움(전격기, 포인트 0),
-   d 잠긴 궁극을 고름(설명 칸 잠김), e 다 찍은 궁극을 고름(설명 칸 최대), f 가장 긴 줄 이름(전격기 '떠돌이 번개', 세 줄 모두 찍음)
+   d 잠긴 궁극을 고름(설명 칸 잠김), e 다 찍은 궁극을 고름(설명 칸 최대), f 가장 긴 줄 이름(전격기 '떠돌이 번개', 세 줄 모두 찍음),
+   g~j T33a 시험용 나무(가지 5개·깊이 5·택일 고름 / 가지 3개 택일 고르기 전 / 고른 뒤 / 택일 확인 창)
    VW, VH 환경 변수로 화면 크기 (기본 390x760), RM=1 움직임 줄이기"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
@@ -22,7 +23,20 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       'c': (2, 'tesla', 100, 20, [[5, 5, 1], [5, 2, 0], [0, 0, 0]], '1:1'),
       'd': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:2'),
       'e': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '0:2'),
-      'f': (3, 'tesla', 100, 20, [[4, 1, 0], [2, 0, 0], [5, 5, 1]], '2:0')}
+      'f': (3, 'tesla', 100, 20, [[4, 1, 0], [2, 0, 0], [5, 5, 1]], '2:0'),
+      # T33a 시험용 나무 (실제 무기 나무가 아님. 화면 모양 확인용): g 가지 5개·깊이 5·갈라짐·택일 고름, h 가지 3개·택일 고르기 전, i 택일 고른 뒤, j 택일 확인 창
+      'g': (4, 'acid', 100, 20, {'gatling': 3, 'warm': 1, 'lightb': 2, 'accel': 3, 'turret': 2, 'turboost': 1, 'slugb': 1, 'mineb': 2, 'quickm': 3}, 'turboost', 'g'),
+      'h': (4, 'acid', 60, 12, {'holdb': 3, 'focus': 3, 'meltb': 2}, 'always', 'h'),
+      'i': (4, 'acid', 80, 16, {'holdb': 3, 'focus': 3, 'prismb': 2, 'meltb': 2, 'afterh': 1}, 'always', 'h'),
+      'j': (4, 'acid', 60, 12, {'holdb': 3, 'focus': 3, 'meltb': 2}, 'prismb', 'h', 'ask')}
+TREES = """window.__trees={
+  g: Core.TREE([Core.LINE('탄막', [Core.SN('gatling', 3), Core.SN('warm', 2), Core.SN('spray', 1, 3)]),
+    Core.LINE('빛살', [Core.SN('lightb', 2), Core.SN('accel', 3), Core.SN('gigab', 1, 3, {alt: 'a'}), Core.SN('turret', 2, 1, {par: 'accel', alt: 'a'}), Core.SN('turboost', 3), Core.SN('twinturr', 1, 3)]),
+    Core.LINE('강타', [Core.SN('slugb', 3), Core.SN('heavyb', 2)]), Core.LINE('용의 숨결', [Core.SN('flameb', 3)]),
+    Core.LINE('함정', [Core.SN('mineb', 2), Core.SN('quickm', 3), Core.SN('chainm', 1, 2)])]),
+  h: Core.TREE([Core.LINE('끈질긴 빛', [Core.SN('holdb', 3), Core.SN('focus', 3), Core.SN('always', 1, 3, {alt: 'x'}), Core.SN('prismb', 3, 1, {par: 'focus', alt: 'x'}), Core.SN('spectrum', 2)]),
+    Core.LINE('달군 바닥', [Core.SN('meltb', 2), Core.SN('afterh', 3), Core.SN('vanish', 1, 3)]),
+    Core.LINE('대폭발', [Core.SN('novab', 3), Core.SN('afterg', 2)])])};"""
 
 async def run(b, TH):
     c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=DSF, has_touch=True, is_mobile=True,
@@ -46,24 +60,34 @@ async def run(b, TH):
     import json
     await ev("""(sc)=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;S.shards=20000;
       const P=(id,g)=>({kind:'p',id,g});
-      for (const k in sc){if(k==='d'||k==='e')continue;const [i,t,lv,skp,sk]=sc[k];const w=S.slots[i];w.type=t;w.evo=true;w.lv=lv;w.hi=lv;w.skp=skp;Core.skLines(w,sk);w.parts=[P('dmg',2),P('crit',1),null];w.augs=[];}
+      for (const k in sc){if(k==='d'||k==='e'||sc[k][6])continue;const [i,t,lv,skp,sk]=sc[k];const w=S.slots[i];w.type=t;w.evo=true;w.lv=lv;w.hi=lv;w.skp=skp;Core.skLines(w,sk);w.parts=[P('dmg',2),P('crit',1),null];w.augs=[];}
       S.slots.forEach(w=>Core.dirty(w));S.invDirty=true;S.slotDirty=true;}""", {k: v for k, v in SC.items()})
+    await ev(TREES)
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)
     for sc in SCENES:
-        k, _, _, _, _, sel = SC[sc]
+        k, ty, lv, skp, sk, sel = SC[sc][:6]
+        tr = SC[sc][6] if len(SC[sc]) > 6 else None
+        if tr:   # 시험용 나무를 그 무기 종류에 넣는다
+            await ev("""([k,ty,lv,skp,sk,tr])=>{const S=Core.S;Core.SKILLS[ty]=window.__trees[tr];const w=S.slots[k];w.type=ty;w.evo=true;w.lv=lv;w.hi=lv;w.skp=skp;w.sk=Object.assign({},sk);w.augs=[];Core.dirty(w);S.slotDirty=true;}""", [k, ty, lv, skp, sk, tr])
+            await pg.wait_for_timeout(300)
+        if sel and ':' in sel:
+            l, t = sel.split(':'); sel = await ev(f"Core.SKILLS[{ty!r}].br[{l}].ids[{t}]")
         await pg.tap('#forgeBtn'); await pg.wait_for_timeout(300)
         if await ev("!!Core.S.pendingAug"): await ev("Core.S.pendingAug=null")
         await pg.tap(f'[data-fw="{k}"]'); await pg.wait_for_timeout(250)
         await pg.tap('[data-act=skOpen]'); await pg.wait_for_timeout(700)
         if sel:
             await pg.tap(f'[data-sk="{sel}"]'); await pg.wait_for_timeout(400)
+        if len(SC[sc]) > 7 and SC[sc][7] == 'ask':
+            await pg.tap('[data-act=skUp]'); await pg.wait_for_timeout(400)
         await pg.wait_for_timeout(int(os.environ.get('WAIT', '300')))
         await pg.screenshot(path=os.path.join(OUT, f'{CAND}_{TH}_{VW}_{sc}.png'))
         r = await ev("(()=>{const m=document.querySelector('.modal.skm').getBoundingClientRect();return [m.x,m.y,m.width,m.height]})()")
         await pg.screenshot(path=os.path.join(OUT, f'{CAND}_{TH}_{VW}_{sc}_crop.png'), clip={'x': r[0], 'y': r[1], 'width': r[2], 'height': r[3]})
         ov = await ev("(()=>{const m=document.querySelector('.modal.skm');return [m.scrollHeight,m.clientHeight,innerHeight,Math.round(m.getBoundingClientRect().bottom)]})()")
         print(TH, sc, 'modal scrollH/clientH/innerH/bottom', ov)
+        if await ev("!!document.querySelector('[data-act=skAltNo]')"): await pg.tap('[data-act=skAltNo]'); await pg.wait_for_timeout(250)
         await pg.tap('[data-act=skClose]'); await pg.wait_for_timeout(250)
         await pg.tap('[data-act=wclose]'); await pg.wait_for_timeout(250)
     print(TH, 'errors', errs[:3])
