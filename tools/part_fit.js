@@ -8,7 +8,7 @@
 //   - 가장 낮은 값이 mx x FIT_FLAT 이상이면 추천 없음 (어디에 달아도 비슷)
 //   - v >= mx x FIT_HI 이고 0 보다 큰 무기를 추천
 //   - 추천이 후보의 FIT_MANY 이상이면 추천 없음 (거의 어디든 맞아 가려 주는 것이 없음)
-//   후보 무기는 범위 무기 전용 파츠(area)면 범위 무기만, 아니면 8종 모두. 기지 파츠는 뺀다.
+//   후보 무기는 달 수 있는 무기(ws), 범위 무기 전용 파츠(area)면 범위 무기만, 아니면 8종 모두. 기지 파츠·코어 증폭기·판 파츠는 뺀다.
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -26,8 +26,9 @@ function build() {
   for (const id of Object.keys(PARTS)) {
     const D = PARTS[id];
     if (D.base || D.sp) continue;   // 특별 파츠(T18)는 추천하지 않는다
+    if (id === 'core' || D.board) continue;   // 코어 증폭기(공명형)는 옆 칸을 키워 단 무기와 상관없음, 판 파츠(연결 증폭)는 이은 블록 수에만 달림 (T33c2)
     const g = Math.min(D.max != null ? D.max : 3, Math.max(2, D.min || 0));
-    const cands = D.area ? AREA_W : WEAPON_IDS;
+    const cands = D.ws ? D.ws.slice() : D.area ? AREA_W : WEAPON_IDS;   // ws: 그 무기들에만 달 수 있다 (T33c)
     const val = {}; for (const t of WEAPON_IDS) {
       const x = NT.valueAt(id, g, t);   // 대응표 (공격력 %어치)
       if (x && x.how !== '계산기') { val[t] = x.val / 100; continue; }

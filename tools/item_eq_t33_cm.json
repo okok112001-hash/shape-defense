@@ -1,0 +1,450 @@
+{
+ "meta": {
+  "created": "2026-12-08T22:22:02.574Z",
+  "runs": 8,
+  "from": 1,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 0.89,
+  "workers": 4,
+  "hash": "7caef146",
+  "sims": 1576,
+  "errors": 0,
+  "only": [
+   "team",
+   "frost",
+   "stun"
+  ],
+  "grades": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "nofake": false,
+  "with": null,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6
+  },
+  "teams": {
+   "T:laser-shotgun-mortar-tesla-pulse:2": {
+    "weapons": [
+     "laser",
+     "shotgun",
+     "mortar",
+     "tesla",
+     "pulse"
+    ],
+    "carry": [
+     2
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        3.1619859462853106
+       ],
+       [
+        0.25,
+        3.195480140579822
+       ],
+       [
+        1,
+        3.279234394259369
+       ],
+       [
+        3,
+        3.411017373877917
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 3.1619859462853106,
+     "se": 0.003438440719473884,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.15119912449893627,
+     "kills": 393.875,
+     "dealt": 273127.28710787045,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 7911,
+     "sims": 136
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.195480140579822,
+     "se": 0.00315556704114294,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.17091744386255323,
+     "kills": 390.125,
+     "dealt": 282033.00251761347,
+     "R": 1.034061440252672,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 11730,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.2272579476770806,
+     "se": 0.001649929452284944,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.19293842568259953,
+     "kills": 390.625,
+     "dealt": 292061.15808726597,
+     "R": 1.0674493326043952,
+     "eq": 0.4940208274469775,
+     "cap": 3,
+     "sat": false,
+     "ms": 11646,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.279234394259369,
+     "se": 0.0020263218852434985,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.22473018485385657,
+     "kills": 385.625,
+     "dealt": 307448.7669464147,
+     "R": 1.124398749582237,
+     "eq": 0.9999999999999998,
+     "cap": 3,
+     "sat": false,
+     "ms": 11812,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.411017373877917,
+     "se": 0.0023388247636969544,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.29924696644288884,
+     "kills": 369.875,
+     "dealt": 350866.9089321204,
+     "R": 1.28278234719733,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 11941,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "frost",
+   "g": 0,
+   "name": "냉각탄",
+   "v": [
+    4.7,
+    9.3,
+    18.4,
+    45
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.1626314892636778,
+     "se": 0.001824198730856639,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.14781660637254737,
+     "kills": 390,
+     "dealt": 271788.9900443474,
+     "R": 1.0006457513860787,
+     "eq": 0.004309969417463977,
+     "cap": 3,
+     "sat": false,
+     "ms": 9376,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "frost",
+   "g": 1,
+   "name": "냉각탄",
+   "v": [
+    4.7,
+    9.3,
+    18.4,
+    45
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.163729687856304,
+     "se": 0.0022660544571064586,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.15370609745079283,
+     "kills": 392.125,
+     "dealt": 273890.83673601435,
+     "R": 1.0017452627723922,
+     "eq": 0.011684818886993353,
+     "cap": 3,
+     "sat": false,
+     "ms": 9185,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "frost",
+   "g": 2,
+   "name": "냉각탄",
+   "v": [
+    4.7,
+    9.3,
+    18.4,
+    45
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.1688095948895083,
+     "se": 0.0017115176316582269,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.15545193212177796,
+     "kills": 393.875,
+     "dealt": 274932.46776938275,
+     "R": 1.0068469827387856,
+     "eq": 0.04650936555413265,
+     "cap": 3,
+     "sat": false,
+     "ms": 9073,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "frost",
+   "g": 3,
+   "name": "냉각탄",
+   "v": [
+    4.7,
+    9.3,
+    18.4,
+    45
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.180250556889432,
+     "se": 0.0012406961788205865,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.1585373574157691,
+     "kills": 390.125,
+     "dealt": 278659.66547305585,
+     "R": 1.018432428758475,
+     "eq": 0.12939454383181803,
+     "cap": 3,
+     "sat": false,
+     "ms": 9376,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "stun",
+   "g": 0,
+   "name": "충격 장치",
+   "v": [
+    6.7,
+    13.3,
+    26,
+    58
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.1695864683951993,
+     "se": 0.001951236278789092,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.15169766020219802,
+     "kills": 393,
+     "dealt": 273566.87891523825,
+     "R": 1.0076294793950653,
+     "eq": 0.05193977528263427,
+     "cap": 3,
+     "sat": false,
+     "ms": 24535,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "stun",
+   "g": 1,
+   "name": "충격 장치",
+   "v": [
+    6.7,
+    13.3,
+    26,
+    58
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.169520223758317,
+     "se": 0.0028451936491636445,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.1539544769380608,
+     "kills": 392.75,
+     "dealt": 274412.73126906715,
+     "R": 1.0075627315569586,
+     "eq": 0.051475622909438634,
+     "cap": 3,
+     "sat": false,
+     "ms": 24018,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "stun",
+   "g": 2,
+   "name": "충격 장치",
+   "v": [
+    6.7,
+    13.3,
+    26,
+    58
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.1720098117869835,
+     "se": 0.0013871335857994658,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.15452777289851585,
+     "kills": 395.375,
+     "dealt": 275680.37349999463,
+     "R": 1.0100742727257659,
+     "eq": 0.06906085434156095,
+     "cap": 3,
+     "sat": false,
+     "ms": 24302,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "stun",
+   "g": 3,
+   "name": "충격 장치",
+   "v": [
+    6.7,
+    13.3,
+    26,
+    58
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.181233455518892,
+     "se": 0.0017797851204286116,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.15836177491013087,
+     "kills": 388.875,
+     "dealt": 277382.5362351609,
+     "R": 1.0194339367066656,
+     "eq": 0.13681433914638919,
+     "cap": 3,
+     "sat": false,
+     "ms": 24117,
+     "sims": 120
+    }
+   }
+  }
+ ]
+}

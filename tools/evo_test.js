@@ -384,10 +384,11 @@ function scene(type, lines, secs, opt) {
     Core.skLine(w, 0, [5, 5, 1]); Core.dirty(w); foe2(150, 400); foe2(350, 400); const st2 = Core.stats(w); assert(st2.slugEvery === Core.SLUG_N && st2.slugTwin === 1 && st2.slugKn === Core.SLUG_KN && Math.abs(st2.slugStun - 5 * Core.SLUG_STN) < 1e-9, '묵직한 탄: 밀어내기 강화 없음, SLUG_STN·r초 기절. 쌍열도 SLUG_N 번째마다');
     let sl3 = 0; for (let i = 0; i < 300 && !sl3; i++) { const n0 = w.n; w.cd = Math.min(w.cd, 0); Core.step(1 / 60); if (w.n > n0 && w.n % Core.SLUG_N === 0) sl3 = Core.S.bullets.filter((b) => b.big && !b.sn).length; }
     assert.strictEqual(sl3, 3, '쌍열: SLUG_N 번째 발사마다 3레인 슬러그');
+    const cc0 = Core.CC.C; Core.CC.C = 1e9;   // 누적 제어 내성 끔 (밀어낸 뒤 기절이라 내성에 줄어듦. 내성은 아래 T33c2 묶음에서)
     const ew = foe2(250, 420), eb = foe2(250, 380, { boss: true, type: 'giant' }); Core.S.bullets.length = 0; w.n = Core.SLUG_N - 1; w.cd = 0; Core.S.enemies = [ew, eb]; Core.step(1 / 60); w.cd = 99;
-    let stn = 0; for (let i = 0; i < 40; i++) { Core.step(1 / 60); stn = Math.max(stn, ew.stunT); } assert(stn > 5 * Core.SLUG_STN - 0.05 && stn <= 5 * Core.SLUG_STN + 1e-9 && eb.stunT === 0 && ew.slowPct === 0, '묵직한 탄: 맞은 적 5·SLUG_STN 초 기절, 보스 제외, 둔화 없음'); }
+    let stn = 0; for (let i = 0; i < 40; i++) { Core.step(1 / 60); stn = Math.max(stn, ew.stunT); } assert(stn > 5 * Core.SLUG_STN - 0.05 && stn <= 5 * Core.SLUG_STN + 1e-9 && eb.stunT === 0 && ew.slowPct === 0, '묵직한 탄: 맞은 적 5·SLUG_STN 초 기절, 보스 제외, 둔화 없음'); Core.CC.C = cc0; }
   { // 슬러그는 같은 적을 1초에 한 번만 밀어낸다: 두 자루의 쌍열 슬러그가 같은 레인을 동시에 지나가도 한 번
-    game(1); const S = Core.S; S.spawnAcc = -1e9; const w1 = put('shotgun', 1, 100, true), w2 = put('shotgun', 2, 100, true);
+    game(1); const cc0 = Core.CC.C; Core.CC.C = 1e9; const S = Core.S; S.spawnAcc = -1e9; const w1 = put('shotgun', 1, 100, true), w2 = put('shotgun', 2, 100, true);
     for (const w of [w1, w2]) { Core.skLine(w, 0, [5, 5, 1]); Core.dirty(w); }
     const e = foe2(250, 300); const y0 = e.y; w1.n = Core.SLUG_N - 1; w2.n = Core.SLUG_N - 1; w1.cd = 0; w2.cd = 0; Core.step(1 / 60); w1.cd = w2.cd = 99;
     assert.strictEqual(S.bullets.filter((b) => b.big && Math.abs(b.x - 250) < 1).length, 2, '같은 레인에 슬러그 두 발');
@@ -395,7 +396,7 @@ function scene(type, lines, secs, opt) {
     assert(Math.abs(y0 - e.y - Core.SLUG_KN) < 1e-9, '두 발이 맞아도 한 번만 밀린다 ' + (y0 - e.y));
     for (let i = 0; i < 40; i++) Core.step(1 / 60);
     const y1 = e.y; w1.n = Core.SLUG_N - 1; w1.cd = 0; Core.step(1 / 60); w1.cd = 99; for (let i = 0; i < 40; i++) Core.step(1 / 60);
-    assert(Math.abs(y1 - e.y - Core.SLUG_KN) < 1e-9, '1초가 지나면 다시 밀린다 ' + (y1 - e.y)); }
+    assert(Math.abs(y1 - e.y - Core.SLUG_KN) < 1e-9, '1초가 지나면 다시 밀린다 ' + (y1 - e.y)); Core.CC.C = cc0; }
   { game(1); const w = put('shotgun', 2, 100, true); Core.skLine(w, 1, [2, 0, 0]); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const e = foe2(250, 400); const st = Core.stats(w); w.cd = 0; Core.step(1 / 60);
     assert(S.bullets.every((b) => b.fl), '화염 산탄: 산탄이 불꽃'); assert(S.fx.some((f) => f.k === 'fcone') && !S.fx.some((f) => f.k === 'cone'));
     for (let i = 0; i < 40; i++) Core.step(1 / 60); assert(e.fT > 0 && Math.abs(e.fDps - st.dmg * 0.4 * SKILLS.shotgun.br[1].nodes[0].sc) < 1e-6 * st.dmg, '3초 화상, 초당 공격력 30% x 랭크');
@@ -2488,6 +2489,19 @@ Core.seed(null);
   { game(9); const w = put('shotgun', 2, 10); w.parts[0] = { id: 'multi', g: 2 }; Core.dirty(w); foe2(250, 400); Core.S.spawnAcc = -1e9; w.cd = 0; const n0 = Core.S.bullets.length; Core.step(1 / 60);
     assert.strictEqual(Core.S.bullets.length - n0, 3 * 2, '3레인 x 2발'); }
   ok('T33c 증강·파츠 개편: 공용 증강만, 묶음 파츠는 듣는 무기에만, 코어 증폭기(양옆), 과충전 공통, 사냥 본능, 전투 열기·난전·각개 격파, 연결 증폭, 다연장 총열');
+  // T33c2 누적 제어 내성: 처음은 그대로, 묶인 만큼 다음 제어가 exp(-(c/C)^2) 배, 시간이 지나면 풀림. 밀치기도 (거리 / 이동 속도) 만큼 쌓임
+  { game(10); const C = Core.CC.C, tau = Core.CC.tau; const e = foe2(250, 300, { speed: 0.05 });
+    Core.stunE(e, 1); near(e.stunT, 1, '처음 기절 그대로', 1e-9); e.stunT = 0; Core.stunE(e, 1); near(e.stunT, Math.exp(-((1 / C) ** 2)), '두 번째는 줄어듦', 1e-9);
+    const c1 = e.cc; Core.S.t += tau; e.stunT = 0; Core.stunE(e, 0.5); near(e.stunT, 0.5 * Math.exp(-(((c1 * Math.exp(-1)) / C) ** 2)), '시간 상수 tau 로 풀림', 1e-9);
+    Core.stunE(e, 0.1); near(e.stunT, 0.5 * Math.exp(-(((c1 * Math.exp(-1)) / C) ** 2)), '짧은 기절은 늘리지 않음(내성도 안 쌓임)', 1e-9);
+    const k = foe2(250, 300, { speed: 0.05 }); Core.knockE(k, 30); near(300 - k.y, 30, '처음 밀치기 그대로', 1e-9); near(k.cc, 30 / (0.05 * Core.H), '밀린 거리 / 속도', 1e-9);
+    const y1 = k.y; Core.knockE(k, 30); near(y1 - k.y, 30 * Math.exp(-(((k.cc - (y1 - k.y) / (0.05 * Core.H)) / C) ** 2)), '두 번째 밀치기는 줄어듦', 1e-6);
+    const b = foe2(250, 300, { boss: true, type: 'giant' }), w = put('pulse', 2, 10); w.parts[0] = { id: 'stun', g: 3 }; Core.dirty(w); const st = Core.stats(w); st.stun = 1; Core.hit(b, 1, st); assert.strictEqual(b.stunT, 0, '보스는 기절 없음'); }
+  // T33c2 산성 웅덩이도 적중 보정 (근접 사격). 체력이 너무 크면 작은 피해가 반올림에 묻혀 1e4
+  { game(11); const w = put('acid', 2, 10); w.augs[0] = { id: 'a_close', g: 2 }; Core.dirty(w); const st = Core.stats(w); Core.S.spawnAcc = -1e9; Core.S.nextBoss = 1e9;
+    const ef = foe2(200, Core.H * 0.4, { hp: 1e4, maxHp: 1e4 }), en = foe2(300, Core.H * 0.8, { hp: 1e4, maxHp: 1e4 }); Core.S.pools.length = 0; Core.acidPool(200, Core.H * 0.4, st); Core.acidPool(300, Core.H * 0.8, st); for (const o of Core.S.slots) if (o) o.cd = 99;
+    const f0 = ef.hp, n0 = en.hp; Core.step(1 / 60); near((n0 - en.hp) / (f0 - ef.hp), 1 + A.a_close.v[2] / 100, '가까운 적만 +근접', 1e-6); }
+  ok('T33c2 누적 제어 내성(기절·얼림·밀치기), 산성 웅덩이 적중 보정');
 }
 
 console.log(`\n${n} 묶음 통과`);
