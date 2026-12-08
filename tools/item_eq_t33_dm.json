@@ -1,0 +1,235 @@
+{
+ "meta": {
+  "created": "2026-12-08T22:28:23.069Z",
+  "runs": 8,
+  "from": 1,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 0.58,
+  "workers": 4,
+  "hash": "174f340b",
+  "sims": 736,
+  "errors": 0,
+  "only": [
+   "team",
+   "stun"
+  ],
+  "grades": [
+   3
+  ],
+  "nofake": false,
+  "with": null,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6
+  },
+  "teams": {
+   "T:laser-shotgun-mortar-tesla-pulse:2": {
+    "weapons": [
+     "laser",
+     "shotgun",
+     "mortar",
+     "tesla",
+     "pulse"
+    ],
+    "carry": [
+     2
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        3.1619859462853106
+       ],
+       [
+        0.25,
+        3.195480140579822
+       ],
+       [
+        1,
+        3.279234394259369
+       ],
+       [
+        3,
+        3.411017373877917
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 3.1619859462853106,
+     "se": 0.003438440719473884,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.15119912449893627,
+     "kills": 393.875,
+     "dealt": 273127.28710787045,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 7765,
+     "sims": 136
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.195480140579822,
+     "se": 0.00315556704114294,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.17091744386255323,
+     "kills": 390.125,
+     "dealt": 282033.00251761347,
+     "R": 1.034061440252672,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 11632,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.2272579476770806,
+     "se": 0.001649929452284944,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.19293842568259953,
+     "kills": 390.625,
+     "dealt": 292061.15808726597,
+     "R": 1.0674493326043952,
+     "eq": 0.4940208274469775,
+     "cap": 3,
+     "sat": false,
+     "ms": 11757,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.279234394259369,
+     "se": 0.0020263218852434985,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.22473018485385657,
+     "kills": 385.625,
+     "dealt": 307448.7669464147,
+     "R": 1.124398749582237,
+     "eq": 0.9999999999999998,
+     "cap": 3,
+     "sat": false,
+     "ms": 11658,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.411017373877917,
+     "se": 0.0023388247636969544,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.29924696644288884,
+     "kills": 369.875,
+     "dealt": 350866.9089321204,
+     "R": 1.28278234719733,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 11785,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "stun",
+   "g": 3,
+   "name": "충격 장치",
+   "v": [
+    6.7,
+    13.3,
+    26,
+    58
+   ],
+   "w": [
+    0,
+    0,
+    0,
+    16
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2008363732504623,
+     "se": 0.0026803232049438623,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.169147291860446,
+     "kills": 391.75,
+     "dealt": 282920.1768468368,
+     "R": 1.0396149736537137,
+     "eq": 0.2881423152251479,
+     "cap": 3,
+     "sat": false,
+     "ms": 14957,
+     "sims": 120
+    }
+   }
+  }
+ ]
+}

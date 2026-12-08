@@ -260,20 +260,19 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_FIT = {
   light: ['pulse', 'mortar', 'tesla', 'acid'],
-  chill: ['pulse', 'acid'],
+  chill: ['acid'],
   glass: ['blaster', 'tesla', 'rail', 'acid'],
   big: ['pulse', 'mortar'],
   spread: ['laser'],
   nolimit: ['laser'],
-  multi: ['blaster'],
-  pierce: ['blaster'],
   boom: ['blaster', 'shotgun'],
-  lanes: ['laser'],
+  lanes: ['shotgun', 'laser'],
   area: ['acid'],
-  knock: ['pulse'],
   frost: ['acid'],
   stun: ['pulse'],
   kboom: ['mortar'],
+  hunt: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla'],
+  lone: ['shotgun', 'mortar'],
 };
 // PART_FIT 끝
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);

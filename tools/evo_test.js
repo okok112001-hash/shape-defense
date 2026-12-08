@@ -1621,7 +1621,7 @@ function scene(type, lines, secs, opt) {
     for (const t of F[id]) { assert(WEAPONS[t], id + ': 모르는 무기 ' + t); if (D.area) assert(AREA.includes(t), id + ': 범위 무기가 아닌 ' + t); }
     assert(F[id].length < (D.area ? AREA : WEAPON_IDS).length, id + ': 모든 무기를 추천');
   }
-  assert(Core.partFits('knock', 'pulse') && !Core.partFits('knock', 'rail') && !Core.partFits('heavy', 'blaster') && !Core.partFits('shield', 'blaster'));
+  assert(Core.partFits('stun', 'pulse') && !Core.partFits('stun', 'rail') && !Core.partFits('heavy', 'blaster') && !Core.partFits('shield', 'blaster'));
   for (const id in F) if (Core.PARTS[id].ws) for (const t of F[id]) assert(Core.PARTS[id].ws.includes(t), id + ': 듣지 않는 무기를 추천 ' + t);
   ok(`파츠 추천 표: 파츠 ${Object.keys(F).length}종, 무기 파츠만, 아는 무기만, 범위 전용은 범위 무기만`);
 }
