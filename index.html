@@ -1856,6 +1856,7 @@ b { font-weight: 600; }
 .v-p.vpt > i::after { content: ''; position: absolute; inset: 5px; --b: radial-gradient(circle, var(--qc) 2.6px, transparent 3.1px) no-repeat; background: var(--b) 0 0 / 8px 8px, var(--b) 100% 0 / 8px 8px, var(--b) 0 100% / 8px 8px, var(--b) 100% 100% / 8px 8px; }
 .v-p > svg, .v-p > span { position: relative; }
 .v-n { position: absolute; left: 50%; top: 0; white-space: nowrap; font: 400 25px/1 var(--font-display); color: #fff; opacity: 0; }
+.v-t { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 18px/1 var(--font-display); color: color-mix(in srgb, var(--tc, #fff) 45%, #fff); opacity: 0; will-change: transform; }
 
 </style>
 </head>
@@ -9229,7 +9230,7 @@ function useItemAt(i, arg) {
 }
 /* ---------- 금고 열기 (T25c): 칸에서 금고가 떠오르고, 다이얼이 딸깍딸깍 돌며 나올 수 있는 것들이 창을 지나가다 멈추면 문이 열려 튀어나온다 ----------
    무엇이 나올지는 core 가 이미 정했고(저장도 됨) 화면만이다. 누르면 건너뛴다. 다른 화면으로 넘어가면 그 자리에서 끝난다. 움직임 줄이기면 연출 없이 결과만 */
-const VLT = { u: 1.1, n: 20, seg: 66, rise: 420, lock: [260, 420, 640], open: 460, pop: 620, hold: 1500, fly: 460 };   // u: 그림 1단위의 px, n: 지나가는 수, lock: 멈춘 뒤 문이 열릴 때까지 (등급이 높을수록 오래 버틴다)
+const VLT = { spd: .75, u: 1.1, n: 20, seg: 66, rise: 420, lock: [260, 420, 640], open: 460, pop: 620, hold: 1500, fly: 460 };   // spd: 연출 전체 빠르기, u: 그림 1단위의 px, n: 지나가는 수, lock: 멈춘 뒤 문이 열릴 때까지 (등급이 높을수록 오래 버틴다)
 const VLTI = [150, 115, 90, 72, 60, 54, 54, 54, 54, 54, 58, 66, 80, 102, 132, 172, 224, 290, 372, 470];                  // 한 칸 돌 때마다 걸리는 시간 (ms)
 const vltEl = document.createElement('div'); vltEl.id = 'vlt'; vltEl.hidden = true; elO.parentNode.appendChild(vltEl);
 let vlt = null;
@@ -9280,20 +9281,20 @@ function vltOpen(i, it, r, from) {
   vltEl.className = 'q' + q; vltEl.style.setProperty('--u', VLT.u + 'px'); vltEl.style.setProperty('--c', ITCOL[it.id]);
   vltEl.innerHTML = `<i class="v-bg"></i><div class="v-s"><svg class="v-b" viewBox="0 0 240 240" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${vltBody(it.id)}</svg>
     <div class="v-w"><div class="v-r"><span class="vs e">${emb}</span>${seq.map(([o, g], k) => `<span class="vs g${g}${k === VLT.n - 1 ? ' hit' : ''}">${vltPic(o, 54)}</span>`).join('')}</div></div><i class="v-h"></i><div class="v-d">${VDOOR}</div></div>
-    <canvas></canvas><div class="v-p g${q}${part ? ' vpt' : ''}"><i></i>${vltPic(r.item, 60)}</div><b class="v-n">${part ? C.PARTS[r.item.id].name : itemName(r.item)}</b>`;
+    <canvas></canvas><div class="v-p g${q}${part ? ' vpt' : ''}"><i></i>${vltPic(r.item, 60)}</div><b class="v-n">${part ? C.PARTS[r.item.id].name : itemName(r.item)}</b><b class="v-t"></b>`;
   const $q = (s) => vltEl.querySelector(s), cv = $q('canvas'), d = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(a.width * d); cv.height = Math.round(a.height * d);
   const T = [VLT.rise + 60]; for (const x of VLTI) T.push(T[T.length - 1] + x);
   const stop = T[VLT.n - 1] + 190;
   vlt = { S, i: r.at, dst, q, T, stop, t: 0, at: performance.now(), W: a.width, H: a.height, d, cx: cv.getContext('2d'), sp: [], tk: 0, ev: 0, end: 0, fr: from ? { x: from.left - a.left + from.width / 2, y: from.top - a.top + from.height / 2 } : { x: a.width / 2, y: a.height * .8 },
-    bg: $q('.v-bg'), s: $q('.v-s'), w: $q('.v-w'), r: $q('.v-r'), door: $q('.v-d'), dial: $q('.vd'), bolt: $q('.vb'), p: $q('.v-p'), pb: $q('.v-p > i'), n: $q('.v-n'), hit: $q('.vs.hit'), col: GHEX[q], lk: VLT.lock[q - 1] };
+    bg: $q('.v-bg'), s: $q('.v-s'), w: $q('.v-w'), r: $q('.v-r'), door: $q('.v-d'), dial: $q('.vd'), bolt: $q('.vb'), p: $q('.v-p'), pb: $q('.v-p > i'), n: $q('.v-n'), tx: $q('.v-t'), seq, ti: -1, hit: $q('.vs.hit'), col: GHEX[q], lk: VLT.lock[q - 1] };
   vltEl.hidden = false; Snd.play('equip'); vltDraw();
 }
 // 시간에 따른 자리: 멈춤(stop) → 잠금 풀림 → 문 열림(op) → 튀어나옴 → 머묾 → 칸으로(end)
 const vOut = (x) => 1 - Math.pow(1 - x, 3), vBack = (x, s = 1.6) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2), v01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 function vltSync() {
   const V = vlt; if (!V) return;
-  const now = performance.now(), dt = Math.min(50, now - V.at); V.at = now; V.t += dt;
+  const now = performance.now(), dt = Math.min(50, now - V.at) * VLT.spd; V.at = now; V.t += dt;
   if (mode !== 'play' || C.S !== V.S || V.S.over) { vltEnd(false); return; }
   const op = V.stop + V.lk;
   if (!V.end && V.t > op + 120 + VLT.pop + VLT.hold) V.end = V.t;
@@ -9314,6 +9315,11 @@ function vltDraw(dt = 0) {
   const sx = V.fr.x + (cxp - V.fr.x) * e + Math.sin(t * .11) * sh, yy = V.fr.y + (sy - V.fr.y) * e - Math.sin(r * Math.PI) * 26 + Math.cos(t * .093) * sh * .6 + j;
   st(V.s, `translate(${sx.toFixed(1)}px,${yy.toFixed(1)}px) scale(${((.1 + .9 * vBack(r, 1.1)) * (1 - .1 * dn) * (1 - .12 * out)).toFixed(4)})`);
   V.s.style.opacity = (Math.min(1, r * 5) * (1 - v01(out * 2.4))).toFixed(3); V.bg.style.opacity = (e * (1 - out)).toFixed(3);
+  // 창 안을 지나는 것의 이름: 금고 아래에 한 줄, 가운데 올 때 또렷하고 넘어갈 때 옆으로 밀리며 옅어진다. 문이 열리면 사라진다
+  const ti = Math.round(pos), fr = pos - ti, sc = (.1 + .9 * vBack(r, 1.1)) * (1 - .1 * dn);
+  if (ti !== V.ti) { V.ti = ti; const z = V.seq[ti - 1]; V.tx.textContent = z ? (z[0].kind === 'p' ? C.PARTS[z[0].id].name : itemName(z[0])) : ''; if (z) V.tx.style.setProperty('--tc', GHEX[z[1]]); }
+  V.tx.style.opacity = (Math.min(1, r * 3) * (1 - Math.min(1, Math.abs(fr) * 1.6)) * (1 - v01((t - op) / 200))).toFixed(3);
+  st(V.tx, `translate(calc(-50% + ${(sx - fr * 34).toFixed(1)}px),${(yy + 126 * u * sc + 12).toFixed(1)}px)`);
   if (fin && V.ev < 1) { V.ev = 1; Snd.play('vlock'); vltEl.classList.add('stop'); }
   V.bolt.setAttribute('transform', `scale(${(1 - .24 * vOut(v01((t - V.stop) / 110))).toFixed(3)})`);
   if (t >= op && V.ev < 2) { V.ev = 2; Snd.play('vopen'); Snd.play(V.q === 3 ? 'legend' : V.q === 2 ? 'aug' : 'ticket'); vltEl.classList.add('open'); }

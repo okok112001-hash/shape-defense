@@ -1838,3 +1838,4 @@ b { font-weight: 600; }
 .v-p.vpt > i::after { content: ''; position: absolute; inset: 5px; --b: radial-gradient(circle, var(--qc) 2.6px, transparent 3.1px) no-repeat; background: var(--b) 0 0 / 8px 8px, var(--b) 100% 0 / 8px 8px, var(--b) 0 100% / 8px 8px, var(--b) 100% 100% / 8px 8px; }
 .v-p > svg, .v-p > span { position: relative; }
 .v-n { position: absolute; left: 50%; top: 0; white-space: nowrap; font: 400 25px/1 var(--font-display); color: #fff; opacity: 0; }
+.v-t { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 18px/1 var(--font-display); color: color-mix(in srgb, var(--tc, #fff) 45%, #fff); opacity: 0; will-change: transform; }
