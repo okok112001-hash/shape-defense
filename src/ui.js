@@ -3125,7 +3125,7 @@ function useItemAt(i, arg) {
 }
 /* ---------- 금고 열기 (T25c): 칸에서 금고가 떠오르고, 다이얼이 딸깍딸깍 돌며 나올 수 있는 것들이 창을 지나가다 멈추면 문이 열려 튀어나온다 ----------
    무엇이 나올지는 core 가 이미 정했고(저장도 됨) 화면만이다. 누르면 건너뛴다. 다른 화면으로 넘어가면 그 자리에서 끝난다. 움직임 줄이기면 연출 없이 결과만 */
-const VLT = { spd: .75, u: 1.1, n: 20, seg: 66, rise: 420, lock: [260, 420, 640], open: 460, pop: 620, hold: 1500, fly: 460 };   // spd: 연출 전체 빠르기, u: 그림 1단위의 px, n: 지나가는 수, lock: 멈춘 뒤 문이 열릴 때까지 (등급이 높을수록 오래 버틴다)
+const VLT = { spd: .5625, u: 1.1, n: 20, seg: 66, rise: 420, lock: [260, 420, 640], open: 460, pop: 620, hold: 1500, fly: 460 };   // spd: 연출 전체 빠르기, u: 그림 1단위의 px, n: 지나가는 수, lock: 멈춘 뒤 문이 열릴 때까지 (등급이 높을수록 오래 버틴다)
 const VLTI = [150, 115, 90, 72, 60, 54, 54, 54, 54, 54, 58, 66, 80, 102, 132, 172, 224, 290, 372, 470];                  // 한 칸 돌 때마다 걸리는 시간 (ms)
 const vltEl = document.createElement('div'); vltEl.id = 'vlt'; vltEl.hidden = true; elO.parentNode.appendChild(vltEl);
 let vlt = null;
