@@ -18,10 +18,10 @@
   "h": 4166135748
  },
  "blaster,blaster,blaster,blaster,blaster|early": {
-  "M": 8.216,
-  "ratio": 0.452,
-  "noneLeak": 516,
-  "h": 3376996966
+  "M": 6.716,
+  "ratio": 0.442,
+  "noneLeak": 513,
+  "h": 1503189780
  },
  "blaster,blaster,blaster,blaster,blaster|boss": {
   "M": 16.19,
@@ -358,5 +358,11 @@
   "ratio": 0.448,
   "noneLeak": 516,
   "h": 4199558067
+ },
+ "blaster,blaster,blaster,blaster,blaster|wave": {
+  "M": 17.94,
+  "ratio": 0.454,
+  "noneLeak": 1624,
+  "h": 3688248111
  }
 }

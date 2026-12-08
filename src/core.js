@@ -117,7 +117,7 @@ const WEAPONS = {
   laser: { name: '레이저', dmg: 13, cd: 1.25, range: 0.9, lanes: 0, cap: 6, color: '#ff7ad9',
     desc: '정면 1레인의 적을 기지에 가까운 순서로 한 번에 관통' },
   pulse: { name: '펄스', dmg: 7, cd: 0.9, range: 0, lanes: 0, radius: 140, cap: 8, color: '#7af0c1',
-    desc: '무기 주변 원형 범위의 적을 한 번에 타격' },
+    desc: '무기 주변 원형 범위의 적을 한 번에 타격. 맞은 적이 8명보다 적으면 한 명에게 피해가 더 몰림' },
   mortar: { name: '박격포', dmg: 41, cd: 2.0, range: 1, lanes: 5, blast: 62, cap: 8, color: '#ff9f5a',
     desc: '모든 레인 대상. 기지에 가장 가까운 적에게 폭발탄' },
   tesla: { name: '전격기', dmg: 10.5, cd: 0.7, range: 0.55, lanes: 1, chain: 2, cap: 6, capSk: 1, color: '#b9a2ff',
@@ -131,6 +131,11 @@ const WEAPON_IDS = Object.keys(WEAPONS);
 const CAP_NONE = 1e9;   // 최대 타격 수 제한 없음 (능력치를 유한한 수로 두려고 Infinity 대신)
 // cap: 범위 공격(빔, 파동, 폭발, 웅덩이, 바닥 효과)이 한 번에 피해를 주는 최대 적 수. 기지에 가까운 적부터 고른다.
 //   연쇄, 관통처럼 개수가 정해진 공격과 폭발탄, 처치 폭발, 지뢰는 제한하지 않는다. capSk: 스킬의 바닥 효과(산탄포 불바다, 전격기 전기장·전기 줄·구전)에만 쓴다
+// 펄스 집중 (2026-12-08 사용자 결정): 파동 한 번에 맞은 적이 n 명이면 한 명당 피해 x (n0/n)^k, n0 명 이상이면 그대로.
+//   적이 드문 초반에 약하던 것을 메운다. n0 은 기본 최대 타격 수 8 로 고정(다중 타격기·제한 해제기로 늘어난 cap 을 쓰면 배율이 끝없이 커진다).
+//   기본 파동·이중 파동·반격·초신성(쌍성의 둘째 포함)에 쓴다. 잔광·위성 구체·역장 같은 지속 피해에는 쓰지 않는다
+const PULSE_FOC = { n0: 8, k: 0.5 };
+const pulseFoc = (n) => n > 0 && n < PULSE_FOC.n0 ? Math.pow(PULSE_FOC.n0 / n, PULSE_FOC.k) : 1;
 
 /* ---------- 파츠 (어느 무기에나 장착, 수치 보정) ---------- */
 const pct = (k) => (s, v) => { s[k] += v / 100; };
@@ -242,18 +247,17 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_FIT = {
   rate: ['blaster', 'mortar'],
-  range: ['pulse'],
+  range: ['pulse', 'mortar'],
   boss: ['rail'],
-  mob: ['pulse', 'tesla'],
+  mob: ['pulse', 'tesla', 'acid'],
   exec: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla'],
-  first: ['blaster', 'pulse', 'mortar', 'tesla', 'rail'],
+  first: ['blaster', 'mortar', 'tesla', 'rail'],
   light: ['pulse', 'mortar', 'tesla', 'acid'],
   sniper: ['rail'],
   chill: ['pulse', 'tesla', 'acid'],
   glass: ['blaster', 'tesla', 'rail', 'acid'],
-  big: ['pulse'],
+  big: ['laser', 'pulse', 'mortar'],
   ember: ['mortar'],
-  gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla'],
   spread: ['laser'],
   nolimit: ['laser'],
 };
@@ -2289,9 +2293,9 @@ function fire(w, slot, st) {
         if (st.twinStar) w.nv = 0.25;
         return true;
       }
-      const times = st.echo && rnd() < st.echo ? 2 : 1;
+      const times = st.echo && rnd() < st.echo ? 2 : 1, d = st.dmg * pulseFoc(list.length);   // 집중: 맞은 적이 적으면 한 명당 더 세게
       for (let k = 0; k < times; k++) {
-        for (const e of list) hit(e, st.dmg, st);
+        for (const e of list) hit(e, d, st);
         fx({ k: 'pulse', d: 0.34 + k * 0.12, x: wx, y: H, r: R, c: st.color });   // 이중 물결과 번쩍임
       }
       return true;
@@ -2521,7 +2525,8 @@ function novaBlast(slot, st, mult, flash) {
   for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R2 + e.r * 0.5)) list.push(e);
   capPick(list, st.capBig);   // 큰 한 방: 최대 타격 수 x BIG_CAP (T10c)
   bigFrom(wx, H, 'nova');
-  for (const e of list) hit(e, st.dmg * st.nova * mult, st);
+  const f = pulseFoc(list.length);   // 펄스 집중
+  for (const e of list) hit(e, st.dmg * st.nova * mult * f, st);
   bigFrom(null);
   fx({ k: 'ring', d: 0.8, x: wx, y: H, r: R2, c: st.color, fat: 1, nova: flash ? 1 : 2 });   // nova: 1 첫 폭발, 2 쌍성의 두 번째 (화면이 따로 그린다)
   if (st.halo) keepPool('halo', st.w, slot, (p) => { p.x = wx; p.y = H; p.r = R2; p.t = HALO_T; p.big = 1; p.dps = st.dmg * st.halo; p.st = st; p.c = st.color; });   // big: 초신성 범위라 최대 타격 수 x BIG_CAP
@@ -2531,7 +2536,8 @@ function counterPulse(slot, st) {
   const wx = (slot + 0.5) * LW, list = [];
   for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, st.radius + e.r * 0.5)) list.push(e);
   capPick(list, st.cap);
-  for (const e of list) hit(e, st.dmg * st.counter, st);
+  const f = pulseFoc(list.length);   // 펄스 집중
+  for (const e of list) hit(e, st.dmg * st.counter * f, st);
   fx({ k: 'pulse', d: 0.4, x: wx, y: H, r: st.radius, c: '#ffffff' });
   snd('pulse');
 }
