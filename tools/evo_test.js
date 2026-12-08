@@ -234,7 +234,8 @@ function layout(type, speed, line) {
   if (type === 'acid') return L.map(([x, y], i) => foe2(x, y, { speed: speed || 0, hp: line === 1 ? 1e5 + i * 1e3 : 1500 + i * 260, maxHp: line === 1 ? 1e5 + i * 1e3 : 1500 + i * 260 }));   // 산성: 웅덩이에서 녹고 죽는 적이 나오게 (용해, 부패)
   if (type === 'rail') {   // 저격포는 체력이 가장 많은 적을 노린다. 과잉 살상: 한 발에 죽는 적 / 조준 레이저: 고정한 적을 몇 발에 잡고 다음 적으로 (표식 이전, 균열이 보이게 여러 발에 죽는 적) / 점사: 단단한 적
     if (line === 0) for (let y = 150; y <= 450; y += 50) for (let x = 50; x <= 450; x += 100) L.push([x + 20, y + 13]);   // 과잉 살상: 한 발에 여럿이 죽으므로 연속 사냥이 이어지게 적을 더 둔다
-    const hp = (i) => (line === 0 ? 1200 + i * 45 : line === 1 ? (i === 6 ? 7e4 : 4e4 + i * 2e3) : 3e4 + i * 7e3);
+    const k = Core.WEAPONS.rail.dmg / 120;   // 장면 체력은 기본 공격력 120 에 맞춘 것이라 공격력을 바꾸면 같은 비율로 (2026-12-08 120 -> 108)
+    const hp = (i) => k * (line === 0 ? 1200 + i * 45 : line === 1 ? (i === 6 ? 7e4 : 4e4 + i * 2e3) : 3e4 + i * 7e3);
     return L.map(([x, y], i) => foe2(x, y, { speed: speed || 0, hp: hp(i), maxHp: hp(i) }));
   }
   return L.map(([x, y]) => foe2(x, y, { speed: speed || 0, hp: hpOf(y), maxHp: hpOf(y) }));
@@ -1039,11 +1040,11 @@ function scene(type, lines, secs, opt) {
     S.cheat = {}; assert(Core.test.gold()); delete S.cheat; run(S, S.t + Core.WARN_T + 0.05); return S;
   };
   {
-    const S = prep(23), e = gold(S); e.maxHp = e.hp = 1800; const g0 = S.gold;
+    const S = prep(23), e = gold(S), H = 15 * WEAPONS.rail.dmg, H2 = H * 7 / 18; e.maxHp = e.hp = H; const g0 = S.gold;   // 저격포 0강 15발어치
     for (let k = 0; k < 5; k++) put('rail', k, 0);
-    const cs = new Set(); run(S, e.born + 6, () => { if (e.hp < 700) for (let k = 0; k < 5; k++) S.slots[k] = null; for (const f of S.fx) if (f.k === 'coin') cs.add(f); });
-    assert(!e.dead && e.hp < 700, '절반 넘게 ' + e.hp);
-    const got = S.gold - g0, exp = (1800 - e.hp) / 1800 * e.gd.G * (1 + Core.bstats().goldAll);
+    const cs = new Set(); run(S, e.born + 6, () => { if (e.hp < H2) for (let k = 0; k < 5; k++) S.slots[k] = null; for (const f of S.fx) if (f.k === 'coin') cs.add(f); });
+    assert(!e.dead && e.hp < H2, '절반 넘게 ' + e.hp);
+    const got = S.gold - g0, exp = (H - e.hp) / H * e.gd.G * (1 + Core.bstats().goldAll);
     assert(Math.abs(got / exp - 1) < 1e-6, '깎은 만큼 재화 ' + got + ' ' + exp);
     const nc = [...cs].reduce((a, f) => a + f.n, 0), unit = e.gd.G / G.coin;
     assert(Math.abs(nc - Math.floor(got / unit)) <= 1, '동전 수 ' + nc + ' ' + got / unit);
