@@ -1516,8 +1516,9 @@ const SKICON = {
 };
 const skIcon = (n) => `<svg viewBox="0 0 24 24" ${SVG_ATTR}>${SKICON[n.id] || ''}</svg>`;
 const SK_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
+const skId = (w, l, t) => C.SKILLS[w.type].br[l].ids[t];   // T33a 임시: 예전 (줄, 단계) -> 노드 id
 function skFirst(w) {   // 열 때 고를 노드: 지금 찍을 수 있는 첫 노드 (없으면 첫 칸)
-  for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) if (C.skillInfo(w, l, t).can) return { l, t };
+  for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) if (C.skillInfo(w, skId(w, l, t)).can) return { l, t };
   return { l: 0, t: 0 };
 }
 // 창을 열 때 고를 노드: 이 무기에서 마지막에 찍은 노드(다 찍어 넘어간 다음 단계 포함). 찍은 적이 없으면 찍을 수 있는 첫 노드
@@ -1572,7 +1573,7 @@ const skLineSt = (inf) => (inf[0].rank > 0 ? ' on' : '') + (inf[2].rank >= inf[2
 const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
 function skTree(w) {
   const cmp = innerHeight < 700, SZ = cmp ? [44, 44, 46] : [48, 48, 50], Y = cmp ? [70, 148, 222] : [74, 158, 238], H = cmp ? 278 : 300, yM = H - 10;   // 맨 위 약 40px 는 줄 이름
-  const X = ['16.667%', '50%', '83.333%'], XV = [100, 300, 500], tree = C.SKILLS[w.type];   // 가지는 너비 600 의 viewBox 에 그려 늘인다
+  const X = ['16.667%', '50%', '83.333%'], XV = [100, 300, 500], tree = C.SKILLS[w.type].br;   // 가지는 너비 600 의 viewBox 에 그려 늘인다
   let br = '', ln = '', nd = '';
   const link = (x, y0, y1, f) => {   // 아래(y0)에서 위(y1)로. f = 아래 노드의 랭크 비율
     let s = `<line class="skl0" x1="${x}" y1="${y0}" x2="${x}" y2="${y1}"/>`;
@@ -1581,7 +1582,7 @@ function skTree(w) {
     return s;
   };
   for (let l = 0; l < 3; l++) {
-    const x = X[l], xv = XV[l], inf = [0, 1, 2].map((t) => C.skillInfo(w, l, t)), any = inf[0].rank > 0;
+    const x = X[l], xv = XV[l], inf = [0, 1, 2].map((t) => C.skillInfo(w, skId(w, l, t))), any = inf[0].rank > 0;
     const yb = Y[2] + skExt(0, SZ[0]);
     br += `<path class="skbrl${any ? ' on' : ''}" d="${l === 1 ? `M300 ${yb}V${yM}` : `M${xv} ${yb}V${yM - 20}Q${xv} ${yM} ${xv + (300 - xv) * 0.4} ${yM}H300`}"/>`;
     ln += link(x, Y[2] - skExt(0, SZ[0]) - 1, Y[1] + skExt(1, SZ[1]) + 1, inf[0].rank / inf[0].max);
@@ -1602,8 +1603,8 @@ function skTree(w) {
 function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타나는 첫 그리기 (T14a)
   const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w);
   if (!skSel) skSel = skOpenSel(w);
-  const l = skSel.l, t = skSel.t, i = C.skillInfo(w, l, t), cur = C.skillText(w, l, t, i.rank), nxt = i.rank < i.max ? C.skillText(w, l, t, i.rank + 1) : '';
-  const prev = t > 0 ? C.skillInfo(w, l, t - 1) : null;
+  const l = skSel.l, t = skSel.t, i = C.skillInfo(w, skId(w, l, t)), cur = C.skillText(w, skId(w, l, t), i.rank), nxt = i.rank < i.max ? C.skillText(w, skId(w, l, t), i.rank + 1) : '';
+  const prev = t > 0 ? C.skillInfo(w, skId(w, l, t - 1)) : null;
   let rows;
   if (i.locked) rows = `<dt class="req">잠김</dt><dd class="req">${eulReul(prev.name)} ${prev.max}/${prev.max}까지 찍으면 열립니다 <span>(지금 ${prev.rank}/${prev.max})</span></dd>` + (nxt ? `<dt>1랭크</dt><dd class="dim">${nxt}</dd>` : '');
   else if (i.rank >= i.max) rows = `<dt>지금</dt><dd>${cur}</dd><dt></dt><dd class="dim mx">최대 랭크</dd>`;
@@ -1615,7 +1616,7 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
       <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${P.left}</b></div></div>
     ${skTree(w)}
     <div class="skdet"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
-      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt([0, 1, 2].map((u) => C.skillInfo(w, l, u)))}">${C.SKILLS[w.type][l].name}</span>${i.cost > 1 ? `${i.cost}점` : ''}</small></span>
+      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt([0, 1, 2].map((u) => C.skillInfo(w, skId(w, l, u))))}">${C.SKILLS[w.type].br[l].name}</span>${i.cost > 1 ? `${i.cost}점` : ''}</small></span>
       <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>
       <dl class="skrows">${rows}</dl></div>
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
@@ -2138,7 +2139,7 @@ function helpWCard(t) {
     <div class="hwt">${icon(t, 30)}<span><b>${d.name}</b><small>${ROLE_LINE[t]}</small></span></div>
     <div class="hwb">${wRangeSvg(t)}<div class="hwd"><p>${d.desc}</p>${d.cap ? `<span class="hwk">한 번에 최대 <b>${d.cap}마리</b></span>` : ''}</div></div>
     <div class="hwr"><i>잘 맞는 파츠</i><span>${fit.length ? fit.map(id => chip(partIcon(id, 15), C.PARTS[id].name)).join('') : '<small>어디에나 비슷함</small>'}</span></div>
-    <div class="hwr"><i>진화 스킬</i><span>${C.SKILLS[t].map(l => chip(skIcon(l.nodes[0]), l.name)).join('')}</span></div></div>`;
+    <div class="hwr"><i>진화 스킬</i><span>${C.SKILLS[t].br.map(l => chip(skIcon(l.nodes[0]), l.name)).join('')}</span></div></div>`;
 }
 const helpBPick = (t) => `<button type="button" class="hbpb${t === helpB ? ' on' : ''}" data-hb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`;
 // 목차 그림 (묶음마다 하나)
@@ -3660,10 +3661,10 @@ function act(name) {
     case 'skClose': skK = -1; skSel = null; Snd.play('tap'); renderAll(); return;
     case 'skUp': {
       if (skK < 0 || !skSel) return;
-      const r = C.skillUp(skK, skSel.l, skSel.t);
+      const r = C.skillUp(skK, skId(S.slots[skK], skSel.l, skSel.t));
       if (!r.ok) return;
       skGot = { l: skSel.l, t: skSel.t }; Snd.play('skill');
-      const ni = C.skillInfo(S.slots[skK], skSel.l, skSel.t);
+      const ni = C.skillInfo(S.slots[skK], skId(S.slots[skK], skSel.l, skSel.t));
       if (ni.rank >= ni.max && skSel.t < 2) skSel = { l: skSel.l, t: skSel.t + 1 };   // 다 찍으면 새로 열린 윗 노드로 이동
       skMem.set(S.slots[skK], { l: skSel.l, t: skSel.t });   // 다음에 이 무기의 창을 열면 여기부터
       renderWeapons(); renderOverlay(); return;

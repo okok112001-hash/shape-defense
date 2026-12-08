@@ -24,7 +24,7 @@ async def main():
         await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
         await pg.evaluate("(()=>{Core.seed(5);const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11})()")
         await pg.evaluate(END); await pg.wait_for_timeout(2600)
-        await pg.evaluate("(()=>{['blaster','rail','laser','tesla','pulse'].forEach((t,k)=>Core.test.give(t,k));Core.test.evolveAll();Core.S.slots.forEach(w=>{w.sk=[[5,5,1],[5,2,0],[0,0,0]];Core.dirty(w)})})()"); await pg.evaluate("Core.test.chal(['tide','resist'])"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("(()=>{['blaster','rail','laser','tesla','pulse'].forEach((t,k)=>Core.test.give(t,k));Core.test.evolveAll();Core.S.slots.forEach(w=>{Core.skLines(w,[[5,5,1],[5,2,0],[0,0,0]]);Core.dirty(w)})})()"); await pg.evaluate("Core.test.chal(['tide','resist'])"); await pg.wait_for_timeout(1500)
         await pg.evaluate("__sp(.12)"); await pg.tap('[data-act=chYes]'); await seq([900, 1200, 1500, 1800]); await pg.evaluate("__sp(1)"); await pg.wait_for_timeout(700)
         await pg.evaluate("__sp(.12)"); await pg.tap('[data-act=readyGo]'); await seq([150, 350, 700, 1300]); await pg.evaluate("__sp(1)")
         # 다섯 무기가 다 쏘게 판을 잇고 보스를 부른다

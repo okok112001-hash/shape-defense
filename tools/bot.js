@@ -28,7 +28,7 @@ function makeBot(Core, seed, o) {
     for (let k = 0; k < 5; k++) { if (S.slots[k] && Core.canEvolve(k).ok) { Core.evolve(k); acct.evolved = (acct.evolved || 0) + 1; } }
     for (let k = 0; k < 5; k++) {
       const w = S.slots[k]; if (!w || !w.evo) continue;
-      for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) while (Core.skillUp(k, l, t).ok) acct.skills = (acct.skills || 0) + 1;
+      for (const n of Core.SKILLS[w.type].nodes) while (Core.skillUp(k, n.id).ok) acct.skills = (acct.skills || 0) + 1;
     }
   }
   const saving = () => !NOEVO && s().slots.some((w, k) => w && !w.evo && w.lv >= 100);   // 진화할 수 있는 무기가 있으면 조각을 모은다

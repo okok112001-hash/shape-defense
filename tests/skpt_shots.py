@@ -30,7 +30,7 @@ async def setup(b, TH, rm):
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
     # 정비로: 적을 다 나오게 하고 지운다. 강화 100%, 조각 넉넉히. 0번 무기는 진화 +3 (5강에서 포인트)
     await pg.evaluate("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.cheat.succ=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.shards=1e6;
-      const w=S.slots[0];w.evo=true;w.sk=[[0,0,0],[0,0,0],[0,0,0]];w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
+      const w=S.slots[0];w.evo=true;w.sk={};w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)
     await pg.tap('#forgeBtn'); await pg.wait_for_timeout(300)
@@ -42,7 +42,7 @@ ev_ = lambda pg: (lambda s: pg.evaluate(s))
 async def checks(b, TH):
     c, pg, errs = await setup(b, TH, RM)
     ev = ev_(pg)
-    st = lambda: ev("(()=>{const w=Core.S.slots[0];return {lv:w.lv,skp:w.skp,spent:w.sk.flat().reduce((a,b)=>a+b,0),sk:!!document.querySelector('.modal.skm'),fg:!!document.querySelector('.modal.fg:not(.fgout)')}})()")
+    st = lambda: ev("(()=>{const w=Core.S.slots[0];return {lv:w.lv,skp:w.skp,spent:Object.values(w.sk).reduce((a,b)=>a+b,0),sk:!!document.querySelector('.modal.skm'),fg:!!document.querySelector('.modal.fg:not(.fgout)')}})()")
     D = 0.45 if RM else 0.7
     # 1) 4강 -> 5강(포인트) 를 누르고 연출 동안 같은 자리를 연타
     await pg.tap('[data-act=wup]'); await pg.wait_for_timeout(200)

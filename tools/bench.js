@@ -55,9 +55,9 @@ function runSim(spec, sk, seed, M, jit) {
     w.lv = sc.lv;
     (o.p || []).forEach((q, i) => { w.parts[i] = { id: q[0], g: q[1] }; });
     (o.a || []).forEach((q, i) => { w.augs[i] = { id: q[0], g: q[1] }; });
-    if (o.evo) {                              // 진화한 무기 (0강). sk = [[뿌리, 상위, 궁극] x 3] 스킬 랭크
-      w.evo = true; w.lv = 0; w.hi = 0; w.skp = 0; w.sk = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-      if (o.sk) { w.sk = o.sk.map((r) => r.slice()); w.skp = w.sk.reduce((a, r) => a + r[0] + r[1] + 3 * r[2], 0); }   // 궁극은 3점
+    if (o.evo) {                              // 진화한 무기 (0강). sk = [[가지의 노드 랭크…] x 가지] 스킬 랭크
+      w.evo = true; w.lv = 0; w.hi = 0; w.skp = 0; w.sk = {};
+      if (o.sk) { Core.skLines(w, o.sk); w.skp = 1e9; w.skp = Core.skillPoints(w).spent; }   // 가지마다 목록 순서의 랭크 (T33a: 저장은 노드 id)
     }
     Core.dirty(w);
     return w;
@@ -286,12 +286,12 @@ const FULL_LINE = [5, 5, 1];
 function mkSkills() {
   const subs = [], cal = five('blaster');
   for (const T of WID) {
-    Core.SKILLS[T].forEach((line, l) => {
+    Core.SKILLS[T].br.forEach((line, l) => {
       const id = `${T}.${l}`;
       if (!keep(id) && !keep(T)) return;
       if (!T.match(/^(blaster|shotgun|laser|pulse)$/) && !ONLY) return;   // 2차분 무기는 이름을 직접 줄 때만
       const mk = (sk) => [0, 1, 2, 3, 4].map((i) => (i === 2 ? { t: T, p: [], a: [], evo: 1, sk } : { t: 'blaster', p: [], a: [] }));
-      const none = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], full = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; full[l] = FULL_LINE.slice();
+      const none = [], full = []; full[l] = line.ids.map((id) => Core.SKILLS[T].by[id].max);   // 가지를 다 찍음
       subs.push({ id, name: line.name, w: T, grade: '-', spec: mk(full), ref: mk(none), cal });
     });
   }

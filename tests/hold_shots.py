@@ -163,11 +163,11 @@ async def checks(b, TH):
     await pg.wait_for_timeout(900)
     check(not (await ev(ST))['demo'], f'{TH} 꾹 누르기를 해 본 뒤에는 시범이 안 뜸')
     # 진화한 무기: 스킬 포인트(5강)에서 멈추고, 손을 뗀 뒤 연출 다음에 스킬 창, 그 누름으로 찍히지 않음 (T14a)
-    await ev("""(()=>{const S=Core.S,w=S.slots[0];S.shards=1e6;w.evo=true;w.sk=[[0,0,0],[0,0,0],[0,0,0]];w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
+    await ev("""(()=>{const S=Core.S,w=S.slots[0];S.shards=1e6;w.evo=true;w.sk={};w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
     await pg.tap('#forgeBtn'); await pg.wait_for_timeout(350)
     await pg.tap('[data-fw="1"]'); await pg.wait_for_timeout(200); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
     ux, uy = await ev(CENTER + "('[data-hold=wup]')")
-    SK = "(()=>{const w=Core.S.slots[0];return {lv:w.lv,spent:w.sk.flat().reduce((a,b)=>a+b,0),sk:!!document.querySelector('.modal.skm')}})()"
+    SK = "(()=>{const w=Core.S.slots[0];return {lv:w.lv,spent:Object.values(w.sk).reduce((a,b)=>a+b,0),sk:!!document.querySelector('.modal.skm')}})()"
     await down(cdp, ux, uy); await pg.wait_for_timeout(1500); k1 = await ev(SK)
     await up(cdp); await pg.wait_for_timeout(1000); k2 = await ev(SK)
     check(k1['lv'] == 5 and not k1['sk'], f'{TH} 스킬 포인트에서 멈춤, 누르는 동안 창 안 뜸 ({k1})')

@@ -160,7 +160,7 @@ function skillSec() {
   const tg = (R, lo, hi) => (R < lo ? 'lo' : R > hi ? 'hi' : 'ok');
   for (const t of WEAPON_IDS) {
     h += `<h3>${esc(wn(t))}</h3><table class="sk"><tr><th>줄 · 노드</th><th>1랭크</th><th>다 찍음</th></tr>`;
-    SKILLS[t].forEach((ln, l) => {
+    SKILLS[t].br.forEach((ln, l) => {
       const s = sk[`${t}.${l}`], Rr = 1 + s.root.wave, Rf = 1 + s.full.wave;
       h += `<tr class="ln"><td colspan="3"><b>${esc(ln.name)}</b> <span class="mut">배율 ${s.sc == null ? '-' : s.sc}</span> · 뿌리만 R <span class="${tg(Rr, 1.3, 1.7)}">${Rr.toFixed(2)}</span> · 완성 R <span class="${tg(Rf, 2.5, 3.5)}">${Rf.toFixed(2)}</span> <span class="mut">(잘 맞을 때 ${(1 + s.full.hi).toFixed(2)})</span></td></tr>`;
       ln.nodes.forEach((n, i) => {

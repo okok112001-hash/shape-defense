@@ -16,7 +16,7 @@ function run(team, skills, hpMul) {
   B.hpMul = () => hpMul; B.spawnRate = () => 16;
   team.forEach((t, k) => {
     const w = Core.newWeapon(t); w.lv = 100; S.slots[k] = w; Core.evolve(k);
-    if (skills) { w.skp = 33; w.sk = [[5, 5, 1], [5, 5, 1], [5, 5, 1]]; }   // 모든 스킬을 최대로 (현실의 20점보다 무거운 최악의 경우)
+    if (skills) { w.skp = 33; Core.skLines(w, Core.SKILLS[w.type].br.map((b) => b.nodes.map((n) => n.max))); }   // 모든 스킬을 최대로 (현실의 20점보다 무거운 최악의 경우)
     Core.dirty(w);
   });
   S.t = 600; S.nextBoss = 1e9;

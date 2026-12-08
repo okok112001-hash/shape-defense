@@ -21,7 +21,7 @@ let MOD = {};
 const key = (W, l) => `${W}.${l}`;
 function wrap(id) {
   const [W, l] = id.split('.');
-  Core.SKILLS[W][+l].nodes.forEach((n, t) => {
+  Core.SKILLS[W].br[+l].nodes.forEach((n, t) => {
     const ap0 = n.nw.ap; n.nw.ap = (s, k, c) => {
       const b = {}; for (const m in MOD) { const [tt, f] = m.split(':'); if (+tt === t) b[f] = s[f] || 0; }
       ap0(s, k, c);
@@ -58,7 +58,7 @@ if (!isMainThread) {
   const ids = Object.keys(KN).filter((id) => !only || only.includes(id) || only.includes(id.split('.')[0]));
   const out = await L.runJobs(__filename, ids.map((id) => ({ key: id, msg: { id, N } })), 'fit', errs);
   for (const id of ids) { const r = out.get(id); if (!r) continue; const [W, l] = id.split('.');
-    console.log(`${id} ${Core.SKILLS[W][l].name}\n  뿌리 ${KN[id][0]} x${r.a.x} (R ${r.a.R})  ${JSON.stringify(r.a.log)}\n  완성 ${KN[id][1].map((q) => q.join(':'))} x${r.b.x} (R ${r.b.R})  ${JSON.stringify(r.b.log)}`); }
+    console.log(`${id} ${Core.SKILLS[W].br[l].name}\n  뿌리 ${KN[id][0]} x${r.a.x} (R ${r.a.R})  ${JSON.stringify(r.a.log)}\n  완성 ${KN[id][1].map((q) => q.join(':'))} x${r.b.x} (R ${r.b.R})  ${JSON.stringify(r.b.log)}`); }
   if (errs.length) console.log(errs);
   process.exit(0);
 })();

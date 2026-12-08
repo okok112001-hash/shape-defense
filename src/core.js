@@ -352,7 +352,8 @@ function partTag(id) { const D = PARTS[id]; return !D || !D.sp ? '' : D.sp === '
 function augDesc(a) { const D = AUGS[a.id], x = val(D, a.g); return D.d(x[0], x[1]); }
 
 /* ---------- 진화와 스킬 ---------- */
-// 진화한 무기는 5강마다 스킬 포인트 1개를 받는다(모두 20개). 무기 종류마다 줄 3개, 줄마다 노드 3개(뿌리 5, 윗단 5, 마지막 1 = 11포인트).
+// 진화한 무기는 5강마다 스킬 포인트 1개를 받는다(모두 20개). T33a 부터 나무(가지 1~5, 노드마다 부모·최대 랭크·점수·택일 묶음, TREE).
+// 지금 나무는 예전 모양 그대로: 무기 종류마다 가지 3개, 가지마다 노드 3개(뿌리 5, 윗단 5, 마지막 1 = 11포인트, SK_MAX·SK_COST 는 이 모양에만 씀).
 // 노드마다 고유한 효과(NEWSK)를 쓴다. 증강 효과를 나눠 담던 예전 방식(SR/SU/SC, skVals)은 T5d 에서 지웠다.
 const SK_MAX = { root: 5, up: 5, cap: 1 };
 const SK_COST = { root: 1, up: 1, cap: 3 };   // 노드 한 랭크를 찍는 데 드는 스킬 포인트. 궁극은 한 번에 3점 (사용자 결정 2026-11-21)
@@ -498,12 +499,32 @@ const NEWSK = {
   sticky:   { name: '끈적한 자국', d: (k) => `자국 유지 +${r1(0.5 * k)}초, 자국 피해 +${40 * k}%`, ap: (s, k) => { s.slimeT = 2 + 0.5 * k; s.slime *= 1 + 0.4 * k; } },
   rot:      { name: '부패', d: (k) => `이 무기의 부식이 남은 채 죽은 적 자리에 작은 웅덩이 (범위 ${pc(0.6 * poolR(k))}%, ${r1(2 * cm(k))}초)`, ap: (s, k) => { s.rot = cm(k); } },
 };
-const SNW = (id, t) => mkNode(id, t, { nw: NEWSK[id], sc: 1 });
-// 줄: 이름, 노드 3개, 세기 배율(sc). 배율은 tools/balance_log.md 에 기록한다
-const LINE = (name, nodes, sc) => { nodes.forEach((n) => { if (n.nw) n.sc = sc == null ? 1 : sc; }); return { name, nodes }; };
+const SNW = (id, t, o) => mkNode(id, t, Object.assign({ nw: NEWSK[id] }, o));
+// 노드 (T33a): id, 최대 랭크 max, 한 랭크 점수 cost, 부모 par (없으면 가지의 앞 노드, 가지 첫 노드는 null = 진화 문장에서 바로),
+//   택일 묶음 alt (같은 alt 끼리 하나에 1점이라도 찍으면 나머지는 그 판 내내 잠김). 설계서 docs/evolution2.md 2절
+const SN = (id, max, cost, o) => Object.assign({ id, nw: NEWSK[id], max, cost: cost || 1 }, o);
+// 가지: 이름, 노드 목록(부모가 앞에 오게), 세기 배율(sc, 노드에 따로 주지 않았으면). 배율은 tools/balance_log.md 에 기록한다
+const LINE = (name, nodes, sc) => { nodes.forEach((n) => { if (n.sc == null) n.sc = sc == null ? 1 : sc; }); return { name, nodes }; };
+// 나무: 가지 목록 -> { br: [{name, root, ids, nodes}], nodes (적용 순서), by: {id: 노드} }. 노드에 가지 br, 깊이 dp(1 = 문장 바로 위), 자식 kids 를 단다
+function TREE(lines) {
+  const nodes = [], by = {};
+  lines.forEach((L, bi) => {
+    let prev = null;
+    for (const n of L.nodes) {
+      if (n.par === undefined) n.par = prev;
+      if (n.par != null && !by[n.par]) throw new Error('스킬 노드 부모가 앞에 없음: ' + n.id);
+      if (by[n.id]) throw new Error('스킬 노드 id 중복: ' + n.id);
+      n.br = bi; n.dp = n.par == null ? 1 : by[n.par].dp + 1; n.kids = [];
+      if (n.par != null) by[n.par].kids.push(n.id);
+      nodes.push(n); by[n.id] = n; prev = n.id;
+    }
+  });
+  return { br: lines.map((L) => ({ name: L.name, root: L.nodes[0].id, ids: L.nodes.map((n) => n.id), nodes: L.nodes })), nodes, by };
+}
 const SC_RAIL = [2, 0.3, 1];   // 저격포 줄 배율 (T5c: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T9d: 과잉 살상 1 -> 2 와 점사 줄은 측정으로 정함)
 const SC_ACID = [1.5, 0.75, 0.36];   // 산성 분사기 줄 배율 (T5d: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T10e: 부식 겹과 함께 섞인 팀 측정으로 다시 정함 0.5, 1.4, 0.5 ->)
-const SKILLS = {
+// T33a: 예전 24줄을 기구 그대로 새 구조에 옮김 (가지마다 노드 셋이 한 줄로. 랭크 5 노드는 무기별 태스크 T33e~ 에서 다시 만든다)
+const SKILLS0 = {
   blaster: [LINE('탄막', [SNW('gatling', 'root'), SNW('warm', 'up'), SNW('spray', 'cap')], 0.9),
             LINE('빛살', [SNW('lightb', 'root'), SNW('accel', 'up'), SNW('gigab', 'cap')]),
             LINE('지원 사격', [SNW('turret', 'root'), SNW('turboost', 'up'), SNW('twinturr', 'cap')], 0.6)],
@@ -529,40 +550,67 @@ const SKILLS = {
             LINE('궂은 날씨', [SNW('rainb', 'root'), SNW('monsoon', 'up'), SNW('downpour', 'cap')], SC_ACID[1]),
             LINE('오염', [SNW('slimeb', 'root'), SNW('sticky', 'up'), SNW('rot', 'cap')], SC_ACID[2])],
 };
+const SKILLS = {};
+for (const t in SKILLS0) SKILLS[t] = TREE(SKILLS0[t]);
 function skName(n) { return n.nw.name; }
 function skDesc(n, k) { return n.nw.d(k, n.sc); }
 function skApply(s, n, k) { if (k > 0) n.nw.ap(s, k, n.sc); }
+// 찍은 랭크는 노드 id 로 w.sk = {id: 랭크} (T33a). 적용은 나무의 노드 순서(부모 먼저)
 function applySkills(w, s) {
   const tree = SKILLS[w.type], rk = w.sk;
   if (!tree || !rk) return;
-  for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) skApply(s, tree[l].nodes[t], rk[l][t] || 0);
+  for (const n of tree.nodes) skApply(s, n, rk[n.id] || 0);
 }
 function effLv(w) { return w.evo ? CFG.maxLv + w.lv : w.lv; }   // 진화한 무기는 100 + 단계로 센다
 function skillPoints(w) {
-  let spent = 0; if (w.sk) for (let li = 0; li < w.sk.length; li++) for (let t = 0; t < 3; t++) spent += (w.sk[li][t] || 0) * SK_COST[SKILLS[w.type][li].nodes[t].t];
+  let spent = 0; const tree = SKILLS[w.type];
+  if (w.sk && tree) for (const n of tree.nodes) spent += (w.sk[n.id] || 0) * n.cost;
   const total = w.evo ? (w.skp || 0) : 0;
   return { total, spent, left: total - spent };
 }
-function skillRank(w, line, tier) { return w.evo && w.sk ? w.sk[line][tier] || 0 : 0; }
-// 노드 상태: {node, rank, max, locked, can, reason}
-function skillInfo(w, line, tier) {
-  const n = SKILLS[w.type][line].nodes[tier], rank = skillRank(w, line, tier);
-  const o = { node: n, name: skName(n), rank, max: n.max, cost: n.cost, locked: false, can: false, reason: '' };
-  if (tier > 0 && skillRank(w, line, tier - 1) < SKILLS[w.type][line].nodes[tier - 1].max) { o.locked = true; o.reason = 'lock'; }
+function skillRank(w, id) { return w.evo && w.sk ? w.sk[id] || 0 : 0; }
+// 택일 묶음에서 다른 노드에 이미 찍었는가 (그 노드 id, 없으면 null)
+function skAltTaken(w, n) {
+  if (!n.alt) return null;
+  for (const m of SKILLS[w.type].nodes) if (m !== n && m.alt === n.alt && skillRank(w, m.id) > 0) return m.id;
+  return null;
+}
+// 노드 상태: {node, id, name, rank, max, cost, locked, can, reason ('lock' 앞 노드 덜 찍음 | 'alt' 택일로 잠김 | 'max' | 'points'), alt (잠그게 한 노드 id)}
+function skillInfo(w, id) {
+  const n = SKILLS[w.type].by[id], rank = skillRank(w, id);
+  const o = { node: n, id, name: skName(n), rank, max: n.max, cost: n.cost, locked: false, can: false, reason: '', alt: null };
+  const p = n.par != null ? SKILLS[w.type].by[n.par] : null, a = skAltTaken(w, n);
+  if (a) { o.locked = true; o.reason = 'alt'; o.alt = a; }
+  else if (p && skillRank(w, p.id) < p.max) { o.locked = true; o.reason = 'lock'; }
   else if (rank >= n.max) o.reason = 'max';
   else if (skillPoints(w).left < n.cost) o.reason = 'points';
   else o.can = true;
   return o;
 }
-function skillText(w, line, tier, rank) { return rank <= 0 ? '' : skDesc(SKILLS[w.type][line].nodes[tier], rank); }
-function skillUp(slot, line, tier) {
+function skillText(w, id, rank) { return rank <= 0 ? '' : skDesc(SKILLS[w.type].by[id], rank); }
+function skillUp(slot, id) {
   const w = S.slots[slot];
   if (!w || !w.evo || S.over) return { ok: false, reason: 'none' };
-  if (!(line >= 0 && line < 3 && tier >= 0 && tier < 3)) return { ok: false, reason: 'none' };
-  const i = skillInfo(w, line, tier);
+  if (!SKILLS[w.type].by[id]) return { ok: false, reason: 'none' };
+  const i = skillInfo(w, id);
   if (!i.can) return { ok: false, reason: i.reason };
-  w.sk[line][tier]++; dirty(w);
-  return { ok: true, rank: w.sk[line][tier] };
+  if (!w.sk) w.sk = {};
+  w.sk[id] = (w.sk[id] || 0) + 1; dirty(w);
+  return { ok: true, rank: w.sk[id] };
+}
+// 측정·검사 도구용: 가지 l 의 노드들(목록 순서)에 랭크를 차례로 넣는다 (예전 w.sk[l] = [뿌리, 윗단, 궁극])
+function skLine(w, l, ranks) {
+  if (!w.sk || Array.isArray(w.sk)) w.sk = {};
+  SKILLS[w.type].br[l].ids.forEach((id, t) => { const r = ranks[t] || 0; if (r) w.sk[id] = r; else delete w.sk[id]; });
+  dirty(w); return w.sk;
+}
+function skLines(w, lines) { w.sk = {}; lines.forEach((r, l) => { if (r) skLine(w, l, r); }); return w.sk; }
+// 못 읽는 스킬 저장(예전 줄 배열, 없는 노드 id)은 버린다 (설계서 4절)
+function skClean(w) {
+  if (!w || w.kind !== 'w' || !w.sk) return;
+  const by = SKILLS[w.type] && SKILLS[w.type].by;
+  if (Array.isArray(w.sk) || !by) { w.sk = {}; dirty(w); return; }
+  for (const id in w.sk) if (!by[id] || !(w.sk[id] > 0)) { delete w.sk[id]; dirty(w); }
 }
 function canEvolve(slot) {
   const w = S && S.slots[slot], cost = CFG.evoCost, have = shardCount();
@@ -579,7 +627,7 @@ function evolve(slot) {
   const c = canEvolve(slot); if (!c.ok) return c;
   const w = S.slots[slot];
   takeShards(CFG.evoCost);
-  w.evo = true; w.lv = 0; w.hi = 0; w.skp = 0; w.sk = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  w.evo = true; w.lv = 0; w.hi = 0; w.skp = 0; w.sk = {};
   dirty(w); S.slotDirty = true;
   return { ok: true, cost: CFG.evoCost, have: shardCount() };
 }
@@ -799,6 +847,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   // 예전 저장: 증강에서 빠진 항목(진화 스킬과 겹쳐 2026-11 정리)은 조용히 지운다
   const gone = (a) => a && (!AUGS[a.id] || AUGS[a.id].pool === false);
   for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.augs.some(gone)) { w.augs = w.augs.map(a => gone(a) ? null : a); dirty(w); }
+  for (const w of S.slots.concat(S.inv)) skClean(w);   // T33a: 스킬 저장이 노드 id 로 바뀜
   if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
   if (S.augQ && !S.pendingAug) augNext();   // 무기 교체 뒤 증강 다시 고르기가 남아 있으면 이어서
   if (S.pipe) for (let i = 0; i < S.inv.length; i++) {   // 예전 저장(연결 모드)의 인벤토리 무기: 빈 칸에 장착하고, 남는 것은 그 값만큼 게이지로 (한 번만 일어나는 정리)
@@ -4088,7 +4137,7 @@ const test = {
     const ks = testWeapons();
     for (const k of ks) {
       const w = S.slots[k];
-      w.evo = true; if (!w.sk) w.sk = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      w.evo = true; if (!w.sk) w.sk = {};
       w.skp = SK_TOTAL; testTop(w);
     }
     if (ks.length) S.slotDirty = true;
@@ -4097,7 +4146,7 @@ const test = {
   // 스킬 초기화: 장착한 진화 무기의 스킬을 모두 되돌린다 (포인트는 그대로 남으므로 다시 찍을 수 있다)
   resetSkills() {
     let n = 0;
-    for (const k of testWeapons()) { const w = S.slots[k]; if (!w.evo) continue; w.sk = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; dirty(w); n++; }
+    for (const k of testWeapons()) { const w = S.slots[k]; if (!w.evo) continue; w.sk = {}; dirty(w); n++; }
     if (n) S.slotDirty = true;
     return n;
   },
@@ -4209,7 +4258,7 @@ const Core = {
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
-  SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
+  SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,

@@ -67,7 +67,7 @@ function statsOf(type, o) {
   const w = Core.newWeapon(type); w.lv = o.lv != null ? o.lv : 40;
   (o.p || []).forEach((q, i) => { w.parts[i] = { id: q[0], g: q[1] }; });
   (o.a || []).forEach((q, i) => { w.augs[i] = { id: q[0], g: q[1] }; });
-  if (o.evo) { w.evo = true; w.lv = 0; w.hi = 0; w.sk = (o.sk || zeroSk()).map((r) => r.slice()); w.skp = 20; }
+  if (o.evo) { w.evo = true; w.lv = 0; w.hi = 0; Core.skLines(w, o.sk || zeroSk()); w.skp = 20; }
   if (o.base) (o.base.p || []).forEach((q, i) => { S.base.parts[i] = { id: q[0], g: q[1] }; });
   if (o.base) (o.base.a || []).forEach((q, i) => { S.base.augs[i] = { id: q[0], g: q[1] }; });
   S.base._s = null;
@@ -541,7 +541,7 @@ function loadSkillEq(files) {
   }
   const cells = [];
   for (const k in got) {
-    const g = got[k], sk = zeroSk(), mx = SKILLS[g.t][g.l].nodes.map((n) => n.max);
+    const g = got[k], sk = zeroSk(), mx = SKILLS[g.t].br[g.l].nodes.map((n) => n.max);
     sk[g.l] = g.mode === 'full' ? mx.slice() : [mx[0], 0, 0];
     const st = statsOf(g.t, { evo: 1, sk }), ref = statsOf(g.t, { evo: 1 }), q = { t: g.t, st, ref };
     if (PRE_T4_SK.has(g.file)) uncap(q);
@@ -879,7 +879,7 @@ function buildTables(PP) {
     out['base' + kind + 'Hero'] = HERO_BUDGET['base' + kind];
   }
   // 진화 스킬: 줄마다 랭크를 하나씩 쌓아 가며 누적 R (앞 노드는 다 찍은 상태)
-  for (const t of WEAPON_IDS) SKILLS[t].forEach((ln, l) => {
+  for (const t of WEAPON_IDS) SKILLS[t].br.forEach((ln, l) => {
     const ref = statsOf(t, { evo: 1 }), steps = [];
     const mx = ln.nodes.map((n) => n.max);
     for (let tier = 0; tier < 3; tier++) for (let k = 1; k <= mx[tier]; k++) {
@@ -1094,7 +1094,7 @@ function fitAll() {
   for (const r of rows) {
     const [team] = r.k.split('|');
     if (team !== lastTeam) { o.push(''); o.push(`[${team === 'SK' ? '진화 스킬 줄 (같은 무기 다섯 자루)' : team}]`); o.push(head); lastTeam = team; }
-    const x0 = r.xs[0], lab = x0.src === 'SK' ? `${x0.id} ${SKILLS[x0.types[0]][+x0.id.split('.')[1]].name} ${x0.mode === 'full' ? '완성' : '뿌리'}` : `${x0.id} ${(x0.kind === 'part' ? PARTS : AUGS)[x0.id].name} ${GR[x0.g]}${x0.vv != null ? ' (' + x0.vv + ')' : ''}`;
+    const x0 = r.xs[0], lab = x0.src === 'SK' ? `${x0.id} ${SKILLS[x0.types[0]].br[+x0.id.split('.')[1]].name} ${x0.mode === 'full' ? '완성' : '뿌리'}` : `${x0.id} ${(x0.kind === 'part' ? PARTS : AUGS)[x0.id].name} ${GR[x0.g]}${x0.vv != null ? ' (' + x0.vv + ')' : ''}`;
     const cellsTxt = CTX.map((c) => { const i = r.xs.findIndex((x) => x.c === c); return lpad(i < 0 ? '-' : `${r.xs[i].sat ? '>' : ''}${Math.round(r.xs[i].meas * 100)}/${Math.round(r.pr[i] * 100)}`, 11); }).join('');
     o.push('  ' + pad(lab, 34) + cellsTxt + lpad(`${Math.round(r.mAll * 100)}/${Math.round(r.pAll * 100)}`, 11) + lpad(r.rr.toFixed(2), 6) + (r.rr > 1.25 || r.rr < 0.8 ? '  !' : ''));
   }
@@ -1142,7 +1142,7 @@ if (cmd === 'fit' || cmd === 'table') {
   }
 } else if (cmd === 'line') {
   const [t, l] = args[1].split('.'), sc = args[2] != null ? +args[2] : null;
-  const ln = SKILLS[t][+l], old = ln.nodes.map((n) => n.sc);
+  const ln = SKILLS[t].br[+l], old = ln.nodes.map((n) => n.sc);
   if (sc != null) ln.nodes.forEach((n) => { if (n.nw) n.sc = sc; });
   const ref = statsOf(t, { evo: 1 }), mx = ln.nodes.map((n) => n.max);
   console.log(`${t}.${l} ${ln.name} 배율 ${ln.nodes[0].sc}  (같은 무기 다섯 자루 팀, 누적 R)`);

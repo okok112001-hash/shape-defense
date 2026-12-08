@@ -66,7 +66,7 @@ const FIRST = ['blaster', 'shotgun', 'laser', 'pulse'];       // 1차분 (새 �
 
 // 측정 대상 줄
 const lines = [];
-for (const W of Core.WEAPON_IDS) Core.SKILLS[W].forEach((ln, l) => {
+for (const W of Core.WEAPON_IDS) Core.SKILLS[W].br.forEach((ln, l) => {
   const id = `${W}.${l}`;
   if (ONLY ? !(ONLY.includes(id) || ONLY.includes(W)) : !FIRST.includes(W)) return;
   lines.push({ id, W, l, name: ln.name, max: ln.nodes.map((nd) => nd.max) });

@@ -11,7 +11,7 @@ HELP="""
 window.E=(type,x,y,hp,speed)=>{y=y*Core.H/520;const d=Core.ENEMIES[type];const e=Object.assign({type,lane:Math.max(0,Math.min(4,Math.floor(x/100))),x,y,r:d.r,hp:hp,maxHp:hp,speed:speed||0,leak:d.leak,gold:0,boss:!!d.boss,born:0,slowT:0,slowPct:0,vulnT:0,vulnPct:0,burnT:0,burnDps:0,burnSt:null,stunT:0,dead:false,flash:0,fT:0,fDps:0,fSt:null,fcB:null,fcN:0,fcT:0,chT:-9});Core.S.enemies.push(e);return e};
 window.SETUP=(type,line)=>{const S=Core.S;S.enemies.length=0;S.bullets.length=0;S.fx.length=0;S.pools.length=0;S.mines.length=0;S.beams.length=0;S.shells.length=0;
  S.spawnAcc=-1e9;S.nextBoss=1e9;S.shards=1e9;S.gold=0;for(let k=0;k<5;k++)S.slots[k]=null;
- const w=Core.newWeapon(type);w.lv=100;S.slots[2]=w;Core.evolve(2);w.skp=11;w.sk=[[0,0,0],[0,0,0],[0,0,0]];w.sk[line]=[5,5,1];Core.dirty(w);S.slotDirty=true;S.invDirty=true;S.hp=S.maxHp;return true};
+ const w=Core.newWeapon(type);w.lv=100;S.slots[2]=w;Core.evolve(2);w.skp=11;w.sk={};Core.skLine(w,line,[5,5,1]);Core.dirty(w);S.slotDirty=true;S.invDirty=true;S.hp=S.maxHp;return true};
 window.STEP=(n,cond)=>{const S=Core.S;for(let i=0;i<n;i++){S.hp=S.maxHp;window.__orig(1/60);if(cond&&cond())return i+1}return -1};
 """
 # (weapon type, line index, label, enemy setup js, cond js, max frames)
@@ -57,7 +57,7 @@ async def main():
         for t in ['blaster','shotgun','laser','pulse']:
             await fresh()
             await ev(f"SETUP('{t}',0)"); 
-            await ev("(()=>{const w=Core.S.slots[2];w.skp=20;w.sk=[[5,3,0],[2,0,0],[0,0,0]];Core.dirty(w);Core.S.slotDirty=true})()")
+            await ev("(()=>{const w=Core.S.slots[2];w.skp=20;Core.skLines(w,[[5,3,0],[2,0,0],[0,0,0]]);Core.dirty(w);Core.S.slotDirty=true})()")
             await pg.wait_for_timeout(150)
             await tap('[data-slot="2"]'); await pg.wait_for_timeout(120); await tap('[data-slot="2"]'); await pg.wait_for_timeout(200)
             has=await ev("!!document.querySelector('[data-act=skOpen]')")

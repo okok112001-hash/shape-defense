@@ -32,7 +32,7 @@ const SC = OLD ? ['few', 'swarm', 'mix', 'boss', 'early'] : ['wave'], KO = { few
 const zero = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
 const team = (sk, part) => [0, 1, 2, 3, 4].map((i) => (i === 1 || i === 3 ? { t: 'mortar', p: part ? [[part, 0]] : [], a: [], evo: 1, sk } : ALONE ? null : { t: 'blaster', p: [], a: [], evo: 1, sk: zero() }));
 const lineSk = (k, r) => { const s = zero(); s[k] = r; return s; };
-const NAMES = Core.SKILLS.mortar.map((l) => l.name);
+const NAMES = Core.SKILLS.mortar.br.map((l) => l.name);
 const CFG = [
   { name: '스킬 없음', spec: team(zero()) },
   { name: '참고: 공격력 +100%', spec: team(zero(), '_me_k1') },
