@@ -144,7 +144,7 @@ const mx = (k) => (s, v) => { s[k] = Math.max(s[k], v / 100); };
 const PARTS = {
   // T33c (설계서 docs/evolution2.md 1절): 파츠 = 특징이 있는 기능. 어느 무기에나 뜻이 같은 단순 수치는 증강으로 옮겼다.
   // ws: 이 파츠가 듣는 무기 (없으면 모든 무기). 다른 무기에는 달 수 없다 (partOn). 한 무기 전용 파츠는 만들지 않는다 (묶음 단위까지)
-  core:  { name: '코어 증폭기', abbr: '코어', one: 1, min: 3, v: [0, 0, 0, 20], w: [0, 0, 0, 12], ap: (s, v, w) => { s.dmgPct += w / 100; },   // 공명형 (T33b): 양옆 무기 칸은 coreNb 가 더한다
+  core:  { name: '코어 증폭기', abbr: '코어', one: 1, min: 3, v: [0, 0, 0, 20], w: [0, 0, 0, 14], ap: (s, v, w) => { s.dmgPct += w / 100; },   // 공명형 (T33b): 양옆 무기 칸은 coreNb 가 더한다
     d: (v, w) => `양옆 무기 칸의 공격력 +${v}% · 이 무기 공격력 +${w}% (무기마다 하나)` },
   // 여러 수치를 함께 바꾸거나 독특한 효과가 있는 파츠
   heavy:  { name: '중화기 개조',     min: 2, v: [44, 44, 44, 104], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct -= 0.15; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
@@ -158,21 +158,21 @@ const PARTS = {
   spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 2, 8], w: [0, 4, 9, 29], ap: (s, v, w) => { s.spread += v; s.dmgPct += w / 100; }, d: (v, w) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (w ? `, 공격력 +${w}%` : '') + ' (범위 무기 전용)' },
   nolimit: { name: '제한 해제기',  one: 1, min: 3, area: 1, v: [0, 0, 0, 8], ap: (s, v) => { s.nolimit = 1; s.dmgPct -= v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용, 무기마다 하나)` },
   // 무기 묶음의 기능 (T33c, 예전 무기 전용 증강에서)
-  multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 21, 26], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
-  pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail'], min: 1, v: [0, 1, 1, 2], w: [0, 80, 62, 42], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
+  multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 18.5, 26], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
+  pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail'], min: 1, v: [0, 1, 1, 2], w: [0, 88, 77, 64], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
   boom:   { name: '폭발탄', abbr: '폭발', ws: ['blaster', 'shotgun', 'tesla', 'rail'], min: 2, v: [0, 0, 15, 38], ap: pct('splash'), d: v => `적중 시 주변 적에게 피해의 ${v}% 폭발` },
-  lanes:  { name: '측면 포신', abbr: '측면', ws: ['blaster', 'shotgun', 'laser', 'tesla'], min: 3, v: [0, 0, 0, 1], w: [0, 0, 0, 10], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => `공격 범위가 양옆 ${v}레인씩 넓어짐` + (w ? `, 공격력 +${w}%` : '') },
+  lanes:  { name: '측면 포신', abbr: '측면', ws: ['blaster', 'shotgun', 'laser', 'tesla'], min: 3, v: [0, 0, 0, 1], w: [0, 0, 0, 16], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => `공격 범위가 양옆 ${v}레인씩 넓어짐` + (w ? `, 공격력 +${w}%` : '') },
   area:   { name: '범위 증폭기', abbr: '증폭', ws: ['pulse', 'mortar', 'acid'], min: 0, v: [3.5, 7, 14, 35], ap: pct('areaPct'), d: v => `파동·폭발·웅덩이 범위 +${v}%` },
   knock:  { name: '충격탄', abbr: '밀침', ws: ['shotgun', 'pulse'], min: 0, v: [2, 3.8, 6.6, 14], ap: add('knock'), d: v => `맞은 적을 뒤로 밀어냄 (세기 ${v}, 보스 제외)` },
   frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [4.7, 9.3, 18.4, 45], ap: mx('slow'), d: v => `맞은 적을 1.5초간 ${v}% 둔화 (보스는 절반. 산성 분사기는 웅덩이 안의 적)` },   // 상한 무기는 산성 분사기(웅덩이가 늘 둔화)·펄스
   stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [6.7, 13.3, 26, 58], ap: mx('stun'), d: v => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스 제외)` },   // 상한 무기는 펄스(한 번에 여럿)
   kboom:  { name: '연쇄 폭발', abbr: '연폭', min: 2, v: [0, 0, 17, 50], ap: mx('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
   // 새 파츠 (T33b): 무엇에 반응하는 기능
-  hunt:   { name: '사냥 본능', abbr: '사냥', min: 0, v: [1.2, 2.4, 4.8, 12], ap: pct('hunt'), d: v => `처치하면 ${HUNT.t}초 동안 공격 속도 +${v}% (최대 ${HUNT.n}번 겹침)` },
+  hunt:   { name: '사냥 본능', abbr: '사냥', min: 0, v: [1.7, 3.35, 6.4, 14], ap: pct('hunt'), d: v => `처치하면 ${HUNT.t}초 동안 공격 속도 +${v}% (최대 ${HUNT.n}번 겹침)` },
   link:   { name: '연결 증폭', abbr: '연결', board: 1, min: 0, v: [1.3, 2.6, 5.2, 13], ap: pct('linkD'), d: v => `이 무기에 이은 블록 하나마다 공격력 +${v}%` },
   heat:   { name: '전투 열기', abbr: '열기', min: 0, v: [7.5, 15, 30, 75], ap: pct('heat'), d: v => `웨이브가 시작되고 시간이 갈수록 공격력이 올라 ${HEAT.t}초에 +${v}%` },
-  crowd:  { name: '난전', abbr: '난전', min: 0, v: [0.65, 1.3, 2.6, 6.5], ap: pct('crowd'), d: v => `공격 범위 안의 적 하나마다 공격력 +${v}% (최대 ${CROWD.n}명)` },
-  lone:   { name: '각개 격파', abbr: '각개', min: 0, v: [13, 26, 52, 130], ap: pct('lone'), d: v => `가까이에 다른 적이 없는 적에게 피해 +${v}%` },
+  crowd:  { name: '난전', abbr: '난전', min: 0, v: [0.53, 1.07, 2.1, 4.9], ap: pct('crowd'), d: v => `공격 범위 안의 적 하나마다 공격력 +${v}% (최대 ${CROWD.n}명)` },
+  lone:   { name: '각개 격파', abbr: '각개', min: 0, v: [22, 50, 114, 315], ap: pct('lone'), d: v => `가까이에 다른 적이 없는 적에게 피해 +${v}%` },
   // 기지 전용 파츠 (기지 파츠 칸에만 장착, 효과는 전체에 적용)
   shield:  { base: true, name: '방패 발생기', min: 0, v: [7.8, 15, 25, 30], w: [0, 0, 0, 30], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // T17q: 곱으로 겹침, 전설 46 → 30 + 최대 체력
     d: (v, w) => `기지가 받는 피해 -${v}% (곱으로 겹침, 최대 60%)` + (w ? ` · 기지 최대 체력 +${w}%` : '') },
@@ -245,7 +245,7 @@ const HUNT = { t: 3, n: 5 };          // 사냥 본능: 처치 뒤 빨라지는 
 const HEAT = { t: 60 };               // 전투 열기: 웨이브 시작 뒤 이 시간(초)에 가장 큼 (그때까지 고르게 오름)
 const CROWD = { n: 10 };              // 난전: 공격 범위 안의 적을 이만큼까지 센다
 const LONE = { r: 80 };               // 각개 격파: 이 거리(중심 사이) 안에 다른 적이 없으면 '혼자'
-const BALK = { rate: 0.7, crit: 0.45, range: 0.6 };   // 균형 조율: 공격력 v% 에 대한 다른 수치의 비
+const BALK = { rate: 0.7, crit: 0.45, range: 0.3 };   // 균형 조율: 공격력 v% 에 대한 다른 수치의 비
 // 파츠가 듣는 무기 (ws 가 없으면 모든 무기). 듣지 않는 무기에는 달 수 없다
 const partOn = (id, type) => { const D = PARTS[id]; return !D || !D.ws || D.ws.includes(type); };
 // 등급 범위: min 부터 max 까지만 나온다(max 가 없으면 전설까지). 범위 밖 등급의 수치는 가까운 등급 값으로 채워 둔다(예전 저장용)
@@ -291,7 +291,7 @@ const AUGS = {
   a_critd: { name: '예리한 날', abbr: '치피', min: 0, for: 'all', v: [50, 85, 130, 240], w: [6, 10.5, 18, 34], ap: (s, v, w) => { s.critDmg += v / 100; s.crit += w / 100; }, d: (v, w) => `치명타 피해 +${v}%, 치명타 확률 +${w}%` },   // 치명타는 정밀 타격과 서로를 둘째 옵션으로 (T33b)
   a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [16, 31, 64, 192], ap: pct('mobPct'),  d: v => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%` },
   a_boss:  { name: '대물 사격', abbr: '대물', min: 0, for: 'all', v: [12.5, 24.5, 45, 126], ap: pct('bossPct'), d: v => `보스와 대형 적(육각형)에게 주는 피해 +${v}%` },
-  a_close: { name: '근접 사격', abbr: '근접', min: 0, for: 'all', v: [14, 29, 57, 143], ap: pct('closePct'), d: v => `기지 가까이 온 적에게 피해 +${v}%` },
+  a_close: { name: '근접 사격', abbr: '근접', min: 0, for: 'all', v: [11, 24, 50, 127], ap: pct('closePct'), d: v => `기지 가까이 온 적에게 피해 +${v}%` },
   a_exec:  { name: '처형', abbr: '처형', min: 0, max: 2, for: 'all', v: [35, 76, 233, 233], ap: pct('execPct'), d: v => `체력 50% 이하인 적에게 피해 +${v}%` },
   a_first: { name: '선제 타격', abbr: '선제', min: 0, for: 'all', v: [25, 50, 107, 257], ap: pct('firstPct'), d: v => `체력 70% 이상인 적에게 피해 +${v}%` },
   a_far:   { name: '저격 조준', abbr: '저격', min: 0, for: 'all', v: [14, 28.5, 55, 133], ap: pct('farPct'), d: v => `전장 위쪽 70%에 있는 적에게 피해 +${v}%` },

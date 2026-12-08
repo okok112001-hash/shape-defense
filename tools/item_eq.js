@@ -111,9 +111,11 @@ const unknown = itemSel.filter((x) => !teams.some((t) => t.items.some((it) => it
 if (unknown.length) { console.error('모르는 이름: ' + unknown.join(',') + ' (--only 는 무기 id, P5, 항목 id)'); process.exit(1); }
 const def = (it) => (it.kind === 'aug' ? Core.AUGS[it.id] : Core.PARTS[it.id]);
 const gradesOf = (min, max = 3) => (GRADES ? GRADES.filter((g) => g >= min && g <= max) : [Math.min(max, Math.max(2, min))]);
+// --with id:g: 운반 칸 모두(기준·가짜 포함)에 이 파츠를 먼저 단다. 숙주 파츠가 있어야 듣는 파츠(냉각수 탱크 ← 냉각탄)를 잴 때 (T33c2)
+const WITH = val('--with') ? val('--with').split(':').map((x, i) => (i ? +x : x)) : null;
 const mkSpec = (t, put) => t.types.map((ty, i) => {
-  const on = put && t.carry.includes(i);
-  return { t: ty, p: on && put.p ? [put.p] : [], a: on && put.a ? [put.a] : [] };
+  const on = put && t.carry.includes(i), hold = WITH && t.carry.includes(i);
+  return { t: ty, p: [...(hold ? [WITH] : []), ...(on && put.p ? [put.p] : [])], a: on && put.a ? [put.a] : [] };
 });
 const cfgs = [];
 for (const t of teams) {
@@ -125,7 +127,7 @@ for (const t of teams) {
       spec: mkSpec(t, it.kind === 'aug' ? { a: [it.id, g] } : { p: [it.id, g] }) });
   }
   if (!subs.length && !t.fakeOnly) continue;
-  cfgs.push({ key: `${t.name}|none`, team: t.name, kind: 'none', id: null, g: null, name: '기준 (대상 없음)', spec: mkSpec(t, null) });
+  cfgs.push({ key: `${t.name}|none`, team: t.name, kind: 'none', id: null, g: null, name: '기준 (대상 없음)', spec: mkSpec(t, WITH ? {} : null) });
   for (const fid of Object.keys(FAKE_D)) {
     if (NOFAKE && fid === '_eq_d50') continue;
     cfgs.push({ key: `${t.name}|fake|${fid}`, team: t.name, kind: 'fake', id: fid, g: null, name: FAKE[fid].name, spec: mkSpec(t, { p: [fid, 0] }) });
@@ -241,7 +243,7 @@ function capOf(pts) {
     sc: Object.fromEntries(SC.map((sk) => { const o = Object.assign({}, r.sc[sk]); delete o.mark; return [sk, o]; })) }));
   const meta = {
     created: new Date().toISOString(), runs: N, from: S0, jit: JIT, target: T, minutes: +mins.toFixed(2), workers: os.cpus().length, hash,
-    sims, errors: errors.length, only: ONLY, grades: GRADES, nofake: NOFAKE,
+    sims, errors: errors.length, only: ONLY, grades: GRADES, nofake: NOFAKE, with: WITH,
     caps: Object.fromEntries(Core.WEAPON_IDS.map((t) => [t, Core.WEAPONS[t].cap || 0])),   // 측정할 때의 최대 타격 수 (없으면 T4 이전 측정: value.js 가 제한 없이 계산)
     teams: Object.fromEntries(usedTeams.map((t) => [t.name, { weapons: t.types, carry: t.carry,
       curves: Object.fromEntries(SC.map((sk) => { const p = curve(t.name, sk), cp = p && p.length > 1 ? capOf(p) : null; return [sk, { pts: p && p.map(([x, y]) => [+(Math.exp(x) - 1).toFixed(4), y]), cap: cp ? cp.d : null }]; })) }])),
