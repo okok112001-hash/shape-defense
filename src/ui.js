@@ -5638,24 +5638,59 @@ function drawGatShot(b) {
 // 사령 나팔의 아군 (T32b): 쓰러진 적과 같은 모양을 위아래로 뒤집어(위로 간다) 무기 색 선 + 옅은 면으로. 지나간 자리에 옅은 잔상 하나, 체력이 줄면 옅어진다.
 // 나올 때는 윤곽선이 따라 그려지며 면이 차오른다. 강한 아군(4%)은 테두리가 두 겹, 은은한 빛, 꼬리에 빛 알갱이
 function allyPath(a, x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s, -s); enemyPath({ type: a.ty, x: 0, y: 0, r: a.r }); ctx.restore(); }
+// 사령 나팔의 아군: 쓰러진 적 모양(위아래 뒤집힘)에 넋 꼬리. 꼬리는 몸 밖에서만 보여 몸 아래 가장자리에서 빠져나오고,
+// 몸 윤곽은 아래로 갈수록 옅어져 꼬리로 녹아든다. 꼬리는 부드러운 곡선이고 물결이 아래로 흘러내리며 끝이 살짝 말린다
+function allyTail(a, x, y, r, t, sd, Lt, k) {     // 꼬리 한 겹의 양쪽 가장자리 점 (k: 너비 배수)
+  const N = 9, Lp = [], Rp = [];
+  for (let i = 0; i <= N; i++) {
+    const s = i / N, sw = Math.sin(t * 4.2 + sd * 7 - s * 5.2) * r * 0.34 * Math.pow(s, 1.3) + Math.sin(t * 2.3 + sd * 3) * r * 0.12 * s;
+    const w = r * 0.64 * k * Math.pow(1 - s, 1.15) * (1 + 0.07 * Math.sin(t * 6 + s * 8 + sd * 5)), yy = y + r * 0.45 + Lt * s;   // 몸 아래쪽 안에서 시작 (빗변 밖으로 안 삐져나오게)
+    Lp.push([x + sw - w, yy]); Rp.push([x + sw + w, yy]);
+  }
+  return [Lp, Rp];
+}
+function smoothTo(P, rev) {                       // 점들을 지나는 부드러운 곡선 (이어 그림)
+  const Q = rev ? P.slice().reverse() : P;
+  for (let i = 1; i < Q.length - 1; i++) ctx.quadraticCurveTo(Q[i][0], Q[i][1], (Q[i][0] + Q[i + 1][0]) / 2, (Q[i][1] + Q[i + 1][1]) / 2);
+  ctx.lineTo(Q[Q.length - 1][0], Q[Q.length - 1][1]);
+}
 function drawAlly(b) {
+  if (b.wt > 0) return;                           // 넋이 아직 내려오는 중
   const a = b.al, f = Math.max(0.35, Math.min(1, a.hp / a.h0)), c = b.c, L = VX.light, ln = L ? VX.mix(c, -0.25) : c;
-  const age = (b.d0 - b.left) / (b.sp || 170), ap = RM.matches ? 1 : Math.min(1, age / 0.4), ae = 1 - (1 - ap) * (1 - ap), tr = Math.min(1, Math.max(0, (age - 0.15) / 0.4));
-  ctx.lineJoin = 'round';
-  if (tr > 0) {                                   // 잔상: 아래(지나온 쪽)에 옅게
-    allyPath(a, b.x, b.y + a.r * 0.95, 0.88);
-    ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(ln, 0.2 * f * tr); ctx.stroke();
+  const age = (b.d0 - b.left) / (b.sp || 170), ap = RM.matches ? 1 : Math.min(1, age / 0.4), ae = 1 - (1 - ap) * (1 - ap);
+  const sd = VX.ui(b).sd, t = RM.matches ? 0 : VX.t, r = a.r, x = b.x, y = b.y;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  {                                               // 넋 꼬리: 몸 밖에만 (몸 모양을 뺀 영역으로 자름)
+    const Lt = r * (3.1 + 0.3 * Math.sin(t * 2.7 + sd * 9)) * (0.25 + 0.75 * ae), [Lp, Rp] = allyTail(a, x, y, r, t, sd, Lt, 1);
+    ctx.save();
+    ctx.save(); ctx.translate(x, y); ctx.scale(0.97, -0.97); enemyPath({ type: a.ty, x: 0, y: 0, r: a.r }); ctx.restore();   // enemyPath 가 beginPath 하므로 몸 먼저
+    ctx.rect(x - r * 3, y - r * 2, r * 6, Lt + r * 4); ctx.clip('evenodd');
+    const g = ctx.createLinearGradient(0, y + r * 0.3, 0, y + Lt);
+    g.addColorStop(0, rgba(c, (L ? 0.3 : 0.28) * f * ae)); g.addColorStop(0.55, rgba(c, (L ? 0.12 : 0.1) * f * ae)); g.addColorStop(1, rgba(c, 0));
+    ctx.beginPath(); ctx.moveTo(Lp[0][0], Lp[0][1]); smoothTo(Lp); smoothTo(Rp, true); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    const g2 = ctx.createLinearGradient(0, y + r * 0.4, 0, y + Lt * 0.95);
+    g2.addColorStop(0, rgba(ln, 0.6 * f * ae)); g2.addColorStop(1, rgba(ln, 0));
+    ctx.beginPath(); ctx.moveTo(Lp[0][0], Lp[0][1]); smoothTo(Lp); ctx.moveTo(Rp[0][0], Rp[0][1]); smoothTo(Rp);
+    ctx.lineWidth = 1.3; ctx.strokeStyle = g2; ctx.stroke();
+    const [Ip, Jp] = allyTail(a, x, y, r, t + 0.35, sd + 0.17, Lt * 0.82, 0.42);   // 안쪽의 가는 결 두 줄 (물결이 조금 늦게)
+    ctx.beginPath(); ctx.moveTo(Ip[0][0], Ip[0][1]); smoothTo(Ip); ctx.moveTo(Jp[0][0], Jp[0][1]); smoothTo(Jp);
+    ctx.lineWidth = 0.9; ctx.globalAlpha = 0.55; ctx.strokeStyle = g2; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.restore();
+    if (VX.rate(3 * ae) > 0) { const e = Lp[Lp.length - 1]; VX.spark(e[0], e[1] - r * 0.3, (Math.random() - 0.5) * 10, 8 + 10 * Math.random(), 0.5 + 0.3 * Math.random(), 0.8 + 0.6 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2); }   // 꼬리 끝에서 이따금 넋 알갱이
   }
   if (a.big) {                                    // 강한 아군: 은은한 빛과 꼬리의 빛 알갱이
-    VX.add(); VX.glow(b.x, b.y, a.r * 1.9, c, (L ? 0.3 : 0.4) * f * ae); VX.norm();
-    for (let n = VX.rate(8); n > 0; n--) VX.spark(b.x + (Math.random() - 0.5) * a.r * 1.1, b.y + a.r * (0.5 + 0.4 * Math.random()), (Math.random() - 0.5) * 12, 30 + 30 * Math.random(), 0.45 + 0.3 * Math.random(), 1 + 0.8 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2);
+    VX.add(); VX.glow(x, y, r * 1.9, c, (L ? 0.3 : 0.4) * f * ae); VX.norm();
+    for (let n = VX.rate(8); n > 0; n--) VX.spark(x + (Math.random() - 0.5) * r * 1.1, y + r * (0.5 + 0.4 * Math.random()), (Math.random() - 0.5) * 12, 30 + 30 * Math.random(), 0.45 + 0.3 * Math.random(), 1 + 0.8 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2);
   }
-  allyPath(a, b.x, b.y, 1);
-  ctx.fillStyle = rgba(c, (L ? 0.2 : 0.18) * f * ae); ctx.fill();
-  if (ap < 1) { const P = a.r * 7.5; ctx.setLineDash([P * ae, P]); }   // 윤곽선이 따라 그려진다
-  ctx.lineWidth = a.big ? 2.6 : 2; ctx.strokeStyle = rgba(ln, 0.9 * f); ctx.stroke();
+  const gb = ctx.createLinearGradient(0, y - r, 0, y + r);   // 몸 윤곽: 위는 또렷하고 아래로 갈수록 옅어져 꼬리로 녹아듦
+  gb.addColorStop(0, rgba(ln, 0.95 * f)); gb.addColorStop(0.45, rgba(ln, 0.85 * f)); gb.addColorStop(1, rgba(ln, 0.22 * f));
+  allyPath(a, x, y, 1);
+  const gf = ctx.createLinearGradient(0, y - r, 0, y + r);
+  gf.addColorStop(0, rgba(c, (L ? 0.24 : 0.22) * f * ae)); gf.addColorStop(1, rgba(c, (L ? 0.3 : 0.28) * f * ae)); ctx.fillStyle = gf; ctx.fill();
+  if (ap < 1) { const P = r * 7.5; ctx.setLineDash([P * ae, P]); }   // 윤곽선이 따라 그려진다
+  ctx.lineWidth = a.big ? 2.6 : 2; ctx.strokeStyle = gb; ctx.stroke();
   if (ap < 1) ctx.setLineDash([]);
-  if (a.big) { allyPath(a, b.x, b.y, 0.7); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(ln, 0.7 * f * ae); ctx.stroke(); }   // 두 겹 테두리
+  if (a.big) { allyPath(a, x, y, 0.7); ctx.lineWidth = 1.4; ctx.strokeStyle = gb; ctx.globalAlpha = 0.75 * ae; ctx.stroke(); ctx.globalAlpha = 1; }   // 두 겹 테두리
 }
 // 분열 탄창의 탄 (T32b): 작은 쐐기(뒤가 파인 화살촉)와 짧은 꼬리. 2차 탄은 조금 작다
 function drawSmagShot(b) {
@@ -6706,19 +6741,36 @@ function drawSplitFx(f, p) {
 function drawAllySummon(f, p) {
   const T = (1 - p) * f.d, c = f.c, L = VX.light, ln = L ? VX.mix(c, -0.25) : VX.mix(c, 0.35), sd = f.sd;
   const R = (f.r * 1.5 + 9) * (f.big ? 1.15 : 1), y = f.y;
-  // 넋: 쓰러진 자리 → 소환 자리, 0.2초. 가볍게 휘는 길을 머리가 내려가고 꼬리가 따라온다
+  // 넋: 쓰러진 자리 → 소환 자리, f.w 초(멀면 0.45초). 작은 불꽃 머리가 살짝 일렁이는 길을 내려가고, 굵어지는 꼬리가 따라오다 닿으면 바닥으로 빨려 든다
+  const S0 = f.w || 0.2, T0 = S0 * 0.75;
   const dx = f.x - f.ex, dy = y - f.ey, D = Math.hypot(dx, dy);
-  if (D > R * 1.5 && T < 0.36) {
-    const hd = VX.ease(Math.min(1, T / 0.2), 2), tl = Math.max(hd - 70 / D, VX.ease(Math.max(0, Math.min(1, (T - 0.06) / 0.24)), 2)), bw = (sd - 0.5) * 0.5 * D;
-    const cx = (f.ex + f.x) / 2 + bw * dy / D, cy = (f.ey + y) / 2 - bw * dx / D, at = (u) => { const v = 1 - u; return [v * v * f.ex + 2 * v * u * cx + u * u * f.x, v * v * f.ey + 2 * v * u * cy + u * u * y]; };
-    if (hd - tl > 0.005) {
-      ctx.beginPath(); for (let i = 0; i <= 10; i++) { const [px, py] = at(tl + (hd - tl) * i / 10); ctx[i ? 'lineTo' : 'moveTo'](px, py); }
-      ctx.lineCap = 'round'; ctx.lineWidth = 3.4; ctx.strokeStyle = rgba(c, L ? 0.22 : 0.2); ctx.stroke();
-      ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(ln, 0.75); ctx.stroke();
-      if (hd < 1) { const [hx, hy] = at(hd); VX.spark(hx, hy, (Math.random() - 0.5) * 30, -10 - Math.random() * 20, 0.3 + 0.2 * Math.random(), 0.9 + 0.6 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 3, 2); }
+  if (D > R * 1.5 && T < S0 + 0.25) {
+    const u = Math.min(1, T / S0), hd = u * u * (3 - 2 * u), lag = Math.min(0.5, 150 / D);
+    const tl = T < S0 ? Math.max(0, hd - lag) : 1 - lag + lag * VX.ease(Math.min(1, (T - S0) / 0.25), 2), bw = (sd - 0.5) * 0.5 * D;
+    const cx = (f.ex + f.x) / 2 + bw * dy / D, cy = (f.ey + y) / 2 - bw * dx / D, nx = -dy / D, ny = dx / D, ph = sd * 6.3 + VX.t * 9;
+    const at = (v) => { const w = 1 - v, o = Math.sin(v * 9 + ph) * 3.5 * Math.sin(v * Math.PI); return [w * w * f.ex + 2 * w * v * cx + v * v * f.x + nx * o, w * w * f.ey + 2 * w * v * cy + v * v * y + ny * o]; };
+    if (hd - tl > 0.004) {
+      const N = 12; let [px, py] = at(tl);
+      ctx.lineCap = 'round';
+      for (let i = 1; i <= N; i++) {           // 꼬리: 머리 쪽으로 갈수록 굵고 진하다
+        const s = i / N, [qx, qy] = at(tl + (hd - tl) * s), k = s * s;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy);
+        ctx.lineWidth = 1 + 7 * k; ctx.strokeStyle = rgba(c, (L ? 0.2 : 0.18) * k); ctx.stroke();
+        ctx.lineWidth = 0.6 + 1.8 * k; ctx.strokeStyle = rgba(ln, 0.85 * s); ctx.stroke();
+        px = qx; py = qy;
+      }
+    }
+    if (T < S0) {                               // 머리: 작은 넋불 (뒤로 꼬리 난 물방울), 둘레 빛과 흩어지는 불티
+      const [hx, hy] = at(hd), [bx, by] = at(Math.max(0, hd - 0.03)), l = Math.hypot(hx - bx, hy - by) || 1, ux = (hx - bx) / l, uy = (hy - by) / l;
+      const fl = 1 + 0.15 * Math.sin(VX.t * 37 + sd * 20), z = 3.6 * fl * Math.min(1, T / 0.06);
+      VX.add(); VX.glow(hx, hy, 12, c, L ? 0.5 : 0.6); VX.norm();
+      ctx.beginPath(); ctx.arc(hx, hy, z, Math.atan2(uy, ux) - Math.PI / 2, Math.atan2(uy, ux) + Math.PI / 2, true);
+      ctx.lineTo(hx - ux * z * 2.6, hy - uy * z * 2.6); ctx.closePath();
+      ctx.fillStyle = L ? rgba(c, 0.6) : VX.mix(c, 0.45); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = L ? VX.mix(c, -0.3) : '#ffffff'; ctx.stroke();
+      for (let n = VX.rate(40); n > 0; n--) VX.spark(hx + (Math.random() - 0.5) * 5, hy + (Math.random() - 0.5) * 5, -ux * 20 + (Math.random() - 0.5) * 30, -uy * 20 - 15 * Math.random(), 0.3 + 0.25 * Math.random(), 0.9 + 0.7 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 3, 2);
     }
   }
-  const q = Math.max(0, (T - 0.14) / (f.d - 0.14)); if (T < 0.14) return;   // 넋이 닿을 무렵부터
+  const q = Math.max(0, (T - T0) / (f.d - T0)); if (T < T0) return;   // 넋이 닿을 무렵부터
   const sm = 0.8, out = Math.max(0, (q - 0.4) / 0.6), al = 1 - out * out;
   {                           // 소환진: 납작한 고리가 선이 따라 그려지며 열리고, 조금 퍼지며 옅어진다. 안쪽 고리는 반대로 늦게
     const tr = VX.ease(Math.min(1, q / 0.35), 2), rx = R * sm * (0.8 + 0.2 * tr + 0.25 * out), ry = rx * 0.3, tilt = (sd - 0.5) * 0.12, P = rx * 6.6;

@@ -231,7 +231,7 @@ const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸
 const SLAB_N = 3;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
 const CRYST = { d: 0.2 };             // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +20% (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
-const BUGLE = { sp: 170, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도, 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
+const BUGLE = { sp: 170, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.45, soulD: 220 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도, 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
 const SP_TAG = { boss: '보스 파츠', chal: '도전 파츠' };   // 화면에 쓰는 이름 (사용자 2026-12-04. 주석의 보스 전리품·도전 훈장은 예전 이름)
@@ -1805,8 +1805,9 @@ function allyGo(e, st) {
   const big = rnd() < BUGLE.bigP, hp = e.maxHp * (big ? BUGLE.bigHp : 1), r = e.r * (big ? BUGLE.bigR : 1);   // 강한 아군: 체력 x4, 조금 큼
   const k = Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW)));
   const x = (k + 0.5) * LW, y = H - BUGLE.y0;
-  bullet(x, y, 0, 0, st, 1e4, { split: 0, rico: 0, pierce: 1e9, r, sp: BUGLE.sp, al: { hp, ty: e.type, r, h0: hp, big: big ? 1 : 0 } });
-  fx({ k: 'als', d: 0.8, x, y, ex: e.x, ey: e.y, r, c: st.color, big: big ? 1 : 0, sd: (e.x * 0.137 + e.y * 0.071 + S.t * 3.1) % 1 });   // 소환 연출: 쓰러진 자리에서 넋이 레인 아래로, 바닥에서 소환 (T32e)
+  const sw = BUGLE.soul * Math.min(1, Math.hypot(x - e.x, y - e.y) / BUGLE.soulD);   // 넋이 내려오는 시간: 이 동안 아군은 기다린다(멀면 soul 초, 가까우면 짧게)
+  bullet(x, y, 0, 0, st, 1e4, { split: 0, rico: 0, pierce: 1e9, r, sp: BUGLE.sp, wt: sw, al: { hp, ty: e.type, r, h0: hp, big: big ? 1 : 0 } });
+  fx({ k: 'als', d: sw + 0.6, w: sw, x, y, ex: e.x, ey: e.y, r, c: st.color, big: big ? 1 : 0, sd: (e.x * 0.137 + e.y * 0.071 + S.t * 3.1) % 1 });   // 소환 연출: 쓰러진 자리에서 넋이 레인 아래로, 바닥에서 소환 (T32e)
 }
 function kill(e, st) {
   if (e.dead) return;
@@ -3393,6 +3394,7 @@ function step(dt) {
 
   // 탄환
   for (const b of S.bullets) {
+    if (b.wt > 0) { b.wt -= dt; continue; }   // 사령 나팔의 아군: 넋이 닿을 때까지 기다림
     const mvx = b.vx * dt, mvy = b.vy * dt;
     b.x += mvx; b.y += mvy; b.left -= Math.hypot(mvx, mvy);
     if (b.left <= 0 || b.y < -20 - (b.al ? b.r : 0) || b.y > H + 20 || b.x < -20 || b.x > W + 20) { b.dead = true; continue; }
