@@ -1070,6 +1070,11 @@ function canUp() {
   for (const t of S.slots.concat([S.base])) { if (!t) continue; const u = C.upgradeInfo(t); if (!u.max && u.have >= u.cost) return true; }
   return false;
 }
+// 아이템·티켓 버리기 버튼: 첫 누름은 무장(한 번 더 누르면 버림), 3초가 지나면 풀림
+function dropBtn(i) {
+  const arm = confirmDrop && dropArmI === i && armWhat === 'drop';
+  return `<button type="button" class="btn ember${arm ? ' armed' : ''}" data-act="dropItem">${arm ? '한 번 더 누르면 버림' : '버리기'}</button>`;
+}
 function invHtml() {
   const S = C.S;
   let acts, cols = '';
@@ -1084,11 +1089,13 @@ function invHtml() {
     const melt = it && (it.kind === 'p' || it.kind === 'w') ? `<button type="button" class="btn ember${marm ? ' armed' : ''}" data-act="meltOne">${marm ? '한 번 더 누르면 분해' : `분해 <small>+${C.meltValue(it)}</small>`}</button>` : '';
     const pr = C.promoteInfo(sel.i), up = pr && pr.have ? `<button type="button" class="btn${pr.have < pr.need ? ' off' : ''}" data-act="promote">승급 <small>승급석 ${pr.need}</small></button>` : '';
     if (it && isBasePart(it)) { cols = up ? ' three2' : ' two2'; acts = '<button type="button" class="btn primary" data-act="bequip">기지에 장착</button>' + up + melt; }
-    else if (it && it.kind === 't') { cols = ''; acts = '<button type="button" class="btn primary gold" data-act="useTicket">사용</button>'; }
-    else if (it && it.kind === 'i') {          // 아이템 (T25): 승급석은 파츠 쪽에서, 증강 재선택권은 무기 칸을 눌러 쓴다
+    else if (it && it.kind === 't') { cols = ' two2'; acts = '<button type="button" class="btn primary gold" data-act="useTicket">사용</button>' + dropBtn(sel.i); }
+    else if (it && it.kind === 'i') {          // 아이템 (T25): 승급석은 파츠 쪽에서, 증강 재선택권은 무기 칸을 눌러 쓴다. 버리기는 두 번 눌러야 실행 (사용자 2026-12-08)
       const t = it.id === 'stone' ? '승급할 파츠를 고르세요' : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : '';
-      acts = t ? `<button type="button" class="btn off" disabled>${t}</button>` : `<button type="button" class="btn primary" data-act="useItem">${it.id === 'safe' || it.id === 'vault' ? '열기' : '사용'}</button>`;
-      if (it.id === 'stone' && promAts('base').some(promCan)) { cols = ' prb'; acts += '<button type="button" class="btn" data-act="promBase">기지 파츠</button>'; }
+      cols = ' two2';
+      acts = (t ? `<button type="button" class="btn off" disabled>${t}</button>` : `<button type="button" class="btn primary" data-act="useItem">${it.id === 'safe' || it.id === 'vault' ? '열기' : '사용'}</button>`);
+      if (it.id === 'stone' && promAts('base').some(promCan)) { cols = ' three2'; acts += '<button type="button" class="btn" data-act="promBase">기지 파츠</button>'; }
+      acts += dropBtn(sel.i);
     }
     else { cols = up ? ' two2' : ''; acts = up + melt; }
   } else {
@@ -1162,6 +1169,7 @@ function lightUpdate() {
     confirmDrop = false;
     const m = elB.querySelector('[data-act="meltOne"].armed'); const it = sel && sel.from === 'inv' ? C.S.inv[sel.i] : null;
     if (m && it) { m.classList.remove('armed'); m.innerHTML = `분해 <small>+${C.meltValue(it)}</small>`; }
+    const d = elB.querySelector('[data-act="dropItem"].armed'); if (d) { d.classList.remove('armed'); d.textContent = '버리기'; }
   }
   if (toastEl.classList.contains('show') && performance.now() > msgUntil) {
     toastEl.classList.remove('show');
@@ -2369,7 +2377,7 @@ const outBoard = () => !!pOut && !pOut.sw;  // 판이 가라앉는 중
 const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / (RM.matches ? 200 : 260)) : 1;   // 물길과 연결 표시가 꺼진다
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
-const PREP_LOCK = new Set(['gen', 'forge', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
+const PREP_LOCK = new Set(['gen', 'forge', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
 const PREP_MSG = '웨이브 중에는 무기를 옮기는 것만 할 수 있습니다. 적을 모두 막으면 정비 시간이 됩니다.';
 let prepPh = '', prepOutAt = 0;
 function prepSync() {                     // 정비 막대와 단계가 바뀔 때의 정리 (가볍게 자주 부른다)
@@ -3551,7 +3559,7 @@ function act(name) {
   }
   if (mode !== 'play' || S.pendingAug || S.pendingPact) return;
   if (name !== 'meltBulk') meltAllArm = false;
-  if (name !== 'meltOne') confirmDrop = false;
+  if (name !== 'meltOne' && name !== 'dropItem') confirmDrop = false;
   switch (name) {
     case 'gen': doGen(null); return;
     case 'forge': Snd.play('tap'); openForge(fTab); return;   // 대장간: 마지막으로 본 탭으로 연다
@@ -3590,6 +3598,15 @@ function act(name) {
       const pts = C.meltPart(sel.i); sel = null; confirmDrop = false; msg = ''; Snd.play('melt');
       renderWeapons(); renderBottom(); if (rc) meltFx(null, rc); gaugeFlash();
       return say(`<b>분해했습니다.</b> 게이지 +${pts} (현재 ${meltNow()})`);
+    }
+    case 'dropItem': {                       // 아이템·티켓 버리기: 두 번 눌러야 실행 (쌓인 것은 통째로)
+      if (!sel || sel.from !== 'inv') return;
+      const it = S.inv[sel.i]; if (!it || (it.kind !== 'i' && it.kind !== 't')) return;
+      if (!(confirmDrop && dropArmI === sel.i && armWhat === 'drop')) { confirmDrop = true; armWhat = 'drop'; dropArmI = sel.i; dropArmAt = performance.now(); Snd.play('tap'); renderBottom(); return; }
+      const nm = itemName(it), n = it.n > 1 ? ` ${it.n}개` : '';
+      C.discard(sel.i); sel = null; confirmDrop = false; msg = ''; Snd.play('tap');
+      renderWeapons(); renderBottom();
+      return say(`<b>${nm}</b>${n} 버렸습니다.`);
     }
     case 'useItem': {
       if (!sel || sel.from !== 'inv') return;
