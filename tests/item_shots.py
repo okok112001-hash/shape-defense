@@ -31,7 +31,7 @@ async def main():
             await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
             await ev("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11;S.bossN=3;S.slots[1].lv=47})()")
             await ev(END); await pg.wait_for_timeout(2800)
-            await ev("(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);Core.test.items();S.inv[9]={kind:'p',id:'dmg',g:2};S.inv[10]={kind:'p',id:'dmg',g:0};S.inv[11]={kind:'t'}})()")
+            await ev("(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);Core.test.items();S.inv[9]={kind:'p',id:'heat',g:2};S.inv[10]={kind:'p',id:'heat',g:0};S.inv[11]={kind:'t'}})()")
             await pg.wait_for_timeout(500)
             at = lambda id_: ev(f"Core.S.inv.findIndex(o=>o&&o.id==='{id_}')")
             async def pick(id_):

@@ -379,8 +379,8 @@ function runSubjects() {
   const add = (kind, id, min, name, label) => { for (const g of gradesOf(min)) subs.push({ kind, id, g, name, label }); };
   for (const id of Core.BASE_PART_IDS) if (keep(id)) add('bpart', id, PARTS[id].min, PARTS[id].name, '기지 파츠');
   for (const id of Core.AUG_POOL.base) if (keep(id)) add('baug', id, AUGS[id].min, AUGS[id].name, '기지 증강');
-  if (keep('gold')) add('wpart', 'gold', PARTS.gold.min, PARTS.gold.name, '무기 파츠');
-  if (keep('dmg')) add('wpart', 'dmg', PARTS.dmg.min, PARTS.dmg.name, '무기 파츠(기준)');
+  if (keep('gold') && PARTS.gold) add('wpart', 'gold', PARTS.gold.min, PARTS.gold.name, '무기 파츠');   // T33c: 채굴 칩·강화 탄두는 증강으로 옮김
+  if (keep('dmg') && PARTS.dmg) add('wpart', 'dmg', PARTS.dmg.min, PARTS.dmg.name, '무기 파츠(기준)');
   if (keep('a_dmg')) add('waug', 'a_dmg', AUGS.a_dmg.min, AUGS.a_dmg.name, '무기 증강(기준)');
   return subs;
 }
@@ -562,7 +562,7 @@ async function runMode(N, tag) {
     out.push(t.text); allR.parts = t.R;
   }
   const cc = [];
-  const CCI = ['b_frost', 's_knock', 'p_knock', 'p_frost', 'p_stun', 't_stun', 't_slow', 'l_freeze', 'chill'];
+  const CCI = ['frost', 'stun', 'knock', 'chill'];   // T33c: 상태이상은 파츠로
   for (const grp of ['augs', 'parts']) for (const { s, cs } of allR[grp] || []) if (CCI.includes(s.id)) cc.push({ s, cs });
   if (cc.length) {
     out.push('=== 군중 제어 효과 (leak 변화%) ===', '');

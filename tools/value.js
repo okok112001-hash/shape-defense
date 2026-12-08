@@ -14,6 +14,7 @@ const path = require('path');
 const fs = require('fs');
 const Core = require(process.env.VALUE_CORE || path.join(__dirname, '..', 'src', 'core.js'));
 const { CFG, WEAPONS, WEAPON_IDS, PARTS, AUGS, SKILLS, ENEMIES } = Core;
+const wsOfD = (D) => D.ws || (D.area ? AREA_W : WEAPON_IDS);   // 파츠가 듣는 무기 (T33c: ws 묶음, 범위 무기 전용)
 const B = require('./bench.js');              // 시나리오 정의 (SCEN) 만 쓴다
 const MEAS_GONE = require('./meas.js').GONE;   // 기구가 바뀌어 예전 측정을 안 쓰는 항목 (T17q)
 const H = 520, LW = Core.LW, LANES = Core.LANES, AREA = LW * H;
@@ -743,12 +744,10 @@ const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   
 const layFor = (t, PP) => Object.assign({}, t === 'laser' ? LAY.I5 : LAY.X2, { share: (PP || P).w[t].sh || (t === 'laser' ? 1 : 0.4) });
 // 키우는 파츠 (T17q): 냉각수 탱크(둔화 세기·얼림 시간)·발화 장치(화상·화염 피해)는 그 상태이상을 주는 증강이 있는 무기에서만 쓸모가 있어,
 // 그 증강(영웅, 없는 등급이면 가장 가까운 등급)을 단 무기에 더한 몫으로 잰다. 표에 없는 무기는 0
-const HOST = {
-  chill: { blaster: 'b_frost', pulse: 'p_frost', tesla: 't_slow', laser: 'l_freeze', acid: 'c_pool' },
-  ember: { laser: 'l_burn', mortar: 'm_fire' },
-};
-const hostOf = (id, t) => { const a = HOST[id] && HOST[id][t]; if (!a) return []; const D = AUGS[a]; return [[a, Math.max(D.min, Math.min(D.max != null ? D.max : 3, 2))]]; };
-function partVal(id, g, t, PP) { const a = hostOf(id, t); return eqAll(statsOf(t, { p: [[id, g]], a }), statsOf(t, { a }), layFor(t, PP), PP); }
+// 키우는 파츠의 숙주: 그 상태이상을 주는 항목 (T33c: 둔화는 파츠 냉각탄 영웅. 화상은 증강에서 빠져 진화 스킬에만 남아 숙주 없음 -> 0)
+const HOST = { chill: { p: [['frost', 2]] } };
+const hostOf = (id) => HOST[id] || {};
+function partVal(id, g, t, PP) { const h = hostOf(id); return eqAll(statsOf(t, { p: [[id, g], ...(h.p || [])], a: h.a }), statsOf(t, { p: h.p, a: h.a }), layFor(t, PP), PP); }
 function augVal(id, g, t, PP) { return eqAll(statsOf(t, { a: [[id, g]] }), statsOf(t, {}), layFor(t, PP), PP); }
 const heroEq = (vals, min) => (min >= 3 ? vals[3] / GRADE_RATIO[3] : vals[2]);   // 전설만 있는 항목은 전설 / 2.5 를 영웅 몫으로
 // 거래형 파츠 (T15a 규칙 ①): 한 수치를 깎고 다른 수치를 올린다. 비교할 같은 등급 단순 파츠. 잘 맞는 무기에서 그 파츠의 1.3배(검사 1.15~1.45), 안 맞는 무기에서는 손해.
@@ -840,9 +839,9 @@ function buildTables(PP) {
     for (const g of gradesFrom(D.min, gMax(D))) {
       const per = {}; let s = 0, best = null;
       const per0 = {}, mk = {}, ec = {};
-      for (const t of WEAPON_IDS) { const e = partVal(id, g, t, PP); ec[t] = e; per0[t] = per[t] = e.all; const m = measK(id, t, g, e, PP); if (m) { mk[t] = m; per[t] = m.val; } s += per[t]; if ((!D.area || AREA_W.includes(t)) && (best == null || per[t] > per[best])) best = t; }
+      for (const t of WEAPON_IDS) { const e = partVal(id, g, t, PP); ec[t] = e; per0[t] = per[t] = e.all; const m = measK(id, t, g, e, PP); if (m) { mk[t] = m; per[t] = m.val; } s += per[t]; if (wsOfD(D).includes(t) && (best == null || per[t] > per[best])) best = t; }
       // 판정은 가장 잘 맞는 무기 (T8, 사용자 지시: 강한 쪽을 상한으로. 범위 무기 전용은 범위 무기 중에서). avg 칸에 그 값을 쓴다. 측정이 있으면 보정한 값으로 (T17m)
-      const ws = D.area ? AREA_W : WEAPON_IDS, mean = ws.reduce((a, t) => a + per[t], 0) / ws.length;
+      const ws = wsOfD(D), mean = ws.reduce((a, t) => a + per[t], 0) / ws.length;
       // 예산 웃돈 = 맞는 무기 웃돈(fp) x 조건 웃돈(cp, 가장 잘 맞는 무기의. T17n)
       const fp = premOf(per[best], mean), cp = ec[best].cp;
       row.g[g] = { per, per0, mk, ec, avg: per[best], all8: s / WEAPON_IDS.length, best, fp, cp, prem: fp * cp };
@@ -914,7 +913,7 @@ function partChecks(parts) {
     if (doms.length) ck.dom.push(`${A.id} ${A.name} ${GR[g]}: ${doms.join(', ')} 가 모든 무기에서 더 셈`);
   }
   for (const id in TRADE) {
-    const A = by[id], Bp = by[TRADE[id]]; if (!A || !Bp) { ck.trade.push(`${id}: 표의 파츠가 없음`); continue; }
+    const A = by[id], Bp = by[TRADE[id]]; if (!A) { ck.trade.push(`${id}: 표의 파츠가 없음`); continue; } if (!Bp) continue;   // T33c: 강화 탄두·가속 장치는 증강으로 옮겨 기준 파츠가 없다
     for (const g in A.g) {
       if (!Bp.g[g]) { ck.trade.push(`${id} ${GR[g]}: 비교할 ${TRADE[id]} ${GR[g]} 없음`); continue; }
       const ws = (A.area ? AREA_W : WEAPON_IDS).filter((t) => Bp.g[g].per[t] > 0.001);
@@ -926,9 +925,9 @@ function partChecks(parts) {
       if (br < TRADE_LO * pr || bu > TRADE_HI || !lose.length) ck.trade.push(msg + ` (예산 대비 x${bu.toFixed(2)})`); else ck.tradeOk = (ck.tradeOk || []).concat(msg);
     }
   }
-  const dl = by.dmg.g[3].avg;
-  for (const A of L) if (A.min >= 3 && !TRADE[A.id] && A.g[3]) { const r = A.g[3].avg / dl; if (r < 0.95) ck.leg.push(`${A.id} ${A.name} 전설: ${(A.g[3].avg * 100).toFixed(1)} / 강화 탄두 ${(dl * 100).toFixed(1)} = x${r.toFixed(2)}`); }
-  for (const A of L) if (A.id !== 'dmg' && !A.area) for (const g in A.g) {
+  const dl = by.dmg ? by.dmg.g[3].avg : 0;   // T33c: 강화 탄두가 증강으로 옮겨 다)·라) 검사는 기준이 없으면 건너뛴다
+  if (dl) for (const A of L) if (A.min >= 3 && !TRADE[A.id] && A.g[3]) { const r = A.g[3].avg / dl; if (r < 0.95) ck.leg.push(`${A.id} ${A.name} 전설: ${(A.g[3].avg * 100).toFixed(1)} / 강화 탄두 ${(dl * 100).toFixed(1)} = x${r.toFixed(2)}`); }
+  if (by.dmg) for (const A of L) if (A.id !== 'dmg' && !A.area) for (const g in A.g) {
     const v = WEAPON_IDS.map((t) => A.g[g].per[t]), lo = Math.min(...v), hi = Math.max(...v);
     if (hi - lo > 0.01 * Math.max(0.01, Math.abs(hi)) || !by.dmg.g[g]) continue;
     const r = hi / by.dmg.g[g].avg; if (r < 0.95 || r > 1.05) ck.flat.push(`${A.id} ${A.name} ${GR[g]}: ${(hi * 100).toFixed(1)} / 강화 탄두 ${(by.dmg.g[g].avg * 100).toFixed(1)} = x${r.toFixed(2)}`);

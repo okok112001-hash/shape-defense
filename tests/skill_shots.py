@@ -60,7 +60,7 @@ async def run(b, TH):
     import json
     await ev("""(sc)=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;S.shards=20000;
       const P=(id,g)=>({kind:'p',id,g});
-      for (const k in sc){if(k==='d'||k==='e'||sc[k][6])continue;const [i,t,lv,skp,sk]=sc[k];const w=S.slots[i];w.type=t;w.evo=true;w.lv=lv;w.hi=lv;w.skp=skp;Core.skLines(w,sk);w.parts=[P('dmg',2),P('crit',1),null];w.augs=[];}
+      for (const k in sc){if(k==='d'||k==='e'||sc[k][6])continue;const [i,t,lv,skp,sk]=sc[k];const w=S.slots[i];w.type=t;w.evo=true;w.lv=lv;w.hi=lv;w.skp=skp;Core.skLines(w,sk);w.parts=[P('heat',2),P('lone',1),null];w.augs=[];}
       S.slots.forEach(w=>Core.dirty(w));S.invDirty=true;S.slotDirty=true;}""", {k: v for k, v in SC.items()})
     await ev(TREES)
     await pg.wait_for_timeout(2600)

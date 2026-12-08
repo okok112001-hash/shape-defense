@@ -40,8 +40,8 @@ async def main():
             check(s == ['1배', '2배', '2배 잠금', '1배'], f'{th}: 배속 {s}')
             await ev("Core.S.cheat.god=true"); await tap('#speedBtn'); await ev(END); await pg.wait_for_timeout(2600); check(await spd() == '1배', f'{th}: 2배는 다음 웨이브에 1배로')
             await tap('#speedBtn'); await tap('#speedBtn'); await ev("Core.prepGo()"); await pg.wait_for_timeout(400); await ev(END); await pg.wait_for_timeout(2600); check(await spd() == '2배 잠금', f'{th}: 잠금 2배는 유지')
-            await ev("""(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);S.inv[0]={kind:'i',id:'stone',g:0,n:20};S.inv[1]={kind:'p',id:'dmg',g:0};S.inv[2]={kind:'p',id:'dmg',g:3};S.inv[3]={kind:'p',id:'shield',g:2};S.inv[4]={kind:'p',id:'rate',g:1};
-              S.slots[1].parts=[{id:'dmg',g:1},{id:'rate',g:0},null];S.slots[2].parts=[{id:'dmg',g:2},null,null];S.base.parts[0]={id:'shield',g:1};S.slots.forEach(w=>Core.dirty(w));Core.bdirty();S.invDirty=true;S.slotDirty=true})()"""); await pg.wait_for_timeout(300)
+            await ev("""(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);S.inv[0]={kind:'i',id:'stone',g:0,n:20};S.inv[1]={kind:'p',id:'heat',g:0};S.inv[2]={kind:'p',id:'heat',g:3};S.inv[3]={kind:'p',id:'shield',g:2};S.inv[4]={kind:'p',id:'hunt',g:1};
+              S.slots[1].parts=[{id:'heat',g:1},{id:'hunt',g:0},null];S.slots[2].parts=[{id:'heat',g:2},null,null];S.base.parts[0]={id:'shield',g:1};S.slots.forEach(w=>Core.dirty(w));Core.bdirty();S.invDirty=true;S.slotDirty=true})()"""); await pg.wait_for_timeout(300)
             await tap('[data-inv="0"]'); await shot('stone')
             tg = await ev("[...document.querySelectorAll('#bottom .tg,#weapons .tg')].map(e=>e.dataset.inv!=null?'i'+e.dataset.inv:'s'+e.dataset.slot).sort().join()")
             check(tg == 'i1,i3,i4,s1,s2', f'{th}: 승급할 수 있는 곳 {tg}')

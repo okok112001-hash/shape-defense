@@ -25,13 +25,13 @@ async def main():
             await ev(FREEZE); await pg.wait_for_timeout(150)
         async def prep():
             await fresh()
-            await ev("(()=>{const S=Core.S;S.inv[0]={kind:'p',id:'dmg',g:1};S.inv[1]={kind:'w',type:'laser',lv:3,parts:[null,null,null],augs:[null,null,null],cd:0,n:0,kills:0,dealt:0};S.inv[2]={kind:'p',id:'armor',g:2};S.invDirty=true})()"); await pg.wait_for_timeout(150)
+            await ev("(()=>{const S=Core.S;S.inv[0]={kind:'p',id:'heat',g:1};S.inv[1]={kind:'w',type:'laser',lv:3,parts:[null,null,null],augs:[null,null,null],cd:0,n:0,kills:0,dealt:0};S.inv[2]={kind:'p',id:'armor',g:2};S.invDirty=true})()"); await pg.wait_for_timeout(150)
         await prep()
         spot=await ev("(()=>{const f=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]};return {bup:f('#bupBtn'),bopen:f('[data-act=bopen]')}})()")
         st="[Core.S.base.lv,Core.S.shards,Core.S.base.parts.filter(Boolean).length]"
         async def modal_open(): return await ev("!!document.querySelector('#overlay .modal')||!document.querySelector('#overlay').hidden")
         # ---- 2. hidden controls never react
-        await ev("(()=>{const S=Core.S;S.inv[0]={kind:'p',id:'dmg',g:1};S.inv[1]={kind:'w',type:'laser',lv:3,parts:[null,null,null],augs:[null,null,null],cd:0,n:0,kills:0,dealt:0};S.inv[2]={kind:'p',id:'armor',g:2}})()")
+        await ev("(()=>{const S=Core.S;S.inv[0]={kind:'p',id:'heat',g:1};S.inv[1]={kind:'w',type:'laser',lv:3,parts:[null,null,null],augs:[null,null,null],cd:0,n:0,kills:0,dealt:0};S.inv[2]={kind:'p',id:'armor',g:2}})()")
         async def state_tests(label, setup):
             for nm in ['bup','bopen']:
                 await fresh2(); await setup()
@@ -87,11 +87,11 @@ async def main():
         await tap('[data-act=meltOne]'); await pg.wait_for_timeout(100); await tap('[data-act=meltOne]'); await pg.wait_for_timeout(200)
         chk('weapon melted into gauge', await ev("Core.S.melt==="+str(50+v)+" && !Core.S.inv[1]"))
         # legendary part melts too (any grade)
-        await ev("Core.S.inv[3]={kind:'p',id:'dmg',g:3};Core.S.invDirty=true"); await pg.wait_for_timeout(150)
+        await ev("Core.S.inv[3]={kind:'p',id:'heat',g:3};Core.S.invDirty=true"); await pg.wait_for_timeout(150)
         await tap('[data-inv="3"]'); await pg.wait_for_timeout(100); await tap('[data-act=meltOne]'); await pg.wait_for_timeout(100); await tap('[data-act=meltOne]'); await pg.wait_for_timeout(200)
         chk('legendary part melts (+300)', await ev("!Core.S.inv[3]"))
         # armed times out
-        await ev("Core.S.inv[3]={kind:'p',id:'dmg',g:1};Core.S.invDirty=true"); await pg.wait_for_timeout(150)
+        await ev("Core.S.inv[3]={kind:'p',id:'heat',g:1};Core.S.invDirty=true"); await pg.wait_for_timeout(150)
         await tap('[data-inv="3"]'); await tap('[data-act=meltOne]'); await pg.wait_for_timeout(3400)
         chk('armed disarms after 3 s', await ev("!!Core.S.inv[3] && !document.querySelector('.btn.armed')"))
         await ev("document.querySelector('#fieldWrap').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))"); await pg.wait_for_timeout(150)
@@ -146,7 +146,7 @@ async def main():
         await pg.wait_for_timeout(1000)
         chk('reward gone, cell revealed', await ev("document.querySelectorAll('.rw').length==0 && document.querySelectorAll('.cell.incoming').length==0 && Core.S.inv.filter(Boolean).length===1"))
         # queued (inventory full)
-        await ev("(()=>{const S=Core.S;S.inv.fill(null);for(let i=0;i<S.inv.length;i++)S.inv[i]={kind:'p',id:'dmg',g:0};S.invDirty=true;S.bossKills=0;S.enemies.push(("+ENEMY+")({}))})()")
+        await ev("(()=>{const S=Core.S;S.inv.fill(null);for(let i=0;i<S.inv.length;i++)S.inv[i]={kind:'p',id:'heat',g:0};S.invDirty=true;S.bossKills=0;S.enemies.push(("+ENEMY+")({}))})()")
         await ev("window.__frz=false"); await pg.wait_for_function("Core.S.bossKills>0",timeout=8000); await ev("window.__frz=true")
         await pg.wait_for_selector('.rw'); await pg.wait_for_timeout(1500)
         chk('full inventory: fades upward, stays queued', await ev("document.querySelector('.rw')?.classList.contains('rise')||document.querySelectorAll('.rw').length==0") and await ev("Core.S.drops.length===1"), await ev("document.querySelector('.rw')?.className"))

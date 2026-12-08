@@ -59,8 +59,8 @@ async def run(b, TH):
     check(await ev("Core.S.slots.every(w => !(w.mvT > 0))"), f'{TH}: 유격 동력기 끝남')
     await ev("(()=>{const S=Core.S;S.slots.forEach((w,k)=>{w.parts=[{kind:'p',id:['coil','quick','clutch','slab','coil'][k],g:3},null,null];Core.dirty(w);});S.slotDirty=true;})()")
     # 정비 시간: 인벤토리와 대장간
-    await ev("""(()=>{const S=Core.S,wv=S.wave;S.inv=Array(15).fill(null);Core.SP_IDS.forEach((id,i)=>S.inv[i]={kind:'p',id,g:3});S.inv[13]={kind:'p',id:'core',g:3};S.inv[14]={kind:'p',id:'dmg',g:2};
-      S.base.parts[0]={kind:'p',id:'heart',g:3};S.base.parts[1]={kind:'p',id:'medal',g:3};S.slots[2].parts[1]={kind:'p',id:'mimic',g:3};S.slots[2].parts[2]={kind:'p',id:'dmg',g:2};Core.dirty(S.slots[2]);
+    await ev("""(()=>{const S=Core.S,wv=S.wave;S.inv=Array(15).fill(null);Core.SP_IDS.forEach((id,i)=>S.inv[i]={kind:'p',id,g:3});S.inv[13]={kind:'p',id:'core',g:3};S.inv[14]={kind:'p',id:'heat',g:2};
+      S.base.parts[0]={kind:'p',id:'heart',g:3};S.base.parts[1]={kind:'p',id:'medal',g:3};S.slots[2].parts[1]={kind:'p',id:'mimic',g:3};S.slots[2].parts[2]={kind:'p',id:'heat',g:2};Core.dirty(S.slots[2]);
       S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.invDirty=true;})()""")
     await wait(3200); await shot('9_inv')
     check(await ev("document.querySelectorAll('#bottom .spm').length") == await ev("Core.SP_IDS.length"), f'{TH}: 인벤토리 특별 파츠마다 출처 표시')

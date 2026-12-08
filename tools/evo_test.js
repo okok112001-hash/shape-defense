@@ -7,6 +7,16 @@ const argv = process.argv.slice(2);
 const CORE = path.resolve(argv.find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'src', 'core.js'));
 const QUICK = argv.includes('--quick');
 const Core = require(CORE);
+// T33c: 증강·파츠 개편으로 없어진 예전 항목 중 기구 검사에 쓰던 것을 이 검사 안에서만 되살린다 (pool: false 라 뽑기에 안 나옴, 생성 목록은 불러올 때 정해져 영향 없음)
+{ const pct = (k) => (s, v) => { s[k] += v / 100; }, mx = (k) => (s, v) => { s[k] = Math.max(s[k], v / 100); };
+  const P = { dmg: { v: [5.3, 10.5, 21, 53], ap: pct('dmgPct') }, rate: { v: [3.6, 6.5, 15, 35], ap: pct('ratePct') }, crit: { v: [5.8, 10.5, 23, 40], ap: pct('crit') }, mob: { v: [6.5, 14, 26, 67], ap: pct('mobPct') } };
+  for (const id in P) Core.PARTS[id] = Object.assign({ name: '(검사) ' + id, min: 0, d: (v) => id + ' ' + v }, P[id]);
+  const A = { l_burn: { v: [12.5, 25, 50, 125], ap: mx('burn') }, p_frost: { v: [19, 33, 58, 78], ap: (s, v) => { s.slow = Math.max(s.slow, v / 100); } },
+    r_twin: { v: [0, 0, 53, 100], ap: mx('twin') }, c_corrode: { v: [2.2, 4.5, 8.1, 20], ap: pct('aVuln') }, l_lens: { v: [50, 103, 220, 620], ap: pct('lens') },
+    l_orbit: { v: [0, 0, 47, 120], ap: mx('orbit') }, s_knock: { v: [48, 48, 48, 48], ap: (s, v) => { s.knock += v; } },
+    b_frost: { v: [62, 62, 62, 62], w: [3, 20, 65, 200], ap: (s, v, w) => { s.slow = Math.max(s.slow, v / 100); s.onSlow += w / 100; } },
+    r_mark: { v: [17, 33, 59, 160], ap: (s, v) => { s.vuln = Math.max(s.vuln, v / 100); s.vulnT = 4; } }, t_chain: { v: [1, 1, 2, 10], ap: (s, v) => { s.chain += v; } } };
+  for (const id in A) Core.AUGS[id] = Object.assign({ name: '(검사) ' + id, min: 0, for: 'all', pool: false, d: (v) => id + ' ' + v }, A[id]); }
 Core.PREP.ready = Core.PREP.ready0 = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
 const { CFG, BAL, WEAPONS, WEAPON_IDS, SKILLS } = Core;
 // T33a: 스킬 저장이 노드 id 로 바뀜. 예전 (가지, 단계) 주소를 노드 id 로
@@ -743,9 +753,9 @@ function scene(type, lines, secs, opt) {
     while (w.bq > 0 && g++ < 60) { assert.strictEqual(w.n, n1, '점사 중에는 다음 조준 없음'); Core.step(1 / 60); }
     assert.strictEqual(w.n, n1 + 1, '점사가 끝나면 조준'); }
   // 증강 이중 저격, 관통 저격: 설명대로 v% (T5c 에서 100 으로 두 번 나누던 버그를 고침)
-  { game(1); const w = put('rail', 2, 50); w.augs[0] = { id: 'r_twin', g: 2 }; w.augs[1] = { id: 'r_through', g: 2 }; Core.dirty(w); Core.S.spawnAcc = -1e9; const st = Core.stats(w); st.crit = 0; w.cd = 99;
+  { game(1); const w = put('rail', 2, 50); w.augs[0] = { id: 'r_twin', g: 2 }; w.parts[0] = { id: 'pierce', g: 2 }; Core.dirty(w); Core.S.spawnAcc = -1e9; const st = Core.stats(w); st.crit = 0; w.cd = 99;
     foeH(250, 300, 1e11); const B = foeH(50, 100, 1e10), C = foeH(250, 200, 1e6); shoot(w);
-    near(1e10 - B.hp, st.dmg * Core.AUGS.r_twin.v[2] / 100, '이중 저격 v%'); assert(1e6 - C.hp >= st.dmg * Core.AUGS.r_through.v[2] / 100 * (1 - 1e-6), '관통 저격 v%'); }
+    near(1e10 - B.hp, st.dmg * Core.AUGS.r_twin.v[2] / 100, '이중 저격 v%'); assert(1e6 - C.hp >= st.dmg * (1 - Core.PARTS.pierce.w[2] / 100) * (1 - 1e-6), '관통 탄심 (저격포: 표적 뒤 일직선)'); }
   ok('저격포 새 줄 3개: 과잉 살상(넘어가는 피해, 증폭 전달, 연속 사냥), 조준 레이저(고정과 겹, 표식 이전, 균열), 점사(뒤 발, 반동 제어, 3점사), 이중/관통 저격 버그 수정');
 }
 /* 7f. 산성 분사기 새 줄: 용해(녹이기, 큰 폭발, 연쇄 용해), 산성비(비, 장마, 폭우), 점액 흔적(자국, 끈적한 자국, 부패) */
@@ -840,16 +850,17 @@ function scene(type, lines, secs, opt) {
 {
   const GONE = ['b_pierce', 'l_exec', 'l_wide', 'b_rico', 'm_barrage', 'm_nuke', 't_storm', 'r_carry', 'c_melt'];   // m_nuke: 박격포 핵탄두 줄로 옮김 (T5a), t_storm: 전격기 낙뢰 줄로 옮김 (T5b)
   for (const t of WEAPON_IDS) for (const id of GONE) assert(!Core.AUG_POOL[t].includes(id), '증강 목록에서 빠짐 ' + id);
-  assert(Core.AUG_POOL.laser.includes('l_lens') && Core.AUGS.l_lens.min === 0);
+  for (const t of WEAPON_IDS) assert(Core.AUG_POOL[t].length === 15 && Core.AUG_POOL[t].every((id) => Core.AUGS[id].for === 'all'), 'T33c: 무기 증강은 공용 15종만 ' + t);
   // 예전 저장에 달린 빠진 증강은 불러올 때 지운다 (칸, 인벤토리, 고르던 증강)
   const S = game(), w = put('blaster', 0, 10), iw = Core.newWeapon('mortar');
   w.augs = [{ id: 'b_pierce', g: 2 }, { id: 'a_dmg', g: 1 }, { id: 'b_rico', g: 3 }]; iw.augs = [{ id: 'm_barrage', g: 3 }, { id: 'm_nuke', g: 3 }, null]; S.inv[0] = iw;
-  const tw = Core.newWeapon('tesla'); tw.augs = [{ id: 't_storm', g: 3 }, { id: 't_chain', g: 1 }, null]; S.inv[1] = tw;
+  const tw = Core.newWeapon('tesla'); tw.augs = [{ id: 't_storm', g: 3 }, { id: 'a_rate', g: 1 }, null]; tw.parts = [{ id: 'sniper', g: 2 }, { id: 'hunt', g: 1 }, null]; S.inv[1] = tw; w.parts = [null, { id: 'boss', g: 3 }, { id: 'core', g: 3 }]; S.inv[2] = { kind: 'p', id: 'exec', g: 1 };
   S.pendingAug = { slot: 0, lv: 10, options: [{ id: 'b_pierce', g: 1 }, { id: 'a_crit', g: 0 }] };
   Core.setState(JSON.parse(JSON.stringify(S)));
   const S2 = Core.S; assert.deepStrictEqual(S2.slots[0].augs.map((a) => a && a.id), [null, 'a_dmg', null]); assert.deepStrictEqual(S2.inv[0].augs, [null, null, null]);
   assert.deepStrictEqual(S2.pendingAug.options.map((a) => a.id), ['a_crit']); Core.stats(S2.slots[0]);
-  assert.deepStrictEqual(S2.inv[1].augs.map((a) => a && a.id), [null, 't_chain', null], '번개 폭풍 지움'); Core.stats(S2.inv[1]);
+  assert.deepStrictEqual(S2.inv[1].augs.map((a) => a && a.id), [null, 'a_rate', null], '번개 폭풍 지움'); Core.stats(S2.inv[1]);
+  assert.deepStrictEqual(S2.inv[1].parts.map((p) => p && p.id), [null, 'hunt', null]); assert.deepStrictEqual(S2.slots[0].parts.map((p) => p && p.id), [null, null, 'core']); assert.strictEqual(S2.inv[2], null, 'T33c: 없어진 파츠 지움');
   // 집광: 빔에 맞은 적 중 기지에 가장 가까운 적만 +v% (지속 빔 틱에도)
   game(1); const L = put('laser', 2, 50); L.augs[0] = { id: 'l_lens', g: 2 }; Core.dirty(L); Core.S.spawnAcc = -1e9; const st = Core.stats(L); st.crit = 0;
   const near = foe2(250, 470), far = foe2(250, 350); L.cd = 0; Core.step(1 / 60);
@@ -1609,7 +1620,8 @@ function scene(type, lines, secs, opt) {
     for (const t of F[id]) { assert(WEAPONS[t], id + ': 모르는 무기 ' + t); if (D.area) assert(AREA.includes(t), id + ': 범위 무기가 아닌 ' + t); }
     assert(F[id].length < (D.area ? AREA : WEAPON_IDS).length, id + ': 모든 무기를 추천');
   }
-  assert(Core.partFits('range', 'pulse') && !Core.partFits('range', 'rail') && !Core.partFits('dmg', 'blaster') && !Core.partFits('shield', 'blaster'));
+  assert(Core.partFits('knock', 'pulse') && !Core.partFits('knock', 'rail') && !Core.partFits('heavy', 'blaster') && !Core.partFits('shield', 'blaster'));
+  for (const id in F) if (Core.PARTS[id].ws) for (const t of F[id]) assert(Core.PARTS[id].ws.includes(t), id + ': 듣지 않는 무기를 추천 ' + t);
   ok(`파츠 추천 표: 파츠 ${Object.keys(F).length}종, 무기 파츠만, 아는 무기만, 범위 전용은 범위 무기만`);
 }
 
@@ -2313,7 +2325,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
   // 사신의 서약·이중 장전기 + 저격포: 발사 간격이 조준 시간보다 짧아도 조준한 만큼 쏜다 (다시 조준하느라 사라지지 않음), 켜면 남은 대기 시간도 줄어 바로 쏜다
   for (const [id, sec] of [['clutch', 4], ['dbl', 40]]) {
     const S = pipe(96), w = S.slots[0] = Core.newWeapon('rail'); for (let k = 1; k < 5; k++) S.slots[k] = null;
-    w.parts[0] = { id, g: 3 }; if (id === 'clutch') w.parts[1] = { id: 'rate', g: 3 }; Core.dirty(w); toRest(S); Core.prepGo();
+    if (id === 'dbl') w.augs[0] = { id: 'a_dbl', g: 2 }; else w.parts[0] = { id, g: 3 }; if (id === 'clutch') w.parts[1] = { id: 'rate', g: 3 }; Core.dirty(w); toRest(S); Core.prepGo();   // T33c: 이중 장전은 증강
     const go = () => { const b = S.m3; for (const o of b.g) o.s = 'zz'; for (let y = 0; y < b.R; y++) b.g[y * b.C].s = 'rail';
       if (!S.enemies.some((e) => e.maxHp > 1e14)) { const e = Core.spawn('basic', 0); e.hp = e.maxHp = 1e15; e.speed = 0; e.y = 200; } Core.step(1 / 60); };
     for (let i = 0; i < 600 && !(w.cd > 1); i++) go(); assert(w.cd > 1, '한 번 쏨');
@@ -2439,6 +2451,43 @@ Core.seed(null);
   // 웨이브 중에는 못 쓴다. 저장·불러오기 뒤에도 예약이 남는다
   { const S = pipe(214); S.inv[0] = Core.mkItem('flare'); assert.strictEqual(Core.itemBlock(0), 'busy'); rest(S); S.inv[0] = Core.mkItem('wanted'); Core.useItem(0, 'giant'); Core.setState(JSON.parse(JSON.stringify(S))); assert.strictEqual(Core.S.wd, 'giant'); }
   ok('아이템 (T25): 거래 티켓, 보스 수배서, 금고 둘, 보급 신호탄 2번, 황금 블록 주머니 3·5, 증강 재선택권, 승급석 1·2·6');
+}
+
+/* T33c. 증강·파츠 개편: 공용 증강 15종, 묶음 파츠는 듣는 무기에만, 새 기구 (코어 증폭기 공명형, 사냥 본능, 연결 증폭, 전투 열기, 난전, 각개 격파, 과충전 공통, 다연장 총열 산탄포) */
+{
+  const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
+  const P = Core.PARTS, A = Core.AUGS;
+  for (const id of Core.WEAPON_PART_IDS) { if (P[id].ws) for (const t of P[id].ws) assert(WEAPONS[t], id + ' ws'); }
+  assert(Object.keys(A).filter((id) => A[id].for !== 'base' && A[id].pool !== false).every((id) => A[id].for === 'all'), '무기 전용 증강 없음');
+  for (const id of Object.keys(A)) if (A[id].for === 'all' && A[id].pool !== false) for (let g = A[id].min; g <= (A[id].max != null ? A[id].max : 3); g++) { game(2); const w = put('blaster', 0, 10); w.augs[0] = { id, g }; Core.dirty(w); finite(num(Core.stats(w)), id); assert(Core.augDesc({ id, g }).length > 3); }
+  // 듣지 않는 무기에는 못 단다
+  { const S = game(3); put('laser', 0, 10); S.inv[0] = { kind: 'p', id: 'multi', g: 2 }; assert.strictEqual(Core.attachPart(0, 0).reason, 'type'); assert(!Core.putPart(0, 0, 1)); S.inv[0] = { kind: 'p', id: 'lanes', g: 3 }; assert(Core.attachPart(0, 0).ok, '측면 포신은 레이저에'); }
+  // 코어 증폭기: 양옆 칸 공격력 +v%, 자기 +w%. 떼면 되돌아감
+  { const S = game(4); for (let k = 0; k < 5; k++) put('blaster', k, 10); const d = S.slots.map((w) => Core.stats(w).dmg);
+    S.slots[2].parts[0] = { id: 'core', g: 3 }; Core.dirty(S.slots[2]); const v = P.core.v[3] / 100, wv = P.core.w[3] / 100;
+    near(Core.stats(S.slots[1]).dmg / d[1], 1 + v, '왼쪽'); near(Core.stats(S.slots[3]).dmg / d[3], 1 + v, '오른쪽'); near(Core.stats(S.slots[2]).dmg / d[2], 1 + wv, '자기'); near(Core.stats(S.slots[0]).dmg, d[0], '두 칸 옆은 그대로');
+    S.slots[2].parts[0] = null; Core.dirty(S.slots[2]); near(Core.stats(S.slots[1]).dmg, d[1], '떼면 되돌아감'); }
+  // 과충전: 어느 무기나 3번째 공격마다 (펄스로 확인)
+  { game(5); const w = put('pulse', 2, 10); w.augs[0] = { id: 'a_third', g: 2 }; Core.dirty(w); Core.S.spawnAcc = -1e9; Core.S.nextBoss = 1e9; const st = Core.stats(w); st.crit = 0;
+    const e = foe2(250, Core.H - 40); const got = []; for (let k = 0; k < 3; k++) { const h0 = e.hp; w.cd = 0; Core.step(1 / 60); got.push(h0 - e.hp); w.cd = 99; }
+    near(got[2] / got[0], 1 + A.a_third.v[2] / 100, '3번째', 1e-3); near(got[1], got[0], '2번째는 그대로', 1e-3); }
+  // 사냥 본능: 처치마다 한 겹 (최대 n), 시간이 지나면 처음부터
+  { game(6); const w = put('blaster', 2, 10); w.parts[0] = { id: 'hunt', g: 3 }; Core.dirty(w); const st = Core.stats(w);
+    for (let k = 0; k < 7; k++) Core.kill(foe2(250, 300, { hp: 1, maxHp: 1 }), st); assert.strictEqual(w.hnN, Core.HUNT.n, '최대 겹'); assert(w.hnT > Core.S.t);
+    Core.S.t += Core.HUNT.t + 0.1; Core.kill(foe2(250, 300, { hp: 1, maxHp: 1 }), st); assert.strictEqual(w.hnN, 1, '시간이 지나면 처음부터'); }
+  // 전투 열기·난전·각개 격파 (피해 배수)
+  { game(7); const w = put('blaster', 2, 10); w.parts = [{ id: 'heat', g: 2 }, { id: 'crowd', g: 2 }, { id: 'lone', g: 2 }]; Core.dirty(w); const st = Core.stats(w); st.crit = 0;
+    const e = foe2(250, 300); Core.S.t = 30; const ft = Core.fightT(); w.crN = 4; const h0 = e.hp; Core.hit(e, 100, st);
+    near(h0 - e.hp, 100 * (1 + P.heat.v[2] / 100 * Math.min(1, ft / Core.HEAT.t)) * (1 + P.crowd.v[2] / 100 * 4) * (1 + P.lone.v[2] / 100), '세 배수', 1e-6);
+    foe2(260, 310); Core.S.t += 1; const h1 = e.hp; Core.hit(e, 100, st); assert(h1 - e.hp < (h0 - e.hp) * (1 - 1e-6), '가까이 적이 있으면 각개 격파 없음'); }
+  // 연결 증폭: 이은 블록 하나마다
+  { Core.seed(8); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); const S = Core.S, w = S.slots[0]; const b = S.m3;
+    for (const o of b.g) o.s = 'zz'; for (let y = 0; y < 3; y++) b.g[y * b.C].s = w.type; Core.step(1 / 60); const d0 = Core.stats(w).dmg; assert.strictEqual(w.lkN, 3);
+    w.parts[0] = { id: 'link', g: 2 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 1 + 3 * P.link.v[2] / 100, '3개 이음'); }
+  // 다연장 총열 (산탄포: 레인마다 추가 탄)
+  { game(9); const w = put('shotgun', 2, 10); w.parts[0] = { id: 'multi', g: 2 }; Core.dirty(w); foe2(250, 400); Core.S.spawnAcc = -1e9; w.cd = 0; const n0 = Core.S.bullets.length; Core.step(1 / 60);
+    assert.strictEqual(Core.S.bullets.length - n0, 3 * 2, '3레인 x 2발'); }
+  ok('T33c 증강·파츠 개편: 공용 증강만, 묶음 파츠는 듣는 무기에만, 코어 증폭기(양옆), 과충전 공통, 사냥 본능, 전투 열기·난전·각개 격파, 연결 증폭, 다연장 총열');
 }
 
 console.log(`\n${n} 묶음 통과`);

@@ -38,7 +38,7 @@ async def run(b, TH, full):
     check(not await has('.modal.fg'), '웨이브 중에는 무기를 두 번 눌러도 대장간이 안 열림')
     # 정비로: 적을 다 나오게 하고 지운다. 재화·조각, 파츠 몇 개
     await ev("""(()=>{const S=Core.S,wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;S.shards=20000;S.melt=40;
-      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('range',1),P('crit',2),P('shield',2),P('dmg',0),P('rate',0),P('range',0),P('gold',0)].forEach((it,i)=>S.inv[i]=it);
+      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('crowd',1),P('lone',2),P('shield',2),P('heat',0),P('hunt',0),P('crowd',0),P('kboom',0)].forEach((it,i)=>S.inv[i]=it);
       const w=S.slots[1];w.lv=99;w.hi=95;Core.dirty(w);const v=S.slots[2];v.lv=23;v.hi=20;Core.dirty(v);S.invDirty=true;S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)   # 웨이브 때 고른 무기 칸 선택 풀기

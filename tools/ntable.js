@@ -26,8 +26,9 @@ const TRADE = { glass: 1, heavy: 1, light: 1, nolimit: 1 };   // 거래형 파�
 const TRADE_X = 1.3;
 const PREM_K = 0.45, TOP = 3;
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
+const GONE = { core: 't33' };   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다
 const NOISY = 0.25;                                  // 잡음 폭이 값의 25% 를 넘는 측정 칸은 다른 등급 측정을 옮겨 쓴다 (값이 작은 낮은 등급, 박격포처럼 피해 몫이 작은 팀)
-const NOMEAS = { dmg: 'def', a_dmg: 'def', chill: 'calc', ember: 'calc', gold: 'skip' };
+const NOMEAS = { dmg: 'def', a_dmg: 'def', chill: 'calc', ember: 'calc', gold: 'skip', a_gold: 'skip' };
 
 // 무기마다 측정 출처 (팀 이름, 파일). 뒤 파일이 앞 파일의 같은 (항목, 등급)을 덮어쓴다
 const MORTAR_TEAM = 'T:laser-shotgun-mortar-tesla-pulse:2';
@@ -45,8 +46,20 @@ const gradesOf = (D) => [0, 1, 2, 3].filter((g) => g >= (D.min || 0) && g <= (D.
 const weaponsOf = (id) => {
   const D = defOf(id);
   if (AUGS[id]) return D.for === 'all' ? WEAPON_IDS.slice() : [D.for];
-  return D.area ? WEAPON_IDS.filter(areaW) : WEAPON_IDS.slice();
+  return D.ws ? D.ws.slice() : D.area ? WEAPON_IDS.filter(areaW) : WEAPON_IDS.slice();
 };
+// T33c: 증강·파츠를 옮기거나 합친 항목은 같은 기구·같은 수치 뜻을 가진 예전 항목의 측정을 함께 쓴다 ('*' = 모든 무기, 아니면 그 무기만).
+//   둘째 수치의 뜻이 다른 예전 항목(추가 산탄의 공격력, 철갑탄 등)은 넣지 않는다. 새로 재면 그 측정이 같은 (수치, 둘째) 점에서 합쳐진다
+const ALIAS = {
+  a_rate: { '*': ['rate'] }, a_crit: { '*': ['crit'] }, a_mob: { '*': ['mob'] }, a_critd: { '*': ['critd'] }, a_boss: { '*': ['boss'], mortar: ['m_boss'], rail: ['r_heavy'] },
+  a_exec: { '*': ['exec'] }, a_first: { '*': ['first'] }, a_far: { '*': ['sniper'] }, a_range: { '*': ['range'] }, a_dbl: { '*': ['dbl'] },
+  a_third: { laser: ['l_charge'] }, a_close: { shotgun: ['s_close'] },
+  multi: { blaster: ['b_multi'] }, pierce: { shotgun: ['s_pierce'] }, boom: { blaster: ['b_boom'], shotgun: ['s_blast'] },
+  area: { pulse: ['p_area'], mortar: ['m_big'], acid: ['c_range'] }, knock: { pulse: ['p_knock'] },
+  frost: { blaster: ['b_frost'], tesla: ['t_slow'], pulse: ['p_frost:w0'], acid: ['c_pool'] }, stun: { tesla: ['t_stun'], pulse: ['p_stun:w0'] }, kboom: { '*': ['a_boom'] },
+};
+const ALIAS_OF = {};   // ALIAS_OF[무기][예전 id] = [새 id...]
+for (const t of WEAPON_IDS) { ALIAS_OF[t] = {}; for (const nid in ALIAS) for (const k of ['*', t]) for (const q of ALIAS[nid][k] || []) { const [oid, f] = q.split(':'); (ALIAS_OF[t][oid] = ALIAS_OF[t][oid] || []).push(f ? nid + ':' + f : nid); } }   // ':w0' = 둘째 수치가 없는(0) 측정만 (둘째 수치의 뜻이 다를 때)
 const same = (a, b) => Math.abs((a || 0) - (b || 0)) < 1e-9;   // 둘째 수치 없음 = 0
 
 /* ---------- 측정 읽기 ---------- */
@@ -91,13 +104,16 @@ for (const t of WEAPON_IDS) {
     for (const r of rows) {
       if (r.kind !== 'part' && r.kind !== 'aug') continue;
       if (t === 'rail' && r.id === 'dbl' && f !== 'item_eq_rail_dbl.json') continue;
+      if (GONE[r.id] && !f.includes(GONE[r.id])) continue;   // 기구가 바뀐 항목의 예전 측정은 안 쓴다
+      for (const id0 of [r.id, ...(ALIAS_OF[t][r.id] || [])]) {
+        const [id, af] = id0.split(':'); if (af === 'w0' && r.w && r.w[r.g]) continue;
       const s = r.sc.wave; if (!s || s.R == null) continue;
       const lnR = Math.log(s.R), eq = fairEq(pts, lnR); if (eq == null) continue;
       // 잡음: ln M* 의 표준오차(항목, 기준)를 환산한 폭. 값의 NOISY 배를 넘으면 그 칸 대신 같은 무기의 다른 등급 측정을 옮겨 쓴다
       const sg = Math.sqrt((s.se || 0) ** 2 + seB ** 2), hi = fairEq(pts, lnR + sg), lo = fairEq(pts, lnR - sg), ns = hi != null && lo != null ? (hi - lo) / 2 : 0;
       // 점은 (수치, 둘째 수치)마다 하나 (T17n 넷째 세션): 같은 수치를 다시 재면 잡음 폭으로 가중 평균하고, 다른 수치로 잰 점은 모두 남겨 그 사이를 잇는다
       const v = r.v ? r.v[r.g] : null, w = r.w ? r.w[r.g] : null, key = `${v || 0}|${w || 0}`;   // 둘째 수치 없음(null) = 0
-      const box = (M[t][r.id] = M[t][r.id] || {}), old = box[key];
+      const box = (M[t][id] = M[t][id] || {}), old = box[key];
       let p = { g: r.g, v, w, eq, ns, eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f, n: 1 };
       if (old) {
         const a = old.ns > 0 ? 1 / old.ns ** 2 : 1, b = ns > 0 ? 1 / ns ** 2 : 1;
@@ -105,6 +121,7 @@ for (const t of WEAPON_IDS) {
       }
       p.noisy = p.ns > NOISY * Math.abs(p.eq);
       box[key] = p;
+      }
     }
   }
 }

@@ -476,6 +476,9 @@ const PICON = {
   mold: '<path d="M4 9l4-5h8l4 5-8 11z"/><path d="M4 9h16M9.5 4L12 20l2.5-16"/>',
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
+// T33c: 새로 생기거나 옮긴 파츠의 그림은 아직 없어, 증강으로 옮긴 예전 파츠 그림을 잠시 빌려 쓴다 (제대로 된 그림은 docs/tasks.md T33c-그림, 새 세션)
+Object.assign(PICON, { multi: PICON.dbl, pierce: PICON.first, boom: PICON.crit, lanes: PICON.range, area: PICON.boss, knock: PICON.mob, frost: PICON.rate, stun: PICON.critd, kboom: PICON.exec, hunt: PICON.sniper, link: PICON.ext, heat: PICON.dmg,
+  crowd: `<path d="M3.5 20l2.5-5 2.5 5zM9.5 20l2.5-5 2.5 5zM15.5 20l2.5-5 2.5 5zM6.5 12l2.5-5 2.5 5zM12.5 12l2.5-5 2.5 5z" ${FILL}/>`, lone: `<circle cx="12" cy="12" r="9" stroke-dasharray="2 3"/><path d="M9.5 15l2.5-5 2.5 5z" ${FILL}/>` });
 // 특별 파츠 (T18): 등급이 하나(전설)뿐이라 보통 파츠보다 한 겹 더 그린다 (옅은 면 + 선)
 const SPF = 'fill="currentColor" fill-opacity=".22"';
 Object.assign(PICON, {
@@ -610,7 +613,7 @@ function renderWeapons() {
     const rz = !!w && !!w.rz && !closed, sz = !!w && !!w.sz && !closed, gz = !!w && !!w.gz && !closed;   // 부식 블록과 이어짐: 공격력이 준다 / 봉쇄 블록과 이어짐: 쏘지 않는다 / 망령 블록과 이어짐: 적을 회복시킨다
     const fit = !closed && target && !!w && picked.kind !== 'i' && partFit(picked, w);   // 고른 파츠와 잘 맞는 무기 (파츠 추천)
     const pw = !closed && !!w && C.hasPact('path') && C.pathW() === w;   // 외길 거래의 대상 무기
-    const wl = lk && lk.w > 0, cls = 'slot' + (w ? '' : ' empty') + (w && w.evo ? ' evo' : '') + (rz ? ' rusted' : '') + (sz ? ' sealed' : '') + (gz ? ' ghosted' : '') + (ev ? ' evoing' : '') + (closed ? ' closed' : '') + (mine ? ' sel' : '') + (!closed && target && (picked.kind === 'i' ? (picked.id === 'stone' ? promAts(k).some(promCan) : !C.itemBlock(sel.i, k)) : picked.kind === 'w' || w) ? ' tg' : '') + (fit ? ' fit' : '') +
+    const wl = lk && lk.w > 0, cls = 'slot' + (w ? '' : ' empty') + (w && w.evo ? ' evo' : '') + (rz ? ' rusted' : '') + (sz ? ' sealed' : '') + (gz ? ' ghosted' : '') + (ev ? ' evoing' : '') + (closed ? ' closed' : '') + (mine ? ' sel' : '') + (!closed && target && (picked.kind === 'i' ? (picked.id === 'stone' ? promAts(k).some(promCan) : !C.itemBlock(sel.i, k)) : picked.kind === 'w' || (w && !(picked.kind === 'p' && !isBasePart(picked) && !C.partOn(picked.id, w.type)))) ? ' tg' : '') + (fit ? ' fit' : '') +
       (lk ? (lk.l > 0 ? ' locked' : ' warn-lock') : '') + (cr ? ' warn-corr' : '');
     // 남는 빛의 숨 위상: 진화가 끝난 때부터 (다시 그려도 이어진다)
     const st = w && w.evo ? `--wc:${C.WEAPONS[w.type].color};--eb:-${(((now - (evoBorn.get(w) || 0)) / 1000) % 8.8).toFixed(2)}s${ev ? ev.style : ''}` : '';
@@ -1223,7 +1226,7 @@ function fgChips(k0) {   // 무기 고르기 줄 (무기 칸 5개와 같은 순�
 const FPT_ADD = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 6.5v11M6.5 12h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 function partAddable(w) {   // w = 무기 (없으면 기지)
   const area = w ? C.stats(w).capOn : false;
-  return C.S.inv.some(it => it && it.kind === 'p' && isBasePart(it) === !w && (!w || !C.PARTS[it.id].area || area));
+  return C.S.inv.some(it => it && it.kind === 'p' && isBasePart(it) === !w && (!w || ((!C.PARTS[it.id].area || area) && C.partOn(it.id, w.type))));
 }
 function fgParts(parts, w) {
   const can = parts.includes(null) && partAddable(w);
@@ -1745,7 +1748,7 @@ function wpickHtml(k) {
       <div class="d-acts two"><button type="button" class="btn primary" data-act="wputOk">교체</button><button type="button" class="btn" data-act="wputBack">뒤로</button></div></div>`;
   }
   const pr = cur && C.promoteInfo({ k: bmodal ? 'base' : wmodal, p: k });
-  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal ? partRow(it, `data-wput="${i}"`, false, !bmodal && partFit(it, holder)) : '').join('');
+  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal && (bmodal || C.partOn(it.id, holder.type)) ? partRow(it, `data-wput="${i}"`, false, !bmodal && partFit(it, holder)) : '').join('');
   return `<div class="modal wm wpk">
     <div class="wm-head">
       <div><span class="nm">파츠 고르기</span><span class="st">${name}의 ${k + 1}번 파츠 칸</span></div>
@@ -2294,7 +2297,7 @@ function helpHtml() {
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '진화' : '100강');
     const evoH = `<div class="hflow">${evoNode(false, '+100')}${HARR}${evoNode(true, '★+0')}${HARR}${hnode(augs, '5강마다 스킬')}</div>
       <p class="hnote">100강 무기를 조각 5000으로 진화시킵니다. 0강으로 돌아가지만 능력은 그대로이고, 강화 비용은 300 + 일반 비용의 5배입니다. 5강마다 스킬 포인트 1개(모두 20개)를 받아 스킬 줄을 키웁니다. 거래로 0강 아래까지 떨어지면 진화가 풀려 100강 무기가 되고, 스킬은 사라집니다.</p>`;
-    const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('crit', 26)}</span>`, '새 파츠')}</div>
+    const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
       <p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
     body = sec('생성', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);
   } else if (helpPg === 3) {
@@ -2671,7 +2674,9 @@ function doShare() {
   try { p = navigator.share({ files: [f], title: '도형 디펜스', text: `웨이브 ${lastRec ? lastRec.wave : Math.max(1, C.S.wn || 0)} · 플레이 시간 ${fmtTime(lastRec ? lastRec.t : C.playT())} · 처치 ${lastRec ? lastRec.kills : C.S.kills}` }); } catch (e) { return shareDownload(); }
   Promise.resolve(p).catch((e) => { if (e && e.name === 'AbortError') return; shareDownload(); });
 }
-const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.', ONE_BASE = '이 파츠는 기지에 하나만 달 수 있습니다.';   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
+const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.', ONE_BASE = '이 파츠는 기지에 하나만 달 수 있습니다.';
+const wsNames = (id) => C.PARTS[id].ws.map((t) => C.WEAPONS[t].name).join('·');
+const typeMsg = (id) => `${wsNames(id)}에만 달 수 있습니다.`;   // 듣는 무기가 정해진 파츠 (T33c, core partOn)   // 도박사의 주사위, 제한 해제기 (T17q, core partDup)
 const oneDup = (i, k, pk) => { const it = C.S.inv[i], w = C.S.slots[k]; return !!(it && w && it.kind === 'p' && C.partDup(w, it.id, pk)); };
 function askPartSwap(i, k) { partSwap = { i, k, sel: -1 }; pswapAt = performance.now(); sel = null; msg = ''; renderAll(); }
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
@@ -3417,7 +3422,7 @@ function tapSlot(k) {
       if (prepWave()) return say(PREP_MSG, true);
       const g = it.g;
       const ar = C.attachPart(sel.i, k);
-      if (!ar.ok) return ar.reason === 'one' ? say(ONE_MSG, true) : askPartSwap(sel.i, k);
+      if (!ar.ok) return ar.reason === 'one' ? say(ONE_MSG, true) : ar.reason === 'type' ? say(typeMsg(it.id), true) : askPartSwap(sel.i, k);
       sel = null; Snd.play('equip');
       renderWeapons(); renderBottom(); equipFx(k, g); return;
     }
@@ -3479,7 +3484,7 @@ function applyDrop(src, t) {               // 반환값: 실제로 옮겼는지
     if (it.kind !== 'p') { if (it.kind === 'i' && it.id === 'reaug') useItemAt(src.i, t.k); return false; }   // 아이템 (T25)
     const ar = C.attachPart(src.i, t.k);
     if (ar.ok) { eqFx = { k: t.k, g: it.g }; return true; }
-    if (ar.reason === 'one') say(ONE_MSG, true); else askPartSwap(src.i, t.k);
+    if (ar.reason === 'one') say(ONE_MSG, true); else if (ar.reason === 'type') say(typeMsg(it.id), true); else askPartSwap(src.i, t.k);
     return false;
   }
   if (!S.slots[src.k] || t.from === 'base') return false;
@@ -3559,7 +3564,7 @@ function doWput(i) {                        // 인벤토리의 i번 파츠를 �
   const S = C.S, pg = S.inv[i].g, pk = wpick;
   const dup = !bmodal && oneDup(i, wmodal, pk);
   const ok = bmodal ? C.basePut(i, pk).ok : C.putPart(i, wmodal, pk);
-  if (ok) Snd.play('equip'); else if (dup) say(ONE_MSG, true);
+  if (ok) Snd.play('equip'); else if (dup) say(ONE_MSG, true); else if (!bmodal && !C.partOn(S.inv[i].id, S.slots[wmodal].type)) say(typeMsg(S.inv[i].id), true);
   wpick = -1; wpickNew = -1; renderAll(); if (ok) flashNode(pk, pg);
 }
 function act(name) {

@@ -33,7 +33,7 @@ async def run(b, TH):
     fits = lambda sel_: ev(f"(()=>{{const m=document.querySelector({sel_!r});if(!m)return false;const r=m.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&m.scrollHeight<=m.clientHeight+1;}})()")
     # 정비로: 웨이브 6 (비용이 커지게), 적을 다 나오게 하고 지운다. 0번 33강, 1번 12강, 2번 진화
     await ev("""(()=>{const S=Core.S;S.cheat.god=true;Core.test.addTime(450);const wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.shards=1e6;
-      const w=S.slots[0];w.lv=33;w.hi=35;w.parts=[{id:'dmg',g:2},null,{id:'crit',g:1}];w.augs=[{id:'a_dmg',g:3},null,null];Core.dirty(w);
+      const w=S.slots[0];w.lv=33;w.hi=35;w.parts=[{id:'heat',g:2},null,{id:'lone',g:1}];w.augs=[{id:'a_dmg',g:3},null,null];Core.dirty(w);
       const v=S.slots[1];v.lv=12;v.hi=10;Core.dirty(v);const e=S.slots[2];e.lv=100;Core.evolve(2);S.invDirty=true;S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)

@@ -42,18 +42,18 @@ async def run(b, TH):
     await ev("(()=>{const S=Core.S;S.cheat.god=true;})()")
     await ev("""(()=>{const S=Core.S,wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;S.shards=20000;
       %s.forEach((t,k)=>{const w=Core.newWeapon(t);w.lv=w.hi=12+7*k;S.slots[k]=w;Core.dirty(w);});
-      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('range',2),P('sniper',1),P('dmg',2),P('shield',2),P('chill',0),P('ember',3),P('gamble',1)].forEach((it,i)=>S.inv[i]=it);
+      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('area',2),P('knock',1),P('heat',2),P('shield',2),P('chill',0),P('ember',3),P('gamble',1)].forEach((it,i)=>S.inv[i]=it);
       S.invDirty=true;S.slotDirty=true;})()""" % TYPES)
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)
     check(await ev("Core.S.prep.phase") == 'rest', f'{TH}: 정비 시간')
     check(await ev("JSON.stringify(Core.S.slots.map(w=>w.type))") == str(TYPES).replace("'", '"').replace(' ', ''), f'{TH}: 무기 다섯')
     # 인벤토리 파츠 → 무기 칸: 잘 맞는 칸에만 반짝임
-    for i, id_, tag in [(0, 'range', 'range'), (1, 'sniper', 'sniper'), (5, 'ember', 'ember'), (4, 'chill', 'chill')]:
+    for i, id_, tag in [(0, 'area', 'area'), (1, 'knock', 'knock'), (5, 'ember', 'ember'), (4, 'chill', 'chill')]:
         await tap(f'[data-inv="{i}"]')
         got, want, tg = await ev(FITS), await ev(f"({WANT})('{id_}')"), await ev(TGS)
         check(got == want and len(want) > 0 and tg == 5, f'{TH}: {id_} 고르면 반짝임 칸 {got} (표 {want}), 장착 가능 표시 {tg}칸')
-        if id_ in ('range', 'sniper'): await shot('inv_' + tag)
+        if id_ in ('area', 'knock'): await shot('inv_' + tag)
         await tap(f'[data-inv="{i}"]')   # 다시 누르면 취소
         check(await ev(FITS) == [], f'{TH}: {id_} 취소하면 반짝임 없음')
     for i, id_ in [(2, 'dmg'), (6, 'gamble')]:
