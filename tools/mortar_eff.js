@@ -9,7 +9,7 @@
    "새는 비율" = 그 판에서 무기 없을 때 대비 기지 피해. 낮으면(적을 거의 다 잡으면) 더 잡을 적이 없어 R 이 눌린다.
    --alone: 블래스터 없이 박격포 두 자루만 (적을 다 잡아 R 이 눌리는 것을 피한다, 대신 적이 더 빽빽하다).
    --hp k: 적 체력을 k 배 (완성 줄이 적을 다 잡아 눌리는 것을 피한다. 체력이 높으면 낭비도 준다).
-   --up: 줄마다 "상위까지"(뿌리 5 + 상위 5) 줄도 잰다 (궁극의 몫 = 완성 - 상위까지. 유효 피해는 더해지므로 빼서 본다).
+   노드 단위 (T33d): 노드마다 그 노드까지의 경로를 재고, 끝에 기준(tools/eq_lib.js 의 SKV) 대비 표.
    --only k: 줄 k(0, 1, 2)만 잰다.
    사용: node tools/mortar_eff.js [--alone] [--hp 3] [--runs 4] [--up] [--only 1] [--tag 이름]   결과: tools/mortar_eff_report[_이름].txt */
 const fs = require('fs');
@@ -29,7 +29,7 @@ const line = rep.split('\n').find((l) => (OLD ? /^\s+blaster\s+few/ : /^\s+blast
 const MB = {}; for (const m of line.matchAll(/(few|swarm|mix|boss|early|wave) ([\d.]+)/g)) MB[m[1]] = +m[2];
 const SC = OLD ? ['few', 'swarm', 'mix', 'boss', 'early'] : ['wave'], KO = { few: '정예', swarm: '물량', mix: '표준', boss: '보스전', early: '초반', wave: '웨이브' };
 
-const zero = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+const zero = () => ({});
 const team = (sk, part) => [0, 1, 2, 3, 4].map((i) => (i === 1 || i === 3 ? { t: 'mortar', p: part ? [[part, 0]] : [], a: [], evo: 1, sk } : ALONE ? null : { t: 'blaster', p: [], a: [], evo: 1, sk: zero() }));
 const lineSk = (k, r) => { const s = zero(); s[k] = r; return s; };
 const NAMES = Core.SKILLS.mortar.br.map((l) => l.name);
@@ -38,11 +38,12 @@ const CFG = [
   { name: '참고: 공격력 +100%', spec: team(zero(), '_me_k1') },
   { name: '참고: 공격력 +300%', spec: team(zero(), '_me_k3') },
 ];
-for (let k = 0; k < 3; k++) {
-  if (ONLY != null && +ONLY !== k) continue;
-  CFG.push({ name: `${NAMES[k]} 뿌리만`, spec: team(lineSk(k, [5, 0, 0])) });
-  if (UP) CFG.push({ name: `${NAMES[k]} 상위까지`, spec: team(lineSk(k, [5, 5, 0])) });
-  CFG.push({ name: `${NAMES[k]} 완성`, spec: team(lineSk(k, [5, 5, 1])) });
+// T33d: 노드마다 그 노드까지의 경로(앞 노드 모두 최대 + 그 노드 최대). 뿌리·윗단·궁극 = 예전 뿌리만·상위까지·완성 (--up 은 이제 늘 켜짐)
+const L = require('./eq_lib.js'), TREE = Core.SKILLS.mortar;
+for (const n of TREE.nodes) {
+  if (ONLY != null && +ONLY !== n.br) continue;
+  const P = L.skPath(TREE, n.id);
+  CFG.push({ name: `${NAMES[n.br]} ${n.nw.name}`, spec: team(P.sk), node: n, P });
 }
 
 const t0 = Date.now();
@@ -71,6 +72,15 @@ res.forEach((o, i) => { const r = SC.map((s) => o[s].d / res[0][s].d); out.push(
 out.push('');
 out.push('[새는 비율 (무기 없을 때 대비) / 팀 피해 중 박격포 몫]');
 res.forEach((o, i) => out.push(`  ${pad(CFG[i].name, 30)} ${SC.map((s) => `${o[s].leak.toFixed(2)}/${o[s].share.toFixed(2)}`).map((x) => x.padStart(10)).join(' ')}`));
+{ // 기준 대비 (T33d, tools/eq_lib.js 의 SKV): 경로 R / 목표, 노드 몫 = 경로 R / 앞 노드 경로 R
+  out.push('');
+  out.push(`[기준 대비] 경로 R(기하평균) / 목표 (0.9~1.1배면 안). 점당 = 노드 몫의 ln / 노드 목표 ln. V0 ${L.SKV.V0.toFixed(4)}, k ${L.SKV.k}`);
+  const gOf = (i) => gm(SC.map((s) => res[i][s].d / res[0][s].d));
+  const idx = {}; CFG.forEach((c, i) => { if (c.node) idx[c.node.id] = i; });
+  CFG.forEach((c, i) => { if (!c.node) return;
+    const g = gOf(i), gp = c.node.par == null ? 1 : idx[c.node.par] != null ? gOf(idx[c.node.par]) : NaN, T = Math.exp(c.P.lnT), r = g / T;
+    out.push(`  ${pad(c.name, 30)} 깊이 ${c.node.dp} 점수 ${c.P.own}/${c.P.pts}  R ${g.toFixed(2)} 목표 ${T.toFixed(2)} 비 ${r.toFixed(2)}  노드 몫 ${(g / gp).toFixed(2)} (목표 ${Math.exp(c.P.ownLn).toFixed(2)}, 점당 ${(Math.log(g / gp) / c.P.ownLn).toFixed(2)})  ${r < 1 - L.SKV.tol ? '약함' : r > 1 + L.SKV.tol ? '강함' : '안'}`); });
+}
 const txt = out.join('\n') + '\n';
 const rp = path.join(__dirname, TAG ? `mortar_eff_report_${TAG}.txt` : 'mortar_eff_report.txt');
 fs.writeFileSync(rp, txt); console.log(txt); console.log('저장:', rp);

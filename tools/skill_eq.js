@@ -10,7 +10,8 @@
      R 은 --mix 와 같이 운반 칸(2) 공격력 가짜 마디로 읽는다 (T10b 에서 더함)
    --raw (--mix, --team 과 함께): 마디로 환산하지 않고 R = M*(스킬)/M*(스킬 없음), 곧 팀이 버티는 적 체력 배수의 비. 저격포처럼 발 수가 한계라
      운반 칸 공격력을 올려도 팀 M* 가 거의 안 움직이는 무기용 (T10b)
-   사용: node tools/skill_eq.js [--only blaster.0,laser] [--runs 4] [--tag 이름] [--root|--full|--up] [--nofake] [--jit 0.2] [--from 1] [--mix | --team a,b,c,d] [--raw] */
+   노드 단위 (T33d): 구성 하나 = 그 노드까지의 경로(앞 노드 모두 최대 + 그 노드 최대). 기준(점당 가치 V0·k)은 tools/eq_lib.js 의 SKV.
+   사용: node tools/skill_eq.js [--only blaster,laser.1,gatling] [--runs 4] [--tag 이름(리포트 + skill_eq_nodes_이름.json)] [--nofake] [--jit 0.2] [--from 1] [--mix | --team a,b,c,d] [--raw] */
 const { isMainThread, parentPort } = require('worker_threads');
 const path = require('path');
 const fs = require('fs');
@@ -55,7 +56,7 @@ const S0 = val('--from') ? +val('--from') : 1;               // 시드 S0..S0+N-
 const JIT = val('--jit') != null ? +val('--jit') : 0.2;
 const TAG = val('--tag');
 const ONLY = val('--only') ? val('--only').split(',') : null;
-const VARS = args.includes('--up') ? ['up'] : args.includes('--root') ? ['root'] : args.includes('--full') ? ['full'] : ['full', 'root'];   // --up: 뿌리 5 + 상위 5 (궁극 몫을 따로 볼 때)
+
 const TEAM = val('--team') ? val('--team').split(',') : null;   // --team: 다른 무기 넷 (칸 0, 1, 3, 4)
 if (TEAM && TEAM.length !== 4) { console.error('--team 은 무기 넷 (예: blaster,shotgun,laser,pulse)'); process.exit(1); }
 const MIX = args.includes('--mix') || !!TEAM;
@@ -64,34 +65,38 @@ const RAW = MIX && args.includes('--raw');                    // --raw: 팀 M* �
 const other = (i) => (TEAM ? TEAM[i < 2 ? i : i - 1] : 'blaster');   // 운반 칸이 아닌 칸의 무기
 const FIRST = ['blaster', 'shotgun', 'laser', 'pulse'];       // 1차분 (새 트리). 2차분은 --only 로 이름을 줄 때만
 
-// 측정 대상 줄
-const lines = [];
-for (const W of Core.WEAPON_IDS) Core.SKILLS[W].br.forEach((ln, l) => {
-  const id = `${W}.${l}`;
-  if (ONLY ? !(ONLY.includes(id) || ONLY.includes(W)) : !FIRST.includes(W)) return;
-  lines.push({ id, W, l, name: ln.name, max: ln.nodes.map((nd) => nd.max) });
-});
-if (!lines.length) { console.error('대상 줄이 없습니다 (--only 확인)'); process.exit(1); }
-const types = [...new Set(lines.map((x) => x.W))];
-const zero = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-const team = (W, sk, part) => Array.from({ length: 5 }, (_, i) => (!MIX || CARRY.includes(i) ? { t: W, p: part ? [[part, 0]] : [], a: [], evo: 1, sk } : { t: other(i), p: [], a: [], evo: 1, sk: zero() }));
+// 측정 대상 노드 (T33d: 노드 단위). 구성 하나 = 그 노드까지의 경로(앞 노드 모두 최대 + 그 노드 최대). 뿌리·윗단·궁극 = 예전 뿌리만·상위까지·완성
+// --only: 무기(blaster), 가지(blaster.0), 노드 id(gatling)
+const nodes = [];
+for (const W of Core.WEAPON_IDS) {
+  const tree = Core.SKILLS[W];
+  const pick = new Set();                     // 고른 노드와 그 앞 노드들 (노드 몫 = 경로 R / 앞 노드 경로 R 이라 앞 노드도 잰다)
+  for (const n of tree.nodes) if (ONLY ? ONLY.includes(W) || ONLY.includes(`${W}.${n.br}`) || ONLY.includes(n.id) : FIRST.includes(W))
+    for (const i of L.skPath(tree, n.id).ids) pick.add(i);
+  for (const n of tree.nodes) {
+    const bid = `${W}.${n.br}`;
+    if (!pick.has(n.id)) continue;
+    const P = L.skPath(tree, n.id);
+    nodes.push({ id: n.id, W, bid, name: Core.skName ? Core.skName(n) : n.nw.name, br: tree.br[n.br].name, dp: n.dp, par: n.par, P });
+  }
+}
+if (!nodes.length) { console.error('대상 노드가 없습니다 (--only 확인)'); process.exit(1); }
+const types = [...new Set(nodes.map((x) => x.W))];
+const team = (W, sk, part) => Array.from({ length: 5 }, (_, i) => (!MIX || CARRY.includes(i) ? { t: W, p: part ? [[part, 0]] : [], a: [], evo: 1, sk } : { t: other(i), p: [], a: [], evo: 1, sk: {} }));
 const FAKE_IDS = MIX ? (args.includes('--nofake') ? [] : ['_eq_dmg50']).concat(RAW ? [] : Object.keys(KNOT)) : args.includes('--nofake') ? [] : ['_eq_dmg50', '_eq_null'];
-// 구성: 스킬 없음(기준), 가짜 줄 2개, 줄 x (완성, 뿌리만)
+// 구성: 스킬 없음(기준), 가짜 줄, 노드마다 경로
 const cfgs = [];
 for (const W of types) {
-  cfgs.push({ key: W + '|none', W, kind: 'none', spec: team(W, zero()) });
-  for (const id of FAKE_IDS) cfgs.push({ key: W + '|' + id, W, kind: 'fake', fid: id, spec: team(W, zero(), id) });
+  cfgs.push({ key: W + '|none', W, kind: 'none', spec: team(W, {}) });
+  for (const id of FAKE_IDS) cfgs.push({ key: W + '|' + id, W, kind: 'fake', fid: id, spec: team(W, {}, id) });
 }
-for (const x of lines) for (const v of VARS) {
-  const sk = zero(); sk[x.l] = v === 'full' ? x.max.slice() : v === 'up' ? [x.max[0], x.max[1], 0] : [x.max[0], 0, 0];
-  cfgs.push({ key: x.id + '|' + v, W: x.W, kind: v, line: x, spec: team(x.W, sk) });
-}
+for (const x of nodes) cfgs.push({ key: x.W + ':' + x.id, W: x.W, kind: 'node', node: x, spec: team(x.W, x.P.sk) });
 
 // 작업 실행기 (bench.js 와 같은 방식: CPU 수만큼 워커. tools/eq_lib.js)
 const errors = [];
 const runJobs = (jobs, label) => L.runJobs(__filename, jobs, label, errors);
 const COST = L.COST;                        // 오래 걸리는 작업부터 (부하 고르게)
-const KCOST = { full: 3, root: 2, none: 1, fake: 1 };
+const KCOST = { node: 2, none: 1, fake: 1 };
 const mkJobs = (list, guessOf) => list.flatMap((c) => SC.map((sk) => ({ key: c.key + '|' + sk, cost: COST[sk] * KCOST[c.kind], msg: { spec: c.spec, sk, s0: S0, N, jit: JIT, guess: guessOf(c, sk) } })))
   .sort((a, b) => b.cost - a.cost);
 
@@ -141,7 +146,7 @@ const { gm, pad, lpad, fnvStr } = L;
   const lvOf = (R) => Math.log(R) / Math.log(1.03);
   const out = [];
   out.push('도형 디펜스 진화 스킬 등가 화력 리포트 (tools/skill_eq.js)');
-  out.push(`생성: ${new Date().toISOString()}  시드 ${S0}..${S0 + N - 1}, 체력 흔들기 ±${JIT} (ln), 목표 비율 ${T}, 소요 ${mins.toFixed(1)}분, 시뮬레이션 ${sims}판, 워커 ${os.cpus().length}개${ONLY ? ', 대상 ' + ONLY.join(',') : ''}${VARS.length < 2 ? ', ' + VARS[0] + '만' : ''}`);
+  out.push(`생성: ${new Date().toISOString()}  시드 ${S0}..${S0 + N - 1}, 체력 흔들기 ±${JIT} (ln), 목표 비율 ${T}, 소요 ${mins.toFixed(1)}분, 시뮬레이션 ${sims}판, 워커 ${os.cpus().length}개${ONLY ? ', 대상 ' + ONLY.join(',') : ''}`);
   out.push('');
   out.push(TEAM ? `[방법] 섞인 팀(--team) = [${TEAM[0]}, ${TEAM[1]}, W, ${TEAM[2]}, ${TEAM[3]}], 모두 진화 0강(파츠, 증강 없음), 운반 칸 2 의 W 만 스킬. 시나리오는 bench.js 와 같다(워밍업 10초 + 측정 120초, 기지는 죽지 않음).`
     : MIX ? '[방법] 섞인 팀(--mix) = [블래스터, W, 블래스터, W, 블래스터], 모두 진화 0강(파츠, 증강 없음), 운반 칸 1, 3 의 W 만 스킬. 시나리오는 bench.js 와 같다(워밍업 10초 + 측정 120초, 기지는 죽지 않음).'
@@ -174,35 +179,34 @@ const { gm, pad, lpad, fnvStr } = L;
     for (const c of fakes) {
       const want = c.fid === '_eq_dmg50' ? 1.5 : 1;
       const r = row(`${c.W} ${FAKE[c.fid].name.replace(/가짜 (줄|마디): /, '')}`, c);
-      if (!KNOT[c.fid]) for (const q of r.qs) { cnt++; if (q.R == null || Math.abs(q.R - want) > 0.05) bad++; else worst = Math.max(worst, Math.abs(q.R - want)); }
+      if (!KNOT[c.fid] && !RAW) for (const q of r.qs) { cnt++; if (q.R == null || Math.abs(q.R - want) > 0.05) bad++; else worst = Math.max(worst, Math.abs(q.R - want)); }
       out.push(r.text);
     }
-    out.push(`  판정: ${cnt}칸 중 허용 밖 ${bad}칸, 허용 안 칸의 최대 차이 ${worst.toFixed(3)}`);
+    if (!RAW) out.push(`  판정: ${cnt}칸 중 허용 밖 ${bad}칸, 허용 안 칸의 최대 차이 ${worst.toFixed(3)}`);
     out.push('');
   }
-  const sum = [];
-  for (const v of VARS) {
-    out.push(`[줄 측정: ${v === 'full' ? '완성 (뿌리 5, 상위 5, 궁극 1 = 11점)' : v === 'up' ? '궁극 빼고 (뿌리 5, 상위 5 = 10점)' : '뿌리만 (5점)'}]  셀 = 시나리오별 R`);
-    out.push(hdr);
-    for (const x of lines) {
-      const c = cfgs.find((q) => q.key === x.id + '|' + v);
-      const r = row(`${x.id} ${x.name}`, c); out.push(r.text);
-      sum.push({ x, v, r });
-    }
-    out.push('');
+  // 노드 표: 경로 R(앞 노드까지 모두 찍은 상태) / 목표, 노드 몫 = 경로 R / 앞 노드 경로 R
+  const rowOf = new Map();
+  for (const x of nodes) rowOf.set(x.W + ':' + x.id, row(`${x.bid} ${x.name}`, cfgs.find((q) => q.key === x.W + ':' + x.id)));
+  const fx = (v, d) => (isNaN(v) ? '-' : v.toFixed(d));
+  out.push(`[노드 측정] 셀 = 시나리오별 경로 R (그 노드까지 모두 최대로 찍은 상태 / 스킬 없음). 기준: 깊이 d 의 점당 ln R = V0 (1 + k (d-1)), V0 = ln1.5/5 = ${L.SKV.V0.toFixed(4)}, k = ${L.SKV.k}`);
+  out.push(hdr);
+  for (const x of nodes) out.push(rowOf.get(x.W + ':' + x.id).text);
+  out.push('');
+  if (RAW) out.push('  (--raw: 팀 M* 의 비라 같은 무기 팀 기준의 목표보다 작게 나온다. 목표·비는 참고만, 판정 안 함. 줄끼리·노드끼리 비교에 쓴다)');
+  out.push(`[기준 대비] 경로 R 이 목표의 ${1 - L.SKV.tol}~${1 + L.SKV.tol}배면 안. 노드 몫 = 경로 R / 앞 노드 경로 R, 점당 = 노드 몫의 ln / 노드 점수 / 그 깊이의 기준 점당 값`);
+  out.push('  ' + pad('노드', 30) + lpad('깊이', 5) + lpad('점수', 6) + lpad('경로점', 7) + lpad('경로 R', 8) + lpad('목표', 7) + lpad('비', 7) + lpad('노드 몫', 9) + lpad('목표 몫', 9) + lpad('점당 비', 9) + '  판정');
+  const tbl = [];
+  for (const x of nodes) {
+    const g = rowOf.get(x.W + ':' + x.id).g, pr = x.par != null ? rowOf.get(x.W + ':' + x.par) : null;
+    const gp = x.par == null ? 1 : pr ? pr.g : NaN, T = Math.exp(x.P.lnT), own = g / gp, ownT = Math.exp(x.P.ownLn);
+    const ratio = g / T, perPt = Math.log(own) / x.P.ownLn;
+    const ok = RAW ? '-' : isNaN(ratio) ? '-' : ratio < 1 - L.SKV.tol ? '약함' : ratio > 1 + L.SKV.tol ? '강함' : '안';
+    tbl.push({ W: x.W, br: x.bid, node: x.id, name: x.name, dp: x.dp, pts: x.P.own, path: x.P.pts, R: +fx(g, 3), T: +T.toFixed(3), ratio: +fx(ratio, 3), own: +fx(own, 3), ownT: +ownT.toFixed(3), perPt: +fx(perPt, 2) });
+    out.push('  ' + pad(`${x.bid} ${x.name}`, 30) + lpad(String(x.dp), 5) + lpad(String(x.P.own), 6) + lpad(String(x.P.pts), 7) + lpad(fx(g, 2), 8) + lpad(T.toFixed(2), 7) + lpad(fx(ratio, 2), 7) + lpad(fx(own, 2), 9) + lpad(ownT.toFixed(2), 9) + lpad(fx(perPt, 2), 9) + '  ' + ok);
   }
-  if (VARS.length === 2) {
-    out.push('[요약] 줄 / 완성 R / 뿌리만 R / 완성의 시나리오 최고, 최저');
-    for (const x of lines) {
-      const f = sum.find((s) => s.x === x && s.v === 'full').r, o = sum.find((s) => s.x === x && s.v === 'root').r;
-      // 포화는 가장 높은 쪽(무한대), 못버팀은 가장 낮은 쪽으로 센다
-      const ok = SC.map((sk, i) => { const q = f.qs[i]; return { sk, v: q.R != null ? q.R : q.s === '포화' ? Infinity : q.s === '못버팀' ? 0 : NaN, t: q.R != null ? q.R.toFixed(2) : q.s }; })
-        .filter((y) => !isNaN(y.v)).sort((a, b) => b.v - a.v);
-      const nInf = ok.filter((y) => y.v === Infinity).length;
-      out.push('  ' + pad(`${x.id} ${x.name}`, 30) + lpad(isNaN(f.g) ? '-' : f.g.toFixed(2), 7) + lpad(isNaN(o.g) ? '-' : o.g.toFixed(2), 8) + (ok.length ? `   최고 ${ok[0].sk} ${ok[0].t}${nInf > 1 ? ` (포화 ${nInf}곳)` : ''}, 최저 ${ok[ok.length - 1].sk} ${ok[ok.length - 1].t}` : ''));
-    }
-    out.push('');
-  }
+  out.push('');
+  if (TAG) fs.writeFileSync(path.join(__dirname, `skill_eq_nodes_${TAG}.json`), JSON.stringify({ meta: { mode: TEAM ? 'team:' + TEAM.join(',') + (RAW ? ':raw' : '') : MIX ? 'mix' + (RAW ? ':raw' : '') : 'same', runs: N, from: S0, V0: L.SKV.V0, k: L.SKV.k }, nodes: tbl }, null, 1));
   const digest = fnvStr(JSON.stringify([...res.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, r]) => [k, r && (r.fail || r.lnM.toFixed(12))])));
   out.push(`[결정성] 결과 해시 ${digest.toString(16)} (같은 입력이면 같아야 한다)`);
   out.push(`[오류] ${errors.length}건`, ...errors.slice(0, 10));
