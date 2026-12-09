@@ -1,0 +1,101 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 4,
+  "from": 5,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "rail",
+   "br": "rail.1",
+   "node": "laserm",
+   "name": "조준 레이저",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.316,
+   "T": 1.275,
+   "ratio": 1.032,
+   "own": 1.316,
+   "ownT": 1.275,
+   "perPt": 1.13
+  },
+  {
+   "W": "rail",
+   "br": "rail.1",
+   "node": "markv",
+   "name": "표식",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.619,
+   "T": 1.556,
+   "ratio": 1.041,
+   "own": 1.23,
+   "ownT": 1.22,
+   "perPt": 1.04
+  },
+  {
+   "W": "rail",
+   "br": "rail.1",
+   "node": "crack",
+   "name": "균열",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 2.361,
+   "T": 2.241,
+   "ratio": 1.054,
+   "own": 1.458,
+   "ownT": 1.44,
+   "perPt": 1.03
+  },
+  {
+   "W": "rail",
+   "br": "rail.3",
+   "node": "beacon",
+   "name": "표지기",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.268,
+   "T": 1.275,
+   "ratio": 0.994,
+   "own": 1.268,
+   "ownT": 1.275,
+   "perPt": 0.98
+  },
+  {
+   "W": "rail",
+   "br": "rail.3",
+   "node": "bwatch",
+   "name": "감시 사격",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.553,
+   "T": 1.556,
+   "ratio": 0.998,
+   "own": 1.224,
+   "ownT": 1.22,
+   "perPt": 1.02
+  },
+  {
+   "W": "rail",
+   "br": "rail.3",
+   "node": "bboom",
+   "name": "임계 폭발",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 2.352,
+   "T": 2.241,
+   "ratio": 1.05,
+   "own": 1.515,
+   "ownT": 1.44,
+   "perPt": 1.14
+  }
+ ]
+}

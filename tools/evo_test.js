@@ -829,7 +829,7 @@ function scene(type, lines, secs, opt) {
     for (let k = 0; k < 6; k++) { const h = A.hp; shoot(w); got.push(+((h - A.hp) / D).toFixed(6)); }
     assert.deepStrictEqual(got, [1, 2, 3, 4, 5, 5].map((n) => +((1 + n * 3 * RL.mk) * (1 + n * 2 * RL.mv)).toFixed(6)), '표식 ' + got);
     near(A.vulnPct, 5 * 2 * RL.mv, '받는 피해 +'); assert(A.vulnT > 0); }
-  // 균열: 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 ckP (보스 1/5) 를 더 깎는다. 한 발에 D x ckY 까지. 조각 연출. 옮겨 갈 때 겹을 모두 이어받음
+  // 균열: 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 ckP (보스 x BOSS_PCT) 를 더 깎는다. 한 발에 D x ckY 까지. 조각 연출. 옮겨 갈 때 겹을 모두 이어받음
   { const { w, S, D } = mk({ laserm: 3, crack: 1 }); const P = RL.ckP, Y = RL.ckY, m5 = 1 + 5 * 3 * RL.mk;
     const A = foe2(250, 300, { hp: 1e9 * D, maxHp: 10 * D }); let h = A.hp;
     for (let k = 0; k < 4; k++) shoot(w);
@@ -837,7 +837,7 @@ function scene(type, lines, secs, opt) {
     near((h - A.hp) / D, m5 + Math.min(P * 10, Y), '5겹: 최대 체력의 ' + P * 100 + '%'); assert(S.fx.some((f) => f.k === 'chip'), '조각 연출');
     A.maxHp = 1e6 * D; h = A.hp; shoot(w); near((h - A.hp) / D, m5 + Y, '한 발에 D x ' + Y + ' 까지');
     const bo = foe2(150, 300, { hp: 1e9 * D, maxHp: 10 * D, boss: true, type: 'giant' }); A.hp = 1; shoot(w); assert(w.mk === bo && w.mkN === 5, '균열: 겹을 모두 이어받음');
-    for (let k = 0; k < 4; k++) shoot(w); h = bo.hp; shoot(w); assert(w.mk === bo); near((h - bo.hp) / D, m5 + Math.min(P * 10 / 5, Y), '보스는 1/5'); }
+    for (let k = 0; k < 4; k++) shoot(w); h = bo.hp; shoot(w); assert(w.mk === bo); near((h - bo.hp) / D, m5 + Math.min(P * 10 * Core.BOSS_PCT, Y), '보스는 BOSS_PCT 배'); }
   { const { w, S } = mk({ laserm: 3 }); foeH(250, 300, 1e11); for (let k = 0; k < 6; k++) shoot(w); assert(!S.fx.some((f) => f.k === 'chip'), '균열 없으면 조각 없음'); }
   // 점사 + 조준 레이저: 뒤 발도 고정한 적에게 겹 보너스, 표적이 죽으면 옮겨 간 표적에게
   { const { w, D } = mk({ laserm: 3, burst: 3 }); const A = foeH(250, 300, 1e11); shoot(w); for (let i = 0; i < 20; i++) Core.step(1 / 60);
