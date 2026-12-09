@@ -346,7 +346,7 @@ function scene(type, lines, secs, opt) {
   { game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 1, heatw: 1 }; Core.dirty(w); foe2(250, 200); const S = Core.S; S.spawnAcc = -1e9; w.cd = 0; const st = Core.stats(w);
     assert(Math.abs(st.spray - BL.spray) < 1e-12 && Math.abs(st.ratePct - 3 * BL.gat) < 1e-9, '난사 배수 BL.spray, 개틀링 랭크당 BL.gat');
     const T = [], angs = []; let racks = 0, hot = 0, cones = 0; const cs = new WeakSet();
-    for (let i = 0; i < 60 * 9; i++) { const n0 = w.n; S.snd.length = 0; const nf = S.fx.length; if (!w.rl && Core.heatLevel(w) >= 0.9) hot = 1; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; for (const f of S.fx) if (f.k === 'fcone' && !cs.has(f)) { cs.add(f); cones++; } if (w.n > n0) { T.push(S.t); const b = S.bullets[S.bullets.length - 1]; angs.push(Math.atan2(b.vx, -b.vy)); } }
+    for (let i = 0; i < 60 * 9; i++) { const n0 = w.n; S.snd.length = 0; const nf = S.fx.length; if (!w.rl && Core.heatLevel(w) >= 0.9) hot = 1; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; for (const f of S.fx) if (f.k === 'hwave' && !cs.has(f)) { cs.add(f); cones++; } if (w.n > n0) { T.push(S.t); const b = S.bullets[S.bullets.length - 1]; angs.push(Math.atan2(b.vx, -b.vy)); } }
     const gaps = []; for (let i = 1; i < T.length; i++) gaps.push(T[i] - T[i - 1]);
     const rl = gaps.map((g, i) => (g > 0.5 ? i : -1)).filter((i) => i >= 0);
     assert(rl.length >= 2 && racks >= 2, '난사: 탄띠를 다 쓰면 재장전 ' + rl.length + ' ' + racks);
@@ -385,7 +385,7 @@ function scene(type, lines, secs, opt) {
     game(1); const w = put('blaster', 2, 100, true); w.sk = { turret: 3, twinturr: 1, volley: 1 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
     foe2(250, 300, { hp: 1e9, maxHp: 1e9 }); const big = foe2(150, 200);
     const seen = new WeakSet(); let vb = [];
-    for (let i = 0; i < 60 * (BL.volCd + 0.3); i++) { Core.step(1 / 60); for (const b of S.bullets) if (b.big && !seen.has(b)) { seen.add(b); vb.push(b); } }
+    for (let i = 0; i < 60 * (BL.volCd + 0.3); i++) { Core.step(1 / 60); for (const b of S.bullets) if (b.vl && !seen.has(b)) { seen.add(b); vb.push(b); } }
     assert(vb.length === 3 && vb.every((b) => b.smT === big && Math.abs(b.dmg - st.dmg * BL.volD) < 1e-9), '일제 포화: 셋이 같은 적에게 ' + vb.length); }
   { // 점착탄·확산·유폭·이동
     game(1); const w = put('blaster', 2, 100, true); w.sk = { stick: 3 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);

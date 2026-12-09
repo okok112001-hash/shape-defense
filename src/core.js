@@ -3085,17 +3085,18 @@ function turretPos(slot, k) {
 // 열파: 재장전할 때 무기 앞 부채꼴(길이 사거리 x BL.hwR, 반각 BL.hwA) 안의 적 (기지에 가까운 6명까지)
 function heatWave(w, slot, st) {
   const wx = (slot + 0.5) * LW, wy = H - 2, R = st.range * H * BL.hwR, list = [];
-  fx({ k: 'fcone', d: 0.32, x: wx, y: wy - 8, sp: BL.hwA * 1.3, c: st.color });
+  const f = fx({ k: 'hwave', d: 0.6, x: wx, y: wy - 12, r: R, sp: BL.hwA, c: st.color });   // 화면: 아지랑이 물결이 부채꼴로 밀려 나감
   for (let i = 0, n = S.enemies.length; i < n; i++) {
     const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0) continue;
     const dx = e.x - wx, dy = wy - e.y;
     if (dx * dx + dy * dy <= (R + e.r) * (R + e.r) && Math.abs(Math.atan2(dx, dy)) <= BL.hwA) list.push(e);
   }
   capPick(list, 6);
+  if (f) f.pt = list.map((e) => [e.x, e.y, e.r]);   // 맞은 적마다 불티 (화면)
   for (const e of list) { hit(e, st.dmg * st.hw, st, true); if (!e.dead && !ghW(st)) burnOn(e, st, st.dmg * st.hwB, 0); }
 }
 // 점착탄: 적에 파편 n 개. PF_N 개가 되면 터진다 (파편의 주인 능력치는 마지막으로 박은 무기)
-let pfDep = 0;
+let pfDep = 0, pfDl = 0;   // pfDl: 화면의 터짐 늦춤 (파편이 날아가는 동안)
 function pfAdd(e, st, n) {
   if (e.dead || e.cr) return;
   e.pf = (e.pf || 0) + n; e.pfS = st;
@@ -3106,7 +3107,7 @@ function pfBoom(e, m) {
   const st = e.pfS, n = Math.min(e.pf, PF_N); e.pf = 0;
   if (!st || !(n > 0)) return;
   const x = e.x, y = e.y;
-  fx({ k: 'boom', d: 0.2, x, y, r: 18 + 4 * n, c: st.color, lt: 1 });
+  fx({ k: 'pfb', d: 0.24 + pfDl + pfDep * 0.07, dl: pfDl + pfDep * 0.07, x, y, r: 18 + 4 * n, n, c: st.color, lt: 1 });   // 유폭은 차례로 조금씩 늦게 (화면)
   hit(e, st.dmg * st.pf * (n / PF_N) * m, st, true);
   if (pfDep >= 4) return;
   pfDep++;
@@ -3119,7 +3120,9 @@ function pfBoom(e, m) {
     const list = [];
     for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && Math.hypot(o.x - x, o.y - y) <= PF_SR + o.r * 0.5) list.push(o); }
     list.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-    for (let i = 0; i < Math.min(st.pfSp, list.length); i++) pfAdd(list[i], st, 1);
+    const d0 = pfDl; pfDl += 0.16;
+    for (let i = 0; i < Math.min(st.pfSp, list.length); i++) { const o = list[i]; fx({ k: 'pfsp', d: 0.3, x, y, x1: o.x, y1: o.y, c: st.color }); pfAdd(o, st, 1); }   // 화면: 파편이 짧은 호를 그리며 날아가 박힘
+    pfDl = d0;
   }
   pfDep--;
 }
@@ -3129,8 +3132,8 @@ function pfMove(e) {
   let nx = null, bd = PF_MR;
   for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o === e || o.dead || o.cr || o.y + o.r <= 0) continue; const d = Math.hypot(o.x - e.x, o.y - e.y) - o.r; if (d < bd) { bd = d; nx = o; } }
   if (!nx) return;
-  fx({ k: 'pfmv', d: 0.25, x: e.x, y: e.y, x1: nx.x, y1: nx.y, c: st.color });
-  if (pfDep < 4) { pfDep++; pfAdd(nx, st, n); pfDep--; }
+  fx({ k: 'pfmv', d: 0.42, x: e.x, y: e.y, x1: nx.x, y1: nx.y, n: Math.min(n, PF_N), c: st.color });   // 화면: 조각들이 휘어진 길로 날아가고 궤적이 잠깐 남음
+  if (pfDep < 4) { const d0 = pfDl; pfDl += 0.2; pfDep++; pfAdd(nx, st, n); pfDep--; pfDl = d0; }
 }
 // 일제 포화: 사거리 안에서 체력이 가장 많은 적 (레인 무관)
 function volTarget(st) {
@@ -3237,8 +3240,8 @@ function skillStep(w, i, st, dt) {
             for (let k = 0; k < n; k++) { const tp = turretPos(i, k); src.push([tp[0], tp[1]]); }
             for (const [x, y] of src) {
               const ang = Math.atan2(t.x - x, y - t.y);
-              bullet(x, y, ang, st.dmg * st.vol, st, H + 120, { pierce: 0, rico: 0, split: 0, r: 9, big: 1, smT: t, sp: 820 });
-              fx({ k: 'slugf', d: 0.3, x, y: y - 6, c: st.color });
+              bullet(x, y, ang, st.dmg * st.vol, st, H + 120, { pierce: 0, rico: 0, split: 0, r: 9, vl: 1, smT: t, sp: 820 });
+              fx({ k: 'muz', d: 0.14, x, y: y - 6, a: ang, c: st.color, sp: 0, g: 0, vl: 1 });   // 쏘는 순간 (총구 섬광을 크게)
             }
           }
         }
@@ -3867,7 +3870,9 @@ function step(dt) {
     if (b.smT) {                             // 분열 탄창의 탄: 노린 적만 따라가 맞힌다 (그 적이 쓰러지면 사라짐)
       const o = b.smT; if (o.dead) { b.dead = true; continue; }
       const dx = o.x - b.x, dy = o.y - b.y, l = Math.hypot(dx, dy) || 1;
-      if (l <= o.r + b.r) { smIn = true; hit(o, b.dmg, b.st, true); smIn = false; if (b.smg === 1) smagGo(o, b.st, 2, b.smC); b.dead = true; continue; }
+      if (l <= o.r + b.r) {
+        if (b.vl && !(S.t - (o.vlT == null ? -9 : o.vlT) < 0.1)) { o.vlT = S.t; fx({ k: 'boom', d: 0.42, x: o.x, y: o.y, r: 30 + o.r * 0.8, c: b.st.color }); }   // 일제 포화가 맞은 자리 (화면, 함께 맞으면 한 번)
+        smIn = true; hit(o, b.dmg, b.st, true); smIn = false; if (b.smg === 1) smagGo(o, b.st, 2, b.smC); b.dead = true; continue; }
       const sp = Math.hypot(b.vx, b.vy); b.vx = dx / l * sp; b.vy = dy / l * sp;
       continue;
     }
@@ -4678,7 +4683,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
