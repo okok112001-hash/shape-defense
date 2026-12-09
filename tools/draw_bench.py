@@ -7,7 +7,7 @@
      python tools/draw_bench.py paper index.html none none none none
      python tools/draw_bench.py paper index.html none none drawFireStrip VX.glow   # 함수를 꺼 보며 범인 찾기
      DRAW_TEAM=mortar python tools/draw_bench.py paper index.html none none none   # 박격포 다섯 자루 (줄마다 무거운 조합, T5a)
-     DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무 (가지 둘씩)
+     DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무, mortar 는 T33i 나무 (가지 둘씩)
      DRAW_FLING=1 python tools/draw_bench.py paper index.html none none none     # 큰 한 방에 쓰러지는 적(fling) 40개를 늘 띄워 둔다 (T10c. 기준 html 은 fling 을 그리지 않아 그 비용이 빠진다)
      DRAW_TEAM=acid DRAW_RAIN=1 python tools/draw_bench.py paper index.html none none none   # 폭우가 그치면 0.5초 뒤 다시 내린다 (T10d. 고이는 웅덩이가 늘 있고, 마르는 묶음과 겹친다)
      DRAW_T11=1 python tools/draw_bench.py paper index.html none none none      # 정예(적 절반)와 돌격체·석화체·교란체·망령체, 망령 회복 빛 6명 (T11, T12, T13a. 기준 html 이 그 보스를 모르면 같은 자리에 거대체)
@@ -62,7 +62,9 @@ window.__game = {'''
           const MK = [[[5,5,1],[5,4,0],[0,0,0]], [[0,0,0],[5,5,1],[5,4,0]], [[5,4,0],[0,0,0],[5,5,1]], [[5,5,1],[0,0,0],[5,4,0]], [[0,0,0],[5,4,0],[5,5,1]]];
           const PSK = [{novab: 3, echo: 2, twinstar: 1, orbb: 3, reson: 2, meteor: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2, rwback: 1}, {novab: 3, echo: 2, afterg: 1, ripple: 3, rwmulti: 2, rwback: 1},
             {orbb: 3, reson: 2, meteor: 1, fieldb: 3, well: 2, antigrav: 1}, {ripple: 3, rwmulti: 2, rwback: 1, orbb: 3, reson: 2, meteor: 1}];   // T33h 펄스 나무 (DRAW_TEAM=pulse, 기준 html 은 모르는 노드를 버림)
-          S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'pulse' ? Object.assign({}, PSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
+          const MSK = [{nukeb: 3, shockw: 2, chainuke: 1, crackb: 3, aftersh: 2, bigquake: 1}, {carpet: 3, bombbay: 1, airstrike: 1, nukeb: 3, shockw: 2, fallout: 1}, {missile: 3, mirv: 2, twinm: 1, crackb: 3, aftersh: 2, delayf: 1},
+            {nukeb: 3, shockw: 2, fallout: 1, missile: 3, mirv: 2, twinm: 1}, {crackb: 3, aftersh: 2, delayf: 1, carpet: 3, bombbay: 1, airstrike: 1}];   // T33i 박격포 나무 (가지 둘씩, 기준 html 은 모르는 노드를 버림)
+          S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         await pg.evaluate(FOE)
         if os.environ.get('DRAW_FLING'):

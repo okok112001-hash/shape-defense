@@ -4,7 +4,7 @@
    결과: dist/skill/<후보>_<테마>_<가로>_<장면>.png 와 _crop.png (창만), 창 높이가 화면에 드는지 줄로 찍음
    장면: a 찍은 칸·찍을 수 있는 칸·잠긴 칸·궁극이 다 보이는 상태(레이저), b 막 진화(펄스, 포인트 3), c 다 찍음에 가까움(전격기, 포인트 0),
    d 잠긴 궁극을 고름(설명 칸 잠김), e 다 찍은 궁극을 고름(설명 칸 최대), f 가장 긴 줄 이름(전격기 '떠돌이 번개', 세 줄 모두 찍음),
-   g~j T33a 시험용 나무(가지 5개·깊이 5·택일 고름 / 가지 3개 택일 고르기 전 / 고른 뒤 / 택일 확인 창), k·l 블래스터 나무(T33e, 택일 고른 뒤 / 택일 확인 창), m 산탄포, n 레이저, o·p 펄스 나무(T33h, 택일 고른 뒤 / 확인 창)
+   g~j T33a 시험용 나무(가지 5개·깊이 5·택일 고름 / 가지 3개 택일 고르기 전 / 고른 뒤 / 택일 확인 창), k·l 블래스터 나무(T33e, 택일 고른 뒤 / 택일 확인 창), m 산탄포, n 레이저, o·p 펄스 나무(T33h, 택일 고른 뒤 / 확인 창), q·r 박격포 나무(T33i)
    VW, VH 환경 변수로 화면 크기 (기본 390x760), RM=1 움직임 줄이기"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
@@ -38,7 +38,10 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       'n': (4, 'laser', 100, 20, {'holdb': 3, 'lens': 2, 'always': 1, 'prismb': 3, 'mirror': 2, 'meltb': 3, 'frostb': 3}, 'frostsp', 'live'),
       # T33h 펄스 나무: o 택일 둘 고른 뒤 네 가지에 찍음, p 택일 확인 창
       'o': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'afterg': 1, 'orbb': 3, 'fieldb': 3, 'well': 2, 'antigrav': 1}, 'ripple', 'live'),
-      'p': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'fieldb': 3, 'well': 2}, 'collapse', 'live', 'ask')}
+      'p': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'fieldb': 3, 'well': 2}, 'collapse', 'live', 'ask'),
+      # T33i 박격포 나무: q 택일 둘 고른 뒤 네 가지에 찍음, r 택일 확인 창
+      'q': (4, 'mortar', 100, 20, {'nukeb': 3, 'shockw': 2, 'fallout': 1, 'carpet': 3, 'missile': 3, 'crackb': 3, 'aftersh': 2}, 'mirv', 'live'),
+      'r': (4, 'mortar', 100, 20, {'crackb': 3, 'aftersh': 2, 'nukeb': 3}, 'delayf', 'live', 'ask')}
 TREES = """window.__trees={
   g: Core.TREE([Core.LINE('탄막', [Core.SN('gatling', 3), Core.SN('heatw', 2), Core.SN('spray', 1, 3)]),
     Core.LINE('빛살', [Core.SN('stick', 2), Core.SN('pfspread', 3), Core.SN('uboom', 1, 3, {alt: 'a'}), Core.SN('turret', 2, 1, {par: 'pfspread', alt: 'a'}), Core.SN('drone', 3), Core.SN('twinturr', 1, 3)]),
