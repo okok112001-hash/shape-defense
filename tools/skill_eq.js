@@ -189,24 +189,24 @@ const { gm, pad, lpad, fnvStr } = L;
   const rowOf = new Map();
   for (const x of nodes) rowOf.set(x.W + ':' + x.id, row(`${x.bid} ${x.name}`, cfgs.find((q) => q.key === x.W + ':' + x.id)));
   const fx = (v, d) => (isNaN(v) ? '-' : v.toFixed(d));
-  out.push(`[노드 측정] 셀 = 시나리오별 경로 R (그 노드까지 모두 최대로 찍은 상태 / 스킬 없음). 기준: 깊이 d 의 점당 ln R = V0 (1 + k (d-1)), V0 = ln1.5/5 = ${L.SKV.V0.toFixed(4)}, k = ${L.SKV.k}`);
+  out.push(`[노드 측정] 셀 = 시나리오별 경로 R (그 노드까지 모두 최대로 찍은 상태 / 스킬 없음). 기준: 깊이 d 의 점당 ln R = V0 r^(d-1), V0 = ln1.5/5 = ${L.SKV.V0.toFixed(4)}, r = ${L.SKV.r.toFixed(4)}`);
   out.push(hdr);
   for (const x of nodes) out.push(rowOf.get(x.W + ':' + x.id).text);
   out.push('');
   if (RAW) out.push('  (--raw: 팀 M* 의 비라 같은 무기 팀 기준의 목표보다 작게 나온다. 목표·비는 참고만, 판정 안 함. 줄끼리·노드끼리 비교에 쓴다)');
-  out.push(`[기준 대비] 경로 R 이 목표의 ${1 - L.SKV.tol}~${1 + L.SKV.tol}배면 안. 노드 몫 = 경로 R / 앞 노드 경로 R, 점당 = 노드 몫의 ln / 노드 점수 / 그 깊이의 기준 점당 값`);
+  out.push(`[기준 대비] 경로 R 이 목표의 ${1 - L.SKV.tol}~${1 + L.SKV.tol}배, 노드 점수 ${L.SKV.ownMin}점 이상이면 점당 비도 ${1 - L.SKV.own}~${1 + L.SKV.own} 이면 안. 노드 몫 = 경로 R / 앞 노드 경로 R, 점당 = 노드 몫의 ln / 노드 점수 / 그 깊이의 기준 점당 값`);
   out.push('  ' + pad('노드', 30) + lpad('깊이', 5) + lpad('점수', 6) + lpad('경로점', 7) + lpad('경로 R', 8) + lpad('목표', 7) + lpad('비', 7) + lpad('노드 몫', 9) + lpad('목표 몫', 9) + lpad('점당 비', 9) + '  판정');
   const tbl = [];
   for (const x of nodes) {
     const g = rowOf.get(x.W + ':' + x.id).g, pr = x.par != null ? rowOf.get(x.W + ':' + x.par) : null;
     const gp = x.par == null ? 1 : pr ? pr.g : NaN, T = Math.exp(x.P.lnT), own = g / gp, ownT = Math.exp(x.P.ownLn);
     const ratio = g / T, perPt = Math.log(own) / x.P.ownLn;
-    const ok = RAW ? '-' : isNaN(ratio) ? '-' : ratio < 1 - L.SKV.tol ? '약함' : ratio > 1 + L.SKV.tol ? '강함' : '안';
+    const ok = RAW ? '-' : L.skJudge(ratio, perPt, x.P.own);
     tbl.push({ W: x.W, br: x.bid, node: x.id, name: x.name, dp: x.dp, pts: x.P.own, path: x.P.pts, R: +fx(g, 3), T: +T.toFixed(3), ratio: +fx(ratio, 3), own: +fx(own, 3), ownT: +ownT.toFixed(3), perPt: +fx(perPt, 2) });
     out.push('  ' + pad(`${x.bid} ${x.name}`, 30) + lpad(String(x.dp), 5) + lpad(String(x.P.own), 6) + lpad(String(x.P.pts), 7) + lpad(fx(g, 2), 8) + lpad(T.toFixed(2), 7) + lpad(fx(ratio, 2), 7) + lpad(fx(own, 2), 9) + lpad(ownT.toFixed(2), 9) + lpad(fx(perPt, 2), 9) + '  ' + ok);
   }
   out.push('');
-  if (TAG) fs.writeFileSync(path.join(__dirname, `skill_eq_nodes_${TAG}.json`), JSON.stringify({ meta: { mode: TEAM ? 'team:' + TEAM.join(',') + (RAW ? ':raw' : '') : MIX ? 'mix' + (RAW ? ':raw' : '') : 'same', runs: N, from: S0, V0: L.SKV.V0, k: L.SKV.k }, nodes: tbl }, null, 1));
+  if (TAG) fs.writeFileSync(path.join(__dirname, `skill_eq_nodes_${TAG}.json`), JSON.stringify({ meta: { mode: TEAM ? 'team:' + TEAM.join(',') + (RAW ? ':raw' : '') : MIX ? 'mix' + (RAW ? ':raw' : '') : 'same', runs: N, from: S0, V0: L.SKV.V0, r: L.SKV.r }, nodes: tbl }, null, 1));
   const digest = fnvStr(JSON.stringify([...res.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, r]) => [k, r && (r.fail || r.lnM.toFixed(12))])));
   out.push(`[결정성] 결과 해시 ${digest.toString(16)} (같은 입력이면 같아야 한다)`);
   out.push(`[오류] ${errors.length}건`, ...errors.slice(0, 10));

@@ -74,12 +74,12 @@ out.push('[새는 비율 (무기 없을 때 대비) / 팀 피해 중 박격포 �
 res.forEach((o, i) => out.push(`  ${pad(CFG[i].name, 30)} ${SC.map((s) => `${o[s].leak.toFixed(2)}/${o[s].share.toFixed(2)}`).map((x) => x.padStart(10)).join(' ')}`));
 { // 기준 대비 (T33d, tools/eq_lib.js 의 SKV): 경로 R / 목표, 노드 몫 = 경로 R / 앞 노드 경로 R
   out.push('');
-  out.push(`[기준 대비] 경로 R(기하평균) / 목표 (0.9~1.1배면 안). 점당 = 노드 몫의 ln / 노드 목표 ln. V0 ${L.SKV.V0.toFixed(4)}, k ${L.SKV.k}`);
+  out.push(`[기준 대비] 경로 R(기하평균) / 목표 (0.9~1.1배면 안). 점당 = 노드 몫의 ln / 노드 목표 ln. V0 ${L.SKV.V0.toFixed(4)}, r ${L.SKV.r.toFixed(4)}, 노드 ${L.SKV.ownMin}점 이상은 점당 비 ${1 - L.SKV.own}~${1 + L.SKV.own}`);
   const gOf = (i) => gm(SC.map((s) => res[i][s].d / res[0][s].d));
   const idx = {}; CFG.forEach((c, i) => { if (c.node) idx[c.node.id] = i; });
   CFG.forEach((c, i) => { if (!c.node) return;
     const g = gOf(i), gp = c.node.par == null ? 1 : idx[c.node.par] != null ? gOf(idx[c.node.par]) : NaN, T = Math.exp(c.P.lnT), r = g / T;
-    out.push(`  ${pad(c.name, 30)} 깊이 ${c.node.dp} 점수 ${c.P.own}/${c.P.pts}  R ${g.toFixed(2)} 목표 ${T.toFixed(2)} 비 ${r.toFixed(2)}  노드 몫 ${(g / gp).toFixed(2)} (목표 ${Math.exp(c.P.ownLn).toFixed(2)}, 점당 ${(Math.log(g / gp) / c.P.ownLn).toFixed(2)})  ${r < 1 - L.SKV.tol ? '약함' : r > 1 + L.SKV.tol ? '강함' : '안'}`); });
+    out.push(`  ${pad(c.name, 30)} 깊이 ${c.node.dp} 점수 ${c.P.own}/${c.P.pts}  R ${g.toFixed(2)} 목표 ${T.toFixed(2)} 비 ${r.toFixed(2)}  노드 몫 ${(g / gp).toFixed(2)} (목표 ${Math.exp(c.P.ownLn).toFixed(2)}, 점당 ${(Math.log(g / gp) / c.P.ownLn).toFixed(2)})  ${L.skJudge(r, Math.log(g / gp) / c.P.ownLn, c.P.own)}`); });
 }
 const txt = out.join('\n') + '\n';
 const rp = path.join(__dirname, TAG ? `mortar_eff_report_${TAG}.txt` : 'mortar_eff_report.txt');

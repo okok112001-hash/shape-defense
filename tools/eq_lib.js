@@ -89,11 +89,21 @@ const lpad = (s, n) => { s = String(s); return ' '.repeat(Math.max(0, n - width(
 function fnvStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return h >>> 0; }
 
 /* ---------- 스킬 점당 가치 기준 (T33d, docs/evolution2.md 3절) ----------
-   깊이 d 노드(1 = 진화 문장 바로 위)에 쓴 포인트 한 점의 값 = ln R 로 V0 (1 + k (d - 1)).
-   예전 목표(T17r: 뿌리 5점 R 1.5, 뿌리 5 + 윗단 5 + 궁극 3점 R 3.5)에서 옮김: V0 = ln 1.5 / 5, k = 0.22 (정확히 맞추면 0.2226).
-   노드까지의 경로(앞 노드 모두 다 찍고 그 노드도 다 찍음)의 목표 R = exp(경로의 점수 x 점당 값 합). 판정 폭은 경로 R 의 0.9~1.1배 (예전과 같음). */
-const SKV = { V0: Math.log(1.5) / 5, k: 0.22, tol: 0.1 };
-const skPerPt = (d) => SKV.V0 * (1 + SKV.k * (d - 1));
+   깊이 d 노드(1 = 진화 문장 바로 위)에 쓴 포인트 한 점의 값 = ln R 로 V0 x r^(d - 1) (사용자 2026-12-09: 기하, 깊이 5 의 한 점 = 깊이 1 의 2~2.5배).
+   V0 = ln 1.5 / 5 (예전 뿌리 5점 R 1.5 와 같음), r = √1.5 (깊이 3 에서 1.5배, 깊이 5 에서 2.25배).
+   노드까지의 경로(앞 노드 모두 다 찍고 그 노드도 다 찍음)의 목표 R = exp(경로의 점수 x 점당 값 합).
+   판정: 경로 R 이 목표의 0.9~1.1배 (tol), 그리고 노드 점수가 ownMin 이상이면 노드 몫의 ln 이 그 노드 목표 ln 의 0.8~1.2배 (own).
+   작은 노드(1~2점)는 몫이 측정 흔들림보다 작아 경로로만 본다. */
+const SKV = { V0: Math.log(1.5) / 5, r: Math.sqrt(1.5), tol: 0.1, own: 0.2, ownMin: 3 };
+const skPerPt = (d) => SKV.V0 * Math.pow(SKV.r, d - 1);
+// 판정: '안' | '약함' | '강함' (경로 비 ratio, 점당 비 perPt = 노드 몫 ln / 노드 목표 ln, 노드 점수 pts)
+function skJudge(ratio, perPt, pts) {
+  if (isNaN(ratio)) return '-';
+  if (ratio < 1 - SKV.tol) return '약함';
+  if (ratio > 1 + SKV.tol) return '강함';
+  if (pts >= SKV.ownMin && !isNaN(perPt)) { if (perPt < 1 - SKV.own) return '몫 약함'; if (perPt > 1 + SKV.own) return '몫 강함'; }
+  return '안';
+}
 // 나무(Core.SKILLS[w])의 노드 id 까지 경로: { ids (뿌리 쪽부터), sk ({id: 최대 랭크}), pts (경로 점수), lnT (경로 목표 ln R), own (그 노드 점수), ownLn (그 노드 목표 ln R) }
 function skPath(tree, id) {
   const ids = []; for (let n = tree.by[id]; n; n = n.par != null ? tree.by[n.par] : null) ids.unshift(n.id);
@@ -103,4 +113,4 @@ function skPath(tree, id) {
   return { ids, sk, pts, lnT, own: n.max * n.cost, ownLn: n.max * n.cost * skPerPt(n.dp) };
 }
 
-module.exports = { SKV, skPerPt, skPath, T, PREC, D, K, STEP0, LNMIN, LNMAX, noneLeak, findM, runJobs, COST, gm, pad, lpad, fnvStr };
+module.exports = { SKV, skPerPt, skPath, skJudge, T, PREC, D, K, STEP0, LNMIN, LNMAX, noneLeak, findM, runJobs, COST, gm, pad, lpad, fnvStr };
