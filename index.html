@@ -2221,16 +2221,11 @@ function augDesc(a) { const D = AUGS[a.id], x = val(D, a.g); return D.d(x[0], x[
 
 /* ---------- 진화와 스킬 ---------- */
 // 진화한 무기는 5강마다 스킬 포인트 1개를 받는다(모두 20개). T33a 부터 나무(가지 1~5, 노드마다 부모·최대 랭크·점수·택일 묶음, TREE).
-// 지금 나무는 예전 모양 그대로: 무기 종류마다 가지 3개, 가지마다 노드 3개(뿌리 5, 윗단 5, 마지막 1 = 11포인트, SK_MAX·SK_COST 는 이 모양에만 씀).
+// T33k 부터 모든 무기가 무기별 나무다(예전 줄 모양 뿌리 5·윗단 5·궁극 3점과 SK_MAX·SK_COST·mkNode 는 지움).
 // 노드마다 고유한 효과(NEWSK)를 쓴다. 증강 효과를 나눠 담던 예전 방식(SR/SU/SC, skVals)은 T5d 에서 지웠다.
-const SK_MAX = { root: 5, up: 5, cap: 1 };
-const SK_COST = { root: 1, up: 1, cap: 3 };   // 노드 한 랭크를 찍는 데 드는 스킬 포인트. 궁극은 한 번에 3점 (사용자 결정 2026-11-21)
-// 궁극(최상위) 노드는 포인트 3개를 쓰는 대신 핵심 수치에 CAP_M 배를 곱한다 (예전 궁극은 1점에 x1)
+// 예전 궁극의 핵심 수치 배수 (지금 노드는 쓰지 않음, 도구 value.js 의 예전 모델만)
 const CAP_M = 2;
-const cm = () => CAP_M;
-const streakF = (k) => 1 - (1 - STREAK_F) / cm(k);   // 연속 사냥: 랭크가 높을수록 줄어드는 폭이 천천히 감소
 const r1 = (n) => +(Math.round(n * 100) / 100);
-const mkNode = (id, t, o) => Object.assign({ id, t, max: SK_MAX[t], cost: SK_COST[t] }, o);
 // 새 노드: 이름, 설명 d(랭크, 배율), 효과 ap(s, 랭크, 배율). 배율(sc)은 줄마다 하나, 피해 같은 세기 수치에만 곱한다(메커니즘은 그대로)
 const pc = (x) => r1(x * 100);   // 0.12 -> 12
 // 난사 (개틀링 궁극, T9c): 탄띠 SPRAY_ON 초어치를 공격 속도 x(SPRAY_K x 줄 배율)로 쏘고 SPRAY_RL 초 재장전. 탄띠는 실제로 쏜 시간만큼 준다
@@ -2286,14 +2281,22 @@ const MT = { nk: 0.15, nkR: 0.1, sw: 0.25, swKn: 16, cnM: 1.3, fo: 0.72, foT: 6,
 //   dvR·dvMx·dvT·dvTx: 탐식 구체 처치당 반경 +·최대 반경 배수·처치당 시간 +(초)·더해지는 시간 최대(초)
 const TS = { th: 0.8, ef: 0.085, cl: 2.6, ch: 1, cd: 0.72, md: 0.2, up: 0.92, arc: 0.13, laT: 0.5, laW: 0.35, la: 0.25, hv: 0.45,
   ball: 0.2, spCd: 0.5, spR: 60, sp: 0.25, tw: 0.9, dvR: 0.35, dvMx: 2.5, dvT: 1, dvTx: 6 };
-// 연속 사냥 (저격포 과잉 살상 궁극, T9d): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -STREAK_K x STREAK_F^(연속 처치 수) (줄 배율과 무관)
-//   T10b: 이어서 처치할수록 줄어드는 폭이 STREAK_F 배씩 작아진다 (처치하지 못하면 처음부터). 다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져
-//   대기 -70% 가 계속 걸리면 다른 줄의 두 배 가까이 셌다 (섞인 팀 2.85 대 1.46)
-// 점사 (저격포 줄, T9d): BURST_GAP 초 간격으로 같은 표적에게 더 쏜다. 뒤 발 피해 (BURST_A + BURST_B x r) x 줄 배율, 반동 제어 +RECOIL_K x r
-const STREAK_K = 0.9, STREAK_F = 0.6, BURST_GAP = 0.18, BURST_A = 0.1, BURST_B = 0.06, RECOIL_K = 0.04;
-// 조준 레이저 (저격포 줄, T9e): 표적을 고정해 죽을 때까지 노리고, 저격할 때마다 겹 +1 (최대 MARK_MAX). 표식 이전: 고정한 적이 죽으면 다음 표적으로 옮겨 가며 겹 일부를 이어받는다
-// 균열 (궁극): 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 CRACK_P (보스는 1/4)를 더 깎는다. 한 발에 공격력의 CRACK_Y 배까지 (줄 배율과 무관)
-const MARK_MAX = 5, CRACK_P = 0.1, CRACK_Y = 3;
+// 연속 사냥 (T9d, T10b): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -RL.stk x RL.stkF^(연속 처치 수). 처치하지 못하면 처음부터.
+//   다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져 줄어드는 폭을 이어질수록 작게 했다
+// 점사 (T9d): BURST_GAP 초 간격으로 같은 표적에게 더 쏜다
+const BURST_GAP = 0.18;
+// 조준 레이저 (T9e): 표적을 고정해 죽을 때까지 노리고, 저격할 때마다 겹 +1 (최대 MARK_MAX). 고정한 적이 죽으면 다음 표적으로 옮겨 가며 겹 일부를 이어받는다 (T33k 에서 표식 이전을 합침)
+// 균열: 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 RL.ckP (보스는 1/5)를 더 깎는다. 한 발에 공격력의 RL.ckY 배까지
+const MARK_MAX = 5;
+// 저격포 나무 (T33k, 사용자와 정함 2026-12-10): 연쇄 처치 / 표적 / 겹쳐 쏘기 / 탐지. 수치는 여기 한곳 (측정은 tools/balance_log.md T33k)
+//   ok·okM: 과잉 살상 랭크당 넘어가는 횟수 1, 넘어가는 피해의 최소 (공격력 x okM x 랭크). ry: 증폭 전달 랭크당. stk·stkF: 연속 사냥 대기 감소와 이어질 때 배수
+//   mk: 조준 레이저 랭크당 겹당 저격 피해, mx: 고정한 적이 죽으면 다음 표적이 이어받는 겹 비율. mv·mvT: 표식 랭크당 겹당 받는 피해 +, 유지 시간. ckP·ckY: 균열
+//   bs0·bs: 점사 뒤 발 피해 (bs0 + bs x 랭크). tw: 이중 저격 랭크당 둘째 적 피해. maN·maK·ma: 다중 조준 (maN 번째 저격마다 체력이 많은 적 maK 명 더, 한 발 피해 ma)
+//   bcCd·bcT·bcR·bcF·bcC·bcD: 표지기 간격·유지·반경·표적보다 기지 쪽으로 박는 거리·랭크당 치명타 확률 +·랭크당 치명타 피해 +
+//   bwCd·bw: 감시 사격 간격·랭크당 피해. bbR·bb·bbK·bbN: 임계 폭발 반경 배수·피해·치명타 하나마다 피해 +·셀 치명타 최대
+const RL = { okM: 0.2, ry: 0.6, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckP: 0.01, ckY: 0.06,
+  bs0: 0.1, bs: 0.05, tw: 0.18, maN: 4, maK: 4, ma: 1.2,
+  bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.12, bcD: 0.25, bwCd: 0.5, bw: 0.04, bbR: 1.3, bb: 0.2, bbK: 0.1, bbN: 20 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
 //   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 슬러그, 용 머리는 원래 제한이 없다
 //   초신성: NOVA_N 번째 파동마다 피해 x(1 + NOVA_K r), 쌍성 TWIN_N 번째. 잔광 HALO_T 초
@@ -2410,18 +2413,19 @@ const NEWSK = {
   spark:    { name: '스파크', d: (k) => `구체가 ${TS.spCd}초마다 가까운 적 하나에게 작은 번개를 튀김 (피해 공격력의 ${pc(TS.sp * k)}%)`, ap: (s, k) => { s.spark = TS.sp * k; } },
   twinball: { name: '쌍구전', d: () => `${BALL_N2}번째 공격마다 구체 2개 (하나의 피해 ${pc(BALL_TW)}%)가 좌우로 갈라져 나가고, 사라질 때 크게 터짐 (반경 ${BALL_BOOM_R}, 공격력의 ${pc(TS.tw)}%, ${BALL_STUN}초 기절, 보스 제외, 최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.ballTwin = 1; s.ball *= BALL_TW; s.ballBoom = TS.tw; } },
   devour:   { name: '탐식 구체', d: () => `구체에 닿은 채 쓰러진 적 하나마다 구체 크기 +${pc(TS.dvR)}% (최대 ${TS.dvMx}배), 남는 시간 +${TS.dvT}초 (최대 +${TS.dvTx}초)`, ap: (s) => { s.devour = 1; } },
-  // 저격포 - 과잉 살상
-  overkill: { name: '과잉 살상', d: (k, c) => `적을 처치하면 남은 피해가 다음으로 체력이 많은 적에게 넘어감 (최대 ${k}회, 적어도 공격력의 ${pc(0.55 * c)}%)`, ap: (s, k, c) => { s.carry = k; s.carryMin = 0.55 * c; } },
-  relay:    { name: '증폭 전달', d: (k) => `넘어갈 때마다 넘어가는 피해 +${25 * k}%`, ap: (s, k) => { s.carryAmp = 0.25 * k; } },
-  streak:   { name: '연속 사냥', d: (k) => { const f = streakF(k); return `한 발에 잡을 수 있는 적부터 노림. 저격으로 처치하면 다음 저격 대기 -${pc(STREAK_K)}%, 이어서 처치할수록 -${Math.round(STREAK_K * f * 100)}%, -${Math.round(STREAK_K * f * f * 100)}%…로 줄어듦 (못 잡으면 처음부터)`; }, ap: (s, k) => { s.stk = STREAK_K; s.stkF = streakF(k); } },
-  // 저격포 - 조준 레이저
-  laserm:   { name: '조준 레이저', d: (k, c) => `붉은 레이저로 표적을 고정해 죽을 때까지 노림. 저격할 때마다 표식 1겹 (최대 ${MARK_MAX}겹), 저격 피해 +겹수 x ${pc(0.1 * k * c)}%`, ap: (s, k, c) => { s.mkD = 0.1 * k * c; } },
-  markxfer: { name: '표식 이전', d: (k) => `고정한 적이 죽으면 레이저가 다음 표적 (체력이 가장 많은 적)으로 옮겨 가며 겹수의 ${20 * k}%를 이어받음`, ap: (s, k) => { s.mkXfer = 0.2 * k; } },
-  crack:    { name: '균열', d: (k) => `${MARK_MAX}겹이 된 적에 금이 감. 그 뒤 저격이 맞을 때마다 최대 체력의 ${pc(CRACK_P * cm(k))}%를 더 깎음 (보스는 1/4, 한 발에 공격력의 ${pc(CRACK_Y * cm(k))}%까지)`, ap: (s, k) => { s.crk = CRACK_P * cm(k); s.crkY = CRACK_Y * cm(k); } },
-  // 저격포 - 점사
-  burst:    { name: '점사', d: (k, c) => `저격이 같은 적에게 ${BURST_GAP}초 뒤 1발 더 (피해 ${pc((BURST_A + BURST_B * k) * c)}%). 표적이 죽었으면 체력이 가장 많은 적에게`, ap: (s, k, c) => { s.bst = 1; s.bstD = (BURST_A + BURST_B * k) * c; } },
-  recoil:   { name: '반동 제어', d: (k, c) => `점사 탄 피해 +${pc(RECOIL_K * k * c)}%p`, ap: (s, k, c) => { s.bstD += RECOIL_K * k * c; } },
-  burst3:   { name: '3점사', d: (k) => `점사가 3발 (뒤의 두 발 피해는 같음${`, 점사 탄 피해 x${r1(0.85 * cm(k))}`})`, ap: (s, k) => { s.bst = 2; s.bstD *= 0.85 * cm(k); } },
+  // 저격포 (T33k): 연쇄 처치 / 표적 / 겹쳐 쏘기 / 탐지. 수치는 RL 한곳
+  overkill: { name: '과잉 살상', d: (k) => `적을 처치하면 남은 피해가 다음으로 체력이 많은 적에게 넘어감 (최대 ${k}회, 적어도 공격력의 ${pc(RL.okM * k)}%)`, ap: (s, k) => { s.carry = k; s.carryMin = RL.okM * k; } },
+  relay:    { name: '증폭 전달', d: (k) => `넘어갈 때마다 넘어가는 피해 +${pc(RL.ry * k)}%`, ap: (s, k) => { s.carryAmp = RL.ry * k; } },
+  streak:   { name: '연속 사냥', d: () => `한 발에 잡을 수 있는 적부터 노림. 저격으로 처치하면 다음 저격 대기 -${pc(RL.stk)}%, 이어서 처치할수록 -${Math.round(RL.stk * RL.stkF * 100)}%, -${Math.round(RL.stk * RL.stkF * RL.stkF * 100)}%…로 줄어듦 (못 잡으면 처음부터)`, ap: (s) => { s.stk = RL.stk; s.stkF = RL.stkF; } },
+  laserm:   { name: '조준 레이저', d: (k) => `붉은 레이저로 표적을 고정해 죽을 때까지 노림. 저격할 때마다 겹 1 (최대 ${MARK_MAX}겹), 저격 피해 +겹수 x ${pc(RL.mk * k)}%. 고정한 적이 죽으면 체력이 가장 많은 적으로 옮겨 가며 겹의 ${pc(RL.mx)}%를 이어받음`, ap: (s, k) => { s.mkD = RL.mk * k; s.mkXfer = RL.mx; } },
+  markv:    { name: '표식', d: (k) => `고정한 적은 모든 무기에게 받는 피해 +겹수 x ${pc(RL.mv * k)}%`, ap: (s, k) => { s.mkV = RL.mv * k; } },
+  crack:    { name: '균열', d: () => `${MARK_MAX}겹이 된 적에 금이 가 저격이 맞을 때마다 최대 체력의 ${pc(RL.ckP)}%를 더 깎음 (보스는 1/5, 한 발에 공격력의 ${pc(RL.ckY)}%까지). 고정한 적이 쓰러지면 금이 번져 다음 표적이 겹을 모두 이어받음`, ap: (s) => { s.crk = RL.ckP; s.crkY = RL.ckY; s.mkXfer = 1; } },
+  burst:    { name: '점사', d: (k) => `저격이 같은 적에게 ${BURST_GAP}초 뒤 1발 더 (피해 ${pc(RL.bs0 + RL.bs * k)}%). 표적이 죽었으면 체력이 가장 많은 적에게`, ap: (s, k) => { s.bst = 1; s.bstD = RL.bs0 + RL.bs * k; } },
+  twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%)`, ap: (s, k) => { s.twin = RL.tw * k; } },
+  multiaim: { name: '다중 조준', d: () => `${RL.maN}번째 저격마다 조준 표시가 체력이 많은 적 ${RL.maK}명에게 더 붙었다가 한꺼번에 쏨 (한 발 피해 ${pc(RL.ma)}%)`, ap: (s) => { s.ma = RL.ma; } },
+  beacon:   { name: '표지기', d: (k) => `${RL.bcCd}초마다 저격 표적의 조금 앞 바닥에 표지기를 박음 (${RL.bcT}초, 반경 ${RL.bcR}). 원 안의 적은 모든 무기에게 받는 치명타 확률 +${pc(RL.bcC * k)}%p, 치명타 피해 +${pc(RL.bcD * k)}%p`, ap: (s, k) => { s.bcC = RL.bcC * k; s.bcD = RL.bcD * k; } },
+  bwatch:   { name: '감시 사격', d: (k) => `표지기가 ${RL.bwCd}초마다 원 안에서 체력이 가장 많은 적을 쏨 (피해 공격력의 ${pc(RL.bw * k)}%)`, ap: (s, k) => { s.bw = RL.bw * k; } },
+  bboom:    { name: '임계 폭발', d: () => `표지기가 사라질 때 터짐 (반경 x${r1(RL.bbR)}, 공격력의 ${pc(RL.bb)}%, 최대 ${BIG_CAP}배 많은 적). 그동안 원 안에서 난 치명타 하나마다 폭발 피해 +${pc(RL.bbK)}% (최대 ${RL.bbN}개)`, ap: (s) => { s.bb = RL.bb; } },
   // 산성 분사기 (T33l): 녹아내림 / 궂은 날씨 / 침식 / 살아 있는 산. 수치는 AC 한곳
   strongac: { name: '강한 산', d: (k) => `부식 겹당 받는 피해 +${pc(AC.sa * k)}%p (원래 ${pc(CORR_K)}%)`, ap: (s, k) => { s.aVuln += AC.sa * k; } },
   dsvb:     { name: '용해', d: (k) => `웅덩이 안에서 체력이 ${pc(AC.dsv * k)}% 이하가 된 일반 적을 바로 녹임. 녹을 때 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
@@ -2435,7 +2439,6 @@ const NEWSK = {
   kingb:    { name: '대왕 점액', d: () => `덩이 ${AC.kN}개가 모이면 대왕 점액으로 합쳐져 체력이 가장 많은 적(보스 포함)을 덮침 (${AC.kT}초). 덮친 적은 받는 모든 피해 +${pc(AC.kV)}%, 붙은 피해 x${AC.kM}, 1초마다 둘레 ${AC.kR} 안의 적에게 공격력의 ${pc(AC.kD)}% 피해 (최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.king = 1; } },
   vital:    { name: '급소', d: (k) => `부식이 ${CORR_MAX}겹인 적은 모든 무기의 치명타 피해 +${pc(AC.vt * k)}%p`, ap: (s, k) => { s.vt = AC.vt * k; } },
 };
-const SNW = (id, t, o) => mkNode(id, t, Object.assign({ nw: NEWSK[id] }, o));
 // 노드 (T33a): id, 최대 랭크 max, 한 랭크 점수 cost, 부모 par (없으면 가지의 앞 노드, 가지 첫 노드는 null = 진화 문장에서 바로),
 //   택일 묶음 alt (같은 alt 끼리 하나에 1점이라도 찍으면 나머지는 그 판 내내 잠김). 설계서 docs/evolution2.md 2절
 const SN = (id, max, cost, o) => Object.assign({ id, nw: NEWSK[id], max, cost: cost || 1 }, o);
@@ -2457,8 +2460,7 @@ function TREE(lines) {
   });
   return { br: lines.map((L) => ({ name: L.name, root: L.nodes[0].id, ids: L.nodes.map((n) => n.id), nodes: L.nodes })), nodes, by };
 }
-const SC_RAIL = [2, 0.3, 1];   // 저격포 줄 배율 (T5c: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T9d: 과잉 살상 1 -> 2 와 점사 줄은 측정으로 정함)
-// T33a: 예전 24줄을 기구 그대로 새 구조에 옮김 (가지마다 노드 셋이 한 줄로. 랭크 5 노드는 무기별 태스크 T33e~ 에서 다시 만든다)
+// 무기별 나무 (T33e~T33l). 설계서 docs/evolution2.md 5절
 const SKILLS0 = {
   blaster: [LINE('탄막', [SN('gatling', 3), SN('spray', 1, 2), SN('heatw', 1, 3, { alt: 'bA' }), SN('endless', 1, 3, { par: 'spray', alt: 'bA' })]),   // T33e
             LINE('지원 사격', [SN('turret', 3), SN('twinturr', 1, 2), SN('drone', 1, 3, { alt: 'bB' }), SN('volley', 1, 3, { par: 'twinturr', alt: 'bB' })]),
@@ -2482,9 +2484,10 @@ const SKILLS0 = {
             LINE('갈래 번개', [SN('chainb', 3), SN('multid', 2), SN('stepup', 1, 3)]),
             LINE('전깃줄', [SN('arcb', 3), SN('longarc', 2), SN('hvarc', 1, 3)]),
             LINE('떠돌이 번개', [SN('ballb', 3), SN('spark', 2), SN('twinball', 1, 3, { alt: 'tA' }), SN('devour', 1, 3, { par: 'spark', alt: 'tA' })])],
-  rail:    [LINE('연쇄 처치', [SNW('overkill', 'root'), SNW('relay', 'up'), SNW('streak', 'cap')], SC_RAIL[0]),
-            LINE('표적', [SNW('laserm', 'root'), SNW('markxfer', 'up'), SNW('crack', 'cap')], SC_RAIL[1]),
-            LINE('겹쳐 쏘기', [SNW('burst', 'root'), SNW('recoil', 'up'), SNW('burst3', 'cap')], SC_RAIL[2])],
+  rail:    [LINE('연쇄 처치', [SN('overkill', 3), SN('relay', 2), SN('streak', 1, 3)]),   // T33k
+            LINE('표적', [SN('laserm', 3), SN('markv', 2), SN('crack', 1, 3)]),
+            LINE('겹쳐 쏘기', [SN('burst', 3), SN('twinsn', 2), SN('multiaim', 1, 3)]),
+            LINE('탐지', [SN('beacon', 3), SN('bwatch', 2), SN('bboom', 1, 3)])],
   acid:    [LINE('녹아내림', [SN('strongac', 3), SN('dsvb', 2), SN('wangsu', 1, 3)]),   // T33l
             LINE('궂은 날씨', [SN('rainb', 3), SN('downpour', 1, 3)]),
             LINE('침식', [SN('stickac', 3), SN('expose', 3), SN('vital', 2)]),
@@ -2887,8 +2890,8 @@ function blankStats(lanes, chain) {
     nuke: 0, nukeR: 0, nukeEvery: 0, nShock: 0, nShockKn: 0, nukeQuake: 0, fo: 0, carpet: 0, carpetD: 0, air: 0, msl: 0, mirv: 0, mirvD: 0, mslTwin: 0, ck: 0, as: 0, eq: 0, dl: 0,
     // 전격기 스킬: 낙뢰, 전기장, 먹구름 / 전류 사슬, 긴 방전, 고압 방전 / 구전, 대형 구전, 쌍구전
     th: 0, thD: 0, efD: 0, cloud: 0, arc: 0, arcT: 0, arcW: 1, arcHv: 0, ball: 0, ballR: 0, ballT: 0, ballTwin: 0, ballBoom: 0, spark: 0, devour: 0, stkF: 0,
-    // 저격포 스킬: 과잉 살상(carry), 증폭 전달, 연속 사냥(stk) / 조준 레이저(mkD), 표식 이전(mkXfer), 균열(crk, crkY) / 점사(bst 더 쏘는 발 수, bstD 뒤 발 피해), 반동 제어, 3점사
-    carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, crk: 0, crkY: 0, bst: 0, bstD: 0,
+    // 저격포 스킬 (T33k): 과잉 살상(carry), 증폭 전달, 연속 사냥(stk) / 조준 레이저(mkD, 이어받기 mkXfer), 표식(mkV), 균열(crk, crkY) / 점사(bst 더 쏘는 발 수, bstD 뒤 발 피해), 이중 저격(twin), 다중 조준(ma) / 표지기(bcC, bcD), 감시 사격(bw), 임계 폭발(bb)
+    carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, mkV: 0, crk: 0, crkY: 0, bst: 0, bstD: 0, ma: 0, bcC: 0, bcD: 0, bw: 0, bb: 0,
     // 산성 분사기 스킬 (T33l): 용해, 왕수 / 산성비, 폭우 / 약점 노출, 급소
     dsv: 0, ws: 0, rain: 0, rainT: 0, rain2: 0, xp: 0, vt: 0, blob: 0, breed: 0, king: 0,
     };
@@ -3843,7 +3846,7 @@ function kill(e, st) {
     const w = S.slots[i]; if (!w || w.mk !== e) continue;
     const ms = stats(w); let nx = null;
     if (ms.mkXfer) for (let j = 0, n = S.enemies.length; j < n; j++) { const o = S.enemies[j]; if (!o.dead && o.y + o.r > 0 && (!nx || o.hp > nx.hp)) nx = o; }
-    hide(w, 'mk', nx); w.mkN = nx ? Math.min(MARK_MAX, (w.mkN || 0) * ms.mkXfer) : 0;
+    hide(w, 'mk', nx); w.mkN = nx ? Math.min(MARK_MAX, (w.mkN || 0) * ms.mkXfer) : 0;   // 균열이 있으면 mkXfer 1 (겹을 모두)
     if (nx) { hide(w, 'mkX', { x: e.x, y: e.y, t: S.t }); snd('mkslide'); }   // 화면: 레이저가 죽은 자리에서 새 표적으로 미끄러진다
   }
   if (st && st.deathBoom && boomDepth < 2) {
@@ -4050,7 +4053,7 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   if (st.vuln) vulnOn(e, st, st.vuln, st.vulnT);   // 무기마다 따로 더한다 (T17q)
   if (sparkCap > 0 && S.fx.length < 150) { sparkCap--; S.fx.push({ k: 'spark', d: 0.22, t: 0.22, x: e.x + (rnd() - 0.5) * e.r, y: e.y + (rnd() - 0.5) * e.r, c: st.color }); }
   }
-  e.nAcc = (e.nAcc || 0) + d; if (crit) e.nCrit = true;
+  e.nAcc = (e.nAcc || 0) + d; if (crit) { e.nCrit = true; if (e.bcE > S.t && e.bcP) e.bcP.cn++; }   // 표지기 원 안의 치명타를 센다 (임계 폭발)
   if (e.hp <= 0 || S.t - (e.nT || -1) >= 0.2) flushNum(e);
   const ex = e.x, ey = e.y;
   if (st.smag) smagHit(e, st);
@@ -4762,6 +4765,13 @@ function setAim(w, t, wx, wy, st) {
   Object.defineProperty(w, 'aim', { value: t, writable: true, configurable: true, enumerable: false });
   const f = fx({ k: 'aim', d, x0: wx, y0: wy, x1: t.x, y1: t.y, c: st.color });
   Object.defineProperty(w, 'aimFx', { value: f, writable: true, configurable: true, enumerable: false });
+  let ma = null;                             // 다중 조준 (T33k): RL.maN 번째 저격마다 체력이 많은 적 RL.maK 명을 더 조준 (이중 저격이 노릴 적은 건너뜀)
+  if (st.ma && w.n % RL.maN === 0) {
+    ma = [];
+    for (const e of S.enemies.filter(e => !e.dead && e.y + e.r > 0 && e !== t).sort((a, b) => b.hp - a.hp).slice(st.twin ? 1 : 0, (st.twin ? 1 : 0) + RL.maK))
+      ma.push({ e, f: fx({ k: 'aim', d, x0: wx, y0: wy, x1: e.x, y1: e.y, c: st.color, ma: 1 }) });
+  }
+  hide(w, 'maT', ma);
 }
 // 저격 한 발 (주 표적, 이중 저격, 점사의 뒤 발): 관통 저격, 저격선, 피해, 과잉 살상. bu: 점사 무기의 발 (화면: 총구 불꽃, 탄피)
 function snipe(w, wx, wy, t, mul, main, st, pool, used, bu) {
@@ -4783,7 +4793,7 @@ function snipe(w, wx, wy, t, mul, main, st, pool, used, bu) {
   hit(t, st.dmg * mul, st);
   if (st.crk && w.mk === t && w.mkN >= MARK_MAX && !t.dead) {   // 균열: 최대 체력의 일부를 더 깎고 조각이 떨어져 나간다 (치명타 등 공격 쪽 배율 없음)
     fx({ k: 'chip', d: 0.8, x: t.x, y: t.y, r: t.r, et: t.type, boss: t.boss ? 1 : 0 }); snd('crack');
-    hit(t, Math.min(st.crk * t.maxHp * (t.boss ? 0.25 : 1), st.crkY * st.dmg), st, true, true, true);
+    hit(t, Math.min(st.crk * t.maxHp * (t.boss ? 0.2 : 1), st.crkY * st.dmg), st, true, true, true);   // 보스는 1/5 (최대 체력 비례 피해의 보스 규칙, 설계서 5절 산성)
   }
   if (main && st.carry && t.dead) carryOver(t, tx, ty, pool, used, st);
 }
@@ -4814,8 +4824,10 @@ function railShoot(w, slot, st) {
     if (w.mk === first) w.mkN = Math.min(MARK_MAX, (w.mkN || 0) + 1);
     else { hide(w, 'mk', first); hide(w, 'mkX', null); w.mkN = 1; }
   }
+  if (st.mkV && w.mk === first) vulnOn(first, st, w.mkN * st.mkV, RL.mvT, true);   // 표식 (T33k): 고정한 적은 모든 무기에게 받는 피해 + 겹수 x mkV
   const shots = [[first, markMul(w, first, st), true]], used = [first];
   if (st.twin) { const o = pool.find(e => used.indexOf(e) < 0); if (o) { used.push(o); shots.push([o, st.twin, false]); } }   // 이중 저격: 두 번째로 체력이 많은 적
+  if (w.maT) { for (const m of w.maT) if (!m.e.dead && m.e.y + m.e.r > 0 && used.indexOf(m.e) < 0) { used.push(m.e); shots.push([m.e, st.ma, false]); } hide(w, 'maT', null); }   // 다중 조준
   snipeW = w; snipeN = 0;
   for (const [t, mul, main] of shots) if (!t.dead) snipe(w, wx, wy, t, mul, main, st, pool, used, st.bst ? 1 : 0);
   snipeEnd(w, st, !st.bst);
@@ -4869,8 +4881,41 @@ function corrAdd(e, n, cv, st) {
   e.cor = Math.min(CORR_MAX, e.cor + n); if (cv > e.corV) e.corV = cv; e.corH = CORR_HOLD;
 }
 // 부식된 적이 받는 치명타 확률·피해 더함 (약점 노출·급소, T33l)
-function xpCrit(e) { return e.cor > 0 && e.xpV ? e.cor * e.xpV : 0; }
-function xpCdmg(e) { return e.cor >= CORR_MAX && e.vtV ? e.vtV : 0; }
+// 적이 받는 치명타 확률·피해 + : 약점 노출·급소 (산성, T33l), 표지기 원 안 (저격포, T33k)
+function xpCrit(e) { return (e.cor > 0 && e.xpV ? e.cor * e.xpV : 0) + (e.bcE > S.t ? e.bcC : 0); }
+function xpCdmg(e) { return (e.cor >= CORR_MAX && e.vtV ? e.vtV : 0) + (e.bcE > S.t ? e.bcD : 0); }
+// 표지기 (T33k): 저격 표적의 조금 앞(기지 쪽) 바닥에 박힌다. 원 안의 적은 치명타 디버프, 감시 사격, 사라질 때 임계 폭발 (그동안 원 안에서 난 치명타 수 p.cn)
+function beaconGo(w, slot, st, t) {
+  const x = Math.max(24, Math.min(W - 24, t.x)), y = Math.max(40, Math.min(H * 0.85, t.y + RL.bcF));
+  S.pools.push({ kind: 'bcn', wk: w, x, y, r: RL.bcR * (1 + st.areaPct), t: RL.bcT, d: RL.bcT, st, c: st.color, cn: 0, sw: 0.3, sd: rnd() });
+  fx({ k: 'rail', d: 0.22, x0: (slot + 0.5) * LW, y0: H - 2, x1: x, y1: y, ri: 1, c: st.color });
+}
+function bcnTick(p, dt) {
+  const st = p.st, gh = ghW(st), R = p.r;
+  let best = null;
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const e = S.enemies[i];
+    if (e.dead || e.y + e.r <= 0 || !within(e.x - p.x, e.y - p.y, R + e.r * 0.5)) continue;
+    if (!best || e.hp > best.hp) best = e;
+    if (gh) continue;
+    if (!(e.bcE > S.t)) { e.bcC = 0; e.bcD = 0; }
+    if (st.bcC > e.bcC) e.bcC = st.bcC; if (st.bcD > e.bcD) e.bcD = st.bcD;
+    e.bcE = S.t + 0.15; hide(e, 'bcP', p);
+  }
+  if (st.bw && p.t > 0 && (p.sw -= dt) <= 0) {   // 감시 사격: 원 안에서 체력이 가장 많은 적
+    if (!best) p.sw = 0.1;
+    else { p.sw += RL.bwCd; fx({ k: 'rail', d: 0.16, x0: p.x, y0: p.y - 12, x1: best.x, y1: best.y, ri: 1, c: st.color }); hit(best, st.dmg * st.bw, st, true); }
+  }
+  if (p.t <= 0 && st.bb && !p.bm) {           // 임계 폭발
+    p.bm = 1;
+    const RR = R * RL.bbR, list = CAND; list.length = 0;
+    for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - p.x, e.y - p.y, RR + e.r * 0.5)) list.push(e); }
+    capPick(list, st.capBig);
+    const d = st.dmg * st.bb * (1 + Math.min(p.cn, RL.bbN) * RL.bbK);
+    for (const e of list.slice()) hit(e, d, st, true);
+    fx({ k: 'boom', d: 0.4, x: p.x, y: p.y, r: RR, c: st.color }); snd('crack');
+  }
+}
 // 산성 웅덩이
 // rk: 범위 배수, tt: 지속 시간 (작은 웅덩이). 작은 웅덩이는 무기마다 SMALL_MAX 개까지
 const SMALL_MAX = 14;
@@ -5225,6 +5270,15 @@ function airStrike(st) {
 function skillStep(w, i, st, dt) {
   const wx = (i + 0.5) * LW;
   switch (w.type) {
+    case 'rail': {                           // 표지기 (T33k): RL.bcCd 초마다 저격 표적(체력이 가장 많은 적)의 조금 앞에. 처음은 1초 뒤
+      if (!st.bcC) break;
+      w.bcW = (w.bcW == null ? 1 : w.bcW) - dt;
+      if (w.bcW > 0) break;
+      let t = null; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && (!t || e.hp > t.hp)) t = e;
+      if (!t) { w.bcW = 0.2; break; }
+      w.bcW = RL.bcCd; beaconGo(w, i, st, t);
+      break;
+    }
     case 'blaster': {                        // 보조 포탑: 자기 간격으로 옆 레인을 쏜다. 추적 드론은 떠다니며 기지에 가장 가까운 적을, 일제 포화는 함께 큰 한 방 (T33e)
       if (!st.tur) break;
       const n = st.turTwin ? 2 : 1, one = oneLane(st);
@@ -5830,6 +5884,7 @@ function step(dt) {
       w.aimT -= dt;
       const f = w.aimFx, a = w.aim;
       if (f && a && !a.dead) { f.x1 = a.x; f.y1 = a.y; }
+      if (w.maT) for (const m of w.maT) if (!m.e.dead) { m.f.x1 = m.e.x; m.f.y1 = m.e.y; }   // 다중 조준선도 표적을 따라간다
       if (w.aimT <= 0) { w.aimT = 0; const rs = stats(w); railShoot(w, i, w.a3 ? th3St(rs) : rs); w.a3 = 0; }   // a3: 과충전 차례에 조준한 한 발
     }
     if (w.cd <= 0 && !(w.bq > 0) && !(w.aimT > 0)) {   // 조준과 점사가 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
@@ -5974,6 +6029,7 @@ function step(dt) {
       case 'rain': rainTick(p, dt, nSeen || (nSeen = new Map())); continue;
       case 'rip': ripTick(p, dt); continue;   // 물결 (T33h)
       case 'crk': crackTick(p, dt); continue;   // 균열 (T33i)
+      case 'bcn': bcnTick(p, dt); continue;   // 표지기 (T33k)
       case 'fall': p.y = Math.max(-p.r, p.y - MT.foV * dt); break;   // 낙진: 위로 흘러간다 (T33i)
     }
     poolTick(p, dt);                         // 용융선, 잔광, 박격포 낙진
@@ -6692,7 +6748,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, actReady, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BURST_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, actReady, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
@@ -8251,11 +8307,14 @@ const SKICON = {
   relay: `<path d="M3 20l5-5M9 14l5-5M15 8l5-5" stroke-width="1.8"/><path d="M8 15.5V20H3.5M14 9.5V14H9.5M20 3.5V8h-4.5"/>`,
   streak: `<circle cx="12" cy="8" r="5.2" ${SOFT}/><path d="M12 1v3.6M12 11.4V15M5 8h3.6M15.4 8H19"/><path d="M2.5 18.5l3 3M5.5 18.5l-3 3M10.5 18.5l3 3M13.5 18.5l-3 3M18.5 18.5l3 3M21.5 18.5l-3 3"/>`,
   laserm: `<circle cx="14" cy="9" r="6" stroke-dasharray="6.5 3"/><circle cx="14" cy="9" r="1.8" ${FILL}/><path d="M3 22l9.2-11.2"/>`,
-  markxfer: `<path d="M2.5 16.5l4 4M6.5 16.5l-4 4"/><path d="M5.5 14C7 9.6 9.6 7.6 12.6 7.4" stroke-dasharray="2 2.2"/><circle cx="17.5" cy="7.5" r="4.4" stroke-dasharray="5.2 1.7"/><circle cx="17.5" cy="7.5" r="1.5" ${FILL}/>`,
+  markv: `<circle cx="12" cy="12" r="8.5" ${SOFT}/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><path d="M9 10.5l3-2.5 3 2.5M9 15l3-2.5 3 2.5"/>`,   // T33k 임시 그림
   crack: `<circle cx="10.5" cy="13.5" r="8" ${SOFT}/><path d="M10.5 13.5L8 9.6l.8-3.4M10.5 13.5l4.2 1.2 1.2 3.6M10.5 13.5l-.8 4.4-3 1.8M8 9.6L4.6 9"/><path d="M18.6 3.2l3 1.1-1.9 2.2zM15.4 1.6l1.9.5-1.1 1.4z" ${FILL}/>`,
   burst: `<path d="M12 22.5v-6" stroke-width="2.6"/><path d="M10.2 14v-3.4l1.8-2.4 1.8 2.4V14z" ${SOFT}/><path d="M10.2 7v-3.4L12 1.2l1.8 2.4V7z" ${SOFT}/>`,
-  recoil: `<path d="M12 22.5V9" stroke-width="2.6"/><path d="M5.5 21l3-1.5-3-1.5 3-1.5-3-1.5 3-1.5M18.5 21l-3-1.5 3-1.5-3-1.5 3-1.5-3-1.5"/><path d="M9.2 5.2L12 2.4l2.8 2.8"/>`,
-  burst3: `<path d="M12 22.8v-2.6" stroke-width="2.6"/><path d="M10.3 18.2v-2.5l1.7-2.1 1.7 2.1v2.5zM10.3 11.8V9.3l1.7-2.1 1.7 2.1v2.5zM10.3 5.4V2.9L12 .8l1.7 2.1v2.5z" ${SOFT}/><path d="M7 21.8l2.2-1M17 21.8l-2.2-1"/>`,
+  twinsn: `<path d="M4 22.5L9.5 6M20 22.5L14.5 6"/><circle cx="9.5" cy="5" r="3.2" ${SOFT}/><circle cx="14.5" cy="5" r="3.2" ${SOFT}/>`,
+  multiaim: `<circle cx="5" cy="5.5" r="3" ${SOFT}/><circle cx="12" cy="3.5" r="3" ${SOFT}/><circle cx="19" cy="5.5" r="3" ${SOFT}/><path d="M12 22.5L5 8.5M12 22.5V6.5M12 22.5l7-14" stroke-dasharray="2 1.8"/>`,
+  beacon: `<ellipse cx="12" cy="18" rx="10" ry="4.5" ${SOFT} stroke-dasharray="3 2"/><path d="M12 18V6" stroke-width="2.2"/><path d="M9 6.5l3-4 3 4z" ${FILL}/>`,
+  bwatch: `<path d="M6 20V9" stroke-width="2.2"/><path d="M3.5 9.5l2.5-3.5 2.5 3.5z" ${FILL}/><path d="M8.5 12L20 5" stroke-dasharray="2 1.6"/><circle cx="20" cy="5" r="2.6" ${SOFT}/>`,
+  bboom: `<path d="M12 2l2.2 5.6 5.8-1.8-3.3 5.1 5 3.3-6 .6.6 6-4.3-4.2-4.3 4.2.6-6-6-.6 5-3.3L4 5.8l5.8 1.8z" ${SOFT}/><path d="M12 9v5" stroke-width="2.2"/>`,
   // 산성 분사기 (T33l, 임시 그림): 녹아내림 / 궂은 날씨 / 침식 / 살아 있는 산
   strongac: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M10 12.5h4M12 10.5v4" stroke-width="2.2"/>`,
   dsvb: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M3 20.5c2.5-1.6 5.5-1.6 9 0s6.5 1.6 9 0"/>`,
@@ -14910,6 +14969,19 @@ function drawKindPool(p, nowT, H) {
   else if (p.kind === 'crk') drawCrack(p);   // 균열 (T33i)
   else if (p.kind === 'fall') drawFallout(p);   // 낙진 (T33i)
   else if (p.kind === 'efield') drawEField(p);   // 전기 줄과 구체, 산성비는 적 위에 따로 그린다
+  else if (p.kind === 'bcn') drawBeacon(p);   // 표지기 (T33k)
+}
+// 표지기 (T33k, 임시 그림): 옅은 원과 도는 점선 테두리, 가운데 박힌 말뚝과 깜박이는 불빛. 임계 폭발이 있으면 끝 무렵 빨리 깜박임
+function drawBeacon(p) {
+  const col = seenCol(p.c), age = p.d - p.t, a = Math.min(1, age / 0.25, Math.max(0, p.t) / 0.4), t = VX.t;
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+  ctx.fillStyle = rgba(col, 0.07 * a); ctx.fill();
+  ctx.setLineDash([6, 7]); ctx.lineDashOffset = -t * 18; ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(col, 0.55 * a); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  ctx.lineCap = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = rgba(col, 0.9 * a);
+  ctx.beginPath(); ctx.moveTo(p.x, p.y + 3); ctx.lineTo(p.x, p.y - 15); ctx.stroke();
+  const fast = p.st && p.st.bb && p.t < 1.5, bl = 0.5 + 0.5 * Math.sin(t * (fast ? 26 : 7));
+  ctx.beginPath(); ctx.moveTo(p.x, p.y - 22); ctx.lineTo(p.x + 4, p.y - 17); ctx.lineTo(p.x, p.y - 12); ctx.lineTo(p.x - 4, p.y - 17); ctx.closePath();
+  ctx.fillStyle = rgba(col, (0.45 + 0.55 * bl) * a); ctx.fill();
 }
 function drawRange(w, rk) {
   const H = C.H, W = C.W, st = C.stats(w), wx = (rk + 0.5) * C.LW;

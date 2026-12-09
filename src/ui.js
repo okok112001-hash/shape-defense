@@ -1541,11 +1541,14 @@ const SKICON = {
   relay: `<path d="M3 20l5-5M9 14l5-5M15 8l5-5" stroke-width="1.8"/><path d="M8 15.5V20H3.5M14 9.5V14H9.5M20 3.5V8h-4.5"/>`,
   streak: `<circle cx="12" cy="8" r="5.2" ${SOFT}/><path d="M12 1v3.6M12 11.4V15M5 8h3.6M15.4 8H19"/><path d="M2.5 18.5l3 3M5.5 18.5l-3 3M10.5 18.5l3 3M13.5 18.5l-3 3M18.5 18.5l3 3M21.5 18.5l-3 3"/>`,
   laserm: `<circle cx="14" cy="9" r="6" stroke-dasharray="6.5 3"/><circle cx="14" cy="9" r="1.8" ${FILL}/><path d="M3 22l9.2-11.2"/>`,
-  markxfer: `<path d="M2.5 16.5l4 4M6.5 16.5l-4 4"/><path d="M5.5 14C7 9.6 9.6 7.6 12.6 7.4" stroke-dasharray="2 2.2"/><circle cx="17.5" cy="7.5" r="4.4" stroke-dasharray="5.2 1.7"/><circle cx="17.5" cy="7.5" r="1.5" ${FILL}/>`,
+  markv: `<circle cx="12" cy="12" r="8.5" ${SOFT}/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><path d="M9 10.5l3-2.5 3 2.5M9 15l3-2.5 3 2.5"/>`,   // T33k 임시 그림
   crack: `<circle cx="10.5" cy="13.5" r="8" ${SOFT}/><path d="M10.5 13.5L8 9.6l.8-3.4M10.5 13.5l4.2 1.2 1.2 3.6M10.5 13.5l-.8 4.4-3 1.8M8 9.6L4.6 9"/><path d="M18.6 3.2l3 1.1-1.9 2.2zM15.4 1.6l1.9.5-1.1 1.4z" ${FILL}/>`,
   burst: `<path d="M12 22.5v-6" stroke-width="2.6"/><path d="M10.2 14v-3.4l1.8-2.4 1.8 2.4V14z" ${SOFT}/><path d="M10.2 7v-3.4L12 1.2l1.8 2.4V7z" ${SOFT}/>`,
-  recoil: `<path d="M12 22.5V9" stroke-width="2.6"/><path d="M5.5 21l3-1.5-3-1.5 3-1.5-3-1.5 3-1.5M18.5 21l-3-1.5 3-1.5-3-1.5 3-1.5-3-1.5"/><path d="M9.2 5.2L12 2.4l2.8 2.8"/>`,
-  burst3: `<path d="M12 22.8v-2.6" stroke-width="2.6"/><path d="M10.3 18.2v-2.5l1.7-2.1 1.7 2.1v2.5zM10.3 11.8V9.3l1.7-2.1 1.7 2.1v2.5zM10.3 5.4V2.9L12 .8l1.7 2.1v2.5z" ${SOFT}/><path d="M7 21.8l2.2-1M17 21.8l-2.2-1"/>`,
+  twinsn: `<path d="M4 22.5L9.5 6M20 22.5L14.5 6"/><circle cx="9.5" cy="5" r="3.2" ${SOFT}/><circle cx="14.5" cy="5" r="3.2" ${SOFT}/>`,
+  multiaim: `<circle cx="5" cy="5.5" r="3" ${SOFT}/><circle cx="12" cy="3.5" r="3" ${SOFT}/><circle cx="19" cy="5.5" r="3" ${SOFT}/><path d="M12 22.5L5 8.5M12 22.5V6.5M12 22.5l7-14" stroke-dasharray="2 1.8"/>`,
+  beacon: `<ellipse cx="12" cy="18" rx="10" ry="4.5" ${SOFT} stroke-dasharray="3 2"/><path d="M12 18V6" stroke-width="2.2"/><path d="M9 6.5l3-4 3 4z" ${FILL}/>`,
+  bwatch: `<path d="M6 20V9" stroke-width="2.2"/><path d="M3.5 9.5l2.5-3.5 2.5 3.5z" ${FILL}/><path d="M8.5 12L20 5" stroke-dasharray="2 1.6"/><circle cx="20" cy="5" r="2.6" ${SOFT}/>`,
+  bboom: `<path d="M12 2l2.2 5.6 5.8-1.8-3.3 5.1 5 3.3-6 .6.6 6-4.3-4.2-4.3 4.2.6-6-6-.6 5-3.3L4 5.8l5.8 1.8z" ${SOFT}/><path d="M12 9v5" stroke-width="2.2"/>`,
   // 산성 분사기 (T33l, 임시 그림): 녹아내림 / 궂은 날씨 / 침식 / 살아 있는 산
   strongac: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M10 12.5h4M12 10.5v4" stroke-width="2.2"/>`,
   dsvb: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M3 20.5c2.5-1.6 5.5-1.6 9 0s6.5 1.6 9 0"/>`,
@@ -8200,6 +8203,19 @@ function drawKindPool(p, nowT, H) {
   else if (p.kind === 'crk') drawCrack(p);   // 균열 (T33i)
   else if (p.kind === 'fall') drawFallout(p);   // 낙진 (T33i)
   else if (p.kind === 'efield') drawEField(p);   // 전기 줄과 구체, 산성비는 적 위에 따로 그린다
+  else if (p.kind === 'bcn') drawBeacon(p);   // 표지기 (T33k)
+}
+// 표지기 (T33k, 임시 그림): 옅은 원과 도는 점선 테두리, 가운데 박힌 말뚝과 깜박이는 불빛. 임계 폭발이 있으면 끝 무렵 빨리 깜박임
+function drawBeacon(p) {
+  const col = seenCol(p.c), age = p.d - p.t, a = Math.min(1, age / 0.25, Math.max(0, p.t) / 0.4), t = VX.t;
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+  ctx.fillStyle = rgba(col, 0.07 * a); ctx.fill();
+  ctx.setLineDash([6, 7]); ctx.lineDashOffset = -t * 18; ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(col, 0.55 * a); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  ctx.lineCap = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = rgba(col, 0.9 * a);
+  ctx.beginPath(); ctx.moveTo(p.x, p.y + 3); ctx.lineTo(p.x, p.y - 15); ctx.stroke();
+  const fast = p.st && p.st.bb && p.t < 1.5, bl = 0.5 + 0.5 * Math.sin(t * (fast ? 26 : 7));
+  ctx.beginPath(); ctx.moveTo(p.x, p.y - 22); ctx.lineTo(p.x + 4, p.y - 17); ctx.lineTo(p.x, p.y - 12); ctx.lineTo(p.x - 4, p.y - 17); ctx.closePath();
+  ctx.fillStyle = rgba(col, (0.45 + 0.55 * bl) * a); ctx.fill();
 }
 function drawRange(w, rk) {
   const H = C.H, W = C.W, st = C.stats(w), wx = (rk + 0.5) * C.LW;

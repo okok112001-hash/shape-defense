@@ -109,24 +109,23 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
   ok('가장 높이 도달한 단계 보호 (포인트 중복 없음)');
 }
 
-/* 5. 선행 조건과 포인트 소모 */
+/* 5. 선행 조건과 포인트 소모 (T33k: 저격포 나무 연쇄 처치 [과잉 살상 3랭크 → 증폭 전달 2랭크 → 연속 사냥 3점]) */
 {
-  const S = game(), w = put('rail', 0, 100, true);   // 예전 줄 모양(뿌리 5·윗단 5·궁극 3점)이 남은 무기 (전격기는 T33j 에서 나무로)
+  const S = game(), w = put('rail', 0, 100, true);
   assert.strictEqual(UP(0, 0, 0).ok, false); assert.strictEqual(UP(0, 0, 0).reason, 'points');
   w.skp = 20;
   assert.strictEqual(UP(0, 0, 1).reason, 'lock'); assert.strictEqual(UP(0, 0, 2).reason, 'lock');
-  for (let i = 0; i < 4; i++) assert(UP(0, 0, 0).ok);
-  assert.strictEqual(UP(0, 0, 1).ok, false, '뿌리 4/5에서는 윗단 잠김');
+  for (let i = 0; i < 2; i++) assert(UP(0, 0, 0).ok);
+  assert.strictEqual(UP(0, 0, 1).ok, false, '앞 노드 2/3에서는 다음 노드 잠김');
   assert(UP(0, 0, 0).ok); assert.strictEqual(UP(0, 0, 0).reason, 'max');
-  for (let i = 0; i < 4; i++) assert(UP(0, 0, 1).ok);
-  assert.strictEqual(UP(0, 0, 2).ok, false, '윗단 4/5에서는 마지막 노드 잠김');
+  assert(UP(0, 0, 1).ok); assert.strictEqual(UP(0, 0, 2).ok, false, '1/2에서는 마지막 노드 잠김');
   assert(UP(0, 0, 1).ok); assert(UP(0, 0, 2).ok); assert.strictEqual(UP(0, 0, 2).ok, false);
-  assert.strictEqual(Core.skillPoints(w).spent, 13, '궁극은 한 번에 3점'); assert.strictEqual(Core.skillPoints(w).left, 7);
-  { const w2 = put('laser', 1, 100, true); w2.skp = 12; Core.skLine(w2, 0, [5, 5, 0]); Core.dirty(w2); assert.strictEqual(Core.skillPoints(w2).left, 2); assert.strictEqual(UP(1, 0, 2).reason, 'points', '궁극은 2점으로는 못 찍는다'); assert.strictEqual(INF(w2, 0, 2).cost, 3); w2.skp = 13; assert(UP(1, 0, 2).ok); assert.strictEqual(Core.skillPoints(w2).left, 0); }
+  assert.strictEqual(Core.skillPoints(w).spent, 8, '큰 노드는 한 번에 3점'); assert.strictEqual(Core.skillPoints(w).left, 12);
+  { const w2 = put('laser', 1, 100, true); w2.skp = 12; Core.skLine(w2, 0, [5, 5, 0]); Core.dirty(w2); assert.strictEqual(Core.skillPoints(w2).left, 2); assert.strictEqual(UP(1, 0, 2).reason, 'points', '큰 노드는 2점으로는 못 찍는다'); assert.strictEqual(INF(w2, 0, 2).cost, 3); w2.skp = 13; assert(UP(1, 0, 2).ok); assert.strictEqual(Core.skillPoints(w2).left, 0); }
   for (let l = 1; l < 3; l++) for (let t = 0; t < 3; t++) { while (UP(0, l, t).ok); }
-  assert.strictEqual(Core.skillPoints(w).left, 0); assert.strictEqual(UP(0, 1, 1).reason, 'points');
+  assert.strictEqual(Core.skillPoints(w).left, 0); assert.strictEqual(UP(0, 3, 0).reason, 'points');
   const nw = put('blaster', 1, 100); assert.strictEqual(UP(1, 0, 0).ok, false, '일반 무기는 스킬을 못 찍는다');
-  ok('스킬 선행 조건(뿌리5/윗단5/궁극3), 최대 랭크, 포인트 소모, 환불 없음');
+  ok('스킬 선행 조건(앞 노드를 다 찍어야 열림), 최대 랭크, 큰 노드 3점, 포인트 소모, 환불 없음');
 }
 
 /* 5b. 나무 구조 (T33a): 부모, 갈라짐, 택일 묶음, 큰 노드, 저장 정리 */
@@ -278,7 +277,7 @@ function layout(type, speed, line) {
   if (type === 'rail') {   // 저격포는 체력이 가장 많은 적을 노린다. 과잉 살상: 한 발에 죽는 적 / 조준 레이저: 고정한 적을 몇 발에 잡고 다음 적으로 (표식 이전, 균열이 보이게 여러 발에 죽는 적) / 점사: 단단한 적
     if (line === 0) for (let y = 150; y <= 450; y += 50) for (let x = 50; x <= 450; x += 100) L.push([x + 20, y + 13]);   // 과잉 살상: 한 발에 여럿이 죽으므로 연속 사냥이 이어지게 적을 더 둔다
     const k = Core.WEAPONS.rail.dmg / 120;   // 장면 체력은 기본 공격력 120 에 맞춘 것이라 공격력을 바꾸면 같은 비율로 (2026-12-08 120 -> 108)
-    const hp = (i) => k * (line === 0 ? 1200 + i * 45 : line === 1 ? (i === 6 ? 7e4 : 4e4 + i * 2e3) : 3e4 + i * 7e3);
+    const hp = (i) => k * (line === 0 ? 1200 + i * 45 : line === 1 ? (i === 6 ? 2e5 : 4e4 + i * 2e3) : 3e4 + i * 7e3);
     return L.map(([x, y], i) => foe2(x, y, { speed: speed || 0, hp: hp(i), maxHp: hp(i) }));
   }
   return L.map(([x, y]) => foe2(x, y, { speed: speed || 0, hp: hpOf(y), maxHp: hpOf(y) }));
@@ -802,103 +801,123 @@ function scene(type, lines, secs, opt) {
   }
   ok('전격기 나무: 낙뢰(전기장, 먹구름), 연쇄 증폭(다중 방전, 승압), 전류 사슬(긴 방전, 고압 방전), 구전(스파크, 택일 쌍구전/탐식 구체)과 조합');
 }
-/* 7e. 저격포 새 줄: 과잉 살상(넘어가는 피해, 증폭 전달, 연속 사냥: 잡을 수 있는 적부터, 처치하면 빨리), 조준 레이저(고정과 겹, 표식 이전, 균열), 점사(뒤 발, 반동 제어, 3점사) */
+/* 7e. 저격포 나무 (T33k): 연쇄 처치(과잉 살상, 증폭 전달, 연속 사냥), 표적(조준 레이저와 이어받기, 표식, 균열), 겹쳐 쏘기(점사, 이중 저격, 다중 조준), 탐지(표지기, 감시 사격, 임계 폭발) */
 {
-  const mk = (sk) => { game(1); const w = put('rail', 2, 100, true); Core.skLines(w, sk); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; w.cd = 99; const st = Core.stats(w); st.crit = 0; return { w, S, st, D: st.dmg }; };
+  const RL = Core.RL;
+  const mk = (sk) => { game(1); const w = put('rail', 2, 100, true); w.sk = Object.assign({}, sk); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; w.cd = 99; const st = Core.stats(w); st.crit = 0; return { w, S, st, D: st.dmg }; };
   const shoot = (w) => { const n0 = w.n; w.cd = 0; Core.step(1 / 60); w.cd = 99; assert.strictEqual(w.n, n0 + 1, '한 번 조준'); for (let i = 0; i < 16; i++) Core.step(1 / 60); assert(!(w.aimT > 0), '발사함'); };
   const near = (a, b, what) => assert(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
   const foeH = (x, y, hp, o) => foe2(x, y, Object.assign({ hp, maxHp: 1e12 }, o || {}));   // 최대 체력을 크게 두면 균열은 한 발 상한에 걸리고, 받은 피해 = 처음 체력 - 지금 체력 (죽어도 음수로 남는다)
-  const cO = SKILLS.rail.br[0].nodes[0].sc, cM = SKILLS.rail.br[1].nodes[0].sc, cR = SKILLS.rail.br[2].nodes[0].sc, G = Core.BURST_GAP;
-  const bD = (r, u) => (0.1 + 0.06 * r + 0.04 * u) * cR;   // 점사 뒤 발 피해 (core.js 의 BURST_A, BURST_B, RECOIL_K)
-  // 과잉 살상 2: 처치하고 남은 피해 (적어도 0.55c D)가 다음으로 체력이 많은 적에게, 처치할 때마다 이어서 (최대 2회)
-  { const { w, S, D } = mk([[2, 0, 0], [0, 0, 0], [0, 0, 0]]); const A = foeH(250, 300, 0.5 * D), B = foeH(150, 300, 0.4 * D), C = foeH(350, 300, 0.35 * D), E = foeH(50, 300, 0.2 * D);
-    shoot(w); const o1 = Math.max(0.5, 0.55 * cO) * D;
-    assert(A.dead && B.dead, '표적과 다음 적 처치'); near(0.4 * D - B.hp, o1, '첫 번째로 넘어간 피해'); near(0.35 * D - C.hp, Math.max(o1 - 0.4 * D, 0.55 * cO * D), '두 번째 (적어도 0.55c D)');
+  const G = Core.BURST_GAP, bD = (r) => RL.bs0 + RL.bs * r;
+  // 과잉 살상 2: 처치하고 남은 피해 (적어도 okM x 2)가 다음으로 체력이 많은 적에게, 처치할 때마다 이어서 (최대 2회)
+  { const { w, S, D } = mk({ overkill: 2 }); const A = foeH(250, 300, 0.5 * D), B = foeH(150, 300, 0.4 * D), C = foeH(350, 300, 0.35 * D), E = foeH(50, 300, 0.2 * D);
+    shoot(w); const m = RL.okM * 2, o1 = Math.max(0.5, m) * D;
+    assert(A.dead && B.dead, '표적과 다음 적 처치'); near(0.4 * D - B.hp, o1, '첫 번째로 넘어간 피해'); near(0.35 * D - C.hp, Math.max(o1 - 0.4 * D, m * D), '두 번째 (적어도 okM x 랭크)');
     assert.strictEqual(E.hp, 0.2 * D, '최대 2회'); assert(S.fx.filter((f) => f.k === 'rail' && f.ri).length >= 2, '넘어가는 선'); }
-  // 증폭 전달 5: 넘어갈 때마다 +75%
-  { const { w, D } = mk([[5, 5, 0], [0, 0, 0], [0, 0, 0]]); foeH(250, 300, 0.5 * D); const B = foeH(150, 300, 0.4 * D); shoot(w); near(0.4 * D - B.hp, Math.max(0.5, 0.55 * cO) * D * 2.25, '증폭 전달 x2.25'); }
-  // 조준 레이저 1: 표적을 고정해 죽을 때까지 노린다 (체력이 더 많은 적이 와도). 저격할 때마다 겹 +1 (최대 5), 피해 x (1 + 겹 x 0.1c). 고정한 적이 죽으면 풀리고 처음부터. 표적 참조는 저장되지 않는다
-  { const { w, D } = mk([[0, 0, 0], [1, 0, 0], [0, 0, 0]]); const A = foeH(250, 300, 1e11); const got = [];
+  // 증폭 전달 2: 넘어갈 때마다 +ry x 2
+  { const { w, D } = mk({ overkill: 3, relay: 2 }); foeH(250, 300, 0.5 * D); const B = foeH(150, 300, 0.4 * D); shoot(w); near(0.4 * D - B.hp, Math.max(0.5, RL.okM * 3) * D * (1 + 2 * RL.ry), '증폭 전달'); }
+  // 조준 레이저 1: 고정해 죽을 때까지 노림, 저격마다 겹 +1 (최대 5), 피해 x (1 + 겹 x mk). 죽으면 체력이 가장 많은 적으로 옮겨 가며 겹 x mx. 표적 참조는 저장되지 않는다
+  { const { w, D } = mk({ laserm: 1 }); const A = foeH(250, 300, 1e11); const got = [];
     shoot(w); got.push(+((1e11 - A.hp) / D).toFixed(6)); const B = foeH(150, 300, 5e11);
     for (let k = 0; k < 5; k++) { const h = A.hp; shoot(w); got.push(+((h - A.hp) / D).toFixed(6)); }
-    assert.deepStrictEqual(got, [1, 2, 3, 4, 5, 5].map((n) => +(1 + n * 0.1 * cM).toFixed(6)), '겹마다 피해 ' + got); assert(w.mk === A && w.mkN === 5 && !Object.keys(w).includes('mk'));
+    assert.deepStrictEqual(got, [1, 2, 3, 4, 5, 5].map((n) => +(1 + n * RL.mk).toFixed(6)), '겹마다 피해 ' + got); assert(w.mk === A && w.mkN === 5 && !Object.keys(w).includes('mk'));
     assert.strictEqual(B.hp, 5e11, '고정: 체력이 더 많은 적이 와도 고정한 적만');
-    A.hp = 1; shoot(w); assert(A.dead && w.mk === null && w.mkN === 0, '고정한 적이 죽으면 풀림 (표식 이전 없음)');
-    shoot(w); assert(w.mk === B && w.mkN === 1, '새로 고정하면 처음부터'); }
-  // 표식 이전 3: 고정한 적이 죽으면 체력이 가장 많은 적으로 옮겨 가며 겹수 x 0.6. 다음 저격은 그 적 (겹 +1)
-  { const { w, D } = mk([[5, 0, 0], [5, 3, 0], [0, 0, 0]]); const A = foeH(250, 300, 1e11); for (let k = 0; k < 5; k++) shoot(w);
-    const B = foeH(150, 300, 2e11), C = foeH(350, 300, 3e11); A.hp = 1; shoot(w);
-    assert(A.dead && w.mk === C && Math.abs(w.mkN - 3) < 1e-9 && w.mkX, '체력이 가장 많은 적으로 옮겨 가며 3겹');
-    const h = C.hp; shoot(w); near((h - C.hp) / D, 1 + 4 * 0.5 * cM, '이어받은 겹 + 1'); assert.strictEqual(B.hp, 2e11);
-    Core.skLine(w, 1, [5, 5, 0]); Core.dirty(w); Core.stats(w).crit = 0; C.hp = 1; shoot(w); assert(w.mk === B && Math.abs(w.mkN - 5) < 1e-9, '표식 이전 5: 겹 전부'); }
-  // 균열: 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 CRACK_P (보스 1/4) 를 더 깎는다. 한 발에 D x CRACK_Y 까지. 조각 연출
-  { const { w, S, D } = mk([[0, 0, 0], [5, 0, 1], [0, 0, 0]]); const P = Core.CRACK_P * CM, Y = Core.CRACK_Y * CM, m5 = 1 + 5 * 0.5 * cM;
+    A.hp = 1; shoot(w); assert(A.dead && w.mk === B && Math.abs(w.mkN - 5 * RL.mx) < 1e-9 && w.mkX, '죽으면 체력이 가장 많은 적으로 옮겨 가며 겹 x mx');
+    const h = B.hp; shoot(w); near((h - B.hp) / D, 1 + (5 * RL.mx + 1) * RL.mk, '이어받은 겹 + 1'); }
+  // 표식 2: 고정한 적은 받는 피해 + 겹수 x mv x 2 (저격 자신도 받음)
+  { const { w, D } = mk({ laserm: 3, markv: 2 }); const A = foeH(250, 300, 1e11); const got = [];
+    for (let k = 0; k < 6; k++) { const h = A.hp; shoot(w); got.push(+((h - A.hp) / D).toFixed(6)); }
+    assert.deepStrictEqual(got, [1, 2, 3, 4, 5, 5].map((n) => +((1 + n * 3 * RL.mk) * (1 + n * 2 * RL.mv)).toFixed(6)), '표식 ' + got);
+    near(A.vulnPct, 5 * 2 * RL.mv, '받는 피해 +'); assert(A.vulnT > 0); }
+  // 균열: 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 ckP (보스 1/5) 를 더 깎는다. 한 발에 D x ckY 까지. 조각 연출. 옮겨 갈 때 겹을 모두 이어받음
+  { const { w, S, D } = mk({ laserm: 3, crack: 1 }); const P = RL.ckP, Y = RL.ckY, m5 = 1 + 5 * 3 * RL.mk;
     const A = foe2(250, 300, { hp: 1e9 * D, maxHp: 10 * D }); let h = A.hp;
     for (let k = 0; k < 4; k++) shoot(w);
     assert(!S.fx.some((f) => f.k === 'chip'), '4겹까지는 균열 없음'); h = A.hp; shoot(w);
     near((h - A.hp) / D, m5 + Math.min(P * 10, Y), '5겹: 최대 체력의 ' + P * 100 + '%'); assert(S.fx.some((f) => f.k === 'chip'), '조각 연출');
     A.maxHp = 1e6 * D; h = A.hp; shoot(w); near((h - A.hp) / D, m5 + Y, '한 발에 D x ' + Y + ' 까지');
-    const bo = foe2(150, 300, { hp: 1e9 * D, maxHp: 10 * D, boss: true, type: 'giant' }); A.hp = 1; shoot(w);
-    for (let k = 0; k < 4; k++) shoot(w); h = bo.hp; shoot(w); assert(w.mk === bo); near((h - bo.hp) / D, m5 + Math.min(P * 10 / 4, Y), '보스는 1/4'); }
-  { const { w, S } = mk([[0, 0, 0], [5, 0, 0], [0, 0, 0]]); foeH(250, 300, 1e11); for (let k = 0; k < 6; k++) shoot(w); assert(!S.fx.some((f) => f.k === 'chip'), '균열 없으면 조각 없음'); }
+    const bo = foe2(150, 300, { hp: 1e9 * D, maxHp: 10 * D, boss: true, type: 'giant' }); A.hp = 1; shoot(w); assert(w.mk === bo && w.mkN === 5, '균열: 겹을 모두 이어받음');
+    for (let k = 0; k < 4; k++) shoot(w); h = bo.hp; shoot(w); assert(w.mk === bo); near((h - bo.hp) / D, m5 + Math.min(P * 10 / 5, Y), '보스는 1/5'); }
+  { const { w, S } = mk({ laserm: 3 }); foeH(250, 300, 1e11); for (let k = 0; k < 6; k++) shoot(w); assert(!S.fx.some((f) => f.k === 'chip'), '균열 없으면 조각 없음'); }
   // 점사 + 조준 레이저: 뒤 발도 고정한 적에게 겹 보너스, 표적이 죽으면 옮겨 간 표적에게
-  { const { w, D } = mk([[0, 0, 0], [5, 5, 0], [3, 0, 0]]); const A = foeH(250, 300, 1e11); shoot(w); for (let i = 0; i < 20; i++) Core.step(1 / 60);
+  { const { w, D } = mk({ laserm: 3, burst: 3 }); const A = foeH(250, 300, 1e11); shoot(w); for (let i = 0; i < 20; i++) Core.step(1 / 60);
     A.hp = 0.5 * D; const B = foeH(150, 300, 2 * D), C = foeH(350, 300, 3 * D); shoot(w); for (let i = 0; i < 20; i++) Core.step(1 / 60);
-    assert(A.dead && w.mk === C && w.mkN === 2, '고정한 적을 처치하고 옮겨 감'); near(3 * D - C.hp, bD(3, 0) * (1 + 2 * 0.5 * cM) * D, '뒤 발은 옮겨 간 표적에게 (겹 보너스)'); assert.strictEqual(B.hp, 2 * D); }
+    assert(A.dead && w.mk === C && Math.abs(w.mkN - 2 * RL.mx) < 1e-9, '고정한 적을 처치하고 옮겨 감'); near(3 * D - C.hp, bD(3) * (1 + 2 * RL.mx * 3 * RL.mk) * D, '뒤 발은 옮겨 간 표적에게 (겹 보너스)'); assert.strictEqual(B.hp, 2 * D); }
   // 연속 사냥: 한 발에 잡을 수 있는 적부터 노린다 (그중 체력이 가장 많은 적, 없으면 체력이 가장 많은 적)
-  { const { w, S, D } = mk([[5, 5, 1], [0, 0, 0], [0, 0, 0]]); const big = foeH(250, 300, 1e11), a = foeH(150, 300, 0.6 * D), b = foeH(350, 300, 0.9 * D), c = foeH(50, 300, 1.2 * D);
+  const SK = { overkill: 3, relay: 2, streak: 1 };
+  { const { w, D } = mk(SK); const big = foeH(250, 300, 1e11), a = foeH(150, 300, 0.6 * D), b = foeH(350, 300, 0.9 * D), c = foeH(50, 300, 1.2 * D);
     w.cd = 0; Core.step(1 / 60); assert(w.aim === b, '한 발에 잡을 수 있는 적 중 체력이 가장 많은 적'); while (w.aimT > 0) Core.step(1 / 60); assert(b.dead && !big.dead && !c.dead, '그 적을 처치');
-    const { w: w2 } = mk([[5, 5, 0], [0, 0, 0], [0, 0, 0]]); const big2 = foeH(250, 300, 1e11); foeH(150, 300, 0.6 * Core.stats(w2).dmg); w2.cd = 0; Core.step(1 / 60); assert(w2.aim === big2, '연속 사냥이 없으면 체력이 가장 많은 적');
-    const { w: w3 } = mk([[5, 5, 1], [0, 0, 0], [0, 0, 0]]); const big3 = foeH(250, 300, 1e11); w3.cd = 0; Core.step(1 / 60); assert(w3.aim === big3, '잡을 수 있는 적이 없으면 체력이 가장 많은 적'); }
-  // 연속 사냥: 저격(넘어간 피해 포함)으로 처치하면 다음 대기 시간 -STREAK_K x STREAK_F^(연속 처치 수) (저격 하나에 한 번). 처치가 이어지는 동안 연속 처치가 쌓이고, 처치하지 못하면 끊긴다
-  { const { w, S, D, st } = mk([[5, 5, 1], [0, 0, 0], [0, 0, 0]]); const cut = Core.STREAK_K, F = 1 - (1 - Core.STREAK_F) / CM;   // 궁극 배율만큼 감소 비율이 덜 줄어든다
-    assert(cut > 0 && F > 0 && F < 1, '연속 사냥 상수');
-    assert(Math.abs(st.stk - cut) < 1e-12, '연속 사냥 수치');
+    const { w: w2 } = mk({ overkill: 3, relay: 2 }); const big2 = foeH(250, 300, 1e11); foeH(150, 300, 0.6 * Core.stats(w2).dmg); w2.cd = 0; Core.step(1 / 60); assert(w2.aim === big2, '연속 사냥이 없으면 체력이 가장 많은 적');
+    const { w: w3 } = mk(SK); const big3 = foeH(250, 300, 1e11); w3.cd = 0; Core.step(1 / 60); assert(w3.aim === big3, '잡을 수 있는 적이 없으면 체력이 가장 많은 적'); }
+  // 연속 사냥: 저격(넘어간 피해 포함)으로 처치하면 다음 대기 시간 -stk x stkF^(연속 처치 수) (저격 하나에 한 번). 처치하지 못하면 끊긴다
+  { const { w, S, D, st } = mk(SK); const cut = RL.stk, F = RL.stkF;
+    assert(cut > 0 && F > 0 && F < 1 && Math.abs(st.stk - cut) < 1e-12, '연속 사냥 수치');
     const A = foeH(250, 300, 0.5 * D), B = foeH(150, 300, 0.4 * D);
     w.cd = 0; Core.step(1 / 60); const cd0 = w.cd; let k = 0; S.snd.length = 0;
     while (w.aimT > 0) { Core.step(1 / 60); k++; }
     assert(A.dead && B.dead, '표적과 넘어간 피해로 처치'); assert(S.snd.includes('cycle'), '노리쇠 소리');
-    const cdAfter = (c0, k) => { const v = c0 - k / 60 - cut * st.cd; return v > 0 ? v : 0.05; };   // 0 이 되면 같은 프레임에 다시 쏘려다 표적이 없어 0.05초 뒤에 다시 본다
+    const cdAfter = (c0, k) => { const v = c0 - k / 60 - cut * st.cd; return v > 0 ? v : 0.05; };
     near(w.cd, cdAfter(cd0, k), '다음 대기 시간 -' + cut * 100 + '%');
     assert.strictEqual(w.hs, 1, '연속 처치 1'); assert.strictEqual(S.fx.filter((f) => f.k === 'hkx').length, 2, '처치한 자리마다 ✕ 자국');
     const T = []; let n0 = w.n;
     for (let i = 0; i < 400 && T.length < 4; i++) { if (!S.enemies.some((e) => !e.dead)) foeH(250, 200, 0.3 * D); Core.step(1 / 60); if (w.n > n0) { n0 = w.n; T.push(S.t); } }
     while (w.aimT > 0) Core.step(1 / 60);
-    const gaps = T.slice(1).map((t, i) => t - T[i]);   // gaps[i]: 연속 처치 i+1 번째 뒤의 간격 = 조준(0.25초)과 (1 - cut x F^(i+1)) x 대기 중 긴 쪽
+    const gaps = T.slice(1).map((t, i) => t - T[i]);
     assert(T.length === 4, '처치가 이어지면 잇달아 쏜다 ' + gaps.map((g) => g.toFixed(3)));
     gaps.forEach((g, i) => assert(Math.abs(g - Math.max(0.25, (1 - cut * Math.pow(F, i + 1)) * st.cd)) < 2.5 / 60, `연속 ${i + 2}번째 처치 뒤 간격 ${g.toFixed(3)} (줄어드는 폭이 F 배씩)`));
     assert(gaps[0] < gaps[1] && gaps[1] < gaps[2] && gaps[2] < st.cd, '이어질수록 간격이 늘지만 보통 대기보다는 짧다 ' + gaps.map((g) => g.toFixed(3)));
     const hs = w.hs; assert(hs >= 4, '연속 처치가 쌓인다 ' + hs);
-    S.enemies.length = 0; const big = foeH(250, 300, 1e11); shoot(w); assert(!big.dead && w.hs === 0 && w.hsL === hs, '처치하지 못하면 연속이 끊긴다');
-    S.enemies.length = 0; foeH(250, 300, 0.5 * D); w.cd = 0; Core.step(1 / 60); const c1 = w.cd; k = 0; while (w.aimT > 0) { Core.step(1 / 60); k++; }
-    near(w.cd, cdAfter(c1, k), '끊긴 뒤 처음 처치는 다시 -' + cut * 100 + '%'); }
-  { const { w, S, D } = mk([[5, 5, 0], [0, 0, 0], [0, 0, 0]]); foeH(250, 300, 0.5 * D); shoot(w); assert(w.cd > 98 && !S.fx.some((f) => f.k === 'hkx') && !w.hs, '연속 사냥 없으면 그대로'); }
-  // 점사 3: 같은 표적에게 BURST_GAP 초 뒤 1발 더 (D x (0.1 + 0.06 r) c). 반동 제어 5: +0.07 r. 3점사: 뒤 발 2개, 발마다 저격선과 탕
-  { const { w, S, D } = mk([[0, 0, 0], [0, 0, 0], [3, 0, 0]]); const A = foeH(250, 300, 1e11), B = foeH(150, 300, 5e10);
+    S.enemies.length = 0; const big = foeH(250, 300, 1e11); shoot(w); assert(!big.dead && w.hs === 0 && w.hsL === hs, '처치하지 못하면 연속이 끊긴다'); }
+  { const { w, S, D } = mk({ overkill: 3, relay: 2 }); foeH(250, 300, 0.5 * D); shoot(w); assert(w.cd > 98 && !S.fx.some((f) => f.k === 'hkx') && !w.hs, '연속 사냥 없으면 그대로'); }
+  // 점사 3: 같은 표적에게 BURST_GAP 초 뒤 1발 더 (bs0 + bs x 3), 발마다 저격선
+  { const { w, S, D } = mk({ burst: 3 }); const A = foeH(250, 300, 1e11), B = foeH(150, 300, 5e10);
     const T = [], seen = new Set(); let h = A.hp, lines = 0;
     w.cd = 0; Core.step(1 / 60); w.cd = 99;
     for (let i = 0; i < 40; i++) { Core.step(1 / 60); if (A.hp !== h) { T.push([S.t, (h - A.hp) / D]); h = A.hp; } for (const f of S.fx) if (f.k === 'rail' && f.bu && !seen.has(f)) { seen.add(f); lines++; } }
-    assert.strictEqual(T.length, 2, '점사: 2발 ' + JSON.stringify(T)); near(T[0][1], 1, '첫 발'); near(T[1][1], bD(3, 0), '뒤 발 피해');
-    assert(Math.abs(T[1][0] - T[0][0] - G) < 1 / 60 + 1e-9, '간격 ' + G); assert.strictEqual(B.hp, 5e10, '다른 적은 그대로'); assert.strictEqual(lines, 2, '발마다 저격선');
-    Core.skLine(w, 2, [5, 5, 0]); Core.dirty(w); Core.stats(w).crit = 0; h = A.hp; shoot(w); for (let i = 0; i < 20; i++) Core.step(1 / 60); near((h - A.hp) / D, 1 + bD(5, 5), '반동 제어 5');
-    Core.skLine(w, 2, [5, 5, 1]); Core.dirty(w); Core.stats(w).crit = 0; h = A.hp; let shots = 0, hp0 = A.hp;
-    w.cd = 0; Core.step(1 / 60); w.cd = 99;
-    for (let i = 0; i < 50; i++) { S.snd.length = 0; Core.step(1 / 60); if (A.hp !== hp0) { shots++; hp0 = A.hp; assert(S.snd.includes('railfire'), '발마다 탕'); } }
-    assert.strictEqual(shots, 3, '3점사: 3발'); near((h - A.hp) / D, 1 + 2 * bD(5, 5) * 0.85 * CM, '3점사 피해 (뒤 발 x 0.85 CAP_M)'); }
-  // 점사: 표적이 죽으면 다음 발은 체력이 가장 많은 적에게. 점사가 끝나기 전에는 다음 조준을 시작하지 않는다
-  { const { w, D } = mk([[0, 0, 0], [0, 0, 0], [5, 5, 1]]); const A = foeH(250, 300, 0.5 * D), B = foeH(150, 300, 0.4 * D), C = foeH(350, 300, 0.3 * D);
-    shoot(w); for (let i = 0; i < 30; i++) Core.step(1 / 60);
-    assert(A.dead, '첫 발에 처치'); near(0.4 * D - B.hp, bD(5, 5) * 0.85 * CM * D, '둘째 발은 다음으로 체력이 많은 적'); near(0.3 * D - C.hp, bD(5, 5) * 0.85 * CM * D, '셋째 발도'); }
-  { const { w } = mk([[0, 0, 0], [0, 0, 0], [5, 5, 1]]); foeH(250, 300, 1e11); w.cd = 0; Core.step(1 / 60); const n1 = w.n;
+    assert.strictEqual(T.length, 2, '점사: 2발 ' + JSON.stringify(T)); near(T[0][1], 1, '첫 발'); near(T[1][1], bD(3), '뒤 발 피해');
+    assert(Math.abs(T[1][0] - T[0][0] - G) < 1 / 60 + 1e-9, '간격 ' + G); assert.strictEqual(B.hp, 5e10, '다른 적은 그대로'); assert.strictEqual(lines, 2, '발마다 저격선'); }
+  // 점사: 표적이 죽으면 뒤 발은 체력이 가장 많은 적에게. 점사가 끝나기 전에는 다음 조준을 시작하지 않는다
+  { const { w, D } = mk({ burst: 3 }); const A = foeH(250, 300, 0.5 * D), B = foeH(150, 300, 0.4 * D);
+    shoot(w); for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(A.dead, '첫 발에 처치'); near(0.4 * D - B.hp, bD(3) * D, '뒤 발은 다음으로 체력이 많은 적'); }
+  { const { w } = mk({ burst: 3 }); foeH(250, 300, 1e11); w.cd = 0; Core.step(1 / 60); const n1 = w.n;
     while (w.aimT > 0) Core.step(1 / 60);
-    assert(w.bq === 2, '점사 대기'); w.cd = -1; let g = 0;
+    assert(w.bq === 1, '점사 대기'); w.cd = -1; let g = 0;
     while (w.bq > 0 && g++ < 60) { assert.strictEqual(w.n, n1, '점사 중에는 다음 조준 없음'); Core.step(1 / 60); }
     assert.strictEqual(w.n, n1 + 1, '점사가 끝나면 조준'); }
+  // 이중 저격 2: 체력이 두 번째로 많은 적도 tw x 2. 다중 조준: maN 번째 저격마다 그다음 maK 명에게 ma (조준선이 따로 보임)
+  { const { w, S, D } = mk({ burst: 3, twinsn: 2, multiaim: 1 }); const F = [1e11, 9e10, 8e10, 7e10, 6e10, 5e10].map((h, i) => foeH(50 + i * 80, 300, h));
+    shoot(w); for (let i = 0; i < 20; i++) Core.step(1 / 60);
+    near((9e10 - F[1].hp) / D, 2 * RL.tw, '이중 저격'); assert(F.slice(2).every((e, i) => e.hp === [8e10, 7e10, 6e10, 5e10][i]), '다중 조준은 maN 번째에만');
+    w.n = RL.maN - 1; const h = F.map((e) => e.hp); S.fx.length = 0; w.cd = 0; Core.step(1 / 60); w.cd = 99;
+    assert.strictEqual(S.fx.filter((f) => f.k === 'aim' && f.ma).length, RL.maK, '다중 조준선 ' + RL.maK + '개');
+    for (let i = 0; i < 40; i++) Core.step(1 / 60);
+    near((h[1] - F[1].hp) / D, 2 * RL.tw, '둘째 적은 이중 저격만');
+    for (let k = 2; k < 2 + RL.maK; k++) near((h[k] - F[k].hp) / D, RL.ma, '다중 조준 ' + k);
+    if (2 + RL.maK < F.length) assert.strictEqual(F[2 + RL.maK].hp, h[2 + RL.maK], '그 밖은 그대로'); }
   // 증강 이중 저격, 관통 저격: 설명대로 v% (T5c 에서 100 으로 두 번 나누던 버그를 고침)
   { game(1); const w = put('rail', 2, 50); w.augs[0] = { id: 'r_twin', g: 2 }; w.parts[0] = { id: 'pierce', g: 2 }; Core.dirty(w); Core.S.spawnAcc = -1e9; const st = Core.stats(w); st.crit = 0; w.cd = 99;
     foeH(250, 300, 1e11); const B = foeH(50, 100, 1e10), C = foeH(250, 200, 1e6); shoot(w);
     near(1e10 - B.hp, st.dmg * Core.AUGS.r_twin.v[2] / 100, '이중 저격 v%'); assert(1e6 - C.hp >= st.dmg * (1 - Core.PARTS.pierce.w[2] / 100) * (1 - 1e-6), '관통 탄심 (저격포: 표적 뒤 일직선)'); }
-  ok('저격포 새 줄 3개: 과잉 살상(넘어가는 피해, 증폭 전달, 연속 사냥), 조준 레이저(고정과 겹, 표식 이전, 균열), 점사(뒤 발, 반동 제어, 3점사), 이중/관통 저격 버그 수정');
+  // 표지기 3: 처음 1초 뒤, bcCd 초마다 체력이 가장 많은 적보다 bcF 앞에. 원 안의 적은 치명타 확률·피해 +, 밖은 그대로
+  { const { w, S } = mk({ beacon: 3 }); const T = foeH(250, 200, 1e11), N = foeH(250, 300, 1e6), O = foeH(450, 520, 1e6);
+    for (let i = 0; i < 66; i++) Core.step(1 / 60);
+    const p = S.pools.find((q) => q.kind === 'bcn'); assert(p && p.x === 250 && Math.abs(p.y - (200 + RL.bcF)) < 1e-9, '표적 앞에 박힘');
+    assert(N.bcE > S.t && Math.abs(N.bcC - 3 * RL.bcC) < 1e-12 && Math.abs(N.bcD - 3 * RL.bcD) < 1e-12 && T.bcE > S.t, '원 안: 치명타 디버프'); assert(!(O.bcE > S.t), '원 밖: 없음');
+    let n = 1; const seen = new Set([p]); for (let i = 0; i < 60 * (2 * RL.bcCd); i++) { Core.step(1 / 60); for (const q of S.pools) if (q.kind === 'bcn' && !seen.has(q)) { seen.add(q); n++; } }
+    assert.strictEqual(n, 3, 'bcCd 초마다'); assert(T.hp === 1e11 && N.hp === 1e6, '감시 사격·임계 폭발 없으면 피해 없음'); }
+  // 감시 사격 2: 원 안에서 체력이 가장 많은 적을 bwCd 초마다 bw x 2. 원 안에서 난 치명타를 센다
+  { const { w, S, D, st } = mk({ beacon: 3, bwatch: 2 }); st.bcC = 1e-12; st.bcD = 0; const T = foeH(250, 200, 1e11), N = foeH(250, 300, 1e6), O = foeH(450, 520, 1e6);
+    for (let i = 0; i < 60 + 60 * 2 + 30; i++) Core.step(1 / 60);
+    const k = (1e11 - T.hp) / (2 * RL.bw * D); assert(k >= 4 && Math.abs(k - Math.round(k)) < 1e-6, '감시 사격 ' + k + '발'); assert(N.hp === 1e6 && O.hp === 1e6, '가장 많은 적만');
+    st.bcC = 1; const p = S.pools.find((q) => q.kind === 'bcn'); const c0 = p.cn; for (let i = 0; i < 60; i++) Core.step(1 / 60); assert(p.cn > c0, '치명타를 셈 ' + p.cn); }
+  // 임계 폭발: 사라질 때 반경 x bbR 안의 적에게 bb x (1 + 치명타 수 x bbK)
+  { const { w, S, D, st } = mk({ beacon: 3, bwatch: 2, bboom: 1 }); st.bcC = 1e-12; st.bcD = 0; st.bw = 0;
+    const N = foeH(250, 300, 1e9 + 1), O = foeH(450, 520, 1e9), E2 = foeH(250 + RL.bcR * 1.15, 300 + RL.bcF, 1e9);
+    for (let i = 0; i < 66; i++) Core.step(1 / 60);
+    const p = S.pools.find((q) => q.kind === 'bcn'); assert(p);
+    while (p.t > 0.05) Core.step(1 / 60); p.cn = 5; for (let i = 0; i < 10; i++) Core.step(1 / 60);
+    assert(!S.pools.includes(p), '사라짐'); near((1e9 + 1 - N.hp) / D, RL.bb * (1 + 5 * RL.bbK), '임계 폭발'); near((1e9 - E2.hp) / D, RL.bb * (1 + 5 * RL.bbK), '원보다 조금 넓게'); assert.strictEqual(O.hp, 1e9, '먼 적은 그대로'); }
+  ok('저격포 나무: 과잉 살상(넘어가는 피해, 증폭 전달, 연속 사냥), 조준 레이저(고정과 겹, 이어받기, 표식, 균열), 점사(뒤 발, 이중 저격, 다중 조준), 표지기(치명타 디버프, 감시 사격, 임계 폭발)');
 }
 /* 7f. 산성 분사기 나무 (T33l): 녹아내림(강한 산, 용해, 왕수), 궂은 날씨(산성비, 폭우), 침식(끈적한 산, 약점 노출, 급소) */
 {
