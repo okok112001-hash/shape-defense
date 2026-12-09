@@ -1,0 +1,86 @@
+{
+ "meta": {
+  "mode": "team:blaster,shotgun,laser,rail:raw",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "acid",
+   "br": "acid.1",
+   "node": "rainb",
+   "name": "산성비",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.068,
+   "T": 1.275,
+   "ratio": 0.837,
+   "own": 1.068,
+   "ownT": 1.275,
+   "perPt": 0.27
+  },
+  {
+   "W": "acid",
+   "br": "acid.1",
+   "node": "downpour",
+   "name": "폭우",
+   "dp": 2,
+   "pts": 3,
+   "path": 6,
+   "R": 1.182,
+   "T": 1.718,
+   "ratio": 0.688,
+   "own": 1.107,
+   "ownT": 1.347,
+   "perPt": 0.34
+  },
+  {
+   "W": "acid",
+   "br": "acid.3",
+   "node": "blob",
+   "name": "점액 덩이",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.101,
+   "T": 1.275,
+   "ratio": 0.863,
+   "own": 1.101,
+   "ownT": 1.275,
+   "perPt": 0.39
+  },
+  {
+   "W": "acid",
+   "br": "acid.3",
+   "node": "breed",
+   "name": "번식",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.119,
+   "T": 1.556,
+   "ratio": 0.719,
+   "own": 1.017,
+   "ownT": 1.22,
+   "perPt": 0.08
+  },
+  {
+   "W": "acid",
+   "br": "acid.3",
+   "node": "kingb",
+   "name": "대왕 점액",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 1.261,
+   "T": 2.241,
+   "ratio": 0.563,
+   "own": 1.127,
+   "ownT": 1.44,
+   "perPt": 0.33
+  }
+ ]
+}

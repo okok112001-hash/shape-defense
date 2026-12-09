@@ -333,7 +333,6 @@ const SK_COST = { root: 1, up: 1, cap: 3 };   // 노드 한 랭크를 찍는 데
 const CAP_M = 2;
 const cm = () => CAP_M;
 const streakF = (k) => 1 - (1 - STREAK_F) / cm(k);   // 연속 사냥: 랭크가 높을수록 줄어드는 폭이 천천히 감소
-const poolR = (k, m) => { const x = m == null ? cm(k) : m; return 1 + (x - 1) / 2; };            // 작은 웅덩이 범위 배율 (지속은 cm)
 const r1 = (n) => +(Math.round(n * 100) / 100);
 const mkNode = (id, t, o) => Object.assign({ id, t, max: SK_MAX[t], cost: SK_COST[t] }, o);
 // 새 노드: 이름, 설명 d(랭크, 배율), 효과 ap(s, 랭크, 배율). 배율(sc)은 줄마다 하나, 피해 같은 세기 수치에만 곱한다(메커니즘은 그대로)
@@ -405,14 +404,14 @@ const MARK_MAX = 5, CRACK_P = 0.1, CRACK_Y = 3;
 //   핵탄두: NUKE_N 번째 포탄마다 범위 x(NUKE_R0 + MT.nkR r), 피해 x(1 + MT.nk r), 연쇄 핵 NUKE_N2 번째
 //   슬러그: SLUG_N 번째 발사마다 (피해 SG.slug), 밀어냄 SLUG_KN. 용 머리: DRAGON_N 번째 발사마다 (피해 SG.drg)
 //   쌍구전: BALL_N2 번째 공격마다 구체 둘 (하나의 피해 x BALL_TW), 사라질 때 반경 BALL_BOOM_R 에 공격력 x BALL_BOOM, BALL_STUN 초 기절
-//   산성비: RAIN_CD 초마다, 초당 공격력의 RAIN_K r. 장마 지속 +RAIN_UP r 초 (비가 레인을 금방 비워 간격 x2 에 그쳤다)
+//   산성비: RAIN_CD 초마다 (피해·부식은 AC, T33l)
 const BIG_CAP = 3;
 const NOVA_N = 15, NOVA_K = 0.36, TWIN_N = 9, HALO_T = PL.haloT;   // 잔광 시간은 PL 에서 (T33h)
 const NUKE_N = 12, NUKE_R0 = 2.0, NUKE_N2 = 7;
 const SLUG_N = 9, SLUG_KN = 36;
 const DRAGON_N = 15;
 const BALL_N2 = 12, BALL_TW = 1.5, BALL_BOOM_R = 140, BALL_BOOM = 2.2, BALL_STUN = 1.2;
-const RAIN_CD = 16, RAIN_K = 0.55, RAIN_UP = 0.4;
+const RAIN_CD = 16;
 //   폭우 (T10d): 비가 오는 동안 레인의 PUD_SITE 곳에 웅덩이가 고여 커지고 (한 곳에 PUD_LOBE 덩이가 번져 이어짐), 그친 뒤 PUD_DRY 초 동안 말라 줄어든다.
 //   덩이 하나의 가장 큰 반경은 75 x PUD_R (범위 증강 포함, 덩이마다 흐트러짐). 피해 범위는 그림의 반경을 따른다
 const PUD_SITE = 3, PUD_LOBE = 3, PUD_R = 0.45, PUD_DRY = 2;
@@ -420,8 +419,18 @@ const PUD_SITE = 3, PUD_LOBE = 3, PUD_R = 0.45, PUD_DRY = 2;
 //   겹당 받는 모든 피해 +(CORR_K + 증강 부식액). 나간 뒤 CORR_HOLD 초 유지하고, 그 뒤 CORR_DROP 초마다 1겹씩 빠진다.
 //   산성 무기가 여럿이어도 겹은 하나로 센다 (두 자루는 손해). 다른 취약(표식, 약화)과는 따로 곱한다
 const CORR_K = 0.13, CORR_MAX = 5, CORR_DT = 0.5, CORR_HOLD = 3, CORR_DROP = 0.5;
-// 용해 (T10e): 웅덩이 안에서 체력이 DSV_T x 랭크 이하가 된 일반 적을 녹인다. 부식으로 팀 화력이 웅덩이 안 적에게 몰려 물량에서 연쇄가 너무 커져 3% 에서 낮춤
-const DSV_T = 0.02, DSV_POOL = 0.6;   // 연쇄 용해의 새 웅덩이: 범위 DSV_POOL 배, 2초 (T10e: 범위 그대로면 물량에서 연쇄가 이어져 궁극 몫이 너무 컸다)
+// 산성 분사기 나무 (T33l, 사용자와 정함 2026-12-09): 녹아내림 / 궂은 날씨 / 침식 / 살아 있는 산. 서포트(부식·둔화·치명타) 중심
+//   강한 산: 부식 겹당 +sa r. 용해: 체력 dsv r 이하 일반 적을 녹이고 둘레 dsR 안의 적에게 부식 dsN 겹
+//   왕수 (액티브): 웨이브 중 무기 칸을 두 번 누르면 (도구는 바로) 부채꼴(반각 wsA, 길이 = 겨눈 적까지 + wsL)로 흩뿌려 wsT 초 뒤
+//     체력 50% 이상인 적 최대 wsN 명에게 최대 체력의 wsP (보스는 x wsB, 사용자 2026-12-09). 쿨타임 wsCd 초 (게임 시간)
+//   산성비: 초당 공격력의 rain r, 비 안에서는 부식이 rcf 배 빨리 쌓임. 폭우: 비 피해 x dp
+//   끈적한 산: 웅덩이 위 둔화 sl r (보스 절반). 약점 노출: 부식된 적은 모든 무기의 치명타 확률 +겹 x xp r. 급소: 5겹 적 치명타 피해 +vt r
+const AC = { sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, wsCd: 28, wsP: 0.5, wsB: 0.2, wsN: 10, wsA: 0.32, wsL: 110, wsT: 0.45,
+  rain: 0.33, rcf: 2, dp: 1.25, sl: 0.155, xp: 0.015, vt: 0.45, col: '#eaffb8',
+//   점액 덩이: 산성 웅덩이 bN 개마다 덩이 (bT 초, 무기마다 bMax 개, 기어가는 빠르기 bSpd px/초, 크기 bR). 붙은 적은 부식 5겹 유지·둔화 bSl·초당 공격력의 bD r.
+//     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
+//     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP)
+  bN: 2, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
 const NEWSK = {
   // 블래스터 (T33e, 사용자와 정함 2026-12-09): 탄막 / 지원 사격 / 기폭. 수치는 BL 한곳
   gatling:  { name: '개틀링 포신', d: (k) => `공격 속도 +${pc(BL.gat * k)}%. 탄이 가늘고 빨라짐`, ap: (s, k) => { s.gat = k; s.ratePct += BL.gat * k; } },
@@ -517,18 +526,18 @@ const NEWSK = {
   burst:    { name: '점사', d: (k, c) => `저격이 같은 적에게 ${BURST_GAP}초 뒤 1발 더 (피해 ${pc((BURST_A + BURST_B * k) * c)}%). 표적이 죽었으면 체력이 가장 많은 적에게`, ap: (s, k, c) => { s.bst = 1; s.bstD = (BURST_A + BURST_B * k) * c; } },
   recoil:   { name: '반동 제어', d: (k, c) => `점사 탄 피해 +${pc(RECOIL_K * k * c)}%p`, ap: (s, k, c) => { s.bstD += RECOIL_K * k * c; } },
   burst3:   { name: '3점사', d: (k) => `점사가 3발 (뒤의 두 발 피해는 같음${`, 점사 탄 피해 x${r1(0.85 * cm(k))}`})`, ap: (s, k) => { s.bst = 2; s.bstD *= 0.85 * cm(k); } },
-  // 산성 분사기 - 용해
-  dsvb:     { name: '용해', d: (k, c) => `웅덩이 안에서 체력이 ${pc(DSV_T * k)}% 이하가 된 일반 적을 바로 녹임. 녹은 적은 산성 폭발 (반경 70, 공격력의 ${pc(1 * k * c)}%)`, ap: (s, k, c) => { s.dsv = DSV_T * k; s.dsvD = 1 * k * c; s.dsvR = 1; } },
-  bigdsv:   { name: '큰 폭발', d: (k, c) => `용해 폭발 범위 +${12 * k}%, 피해 +${pc(2 * k * c)}%p`, ap: (s, k, c) => { s.dsvR = 1 + 0.12 * k; s.dsvD += 2 * k * c; } },
-  chaindsv: { name: '연쇄 용해', d: (k) => `용해 폭발이 그 자리에 작은 웅덩이를 남김 (범위 ${pc(DSV_POOL * poolR(k))}%, ${r1(2 * cm(k))}초)`, ap: (s, k) => { s.dsvPool = cm(k); } },
-  // 산성 분사기 - 산성비
-  rainb:    { name: '산성비', d: (k, c) => `${RAIN_CD}초마다 적이 가장 많은 레인 전체에 3초간 산성비. 비 맞는 적은 초당 공격력의 ${pc(RAIN_K * k * c)}% 피해를 받고 부식이 쌓임 (최대 ${BIG_CAP}배 많은 적)`, ap: (s, k, c) => { s.rain = RAIN_K * k * c; s.rainT = 3; } },
-  monsoon:  { name: '장마', d: (k) => `산성비 지속 +${r1(RAIN_UP * k)}초`, ap: (s, k) => { s.rainT = 3 + RAIN_UP * k; } },
-  downpour: { name: '폭우', d: (k) => `산성비가 2레인에 동시에 내리고, 비가 오는 동안 웅덩이가 고여 커짐 (그친 뒤 ${PUD_DRY}초 동안 말라 줄어듦)${`. 비 피해 x${r1(cm(k))}`}`, ap: (s, k) => { s.rain2 = 1; s.rain *= cm(k); } },
-  // 산성 분사기 - 점액 흔적
-  slimeb:   { name: '점액 흔적', d: (k, c) => `웅덩이를 밟은 적이 3초 동안 지나간 자리에 산성 자국 (반경 22, 2초)을 남김. 자국 위의 적은 초당 공격력의 ${pc(0.15 * k * c)}% 피해`, ap: (s, k, c) => { s.slime = 0.15 * k * c; s.slimeT = 2; } },
-  sticky:   { name: '끈적한 자국', d: (k) => `자국 유지 +${r1(0.5 * k)}초, 자국 피해 +${40 * k}%`, ap: (s, k) => { s.slimeT = 2 + 0.5 * k; s.slime *= 1 + 0.4 * k; } },
-  rot:      { name: '부패', d: (k) => `이 무기의 부식이 남은 채 죽은 적 자리에 작은 웅덩이 (범위 ${pc(0.6 * poolR(k))}%, ${r1(2 * cm(k))}초)`, ap: (s, k) => { s.rot = cm(k); } },
+  // 산성 분사기 (T33l): 녹아내림 / 궂은 날씨 / 침식 / 살아 있는 산. 수치는 AC 한곳
+  strongac: { name: '강한 산', d: (k) => `부식 겹당 받는 피해 +${pc(AC.sa * k)}%p (원래 ${pc(CORR_K)}%)`, ap: (s, k) => { s.aVuln += AC.sa * k; } },
+  dsvb:     { name: '용해', d: (k) => `웅덩이 안에서 체력이 ${pc(AC.dsv * k)}% 이하가 된 일반 적을 바로 녹임. 녹을 때 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
+  wangsu:   { name: '왕수', d: () => `웨이브 중 무기 칸을 두 번 누르면 왕수를 부채꼴로 흩뿌림 (${AC.wsCd}초마다). 체력이 50% 이상인 적 최대 ${AC.wsN}명에게 최대 체력의 ${pc(AC.wsP)}% 피해 (보스는 ${pc(AC.wsP * AC.wsB)}%)`, ap: (s) => { s.ws = 1; } },
+  rainb:    { name: '산성비', d: (k) => `${RAIN_CD}초마다 적이 가장 많은 레인 전체에 3초간 산성비. 비 맞는 적은 초당 공격력의 ${pc(AC.rain * k)}% 피해를 받고 부식이 ${AC.rcf}배 빨리 쌓임 (최대 ${BIG_CAP}배 많은 적)`, ap: (s, k) => { s.rain = AC.rain * k; s.rainT = 3; } },
+  downpour: { name: '폭우', d: () => `산성비가 2레인에 동시에 내리고, 비가 오는 동안 웅덩이가 고여 커짐 (그친 뒤 ${PUD_DRY}초 동안 말라 줄어듦). 비 피해 x${r1(AC.dp)}`, ap: (s) => { s.rain2 = 1; s.rain *= AC.dp; } },
+  stickac:  { name: '끈적한 산', d: (k) => `웅덩이 위의 적이 ${pc(AC.sl * k)}% 느려짐 (보스는 절반)`, ap: (s, k) => { s.aSlow = Math.max(s.aSlow, AC.sl * k); } },
+  expose:   { name: '약점 노출', d: (k) => `부식된 적은 모든 무기의 치명타 확률이 겹마다 +${pc(AC.xp * k)}%p`, ap: (s, k) => { s.xp = AC.xp * k; } },
+  blob:     { name: '점액 덩이', d: (k) => `산성 웅덩이 ${AC.bN}개마다 점액 덩이가 기어 나와 가까운 적에게 달라붙음 (${AC.bT}초, 무기마다 ${AC.bMax}개까지). 붙은 적은 부식 ${CORR_MAX}겹이 유지되고 ${pc(AC.bSl)}% 느려지며 초당 공격력의 ${pc(AC.bD * k)}% 피해. 붙은 적이 쓰러지면 가까운 적에게 뜀`, ap: (s, k) => { s.blob = AC.bD * k; } },
+  breed:    { name: '번식', d: (k) => `덩이가 붙은 적이 쓰러지면 ${pc(AC.brP * k)}% 확률로 덩이가 하나 더 생김`, ap: (s, k) => { s.breed = AC.brP * k; } },
+  kingb:    { name: '대왕 점액', d: () => `덩이 ${AC.kN}개가 모이면 대왕 점액으로 합쳐져 체력이 가장 많은 적(보스 포함)을 덮침 (${AC.kT}초). 덮친 적은 받는 모든 피해 +${pc(AC.kV)}%, 붙은 피해 x${AC.kM}, 1초마다 둘레 ${AC.kR} 안의 적에게 공격력의 ${pc(AC.kD)}% 피해 (최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.king = 1; } },
+  vital:    { name: '급소', d: (k) => `부식이 ${CORR_MAX}겹인 적은 모든 무기의 치명타 피해 +${pc(AC.vt * k)}%p`, ap: (s, k) => { s.vt = AC.vt * k; } },
 };
 const SNW = (id, t, o) => mkNode(id, t, Object.assign({ nw: NEWSK[id] }, o));
 // 노드 (T33a): id, 최대 랭크 max, 한 랭크 점수 cost, 부모 par (없으면 가지의 앞 노드, 가지 첫 노드는 null = 진화 문장에서 바로),
@@ -553,7 +562,6 @@ function TREE(lines) {
   return { br: lines.map((L) => ({ name: L.name, root: L.nodes[0].id, ids: L.nodes.map((n) => n.id), nodes: L.nodes })), nodes, by };
 }
 const SC_RAIL = [2, 0.3, 1];   // 저격포 줄 배율 (T5c: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T9d: 과잉 살상 1 -> 2 와 점사 줄은 측정으로 정함)
-const SC_ACID = [1.5, 0.75, 0.36];   // 산성 분사기 줄 배율 (T5d: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T10e: 부식 겹과 함께 섞인 팀 측정으로 다시 정함 0.5, 1.4, 0.5 ->)
 // T33a: 예전 24줄을 기구 그대로 새 구조에 옮김 (가지마다 노드 셋이 한 줄로. 랭크 5 노드는 무기별 태스크 T33e~ 에서 다시 만든다)
 const SKILLS0 = {
   blaster: [LINE('탄막', [SN('gatling', 3), SN('spray', 1, 2), SN('heatw', 1, 3, { alt: 'bA' }), SN('endless', 1, 3, { par: 'spray', alt: 'bA' })]),   // T33e
@@ -581,9 +589,10 @@ const SKILLS0 = {
   rail:    [LINE('연쇄 처치', [SNW('overkill', 'root'), SNW('relay', 'up'), SNW('streak', 'cap')], SC_RAIL[0]),
             LINE('표적', [SNW('laserm', 'root'), SNW('markxfer', 'up'), SNW('crack', 'cap')], SC_RAIL[1]),
             LINE('겹쳐 쏘기', [SNW('burst', 'root'), SNW('recoil', 'up'), SNW('burst3', 'cap')], SC_RAIL[2])],
-  acid:    [LINE('녹아내림', [SNW('dsvb', 'root'), SNW('bigdsv', 'up'), SNW('chaindsv', 'cap')], SC_ACID[0]),
-            LINE('궂은 날씨', [SNW('rainb', 'root'), SNW('monsoon', 'up'), SNW('downpour', 'cap')], SC_ACID[1]),
-            LINE('오염', [SNW('slimeb', 'root'), SNW('sticky', 'up'), SNW('rot', 'cap')], SC_ACID[2])],
+  acid:    [LINE('녹아내림', [SN('strongac', 3), SN('dsvb', 2), SN('wangsu', 1, 3)]),   // T33l
+            LINE('궂은 날씨', [SN('rainb', 3), SN('downpour', 1, 3)]),
+            LINE('침식', [SN('stickac', 3), SN('expose', 3), SN('vital', 2)]),
+            LINE('살아 있는 산', [SN('blob', 3), SN('breed', 2), SN('kingb', 1, 3)])],
 };
 const SKILLS = {};
 for (const t in SKILLS0) SKILLS[t] = TREE(SKILLS0[t]);
@@ -852,7 +861,7 @@ function newGame(h, mode) {
     v: 1, t: 0, hp: CFG.baseHp, maxHp: CFG.baseHp, gold: CFG.startGold, kills: 0, dealt: 0, bossKills: 0, gen: 0,
     slots: [null, null, null, null, null],
     inv: new Array(CFG.invSize).fill(null),
-    enemies: [], bullets: [], shells: [], pools: [], beams: [], mines: [], fx: [], snd: [], abfx: [], drops: [], rewq: [], crafts: 0, melt: 0,
+    enemies: [], bullets: [], shells: [], pools: [], beams: [], mines: [], blobs: [], fx: [], snd: [], abfx: [], drops: [], rewq: [], crafts: 0, melt: 0,
     spawnAcc: 0, nextBoss: CFG.waves ? CFG.bossWaves * CFG.waveT : CFG.bossEvery, bossN: 0, pendingBoss: null,
     wt: 0, wn: 0, wEnd: 0, wave: null, wLast: null, wTick: 0,   // 웨이브: 웨이브 시계, 번호, 이번 웨이브가 끝나는 웨이브 시각, 이번 웨이브, 지난 종류, 남은 초읽기
     gT: 0,                                        // 황금 티켓을 쓴 수: 다음 보스부터 차례로 황금체
@@ -876,7 +885,7 @@ function pipeSetup() {   // 연결 모드: 정비 시간 구조, 겹치지 않�
   S.m3 = m3New();
   S.chS = 0; S.chLast = false;   // 도전 웨이브: 피해 없이 막은 웨이브가 이어진 수, 지난 정비에 제안이 떴나 (S.chOff 제안, S.ch 지금 도전, S.chRw 보상 카드는 있을 때만)
 }
-function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < CFG.invSize) S.inv.push(null); if (!S.snd) S.snd = []; if (!S.abfx) S.abfx = []; if (!S.beams) S.beams = []; if (!S.mines) S.mines = []; if (!S.melt) S.melt = 0; if (!S.rewq) S.rewq = []; if (!S.crafts) S.crafts = 0; if (!S.base) S.base = newBase();
+function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < CFG.invSize) S.inv.push(null); if (!S.snd) S.snd = []; if (!S.abfx) S.abfx = []; if (!S.beams) S.beams = []; if (!S.mines) S.mines = []; if (!S.blobs) S.blobs = []; if (!S.melt) S.melt = 0; if (!S.rewq) S.rewq = []; if (!S.crafts) S.crafts = 0; if (!S.base) S.base = newBase();
   S.shards = S.shards || 0;   // 예전 저장의 강화 조각 아이템은 재화로 바꾼다
   for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 's') { S.shards += S.inv[i].n || 0; S.inv[i] = null; }
   // 예전 저장: 증강에서 빠진 항목(진화 스킬과 겹쳐 2026-11 정리)은 조용히 지운다
@@ -984,8 +993,8 @@ function blankStats(lanes, chain) {
     th: 0, thD: 0, efD: 0, cloud: 0, arc: 0, arcT: 0, arcW: 1, arcHv: 0, ball: 0, ballR: 0, ballT: 0, ballTwin: 0, ballBoom: 0, spark: 0, devour: 0, stkF: 0,
     // 저격포 스킬: 과잉 살상(carry), 증폭 전달, 연속 사냥(stk) / 조준 레이저(mkD), 표식 이전(mkXfer), 균열(crk, crkY) / 점사(bst 더 쏘는 발 수, bstD 뒤 발 피해), 반동 제어, 3점사
     carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, crk: 0, crkY: 0, bst: 0, bstD: 0,
-    // 산성 분사기 스킬: 용해, 큰 폭발, 연쇄 용해 / 산성비, 장마, 폭우 / 점액 흔적, 끈적한 자국, 부패
-    dsv: 0, dsvD: 0, dsvR: 1, dsvPool: 0, rain: 0, rainT: 0, rain2: 0, slime: 0, slimeT: 0, rot: 0,
+    // 산성 분사기 스킬 (T33l): 용해, 왕수 / 산성비, 폭우 / 약점 노출, 급소
+    dsv: 0, ws: 0, rain: 0, rainT: 0, rain2: 0, xp: 0, vt: 0, blob: 0, breed: 0, king: 0,
     };
 }
 // 특별 파츠(T18) 중 다른 무기에 기대는 것: 모방 칩(왼쪽 칸의 첫째 파츠), 강화 공명기(무기 칸의 가장 높은 강화). 그쪽이 바뀌면 능력치 사본을 다시 만든다
@@ -1934,8 +1943,6 @@ function kill(e, st) {
   snd(e.boss ? 'bossdie' : 'kill');
   if (bs.magnet && rnd() < bs.magnet) { const n = killShards(); addShards(n); shardFx(e, n); }
   if (st && st.reso && rnd() < RESO.p && resoTie(st.w)) { const n = killShards(); addShards(n); shardFx(e, n); }   // 강화 공명기 (T32a 다시): 가장 높은 단계와 같으면 처치마다 조각
-  const vw = e.vuW;
-  if (vw && e.cor > 0 && S.slots.indexOf(vw) >= 0) { const vs = stats(vw); if (vs.rot) acidPool(e.x, e.y, vs, 0.6 * poolR(0, vs.rot), 2 * vs.rot); }
   for (let i = 0; i < LANES; i++) {           // 조준 레이저: 고정한 적이 죽으면 고정이 풀린다. 표식 이전: 다음 표적 (체력이 가장 많은 적)으로 옮겨 가며 겹 일부를 이어받는다
     const w = S.slots[i]; if (!w || w.mk !== e) continue;
     const ms = stats(w); let nx = null;
@@ -2112,7 +2119,7 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   if (e.dead || shBlock(e, st)) return;
   let d = amt, crit = false;
   if (!fixed) {
-  if (rnd() < st.crit) { d *= 2.0 + st.critDmg; crit = true; }
+  if (rnd() < st.crit + xpCrit(e)) { d *= 2.0 + st.critDmg + xpCdmg(e); crit = true; }   // 약점 노출·급소 (T33l)
   if (st.gamble) d *= 0.5 + rnd() * (st.gamble - 0.5);
   if (e.boss || e.type === 'heavy') d *= (1 + st.bossPct) * (st.bossM || 1); else d *= (1 + st.mobPct) * (st.mobM || 1);   // 일반 적 추가 피해 (T15b), 거래 곱 (T15c)
   d *= condMul(e, st);
@@ -2947,17 +2954,29 @@ function carryOver(t, x, y, pool, used, st) {
   }
 }
 // 부식 겹 (T10e): 웅덩이·비에 닿은 스텝마다 부른다 (같은 스텝에 여러 번 불려도 시간은 한 번만 센다). cv = 겹당 받는 피해 증가 (큰 쪽)
-function corrode(e, cv, dt) {
+// st: 건 무기 (약점 노출·급소 값을 적에 남긴다, 큰 쪽. T33l), f: 쌓이는 빠르기 배수 (산성비)
+function corrode(e, cv, dt, st, f) {
+  if (st && (st.xp || st.vt)) corX(e, st);
   if (e.corS === S.t) { if (cv > e.corV) e.corV = cv; return; }
   e.corS = S.t; e.corH = CORR_HOLD;
   if (!(e.cor > 0)) { e.cor = 1; e.corA = 0; e.corV = cv; return; }
   if (cv > e.corV) e.corV = cv;
   if (e.cor >= CORR_MAX) return;
-  e.corA += dt;
+  e.corA += dt * (f || 1);
   if (e.corA >= CORR_DT - 1e-9) { e.corA -= CORR_DT; e.cor++; }
 }
+function corX(e, st) { if (!(e.cor > 0)) { e.xpV = 0; e.vtV = 0; } if (st.xp > (e.xpV || 0)) e.xpV = st.xp; if (st.vt > (e.vtV || 0)) e.vtV = st.vt; }
+// 겹을 한꺼번에 n 더한다 (용해의 튄 산, T33l)
+function corrAdd(e, n, cv, st) {
+  if (st && (st.xp || st.vt)) corX(e, st);
+  if (!(e.cor > 0)) { e.cor = 0; e.corA = 0; e.corV = cv; }
+  e.cor = Math.min(CORR_MAX, e.cor + n); if (cv > e.corV) e.corV = cv; e.corH = CORR_HOLD;
+}
+// 부식된 적이 받는 치명타 확률·피해 더함 (약점 노출·급소, T33l)
+function xpCrit(e) { return e.cor > 0 && e.xpV ? e.cor * e.xpV : 0; }
+function xpCdmg(e) { return e.cor >= CORR_MAX && e.vtV ? e.vtV : 0; }
 // 산성 웅덩이
-// rk: 범위 배수, tt: 지속 시간 (작은 웅덩이: 연쇄 용해, 폭우, 부패). 작은 웅덩이는 무기마다 SMALL_MAX 개까지
+// rk: 범위 배수, tt: 지속 시간 (작은 웅덩이). 작은 웅덩이는 무기마다 SMALL_MAX 개까지
 const SMALL_MAX = 14;
 // fl: 용해 폭발에서 흘러나온 웅덩이 (화면에서 번져 나가게 그린다. 터지는 그림과 소리는 폭발이 낸다)
 function acidPool(x, y, st, rk, tt, fl) {
@@ -2965,21 +2984,128 @@ function acidPool(x, y, st, rk, tt, fl) {
   const r = 75 * (1 + st.aRange + st.areaPct) * (rk || 1);
   S.pools.push({ acid: 1, x, y, r, dps: st.dmg, t: tt || 4, d: tt || 4, st, c: st.color, cv: CORR_K + st.aVuln, slow: Math.max(st.aSlow, st.slow), sd: rnd(), sm: rk ? 1 : 0, fl: fl ? 1 : 0, gm: st.gamble ? 0.5 + rnd() * (st.gamble - 0.5) : 1 });
   if (fl) return;
+  if (st.blob && !rk && st.w && (st.w.blc = (st.w.blc || 0) + 1) % AC.bN === 0) blobGo(st.w, x, y);   // 점액 덩이 (T33l)
   fx({ k: 'splat', d: 0.35, x, y, r, c: st.color });
   snd('splat');
 }
-// 용해: 녹이고 산성 폭발 (처치 폭발이라 최대 타격 수 없음). 연쇄 용해: 그 자리에 새 웅덩이 (지속 절반)
+// 용해 (T33l): 녹이고, 튄 산이 둘레 AC.dsR 안의 적에게 부식 AC.dsN 겹 (보스 포함, 최대 타격 수 없음)
 function dissolve(e, st) {
-  const x = e.x, y = e.y;
+  const x = e.x, y = e.y, R = AC.dsR * (1 + st.areaPct), cv = CORR_K + st.aVuln;
   fx({ k: 'dsv', d: 0.7, x, y, r: e.r, c: st.color, et: e.type });
   credit(st, e.hp, e); e.hp = 0; kill(e, st);
-  if (boomDepth >= 2) return;
-  const R = 70 * st.dsvR * (1 + st.areaPct), n0 = S.fx.length;
-  boomDepth++; explode(x, y, R, st.dmg * st.dsvD, st); boomDepth--;
-  if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;   // 화면: 보통 폭발 대신 'dsvb' (큰 폭발 단계 lv 에 따라 커지고 산 방울이 튄다)
-  fx({ k: 'dsvb', d: 1.7, x, y, r: R, c: st.color, lv: Math.round((st.dsvR - 1) / 0.12) });
-  if (st.dsvPool) acidPool(x, y, st, DSV_POOL * poolR(0, st.dsvPool), 2 * st.dsvPool, 1);
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) corrAdd(o, AC.dsN, cv, st); }
+  fx({ k: 'dsvb', d: 1.7, x, y, r: R, c: st.color, lv: 0 });
 }
+// 점액 덩이 (T33l): 웅덩이에서 기어 나와 적에게 달라붙는다. 표적 b.e 는 저장하지 않는 참조
+function blobN(w, king) { let n = 0; for (const b of S.blobs) if (!b.dead && b.wk === w && !b.k === !king) n++; return n; }
+function blobGo(w, x, y) {
+  if (blobN(w) >= AC.bMax) return null;
+  const b = { wk: w, x, y, t: AC.bT, k: 0, sd: rnd(), ht: 0, hx: x, hy: y };
+  S.blobs.push(b); fx({ k: 'blobup', d: 0.4, x, y, c: stats(w).color });
+  const st = stats(w);
+  if (st.king && blobN(w) >= AC.kN) {          // 대왕 점액: 가장 오래된 덩이 kN 개가 합쳐진다
+    const L = S.blobs.filter((o) => !o.dead && o.wk === w && !o.k).sort((p, q) => p.t - q.t).slice(0, AC.kN);
+    let cx = 0, cy = 0; for (const o of L) { o.dead = true; cx += o.x / L.length; cy += o.y / L.length; }
+    S.blobs.push({ wk: w, x: cx, y: cy, t: AC.kT, k: 1, sd: rnd(), ht: 0, hx: cx, hy: cy, kt: 1 });
+    fx({ k: 'blobk', d: 0.6, x: cx, y: cy, c: st.color }); snd('splat');
+  }
+  return b;
+}
+const blobOk = (e) => !e.dead && e.y + e.r > 0 && !e.cr;
+function blobSeek(b, x, y, R) {                  // 덩이: 가까운 적, 대왕: 체력이 가장 많은 적 (R 안에서만, 없으면 전장 전체)
+  let best = null, bv = Infinity;
+  for (const e of S.enemies) { if (!blobOk(e)) continue; const d2 = (e.x - x) ** 2 + (e.y - y) ** 2; if (R && d2 > R * R) continue; const v = b.k ? -e.hp : d2; if (v < bv) { bv = v; best = e; } }
+  return best;
+}
+function blobStep(dt) {
+  for (const b of S.blobs) {
+    const w = b.wk; if (b.dead) continue;
+    if (!w || S.slots.indexOf(w) < 0 || (b.t -= dt) <= 0) { b.dead = true; continue; }
+    const st = stats(w), R = AC.bR * (b.k ? 2 : 1), gh = ghW(st);
+    let e = b.e && !b.e.dead ? b.e : null;
+    if (b.ht > 0) {                              // 뛰는 중
+      b.ht -= dt; const u = 1 - Math.max(0, b.ht) / AC.bHop, tx = e ? e.x : b.tx, ty = e ? e.y - e.r * 0.3 : b.ty;
+      b.x = b.hx + (tx - b.hx) * u; b.y = b.hy + (ty - b.hy) * u;
+      if (b.ht > 0) continue;
+      if (e) b.on = 1;
+    }
+    if (b.on && !e) {                            // 붙은 적이 쓰러짐: 번식, 가까운 적에게 뜀
+      b.on = 0; hide(b, 'e', null);
+      if (st.breed && !b.k && rnd() < st.breed) { const n = blobGo(w, b.x, b.y); if (n) n.t = AC.bT; }
+      const nx = blobSeek(b, b.x, b.y, b.k ? 0 : AC.bJ);
+      if (nx) { hide(b, 'e', nx); b.ht = AC.bHop; b.hx = b.x; b.hy = b.y; b.tx = nx.x; b.ty = nx.y; }
+      continue;
+    }
+    if (!b.on) {                                 // 기어감
+      if (!e) { e = blobSeek(b, b.x, b.y, 0); hide(b, 'e', e); if (!e) continue; }
+      const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy), v = AC.bSpd * dt;
+      if (d <= e.r + R + v) { b.on = 1; b.x = e.x; b.y = e.y - e.r * 0.3; } else { b.x += dx / d * v; b.y += dy / d * v; }
+      continue;
+    }
+    b.x = e.x; b.y = e.y - e.r * 0.3;            // 붙음: 부식 5겹 유지, 둔화, 지속 피해 (대왕: 받는 피해 증가와 둘레 피해)
+    if (!gh) {
+      corrAdd(e, CORR_MAX, CORR_K + st.aVuln, st);
+      slowOn(e, st, e.boss ? AC.bSl * 0.5 : AC.bSl, 0.25);
+      if (b.k) vulnOn(e, st, AC.kV, 0.25);
+    }
+    dot(e, st.dmg * st.blob * (b.k ? AC.kM : 1) * dt, st);
+    if (b.k && (b.kt -= dt) <= 0) {
+      b.kt += 1; const list = [], RR = AC.kR * (1 + st.areaPct);
+      for (const o of S.enemies) if (blobOk(o) && within(o.x - e.x, o.y - e.y, RR + o.r * 0.5)) list.push(o);
+      capPick(list, st.capBig);
+      for (const o of list) dot(o, st.dmg * AC.kD, st);
+      fx({ k: 'blobp', d: 0.5, x: e.x, y: e.y, r: RR, c: st.color });
+    }
+  }
+  if (S.blobs.some((b) => b.dead)) S.blobs = S.blobs.filter((b) => !b.dead);
+}
+// 왕수 (T33l): 부채꼴 안인가. a: 무기에서 위쪽 기준 각, L: 길이
+function wsIn(e, wx, wy, a, L) {
+  const dx = e.x - wx, dy = wy - e.y, d = Math.sqrt(dx * dx + dy * dy);
+  if (d - e.r * 0.5 > L) return false;
+  let da = Math.atan2(dx, dy) - a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+  return Math.abs(da) <= AC.wsA + e.r * 0.5 / Math.max(d, 40);
+}
+const wsOk = (e) => !e.dead && e.y + e.r > 0 && e.hp >= e.maxHp * 0.5 && !e.cr;
+// 겨눌 방향: 대상(체력 50% 이상)이 가장 많이 드는 쪽 (같으면 기지에 가까운 적 쪽). 없으면 null
+function wsAim(i) {
+  const wx = (i + 0.5) * LW, wy = H - 2, el = S.enemies.filter(wsOk);
+  let best = null, bn = 0;
+  for (const t of el) {
+    const a = Math.atan2(t.x - wx, wy - t.y), L = Math.hypot(t.x - wx, wy - t.y) + AC.wsL;
+    let n = 0; for (const e of el) if (wsIn(e, wx, wy, a, L)) n++;
+    if (n > bn || (n === bn && best && t.y > best.t.y)) { bn = n; best = { a, L, t, n }; }
+  }
+  return best;
+}
+function wsCast(w, i, st) {
+  const g = wsAim(i); if (!g) return false;
+  const wx = (i + 0.5) * LW, wy = H - 2;
+  w.wsT = AC.wsCd;
+  S.shells.push({ ws: 1, x0: wx, y0: wy, tx: wx + Math.sin(g.a) * g.L, ty: wy - Math.cos(g.a) * g.L, a: g.a, L: g.L, p: 0, dur: AC.wsT, st });
+  fx({ k: 'ws', d: AC.wsT + 0.9, x: wx, y: wy, a: g.a, L: g.L, A: AC.wsA, c: AC.col, sd: rnd() });
+  snd('splat');
+  return true;
+}
+// 떨어지는 순간 한 번: 부채꼴 안 대상 최대 AC.wsN 명 (기지에 가까운 적부터), 최대 체력 비례 (보스 x AC.wsB). 피해 보정은 받지 않는다
+function wsLand(s) {
+  const st = s.st, list = []; if (ghW(st)) return;
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (wsOk(e) && wsIn(e, s.x0, s.y0, s.a, s.L)) list.push(e); }
+  capPick(list, AC.wsN);
+  for (const e of list) {
+    if (shBlock(e, st)) continue;
+    if (e.dmgMul === 0) { immuneFx(e); continue; }   // 천칭 단단함
+    const amt = e.maxHp * AC.wsP * (e.boss ? AC.wsB : 1);
+    credit(st, amt, e); e.hp -= amt; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
+    fx({ k: 'wsh', d: 0.6, x: e.x, y: e.y, r: e.r, c: AC.col });
+    fxNum(e.x, e.y - e.r * 0.2, amt, 1);
+    if (e.hp <= 0) kill(e, st);
+  }
+}
+// 액티브 스킬 (사신의 서약과 왕수): 웨이브 중(준비 시간 제외) 무기 칸을 두 번 누르면 켜진다. 둘 다 있으면 함께
+function wsReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).ws && !(w.wsT > 0) && !!wsAim(k); }
+function actReady(k) { return clutchReady(k) || wsReady(k); }
+function act(k) { let o = false; if (clutchReady(k)) o = clutch(k) || o; if (wsReady(k)) o = wsCast(S.slots[k], k, stats(S.slots[k])) || o; return o; }
 // 산성비: 레인 하나 전체. 비 맞는 적은 지속 피해와 웅덩이의 취약 효과 (최대 타격 수 x BIG_CAP 까지, 같은 무기의 비는 겹쳐도 한 번만). 폭우의 고이는 웅덩이는 puddles
 function rainTick(p, dt, seen) {
   const st = p.st, got = gotOf(seen, p.wk), list = CAND, hw = LW / 2; list.length = 0;
@@ -2991,7 +3117,7 @@ function rainTick(p, dt, seen) {
   if (list.length) bigFrom(p.x, H, 'rain');   // 비에 쓰러진 적은 녹아 가라앉는다 (화면용)
   for (let i = 0, n = list.length; i < n; i++) {
     const e = list[i]; got.add(e);
-    if (!ghW(st)) { corrode(e, p.cv, dt); if (st.rot) hide(e, 'vuW', st.w); }   // 망령 블록과 이어진 무기는 부식 겹을 쌓지 않는다
+    if (!ghW(st)) corrode(e, p.cv, dt, st, AC.rcf);   // 망령 블록과 이어진 무기는 부식 겹을 쌓지 않는다. 비 안에서는 빨리 쌓인다 (T33l)
     dot(e, p.dps * dt, st);
   }
   bigFrom(null);
@@ -3018,22 +3144,9 @@ function puddleR(p) {
   if (age < gr) return p.rm * Math.pow((age - p.s0) / (gr - p.s0), 0.6);
   return p.rm * Math.sqrt(Math.max(0, 1 - (age - gr) / PUD_DRY));
 }
-// 점액 흔적: 웅덩이를 밟은 적이 3초 동안 22px 움직일 때마다 자국을 남긴다 (모든 무기 합쳐 SLIME_MAX 개, 넘치면 가장 오래된 것을 바꾼다)
-const SLIME_R = 22, SLIME_MAX = 80;
-function slimeDrop(e) {
-  const w = e.slW; if (!w || S.slots.indexOf(w) < 0) { e.slT = 0; return; }
-  if (e.slx != null && Math.abs(e.x - e.slx) + Math.abs(e.y - e.sly) < SLIME_R) return;
-  const st = stats(w); if (!st.slime) { e.slT = 0; return; }
-  e.slx = e.x; e.sly = e.y;
-  const p = { kind: 'slime', wk: w, x: e.x, y: e.y, r: SLIME_R * (1 + st.areaPct), t: st.slimeT, d: st.slimeT, dps: st.dmg * st.slime, st, c: st.color, sd: rnd() };
-  let n = 0, old = -1;
-  for (let i = 0, m = S.pools.length; i < m; i++) { const q = S.pools[i]; if (q.kind === 'slime') { n++; if (old < 0 || q.t < S.pools[old].t) old = i; } }
-  if (n >= SLIME_MAX) S.pools[old] = p; else S.pools.push(p);
-}
-
 function acidTick(p, dt, seen) {
   if (p.r < 1) return;                       // 고이기 전의 폭우 웅덩이
-  const st = p.st, cm = 1 + st.crit * (1 + st.critDmg), gh = ghW(st);   // 지속 피해에는 치명타 기댓값을 반영. gh: 망령 블록과 이어진 무기
+  const st = p.st, gh = ghW(st);   // gh: 망령 블록과 이어진 무기
   let got = seen.get(st.w); if (!got) seen.set(st.w, got = new Set());
   // 웅덩이 하나가 한 틱에 닿는 적은 최대 타격 수까지 (기지에 가까운 적부터). 같은 무기의 다른 웅덩이가 이번 스텝에 이미 닿은 적은 빼고 센다
   const list = CAND, m = p.r + 40; list.length = 0;
@@ -3046,12 +3159,11 @@ function acidTick(p, dt, seen) {
   for (let i = 0, n = list.length; i < n; i++) {
     const e = list[i]; if (e.dead) continue;
     if (!gh) {                               // 망령 블록과 이어진 무기: 부가 효과 없음
-    corrode(e, p.cv, dt);                    // 부식 겹
-    if (st.rot) hide(e, 'vuW', st.w);        // 부패: 이 무기의 부식이 걸린 채 죽으면 작은 웅덩이
-    if (st.slime) { e.slT = 3; hide(e, 'slW', st.w); }   // 점액 흔적: 3초 동안 자국을 남긴다
+    corrode(e, p.cv, dt, st);                // 부식 겹
     if (p.slow) slowOn(e, st, e.boss ? p.slow * 0.5 : p.slow, 0.25);
     }
     got.add(e);                            // 웅덩이가 겹쳐도 같은 무기의 지속 피해는 한 번만
+    const cm = 1 + Math.min(1, st.crit + xpCrit(e)) * (1 + st.critDmg + xpCdmg(e));   // 지속 피해에는 치명타 기댓값을 반영 (약점 노출·급소 포함)
     const dps = p.dps * cm * (p.gm || 1) * condMul(e, st) * (e.boss || e.type === 'heavy' ? (1 + st.bossPct) * (st.bossM || 1) : (1 + st.mobPct) * (st.mobM || 1));   // 웅덩이도 적중 보정을 받는다 (T33c2, 도박사의 주사위는 웅덩이마다 한 번 p.gm)
     dot(e, dps * dt, st);
     if (st.smag && !gh) smagHit(e, st);   // 분열 탄창: 웅덩이도 공격 한 번에 처음 맞은 적에서
@@ -3286,7 +3398,8 @@ function skillStep(w, i, st, dt) {
       for (const e of list) { hit(e, mul * lensM(e, st), st, !full, false, !full); if (full) beamOn(e, st); }
       break;
     }
-    case 'acid': {                           // 산성비: RAIN_CD 초마다 적이 가장 많은 레인 (폭우: 둘)
+    case 'acid': {                           // 왕수 쿨타임 (도구의 예전 방식은 차면 바로 씀). 산성비: RAIN_CD 초마다 적이 가장 많은 레인 (폭우: 둘)
+      if (st.ws) { if (w.wsT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.wsT = Math.max(0, w.wsT - dt); if (!S.pipe && !(w.wsT > 0)) { if (!wsCast(w, i, st)) w.wsT = 0.25; } }
       if (!st.rain) break;
       w.rn = (w.rn == null ? 2 : w.rn) - dt;
       if (w.rn > 0) break;
@@ -3940,6 +4053,7 @@ function step(dt) {
     s.p += dt / s.dur;
     if (s.mirv && !s.split && s.p >= 0.8) mirvSplit(s);
     if (s.p < 1) continue;
+    if (s.ws) { if (s.p >= 1) { s.dead = true; wsLand(s); } continue; }   // 왕수 (T33l)
     if (s.st.dl && !s.acid && !s.mini && !s.air && !s.dgd) {   // 지연 신관: 땅에 박혔다가 늦게 더 크게 터진다
       s.dgd = 1; s.dg = MT.dlT; s.p = 1; if (s.tg) s.tg = null;
       s.R = (s.R || s.st.blast) * MT.dlR; s.dmg *= MT.dlM; if (s.cdm) s.cdm *= MT.dlM;
@@ -3952,7 +4066,7 @@ function step(dt) {
 
   // 화염 지대
   const aSeen = new Map();
-  let eSeen = null, rSeen = null, bSeen = null, nSeen = null, lSeen = null, dvN = 0;   // 전격기: 전기장, 줄, 구체 / 산성비, 점액 자국 (종류마다 따로)
+  let eSeen = null, rSeen = null, bSeen = null, nSeen = null, dvN = 0;   // 전격기: 전기장, 줄, 구체 / 산성비 (종류마다 따로)
   for (const p of S.pools) {
     p.t -= dt;
     if (p.acid) { if (p.rp) p.r = puddleR(p); acidTick(p, dt, aSeen); continue; }   // 폭우의 고이는 웅덩이: 반경이 커졌다 줄어든다
@@ -3965,12 +4079,12 @@ function step(dt) {
       case 'rip': ripTick(p, dt); continue;   // 물결 (T33h)
       case 'crk': crackTick(p, dt); continue;   // 균열 (T33i)
       case 'fall': p.y = Math.max(-p.r, p.y - MT.foV * dt); break;   // 낙진: 위로 흘러간다 (T33i)
-      case 'slime': fieldTick(p, dt, lSeen || (lSeen = new Map())); continue;   // 점액 자국 (전기장과 같은 판정)
     }
     poolTick(p, dt);                         // 용융선, 잔광, 박격포 낙진
   }
   S.dvN = dvN;                               // 탐식 구체가 떠 있는 수 (처치 때 devourOn 을 부를지)
 
+  if (S.blobs.length) blobStep(dt);          // 점액 덩이 (T33l)
   // 지뢰: 적이 밟으면 터진다
   if (S.mines.length) {
     for (let q = 0, nm = S.mines.length; q < nm; q++) {
@@ -4035,13 +4149,12 @@ function step(dt) {
     if (e.hl > 0) e.hl -= dt;                 // 망령 회복 빛 (화면용)
     if (S.ch) { if (e.rg > 0) e.rg -= dt; if (!e.boss && !e.cr && S.ch.c.indexOf('regen') >= 0) chalRegen(e, dt); }   // 도전 웨이브 재생 (e.rg: 회복 중 표시, 화면용)
     if (e.vulnT > 0) { if (e.vl) { for (const o of e.vl) o.t -= dt; e.vl = e.vl.filter((o) => o.t > 0); vulnAgg(e); } else { e.vulnT = 0; e.vulnPct = 0; } }
-    if (e.cor > 0 && e.corS !== S.t && (e.corH -= dt) <= 0) { e.corH += CORR_DROP; e.corA = 0; if (--e.cor <= 0) e.corV = 0; }   // 부식: 나간 뒤 CORR_HOLD 초 유지, 그 뒤 한 겹씩
+    if (e.cor > 0 && e.corS !== S.t && (e.corH -= dt) <= 0) { e.corH += CORR_DROP; e.corA = 0; if (--e.cor <= 0) { e.corV = 0; e.xpV = 0; e.vtV = 0; } }   // 부식: 나간 뒤 CORR_HOLD 초 유지, 그 뒤 한 겹씩
     if (e.bn && e.bn.length) {                 // 화상 (잔열, 화염 산탄): 무기마다 따로, 피해 기록도 그 무기로 (T17q)
       for (const o of e.bn) { o.t -= dt; if (!e.dead && o.st) dot(e, o.dps * dt, o.st, !o.f); }   // 잔열(f 0)도 소멸을 받는다 (T33g)
       if (e.dead) continue;
       e.bn = e.bn.filter((o) => o.t > 0); burnAgg(e);
     }
-    if (e.slT > 0) { e.slT -= dt; slimeDrop(e); }   // 점액 흔적
     if (e.cr) { if ((e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
     if (e.stunT > 0) { e.stunT -= dt; if (e.stunT <= 0) e.ice = false; continue; }
     if (e.orb && orbStep(e, dt)) continue;    // 소환체의 회전 대형
@@ -4683,7 +4796,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, actReady, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,

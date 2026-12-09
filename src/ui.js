@@ -1546,16 +1546,18 @@ const SKICON = {
   burst: `<path d="M12 22.5v-6" stroke-width="2.6"/><path d="M10.2 14v-3.4l1.8-2.4 1.8 2.4V14z" ${SOFT}/><path d="M10.2 7v-3.4L12 1.2l1.8 2.4V7z" ${SOFT}/>`,
   recoil: `<path d="M12 22.5V9" stroke-width="2.6"/><path d="M5.5 21l3-1.5-3-1.5 3-1.5-3-1.5 3-1.5M18.5 21l-3-1.5 3-1.5-3-1.5 3-1.5-3-1.5"/><path d="M9.2 5.2L12 2.4l2.8 2.8"/>`,
   burst3: `<path d="M12 22.8v-2.6" stroke-width="2.6"/><path d="M10.3 18.2v-2.5l1.7-2.1 1.7 2.1v2.5zM10.3 11.8V9.3l1.7-2.1 1.7 2.1v2.5zM10.3 5.4V2.9L12 .8l1.7 2.1v2.5z" ${SOFT}/><path d="M7 21.8l2.2-1M17 21.8l-2.2-1"/>`,
-  // 산성 분사기: 녹는 방울 / 비 / 자국
+  // 산성 분사기 (T33l, 임시 그림): 녹아내림 / 궂은 날씨 / 침식 / 살아 있는 산
+  strongac: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M10 12.5h4M12 10.5v4" stroke-width="2.2"/>`,
   dsvb: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M3 20.5c2.5-1.6 5.5-1.6 9 0s6.5 1.6 9 0"/>`,
-  bigdsv: `<circle cx="12" cy="12" r="4.5" ${SOFT}/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5M4.6 4.6l2.4 2.4M17 17l2.4 2.4M4.6 19.4L7 17M17 7l2.4-2.4"/>`,
-  chaindsv: `<ellipse cx="6" cy="18.5" rx="4.5" ry="2.2" ${SOFT}/><ellipse cx="18" cy="18.5" rx="4.5" ry="2.2" ${SOFT}/><path d="M6 14.5c0-3.5 2.5-6 6-6s6 2.5 6 6M12 8.5V3"/>`,
+  wangsu: `<path d="M12 21.5L5 6.5M12 21.5L19 6.5" stroke-dasharray="2 2.4"/><circle cx="6.5" cy="4.5" r="1.6" ${FILL}/><circle cx="12" cy="3" r="2" ${FILL}/><circle cx="17.5" cy="4.5" r="1.6" ${FILL}/><path d="M9.5 12h5" stroke-width="2.2"/>`,
   rainb: `<path d="M6 10.5a3.5 3.5 0 0 1 .5-7 4.8 4.8 0 0 1 9-.5 3.8 3.8 0 0 1 2.5 7.5z" ${SOFT}/><path d="M7.5 14l-1 2.5M12 14l-1 2.5M16.5 14l-1 2.5M9.5 19l-1 2.5M14 19l-1 2.5"/>`,
-  monsoon: `<path d="M6 8.5a3.5 3.5 0 0 1 .5-7 4.8 4.8 0 0 1 9-.5 3.8 3.8 0 0 1 2.5 7.5z" ${SOFT}/><path d="M7.5 11.5l-2 6M12 11.5l-2.5 8M16.5 11.5l-2 6"/><path d="M3 22.5h18"/>`,
   downpour: `<path d="M4.5 2.5v9M8.5 2.5v11M15.5 2.5v11M19.5 2.5v9"/><ellipse cx="6.5" cy="19" rx="4.5" ry="2" ${SOFT}/><ellipse cx="17.5" cy="19" rx="4.5" ry="2" ${SOFT}/>`,
-  slimeb: `<path d="M8 19.5a2.6 2 0 1 0 0 .01zM13 13a2.4 1.8 0 1 0 0 .01zM17 6.5a2.2 1.7 0 1 0 0 .01z" ${SOFT}/><circle cx="20" cy="3" r="1.8" ${FILL}/>`,
-  sticky: `<path d="M3 4.5h18" stroke-width="2.4"/><path d="M6 4.5v6M11 4.5v10M16 4.5v7.5"/><circle cx="6" cy="12" r="1.6" ${FILL}/><circle cx="11" cy="16.2" r="1.9" ${FILL}/><circle cx="16" cy="13.6" r="1.6" ${FILL}/>`,
-  rot: `<ellipse cx="12" cy="19" rx="9" ry="3" ${SOFT}/><path d="M7.5 12.5a4.5 4.5 0 0 1 9 0v2.5h-9z"/><path d="M10 12.2h.01M14 12.2h.01" stroke-width="2.4"/>`,
+  stickac: `<path d="M3 4.5h18" stroke-width="2.4"/><path d="M6 4.5v6M11 4.5v10M16 4.5v7.5"/><circle cx="6" cy="12" r="1.6" ${FILL}/><circle cx="11" cy="16.2" r="1.9" ${FILL}/><circle cx="16" cy="13.6" r="1.6" ${FILL}/>`,
+  expose: `<circle cx="12" cy="12" r="8" ${SOFT}/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="2.2" ${FILL}/>`,
+  vital: `<path d="M12 20.5s-8-4.8-8-10.2A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 8 2.3c0 5.4-8 10.2-8 10.2z" ${SOFT}/><path d="M3 3l6 6" stroke-width="2.2"/>`,
+  blob: `<path d="M4 19.5c0-5 3.4-9.5 8-9.5s8 4.5 8 9.5z" ${SOFT}/><path d="M9.5 15h.01M14.5 15h.01" stroke-width="2.4"/><path d="M4 19.5h16"/>`,
+  breed: `<path d="M2.5 20c0-4 2.6-7.5 6-7.5s6 3.5 6 7.5z" ${SOFT}/><path d="M13.5 11c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5z" ${SOFT}/><path d="M15 15.5l3-3" stroke-width="1.8"/>`,
+  kingb: `<path d="M3 21c0-6.5 4-11.5 9-11.5s9 5 9 11.5z" ${SOFT}/><path d="M7 7.5l1.5-4.5 3.5 3 3.5-3L17 7.5z" ${SOFT}/><path d="M9 16h.01M15 16h.01" stroke-width="2.6"/>`,
 };
 const skIcon = (n) => `<svg viewBox="0 0 24 24" ${SVG_ATTR}>${SKICON[n.id] || ''}</svg>`;
 const SK_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
@@ -3468,7 +3470,7 @@ function tapSlot(k) {
     }
     renderWeapons(); renderBottom(); return;
   }
-  if (sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k)) { C.clutch(k); sel = null; Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 사신의 서약 (T18): 웨이브 중 두 번 누르면 켠다
+  if (sel && sel.from === 'slot' && sel.k === k && C.actReady(k)) { const cb = C.clutchReady(k); C.act(k); sel = null; if (cb) Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 사신의 서약 (T18)·왕수 (T33l): 웨이브 중 두 번 누르면 켠다
   if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
@@ -5695,7 +5697,7 @@ function drawShells() {
   const S = C.S, L = VX.light;
   stepPuffs(); drawPuffs();
   for (const s of S.shells) {
-    if (s.wt > 0 || s.dead) continue;        // 아직 떨어지기 전인 폭탄
+    if (s.wt > 0 || s.dead || s.ws) continue;   // 아직 떨어지기 전인 폭탄, 왕수 (연출은 fx 'ws')
     if (s.dg > 0) { drawEmbed(s); continue; }   // 지연 신관: 박힌 포탄 (T33i)
     if (s.ms) { drawMissile(s); continue; }
     if (s.drop) { drawDrop(s); continue; }
@@ -6906,14 +6908,6 @@ function drawRain(p) {
   }
   ctx.lineCap = 'butt';
 }
-// 점액 자국: 울퉁불퉁한 옅은 얼룩 두 겹. 생길 때 조금 번지고 서서히 옅어진다
-function drawSlime(p) {
-  const u = VX.ui(p), age = p.d - p.t, al = Math.min(1, age / 0.2, p.t / 0.6), L = VX.light, col = p.c;
-  ctx.beginPath(); blobTo(p.x, p.y, p.r * (0.7 + 0.3 * Math.min(1, age / 0.3)), u.sd * 7, 7, 0.28);
-  ctx.fillStyle = rgba(col, (L ? 0.24 : 0.2) * al); ctx.fill();
-  ctx.beginPath(); blobTo(p.x + (hash(u.sd * 9) - 0.5) * 6, p.y + (hash(u.sd * 5) - 0.5) * 4, p.r * 0.42, u.sd * 13, 6, 0.3);
-  ctx.fillStyle = rgba(L ? VX.mix(col, -0.2) : col, (L ? 0.3 : 0.26) * al); ctx.fill();
-}
 // 용해: 몸(적의 색)이 납작하게 녹아 가라앉고, 산 자국이 번지며 거품이 올라와 터진다
 function drawDissolve(f, p) {
   const u = VX.ui(f), q = 1 - p, col = seenCol(f.c), L = VX.light, hot = L ? VX.mix(col, -0.3) : VX.hot(col), ec = ECOL[f.et] || col;
@@ -6933,6 +6927,55 @@ function drawDissolve(f, p) {
   ctx.stroke();
 }
 // 용해 폭발: 산이 터지며 퍼지고, 산 방울이 포물선으로 튀어 떨어진 자리에 작은 얼룩을 남긴다. 큰 폭발 단계(lv)가 오를수록 방울이 많고 멀리 튄다
+// 왕수 (T33l, 임시 연출): 무기에서 방울 줄기가 부채꼴로 퍼져 날아가 떨어지고, 떨어진 자리에 하얗게 빛나는 얼룩이 번졌다가 사라진다
+function drawWs(f) {
+  const T = f.d - f.t, L = VX.light, col = L ? '#6f9a12' : '#eaffb8', dc = L ? '#8fbf22' : '#c8f060', fl = C.AC.wsT, sd = (f.sd || 0) * 97, N = 46;
+  const at = (i) => { const h1 = hash(sd + i * 1.7), h2 = hash(sd + i * 3.1), h3 = hash(sd + i * 5.3); const a = f.a + (h1 * 2 - 1) * f.A * 0.95, d = f.L * (0.3 + 0.7 * Math.sqrt(h2)); return { a, d, h3, tau: fl * (0.55 + 0.45 * h2) }; };
+  if (T > fl * 0.5) {                            // 떨어진 자리: 부채꼴 띠 위의 얼룩
+    const fade = Math.min(1, f.t / 0.6);
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) { const q = at(i); if (T < q.tau) continue; const g = Math.min(1, (T - q.tau) / 0.12), lx = f.x + Math.sin(q.a) * q.d, ly = f.y - Math.cos(q.a) * q.d, rx = (5 + 7 * q.h3) * (0.4 + 0.6 * g); ctx.moveTo(lx + rx, ly); ctx.ellipse(lx, ly, rx, rx * 0.55, 0, 0, TAU); }
+    ctx.fillStyle = rgba(dc, (L ? 0.45 : 0.32) * fade); ctx.fill();
+    if (!L) { VX.add(); for (let i = 0; i < N; i += 3) { const q = at(i); if (T < q.tau) continue; VX.glow(f.x + Math.sin(q.a) * q.d, f.y - Math.cos(q.a) * q.d, 16 + 10 * q.h3, col, 0.35 * fade * Math.min(1, (T - q.tau) / 0.1)); } VX.norm(); }
+  }
+  ctx.beginPath();                               // 날아가는 방울 (짧은 꼬리)
+  for (let i = 0; i < N; i++) {
+    const q = at(i), w = T / q.tau; if (w >= 1 || w <= 0) continue;
+    const hh = 30 + 40 * q.h3, pt = (u) => [f.x + Math.sin(q.a) * q.d * u, f.y - Math.cos(q.a) * q.d * u - 4 * hh * u * (1 - u)], [x1, y1] = pt(w), [x0, y0] = pt(Math.max(0, w - 0.12));
+    ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+  }
+  ctx.lineCap = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = rgba(col, L ? 0.9 : 0.85); ctx.stroke();
+}
+// 점액 덩이 (T33l, 임시): 출렁이는 반구 몸과 두 눈. 붙으면 납작해지고, 뛰는 동안은 포물선
+function drawBlob(b, now) {
+  const L = VX.light, col = C.WEAPONS.acid.color, dc = L ? VX.mix(col, -0.35) : col, R = C.AC.bR * (b.k ? 2 : 1), t = now / 1000 + b.sd * 9;
+  let x = b.x, y = b.y;
+  if (b.ht > 0) { const u = 1 - b.ht / C.AC.bHop; y -= Math.sin(u * Math.PI) * 26; }
+  const sq = b.on ? 0.75 : 1 + 0.08 * Math.sin(t * 7), w = R * (b.on ? 1.2 : 1) / Math.sqrt(sq), h = R * sq, fade = Math.min(1, b.t / 0.6);
+  ctx.save(); ctx.globalAlpha *= fade;
+  ctx.beginPath(); ctx.moveTo(x - w, y + h * 0.35);
+  ctx.bezierCurveTo(x - w, y - h * 0.9, x + w, y - h * 0.9, x + w, y + h * 0.35);
+  for (let i = 3; i >= 0; i--) { const xx = x - w + (2 * w) * i / 3; ctx.lineTo(xx, y + h * 0.35 + (i % 2 ? 2 : 0) * (1 + Math.sin(t * 5 + i))); }
+  ctx.closePath(); ctx.fillStyle = rgba(col, L ? 0.45 : 0.4); ctx.fill(); ctx.lineWidth = b.k ? 2.2 : 1.6; ctx.strokeStyle = dc; ctx.stroke();
+  ctx.fillStyle = L ? '#1b2438' : '#0a1020';
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * w * 0.32, y - h * 0.05, R * 0.13, 0, TAU); ctx.fill(); }
+  if (b.k) { ctx.beginPath(); ctx.moveTo(x - R * 0.45, y - h * 0.62); ctx.lineTo(x - R * 0.3, y - h * 1.0); ctx.lineTo(x, y - h * 0.78); ctx.lineTo(x + R * 0.3, y - h * 1.0); ctx.lineTo(x + R * 0.45, y - h * 0.62); ctx.closePath(); ctx.fillStyle = rgba(col, 0.6); ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = dc; ctx.stroke(); }
+  ctx.restore();
+}
+function drawBlobFx(f) {
+  const q = 1 - f.t / f.d, L = VX.light, col = C.WEAPONS.acid.color, R = (f.k === 'blobk' ? 40 : 16) * (0.4 + 0.8 * q);
+  ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, TAU); ctx.lineWidth = 2 * (1 - q); ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : col, 0.7 * (1 - q)); ctx.stroke();
+}
+function drawBlobPulse(f) {
+  const q = 1 - f.t / f.d, L = VX.light, col = C.WEAPONS.acid.color;
+  ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.3 + 0.7 * VX.ease(q)), 0, TAU); ctx.fillStyle = rgba(col, (L ? 0.18 : 0.14) * (1 - q)); ctx.fill();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : col, 0.6 * (1 - q)); ctx.stroke();
+}
+function drawWsHit(f) {
+  const q = 1 - f.t / f.d, L = VX.light, col = L ? '#6f9a12' : '#eaffb8';
+  if (L) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.9 + 0.5 * q), 0, TAU); ctx.lineWidth = 3 * (1 - q); ctx.strokeStyle = rgba(col, 0.8 * (1 - q)); ctx.stroke(); }
+  else { VX.add(); VX.glow(f.x, f.y, f.r * (1.3 + 0.6 * q), col, 0.7 * (1 - q)); VX.norm(); }
+}
 function drawDsvBurst(f) {
   const u = VX.ui(f), T = f.d - f.t, R = f.r, col = seenCol(f.c), L = VX.light, lv = f.lv || 0, sd = u.sd * 41, dc = L ? VX.mix(col, -0.25) : col;
   if (u.n) for (let i = 0; i < 5 + lv; i++) { const a = Math.random() * TAU, sp = R * (2 + 2 * Math.random()); VX.spark(f.x, f.y, Math.cos(a) * sp, Math.sin(a) * sp * 0.7, 0.14 + 0.1 * Math.random(), 1.6, L ? dc : VX.hot(col), 0, 6, 1); }
@@ -7670,7 +7713,11 @@ function drawFx(f, H) {
     case 'shd': drawShardFx(f, p); break;   // 처치로 강화 조각을 얻음
     case 'chip': drawChip(f, p); break;         // 균열: 떨어져 나가는 조각
     case 'dsv': drawDissolve(f, p); break;      // 용해: 녹아 가라앉는 몸과 거품
-    case 'dsvb': drawDsvBurst(f); break;        // 용해 폭발: 산 방울과 얼룩
+    case 'dsvb': drawDsvBurst(f); break;        // 용해: 튀는 산 방울과 얼룩
+    case 'ws': drawWs(f); break;                // 왕수: 부채꼴로 흩뿌림 (T33l, 임시)
+    case 'wsh': drawWsHit(f); break;           // 왕수에 맞은 적
+    case 'blobup': case 'blobk': drawBlobFx(f); break;   // 점액 덩이가 솟음 / 대왕으로 합쳐짐
+    case 'blobp': drawBlobPulse(f); break;      // 대왕 점액의 둘레 피해
     case 'muz': drawMuz(f, p); break;       // 블래스터 총구 섬광
     case 'fcone': drawFcone(f, p); break;   // 화염 산탄: 부채꼴로 뻗는 불꽃 혀
     case 'slugf': drawSlugFire(f, p); break;
@@ -7959,7 +8006,6 @@ function drawKindPool(p, nowT, H) {
   else if (p.kind === 'crk') drawCrack(p);   // 균열 (T33i)
   else if (p.kind === 'fall') drawFallout(p);   // 낙진 (T33i)
   else if (p.kind === 'efield') drawEField(p);   // 전기 줄과 구체, 산성비는 적 위에 따로 그린다
-  else if (p.kind === 'slime') drawSlime(p);
 }
 function drawRange(w, rk) {
   const H = C.H, W = C.W, st = C.stats(w), wx = (rk + 0.5) * C.LW;
@@ -8187,6 +8233,7 @@ function drawAll() {
   }
   const nowW = performance.now();
   for (const m of S.mines) drawMine(m);
+  if (S.blobs) for (const b of S.blobs) drawBlob(b, nowW);   // 점액 덩이 (T33l, 임시)
   if (S.pendingBoss) drawSummon(S.pendingBoss, H);
   let aimOut = null;                         // 전장 아래로 이어지는 예고선 (교란·석화: 판까지)
   for (const e of S.enemies) {              // 봉쇄, 교란, 석화, 부식 예고: 보스에서 대상 칸까지 굵은 점선 빔과 맥동하는 표시
@@ -8368,7 +8415,7 @@ function drawPipeTags(S, H) {
     const w = S.slots[k]; if (!w) continue;
     const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) * spRate(w) - 1) * 100);   // fr: 유격 동력기 (T18)
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    const sp = sel && sel.from === 'slot' && sel.k === k && C.clutchReady(k) ? '한 번 더' : '';   // 사신의 서약: 한 번 눌렀음 (한 번 더 누르면 켜진다)
+    const sp = sel && sel.from === 'slot' && sel.k === k && C.actReady(k) ? '한 번 더' : '';   // 사신의 서약·왕수: 한 번 눌렀음 (한 번 더 누르면 켜진다)
     ctx.fillText(sp || (w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;
@@ -8379,7 +8426,7 @@ function drawPipeTags(S, H) {
 // 사신의 서약 (T23): 평소에는 칸 모서리에 두건 표식, 켜면 저승사자가 솟아 칸 전체를 덮고 눈이 타오른다(옷자락 길이가 남은 시간).
 const spCv = document.createElement('canvas'); spCv.id = 'spCv'; spCv.hidden = true; spCv.setAttribute('aria-hidden', 'true'); $('#app').appendChild(spCv);
 const spG = spCv.getContext('2d'), SPUP = 54, spV = new WeakMap();   // 무기마다 화면 상태
-const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn || s.roam; };
+const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn || s.roam || s.ws; };
 function spSync(dt) {
   const S = C.S, on = S && S.pipe && S.m3 && mode !== 'start' && (prepWave() || outBoard()) && S.slots.some(w => w && spHas(w));
   if (!on) { if (!spCv.hidden) spCv.hidden = true; return; }
@@ -8402,6 +8449,7 @@ function spSync(dt) {
     if (st.quick) spQuick(g, x, y, q.width, q.height, w, v, col, now, dt, k);
     if (st.roam) spRoam(g, x, y, q.width, q.height, w, v, col, now, dt, k);
     if (st.clutchOn) spClutch(g, x, y, q.width, q.height, w, v, col, now, dt, k);
+    if (st.ws) spWs(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0);
   }
   g.globalAlpha = 1;
 }
@@ -8508,6 +8556,18 @@ function spBadge(g, x, y, w, i, k, col, mine, now, pic) {
   g.save(); g.translate(cx + (mine && !rm ? Math.sin(now / 30) * 0.7 : 0), cy);
   g.beginPath(); g.arc(0, 0, r + 1.4, 0, 6.3); g.fillStyle = theme.v.panel; g.fill(); g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fillStyle = bg; g.fill();
   pic(g, light ? '#ffffff' : '#0a1020', bg); g.restore();
+}
+// 왕수 (T33l): 칸 오른쪽 위의 방울 표식. 쓸 수 있으면 사신의 서약처럼 번지는 고리, 쿨타임이면 옅은 표식에 차오르는 고리 (웨이브 중만)
+function spWs(g, x, y, w, o, v, now, dt, k, i) {
+  const P = C.S.prep; if (!P || P.phase !== 'wave') return;
+  const rdy = C.wsReady(k), cd = o.wsT > 0 ? o.wsT / C.AC.wsCd : 0, col = theme.scheme === 'light' ? '#6f9a12' : '#d6f58a';
+  v.wr = (v.wr || 0) + ((rdy ? 1 : 0.45) - (v.wr || 0)) * Math.min(1, dt * 5);
+  g.save(); g.globalAlpha *= v.wr; spBadge(g, x, y, w, i, k, col, rdy && sel && sel.from === 'slot' && sel.k === k, rdy ? now : 2000 - k * 370, spDropPic); g.restore();
+  if (cd > 0) { const cx = x + w - 11 - i * 19, cy = y + 11; g.beginPath(); g.arc(cx, cy, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd)); g.lineWidth = 2; g.strokeStyle = col; g.stroke(); }
+}
+function spDropPic(g, c) {                       // 물방울 셋 (흩뿌림)
+  g.fillStyle = c;
+  for (const [dx, dy, r] of [[0, -0.6, 3.1], [-3.6, 2.6, 1.7], [3.6, 2.6, 1.7]]) { g.beginPath(); g.moveTo(dx, dy - r * 1.7); g.quadraticCurveTo(dx + r, dy - r * 0.2, dx + r, dy + r * 0.25); g.arc(dx, dy + r * 0.25, r, 0, Math.PI); g.quadraticCurveTo(dx - r, dy - r * 0.2, dx, dy - r * 1.7); g.fill(); }
 }
 function spHoodPic(g, c, bg) {                   // 두건과 눈
   g.beginPath(); g.moveTo(0.5, -5.6); g.bezierCurveTo(3.6, -3.6, 5.4, 0, 5.2, 3.2); g.quadraticCurveTo(0, 5.8, -5.2, 3.2); g.bezierCurveTo(-5.2, 0, -3.2, -3.4, 0.5, -5.6); g.fillStyle = c; g.fill();

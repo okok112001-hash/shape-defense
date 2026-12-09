@@ -44,7 +44,9 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       'r': (4, 'mortar', 100, 20, {'crackb': 3, 'aftersh': 2, 'nukeb': 3}, 'delayf', 'live', 'ask'),
       # T33j 전격기 나무: s 택일 고른 뒤 네 가지에 찍음, t 택일 확인 창
       's': (4, 'tesla', 100, 20, {'thunderb': 3, 'chainb': 3, 'multid': 2, 'stepup': 1, 'arcb': 1, 'ballb': 3, 'spark': 2, 'devour': 1}, 'longarc', 'live'),
-      't': (4, 'tesla', 100, 20, {'ballb': 3, 'spark': 2, 'chainb': 3}, 'twinball', 'live', 'ask')}
+      't': (4, 'tesla', 100, 20, {'ballb': 3, 'spark': 2, 'chainb': 3}, 'twinball', 'live', 'ask'),
+      # T33l 산성 분사기 나무: u 네 가지에 찍음 (왕수 고름)
+      'u': (4, 'acid', 100, 20, {'strongac': 3, 'dsvb': 2, 'wangsu': 1, 'rainb': 3, 'stickac': 3, 'expose': 1, 'blob': 3}, 'wangsu', 'live')}
 TREES = """window.__trees={
   g: Core.TREE([Core.LINE('탄막', [Core.SN('gatling', 3), Core.SN('heatw', 2), Core.SN('spray', 1, 3)]),
     Core.LINE('빛살', [Core.SN('stick', 2), Core.SN('pfspread', 3), Core.SN('uboom', 1, 3, {alt: 'a'}), Core.SN('turret', 2, 1, {par: 'pfspread', alt: 'a'}), Core.SN('drone', 3), Core.SN('twinturr', 1, 3)]),

@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "team:blaster,shotgun,laser,rail:raw",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "acid",
+   "br": "acid.3",
+   "node": "blob",
+   "name": "점액 덩이",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.093,
+   "T": 1.275,
+   "ratio": 0.857,
+   "own": 1.093,
+   "ownT": 1.275,
+   "perPt": 0.37
+  },
+  {
+   "W": "acid",
+   "br": "acid.3",
+   "node": "breed",
+   "name": "번식",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.13,
+   "T": 1.556,
+   "ratio": 0.726,
+   "own": 1.033,
+   "ownT": 1.22,
+   "perPt": 0.16
+  },
+  {
+   "W": "acid",
+   "br": "acid.3",
+   "node": "kingb",
+   "name": "대왕 점액",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 1.251,
+   "T": 2.241,
+   "ratio": 0.558,
+   "own": 1.107,
+   "ownT": 1.44,
+   "perPt": 0.28
+  }
+ ]
+}

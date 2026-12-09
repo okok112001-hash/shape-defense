@@ -7,7 +7,7 @@
      python tools/draw_bench.py paper index.html none none none none
      python tools/draw_bench.py paper index.html none none drawFireStrip VX.glow   # 함수를 꺼 보며 범인 찾기
      DRAW_TEAM=mortar python tools/draw_bench.py paper index.html none none none   # 박격포 다섯 자루 (줄마다 무거운 조합, T5a)
-     DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무, mortar 는 T33i 나무, tesla 는 T33j 나무, blaster 는 T33e 나무, shotgun 은 T33f 나무, laser 는 T33g 나무 (가지 둘씩)
+     DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무, mortar 는 T33i 나무, tesla 는 T33j 나무, blaster 는 T33e 나무, shotgun 은 T33f 나무, laser 는 T33g 나무, acid 는 T33l 나무 (가지 둘씩)
      DRAW_FLING=1 python tools/draw_bench.py paper index.html none none none     # 큰 한 방에 쓰러지는 적(fling) 40개를 늘 띄워 둔다 (T10c. 기준 html 은 fling 을 그리지 않아 그 비용이 빠진다)
      DRAW_TEAM=acid DRAW_RAIN=1 python tools/draw_bench.py paper index.html none none none   # 폭우가 그치면 0.5초 뒤 다시 내린다 (T10d. 고이는 웅덩이가 늘 있고, 마르는 묶음과 겹친다)
      DRAW_T11=1 python tools/draw_bench.py paper index.html none none none      # 정예(적 절반)와 돌격체·석화체·교란체·망령체, 망령 회복 빛 6명 (T11, T12, T13a. 기준 html 이 그 보스를 모르면 같은 자리에 거대체)
@@ -72,7 +72,10 @@ window.__game = {'''
             {slugb: 3, twoshot: 1, homer: 1, flameb: 3, sea: 2, dragon: 1}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, slugb: 3, twoshot: 1, homer: 1}];   // T33f 산탄포 나무 (DRAW_TEAM=shotgun, 가지 둘씩)
           const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, frostb: 3, frostsp: 2, shatter: 1}, {prismb: 3, mirror: 2, rainbow: 1, meltb: 3, ember: 2, vanish: 1}, {frostb: 3, frostsp: 2, shatter: 1, prismb: 3, mirror: 2, rainbow: 1},
             {holdb: 3, lens: 2, always: 1, overload: 1, prismb: 3, mirror: 2}, {meltb: 3, ember: 2, vanish: 1, frostb: 3, frostsp: 2, shatter: 1}];   // T33g 레이저 나무 (DRAW_TEAM=laser, 가지 둘씩)
-          S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'laser' ? Object.assign({}, LSK[k]) : team === 'blaster' ? Object.assign({}, BSK[k]) : team === 'shotgun' ? Object.assign({}, GSK[k]) : team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : team === 'tesla' ? Object.assign({}, TSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
+          const ASK = [{strongac: 3, dsvb: 2, wangsu: 1, blob: 3, breed: 2, kingb: 1}, {rainb: 3, downpour: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, rainb: 3},
+            {strongac: 3, dsvb: 2, wangsu: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, strongac: 3, dsvb: 2, wangsu: 1}];   // T33l 산성 분사기 나무 (DRAW_TEAM=acid, 가지 둘씩. 왕수는 쓸 수 있으면 바로)
+          if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
+          S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'acid' && Core.AC ? Object.assign({}, ASK[k]) : team === 'laser' ? Object.assign({}, LSK[k]) : team === 'blaster' ? Object.assign({}, BSK[k]) : team === 'shotgun' ? Object.assign({}, GSK[k]) : team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : team === 'tesla' ? Object.assign({}, TSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         await pg.evaluate(FOE)
         if os.environ.get('DRAW_FLING'):
@@ -135,9 +138,9 @@ window.__game = {'''
             r = await pg.evaluate('''() => { for (let i = 0; i < 30; i++) { window.__tick(1); window.__flush(); }
               const d = []; for (let i = 0; i < 240; i++) { const t0 = performance.now(); window.__tick(1); window.__flush(); d.push(performance.now() - t0); }
               d.sort((a, b) => a - b); const S = Core.S;
-              return { avg: d.reduce((a, b) => a + b, 0) / d.length, p95: d[Math.floor(d.length * 0.95)], bul: S.bullets.length, fx: S.fx.length, mines: S.mines.length }; }''')
+              return { avg: d.reduce((a, b) => a + b, 0) / d.length, p95: d[Math.floor(d.length * 0.95)], bul: S.bullets.length, fx: S.fx.length, mines: S.mines.length, pools: S.pools.length, cor: S.enemies.filter(e => e.cor > 0).length }; }''')
             await pg.evaluate('(n) => window.__off(n, false)', names)
-            print('%-6s %-16s %-40s avg %5.1f ms  p95 %5.1f  (bullets %d fx %d mines %d)' % (theme, name, st, r['avg'], r['p95'], r['bul'], r['fx'], r['mines']))
+            print('%-6s %-16s %-40s avg %5.1f ms  p95 %5.1f  (bullets %d fx %d mines %d pools %d corroded %d)' % (theme, name, st, r['avg'], r['p95'], r['bul'], r['fx'], r['mines'], r['pools'], r['cor']))
         if errs: print('errs', errs[:2])
         await b.close()
 asyncio.run(main())
