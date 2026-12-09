@@ -7,7 +7,7 @@
      python tools/draw_bench.py paper index.html none none none none
      python tools/draw_bench.py paper index.html none none drawFireStrip VX.glow   # 함수를 꺼 보며 범인 찾기
      DRAW_TEAM=mortar python tools/draw_bench.py paper index.html none none none   # 박격포 다섯 자루 (줄마다 무거운 조합, T5a)
-     DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무, mortar 는 T33i 나무, tesla 는 T33j 나무, blaster 는 T33e 나무 (가지 둘씩)
+     DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무, mortar 는 T33i 나무, tesla 는 T33j 나무, blaster 는 T33e 나무, shotgun 은 T33f 나무 (가지 둘씩)
      DRAW_FLING=1 python tools/draw_bench.py paper index.html none none none     # 큰 한 방에 쓰러지는 적(fling) 40개를 늘 띄워 둔다 (T10c. 기준 html 은 fling 을 그리지 않아 그 비용이 빠진다)
      DRAW_TEAM=acid DRAW_RAIN=1 python tools/draw_bench.py paper index.html none none none   # 폭우가 그치면 0.5초 뒤 다시 내린다 (T10d. 고이는 웅덩이가 늘 있고, 마르는 묶음과 겹친다)
      DRAW_T11=1 python tools/draw_bench.py paper index.html none none none      # 정예(적 절반)와 돌격체·석화체·교란체·망령체, 망령 회복 빛 6명 (T11, T12, T13a. 기준 html 이 그 보스를 모르면 같은 자리에 거대체)
@@ -55,7 +55,7 @@ window.__game = {'''
         await pg.locator('[data-act="testStart"]').first.tap(); await pg.wait_for_timeout(300)
         await pg.evaluate('window.__tick(3)')
         await pg.evaluate('''(team) => { const S = Core.S; S.cheat.god = true;
-          const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
+          const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster', 'shotgun'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
           T.forEach((t, k) => { const i = Core.test.give(t); Core.equipWeapon(i, k); });
           Core.test.evolveAll();
           const SK = { blaster: [[5,5,1],[0,0,0],[5,4,0]], shotgun: [[0,0,0],[5,4,0],[5,5,1]], laser: [[5,5,1],[0,0,0],[5,4,0]], pulse: [[0,0,0],[5,5,1],[5,4,0]] };
@@ -68,7 +68,9 @@ window.__game = {'''
             {arcb: 3, longarc: 2, hvarc: 1, thunderb: 3, efield: 2, cloud: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // T33j 전격기 나무 (가지 둘씩, 기준 html 은 모르는 노드를 버림)
           const BSK = [{gatling: 3, spray: 1, heatw: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {turret: 3, twinturr: 1, drone: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {turret: 3, twinturr: 1, volley: 1, gatling: 3, spray: 1, heatw: 1},
             {gatling: 3, spray: 1, endless: 1, turret: 3, twinturr: 1, volley: 1}, {stick: 3, pfspread: 2, uboom: 3, pfmove: 1, turret: 3, twinturr: 1, drone: 1}];   // T33e 블래스터 나무 (DRAW_TEAM=blaster, 가지 둘씩)
-          S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'blaster' ? Object.assign({}, BSK[k]) : team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : team === 'tesla' ? Object.assign({}, TSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
+          const GSK = [{slugb: 3, twoshot: 1, homer: 1, mineb: 3, quickm: 2, chainm: 3, clay: 1}, {flameb: 3, sea: 2, dragon: 1, slugb: 3, twoshot: 1, homer: 1}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, flameb: 3, sea: 2},
+            {slugb: 3, twoshot: 1, homer: 1, flameb: 3, sea: 2, dragon: 1}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, slugb: 3, twoshot: 1, homer: 1}];   // T33f 산탄포 나무 (DRAW_TEAM=shotgun, 가지 둘씩)
+          S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'blaster' ? Object.assign({}, BSK[k]) : team === 'shotgun' ? Object.assign({}, GSK[k]) : team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : team === 'tesla' ? Object.assign({}, TSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         await pg.evaluate(FOE)
         if os.environ.get('DRAW_FLING'):

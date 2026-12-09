@@ -3434,7 +3434,7 @@ function mineBlast(m) {
   let inR;
   if (m.cl) {                                // 크레모아: 위쪽 부채꼴 안의 적에게 쇠구슬 (기지에 가까운 적부터 최대 타격 수 x BIG_CAP)
     snd('boom');
-    fx({ k: 'clay', d: 0.45, x: m.x, y: m.y, L: SG.clR, a: SG.clA, c: st.color, sd: m.ph });
+    fx({ k: 'clay', d: 0.7, x: m.x, y: m.y, L: SG.clR, a: SG.clA, c: st.color, sd: m.ph });
     const list = [];
     for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && clayIn(m, o, SG.clR)) list.push(o); }
     capPick(list, st.capBig);
