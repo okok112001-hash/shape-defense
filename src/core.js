@@ -2472,7 +2472,7 @@ function fire(w, slot, st) {
       const times = st.echo && rnd() < st.echo ? 2 : 1, d = st.dmg * pulseFoc(list.length);   // 집중: 맞은 적이 적으면 한 명당 더 세게. 이중 파동 (T33h)
       for (let k = 0; k < times; k++) {
         for (const e of list) hit(e, d, st);
-        fx({ k: 'pulse', d: 0.34 + k * 0.12, x: wx, y: H, r: R, c: st.color });   // 이중 물결과 번쩍임
+        fx({ k: 'pulse', d: 0.34 + k * 0.16, x: wx, y: H, r: R, c: st.color, ec: k });   // 이중 물결과 번쩍임. ec: 이중 파동의 두 번째 (화면은 늦게 따라가는 물결)
       }
       if (st.orbRs) orbReson(slot, st);        // 공명 (T33h)
       if (st.rw && w.n % PL.rwN === 0) rippleGo(w, slot, st);   // 물결 (T33h)
@@ -2782,7 +2782,7 @@ function orbReson(slot, st) {
     for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - p[0], e.y - p[1], R + e.r * 0.5)) list.push(e); }
     capPick(list, st.cap);
     for (const e of list) hit(e, st.dmg * st.orbRs, st, true);
-    fx({ k: 'pulse', d: 0.3, x: p[0], y: p[1], r: R, c: st.color, sm: 1 });   // sm: 구체에서 나는 작은 파동 (화면은 아래 반원이 아니라 온 원)
+    fx({ k: 'pulse', d: 0.4, x: p[0], y: p[1], r: R, c: st.color, sm: 1 });   // sm: 구체에서 나는 작은 파동 (화면은 아래 반원이 아니라 온 원)
   }
 }
 // 물결 (T33h): 고리가 파동 범위에서 시작해 전장 위로 퍼져 나간다 (겹물결은 PL.rwGap 초 간격으로 여러 겹). 되울림이면 전장 끝에서 다시 내려온다
@@ -2837,7 +2837,7 @@ function meteorTick(w, slot, st) {
     bigFrom(m.tx, m.ty, 'meteor');
     for (const e of list) hit(e, st.dmg * st.mt, st, true);
     bigFrom(null);
-    fx({ k: 'boom', d: 0.4, x: m.tx, y: m.ty, r: R, c: st.color });
+    fx({ k: 'boom', d: 0.55, x: m.tx, y: m.ty, r: R, c: st.color, mt: 1, a: Math.atan2(m.ty - m.y0, m.tx - m.x0) });   // mt: 유성 (화면은 날아온 쪽 앞으로 쏠린 빛 조각), a: 날아온 방향
     snd('boom');
   } else if (S.t >= m.ta + PL.mtB) w.mt = null;   // 돌아옴
 }

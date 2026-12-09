@@ -4368,7 +4368,7 @@ function fire(w, slot, st) {
       const times = st.echo && rnd() < st.echo ? 2 : 1, d = st.dmg * pulseFoc(list.length);   // 집중: 맞은 적이 적으면 한 명당 더 세게. 이중 파동 (T33h)
       for (let k = 0; k < times; k++) {
         for (const e of list) hit(e, d, st);
-        fx({ k: 'pulse', d: 0.34 + k * 0.12, x: wx, y: H, r: R, c: st.color });   // 이중 물결과 번쩍임
+        fx({ k: 'pulse', d: 0.34 + k * 0.16, x: wx, y: H, r: R, c: st.color, ec: k });   // 이중 물결과 번쩍임. ec: 이중 파동의 두 번째 (화면은 늦게 따라가는 물결)
       }
       if (st.orbRs) orbReson(slot, st);        // 공명 (T33h)
       if (st.rw && w.n % PL.rwN === 0) rippleGo(w, slot, st);   // 물결 (T33h)
@@ -4678,7 +4678,7 @@ function orbReson(slot, st) {
     for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - p[0], e.y - p[1], R + e.r * 0.5)) list.push(e); }
     capPick(list, st.cap);
     for (const e of list) hit(e, st.dmg * st.orbRs, st, true);
-    fx({ k: 'pulse', d: 0.3, x: p[0], y: p[1], r: R, c: st.color, sm: 1 });   // sm: 구체에서 나는 작은 파동 (화면은 아래 반원이 아니라 온 원)
+    fx({ k: 'pulse', d: 0.4, x: p[0], y: p[1], r: R, c: st.color, sm: 1 });   // sm: 구체에서 나는 작은 파동 (화면은 아래 반원이 아니라 온 원)
   }
 }
 // 물결 (T33h): 고리가 파동 범위에서 시작해 전장 위로 퍼져 나간다 (겹물결은 PL.rwGap 초 간격으로 여러 겹). 되울림이면 전장 끝에서 다시 내려온다
@@ -4733,7 +4733,7 @@ function meteorTick(w, slot, st) {
     bigFrom(m.tx, m.ty, 'meteor');
     for (const e of list) hit(e, st.dmg * st.mt, st, true);
     bigFrom(null);
-    fx({ k: 'boom', d: 0.4, x: m.tx, y: m.ty, r: R, c: st.color });
+    fx({ k: 'boom', d: 0.55, x: m.tx, y: m.ty, r: R, c: st.color, mt: 1, a: Math.atan2(m.ty - m.y0, m.tx - m.x0) });   // mt: 유성 (화면은 날아온 쪽 앞으로 쏠린 빛 조각), a: 날아온 방향
     snd('boom');
   } else if (S.t >= m.ta + PL.mtB) w.mt = null;   // 돌아옴
 }
@@ -8092,16 +8092,16 @@ const SKICON = {
   afterg: `<circle cx="12" cy="12" r="9.8" stroke-dasharray="4.2 3"/><path d="M12 6.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z" ${SOFT}/>`,
   twinstar: `<path d="M8.5 7.5l1.8 5.2 5.2 1.8-5.2 1.8-1.8 5.2-1.8-5.2-5.2-1.8 5.2-1.8zM18 2l1.2 3.3 3.3 1.2-3.3 1.2L18 11l-1.2-3.3-3.3-1.2 3.3-1.2z" ${SOFT}/>`,
   orbb: `<circle cx="12" cy="12" r="2.2" ${FILL}/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2.5 3"/><circle cx="18" cy="6" r="3" ${FILL}/>`,
-  echo: `<path d="M2 21.5a10 10 0 0 1 20 0"/><path d="M6 21.5a6 6 0 0 1 12 0" stroke-dasharray="2.4 2"/><circle cx="12" cy="21" r="2" ${FILL}/>`,   // T33h 임시
-  reson: `<circle cx="12" cy="20" r="2" ${FILL}/><path d="M3 20a9 9 0 0 1 18 0" stroke-dasharray="2.5 3"/><circle cx="6" cy="10" r="2.2" ${FILL}/><circle cx="18" cy="10" r="2.2" ${FILL}/><circle cx="6" cy="10" r="4.6"/><circle cx="18" cy="10" r="4.6"/>`,
-  meteor: `<circle cx="17" cy="7" r="3.6" ${SOFT}/><path d="M14.4 9.6L4 20M12 7.5l-6 6M16.5 12l-6 6"/>`,
+  echo: `<path d="M10 22.5a2 2 0 0 1 4 0z" ${SOFT}/><path d="M1.5 21.5a8.5 8.5 0 0 1 17 0"/><path d="M5.5 21.5a8.5 8.5 0 0 1 17 0" stroke-dasharray="2.4 2.4"/>`,   // 이중 파동: 물결 하나에 겹쳐 한 번 더 나가는 물결
+  reson: `<circle cx="12" cy="12" r="3" ${FILL}/><path d="M17.5 9.6a6 6 0 1 1-1.6-2.4"/><path d="M21.3 15.5a10 10 0 0 1-6.6 6.1M9.3 2.4a10 10 0 0 1 9.4 3M2.5 14.8a10 10 0 0 1 .6-7.4"/>`,   // 공명: 구체에서 끊긴 호로 퍼지는 작은 물결
+  meteor: `<path d="M2 12A10 10 0 0 1 12 2" stroke-dasharray="2.2 2.6"/><path d="M4.8 4.8L12.6 17.6A3.6 3.6 0 0 1 17.6 12.6z" ${SOFT}/><circle cx="15" cy="15" r="3.4" ${SOFT}/><circle cx="15" cy="15" r="1.5" ${FILL}/><path d="M20.4 20.4l2 2M21 15h1.8M15 21v1.8"/>`,   // 유성: 궤도를 벗어나 날아가 부딪히는 구체
   fieldb: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M3.5 15h5M6.5 12.5L9 15l-2.5 2.5M20.5 15h-5M17.5 12.5L15 15l2.5 2.5"/><circle cx="12" cy="15" r="1.8" ${FILL}/>`,
-  well: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M12 21.5v-4M7 21.5a5 5 0 0 1 10 0"/><circle cx="12" cy="15" r="1.8" ${FILL}/>`,
-  collapse: `<circle cx="12" cy="12" r="3" ${FILL}/><path d="M2.5 2.5l5 5M21.5 2.5l-5 5M2.5 21.5l5-5M21.5 21.5l-5-5M4.5 7.5v-3h3M19.5 7.5v-3h-3M4.5 16.5v3h3M19.5 16.5v3h-3"/>`,
-  antigrav: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M12 14V2M8.5 5.5L12 2l3.5 3.5M6 13l-3-6M18 13l3-6"/>`,
-  ripple: `<path d="M7 21.5a5 5 0 0 1 10 0M2 21.5a10 10 0 0 1 20 0"/><path d="M12 9V2M9.5 4.5L12 2l2.5 2.5"/>`,
-  rwmulti: `<path d="M8.5 21.5a3.5 3.5 0 0 1 7 0M5 21.5a7 7 0 0 1 14 0M1.5 21.5a10.5 10.5 0 0 1 21 0"/>`,
-  rwback: `<path d="M2 15a10 10 0 0 1 20 0"/><path d="M12 5v14M9 16l3 3 3-3"/><path d="M7 21.5h10"/>`,
+  well: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M5.5 21.5a6.5 9 0 0 1 13 0M9 21.5a3 4 0 0 1 6 0"/><circle cx="12" cy="21" r="1.3" ${FILL}/>`,   // 중력 우물: 무기에 가까울수록 짙어지는 역장
+  collapse: `<circle cx="12" cy="12" r="4.4" ${SOFT}/><circle cx="12" cy="12" r="2.2" ${FILL}/><path d="M12 1.8Q19.3 5.9 17.4 10M20.8 17.1Q13.7 21.4 11 17.7M3.2 17.1Q3.1 8.8 7.6 8.3"/>`,   // 붕괴: 소용돌이치며 한 점으로 빨려 드는 빛
+  antigrav: `<path d="M3 21.5a9 9 0 0 1 18 0z" ${SOFT}/><path d="M7.5 10V6.5M12 9.5V4M16.5 10V6.5"/><circle cx="7.5" cy="4.2" r="1.2" ${FILL}/><circle cx="12" cy="1.9" r="1.2" ${FILL}/><circle cx="16.5" cy="4.2" r="1.2" ${FILL}/>`,   // 반중력: 역장에서 위로 솟구치는 빛 알갱이
+  ripple: `<path d="M10 22.5a2 2 0 0 1 4 0z" ${SOFT}/><path d="M2 21.5a10 10 0 0 1 20 0"/><path d="M5.5 21.5a6.5 6.5 0 0 1 13 0" stroke-dasharray="2.4 2.4"/><path d="M12 8.5V2M9.6 4.4L12 2l2.4 2.4"/>`,   // 물결: 전장 위로 멀리 퍼지는 물마루
+  rwmulti: `<path d="M10.2 22.5a1.8 1.8 0 0 1 3.6 0z" ${SOFT}/><path d="M1.5 21.5a10.5 10.5 0 0 1 21 0M5 21.5a7 7 0 0 1 14 0M8.5 21.5a3.5 3.5 0 0 1 7 0"/>`,   // 겹물결: 잇따라 퍼지는 여러 겹
+  rwback: `<path d="M10 22.5a2 2 0 0 1 4 0z" ${SOFT}/><path d="M3 2h18M2 21.5a10 10 0 0 1 20 0M12 4.5v5.5M9.6 7.6L12 10l2.4-2.4"/>`,   // 되울림: 전장 끝에 닿은 물마루가 다시 내려옴
   // 박격포: 탄두와 버섯구름 / 줄지어 떨어지는 폭탄 / 미사일 / 땅울림 (T33i)
   nukeb: `<path d="M12 1.8c3 2.3 4.4 5.6 4.4 9.6v5.3H7.6v-5.3c0-4 1.4-7.3 4.4-9.6z" ${SOFT}/><path d="M7.6 16.7L5 21.5h14l-2.6-4.8M12 7.5v4.5"/>`,
   shockw: `<path d="M5.5 10.5a6.5 5.2 0 0 1 13 0c0 1.7-1.3 2.7-3.1 2.7H8.6c-1.8 0-3.1-1-3.1-2.7z" ${SOFT}/><path d="M10.3 13.2v5M13.7 13.2v5M1.5 21.5c2.7-2 6-3.1 10.5-3.1s7.8 1.1 10.5 3.1"/>`,
@@ -11745,6 +11745,7 @@ function blobTo(x, y, r, sd, n, amp) {
 }
 // 펄스의 기본 파동: 핵이 번쩍 → 가장자리만 밝은 물결이 빠르게 퍼지다 느려지며 얇아진다 → 옅은 두 번째 물결
 function drawPulse(f, p) {
+  if (f.ec) { drawEcho(f, p); return; }
   const q = 1 - p, u = VX.ui(f), R = f.r, col = f.c === '#ffffff' && VX.light ? C.WEAPONS.pulse.color : f.c, hot = VX.hot(col);
   if (u.n) {
     const v0 = R * 0.9 * 3 / f.d;
@@ -11765,6 +11766,14 @@ function drawPulse(f, p) {
     ctx.beginPath(); ctx.arc(f.x, f.y, R * (0.08 + 0.74 * VX.ease(u2, 2)), Math.PI, TAU); ctx.lineWidth = 1.5 * f2 + 0.4; ctx.strokeStyle = rgba(col, 0.55 * f2); ctx.stroke();
   }
   VX.norm();
+}
+// 이중 파동의 두 번째 물결: 조금 늦게 출발해 앞 물결을 따라간다. 핵 번쩍임 없이, 가늘게 겹친 두 줄 물마루
+function drawEcho(f, p) {
+  const T = (1 - p) * f.d, D0 = 0.1, u = (T - D0) / (f.d - D0); if (u <= 0) return;
+  const R = f.r, col = f.c === '#ffffff' && VX.light ? C.WEAPONS.pulse.color : f.c, hot = VX.hot(col), L = VX.light, rr = R * (0.1 + 0.88 * VX.ease(u)), fd = VX.fade(u), al = Math.min(1, u * 8);
+  VX.add(); VX.wave(f.x, f.y, rr, col, 0.55 * fd * al, 0.4 + 0.6 * u, true); VX.norm();
+  ctx.beginPath(); ctx.arc(f.x, f.y, rr * 0.972, Math.PI, TAU); ctx.lineWidth = 1.3 * fd + 0.3; ctx.strokeStyle = rgba(L ? col : hot, 0.8 * fd * al); ctx.stroke();
+  ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(1, rr * 0.972 - 5 - 5 * u), Math.PI, TAU); ctx.lineWidth = fd + 0.3; ctx.strokeStyle = rgba(col, 0.5 * fd * al); ctx.stroke();
 }
 // 초신성 (f.nova: 1 첫 폭발, 2 쌍성의 두 번째): 핵 섬광, 빠르게 퍼지다 느려지는 충격파, 파면을 따라가는 불티, 늦게 따라오는 옅은 물결
 function drawNova(f, p) {
@@ -13032,29 +13041,181 @@ function drawOrb(k, st, i, o, sz) {
     ctx.beginPath(); ctx.arc(o[0] - r0 * 0.2, o[1] - r0 * 0.22, r0 * 0.34, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
   }
 }
-// 펄스 (T33h, 임시 연출. 그림 세션 T33h-그림에서 다듬음)
-function drawMeteor(w, k, st, mp) {            // 유성: 날아가는 구체와 뒤로 옅어지는 꼬리
-  const col = st.color, L = VX.light, r0 = 8;
+// 펄스 (T33h-그림)
+// 유성: 궤도를 벗어난 구체가 곧게 날아간다. 머리 쪽이 굵고 뒤로 가늘어지는 꼬리, 떨어져 나가는 빛 알갱이, 떠난 자리가 잠깐 빛남.
+// 돌아올 때는 작고 옅은 빛으로 궤도에 스며든다 (돌아온 뒤에는 drawOrb)
+function drawMeteor(w, k, st, mp) {
+  const col = st.color, L = VX.light, m = w.mt, t = C.S.t, r0 = 7 * (st.orbSize || 1), hot = VX.hot(col);
+  if (!mp[3]) {
+    const dx = m.tx - m.x0, dy = m.ty - m.y0, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    const tl = Math.min(Math.hypot(mp[0] - m.x0, mp[1] - m.y0), 100), T = t - m.t0, hx = mp[0], hy = mp[1];
+    for (let n = VX.rate(36); n > 0; n--) { const s = (Math.random() - 0.5) * r0 * 1.4; VX.spark(hx - ux * r0 + nx * s, hy - uy * r0 + ny * s, -ux * (30 + 50 * Math.random()) + nx * s * 6, -uy * (30 + 50 * Math.random()) + ny * s * 6, 0.25 + 0.3 * Math.random(), 0.8 + 0.8 * Math.random(), L ? hot : VX.mix(col, 0.5), 0, 2, 0); }
+    VX.add();
+    if (T < 0.16) VX.glow(m.x0, m.y0, 16 + 26 * T / 0.16, col, 0.6 * (1 - T / 0.16));   // 떠난 자리
+    for (let pass = 0; pass < 2; pass++) {      // 꼬리: 겉 (넓고 옅게), 속 (가늘고 밝게). 끝이 조금 흔들린다
+      const hw = r0 * (pass ? 0.42 : 1), ln = tl * (pass ? 0.62 : 1), wob = Math.sin(t * 23 + k) * r0 * 0.25 * (pass ? 0.5 : 1);
+      const bx = hx - ux * ln + nx * wob, by = hy - uy * ln + ny * wob, cx = hx - ux * ln * 0.45, cy = hy - uy * ln * 0.45;
+      ctx.beginPath(); ctx.moveTo(hx + nx * hw, hy + ny * hw);
+      ctx.quadraticCurveTo(cx + nx * hw * 0.55, cy + ny * hw * 0.55, bx, by);
+      ctx.quadraticCurveTo(cx - nx * hw * 0.55, cy - ny * hw * 0.55, hx - nx * hw, hy - ny * hw);
+      ctx.arc(hx, hy, hw, Math.atan2(-ny, -nx), Math.atan2(ny, nx));
+      ctx.fillStyle = rgba(pass ? hot : col, pass ? (L ? 0.5 : 0.6) : (L ? 0.3 : 0.26)); ctx.fill();
+    }
+    VX.glow(hx, hy, r0 * 3.2, col, L ? 0.75 : 0.65);
+    if (!L) VX.heat(hx, hy, r0 * 1.5, col, 1);
+    VX.norm();
+    if (L) { ctx.beginPath(); ctx.arc(hx, hy, r0 * 0.86, 0, TAU); ctx.fillStyle = VX.mix(col, 0.2); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = VX.mix(col, -0.42); ctx.stroke(); }
+    return;
+  }
+  const u = Math.min(1, (t - m.ta) / C.PL.mtB), al = 0.3 + 0.7 * u, sz = r0 * (0.55 + 0.45 * u), q1 = C.meteorPos(w, k, st, t - 0.06) || mp;
+  const dx = mp[0] - q1[0], dy = mp[1] - q1[1], ln = Math.hypot(dx, dy);
+  if (ln > 2) {                                 // 돌아오는 꼬리: 짧고 옅게, 뒤로 가늘어진다
+    const nx = -dy / ln * sz * 0.6, ny = dx / ln * sz * 0.6;
+    ctx.beginPath(); ctx.moveTo(mp[0] + nx, mp[1] + ny); ctx.lineTo(q1[0], q1[1]); ctx.lineTo(mp[0] - nx, mp[1] - ny); ctx.closePath();
+    ctx.fillStyle = rgba(col, (L ? 0.3 : 0.24) * al); ctx.fill();
+  }
+  VX.add(); VX.glow(mp[0], mp[1], sz * 3, col, (L ? 0.65 : 0.55) * al); VX.norm();
+  if (L) { ctx.beginPath(); ctx.arc(mp[0], mp[1], sz * 0.86, 0, TAU); ctx.fillStyle = rgba(VX.mix(col, 0.2), al); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(VX.mix(col, -0.42), al); ctx.stroke(); }
+}
+// 유성이 부딪힘: 번쩍임, 온 원으로 퍼지다 얇아지는 물결, 날아온 쪽 앞으로 쏠려 뻗는 빛 조각과 불티
+function drawMtBoom(f, p) {
+  const u = VX.ui(f), T = f.d * (1 - p), q = 1 - p, R = f.r, col = f.c, L = VX.light, hot = VX.hot(col), a0 = f.a == null ? -Math.PI / 2 : f.a, sd = u.sd * 53;
+  if (u.n) for (let i = 0; i < 14; i++) {
+    const a = a0 + (i < 9 ? (Math.random() - 0.5) * 1.8 : Math.random() * TAU), s = R * (2.2 + 3 * Math.random());
+    VX.spark(f.x, f.y, Math.cos(a) * s, Math.sin(a) * s, 0.22 + 0.3 * Math.random(), 1 + Math.random(), i % 3 ? hot : col, 0, 4, i < 6 ? 1 : 2);
+  }
   VX.add();
-  for (let j = 6; j >= 1; j--) { const q = C.meteorPos(w, k, st, C.S.t - j * 0.03); if (q) VX.glow(q[0], q[1], r0 * (2.6 - j * 0.25), col, (L ? 0.3 : 0.24) * (1 - j / 7)); }
-  VX.glow(mp[0], mp[1], r0 * 3.4, col, L ? 0.8 : 0.7); if (!L) VX.heat(mp[0], mp[1], r0 * 1.7, col, 1);
+  const tf = T / 0.12;
+  if (tf < 1) VX.heat(f.x, f.y, R * (0.22 + 0.3 * tf), col, (1 - tf) * (L ? 0.7 : 1));
+  VX.glow(f.x, f.y, R * (0.5 + 0.5 * VX.ease(q)), col, (L ? 0.5 : 0.45) * VX.fade(q));
+  const uw = T / 0.26;
+  if (uw < 1) VX.wave(f.x, f.y, R * (0.15 + 0.85 * VX.ease(uw, 3)), col, 0.7 * VX.fade(uw) * VX.fade(uw), 0.4 + 0.6 * uw);   // 빠르게 퍼지며 곧 사라지는 물결
   VX.norm();
-  if (L) { ctx.beginPath(); ctx.arc(mp[0], mp[1], r0 * 0.9, 0, TAU); ctx.fillStyle = VX.mix(col, 0.2); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = VX.mix(col, -0.42); ctx.stroke(); }
+  const g = VX.ease(Math.min(1, T / 0.32), 2);
+  ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const h1 = hash(sd + i * 2.3), h2 = hash(sd + i * 5.7), fw = i < 7, a = a0 + (fw ? (h1 - 0.5) * 1.9 : Math.PI + (h1 - 0.5) * 2.6), l = R * (fw ? 0.55 + 0.65 * h2 : 0.3 + 0.3 * h2);
+    const r1 = R * 0.12 + l * g, r0 = Math.max(R * 0.1, r1 - l * (0.5 - 0.3 * g)), c = Math.cos(a), s = Math.sin(a);
+    ctx.moveTo(f.x + c * r0, f.y + s * r0); ctx.lineTo(f.x + c * r1, f.y + s * r1);
+  }
+  ctx.lineWidth = 2.2 * p + 0.4; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : hot, 0.85 * Math.min(1, p * 1.6)); ctx.stroke(); ctx.lineCap = 'butt';
 }
-function drawGather(x, y, st, w) {             // 붕괴: 역장이 오그라드는 동안 모이는 점이 짙어진다
-  const g = Math.max(0, Math.min(1, 1 - (w.clc || 0) / C.PL.clG)), col = st.color;
-  VX.add(); VX.glow(x, y, 16 + 50 * (1 - g), col, 0.25 + 0.5 * g); VX.wave(x, y, C.PL.clR * (1.6 - 1.2 * VX.ease(g)), col, 0.5 * g, 0.4); VX.norm();
-  ctx.beginPath(); ctx.arc(x, y, 3 + 5 * g, 0, TAU); ctx.fillStyle = rgba(VX.light ? VX.mix(col, -0.5) : '#0a0f14', 0.6 * g); ctx.fill();
+// 붕괴: 역장이 오그라드는 동안 빛줄기가 소용돌이치며 한 점으로 빨려 들고 (들어갈수록 빠르고 짧게), 그 점이 어둡게 짙어지며 둘레가 밝게 떤다
+function drawGather(x, y, st, w) {
+  const g = Math.max(0, Math.min(1, 1 - (w.clc || 0) / C.PL.clG)), col = st.color, L = VX.light, hot = VX.hot(col), t = VX.t, R0 = C.PL.clR * 0.95, sd = x * 0.37 + 3;
+  VX.add();
+  VX.glow(x, y, 18 + 40 * (1 - g), col, 0.18 + 0.45 * g);
+  VX.wave(x, y, C.PL.clR * (1.55 - 1.3 * VX.ease(g)), col, 0.5 * Math.sin(Math.PI * Math.min(1, g * 1.15)), 0.5);
+  VX.norm();
+  ctx.lineCap = 'round';
+  const c2 = L ? VX.mix(col, -0.25) : hot;
+  for (let i = 0; i < 11; i++) {
+    const h1 = hash(sd + i * 3.3), ph = (t * (1.5 + 0.9 * h1) + hash(sd + i * 1.9)) % 1, e = ph * ph, rr = 4 + R0 * (1 - e) * (0.65 + 0.35 * hash(sd + i * 7.1));
+    const a = hash(sd + i * 5.3) * TAU + e * 2.2, a2 = a - 0.32 * (1 - 0.5 * e), r2 = rr * (1.18 + 0.08 * h1), al = Math.sin(Math.PI * Math.pow(ph, 1.6)) * Math.min(1, g * 2.5) * (L ? 0.8 : 0.7);
+    if (al < 0.03) continue;
+    const mx = x + Math.cos((a + a2) / 2) * rr * 1.12, my = y + Math.sin((a + a2) / 2) * rr * 1.12;
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(a2) * r2, y + Math.sin(a2) * r2); ctx.quadraticCurveTo(mx, my, x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    ctx.lineWidth = 4 * (1 - 0.5 * e); ctx.strokeStyle = rgba(col, al * 0.3); ctx.stroke();
+    ctx.lineWidth = 1.5 * (1 - 0.4 * e); ctx.strokeStyle = rgba(c2, al); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  const cr = 2 + 6 * g, fl = 0.75 + 0.25 * Math.sin(t * 41 + sd);
+  ctx.beginPath(); ctx.arc(x, y, cr, 0, TAU); ctx.fillStyle = rgba(L ? VX.mix(col, -0.6) : '#061014', 0.8 * g); ctx.fill();
+  ctx.lineWidth = 1.2 + 1.2 * g; ctx.strokeStyle = rgba(c2, 0.95 * g * fl); ctx.stroke();
 }
-function drawRip(p) {                          // 물결: 위로 퍼져 나가는 고리. 멀어질수록 옅어지고, 되울림은 조금 더 옅게
+// 붕괴가 터짐: 한 점이 번쩍 터지고, 온 원 충격파와 늦게 따라오는 옅은 물결, 사방으로 흩어지는 빛줄기
+function drawClBoom(f, p) {
+  const u = VX.ui(f), T = f.d * (1 - p), R = f.r, col = f.c, L = VX.light, hot = VX.hot(col), sd = u.sd * 67;
+  if (u.n) for (let i = 0; i < 18; i++) {
+    const a = (i + Math.random()) / 18 * TAU, s = R * (2.6 + 2.8 * Math.random());
+    VX.spark(f.x + Math.cos(a) * 4, f.y + Math.sin(a) * 4, Math.cos(a) * s, Math.sin(a) * s, 0.25 + 0.35 * Math.random(), 1 + 1.2 * Math.random(), i % 3 ? hot : col, 0, 4, i % 2 ? 1 : 2);
+  }
+  VX.add();
+  const tc = T / 0.14;
+  if (tc < 1) VX.heat(f.x, f.y, 12 + 44 * VX.ease(tc), col, 1 - tc);
+  VX.glow(f.x, f.y, R * (0.45 + 0.75 * VX.ease(T / f.d)), col, (L ? 0.5 : 0.45) * VX.fade(T / f.d));
+  const um = T / 0.45;
+  if (um < 1) VX.wave(f.x, f.y, R * (0.06 + 1.04 * VX.ease(um, 4)), col, 0.9 * VX.fade(um), um);
+  const u2 = (T - 0.1) / 0.5;
+  if (u2 > 0 && u2 < 1) VX.wave(f.x, f.y, R * (0.05 + 0.72 * VX.ease(u2, 2.4)), col, 0.28 * VX.fade(u2), 1);
+  VX.norm();
+  const g = VX.ease(Math.min(1, T / 0.36), 3);
+  ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const a = (i + 0.8 * hash(sd + i * 2.9)) / 12 * TAU, l = R * (0.22 + 0.35 * hash(sd + i * 6.1)), r1 = R * 0.08 + R * (0.55 + 0.55 * hash(sd + i * 4.3)) * g, r0 = Math.max(R * 0.06, r1 - l * (1 - 0.65 * g));
+    ctx.moveTo(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0); ctx.lineTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1);
+  }
+  ctx.lineWidth = 2 * p + 0.4; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : hot, 0.85 * Math.min(1, p * 1.8)); ctx.stroke(); ctx.lineCap = 'butt';
+}
+// 반중력: 역장의 막이 바깥으로 밀려 나가며 얇아지고, 역장 안 여기저기에서 빛줄기와 빛 알갱이가 위로 솟구친다 (자리, 길이, 빠르기가 저마다 다르다).
+// 밀려 오른 적 아래에는 짧은 꼬리
+function drawAg(f, p) {
+  const u = VX.ui(f), T = f.d * (1 - p), q = 1 - p, R = f.r, col = f.c, L = VX.light, hot = VX.hot(col), sd = u.sd * 59;
+  if (u.n) for (let i = 0; i < 14; i++) {
+    const a = Math.PI * (1.08 + 0.84 * Math.random()), rr = R * (0.2 + 0.7 * Math.random());
+    VX.spark(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, (Math.random() - 0.5) * 30, -90 - 150 * Math.random(), 0.4 + 0.4 * Math.random(), 0.9 + 0.9 * Math.random(), i % 3 ? hot : col, -90, 1.5, 2);
+  }
+  VX.add();
+  const um = T / 0.4;
+  if (um < 1) VX.wave(f.x, f.y, R * (0.94 + 0.3 * VX.ease(um, 3)), col, 0.85 * VX.fade(um), um, true);
+  VX.norm();
+  const al = Math.min(1, T / 0.05) * VX.fade(q * 0.9);
+  ctx.lineCap = 'round';
+  for (let pass = 0; pass < 3; pass++) {
+    ctx.beginPath();
+    for (let i = 0; i < 11; i++) {
+      const h1 = hash(sd + i * 1.7), h2 = hash(sd + i * 4.1), h3 = hash(sd + i * 6.7), xx = f.x + ((i + 0.5 + (h1 - 0.5) * 0.8) / 11 * 2 - 1) * R * 0.86, top = f.y - Math.sqrt(Math.max(0, R * R - (xx - f.x) * (xx - f.x)));
+      const y0 = f.y - (f.y - top) * (0.15 + 0.65 * h2), y = y0 - (R * 0.55 + 70 * h3) * VX.ease(Math.min(1, T / (0.3 + 0.25 * h3)), 2), ln = (12 + 22 * h1) * (0.35 + 0.65 * p);
+      if (pass < 2) { ctx.moveTo(xx, y + ln); ctx.lineTo(xx, y); } else { ctx.moveTo(xx + 1.8, y); ctx.arc(xx, y, 1.8, 0, TAU); }
+    }
+    if (pass < 2) { ctx.lineWidth = pass ? 1.6 : 4.5; ctx.strokeStyle = rgba(pass ? (L ? VX.mix(col, -0.25) : hot) : col, (pass ? 0.85 : 0.28) * al); ctx.stroke(); }
+    else { ctx.fillStyle = rgba(L ? VX.mix(col, -0.35) : '#ffffff', 0.9 * al); ctx.fill(); }   // 빛 알갱이 머리
+  }
+  if (T < 0.32) {
+    const k = 1 - T / 0.32; ctx.beginPath();
+    for (const e of C.S.enemies) {
+      if (e.dead || e.boss || e.cr || Math.abs(e.x - f.x) > R || f.y - e.y > R + 40) continue;
+      for (const s of [-0.4, 0.4]) { const bx = e.x + s * e.r, by = e.y + e.r * 0.85; ctx.moveTo(bx, by); ctx.lineTo(bx, by + (8 + 8 * hash(e.r + s)) * k + 2); }
+    }
+    ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.25) : hot, 0.7 * k); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+// 물결: 위로 퍼져 나가는 고리. 물마루 하나 뒤에 옅은 물마루가 따르고, 물마루 선은 밝은 곳과 옅은 곳이 고르지 않으며 반짝임이 미끄러진다.
+// 멀어질수록 옅어진다. 되울림은 내려오는 고리 (뒤따르는 물마루가 바깥쪽, 조금 더 하얗게)
+function drawRip(p) {
   if (p.dl > 0) return;
-  const u = Math.max(0, Math.min(1, (p.r - p.r0) / Math.max(1, p.R - p.r0))), col = p.c, al = (p.back ? 0.5 : 0.7) * (1 - 0.6 * u) * Math.min(1, (p.r - p.r0) / 30 + 0.3);
-  VX.add(); VX.wave(p.x, p.y, p.r, col, al, 0.75, true); VX.norm();
-  ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.985, Math.PI, TAU); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(VX.light ? VX.mix(col, -0.3) : col, 0.5 * al); ctx.stroke();
+  const back = p.back, d = p.r - p.r0, u = Math.max(0, Math.min(1, d / Math.max(1, p.R - p.r0))), al = (back ? 0.62 : 0.75) * (1 - 0.55 * u) * Math.min(1, d / 28);
+  if (!(al > 0.02)) return;
+  const L = VX.light, base = p.c, hot = VX.hot(base), col = back ? VX.lerp(base, hot, 0.35) : base, sd = (p.sd || 0) * 71, t = VX.t, rr = p.r * 0.985;
+  // 옅은 띠: 큰 고리를 빛 번짐 그림으로 그리면 화면만 한 상자를 통째로 칠해 무겁다 (펄스 팀 한 프레임의 절반). 띠 자리만 칠하는 호 몇 줄로 (안쪽일수록 넓고 옅게)
+  const bw = Math.min(34, 10 + p.r * 0.05), sg = back ? 1 : -1;
+  VX.add();
+  for (const k of [1, 0.62, 0.36, 0.16]) { ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rr + sg * bw * k * 0.5), Math.PI, TAU); ctx.lineWidth = bw * k; ctx.strokeStyle = rgba(col, al * (L ? 0.09 : 0.1)); ctx.stroke(); }   // 바깥 끝을 같이 쓰는 띠를 겹쳐 물마루 쪽이 짙다
+  ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rr + sg * 17), Math.PI, TAU); ctx.lineWidth = 6; ctx.strokeStyle = rgba(col, al * 0.1); ctx.stroke();   // 뒤따르는 옅은 물마루
+  VX.norm();
+  const gr = ctx.createLinearGradient(p.x - rr, 0, p.x + rr, 0), lc = L ? VX.mix(base, -0.3) : hot;
+  for (let i = 0; i <= 4; i++) gr.addColorStop(i / 4, rgba(lc, al * (0.25 + 0.6 * hash(sd + i * 3.7))));
+  ctx.beginPath(); ctx.arc(p.x, p.y, rr, Math.PI, TAU); ctx.lineWidth = 1.4; ctx.strokeStyle = gr; ctx.stroke();
+  ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < 4; i++) {                 // 물마루를 따라 미끄러지는 반짝임
+    const h1 = hash(sd + i * 5.1), h2 = hash(sd + i * 8.3), v = ((h1 + t * 0.05 * (h2 - 0.5)) % 1 + 1) % 1, a = Math.PI * (1.08 + 0.84 * v), tw = 0.5 + 0.5 * Math.sin(t * (5 + 4 * h2) + i * 2.3), sp = 0.03 + 0.04 * tw;
+    ctx.moveTo(p.x + Math.cos(a - sp) * rr, p.y + Math.sin(a - sp) * rr); ctx.arc(p.x, p.y, rr, a - sp, a + sp);
+  }
+  ctx.lineWidth = 2.4; ctx.strokeStyle = rgba(L ? VX.mix(base, -0.35) : '#ffffff', 0.8 * al); ctx.stroke(); ctx.lineCap = 'butt';
 }
-function drawPulseSm(f, p) {                   // 공명: 구체에서 나는 작은 파동 (온 원)
-  const q = 1 - p, col = f.c, rr = f.r * (0.2 + 0.8 * VX.ease(q)), fd = VX.fade(q);
-  VX.add(); VX.glow(f.x, f.y, 10 + 14 * q, col, 0.6 * p * p); VX.wave(f.x, f.y, rr, col, 0.7 * fd, q); VX.norm();
+// 공명: 파동이 나갈 때 구체가 잠깐 부풀고, 작은 물결이 온 원으로 퍼진다. 물마루는 끊긴 호 세 조각 (자리와 길이가 저마다 다르고 조금 돈다)
+function drawPulseSm(f, p) {
+  const u = VX.ui(f), q = 1 - p, T = q * f.d, col = f.c, L = VX.light, hot = VX.hot(col), sd = u.sd * 41, rr = f.r * (0.18 + 0.82 * VX.ease(q, 3)), fd = VX.fade(q), al = Math.min(1, T / 0.03);
+  if (u.n) for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, v = f.r * (2 + Math.random()); VX.spark(f.x + Math.cos(a) * 6, f.y + Math.sin(a) * 6, Math.cos(a) * v, Math.sin(a) * v, 0.2 + 0.15 * Math.random(), 0.9 + 0.6 * Math.random(), hot, 0, 4, 2); }
+  VX.add();
+  if (T < 0.12) VX.glow(f.x, f.y, 12 + 10 * T / 0.12, col, 0.75 * (1 - T / 0.12));
+  VX.wave(f.x, f.y, rr, col, 0.6 * fd * al, 0.3 + 0.7 * q);
+  VX.norm();
+  ctx.beginPath();
+  const sp = (hash(sd + 9) - 0.5) * 1.4 * q;
+  for (let i = 0; i < 3; i++) { const a0 = (i + 0.6 * hash(sd + i * 3.1)) / 3 * TAU + sp, a1 = a0 + TAU / 3 * (0.45 + 0.4 * hash(sd + i * 7.7)); ctx.moveTo(f.x + Math.cos(a0) * rr, f.y + Math.sin(a0) * rr); ctx.arc(f.x, f.y, rr, a0, a1); }
+  ctx.lineWidth = 1.6 * fd + 0.3; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.25) : hot, 0.85 * fd * al); ctx.stroke();
 }
 // 역장: 가운데에서 가장자리로 갈수록 옅어지는 막. 막 안에는 가장자리에서 가운데로 빨려 드는 빛줄기가 흐르고(자리와 길이가 저마다 다르다),
 // 끌려가는 적 뒤에는 끌려온 쪽으로 옅은 꼬리가 남는다. 반격하는 순간 잠깐 밝아진다
@@ -14181,7 +14342,7 @@ function drawFx(f, H) {
       break;
     }
     case 'ring':
-      if (f.nova) drawNova(f, p); else drawRing(f, p);
+      if (f.nova) drawNova(f, p); else if (f.cl) drawClBoom(f, p); else if (f.ag) drawAg(f, p); else drawRing(f, p);   // cl 붕괴, ag 반중력 (T33h-그림)
       break;
     case 'nuke': drawNuke(f); break;
     case 'airwarn': drawAirWarn(f); break;
@@ -14193,7 +14354,8 @@ function drawFx(f, H) {
     case 'pfb': drawPfb(f, p); break;       // 파편 터짐 (유폭은 차례로)
     case 'hwave': drawHwave(f, p); break;   // 열파
     case 'boom':
-      if (!f.mset && !f.nk) drawBoom(f, p);   // mset: 지뢰 설치 (지뢰가 내려앉는 모습은 drawMine 이 그린다), nk: 핵탄두 ('nuke' 가 그린다)
+      if (f.mt) drawMtBoom(f, p);             // 유성 (T33h-그림)
+      else if (!f.mset && !f.nk) drawBoom(f, p);   // mset: 지뢰 설치 (지뢰가 내려앉는 모습은 drawMine 이 그린다), nk: 핵탄두 ('nuke' 가 그린다)
       break;
     case 'bolt': {                          // 번개: 꺾인 선, 곁가지, 맞은 적마다 불꽃
       const sd = f.pts[1][0] * 0.37 + Math.floor(performance.now() / 45), path = [f.pts[0]], cut = [0];   // cut: 적 하나씩 끊은 마디의 path 시작 번호
