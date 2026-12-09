@@ -1478,13 +1478,17 @@ const SKICON = {
   clay: `<path d="M3 15c5-7 13-7 18 0-5-3-13-3-18 0z" ${SOFT}/><path d="M7 15.5l-2 5M17 15.5l2 5M12 8V3M7.5 8.5l-2-4M16.5 8.5l2-4"/>`,   // T33f 임시: 크레모아 판과 쇠구슬 갈래
   // 레이저: 빔 / 프리즘 / 달궈진 선
   holdb: `<rect x="9" y="2" width="6" height="15" rx="1" ${SOFT}/><path d="M7 22h10l-2-5H9z"/>`,
-  focus: `<ellipse cx="12" cy="14.5" rx="7.5" ry="2.6" ${SOFT}/><path d="M4.5 14.5L12 3l7.5 11.5M9 17.5v5M15 17.5v5"/><circle cx="12" cy="3.2" r="1.9" ${FILL}/>`,
   always: `<path d="M12 1.5v21"/><path d="M12 12c-1.8-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.7-1.3 5.5-4zm0 0c1.8 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.7 1.3-5.5 4z"/>`,
   prismb: `<path d="M12 9l6 9H6z" ${SOFT}/><path d="M12 22.5V18M9 13.5L3 4M15 13.5L21 4"/>`,
-  spectrum: `<path d="M12 11l5 8H7z" ${SOFT}/><path d="M12 22.5V19M9.5 15L3 7M12 11V2M14.5 15L21 7"/>`,
   rainbow: `<path d="M12 16l3.5 6h-7z" ${FILL}/><path d="M12 16V2M12 16L5.5 3.5M12 16l6.5-12.5M12 16L1.5 9M12 16l10.5-7"/>`,
   meltb: `<rect x="2.5" y="15.5" width="19" height="4.5" rx="2.2" ${SOFT}/><path d="M6 11.5v-2M12 11.5v-4M18 11.5v-2"/>`,
-  afterh: `<rect x="2.5" y="17.5" width="19" height="4.5" rx="2.2" ${SOFT}/><path d="M6 13.5c-2-2 2-4.5 0-7M12 13.5c-2-2.5 2-6 0-9.5M18 13.5c-2-2 2-4.5 0-7"/>`,
+  lens: `<ellipse cx="12" cy="14.5" rx="7.5" ry="2.6" ${SOFT}/><path d="M4.5 14.5L12 3l7.5 11.5M12 17.5v5"/><circle cx="12" cy="3.2" r="1.9" ${FILL}/>`,
+  overload: `<rect x="7.5" y="2" width="9" height="20" rx="2" ${SOFT}/><path d="M12 2v20M4 8l-2 2 2 2M20 8l2 2-2 2"/>`,
+  mirror: `<path d="M12 1.5l4 3.5-4 3.5-4-3.5z" ${SOFT}/><path d="M12 9v13.5M8.5 15l3.5 3.5 3.5-3.5"/>`,
+  ember: `<rect x="2.5" y="17.5" width="19" height="4.5" rx="2.2" ${SOFT}/><path d="M12 14.5c-3 0-4.5-2-4.5-4.5 0-3 3-4 4.5-8 1.5 4 4.5 5 4.5 8 0 2.5-1.5 4.5-4.5 4.5z" ${SOFT}/>`,
+  frostb: `<path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>`,
+  frostsp: `<path d="M12 6v12M6.8 9l10.4 6M6.8 15l10.4-6"/><circle cx="3" cy="5" r="1.4" ${FILL}/><circle cx="21" cy="5" r="1.4" ${FILL}/><circle cx="3" cy="19" r="1.4" ${FILL}/><circle cx="21" cy="19" r="1.4" ${FILL}/>`,
+  shatter: `<path d="M12 7l4 5-4 5-4-5z" ${SOFT}/><path d="M3 4l3 3M21 4l-3 3M3 20l3-3M21 20l-3-3M12 1v3M12 20v3"/>`,
   vanish: `<path d="M11 5.5H4.5v13H11"/><path d="M13.5 7.5h2.5V10h-2.5zM13 14h3v3h-3zM18.5 4h2v2h-2zM18.5 11h2v2h-2zM18.5 18h2v2h-2z" ${FILL}/>`,
   // 펄스: 별 / 구체 / 역장
   novab: `<path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" ${SOFT}/><path d="M5 5l2 2M19 5l-2 2M5 19l2-2M19 19l-2-2"/>`,
@@ -5869,9 +5873,10 @@ function boltTo(ax, ay, bx, by, sd, amp, ph) {
   ctx.lineTo(bx, by);
 }
 // 유지되는 빔 (지속 빔, 상시 빔): 부드러운 빛기둥, 위로 흐르며 일렁이는 심지, 적에 닿는 자리의 불꽃. 초점이 쌓인 적일수록 닿는 자리가 밝고 커진다
-function drawHoldBeam(k, st, owner, a, sd) {
-  const S = C.S, H = C.H, x = (k + 0.5) * C.LW, stop = C.beamStop(k, st), y0 = stop != null ? Math.max(H - st.range * H, stop) : H - st.range * H, len = H - y0, col = st.color, t = VX.t, L = VX.light, hot = VX.hot(col);
-  const br = 1 + 0.1 * Math.sin(t * 37 + sd) + 0.06 * Math.sin(t * 61 + sd * 3), hw = 7.5 * br * (0.35 + 0.65 * a);
+function drawHoldBeam(k, st, owner, a, sd, wd) {   // wd: 굵기 배수 (과부하, T33g)
+  wd = wd || 1;
+  const S = C.S, H = C.H, x = (k + 0.5) * C.LW, stop = C.beamStop(k, st, wd > 1 ? st.capBig : 0), y0 = stop != null ? Math.max(H - st.range * H, stop) : H - st.range * H, len = H - y0, col = st.color, t = VX.t, L = VX.light, hot = VX.hot(col);
+  const br = 1 + 0.1 * Math.sin(t * 37 + sd) + 0.06 * Math.sin(t * 61 + sd * 3), hw = 7.5 * br * (0.35 + 0.65 * a) * wd;
   VX.add();
   VX.column2(x, y0, H, hw * 3.4, col, (L ? 1 : 0.82) * a);
   const ph = (t * 1.6 + sd * 0.37) % 1;         // 빔을 타고 올라가는 빛 덩이
@@ -5884,8 +5889,8 @@ function drawHoldBeam(k, st, owner, a, sd) {
     const y = H - len * i / n, off = (Math.sin(y * 0.045 + t * 34 + sd) + 0.6 * Math.sin(y * 0.11 - t * 51 + sd * 2)) * 0.8;
     if (i) ctx.lineTo(x + off, y); else ctx.moveTo(x + off, y);
   }
-  ctx.lineWidth = 6.4 * a * br + 0.8; ctx.strokeStyle = rgba(col, 0.9 * a); ctx.stroke();
-  ctx.lineWidth = 2.5 * a * br + 0.5; ctx.strokeStyle = `rgba(255,255,255,${(0.95 * a).toFixed(2)})`; ctx.stroke();
+  ctx.lineWidth = (6.4 * a * br + 0.8) * wd; ctx.strokeStyle = rgba(col, 0.9 * a); ctx.stroke();
+  ctx.lineWidth = (2.5 * a * br + 0.5) * wd; ctx.strokeStyle = `rgba(255,255,255,${(0.95 * a).toFixed(2)})`; ctx.stroke();
   ctx.beginPath();                              // 겉을 감도는 가는 가닥
   for (let i = 0; i <= n; i++) {
     const y = H - len * i / n, off = Math.sin(y * 0.031 - t * 11 + sd * 5) * hw * 0.8 + Math.sin(y * 0.083 + t * 23) * 1.2;
@@ -5898,7 +5903,7 @@ function drawHoldBeam(k, st, owner, a, sd) {
   const reach = (st.lanes + 0.5) * C.LW; let cnt = 0;
   for (const e of S.enemies) {                  // 닿는 자리
     if (e.dead || (stop != null ? e.y < y0 : e.y + e.r < y0) || e.y - e.r > H || Math.abs(e.x - x) > reach + e.r * 0.4) continue;   // 멈춘 빔은 멈춘 자리 아래의 적만
-    if (++cnt > 6) break;
+    if (++cnt > (wd > 1 ? st.capBig : 6)) break;
     const fc = st.focus && e.fcB === owner ? Math.min(1, (e.fcN || 0) / 20) : 0, d = e.x - x;
     const cx = x + (d < -5 ? -5 : d > 5 ? 5 : d), cy = e.y + Math.min(e.r * 0.55, 16), fl = 0.8 + 0.2 * Math.sin(t * 53 + e.x);
     for (let m = VX.rate((7 + 12 * fc) * a); m > 0; m--) {
@@ -5969,6 +5974,33 @@ function drawVap(f, p) {
   hotSpot(f.x, f.y, f.r * (0.8 + 0.9 * e), col, p * p);
   VX.wave(f.x, f.y, f.r * (0.7 + 1.6 * e), col, 0.55 * VX.fade(q), q);
   VX.norm();
+}
+// 레이저 (T33g, 임시 연출. 그림 세션 T33g-그림에서 다듬음)
+const ICE_C = '#9fe4ff', ICE_L = '#2b8fc4';
+function drawMirror(f, p) {                     // 궤도 거울: 빔이 나오는 위쪽의 작은 마름모 거울
+  const col = f.rb ? rainbowHex(1 + Math.floor(VX.t * 6) % 8) : f.c, y = 14, s = 9 + 3 * p;
+  VX.add(); VX.glow(f.x, y, 18 + 10 * p, col, 0.7 * p); VX.norm();
+  ctx.beginPath(); ctx.moveTo(f.x, y - s); ctx.lineTo(f.x + s * 0.7, y); ctx.lineTo(f.x, y + s); ctx.lineTo(f.x - s * 0.7, y); ctx.closePath();
+  ctx.fillStyle = rgba(col, 0.35 * p); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(VX.light ? VX.mix(col, -0.2) : '#ffffff', 0.9 * p); ctx.stroke();
+}
+function drawFrz(f, p) {                        // 얼어붙는 순간: 서리 고리가 퍼지고 얼음 알갱이
+  const u = VX.ui(f), q = 1 - p, e = VX.ease(q), col = VX.light ? ICE_L : ICE_C;
+  if (u.n) for (let i = 0; i < 8; i++) { const a = Math.random() * TAU, v = 30 + 50 * Math.random(); VX.spark(f.x + Math.cos(a) * f.r * 0.5, f.y + Math.sin(a) * f.r * 0.5, Math.cos(a) * v, Math.sin(a) * v, 0.3 + 0.3 * Math.random(), 1.2, col, 40, 2.2, 0); }
+  VX.add(); VX.wave(f.x, f.y, f.r * (0.8 + 0.9 * e), col, 0.6 * VX.fade(q), q); VX.norm();
+}
+function drawShat(f, p) {                       // 얼음 파편: 언 적에게서 둘레로 튀는 얼음 조각
+  const u = VX.ui(f), T = f.d - Math.max(0, f.t), q = T / f.d, col = VX.light ? ICE_L : ICE_C, sd = f.sd * 60, al = Math.max(0, 1 - q * q);
+  if (T < 0.15) { VX.add(); hotSpot(f.x, f.y, f.r * (0.5 + 0.5 * T / 0.15), col, 0.7 * (1 - T / 0.15)); VX.norm(); }
+  for (let i = 0; i < 7; i++) {
+    const a = hash(sd + i * 2.7) * TAU, d = f.r * 0.6 + f.R * (1 - Math.exp(-6 * T)) * (0.6 + 0.4 * hash(sd + i * 5.3)), sz = 2.4 + hash(sd + i * 1.9) * 2.4;
+    const px = f.x + Math.cos(a) * d, py = f.y + Math.sin(a) * d, rot = a + T * 9;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(rot); ctx.beginPath(); ctx.moveTo(-sz, 0); ctx.lineTo(0, -sz * 0.45); ctx.lineTo(sz * 1.3, 0); ctx.lineTo(0, sz * 0.45); ctx.closePath();
+    ctx.fillStyle = rgba(col, 0.45 * al); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = rgba(VX.light ? ICE_L : '#ffffff', 0.85 * al); ctx.stroke(); ctx.restore();
+  }
+}
+function drawOdUp(f, p) {                       // 과부하가 켜지는 순간: 무기 자리에서 빛이 부풀고 빔을 따라 위로 번쩍임
+  const H = C.H, q = 1 - p, e = VX.ease(q);
+  VX.add(); VX.glow(f.x, H - 10, 30 + 40 * e, f.c, 0.8 * p); VX.column2(f.x, H - H * 0.9 * e, H, 40 * p + 6, f.c, 0.5 * p); VX.norm();
 }
 // 위성 구체: 속이 빛나는 구체, 뒤로 갈수록 가늘고 옅은 궤적, 떨어져 나가는 빛 알갱이
 function drawOrb(k, st, i, o, sz) {
@@ -6974,6 +7006,7 @@ function drawFx(f, H) {
       ctx.fillStyle = rgba(f.c, 0.75 * p); ctx.fillRect(f.x - f.w * p / 2, f.y0, f.w * p, f.y1 - f.y0);
       ctx.fillStyle = `rgba(255,255,255,${0.8 * p})`; ctx.fillRect(f.x - 1.5, f.y0, 3, f.y1 - f.y0);
       if (f.ab) beamAbsorb(f, p, u0);       // 최대 타격 수에 걸려 멈춘 빔: 끝이 적에게 빨려 드는 빛
+      if (f.sky) drawMirror(f, p);          // 궤도 거울 (T33g 임시): 위의 거울 반짝임
       if (f.g) {                            // 빔 끝에 맺히는 눈부심
         const q = 1 - p, gy = f.y0 + 2;
         ctx.fillStyle = rgba(f.c, 0.3 * p); ctx.beginPath(); ctx.arc(f.x, gy, 12 + 14 * q + f.w * 0.3, 0, Math.PI * 2); ctx.fill();
@@ -7024,6 +7057,9 @@ function drawFx(f, H) {
       break;
     }
     case 'vap': drawVap(f, p); break;       // 증발
+    case 'frz': drawFrz(f, p); break;       // 냉기 빔: 얼어붙는 순간 (T33g 임시)
+    case 'shat': drawShat(f, p); break;     // 얼음 파편 (T33g 임시)
+    case 'odup': drawOdUp(f, p); break;     // 과부하가 켜지는 순간 (T33g 임시)
     case 'cone': {                          // 산탄 폭발: 부채꼴
       const q = 1 - p, len = 30 + 34 * q, sp = f.sp, sx = Math.sin(sp) * len, cy = Math.cos(sp) * len;
       for (const [k, al] of [[1, 0.42], [0.62, 0.55]]) {
@@ -7546,7 +7582,7 @@ function drawAll() {
   for (let k = 0; k < C.LANES; k++) {       // 진화 무기의 스킬 표시 (항상 켜진 것들)
     const w = S.slots[k]; if (!w || !w.evo) continue;
     const st = C.stats(w), x = (k + 0.5) * C.LW;
-    if (w.type === 'laser' && st.always) drawHoldBeam(k, st, w, 1, k * 7.3 + 1);   // 상시 빔: 꺼지지 않는 빔
+    if (w.type === 'laser' && st.always) drawHoldBeam(k, st, w, 1, k * 7.3 + 1, C.odOn(w, st) ? 2.2 : 1);   // 상시 빔: 꺼지지 않는 빔 (과부하 중에는 굵게, T33g 임시)
     if (w.type === 'tesla' && st.cloud) drawCloud(k, st);   // 먹구름
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
     if (w.type !== 'pulse') continue;
