@@ -4,7 +4,7 @@
    결과: dist/skill/<후보>_<테마>_<가로>_<장면>.png 와 _crop.png (창만), 창 높이가 화면에 드는지 줄로 찍음
    장면: a 찍은 칸·찍을 수 있는 칸·잠긴 칸·궁극이 다 보이는 상태(레이저), b 막 진화(펄스, 포인트 3), c 다 찍음에 가까움(전격기, 포인트 0),
    d 잠긴 궁극을 고름(설명 칸 잠김), e 다 찍은 궁극을 고름(설명 칸 최대), f 가장 긴 줄 이름(전격기 '떠돌이 번개', 세 줄 모두 찍음),
-   g~j T33a 시험용 나무(가지 5개·깊이 5·택일 고름 / 가지 3개 택일 고르기 전 / 고른 뒤 / 택일 확인 창)
+   g~j T33a 시험용 나무(가지 5개·깊이 5·택일 고름 / 가지 3개 택일 고르기 전 / 고른 뒤 / 택일 확인 창), k·l 블래스터 나무(T33e, 택일 고른 뒤 / 택일 확인 창)
    VW, VH 환경 변수로 화면 크기 (기본 390x760), RM=1 움직임 줄이기"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
@@ -25,13 +25,16 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       'e': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '0:2'),
       'f': (3, 'tesla', 100, 20, [[4, 1, 0], [2, 0, 0], [5, 5, 1]], '2:0'),
       # T33a 시험용 나무 (실제 무기 나무가 아님. 화면 모양 확인용): g 가지 5개·깊이 5·갈라짐·택일 고름, h 가지 3개·택일 고르기 전, i 택일 고른 뒤, j 택일 확인 창
-      'g': (4, 'acid', 100, 20, {'gatling': 3, 'warm': 1, 'lightb': 2, 'accel': 3, 'turret': 2, 'turboost': 1, 'slugb': 1, 'mineb': 2, 'quickm': 3}, 'turboost', 'g'),
+      'g': (4, 'acid', 100, 20, {'gatling': 3, 'heatw': 1, 'stick': 2, 'pfspread': 3, 'turret': 2, 'drone': 1, 'slugb': 1, 'mineb': 2, 'quickm': 3}, 'drone', 'g'),
       'h': (4, 'acid', 60, 12, {'holdb': 3, 'focus': 3, 'meltb': 2}, 'always', 'h'),
       'i': (4, 'acid', 80, 16, {'holdb': 3, 'focus': 3, 'prismb': 2, 'meltb': 2, 'afterh': 1}, 'always', 'h'),
-      'j': (4, 'acid', 60, 12, {'holdb': 3, 'focus': 3, 'meltb': 2}, 'prismb', 'h', 'ask')}
+      'j': (4, 'acid', 60, 12, {'holdb': 3, 'focus': 3, 'meltb': 2}, 'prismb', 'h', 'ask'),
+      # T33e 블래스터 나무 (실제 나무, live = 나무를 바꾸지 않고 그 칸에 무기만 놓음): k 택일 고른 뒤 세 가지에 찍음, l 택일 확인 창
+      'k': (4, 'blaster', 100, 20, {'gatling': 3, 'spray': 1, 'heatw': 1, 'turret': 3, 'twinturr': 1, 'stick': 3, 'pfspread': 2}, 'uboom', 'live'),
+      'l': (4, 'blaster', 100, 20, {'gatling': 3, 'spray': 1, 'turret': 3, 'twinturr': 1}, 'volley', 'live', 'ask')}
 TREES = """window.__trees={
-  g: Core.TREE([Core.LINE('탄막', [Core.SN('gatling', 3), Core.SN('warm', 2), Core.SN('spray', 1, 3)]),
-    Core.LINE('빛살', [Core.SN('lightb', 2), Core.SN('accel', 3), Core.SN('gigab', 1, 3, {alt: 'a'}), Core.SN('turret', 2, 1, {par: 'accel', alt: 'a'}), Core.SN('turboost', 3), Core.SN('twinturr', 1, 3)]),
+  g: Core.TREE([Core.LINE('탄막', [Core.SN('gatling', 3), Core.SN('heatw', 2), Core.SN('spray', 1, 3)]),
+    Core.LINE('빛살', [Core.SN('stick', 2), Core.SN('pfspread', 3), Core.SN('uboom', 1, 3, {alt: 'a'}), Core.SN('turret', 2, 1, {par: 'pfspread', alt: 'a'}), Core.SN('drone', 3), Core.SN('twinturr', 1, 3)]),
     Core.LINE('강타', [Core.SN('slugb', 3), Core.SN('heavyb', 2)]), Core.LINE('용의 숨결', [Core.SN('flameb', 3)]),
     Core.LINE('함정', [Core.SN('mineb', 2), Core.SN('quickm', 3), Core.SN('chainm', 1, 2)])]),
   h: Core.TREE([Core.LINE('끈질긴 빛', [Core.SN('holdb', 3), Core.SN('focus', 3), Core.SN('always', 1, 3, {alt: 'x'}), Core.SN('prismb', 3, 1, {par: 'focus', alt: 'x'}), Core.SN('spectrum', 2)]),
@@ -69,7 +72,7 @@ async def run(b, TH):
         k, ty, lv, skp, sk, sel = SC[sc][:6]
         tr = SC[sc][6] if len(SC[sc]) > 6 else None
         if tr:   # 시험용 나무를 그 무기 종류에 넣는다
-            await ev("""([k,ty,lv,skp,sk,tr])=>{const S=Core.S;Core.SKILLS[ty]=window.__trees[tr];const w=S.slots[k];w.type=ty;w.evo=true;w.lv=lv;w.hi=lv;w.skp=skp;w.sk=Object.assign({},sk);w.augs=[];Core.dirty(w);S.slotDirty=true;}""", [k, ty, lv, skp, sk, tr])
+            await ev("""([k,ty,lv,skp,sk,tr])=>{const S=Core.S;if(tr!=='live')Core.SKILLS[ty]=window.__trees[tr];const w=S.slots[k];w.type=ty;w.evo=true;w.lv=lv;w.hi=lv;w.skp=skp;w.sk=Object.assign({},sk);w.augs=[];Core.dirty(w);S.slotDirty=true;}""", [k, ty, lv, skp, sk, tr])
             await pg.wait_for_timeout(300)
         if sel and ':' in sel:
             l, t = sel.split(':'); sel = await ev(f"Core.SKILLS[{ty!r}].br[{l}].ids[{t}]")

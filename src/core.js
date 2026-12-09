@@ -342,7 +342,15 @@ const BAY = [1, 1, 1, 2, 2];      // 폭탄창: 랭크별 더하는 발수
 const MIRV = [1, 1, 2, 2, 3];     // 분리 탄두: 랭크별 탄두 수
 // 난사 (개틀링 궁극, T9c): 탄띠 SPRAY_ON 초어치를 공격 속도 x(SPRAY_K x 줄 배율)로 쏘고 SPRAY_RL 초 재장전. 탄띠는 실제로 쏜 시간만큼 준다
 // 재장전은 예열 초기화(1.5초)보다 짧아 예열이 유지된다
-const SPRAY_ON = 2.4, SPRAY_RL = 1.2, SPRAY_K = 2;
+const SPRAY_ON = 2.4, SPRAY_RL = 1.2;
+// 블래스터 나무 (T33e) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
+//   gat: 개틀링 랭크당 공격 속도. spray: 난사 배수. hwD·hwB: 열파 피해·초당 화상 (공격력 배수), hwR: 열파 길이 (사거리 비), hwA: 반각. endT·endB·endR: 끝없는 탄띠 처치당 탄띠(초)·탄띠 길이 배수·재장전 시간 배수
+//   turD: 보조 포탑 랭크당 피해. droneM: 추적 드론 포탑 피해 배수. volCd·volD: 일제 포화 간격·한 발 피해
+//   pfD: 점착탄 랭크당 터지는 피해 (공격력 배수). pfSp: 파편 확산 랭크당 명. ubM: 유폭 랭크별 피해 배수. mvM: 파편 이동의 터지는 피해 배수
+//   PF_N: 터지는 개수, PF_SR: 확산 반경, PF_CR: 유폭 반경, PF_MR: 이동 반경
+const BL = { gat: 0.07, spray: 1.68, hwD: 1.75, hwB: 0.25, hwR: 0.5, hwA: 0.55, endT: 0.8, endB: 1.5, endR: 0.25, turD: 0.09, droneM: 2.2, volCd: 4, volD: 4.5,
+  pfD: 0.92, pfSp: 2, ubM: [0.035, 0.06, 0.09], mvM: 1.7 };
+const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 // 연속 사냥 (저격포 과잉 살상 궁극, T9d): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -STREAK_K x STREAK_F^(연속 처치 수) (줄 배율과 무관)
 //   T10b: 이어서 처치할수록 줄어드는 폭이 STREAK_F 배씩 작아진다 (처치하지 못하면 처음부터). 다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져
 //   대기 -70% 가 계속 걸리면 다른 줄의 두 배 가까이 셌다 (섞인 팀 2.85 대 1.46)
@@ -352,18 +360,18 @@ const STREAK_K = 0.9, STREAK_F = 0.6, BURST_GAP = 0.18, BURST_A = 0.1, BURST_B =
 // 균열 (궁극): 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 CRACK_P (보스는 1/4)를 더 깎는다. 한 발에 공격력의 CRACK_Y 배까지 (줄 배율과 무관)
 const MARK_MAX = 5, CRACK_P = 0.1, CRACK_Y = 3;
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
-//   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 거대탄, 슬러그, 용 머리는 원래 제한이 없다
+//   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 슬러그, 용 머리는 원래 제한이 없다
 //   초신성: NOVA_N 번째 파동마다 피해 x(1 + NOVA_K r), 쌍성 TWIN_N 번째. 잔광 HALO_T 초
 //   핵탄두: NUKE_N 번째 포탄마다 범위 x(NUKE_R0 + 0.1 r), 피해 x(1 + NUKE_K r), 연쇄 핵 NUKE_N2 번째
 //   슬러그: SLUG_N 번째 발사마다 피해 (0.4 + 0.2 r) x SLUG_K, 밀어냄 SLUG_KN, 묵직한 탄 기절 SLUG_STN r 초
-//   용 머리: DRAGON_N 번째 발사마다 공격력 x DRAGON_M. 거대탄: GIANT_N 번째 발사마다 x GIANT_M
+//   용 머리: DRAGON_N 번째 발사마다 공격력 x DRAGON_M
 //   쌍구전: BALL_N2 번째 공격마다 구체 둘 (하나의 피해 x BALL_TW), 사라질 때 반경 BALL_BOOM_R 에 공격력 x BALL_BOOM, BALL_STUN 초 기절
 //   산성비: RAIN_CD 초마다, 초당 공격력의 RAIN_K r. 장마 지속 +RAIN_UP r 초 (비가 레인을 금방 비워 간격 x2 에 그쳤다)
 const BIG_CAP = 3;
 const NOVA_N = 15, NOVA_K = 0.36, TWIN_N = 9, HALO_T = 3;
 const NUKE_N = 12, NUKE_R0 = 2.0, NUKE_K = 0.4, NUKE_N2 = 7;
 const SLUG_N = 9, SLUG_K = 3, SLUG_KN = 36, SLUG_STN = 0.18;
-const DRAGON_N = 15, DRAGON_M = 3, GIANT_N = 18, GIANT_M = 3.6;
+const DRAGON_N = 15, DRAGON_M = 3;
 const BALL_N2 = 12, BALL_TW = 1.5, BALL_BOOM_R = 140, BALL_BOOM = 2.2, BALL_STUN = 1.2;
 const RAIN_CD = 16, RAIN_K = 0.55, RAIN_UP = 0.4;
 //   폭우 (T10d): 비가 오는 동안 레인의 PUD_SITE 곳에 웅덩이가 고여 커지고 (한 곳에 PUD_LOBE 덩이가 번져 이어짐), 그친 뒤 PUD_DRY 초 동안 말라 줄어든다.
@@ -376,16 +384,19 @@ const CORR_K = 0.13, CORR_MAX = 5, CORR_DT = 0.5, CORR_HOLD = 3, CORR_DROP = 0.5
 // 용해 (T10e): 웅덩이 안에서 체력이 DSV_T x 랭크 이하가 된 일반 적을 녹인다. 부식으로 팀 화력이 웅덩이 안 적에게 몰려 물량에서 연쇄가 너무 커져 3% 에서 낮춤
 const DSV_T = 0.02, DSV_POOL = 0.6;   // 연쇄 용해의 새 웅덩이: 범위 DSV_POOL 배, 2초 (T10e: 범위 그대로면 물량에서 연쇄가 이어져 궁극 몫이 너무 컸다)
 const NEWSK = {
-  // 블래스터 - 개틀링
-  gatling:  { name: '개틀링 포신', d: (k, c) => `공격 속도 +${pc(0.19 * k * c)}%, 탄 피해 -${5 * k}%. 탄이 가늘고 빨라짐`, ap: (s, k, c) => { s.gat = k; s.ratePct += 0.19 * k * c; } },
-  warm:     { name: '가열', d: (k, c) => `쉬지 않고 쏘면 발사마다 공격 속도 +${r1(0.6 * k * c)}% (최대 +${r1(6 * k * c)}%). 1.5초 쉬면 초기화`, ap: (s, k, c) => { s.warm = k; s.warmR = 0.006 * k * c; } },
-  spray:    { name: '난사', d: (k, c) => `${SPRAY_ON}초 동안 공격 속도 x${r1(1 + (SPRAY_K * c - 1) * cm(k))}로 난사, ${SPRAY_RL}초 재장전 (쏘는 동안만 탄띠가 줄어듦)`, ap: (s, k, c) => { s.spray = 1 + (SPRAY_K * c - 1) * cm(k); } },
-  lightb:   { name: '광탄', d: (k) => `탄이 빛살로 바뀌고 적 ${k}마리을 추가로 관통 (관통할 때마다 피해 -65%)`, ap: (s, k) => { s.beam = k; s.pierce += k; s.pk = 0.35; } },
-  accel:    { name: '가속 관통', d: (k) => `관통할 때 줄어드는 피해를 ${4 * k}%p 완화 (관통당 -${65 - 4 * k}%)`, ap: (s, k) => { s.pk = Math.min(1, 0.35 + 0.04 * k); } },
-  gigab:    { name: '거대탄', d: (k, c) => `${GIANT_N}번째 발사마다 레인 폭 거대탄: 피해 ${r1(GIANT_M * c * cm(k))}배, 모든 적 관통`, ap: (s, k, c) => { s.gnt = 1; s.gntM = GIANT_M * c * cm(k); s.gntEvery = GIANT_N; } },
-  turret:   { name: '보조 포탑', d: (k, c) => `옆에 작은 포탑이 떠서 옆 레인을 공격 (피해 공격력의 ${pc(0.15 * k * c)}%)`, ap: (s, k, c) => { s.tur = k; s.turD = 0.15 * k * c; } },
-  turboost: { name: '포탑 과급', d: (k) => `포탑 공격 속도 +${12 * k}%`, ap: (s, k) => { s.turRate = 0.12 * k; } },
-  twinturr: { name: '쌍포탑', d: (k) => `반대쪽에 포탑 하나 더. 포탑 탄이 맞으면 작은 폭발 (반경 45, 탄 피해 ${pc(0.4 * cm(k))}%)`, ap: (s, k) => { s.turTwin = cm(k); } },
+  // 블래스터 (T33e, 사용자와 정함 2026-12-09): 탄막 / 지원 사격 / 기폭. 수치는 BL 한곳
+  gatling:  { name: '개틀링 포신', d: (k) => `공격 속도 +${pc(BL.gat * k)}%. 탄이 가늘고 빨라짐`, ap: (s, k) => { s.gat = k; s.ratePct += BL.gat * k; } },
+  spray:    { name: '난사', d: () => `${SPRAY_ON}초 동안 공격 속도 x${r1(BL.spray)}로 난사, ${SPRAY_RL}초 재장전 (쏘는 동안만 탄띠가 줄어듦)`, ap: (s) => { s.spray = BL.spray; } },
+  heatw:    { name: '열파', d: () => `재장전할 때 달아오른 포신이 앞쪽 부채꼴로 열을 뿜음: 공격력의 ${pc(BL.hwD)}% 피해와 3초 화상 (초당 공격력의 ${pc(BL.hwB)}%)`, ap: (s) => { s.hw = BL.hwD; s.hwB = BL.hwB; } },
+  endless:  { name: '끝없는 탄띠', d: () => `탄띠 길이 x${r1(BL.endB)}, 재장전 시간 -${pc(1 - BL.endR)}%. 난사 중 처치하면 탄띠가 ${r1(BL.endT)}초어치 참 (이어서 잡으면 재장전 없이 계속 쏨)`, ap: (s) => { s.endT = BL.endT; s.beltM = BL.endB; s.rlM = BL.endR; } },
+  turret:   { name: '보조 포탑', d: (k) => `옆에 작은 포탑이 떠서 옆 레인을 공격 (피해 공격력의 ${pc(BL.turD * k)}%)`, ap: (s, k) => { s.tur = k; s.turD = BL.turD * k; } },
+  twinturr: { name: '쌍포탑', d: () => `반대쪽에 포탑 하나 더`, ap: (s) => { s.turTwin = 1; } },
+  drone:    { name: '추적 드론', d: () => `포탑이 떠다니며 레인과 상관없이 기지에 가장 가까운 적을 쫓아 쏨. 포탑 피해 x${r1(BL.droneM)}`, ap: (s) => { s.drone = 1; s.turD *= BL.droneM; } },
+  volley:   { name: '일제 포화', d: () => `${BL.volCd}초마다 본체와 포탑이 체력이 가장 많은 적에게 함께 큰 한 방 (한 발에 공격력의 ${pc(BL.volD)}%)`, ap: (s) => { s.vol = BL.volD; } },
+  stick:    { name: '점착탄', d: (k) => `탄이 맞은 적에 빛 파편이 박힘. ${PF_N}개가 되면 터져 공격력의 ${pc(BL.pfD * k)}% 피해`, ap: (s, k) => { s.pf = BL.pfD * k; } },
+  pfspread: { name: '파편 확산', d: (k) => `파편이 터질 때 주변 적 ${BL.pfSp * k}명에게 파편이 하나씩 박힘`, ap: (s, k) => { s.pfSp = BL.pfSp * k; } },
+  uboom:    { name: '유폭', d: (k) => `파편이 터질 때 근처에서 파편이 박힌 적도 같이 터지고 파편을 퍼뜨림 (피해는 박힌 개수에 비례, 다 찼을 때 터지는 피해의 ${pc(BL.ubM[k - 1])}%까지)`, ap: (s, k) => { s.pfCh = BL.ubM[k - 1]; } },
+  pfmove:   { name: '파편 이동', d: () => `파편이 박힌 적이 죽으면 그 파편이 가까운 적으로 옮겨 박힘. 터지는 피해 x${r1(BL.mvM)}`, ap: (s) => { s.pfMv = 1; s.pf *= BL.mvM; } },
   // 산탄포 - 슬러그
   slugb:    { name: '슬러그탄', d: (k, c) => `${SLUG_N}번째 발사마다 정면에 대형 탄: 피해 공격력의 ${pc((0.4 + 0.2 * k) * SLUG_K * c)}%, 모든 적 관통, 밀어냄 ${SLUG_KN}`, ap: (s, k, c) => { s.slug = (0.4 + 0.2 * k) * SLUG_K * c; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
   heavyb:   { name: '묵직한 탄', d: (k) => `슬러그에 맞은 적이 ${r1(SLUG_STN * k)}초 기절 (보스 제외)`, ap: (s, k) => { s.slugStun = SLUG_STN * k; } },
@@ -497,9 +508,9 @@ const SC_RAIL = [2, 0.3, 1];   // 저격포 줄 배율 (T5c: 첫 값으로 한 �
 const SC_ACID = [1.5, 0.75, 0.36];   // 산성 분사기 줄 배율 (T5d: 첫 값으로 한 번 잰 측정에 계산기 계수를 맞추고 계산기로 정함. T10e: 부식 겹과 함께 섞인 팀 측정으로 다시 정함 0.5, 1.4, 0.5 ->)
 // T33a: 예전 24줄을 기구 그대로 새 구조에 옮김 (가지마다 노드 셋이 한 줄로. 랭크 5 노드는 무기별 태스크 T33e~ 에서 다시 만든다)
 const SKILLS0 = {
-  blaster: [LINE('탄막', [SNW('gatling', 'root'), SNW('warm', 'up'), SNW('spray', 'cap')], 0.9),
-            LINE('빛살', [SNW('lightb', 'root'), SNW('accel', 'up'), SNW('gigab', 'cap')]),
-            LINE('지원 사격', [SNW('turret', 'root'), SNW('turboost', 'up'), SNW('twinturr', 'cap')], 0.6)],
+  blaster: [LINE('탄막', [SN('gatling', 3), SN('spray', 1, 2), SN('heatw', 1, 3, { alt: 'bA' }), SN('endless', 1, 3, { par: 'spray', alt: 'bA' })]),   // T33e
+            LINE('지원 사격', [SN('turret', 3), SN('twinturr', 1, 2), SN('drone', 1, 3, { alt: 'bB' }), SN('volley', 1, 3, { par: 'twinturr', alt: 'bB' })]),
+            LINE('기폭', [SN('stick', 3), SN('pfspread', 2), SN('uboom', 3), SN('pfmove', 1, 3)])],
   shotgun: [LINE('강타', [SNW('slugb', 'root'), SNW('heavyb', 'up'), SNW('twinslug', 'cap')], 0.4),
             LINE('용의 숨결', [SNW('flameb', 'root'), SNW('sea', 'up'), SNW('dragon', 'cap')]),
             LINE('함정', [SNW('mineb', 'root'), SNW('quickm', 'up'), SNW('chainm', 'cap')], 0.42)],
@@ -907,8 +918,8 @@ function blankStats(lanes, chain) {
     aVuln: 0, aRange: 0, aSlow: 0, aMulti: 0,   // 산성 웅덩이
     spread: 0, nolimit: 0,             // 범위 공격의 최대 타격 수 (다중 타격기, 제한 해제기)
     hunt: 0, linkD: 0, heat: 0, crowd: 0, lone: 0,   // T33c 새 파츠: 사냥 본능, 연결 증폭, 전투 열기, 난전, 각개 격파
-    // 블래스터 스킬: 개틀링, 예열, 난사 / 광탄, 가속 관통, 거대탄 / 보조 포탑, 과급, 쌍포탑
-    gat: 0, warm: 0, warmR: 0, spray: 0, beam: 0, pk: 0.55, gnt: 0, gntM: 0, gntEvery: 4, tur: 0, turD: 0, turRate: 0, turTwin: 0,
+    // 블래스터 스킬 (T33e): 개틀링, 난사, 열파, 끝없는 탄띠 / 보조 포탑, 쌍포탑, 추적 드론, 일제 포화 / 점착탄, 파편 확산, 유폭, 파편 이동
+    gat: 0, spray: 0, beltM: 0, rlM: 0, hw: 0, hwB: 0, endT: 0, pk: 0.55, tur: 0, turD: 0, turTwin: 0, drone: 0, vol: 0, pf: 0, pfSp: 0, pfCh: 0, pfMv: 0,
     // 산탄포 스킬: 슬러그 / 용의 숨결 / 지뢰
     slugKn: 0, slugStun: 0, slugTwin: 0, slugEvery: 0, flame: 0, sea: 0, dragon: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
     // 레이저 스킬: 지속 빔 / 프리즘 / 용융
@@ -977,7 +988,6 @@ function stats(w) {
   if (hasPact('overheat')) s.cd /= PACT.heatRate;
   if (s.clutchOn) { const m = w.cbT > 0 ? CLUTCH.m : Math.max(0.05, 1 + s.clutch); s.dmg *= m; s.cd /= m; }   // 사신의 서약 (T18): 켜진 동안 x5.44, 나머지 x(1+v) (곱)
   if (S.pacts.length) pactStats(w, s);
-  if (s.gat) s.dmg *= 1 - 0.05 * s.gat;   // 개틀링 포신: 탄 피해 -5%/랭크 (다른 효과를 모두 적용한 뒤)
   s.evo = !!w.evo;
   s.range = Math.min(1, d.range * rg);
   s.lanes = Math.min(5, s.lanes);
@@ -1792,7 +1802,7 @@ function appearBoss() {
 }
 
 /* ---------- 피해 처리 ---------- */
-// 큰 한 방 (T10c: 초신성, 핵탄두·충격파, 공습, 거대탄, 슬러그, 용 머리, 쌍구전 폭발, 산성비)이 때리는 동안 BIGK 에 그 자리(와 탄의 방향)를 둔다.
+// 큰 한 방 (T10c: 초신성, 핵탄두·충격파, 공습, 슬러그, 용 머리, 쌍구전 폭발, 산성비)이 때리는 동안 BIGK 에 그 자리(와 탄의 방향)를 둔다.
 // 그동안 죽은 일반 적은 'pop' 대신 'fling' 으로 쓰러진다: 맞은 자리에서 바깥으로 (탄이면 탄이 가는 쪽으로) 날아가며 돌고 흩어진다 (화면용, 난수를 쓰지 않는다)
 const BIGO = { x: 0, y: 0, k: '', vx: 0, vy: 0 };
 let BIGK = null;
@@ -1849,6 +1859,8 @@ function kill(e, st) {
   e.dead = true; S.kills++;
   if (S.prep && !e.boss) tipLog(e);
   if (st && st.w) st.w.kills = (st.w.kills || 0) + 1;
+  if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
+  if (e.pf > 0 && e.pfS && e.pfS.pfMv) pfMove(e);   // 파편 이동 (T33e)
   if (st && st.hunt && st.w) { const w = st.w; w.hnN = Math.min(HUNT.n, (w.hnT > S.t ? w.hnN || 0 : 0) + 1); w.hnT = S.t + HUNT.t; }   // 사냥 본능 (T33c): 겹마다 시간은 함께 새로
   if (snipeW && st && st.w === snipeW) { snipeN++; if (st.stk) fx({ k: 'hkx', d: 0.9, x: e.x, y: e.y, r: e.r, c: st.color }); }   // 연속 사냥: 이 저격으로 처치 (✕ 자국)
   const bs = bstats();
@@ -2225,9 +2237,10 @@ function bullet(x, y, ang, dmg, st, dist, o) {
   S.bullets.push(b);
   return b;
 }
-// 예열: 발사 횟수가 쌓인 정도(0~10). 1.5초 쉬면 0
-const HEAT_MAX = 10, HEAT_IDLE = 1.5;
-function heatOf(w, st) { return st.warm && w.ht > 0 && S.t - (w.lf || -9) <= HEAT_IDLE ? w.ht : 0; }
+// 열파 (T33e): 난사 중 탄띠를 쓴 만큼 포신이 달아오른다 (0~10, 화면용. 재장전 때 열파로 풀림)
+const HEAT_MAX = 10;
+function heatOf(w, st) { return st.hw && st.spray && !w.rl && w.bl != null ? Math.round((1 - Math.max(0, w.bl) / beltOf(st)) * HEAT_MAX) : 0; }
+const beltOf = (st) => SPRAY_ON * (st.beltM || 1);   // 탄띠 길이(초). 끝없는 탄띠는 BL.endB 배
 const HC = {};
 function heatCol(c, n) {   // 달아오른 탄 색: 무기 색에서 하얀색으로
   const key = c + n; let v = HC[key]; if (v) return v;
@@ -2286,17 +2299,13 @@ function fire(w, slot, st) {
       const hl = heatOf(w, st);
       const o = { c: hl ? heatCol(st.color, hl) : st.color };
       if (st.gat) { o.sp = 1250; o.th = 1; }      // 개틀링: 가늘고 빠른 탄
-      if (st.beam) o.bm = 1;                       // 광탄: 빛살
+      if (st.pf) o.pf = 1;                         // 점착탄: 맞은 적에 파편
       if (hl) o.hl = hl;
       const bo = st.spray ? (w.n % 3 - 1) * 2.6 : 0;   // 난사: 돌아가는 포신 셋의 자리 (화면용)
       fx({ k: 'muz', d: st.gat ? 0.07 : 0.1, x: wx + Math.cos(ang) * bo, y: wy - 8 + Math.sin(ang) * bo, a: ang, c: o.c, g: st.gat ? 1 : 0, hl, sp: st.spray ? 1 : 0 });   // 총구 섬광 (개틀링은 짧게 깜빡임. 난사는 탄피가 튄다)
-      if (st.gnt && w.n % st.gntEvery === 0) {        // 거대탄: 레인 폭, 모든 적 관통
-        bullet(wx, wy, ang, st.dmg * st.gntM, st, H + 120, { pierce: 99, r: 44, rico: 0, split: 0, big: 1, bk: 'giant', sp: 760, c: st.color });   // bk: 큰 한 방 (맞아 죽은 적이 날아간다, T10c)
-      } else {
-        for (let i = 0; i < n; i++) {
-          const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.09;
-          bullet(wx, wy, ang + off, st.dmg * (i === 0 ? 1 : st.shotMul || CFG.extraShotMul), st, dist, o);
-        }
+      for (let i = 0; i < n; i++) {
+        const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.09;
+        bullet(wx, wy, ang + off, st.dmg * (i === 0 ? 1 : st.shotMul || CFG.extraShotMul), st, dist, o);
       }
       return true;
     }
@@ -2844,15 +2853,83 @@ function segDist(px, py, ax, ay, bx, by) {
   let u = l2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; u = u < 0 ? 0 : u > 1 ? 1 : u;
   return Math.hypot(px - (ax + dx * u), py - (ay + dy * u));
 }
-// 보조 포탑의 자리: [x, y, 겨냥하는 레인]. k = 0 첫째(왼쪽, 왼쪽이 없으면 오른쪽), 1 둘째(반대쪽)
+// 보조 포탑의 자리: [x, y, 겨냥하는 레인]. k = 0 첫째(왼쪽, 왼쪽이 없으면 오른쪽), 1 둘째(반대쪽). 추적 드론이면 지금 떠 있는 자리
 function turretPos(slot, k) {
+  const w = S.slots[slot], d = w && w.dr && w.dr[k];
+  if (d) return [d.x, d.y, slot];
   const side = (slot > 0 ? -1 : 1) * (k ? -1 : 1), j = slot + side >= 0 && slot + side < LANES ? slot + side : slot - side;
   return [(slot + 0.5) * LW + side * 30, H - 22, j];
 }
+// 블래스터 나무 (T33e) ---------------------------------------------------------------
+// 열파: 재장전할 때 무기 앞 부채꼴(길이 사거리 x BL.hwR, 반각 BL.hwA) 안의 적 (기지에 가까운 6명까지)
+function heatWave(w, slot, st) {
+  const wx = (slot + 0.5) * LW, wy = H - 2, R = st.range * H * BL.hwR, list = [];
+  fx({ k: 'fcone', d: 0.32, x: wx, y: wy - 8, sp: BL.hwA * 1.3, c: st.color });
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0) continue;
+    const dx = e.x - wx, dy = wy - e.y;
+    if (dx * dx + dy * dy <= (R + e.r) * (R + e.r) && Math.abs(Math.atan2(dx, dy)) <= BL.hwA) list.push(e);
+  }
+  capPick(list, 6);
+  for (const e of list) { hit(e, st.dmg * st.hw, st, true); if (!e.dead && !ghW(st)) burnOn(e, st, st.dmg * st.hwB, 0); }
+}
+// 점착탄: 적에 파편 n 개. PF_N 개가 되면 터진다 (파편의 주인 능력치는 마지막으로 박은 무기)
+let pfDep = 0;
+function pfAdd(e, st, n) {
+  if (e.dead || e.cr) return;
+  e.pf = (e.pf || 0) + n; e.pfS = st;
+  if (e.pf >= PF_N) pfBoom(e, 1);
+}
+// 터짐: 박힌 개수 / PF_N 만큼의 피해 x m. 유폭(근처의 파편 박힌 적도 터짐) 다음에 확산(주변 적에게 하나씩)
+function pfBoom(e, m) {
+  const st = e.pfS, n = Math.min(e.pf, PF_N); e.pf = 0;
+  if (!st || !(n > 0)) return;
+  const x = e.x, y = e.y;
+  fx({ k: 'boom', d: 0.2, x, y, r: 18 + 4 * n, c: st.color, lt: 1 });
+  hit(e, st.dmg * st.pf * (n / PF_N) * m, st, true);
+  if (pfDep >= 4) return;
+  pfDep++;
+  if (st.pfCh) {
+    const list = [];
+    for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && o.pf > 0 && Math.hypot(o.x - x, o.y - y) <= PF_CR + o.r * 0.5) list.push(o); }
+    for (const o of list) if (o.pf > 0) pfBoom(o, st.pfCh);
+  }
+  if (st.pfSp) {
+    const list = [];
+    for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && Math.hypot(o.x - x, o.y - y) <= PF_SR + o.r * 0.5) list.push(o); }
+    list.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    for (let i = 0; i < Math.min(st.pfSp, list.length); i++) pfAdd(list[i], st, 1);
+  }
+  pfDep--;
+}
+// 파편 이동: 파편이 박힌 적이 죽으면 가장 가까운 적(반경 PF_MR)으로 모두 옮겨 박힌다
+function pfMove(e) {
+  const st = e.pfS, n = e.pf; e.pf = 0;
+  let nx = null, bd = PF_MR;
+  for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o === e || o.dead || o.cr || o.y + o.r <= 0) continue; const d = Math.hypot(o.x - e.x, o.y - e.y) - o.r; if (d < bd) { bd = d; nx = o; } }
+  if (!nx) return;
+  fx({ k: 'pfmv', d: 0.25, x: e.x, y: e.y, x1: nx.x, y1: nx.y, c: st.color });
+  if (pfDep < 4) { pfDep++; pfAdd(nx, st, n); pfDep--; }
+}
+// 일제 포화: 사거리 안에서 체력이 가장 많은 적 (레인 무관)
+function volTarget(st) {
+  let best = null;
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && !e.cr && e.y + e.r > 0 && H - e.y <= st.range * H + e.r && (!best || e.hp > best.hp)) best = e; }
+  return best;
+}
+// 추적 드론의 표적: 사거리 안에서 기지에 가까운 순서로 k 번째 (없으면 첫째)
+function droneTarget(st, k) {
+  let a = null, b = null;
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const e = S.enemies[i]; if (e.dead || e.cr || e.y + e.r <= 0 || H - e.y > st.range * H + e.r) continue;
+    if (!a || e.y > a.y) { b = a; a = e; } else if (!b || e.y > b.y) b = e;
+  }
+  return k && b ? b : a;
+}
 // 난사: 재장전 진행(0~1, 재장전 중이 아니면 -1), 남은 탄띠(0~1), 재장전이 끝난 뒤 지난 시간. 화면 표시용
-function sprayState(w) { return { rl: w && w.rl ? Math.max(0, Math.min(1, 1 - w.cd / SPRAY_RL)) : -1, b: w && w.bl != null ? Math.max(0, w.bl / SPRAY_ON) : 1, end: w && w.rlE != null ? S.t - w.rlE : 9 }; }
+function sprayState(w) { return { rl: w && w.rl ? Math.max(0, Math.min(1, 1 - w.cd / (SPRAY_RL * (stats(w).rlM || 1)))) : -1, b: w && w.bl != null ? Math.max(0, w.bl / beltOf(stats(w))) : 1, end: w && w.rlE != null ? S.t - w.rlE : 9 }; }
 // 예열: 지금 단계(0~1). 화면 표시용
-function heatLevel(w) { const st = w && stats(w); return st && st.warm ? heatOf(w, st) / HEAT_MAX : 0; }
+function heatLevel(w) { const st = w && stats(w); return st && st.hw ? heatOf(w, st) / HEAT_MAX : 0; }
 // 초점: 같은 적에게 틱마다 쌓이는 횟수 (최대 20). owner = 지속 빔 또는 상시 빔의 무기
 function focusN(e, owner) {
   if (e.fcB !== owner || !(S.t - e.fcT <= 0.35)) { e.fcB = owner; e.fcN = 0; }
@@ -2916,19 +2993,46 @@ function airStrike(st) {
 function skillStep(w, i, st, dt) {
   const wx = (i + 0.5) * LW;
   switch (w.type) {
-    case 'blaster': {                        // 보조 포탑: 자기 간격으로 옆 레인을 쏜다
+    case 'blaster': {                        // 보조 포탑: 자기 간격으로 옆 레인을 쏜다. 추적 드론은 떠다니며 기지에 가장 가까운 적을, 일제 포화는 함께 큰 한 방 (T33e)
       if (!st.tur) break;
-      const n = st.turTwin ? 2 : 1, tcd = st.cd / (1 + st.turRate), one = oneLane(st);
+      const n = st.turTwin ? 2 : 1, one = oneLane(st);
+      if (st.drone) {                        // 드론: 표적 아래쪽(사거리 안)으로 날아간다. 표적이 없으면 제자리로
+        if (!w.dr) hide(w, 'dr', []);
+        for (let k = 0; k < n; k++) {
+          const home = turretPos(i, k), d = w.dr[k] || (w.dr[k] = { x: home[0], y: home[1] });
+          const t = droneTarget(st, k), gx = t ? Math.max(14, Math.min(W - 14, t.x + (k ? 18 : -18))) : (i + 0.5) * LW + (k ? 30 : -30), gy = t ? Math.max(H - st.range * H * 0.55, Math.min(H - 40, t.y + 150)) : H - 22;
+          const dx = gx - d.x, dy = gy - d.y, l = Math.hypot(dx, dy), v = 320 * dt;
+          if (l > v) { d.x += dx / l * v; d.y += dy / l * v; } else { d.x = gx; d.y = gy; }
+        }
+      } else if (w.dr) hide(w, 'dr', null);
+      if (st.vol) {                          // 일제 포화
+        w.vt = (w.vt == null ? BL.volCd : w.vt) - dt;
+        if (w.vt <= 0) {
+          const t = volTarget(st);
+          if (!t) w.vt = 0;
+          else {
+            w.vt = BL.volCd;
+            const src = [[wx, H - 2]];
+            for (let k = 0; k < n; k++) { const tp = turretPos(i, k); src.push([tp[0], tp[1]]); }
+            for (const [x, y] of src) {
+              const ang = Math.atan2(t.x - x, y - t.y);
+              bullet(x, y, ang, st.dmg * st.vol, st, H + 120, { pierce: 0, rico: 0, split: 0, r: 9, big: 1, smT: t, sp: 820 });
+              fx({ k: 'slugf', d: 0.3, x, y: y - 6, c: st.color });
+            }
+          }
+        }
+      }
+      const tcd = st.cd;
       for (let k = 0; k < n; k++) {
         const key = k ? 't2' : 't1';
         w[key] = (w[key] == null ? 0.2 : w[key]) - dt;
         if (w[key] > 0) continue;
-        const tp = turretPos(i, k), t = nearest((tp[2] + 0.5) * LW, one);
+        const tp = turretPos(i, k), t = st.drone ? droneTarget(st, k) : nearest((tp[2] + 0.5) * LW, one);
         if (!t) { w[key] = 0.05; continue; }
         w[key] = tcd;
         const ang = Math.atan2(t.x - tp[0], tp[1] - t.y);
         w[k ? 'g2' : 'g1'] = ang; w[k ? 'f2' : 'f1'] = S.t;
-        bullet(tp[0], tp[1], ang, st.dmg * st.turD, st, st.range * H + 50, { pierce: 0, rico: 0, split: 0, r: 4, sm: 1, tb: st.turTwin, sp: 1000 });
+        bullet(tp[0], tp[1], ang, st.dmg * st.turD, st, st.range * H + 50, { pierce: 0, rico: 0, split: 0, r: 4, sm: 1, sp: 1000 });
       }
       break;
     }
@@ -3446,15 +3550,11 @@ function step(dt) {
         let cd = st.cd;
         if (st.ramp) { w.rp = Math.min(st.ramp, (w.rp || 0) + 0.03); cd /= 1 + w.rp; }
         if (st.hunt && w.hnT > S.t) cd /= 1 + st.hunt * w.hnN;   // 사냥 본능 (T33c)
-        if (st.warm) {                       // 예열: 쉬지 않고 쏠수록 빨라진다 (1.5초 쉬면 초기화)
-          if (!(S.t - (w.lf == null ? -9 : w.lf) <= HEAT_IDLE)) w.ht = 0;
-          w.ht = Math.min(HEAT_MAX, (w.ht || 0) + 1); w.lf = S.t; cd /= 1 + st.warmR * w.ht;
-        }
         if (st.spray) {                      // 난사: 탄띠를 쏜 시간만큼 줄이고, 다 쓰면 재장전 (발사 간격이 짧아 남은 시간을 넘겨 끊김 없이 쏜다)
           cd /= st.spray;
-          if (w.bl == null) w.bl = SPRAY_ON;
+          if (w.bl == null) w.bl = beltOf(st);
           w.bl -= cd;
-          if (w.bl <= 1e-9) { w.bl = SPRAY_ON; w.rl = 1; w.cd = SPRAY_RL; }
+          if (w.bl <= 1e-9) { w.bl = beltOf(st); w.rl = 1; w.cd = SPRAY_RL * (st.rlM || 1); if (st.hw) heatWave(w, i, st); }
           else w.cd = Math.max(0, cd + Math.max(w.cd, -cd));
         } else w.cd = st.dbl && rnd() < st.dbl ? Math.min(0.1, cd) : cd;
         if (st.again) w.ag = Math.min(0.13, 0.6 * w.cd / spd);   // 다음 발사 전에 두 번째 발사가 나가게
@@ -3506,7 +3606,7 @@ function step(dt) {
       if (e.dead || b.hit.indexOf(e) >= 0) continue;
       if (Math.hypot(e.x - b.x, e.y - b.y) <= e.r + b.r) {
         b.hit.push(e);
-        if (b.bk) bigFrom(b.x, b.y, b.bk, b.vx, b.vy);   // 거대탄, 슬러그, 용 머리: 맞아 죽은 적이 탄이 가는 쪽으로 날아간다 (T10c)
+        if (b.bk) bigFrom(b.x, b.y, b.bk, b.vx, b.vy);   // 슬러그, 용 머리, 일제 포화: 맞아 죽은 적이 탄이 가는 쪽으로 날아간다 (T10c)
         hit(e, b.dmg, b.st, false, false, false, b.drg);
         if (b.bk) bigFrom(null);
         if (!ghW(b.st)) {                    // 망령 블록과 이어진 무기: 밀치기, 기절, 작은 폭발, 분열 없음
@@ -3514,7 +3614,7 @@ function step(dt) {
           knockE(e, b.kn * chRes()); if (b.slg) e.slkT = S.t;
         }
         if (b.stn && !e.boss && !e.dead) stunE(e, b.stn * chRes());   // 묵직한 탄: 기절
-        if (b.tb) miniBoom(b.x, b.y, 45, b.dmg * 0.4 * b.tb, b.st, e);           // 쌍포탑: 맞으면 작은 폭발
+        if (b.pf && !e.dead) pfAdd(e, b.st, 1);   // 점착탄 (T33e)
         if (b.split) {                       // 분열탄
           const base = Math.atan2(b.vx, -b.vy), m = b.split;
           for (let k = 0; k < m; k++) {
@@ -4292,7 +4392,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, SPRAY_K, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, GIANT_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, GIANT_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,

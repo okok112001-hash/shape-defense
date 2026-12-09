@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "team:blaster,tesla,laser,rail:raw",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "blaster",
+   "br": "blaster.1",
+   "node": "turret",
+   "name": "보조 포탑",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.054,
+   "T": 1.275,
+   "ratio": 0.827,
+   "own": 1.054,
+   "ownT": 1.275,
+   "perPt": 0.22
+  },
+  {
+   "W": "blaster",
+   "br": "blaster.1",
+   "node": "twinturr",
+   "name": "쌍포탑",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.064,
+   "T": 1.556,
+   "ratio": 0.684,
+   "own": 1.009,
+   "ownT": 1.22,
+   "perPt": 0.04
+  },
+  {
+   "W": "blaster",
+   "br": "blaster.1",
+   "node": "volley",
+   "name": "일제 포화",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 1.259,
+   "T": 2.241,
+   "ratio": 0.562,
+   "own": 1.184,
+   "ownT": 1.44,
+   "perPt": 0.46
+  }
+ ]
+}
