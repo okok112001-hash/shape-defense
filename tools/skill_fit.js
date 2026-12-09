@@ -7,7 +7,6 @@ const { isMainThread, parentPort } = require('worker_threads');
 const B = require('./bench.js'), L = require('./eq_lib.js');
 const ROOT = 1.5, FULL = 3.5, TOL = 0.02;
 const KN = {
-  'pulse.0': [['nova'], [[2, 'twinStar']]], 'pulse.1': [['orbDps'], [[2, 'orbChainD']]], 'pulse.2': [['fldDps'], [[1, 'fldVuln'], [2, 'counter']]],
   'tesla.0': [['thD'], [[1, 'efD'], [2, 'cloud']]], 'tesla.1': [['arc'], [[2, 'arcHv']]], 'tesla.2': [['ball'], [[2, 'ballBoom']]],
   'rail.0': [['carryMin'], [[1, 'carryAmp']]], 'rail.1': [['mkD'], [[2, 'crk'], [2, 'crkY']]], 'rail.2': [['bstD'], [[1, 'bstD'], [2, 'bstD']]],
   'acid.0': [['dsvD'], [[1, 'dsvD']]], 'acid.1': [['rain'], [[2, 'rain']]], 'acid.2': [['slime'], [[1, 'slime'], [2, 'rot']]],

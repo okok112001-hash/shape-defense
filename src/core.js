@@ -133,7 +133,7 @@ const CAP_NONE = 1e9;   // 최대 타격 수 제한 없음 (능력치를 유한�
 //   연쇄, 관통처럼 개수가 정해진 공격과 폭발탄, 처치 폭발, 지뢰는 제한하지 않는다. capSk: 스킬의 바닥 효과(산탄포 불바다, 전격기 전기장·전기 줄·구전)에만 쓴다
 // 펄스 집중 (2026-12-08 사용자 결정): 파동 한 번에 맞은 적이 n 명이면 한 명당 피해 x (n0/n)^k, n0 명 이상이면 그대로.
 //   적이 드문 초반에 약하던 것을 메운다. n0 은 기본 최대 타격 수 8 로 고정(다중 타격기·제한 해제기로 늘어난 cap 을 쓰면 배율이 끝없이 커진다).
-//   기본 파동·이중 파동·반격·초신성(쌍성의 둘째 포함)에 쓴다. 잔광·위성 구체·역장 같은 지속 피해에는 쓰지 않는다
+//   기본 파동·이중 파동·초신성(쌍성의 둘째 포함)에 쓴다. 잔광·위성 구체·역장 같은 지속 피해와 공명·유성·붕괴·반중력·물결(T33h)에는 쓰지 않는다
 const PULSE_FOC = { n0: 8, k: 0.5 };
 const pulseFoc = (n) => n > 0 && n < PULSE_FOC.n0 ? Math.pow(PULSE_FOC.n0 / n, PULSE_FOC.k) : 1;
 
@@ -365,6 +365,16 @@ const SG = { slug: 0.34, ag: 0.22, hr: 0.035, flame: 0.16, sea: 0.07, drg: 2.8, 
 //   chN·chT·chB·chW: 냉기 빔 얼어붙는 겹 수·랭크당 얼림(초)·보스 둔화·겹이 남는 시간(초). spR·spN: 서리 번짐 반경·랭크당 겹. shD·shA·shR: 얼음 파편 언 적 추가 피해·둘레 피해, 반경
 const LS = { holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.8, odCd: 8, odT: 2.5, odM: 4,
   pr: 0.065, mir: 0.15, rbM: 1.5, melt: 0.09, emb: 0.12, vap: 0.3, chN: 3, chT: 1.2, chB: 0.4, chW: 3, spR: 100, spN: 2, shD: 0.25, shA: 0.1, shR: 70 };
+// 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
+//   nv·nvR: 초신성 랭크당 피해 배수·범위 배수 (범위 x(1.4 + nvR r), NOVA_N 번째 파동). echo: 이중 파동 랭크당 확률. twM: 쌍성 둘째 폭발 배수 (TWIN_N 번째마다). halo·haloT: 잔광 초당 피해·시간
+//   orb: 위성 구체 하나의 초당 피해 (랭크 = 구체 수). rs·rsR: 공명 랭크당 작은 파동 피해·반경. mtCd·mt·mtR·mtV·mtB: 유성 간격·피해·폭발 반경·나는 빠르기(px/초)·돌아오는 시간(초)
+//   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. well: 중력 우물 랭크당 받는 피해 + (무기 자리에서 가장 크고 역장 끝에서 0)
+//   clCd·clG·clR·cl: 붕괴 간격·모으는 시간·터지는 반경·피해. agCd·ag·agKn: 반중력 간격·피해·밀어내는 거리
+//   rwN·rwV·rw·rwEnd·rwGap·rwM: 물결 n번째 파동마다·퍼지는 빠르기(px/초)·랭크당 피해·전장 끝에서의 피해 비·겹물결 사이 시간·뒤 고리 피해 배수. rtM: 되울림 (내려오는 고리 피해 배수)
+const PL = { nv: 0.32, nvR: 0.27, echo: 0.16, twM: 0.75, halo: 0.9, haloT: 5,
+  orb: 1.6, rs: 0.25, rsR: 50, mtCd: 3, mt: 16, mtR: 70, mtV: 650, mtB: 0.45,
+  fldP: 5, fldD: 0.095, well: 0.09, clCd: 6, clG: 0.6, clR: 90, cl: 2.3, agCd: 6, ag: 1, agKn: 30,
+  rwN: 4, rwV: 380, rw: 0.13, rwEnd: 0.4, rwGap: 0.15, rwM: 0.45, rtM: 1.9 };
 // 연속 사냥 (저격포 과잉 살상 궁극, T9d): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -STREAK_K x STREAK_F^(연속 처치 수) (줄 배율과 무관)
 //   T10b: 이어서 처치할수록 줄어드는 폭이 STREAK_F 배씩 작아진다 (처치하지 못하면 처음부터). 다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져
 //   대기 -70% 가 계속 걸리면 다른 줄의 두 배 가까이 셌다 (섞인 팀 2.85 대 1.46)
@@ -381,7 +391,7 @@ const MARK_MAX = 5, CRACK_P = 0.1, CRACK_Y = 3;
 //   쌍구전: BALL_N2 번째 공격마다 구체 둘 (하나의 피해 x BALL_TW), 사라질 때 반경 BALL_BOOM_R 에 공격력 x BALL_BOOM, BALL_STUN 초 기절
 //   산성비: RAIN_CD 초마다, 초당 공격력의 RAIN_K r. 장마 지속 +RAIN_UP r 초 (비가 레인을 금방 비워 간격 x2 에 그쳤다)
 const BIG_CAP = 3;
-const NOVA_N = 15, NOVA_K = 0.36, TWIN_N = 9, HALO_T = 3;
+const NOVA_N = 15, NOVA_K = 0.36, TWIN_N = 9, HALO_T = PL.haloT;   // 잔광 시간은 PL 에서 (T33h)
 const NUKE_N = 12, NUKE_R0 = 2.0, NUKE_K = 0.4, NUKE_N2 = 7;
 const SLUG_N = 9, SLUG_KN = 36;
 const DRAGON_N = 15;
@@ -435,18 +445,21 @@ const NEWSK = {
   frostb:   { name: '냉기 빔', d: (k) => `빔에 맞을 때마다 냉기 1겹. ${LS.chN}겹이면 ${r1(LS.chT * k)}초 얼어붙음 (보스는 ${pc(LS.chB)}% 둔화)`, ap: (s, k) => { s.chl = LS.chT * k; } },
   frostsp:  { name: '서리 번짐', d: (k) => `적이 얼어붙을 때 둘레 ${LS.spR} 안의 적에게 냉기 ${LS.spN * k}겹`, ap: (s, k) => { s.chSp = LS.spN * k; } },
   shatter:  { name: '얼음 파편', d: () => `얼어붙은 적이 빔에 맞으면 피해 +${pc(LS.shD)}%, 둘레 ${LS.shR} 안의 적에게 얼음 파편 (공격력의 ${pc(LS.shA)}%). 얼림은 그대로`, ap: (s) => { s.shat = 1; } },
-  // 펄스 - 초신성
-  novab:    { name: '초신성', d: (k, c) => `${NOVA_N}번째 파동마다 거대 파동: 범위 x${r1(1.4 + 0.16 * k)}, 피해 x${r1(1 + NOVA_K * k * c)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k, c) => { s.nova = 1 + NOVA_K * k * c; s.novaR = 1.4 + 0.16 * k; s.novaEvery = NOVA_N; } },
-  afterg:   { name: '잔광', d: (k, c) => `초신성이 지나간 범위에 ${HALO_T}초간 빛의 고리가 남아 초당 공격력의 ${pc(0.1 * k * c)}% 피해`, ap: (s, k, c) => { s.halo = 0.1 * k * c; } },
-  twinstar: { name: '쌍성', d: (k) => `${TWIN_N}번째 파동마다 초신성이 터지고, 곧바로 한 번 더 터짐 (두 번째 피해 ${pc(0.5 * cm(k))}%)`, ap: (s, k) => { s.twinStar = cm(k); s.novaEvery = TWIN_N; } },
-  // 펄스 - 위성 구체
-  orbb:     { name: '위성 구체', d: (k, c) => `구체 ${[1, 2, 2, 3, 3][k - 1]}개가 범위 가장자리를 돌며 닿는 적에게 초당 공격력의 ${pc((0.45 + 0.15 * k) * c)}% 피해`, ap: (s, k, c) => { s.orbs = [1, 2, 2, 3, 3][k - 1]; s.orbDps = (0.45 + 0.15 * k) * c; } },
-  orbit:    { name: '궤도 확장', d: (k) => `궤도 반경 +${6 * k}%, 구체 크기 +${8 * k}%`, ap: (s, k) => { s.orbRad = 1 + 0.06 * k; s.orbSize = 1 + 0.08 * k; } },
-  orbchain: { name: '전기 사슬', d: (k, c) => `구체끼리 번개 줄로 이어짐. 줄에 닿는 적도 피해 (구체 피해의 ${pc(0.35 * c * cm(k))}%)와 0.3초 기절 (보스 제외, 적 하나당 2초에 한 번)`, ap: (s, k, c) => { s.orbChain = 1; s.orbChainD = 0.35 * c * cm(k); } },
-  // 펄스 - 역장
-  fieldb:   { name: '역장', d: (k, c) => `무기 주변에 항상 켜진 넓은 역장 (파동 범위의 150%). 안의 적을 무기 앞으로 천천히 끌어 모으며 (초당 레인 폭의 ${3 * k}%, 보스는 절반) 초당 공격력의 ${pc(0.2 * k * c)}% 압착 피해`, ap: (s, k, c) => { s.fld = 3 * k; s.fldDps = 0.2 * k * c; } },
-  weaken:   { name: '약화', d: (k, c) => `역장 안의 적이 받는 모든 피해 +${pc(0.04 * k * c)}%`, ap: (s, k, c) => { s.fldVuln = 0.04 * k * c; } },
-  counter:  { name: '반격', d: (k) => `적이 기지에 닿을 때마다 즉시 파동 1회 (0.5초에 한 번${`, 피해 x${r1(cm(k))}`})`, ap: (s, k) => { s.counter = cm(k); } },
+  // 펄스 (T33h, 사용자와 정함 2026-12-09): 대폭발 / 공전 / 중력 / 물결. 수치는 PL 한곳
+  novab:    { name: '초신성', d: (k) => `${NOVA_N}번째 파동마다 거대 파동: 범위 x${r1(1.4 + PL.nvR * k)}, 피해 x${r1(1 + PL.nv * k)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k) => { s.nova = 1 + PL.nv * k; s.novaR = 1.4 + PL.nvR * k; s.novaEvery = NOVA_N; } },
+  echo:     { name: '이중 파동', d: (k) => `파동이 ${pc(PL.echo * k)}% 확률로 한 번 더 나감`, ap: (s, k) => { s.echo = PL.echo * k; } },
+  twinstar: { name: '쌍성', d: () => `${TWIN_N}번째 파동마다 초신성이 터지고, 곧바로 한 번 더 터짐 (두 번째 피해 ${pc(PL.twM)}%)`, ap: (s) => { s.twinStar = PL.twM; s.novaEvery = TWIN_N; } },
+  afterg:   { name: '잔광', d: () => `초신성이 지나간 범위에 ${PL.haloT}초간 빛의 고리가 남아 초당 공격력의 ${pc(PL.halo)}% 피해 (최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.halo = PL.halo; } },
+  orbb:     { name: '위성 구체', d: (k) => `구체 ${k}개가 범위 가장자리를 돌며 닿는 적에게 초당 공격력의 ${pc(PL.orb)}% 피해`, ap: (s, k) => { s.orbs = k; s.orbDps = PL.orb; } },
+  reson:    { name: '공명', d: (k) => `파동이 나갈 때 구체마다 작은 파동 (반경 ${PL.rsR}, 공격력의 ${pc(PL.rs * k)}%)`, ap: (s, k) => { s.orbRs = PL.rs * k; } },
+  meteor:   { name: '유성', d: () => `${PL.mtCd}초마다 구체 하나가 궤도를 벗어나 체력이 가장 많은 적에게 부딪혀 터진 뒤 돌아옴 (반경 ${PL.mtR}, 공격력의 ${pc(PL.mt)}%, 최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.mt = PL.mt; } },
+  fieldb:   { name: '역장', d: (k) => `무기 주변에 항상 켜진 넓은 역장 (파동 범위의 150%). 안의 적을 무기 앞으로 천천히 끌어 모으며 (초당 레인 폭의 ${PL.fldP * k}%, 보스는 절반) 초당 공격력의 ${pc(PL.fldD * k)}% 압착 피해`, ap: (s, k) => { s.fld = PL.fldP * k; s.fldDps = PL.fldD * k; } },
+  well:     { name: '중력 우물', d: (k) => `역장 안의 적은 무기에 가까울수록 받는 모든 피해가 커짐 (가운데 +${pc(PL.well * k)}%, 역장 끝 0)`, ap: (s, k) => { s.well = PL.well * k; } },
+  collapse: { name: '붕괴', d: () => `${PL.clCd}초마다 역장이 한 점으로 오그라들어 안의 적을 모았다가 터뜨림 (반경 ${PL.clR}, 공격력의 ${pc(PL.cl)}%, 최대 ${BIG_CAP}배 많은 적. 보스는 덜 끌림)`, ap: (s) => { s.cl = PL.cl; } },
+  antigrav: { name: '반중력', d: () => `${PL.agCd}초마다 역장이 뒤집혀 안의 적을 위로 밀어내고 (보스 제외) 공격력의 ${pc(PL.ag)}% 피해 (최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.ag = PL.ag; } },
+  ripple:   { name: '물결', d: (k) => `${PL.rwN}번째 파동마다 고리가 멈추지 않고 전장 위로 퍼져 나가며 지나가는 적에게 공격력의 ${pc(PL.rw * k)}% 피해 (멀어질수록 약해져 끝에서 ${pc(PL.rwEnd)}%, 최대 ${BIG_CAP}배 많은 적)`, ap: (s, k) => { s.rw = PL.rw * k; s.rwK = 1; } },
+  rwmulti:  { name: '겹물결', d: (k) => `물결이 ${1 + k}겹으로 퍼짐 (뒤 고리 피해 ${pc(PL.rwM)}%)`, ap: (s, k) => { s.rwK = 1 + k; } },
+  rwback:   { name: '되울림', d: () => `전장 끝에 닿은 물결이 다시 무기 쪽으로 내려오며 한 번 더 때림${PL.rtM !== 1 ? ` (피해 x${r1(PL.rtM)})` : ''}`, ap: (s) => { s.rwRet = PL.rtM; } },
   // 박격포 - 핵탄두
   nukeb:    { name: '핵탄두', d: (k, c) => `${NUKE_N}번째 포탄마다 핵탄두: 폭발 범위 x${r1(NUKE_R0 + 0.1 * k)}, 피해 x${r1(1 + NUKE_K * k * c)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k, c) => { s.nuke = 1 + NUKE_K * k * c; s.nukeR = NUKE_R0 + 0.1 * k; s.nukeEvery = NUKE_N; } },
   shockw:   { name: '충격파', d: (k, c) => `핵탄두가 터지면 폭발 범위의 2배까지 충격파: 바깥의 적을 밀어내고 (세기 ${10 + 4 * k}, 보스 제외) 공격력의 ${pc(0.1 * k * c)}% 피해`, ap: (s, k, c) => { s.nShock = 0.1 * k * c; s.nShockKn = 10 + 4 * k; } },
@@ -532,9 +545,10 @@ const SKILLS0 = {
             LINE('프리즘', [SN('prismb', 3), SN('mirror', 2), SN('rainbow', 1, 3)]),
             LINE('달군 바닥', [SN('meltb', 3), SN('ember', 2), SN('vanish', 1, 3)]),
             LINE('냉동 광선', [SN('frostb', 3), SN('frostsp', 2), SN('shatter', 1, 3)])],
-  pulse:   [LINE('대폭발', [SNW('novab', 'root'), SNW('afterg', 'up'), SNW('twinstar', 'cap')]),
-            LINE('공전', [SNW('orbb', 'root'), SNW('orbit', 'up'), SNW('orbchain', 'cap')], 1.8),
-            LINE('중력', [SNW('fieldb', 'root'), SNW('weaken', 'up'), SNW('counter', 'cap')], 0.45)],   // T9a: 역장을 넓혀 압착이 닿는 적이 늘어 배율 0.45
+  pulse:   [LINE('대폭발', [SN('novab', 3), SN('echo', 2), SN('twinstar', 1, 3, { alt: 'pA' }), SN('afterg', 1, 3, { par: 'echo', alt: 'pA' })]),   // T33h
+            LINE('공전', [SN('orbb', 3), SN('reson', 2), SN('meteor', 1, 3)]),
+            LINE('특이점', [SN('fieldb', 3), SN('well', 2), SN('collapse', 1, 3, { alt: 'pG' }), SN('antigrav', 1, 3, { par: 'well', alt: 'pG' })]),
+            LINE('파문', [SN('ripple', 3), SN('rwmulti', 2), SN('rwback', 1, 3)])],
   mortar:  [LINE('초토화', [SNW('nukeb', 'root'), SNW('shockw', 'up'), SNW('chainuke', 'cap')], 0.6),
             LINE('항공 지원', [SNW('carpet', 'root'), SNW('bombbay', 'up'), SNW('airstrike', 'cap')], 0.8),
             LINE('미사일', [SNW('missile', 'root'), SNW('mirv', 'up'), SNW('twinm', 'cap')])],
@@ -940,7 +954,7 @@ function blankStats(lanes, chain) {
     // 레이저 스킬: 지속 빔 / 프리즘 / 용융
     holdT: 0, holdD: 0, focus: 0, always: 0, alwaysM: 0, od: 0, prism: 0, prismUp: 0, mir: 0, rainbow: 0, melt: 0, meltT: 0, meltSlow: 0, emb: 0, vap: 0, chl: 0, chSp: 0, shat: 0,
     // 펄스 스킬: 초신성 / 위성 구체 / 역장
-    novaR: 0, novaEvery: 0, halo: 0, twinStar: 0, orbDps: 0, orbRad: 1, orbSize: 1, orbChain: 0, orbChainD: 0, fld: 0, fldDps: 0, fldVuln: 0, counter: 0,
+    novaR: 0, novaEvery: 0, halo: 0, twinStar: 0, orbDps: 0, orbRad: 1, orbSize: 1, orbRs: 0, mt: 0, fld: 0, fldDps: 0, well: 0, cl: 0, ag: 0, rw: 0, rwK: 0, rwRet: 0,
     // 박격포 스킬: 핵탄두 / 융단 폭격 / 미사일
     nuke: 0, nukeR: 0, nukeEvery: 0, nShock: 0, nShockKn: 0, nukeQuake: 0, carpet: 0, carpetD: 0, air: 0, msl: 0, mirv: 0, mirvD: 0, mslTwin: 0,
     // 전격기 스킬: 낙뢰, 전기장, 먹구름 / 전류 사슬, 긴 방전, 고압 방전 / 구전, 대형 구전, 쌍구전
@@ -1991,11 +2005,11 @@ function burnAgg(e) {
   e.burnT = 0; e.burnDps = 0; e.fT = 0; e.fDps = 0;
   if (e.bn) for (const o of e.bn) if (o.f) { e.fT = Math.max(e.fT, o.t); e.fDps += o.dps; } else { e.burnT = Math.max(e.burnT, o.t); e.burnDps += o.dps; }
 }
-function vulnOn(e, st, p, t) {
+function vulnOn(e, st, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (중력 우물: 자리에 따라 오르내림, T33h)
   const a = e.vl || (e.vl = []), k = srcK(st);
   let o = a.find((x) => x.k === k);
   if (!o) a.push(o = { k, p: 0, t: 0 });
-  o.p = o.t > 0 ? Math.max(o.p, p) : p; o.t = Math.max(o.t, t);
+  o.p = o.t > 0 && !set ? Math.max(o.p, p) : p; o.t = Math.max(o.t, t);
   vulnAgg(e);
 }
 function vulnAgg(e) {
@@ -2382,13 +2396,16 @@ function fire(w, slot, st) {
       if (st.nova && w.n % st.novaEvery === 0) {      // 초신성 (쌍성: TWIN_N 번째 파동마다, 곧바로 한 번 더)
         novaBlast(slot, st, 1, true);
         if (st.twinStar) w.nv = 0.25;
+        if (st.orbRs) orbReson(slot, st);
         return true;
       }
-      const times = st.echo && rnd() < st.echo ? 2 : 1, d = st.dmg * pulseFoc(list.length);   // 집중: 맞은 적이 적으면 한 명당 더 세게
+      const times = st.echo && rnd() < st.echo ? 2 : 1, d = st.dmg * pulseFoc(list.length);   // 집중: 맞은 적이 적으면 한 명당 더 세게. 이중 파동 (T33h)
       for (let k = 0; k < times; k++) {
         for (const e of list) hit(e, d, st);
         fx({ k: 'pulse', d: 0.34 + k * 0.12, x: wx, y: H, r: R, c: st.color });   // 이중 물결과 번쩍임
       }
+      if (st.orbRs) orbReson(slot, st);        // 공명 (T33h)
+      if (st.rw && w.n % PL.rwN === 0) rippleGo(w, slot, st);   // 물결 (T33h)
       return true;
     }
     case 'mortar': {
@@ -2664,15 +2681,81 @@ function novaBlast(slot, st, mult, flash) {
   fx({ k: 'ring', d: 0.8, x: wx, y: H, r: R2, c: st.color, fat: 1, nova: flash ? 1 : 2 });   // nova: 1 첫 폭발, 2 쌍성의 두 번째 (화면이 따로 그린다)
   if (st.halo) keepPool('halo', st.w, slot, (p) => { p.x = wx; p.y = H; p.r = R2; p.t = HALO_T; p.big = 1; p.dps = st.dmg * st.halo; p.st = st; p.c = st.color; });   // big: 초신성 범위라 최대 타격 수 x BIG_CAP
 }
-// 반격: 적이 기지에 닿을 때 파동 1회
-function counterPulse(slot, st) {
-  const wx = (slot + 0.5) * LW, list = [];
-  for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, st.radius + e.r * 0.5)) list.push(e);
-  capPick(list, st.cap);
-  const f = pulseFoc(list.length);   // 펄스 집중
-  for (const e of list) hit(e, st.dmg * st.counter * f, st);
-  fx({ k: 'pulse', d: 0.4, x: wx, y: H, r: st.radius, c: '#ffffff' });
-  snd('pulse');
+// 공명 (T33h): 파동이 나갈 때 구체마다 작은 파동 (날아간 유성 구체는 빼고)
+function orbReson(slot, st) {
+  const R = PL.rsR * (1 + st.areaPct), w = st.w;
+  for (let k = 0; k < st.orbs; k++) {
+    if (w.mt && w.mt.k === k) continue;
+    const p = orbPos(slot, st, k, S.t, ORBP[k]), list = [];
+    for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - p[0], e.y - p[1], R + e.r * 0.5)) list.push(e); }
+    capPick(list, st.cap);
+    for (const e of list) hit(e, st.dmg * st.orbRs, st, true);
+    fx({ k: 'pulse', d: 0.3, x: p[0], y: p[1], r: R, c: st.color, sm: 1 });   // sm: 구체에서 나는 작은 파동 (화면은 아래 반원이 아니라 온 원)
+  }
+}
+// 물결 (T33h): 고리가 파동 범위에서 시작해 전장 위로 퍼져 나간다 (겹물결은 PL.rwGap 초 간격으로 여러 겹). 되울림이면 전장 끝에서 다시 내려온다
+function rippleGo(w, slot, st) {
+  const wx = (slot + 0.5) * LW;
+  for (let q = 0; q < st.rwK; q++) {
+    const p = { kind: 'rip', wk: w, key: 0, x: wx, y: H, r: st.radius, r0: st.radius, R: H, dir: 1, dl: q * PL.rwGap, t: 99, dmg: st.dmg * st.rw * (q ? PL.rwM : 1), ret: st.rwRet, st, c: st.color, n: 0, sd: rnd() };
+    hide(p, 'hs', new Set());
+    S.pools.push(p);
+  }
+}
+// 물결 고리가 이번 틱에 지난 띠 [r0, r1] 안의 적을 한 번씩 (고리 하나가 한 번 지날 때 최대 타격 수 x BIG_CAP, 기지에 가까운 적부터는 아님: 닿는 차례)
+function ripTick(p, dt) {
+  if (p.dl > 0) { p.dl -= dt; p.t = 99; return; }
+  const st = p.st, a = p.r;
+  p.r += p.dir * PL.rwV * dt;
+  const lo = Math.min(a, p.r), hi = Math.max(a, p.r), cap = st.capBig;
+  const u = Math.max(0, Math.min(1, (p.r - p.r0) / Math.max(1, p.R - p.r0))), m = 1 - (1 - PL.rwEnd) * u;   // 멀어질수록 약해짐
+  for (let i = 0, n = S.enemies.length; i < n && p.n < cap; i++) {
+    const e = S.enemies[i];
+    if (e.dead || e.y + e.r <= 0 || p.hs.has(e)) continue;
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (d + e.r * 0.5 < lo || d - e.r * 0.5 > hi) continue;
+    p.hs.add(e); p.n++;
+    hit(e, p.dmg * m, st, true);
+  }
+  if (p.dir > 0 && p.r >= p.R) {
+    if (p.ret) { p.dir = -1; p.r = p.R; p.dmg *= p.ret; p.ret = 0; p.n = 0; p.hs.clear(); p.back = 1; }
+    else p.t = 0;
+  } else if (p.dir < 0 && p.r <= p.r0) p.t = 0;
+  else p.t = 99;
+}
+// 유성 (T33h): 구체 하나가 체력이 가장 많은 적에게 날아가 터지고 (반경 PL.mtR) 제자리로 돌아온다. w.mt = {k 구체, t0 떠난 때, x0 y0 떠난 자리, tx ty 표적 자리, ta 닿는 때, hit 터졌는지}
+function meteorGo(w, slot, st) {
+  let t = null;
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && !e.cr && e.y - e.r > 0 && (!t || e.hp > t.hp)) t = e; }
+  if (!t) return false;
+  const k = (w.mtN = ((w.mtN || 0) + 1) % st.orbs), o = orbPos(slot, st, k, S.t);
+  w.mt = { k, t0: S.t, x0: o[0], y0: o[1], tx: t.x, ty: t.y, ta: S.t + Math.max(0.15, Math.hypot(t.x - o[0], t.y - o[1]) / PL.mtV), hit: 0 };
+  hide(w.mt, 'e', t);
+  return true;
+}
+function meteorTick(w, slot, st) {
+  const m = w.mt; if (!m) return;
+  if (!m.hit) {
+    if (m.e && !m.e.dead) { m.tx = m.e.x; m.ty = m.e.y; }
+    if (S.t < m.ta) return;
+    m.hit = 1;
+    const R = PL.mtR * (1 + st.areaPct), list = [];
+    for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - m.tx, e.y - m.ty, R + e.r * 0.5)) list.push(e); }
+    capPick(list, st.capBig);
+    bigFrom(m.tx, m.ty, 'meteor');
+    for (const e of list) hit(e, st.dmg * st.mt, st, true);
+    bigFrom(null);
+    fx({ k: 'boom', d: 0.4, x: m.tx, y: m.ty, r: R, c: st.color });
+    snd('boom');
+  } else if (S.t >= m.ta + PL.mtB) w.mt = null;   // 돌아옴
+}
+// 유성 구체가 지금 있는 자리 (화면용, 날아가는 중이 아니면 null). 갈 때는 곧게, 올 때는 궤도 자리로 부드럽게
+function meteorPos(w, slot, st, t) {
+  const m = w && w.mt; if (!m) return null;
+  t = t == null ? S.t : t;
+  if (t <= m.ta) { const u = Math.max(0, (t - m.t0) / Math.max(1e-3, m.ta - m.t0)); return [m.x0 + (m.tx - m.x0) * u, m.y0 + (m.ty - m.y0) * u, m.k, 0]; }
+  const u = Math.min(1, (t - m.ta) / PL.mtB), e = u * u * (3 - 2 * u), o = orbPos(slot, st, m.k, t);
+  return [m.tx + (o[0] - m.tx) * e, m.ty + (o[1] - m.ty) * e, m.k, 1];
 }
 
 // 저격포 조준: 표적과 시간은 무기에 저장한다 (표적은 저장 데이터에 들어가지 않게 숨김 속성으로)
@@ -3142,8 +3225,8 @@ function skillStep(w, i, st, dt) {
       break;
     }
     case 'pulse': {
-      if (w.nv > 0) { w.nv -= dt; if (w.nv <= 0) { w.nv = 0; novaBlast(i, st, 0.5 * st.twinStar, false); } }   // 쌍성: 곧바로 한 번 더
-      if (w.ct > 0) w.ct -= dt;
+      if (w.nv > 0) { w.nv -= dt; if (w.nv <= 0) { w.nv = 0; novaBlast(i, st, st.twinStar, false); } }   // 쌍성: 곧바로 한 번 더
+      if (w.ct > 0) w.ct -= dt;              // 역장이 잠깐 밝아지는 시간 (붕괴·반중력, 화면용)
       if (st.fld) {                          // 역장: 항상 켜져 있다. 안의 적을 옆으로 끌어 무기 앞(가운데)에 모으고 (아래로는 끌지 않는다) 압착 피해를 준다
         const R = st.radius * FLD_R, pull = st.fld * dt, list = FLD; list.length = 0;
         for (let j = 0, n = S.enemies.length; j < n; j++) {
@@ -3151,7 +3234,7 @@ function skillStep(w, i, st, dt) {
           if (e.dead || e.y + e.r <= 0 || !within(e.x - wx, e.y - H, R + e.r * 0.5)) continue;
           const dx = wx - e.x, mv = e.cr || ghW(st) ? 0 : Math.min(Math.abs(dx), e.boss ? pull * 0.5 : pull);   // 보급 상자는 끌려가지 않는다 (망령 블록과 이어진 무기는 끌지 않는다)
           if (mv > 0) { e.x += dx > 0 ? mv : -mv; e.pullT = S.t; e.pullD = dx > 0 ? 1 : -1; }   // pullT, pullD: 화면용 (끌려가는 방향)
-          if (st.fldVuln && !ghW(st)) vulnOn(e, st, st.fldVuln, 0.3);
+          if (st.well && !ghW(st)) vulnOn(e, st, st.well * Math.max(0, 1 - Math.hypot(e.x - wx, e.y - H) / R), 0.3, true);   // 중력 우물 (T33h): 무기에 가까울수록
           list.push(e);
         }
         if (st.fldDps && list.length) {      // 압착: 최대 타격 수까지 (기지에 가까운 적부터)
@@ -3160,29 +3243,69 @@ function skillStep(w, i, st, dt) {
           for (const e of list) { dot(e, a, st); e.crT = S.t; }   // crT: 화면용 (짓눌리는 빛)
         }
         list.length = 0;
+        if (st.cl) collapseTick(w, i, st, dt, wx, R);
+        else if (st.ag) antigravTick(w, i, st, dt, wx, R);
       }
       if (st.orbs) {                         // 위성 구체
-        const cr = 18 * st.orbSize, dps = st.dmg * st.orbDps;
+        const cr = 18 * st.orbSize, dps = st.dmg * st.orbDps, fly = st.mt && w.mt ? w.mt.k : -1;   // 유성으로 날아간 구체는 궤도에서 빠진다
         let top = 1e9;
-        for (let k = 0; k < st.orbs; k++) { orbPos(i, st, k, S.t, ORBP[k]); if (ORBP[k][1] < top) top = ORBP[k][1]; }
-        top -= cr + 8;                       // 이보다 위에 있는 적은 구체와 줄에 닿을 수 없다
-        const chain = st.orbChain && st.orbs > 1, segs = st.orbs === 2 ? 1 : st.orbs, cdps = dps * st.orbChainD;
+        for (let k = 0; k < st.orbs; k++) { orbPos(i, st, k, S.t, ORBP[k]); if (k !== fly && ORBP[k][1] < top) top = ORBP[k][1]; }
+        top -= cr + 8;                       // 이보다 위에 있는 적은 구체에 닿을 수 없다
         for (let j = 0, n = S.enemies.length; j < n; j++) {
           const e = S.enemies[j];
           if (e.dead || e.y + e.r * 0.6 < top) continue;
-          for (let k = 0; k < st.orbs; k++) { const p = ORBP[k]; if (within(e.x - p[0], e.y - p[1], cr + e.r * 0.6)) dot(e, dps * dt, st); }
-          if (!chain || e.dead) continue;
-          for (let q = 0; q < segs; q++) {   // 전기 사슬: 구체 사이의 줄에 닿는 적
-            const a = ORBP[q], b = ORBP[(q + 1) % st.orbs];
-            if (segDist(e.x, e.y, a[0], a[1], b[0], b[1]) > e.r * 0.6 + 6) continue;
-            dot(e, cdps * dt, st);
-            if (!e.dead && !e.boss && !ghW(st) && S.t - (e.chT == null ? -9 : e.chT) >= 2) { stunE(e, 0.3 * chRes()); e.chT = S.t; }
-          }
+          for (let k = 0; k < st.orbs; k++) { if (k === fly) continue; const p = ORBP[k]; if (within(e.x - p[0], e.y - p[1], cr + e.r * 0.6)) dot(e, dps * dt, st); }
+        }
+        if (st.mt) {                         // 유성 (T33h)
+          meteorTick(w, i, st);
+          if (!w.mt) { w.mtc = (w.mtc == null ? PL.mtCd : w.mtc) - dt; if (w.mtc <= 0) w.mtc = meteorGo(w, i, st) ? PL.mtCd : 0.25; }
         }
       }
       break;
     }
   }
+}
+// 붕괴 (T33h): PL.clCd 초마다. 마지막 PL.clG 초 동안 역장 안의 적을 한 점 (무기 앞, 적들의 가운데 높이)으로 모으고 끝에 터뜨린다. w.clc = 남은 초, w.cly = 모이는 높이 (화면용)
+function collapseTick(w, slot, st, dt, wx, R) {
+  w.clc = (w.clc == null ? PL.clCd : w.clc) - dt;
+  if (w.clc > PL.clG) return;
+  const list = FLD; list.length = 0;
+  let sy = 0;
+  for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R + e.r * 0.5)) { list.push(e); sy += e.y; } }
+  if (w.cly == null) w.cly = list.length ? sy / list.length : H - R * 0.5;   // 모으기 시작할 때 높이를 정한다
+  const py = w.cly;
+  if (!ghW(st)) for (const e of list) {   // 모으기: 남은 거리의 일정 비율씩 (보스는 절반, 보급 상자는 그대로)
+    if (e.cr) continue;
+    const f = Math.min(1, dt * (e.boss ? 3 : 6));
+    e.x += (wx - e.x) * f; e.y += (py - e.y) * f; e.pullT = S.t; e.pullD = wx > e.x ? 1 : -1;
+  }
+  if (w.clc > 0) { list.length = 0; return; }
+  const cR = PL.clR * (1 + st.areaPct), hitL = [];
+  for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - py, cR + e.r * 0.5)) hitL.push(e); }
+  capPick(hitL, st.capBig);
+  bigFrom(wx, py, 'nova');
+  for (const e of hitL) hit(e, st.dmg * st.cl, st, true);
+  bigFrom(null);
+  fx({ k: 'ring', d: 0.6, x: wx, y: py, r: cR, c: st.color, fat: 1, full: 1, cl: 1 });   // cl: 붕괴 (화면용)
+  w.ct = 0.5;
+  if (hitL.length) snd('boom');
+  w.clc = PL.clCd; w.cly = null; list.length = 0;
+}
+// 반중력 (T33h): PL.agCd 초마다 역장 안의 적을 위로 밀어내고 (보스 제외, 누적 제어 내성) 피해
+function antigravTick(w, slot, st, dt, wx, R) {
+  w.agc = (w.agc == null ? PL.agCd : w.agc) - dt;
+  if (w.agc > 0) return;
+  w.agc = PL.agCd;
+  const list = [];
+  for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R + e.r * 0.5)) list.push(e); }
+  if (!list.length) { w.agc = 0.25; return; }
+  capPick(list, st.capBig);
+  bigFrom(wx, H, 'nova');
+  for (const e of list) { hit(e, st.dmg * st.ag, st, true); if (!e.dead && !e.boss && !e.cr && !ghW(st)) knockE(e, PL.agKn * chRes()); }
+  bigFrom(null);
+  fx({ k: 'ring', d: 0.55, x: wx, y: H, r: R, c: st.color, fat: 1, ag: 1 });   // ag: 바깥으로 밀어내는 고리 (화면용)
+  w.ct = 0.5;
+  snd('pulse');
 }
 // 오래 남는 효과 (불길, 용융선, 잔광)
 // 한 틱에 피해를 주는 적은 그 무기의 최대 타격 수까지 (기지에 가까운 적부터). CAND: 매 스텝 쓰는 후보 목록 (새로 만들지 않는다)
@@ -3735,6 +3858,7 @@ function step(dt) {
       case 'arc': arcTick(p, dt, rSeen || (rSeen = new Map())); continue;
       case 'ball': ballTick(p, dt, bSeen || (bSeen = new Map())); continue;
       case 'rain': rainTick(p, dt, nSeen || (nSeen = new Map())); continue;
+      case 'rip': ripTick(p, dt); continue;   // 물결 (T33h)
       case 'slime': fieldTick(p, dt, lSeen || (lSeen = new Map())); continue;   // 점액 자국 (전기장과 같은 판정)
     }
     poolTick(p, dt);                         // 용융선, 잔광, 박격포 화염 지대
@@ -3834,10 +3958,6 @@ function step(dt) {
       S.hitFlash = 0.3;
       fx({ k: 'leak', d: 0.5, x: e.x, n: dmg });
       snd('leak');
-      for (let q = 0; q < LANES; q++) {      // 반격: 기지에 닿을 때마다 파동 (0.5초에 한 번)
-        const cw = S.slots[q];
-        if (cw && cw.evo && cw.type === 'pulse' && !(cw.ct > 0)) { const cs = stats(cw); if (cs.counter) { cw.ct = 0.5; counterPulse(q, cs); } }
-      }
       if (bs.shock) {                        // 충격 방벽
         const R = 150, bd = bestDps() * bs.shock / 100;
         fx({ k: 'ring', d: 0.45, x: e.x, y: H, r: R, c: '#7af0c1', fat: 1 });
@@ -4456,7 +4576,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,

@@ -1490,16 +1490,21 @@ const SKICON = {
   frostsp: `<path d="M12 6v12M6.8 9l10.4 6M6.8 15l10.4-6"/><circle cx="3" cy="5" r="1.4" ${FILL}/><circle cx="21" cy="5" r="1.4" ${FILL}/><circle cx="3" cy="19" r="1.4" ${FILL}/><circle cx="21" cy="19" r="1.4" ${FILL}/>`,
   shatter: `<path d="M12 7l4 5-4 5-4-5z" ${SOFT}/><path d="M3 4l3 3M21 4l-3 3M3 20l3-3M21 20l-3-3M12 1v3M12 20v3"/>`,
   vanish: `<path d="M11 5.5H4.5v13H11"/><path d="M13.5 7.5h2.5V10h-2.5zM13 14h3v3h-3zM18.5 4h2v2h-2zM18.5 11h2v2h-2zM18.5 18h2v2h-2z" ${FILL}/>`,
-  // 펄스: 별 / 구체 / 역장
+  // 펄스: 별 / 구체 / 역장 / 물결
   novab: `<path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" ${SOFT}/><path d="M5 5l2 2M19 5l-2 2M5 19l2-2M19 19l-2-2"/>`,
   afterg: `<circle cx="12" cy="12" r="9.8" stroke-dasharray="4.2 3"/><path d="M12 6.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z" ${SOFT}/>`,
   twinstar: `<path d="M8.5 7.5l1.8 5.2 5.2 1.8-5.2 1.8-1.8 5.2-1.8-5.2-5.2-1.8 5.2-1.8zM18 2l1.2 3.3 3.3 1.2-3.3 1.2L18 11l-1.2-3.3-3.3-1.2 3.3-1.2z" ${SOFT}/>`,
   orbb: `<circle cx="12" cy="12" r="2.2" ${FILL}/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2.5 3"/><circle cx="18" cy="6" r="3" ${FILL}/>`,
-  orbit: `<circle cx="12" cy="12" r="2" ${FILL}/><circle cx="12" cy="12" r="5.2" stroke-dasharray="2 2.6"/><circle cx="12" cy="12" r="10"/><circle cx="19" cy="5" r="3.5" ${FILL}/>`,
-  orbchain: `<circle cx="4.5" cy="18.5" r="3" ${FILL}/><circle cx="19.5" cy="5.5" r="3" ${FILL}/><path d="M7.5 16l5.5-1.5-3-5 6.5-2"/>`,
+  echo: `<path d="M2 21.5a10 10 0 0 1 20 0"/><path d="M6 21.5a6 6 0 0 1 12 0" stroke-dasharray="2.4 2"/><circle cx="12" cy="21" r="2" ${FILL}/>`,   // T33h 임시
+  reson: `<circle cx="12" cy="20" r="2" ${FILL}/><path d="M3 20a9 9 0 0 1 18 0" stroke-dasharray="2.5 3"/><circle cx="6" cy="10" r="2.2" ${FILL}/><circle cx="18" cy="10" r="2.2" ${FILL}/><circle cx="6" cy="10" r="4.6"/><circle cx="18" cy="10" r="4.6"/>`,
+  meteor: `<circle cx="17" cy="7" r="3.6" ${SOFT}/><path d="M14.4 9.6L4 20M12 7.5l-6 6M16.5 12l-6 6"/>`,
   fieldb: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M3.5 15h5M6.5 12.5L9 15l-2.5 2.5M20.5 15h-5M17.5 12.5L15 15l2.5 2.5"/><circle cx="12" cy="15" r="1.8" ${FILL}/>`,
-  weaken: `<path d="M2 21.5a10 15 0 0 1 20 0z"/><path d="M7.5 12h9v9h-9z"/><path d="M12.5 12l-1 4-2.5 3.5M11.5 16l3.5 2.5"/>`,
-  counter: `<path d="M12 1.5V8M9 5.5l3 3 3-3"/><path d="M6.5 21.5a5.5 5.5 0 0 1 11 0M2 21.5a10 10 0 0 1 20 0"/>`,
+  well: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M12 21.5v-4M7 21.5a5 5 0 0 1 10 0"/><circle cx="12" cy="15" r="1.8" ${FILL}/>`,
+  collapse: `<circle cx="12" cy="12" r="3" ${FILL}/><path d="M2.5 2.5l5 5M21.5 2.5l-5 5M2.5 21.5l5-5M21.5 21.5l-5-5M4.5 7.5v-3h3M19.5 7.5v-3h-3M4.5 16.5v3h3M19.5 16.5v3h-3"/>`,
+  antigrav: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M12 14V2M8.5 5.5L12 2l3.5 3.5M6 13l-3-6M18 13l3-6"/>`,
+  ripple: `<path d="M7 21.5a5 5 0 0 1 10 0M2 21.5a10 10 0 0 1 20 0"/><path d="M12 9V2M9.5 4.5L12 2l2.5 2.5"/>`,
+  rwmulti: `<path d="M8.5 21.5a3.5 3.5 0 0 1 7 0M5 21.5a7 7 0 0 1 14 0M1.5 21.5a10.5 10.5 0 0 1 21 0"/>`,
+  rwback: `<path d="M2 15a10 10 0 0 1 20 0"/><path d="M12 5v14M9 16l3 3 3-3"/><path d="M7 21.5h10"/>`,
   // 박격포: 탄두와 버섯구름 / 줄지어 떨어지는 폭탄 / 미사일
   nukeb: `<path d="M12 1.8c3 2.3 4.4 5.6 4.4 9.6v5.3H7.6v-5.3c0-4 1.4-7.3 4.4-9.6z" ${SOFT}/><path d="M7.6 16.7L5 21.5h14l-2.6-4.8M12 7.5v4.5"/>`,
   shockw: `<path d="M5.5 10.5a6.5 5.2 0 0 1 13 0c0 1.7-1.3 2.7-3.1 2.7H8.6c-1.8 0-3.1-1-3.1-2.7z" ${SOFT}/><path d="M10.3 13.2v5M13.7 13.2v5M1.5 21.5c2.7-2 6-3.1 10.5-3.1s7.8 1.1 10.5 3.1"/>`,
@@ -6026,22 +6031,29 @@ function drawOrb(k, st, i, o, sz) {
     ctx.beginPath(); ctx.arc(o[0] - r0 * 0.2, o[1] - r0 * 0.22, r0 * 0.34, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
   }
 }
-// 전기 사슬: 구체 사이를 잇는 번개 줄. 굵은 줄 하나와 가끔 나타나는 가는 곁줄
-function drawOrbChain(st, k, n) {
-  const col = st.color, L = VX.light, t = VX.t, segs = n === 2 ? 1 : n, ph = t * 20;
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let q = 0; q < segs; q++) { const a = OPOS[q], b = OPOS[(q + 1) % n]; boltTo(a[0], a[1], b[0], b[1], k * 13 + q * 29, 10, ph); }
-  VX.add(); ctx.lineWidth = L ? 6 : 8; ctx.strokeStyle = rgba(col, L ? 0.34 : 0.26); ctx.stroke(); VX.norm();
-  ctx.lineWidth = L ? 1.7 : 2.6; ctx.strokeStyle = L ? VX.mix(col, -0.3) : col; ctx.stroke();
-  if (!L) { ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
-  ctx.beginPath(); let any = 0;
-  for (let q = 0; q < segs; q++) {
-    if (hash(Math.floor(ph * 0.5) * 3.7 + q * 11 + k) < 0.45) continue;
-    const a = OPOS[q], b = OPOS[(q + 1) % n]; boltTo(a[0], a[1], b[0], b[1], k * 17 + q * 31 + 5, 20, ph * 1.3); any = 1;
-  }
-  if (any) { ctx.lineWidth = 1.1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : VX.mix(col, 0.5), 0.7); ctx.stroke(); }
-  ctx.lineCap = 'butt';
+// 펄스 (T33h, 임시 연출. 그림 세션 T33h-그림에서 다듬음)
+function drawMeteor(w, k, st, mp) {            // 유성: 날아가는 구체와 뒤로 옅어지는 꼬리
+  const col = st.color, L = VX.light, r0 = 8;
+  VX.add();
+  for (let j = 6; j >= 1; j--) { const q = C.meteorPos(w, k, st, C.S.t - j * 0.03); if (q) VX.glow(q[0], q[1], r0 * (2.6 - j * 0.25), col, (L ? 0.3 : 0.24) * (1 - j / 7)); }
+  VX.glow(mp[0], mp[1], r0 * 3.4, col, L ? 0.8 : 0.7); if (!L) VX.heat(mp[0], mp[1], r0 * 1.7, col, 1);
+  VX.norm();
+  if (L) { ctx.beginPath(); ctx.arc(mp[0], mp[1], r0 * 0.9, 0, TAU); ctx.fillStyle = VX.mix(col, 0.2); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = VX.mix(col, -0.42); ctx.stroke(); }
+}
+function drawGather(x, y, st, w) {             // 붕괴: 역장이 오그라드는 동안 모이는 점이 짙어진다
+  const g = Math.max(0, Math.min(1, 1 - (w.clc || 0) / C.PL.clG)), col = st.color;
+  VX.add(); VX.glow(x, y, 16 + 50 * (1 - g), col, 0.25 + 0.5 * g); VX.wave(x, y, C.PL.clR * (1.6 - 1.2 * VX.ease(g)), col, 0.5 * g, 0.4); VX.norm();
+  ctx.beginPath(); ctx.arc(x, y, 3 + 5 * g, 0, TAU); ctx.fillStyle = rgba(VX.light ? VX.mix(col, -0.5) : '#0a0f14', 0.6 * g); ctx.fill();
+}
+function drawRip(p) {                          // 물결: 위로 퍼져 나가는 고리. 멀어질수록 옅어지고, 되울림은 조금 더 옅게
+  if (p.dl > 0) return;
+  const u = Math.max(0, Math.min(1, (p.r - p.r0) / Math.max(1, p.R - p.r0))), col = p.c, al = (p.back ? 0.5 : 0.7) * (1 - 0.6 * u) * Math.min(1, (p.r - p.r0) / 30 + 0.3);
+  VX.add(); VX.wave(p.x, p.y, p.r, col, al, 0.75, true); VX.norm();
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.985, Math.PI, TAU); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(VX.light ? VX.mix(col, -0.3) : col, 0.5 * al); ctx.stroke();
+}
+function drawPulseSm(f, p) {                   // 공명: 구체에서 나는 작은 파동 (온 원)
+  const q = 1 - p, col = f.c, rr = f.r * (0.2 + 0.8 * VX.ease(q)), fd = VX.fade(q);
+  VX.add(); VX.glow(f.x, f.y, 10 + 14 * q, col, 0.6 * p * p); VX.wave(f.x, f.y, rr, col, 0.7 * fd, q); VX.norm();
 }
 // 역장: 가운데에서 가장자리로 갈수록 옅어지는 막. 막 안에는 가장자리에서 가운데로 빨려 드는 빛줄기가 흐르고(자리와 길이가 저마다 다르다),
 // 끌려가는 적 뒤에는 끌려온 쪽으로 옅은 꼬리가 남는다. 반격하는 순간 잠깐 밝아진다
@@ -7076,7 +7088,7 @@ function drawFx(f, H) {
       ctx.beginPath(); ctx.arc(f.x, y, r, 0, Math.PI * 2); ctx.arc(f.x - r * 0.7, y + r * 0.2, r * 0.7, 0, Math.PI * 2); ctx.arc(f.x + r * 0.7, y + r * 0.1, r * 0.65, 0, Math.PI * 2); ctx.fill();
       break;
     }
-    case 'pulse': drawPulse(f, p); break;
+    case 'pulse': if (f.sm) drawPulseSm(f, p); else drawPulse(f, p); break;
     case 'airboom': drawAirBoom(f); break;  // 공습 폭발
     case 'crater': {                        // 박격포 탄흔 (공습은 가로로 번진 그을음)
       if (f.air) { drawScorch(f, p); break; }
@@ -7306,6 +7318,7 @@ function drawKindPool(p, nowT, H) {
   if (p.kind === 'fire') drawFireStrip(p);
   else if (p.kind === 'melt') drawMelt(p, H);
   else if (p.kind === 'halo') drawHalo(p);
+  else if (p.kind === 'rip') drawRip(p);   // 물결 (T33h)
   else if (p.kind === 'efield') drawEField(p);   // 전기 줄과 구체, 산성비는 적 위에 따로 그린다
   else if (p.kind === 'slime') drawSlime(p);
 }
@@ -7586,12 +7599,13 @@ function drawAll() {
     if (w.type === 'tesla' && st.cloud) drawCloud(k, st);   // 먹구름
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
     if (w.type !== 'pulse') continue;
-    if (st.fld) drawField(x, H, st.radius * C.FLD_R, st, w, k);   // 역장: 항상 켜진 막
+    if (st.fld) { drawField(x, H, st.radius * C.FLD_R, st, w, k); if (st.cl && w.cly != null) drawGather(x, w.cly, st, w); }   // 역장: 항상 켜진 막. 붕괴로 모이는 점 (T33h)
     if (st.orbs) {
       const sz = st.orbSize || 1;
       for (let i = 0; i < st.orbs; i++) C.orbPos(k, st, i, S.t, OPOS[i]);
-      if (st.orbChain && st.orbs > 1) drawOrbChain(st, k, st.orbs);   // 전기 사슬: 구체 사이의 번개 줄
-      for (let i = 0; i < st.orbs; i++) drawOrb(k, st, i, OPOS[i], sz);
+      const mp = st.mt ? C.meteorPos(w, k, st) : null;   // 유성으로 날아간 구체 (T33h)
+      for (let i = 0; i < st.orbs; i++) if (!mp || mp[2] !== i) drawOrb(k, st, i, OPOS[i], sz);
+      if (mp) drawMeteor(w, k, st, mp);
     }
   }
   ctx.lineCap = 'round';

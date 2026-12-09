@@ -187,8 +187,8 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
   // 새 줄은 증강과 더해진다: 파츠/증강의 공격 속도, 화상, 둔화와 함께
   game(); const sg = put('shotgun', 0, 100, true); sg.augs[0] = { id: 'l_burn', g: 3 }; sg.parts[0] = { id: 'rate', g: 2 }; Core.skLine(sg, 1, [5, 0, 0]); Core.dirty(sg);
   assert(Core.stats(sg).burn > 0 && Core.stats(sg).flame > 0, '증강 화상과 화염 화상이 함께 있다');
-  game(); const pl = put('pulse', 0, 100, true); pl.augs[0] = { id: 'p_frost', g: 3 }; Core.skLine(pl, 2, [5, 5, 0]); Core.dirty(pl);
-  assert(Math.abs(Core.stats(pl).slow - Core.AUGS.p_frost.v[3] / 100) < 1e-12 && Core.stats(pl).fld === 15, '빙결장 둔화와 역장 끌어당김은 따로 있다');
+  game(); const pl = put('pulse', 0, 100, true); pl.augs[0] = { id: 'p_frost', g: 3 }; Core.skLine(pl, 2, [3, 2, 0]); Core.dirty(pl);
+  assert(Math.abs(Core.stats(pl).slow - Core.AUGS.p_frost.v[3] / 100) < 1e-12 && Core.stats(pl).fld === 3 * Core.PL.fldP, '빙결장 둔화와 역장 끌어당김은 따로 있다');
   ok('새 줄은 증강과 더해진다 (공격 속도, 화상, 둔화)');
 }
 
@@ -535,39 +535,54 @@ function scene(type, lines, secs, opt) {
       assert(h - e.hp >= st.dmg * (1 + LS.shD) * 0.999 && S.fx.some((f) => f.k === 'shat'), '얼음 파편: 언 적 추가 피해 ' + (h - e.hp) / st.dmg); assert(e.stunT > 0 && e.ice, '얼림은 그대로');
       assert(hn - nb.hp >= st.dmg * LS.shA * 0.999 && far.hp === 1e12, '둘레 적에게 파편'); }
   }
-  // 펄스
-  { game(1); const w = put('pulse', 2, 100, true); Core.skLine(w, 0, [1, 0, 0]); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const e = foe2(250, 470); const st = Core.stats(w); let n5 = 0, rings = 0;
-    for (let i = 0; i < 900 && w.n < Core.NOVA_N; i++) { w.cd = Math.min(w.cd, 0); const n0 = w.n; Core.step(1 / 60); if (w.n > n0) { const k = S.fx.filter((f) => f.k === 'ring' && f.fat).length; if (w.n === Core.NOVA_N) n5 = k; else assert(k === 0, 'NOVA_N 번째 전에는 거대 파동 없음'); } }
-    assert(n5 === 1, 'NOVA_N 번째 파동: 거대 파동'); const R2 = st.radius * 1.56; assert(Math.abs(st.novaR - 1.56) < 1e-9 && Math.abs(st.nova - (1 + Core.NOVA_K)) < 1e-9, '범위 x(1.4+0.16r), 피해 x(1+NOVA_K r)');
-    Core.skLine(w, 0, [5, 5, 1]); Core.dirty(w); const st2 = Core.stats(w); assert(st2.novaEvery === Core.TWIN_N && st2.twinStar === CM && Math.abs(st2.halo - 0.5) < 1e-9);
-    w.n = Core.TWIN_N - 1; w.cd = 0; S.fx.length = 0; const h0 = e.hp; Core.step(1 / 60); const d1 = h0 - e.hp; assert(S.pools.some((p) => p.kind === 'halo' && p.big === 1 && Math.abs(p.t - Core.HALO_T) < 0.05), '잔광 고리 HALO_T 초 (큰 한 방 최대 타격 수)'); assert(w.nv > 0, '쌍성: 한 번 더 예약');
-    const h1 = e.hp; for (let i = 0; i < 20; i++) Core.step(1 / 60); assert(S.fx.filter((f) => f.k === 'ring' && f.fat).length === 2, '쌍성: 한 번 더 터진다'); assert(h1 - e.hp > d1 * 0.5, '두 번째 폭발 피해 70% (+고리)'); }
-  { game(1); const w = put('pulse', 2, 100, true); Core.skLine(w, 1, [1, 0, 0]); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; w.cd = 99; const st = Core.stats(w); assert.strictEqual(st.orbs, 1);
-    const cnt = []; for (let r = 1; r <= 5; r++) { Core.skLine(w, 1, [r, 0, 0]); Core.dirty(w); cnt.push(Core.stats(w).orbs); } assert.deepStrictEqual(cnt, [1, 2, 2, 3, 3], '구체 1/2/2/3/3');
-    Core.skLine(w, 1, [5, 5, 1]); Core.dirty(w); const s2 = Core.stats(w); assert(Math.abs(s2.orbRad - 1.3) < 1e-9 && Math.abs(s2.orbSize - 1.4) < 1e-9 && s2.orbChain === 1 && Math.abs(s2.orbDps - 1.2 * SKILLS.pulse.br[1].nodes[0].sc) < 1e-9, '궤도 +6%·5, 크기 +8%·5, 초당 80%');
-    // 줄에 닿는 적: 구체 사이 선분 위에 둔다
-    S.enemies.length = 0; const a = Core.orbPos(2, s2, 0, S.t + 1 / 60), b = Core.orbPos(2, s2, 1, S.t + 1 / 60); const m = foe2((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); Core.step(1 / 60);
-    assert(m.hp < 1e12 && m.stunT > 0.2, '전기 사슬: 줄에 닿은 적은 피해와 0.3초 기절'); const st0 = m.stunT; m.stunT = 0; Core.step(1 / 60); assert(m.stunT === 0, '적 하나당 2초에 한 번'); }
-  { game(1); const w = put('pulse', 2, 100, true); Core.skLine(w, 2, [3, 0, 0]); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; w.cd = 99; const st = Core.stats(w);
-    const near = foe2(290, 480), out = foe2(290, 520 - st.radius * Core.FLD_R - 120), bs = foe2(210, 480, { boss: true, type: 'giant' }); const x0 = near.x, y0 = near.y, xo = out.x, xb = bs.x; Core.step(1 / 60);
-    assert(Math.abs(x0 - near.x - 9 / 60) < 1e-9 && near.y === y0 && near.slowPct === 0, '역장: 안의 적을 무기 쪽으로 초당 3·r 끌어당김 (아래로는 안 끌고 둔화 없음, T9a)');
-    assert(out.x === xo && Math.abs(bs.x - xb - 4.5 / 60) < 1e-9, '범위 밖은 그대로, 보스는 절반');
-    { const far = foe2(250 + st.radius * 1.3, 500); const xf = far.x; Core.step(1 / 60); assert(far.x < xf, '역장은 파동 범위보다 넓다 (파동 밖 옆 레인의 적도 끈다, T9a)'); S.enemies.splice(S.enemies.indexOf(far), 1); }
-    for (let i = 0; i < 60 * 10; i++) Core.step(1 / 60); assert(Math.abs(near.x - 250) < 1e-9 && Math.abs(bs.x - 250) < 1e-9, '가운데에서 멈춘다 (넘어가지 않음)');
-    Core.skLine(w, 2, [5, 5, 0]); Core.dirty(w); Core.step(1 / 60); assert(Math.abs(near.vulnPct - 0.2 * SKILLS.pulse.br[2].nodes[1].sc) < 1e-9 && near.vulnT > 0, '약화: 받는 피해 +3%·r');
-    const e1 = foe2(250, 470, { hp: 100, maxHp: 100 }); const bef = e1.hp; Core.step(1 / 60); const st5 = Core.stats(w);
-    Core.skLine(w, 2, [5, 5, 1]); Core.dirty(w); S.enemies = [near]; near.y = 100; near.speed = 0.5; let before = S.hp; w.ct = 0; near.y = 520; S.hp = 100;
-    const bait = foe2(250, 400); const hb = bait.hp; Core.step(1 / 60); assert(bait.hp < hb && S.hp < 100, '반격: 기지에 닿는 순간 파동'); const hb2 = bait.hp; const bait2 = foe2(250, 519, { speed: 0.5 }); Core.step(1 / 60);
-    assert(bait.hp === hb2 || w.ct > 0.3, '0.5초에 한 번'); }
-  { game(1); const w = put('pulse', 2, 100, true); Core.skLine(w, 2, [5, 0, 0]); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; w.cd = 99; const st = Core.stats(w);   // 압착 (T6)
-    assert(Math.abs(st.fldDps - 0.2 * 5 * SKILLS.pulse.br[2].nodes[0].sc) < 1e-9, '압착: 초당 20%·r x 배율');
-    const ins = []; for (let i = 0; i < 12; i++) ins.push(foe2(232 + (i % 4) * 12, 470 + Math.floor(i / 4) * 10));
-    const out = foe2(250, 520 - st.radius * Core.FLD_R - 120); Core.step(1 / 60);
-    const hit = ins.filter((e) => e.hp < 1e12), miss = ins.filter((e) => e.hp === 1e12);
-    assert.strictEqual(hit.length, st.cap, '압착: 최대 타격 수까지');
-    assert(Math.min(...hit.map((e) => e.y)) >= Math.max(...miss.map((e) => e.y)), '압착: 기지에 가까운 적부터');
-    assert(hit.every((e) => Math.abs(1e12 - e.hp - st.dmg * st.fldDps / 60) < 1e-6 * st.dmg && e.crT != null), '압착 피해 = D x 초당 비율 x 시간');
-    assert(out.hp === 1e12, '역장 밖은 압착 없음'); }
+  // 펄스 (T33h): 대폭발 [초신성 3 → 이중 파동 2 → 택일 쌍성 3점 / 잔광 3점] / 공전 [위성 구체 3 → 공명 2 → 유성 3점] / 특이점 [역장 3 → 중력 우물 2 → 택일 붕괴 3점 / 반중력 3점] / 파문 [물결 3 → 겹물결 2 → 되울림 3점]
+  { const PL = Core.PL;
+    const pz = (sk) => { game(1); const w = put('pulse', 2, 100, true); w.sk = sk; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; const st = Core.stats(w); st.crit = 0; return { w, S, st }; };
+    { const { w, S, st } = pz({ novab: 1 }); foe2(250, 470); let n5 = 0;
+      for (let i = 0; i < 900 && w.n < Core.NOVA_N; i++) { w.cd = Math.min(w.cd, 0); const n0 = w.n; Core.step(1 / 60); if (w.n > n0) { const k = S.fx.filter((f) => f.k === 'ring' && f.fat).length; if (w.n === Core.NOVA_N) n5 = k; else assert(k === 0, 'NOVA_N 번째 전에는 거대 파동 없음'); } }
+      assert(n5 === 1, 'NOVA_N 번째 파동: 거대 파동'); assert(Math.abs(st.novaR - (1.4 + PL.nvR)) < 1e-9 && Math.abs(st.nova - (1 + PL.nv)) < 1e-9, '범위 x(1.4 + nvR r), 피해 x(1 + nv r)'); }
+    { const { w, S, st } = pz({ novab: 3, echo: 2 }); assert(Math.abs(st.echo - 2 * PL.echo) < 1e-12); foe2(250, 470); let two = 0, n = 0;
+      for (let i = 0; i < 300; i++) { w.cd = 0; w.n = 1; S.fx.length = 0; Core.step(1 / 60); const k = S.fx.filter((f) => f.k === 'pulse').length; if (k) { n++; if (k === 2) two++; } }
+      assert(n === 300 && Math.abs(two / n - 2 * PL.echo) < 0.08, '이중 파동: ' + (two / n * 100).toFixed(1) + '% 확률로 한 번 더'); }
+    { const { w, S, st } = pz({ novab: 3, echo: 2, twinstar: 1 }); assert(st.novaEvery === Core.TWIN_N && st.twinStar === PL.twM); const e = foe2(250, 470);
+      w.n = Core.TWIN_N - 1; w.cd = 0; S.fx.length = 0; const h0 = e.hp; Core.step(1 / 60); const d1 = h0 - e.hp; assert(w.nv > 0, '쌍성: 한 번 더 예약'); w.cd = 99;
+      const h1 = e.hp; for (let i = 0; i < 20; i++) Core.step(1 / 60); assert(S.fx.filter((f) => f.k === 'ring' && f.fat).length === 2, '쌍성: 한 번 더 터진다'); assert(Math.abs((h1 - e.hp) / d1 - PL.twM) < 1e-6, '두 번째 피해 x PL.twM ' + (h1 - e.hp) / d1); }
+    { const { w, S, st } = pz({ novab: 3, echo: 2, afterg: 1 }); assert(st.novaEvery === Core.NOVA_N && st.halo === PL.halo); foe2(250, 470);
+      w.n = Core.NOVA_N - 1; w.cd = 0; Core.step(1 / 60); assert(S.pools.some((p) => p.kind === 'halo' && p.big === 1 && Math.abs(p.t - PL.haloT) < 0.05 && Math.abs(p.dps - st.dmg * PL.halo) < 1e-9 * st.dmg), '잔광 고리 PL.haloT 초 (큰 한 방 최대 타격 수)'); }
+    { const cnt = []; for (let r = 1; r <= 3; r++) cnt.push(pz({ orbb: r }).st.orbs); assert.deepStrictEqual(cnt, [1, 2, 3], '구체 1/2/3');
+      const { w, S, st } = pz({ orbb: 3 }); w.cd = 99; const o = Core.orbPos(2, st, 0, S.t + 1 / 60); const e = foe2(o[0], o[1]); Core.step(1 / 60);
+      assert(Math.abs(1e12 - e.hp - st.dmg * PL.orb / 60) < 1e-6 * st.dmg, '구체: 초당 PL.orb'); }
+    { const { w, S, st } = pz({ orbb: 3, reson: 2 }); assert(Math.abs(st.orbRs - 2 * PL.rs) < 1e-12); foe2(250, 470); const o = Core.orbPos(2, st, 1, S.t + 1 / 60); const e = foe2(o[0] + 30, o[1] - 20);
+      w.cd = 0; w.n = 1; S.fx.length = 0; const h = e.hp; Core.step(1 / 60);
+      assert(S.fx.filter((f) => f.k === 'pulse' && f.sm).length === 3, '공명: 구체마다 작은 파동'); assert(h - e.hp >= st.dmg * 2 * PL.rs * 0.999, '공명 피해 ' + (h - e.hp) / st.dmg); }
+    { const { w, S, st } = pz({ orbb: 3, reson: 2, meteor: 1 }); w.cd = 99; const big = foe2(150, 150, { hp: 5e12, maxHp: 5e12 }), nb = foe2(170, 160), far = foe2(450, 150);
+      let launched = 0, back = 0, boom = 0; const h = big.hp, hn = nb.hp;
+      for (let i = 0; i < 60 * (PL.mtCd + 2); i++) { Core.step(1 / 60); if (w.mt && !launched) { launched = S.t; assert(Core.meteorPos(w, 2, st) !== null); } if (launched && !w.mt && !back) back = S.t; boom += S.fx.filter((f) => f.k === 'boom' && Math.abs(f.x - big.x) < 1).length; }
+      assert(Math.abs(launched - PL.mtCd) < 0.05 && back > launched, '유성: PL.mtCd 초마다 날아가 돌아옴 ' + launched + ' ' + back);
+      assert(h - big.hp >= st.dmg * PL.mt * 0.999 && hn - nb.hp >= st.dmg * PL.mt * 0.999 && far.hp === 1e12, '유성: 체력이 가장 많은 적 자리에서 터짐 (둘레도)'); }
+    { const { w, S, st } = pz({ fieldb: 3 }); w.cd = 99; assert(st.fld === 3 * PL.fldP && Math.abs(st.fldDps - 3 * PL.fldD) < 1e-12);
+      const near = foe2(290, 480), out = foe2(290, 520 - st.radius * Core.FLD_R - 120), bs = foe2(210, 480, { boss: true, type: 'giant' }); const x0 = near.x, y0 = near.y, xo = out.x, xb = bs.x; Core.step(1 / 60);
+      assert(Math.abs(x0 - near.x - st.fld / 60) < 1e-9 && near.y === y0 && near.slowPct === 0, '역장: 안의 적을 무기 쪽으로 끌어당김 (아래로는 안 끌고 둔화 없음)');
+      assert(out.x === xo && Math.abs(bs.x - xb - st.fld / 120) < 1e-9, '범위 밖은 그대로, 보스는 절반'); }
+    { const { w, S, st } = pz({ fieldb: 3, well: 2 }); w.cd = 99; const R = st.radius * Core.FLD_R; const a = foe2(250, 500), b = foe2(250, 520 - R * 0.6), c = foe2(250, 520 - R - 60); Core.step(1 / 60);
+      const va = st.well * (1 - 20 / R), vb = st.well * 0.4; assert(Math.abs(a.vulnPct - va) < 1e-6 && Math.abs(b.vulnPct - vb) < 1e-3 && !(c.vulnPct > 0), '중력 우물: 무기에 가까울수록 받는 피해 + ' + a.vulnPct + ' ' + b.vulnPct);
+      a.y = 520 - R * 0.6; Core.step(1 / 60); assert(Math.abs(a.vulnPct - b.vulnPct) < 1e-3, '멀어지면 다시 작아짐 (더 큰 값을 남기지 않음)'); }
+    { const { w, S, st } = pz({ fieldb: 3, well: 2, collapse: 1 }); w.cd = 99; const L = [foe2(200, 440), foe2(300, 470), foe2(250, 400)]; const bs = foe2(180, 480, { boss: true, type: 'giant' }); let blast = 0, minSp = 1e9;
+      for (let i = 0; i < 60 * (PL.clCd + 0.2); i++) { const h = L.map((e) => e.hp); Core.step(1 / 60); if (S.fx.some((f) => f.k === 'ring' && f.cl && f.t > f.d - 0.02)) { blast = S.t; minSp = Math.max(...L.map((e) => Math.hypot(e.x - L[0].x, e.y - L[0].y))); assert(L.every((e, j) => h[j] - e.hp >= st.dmg * PL.cl * 0.999), '붕괴: 모은 적에게 피해'); } }
+      assert(Math.abs(blast - PL.clCd) < 0.05 && minSp < 25, '붕괴: PL.clCd 초마다 모았다가 터뜨림 ' + blast + ' 퍼짐 ' + minSp); }
+    { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; const e = foe2(250, 460), bs = foe2(220, 470, { boss: true, type: 'giant' }); let t0 = 0, y0 = 0, yb = 0, h = 0;
+      for (let i = 0; i < 60 * (PL.agCd + 0.2); i++) { y0 = e.y; yb = bs.y; h = e.hp; Core.step(1 / 60); if (S.fx.some((f) => f.k === 'ring' && f.ag && f.t > f.d - 0.02)) { t0 = S.t; break; } }
+      assert(Math.abs(t0 - PL.agCd) < 0.05 && y0 - e.y > PL.agKn * 0.5 && bs.y === yb && h - e.hp >= st.dmg * PL.ag * 0.999, '반중력: 위로 밀어내고 피해 (보스는 안 밀림) ' + (y0 - e.y)); }
+    { const { w, S, st } = pz({ ripple: 1 }); assert(Math.abs(st.rw - PL.rw) < 1e-12 && st.rwK === 1); foe2(250, 470); const top = foe2(50, 80), mid = foe2(450, 300);
+      w.n = PL.rwN - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99; assert(S.pools.filter((p) => p.kind === 'rip').length === 1, '물결: PL.rwN 번째 파동마다 고리 하나');
+      const hits = []; let hm = 0; for (let i = 0; i < 60 * 3; i++) { const a = top.hp, b = mid.hp; Core.step(1 / 60); if (top.hp < a) hits.push(a - top.hp); if (mid.hp < b) hm++; }
+      assert(hits.length === 1 && hm === 1 && !S.pools.some((p) => p.kind === 'rip'), '고리가 지나가며 한 번씩 때리고 끝에서 사라짐');
+      const R0 = st.radius, u = (Math.hypot(200, 440) - R0) / (520 - R0); assert(hits[0] < st.dmg * PL.rw * (1 - (1 - PL.rwEnd) * Math.max(0, u - 0.1)) && hits[0] > st.dmg * PL.rw * PL.rwEnd * 0.99, '멀어질수록 약해짐 ' + hits[0] / st.dmg); }
+    { const { w, S, st } = pz({ ripple: 3, rwmulti: 2 }); assert(st.rwK === 3); foe2(250, 470); const mid = foe2(450, 300); w.n = PL.rwN - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99;
+      assert(S.pools.filter((p) => p.kind === 'rip').length === 3, '겹물결: 3겹'); let hm = 0; for (let i = 0; i < 60 * 3; i++) { const b = mid.hp; Core.step(1 / 60); if (mid.hp < b) hm++; } assert(hm === 3, '겹마다 한 번씩 ' + hm); }
+    { const { w, S, st } = pz({ ripple: 3, rwmulti: 2, rwback: 1 }); assert(st.rwRet === PL.rtM); foe2(250, 470); const mid = foe2(450, 300); w.n = PL.rwN - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99;
+      let hm = 0; for (let i = 0; i < 60 * 5; i++) { const b = mid.hp; Core.step(1 / 60); if (mid.hp < b) hm++; } assert(hm === 6 && !S.pools.some((p) => p.kind === 'rip'), '되울림: 내려오며 한 번 더 ' + hm); }
+  }
   ok('새 줄 12개의 핵심 모습: 탄, 불길, 지뢰, 빔, 파동, 구체, 역장이 실제로 만들어진다');
 }
 
@@ -1697,7 +1712,7 @@ function scene(type, lines, secs, opt) {
   for (const type of WEAPON_IDS) {
     const rr = mulberry32(WEAPON_IDS.indexOf(type) + 100);
     const S = game(WEAPON_IDS.indexOf(type) + 1);
-    const NEW4 = ['pulse'].includes(type);   // 예전 줄 모양이 남은 세 무기: 줄 셋을 섞어 20점을 모두 쓴다 (선행 조건 지킴)
+    const NEW4 = false;   // (T33h 부터 없음) 예전 줄 모양이 남은 무기: 줄 셋을 섞어 20점을 모두 쓴다 (선행 조건 지킴)
     const VAR = [[[5, 5, 1], [5, 1, 0], [1, 0, 0]], [[5, 0, 0], [5, 5, 1], [2, 0, 0]], [[2, 0, 0], [5, 0, 0], [5, 5, 1]], [[5, 5, 1], [5, 2, 0], [0, 0, 0]], [[5, 5, 1], [1, 0, 0], [5, 1, 0]]];   // 각각 20점 (궁극은 3점)
     let vi = WEAPON_IDS.indexOf(type);
     const mixedSkills = (w, k) => { w.skp = 20; w.sk = {}; Core.dirty(w); const v = VAR[vi++ % VAR.length]; for (let l = 0; l < 3; l++) for (let t = 0; t < 3; t++) for (let i = 0; i < v[l][t]; i++) assert(UP(k, l, t).ok, '섞은 줄 ' + type + ' ' + l + t); assert.strictEqual(Core.skillPoints(w).left, 0); };
