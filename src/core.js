@@ -2317,7 +2317,7 @@ function bigQuake(st) {
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && !e.cr) list.push(e); }
   if (!list.length) return false;
   capPick(list, st.capBig);
-  fx({ k: 'quake', d: 0.45 }); fx({ k: 'eqk', d: 0.9, c: st.color, sd: rnd(), pts: list.map((e) => [e.x, e.y + e.r * 0.6]) });
+  fx({ k: 'quake', d: 0.5, a: 1.8 }); fx({ k: 'eqk', d: 0.9, c: st.color, sd: rnd(), pts: list.map((e) => [e.x, e.y + e.r * 0.6]) });
   bigFrom(W / 2, H + 300, 'eq');   // 쓰러지는 적은 위로
   for (const e of list.slice()) hit(e, st.dmg * st.eq, st, true);
   bigFrom(null);
