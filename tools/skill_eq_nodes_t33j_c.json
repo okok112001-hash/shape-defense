@@ -1,0 +1,101 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "tesla",
+   "br": "tesla.0",
+   "node": "thunderb",
+   "name": "낙뢰",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.328,
+   "T": 1.275,
+   "ratio": 1.042,
+   "own": 1.328,
+   "ownT": 1.275,
+   "perPt": 1.17
+  },
+  {
+   "W": "tesla",
+   "br": "tesla.0",
+   "node": "efield",
+   "name": "전기장",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.631,
+   "T": 1.556,
+   "ratio": 1.049,
+   "own": 1.228,
+   "ownT": 1.22,
+   "perPt": 1.03
+  },
+  {
+   "W": "tesla",
+   "br": "tesla.0",
+   "node": "cloud",
+   "name": "먹구름",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 2.41,
+   "T": 2.241,
+   "ratio": 1.076,
+   "own": 1.477,
+   "ownT": 1.44,
+   "perPt": 1.07
+  },
+  {
+   "W": "tesla",
+   "br": "tesla.3",
+   "node": "ballb",
+   "name": "구전",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.31,
+   "T": 1.275,
+   "ratio": 1.027,
+   "own": 1.31,
+   "ownT": 1.275,
+   "perPt": 1.11
+  },
+  {
+   "W": "tesla",
+   "br": "tesla.3",
+   "node": "spark",
+   "name": "스파크",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.643,
+   "T": 1.556,
+   "ratio": 1.056,
+   "own": 1.255,
+   "ownT": 1.22,
+   "perPt": 1.14
+  },
+  {
+   "W": "tesla",
+   "br": "tesla.3",
+   "node": "devour",
+   "name": "탐식 구체",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 2.371,
+   "T": 2.241,
+   "ratio": 1.058,
+   "own": 1.443,
+   "ownT": 1.44,
+   "perPt": 1
+  }
+ ]
+}

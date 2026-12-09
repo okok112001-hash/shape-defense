@@ -1530,6 +1530,12 @@ const SKICON = {
   ballb: `<circle cx="13.5" cy="10.5" r="7.5" ${SOFT}/><path d="M13.5 10.5l-3.5-3M13.5 10.5l4-2M13.5 10.5l1 4.5M2 18.5l4-2.5M4.5 22l3.5-3"/><circle cx="13.5" cy="10.5" r="2" ${FILL}/>`,
   bigball: `<circle cx="12" cy="12" r="10" ${SOFT}/><path d="M12 12l-4.5-4M12 12l5.5-2.5M12 12l1.5 6M12 12l-5.5 3"/><circle cx="12" cy="12" r="2.4" ${FILL}/>`,
   twinball: `<circle cx="5.5" cy="7" r="4" ${SOFT}/><circle cx="18.5" cy="7" r="4" ${SOFT}/><path d="M12 22.5l-4.5-11M12 22.5l4.5-11M18.5 1v2M22.5 7h-1.8M15.5 3.8L14.3 2.6M21.3 3.8l1.2-1.2"/>`,
+  // 전격기 T33j 임시: 갈래 번개 (뿌리가 굵은 번개 / 여러 갈래 / 계단처럼 커지는 화살), 스파크, 탐식 구체
+  chainb: `<path d="M3 21l5-6-2-2 6-5-2-2 7-4.5" stroke-width="3.6" stroke-opacity=".25"/><path d="M3 21l5-6-2-2 6-5-2-2 7-4.5"/><circle cx="12" cy="8" r="1.6" ${FILL}/><circle cx="17" cy="3.5" r="1.6" ${FILL}/><circle cx="8" cy="15" r="1.6" ${FILL}/>`,
+  multid: `<path d="M12 22.5v-5M12 17.5l-6-5-1-6M12 17.5l1-6-1.5-7M12 17.5l6-4 2-6"/><circle cx="5" cy="5.5" r="1.8" ${FILL}/><circle cx="11.5" cy="3.5" r="1.8" ${FILL}/><circle cx="20" cy="6.5" r="1.8" ${FILL}/>`,
+  stepup: `<path d="M2.5 20.5h5v-5h5v-5h5v-5h4" ${SOFT}/><path d="M2.5 20.5h5v-5h5v-5h5v-5h4"/><path d="M16 2.5l5.5 3-5.5 3"/>`,
+  spark: `<circle cx="8" cy="15" r="6" ${SOFT}/><path d="M13.5 12l3-2.5-1-1.5 4-3"/><path d="M19.5 3l1.5-1.5M21 6.5h1.5M17.5 2.5V1"/><circle cx="8" cy="15" r="1.8" ${FILL}/>`,
+  devour: `<circle cx="12" cy="12" r="9.5" ${SOFT}/><circle cx="12" cy="12" r="5.5"/><path d="M12 6.5V2.5M12 21.5v-4M6.5 12h-4M21.5 12h-4" stroke-dasharray="1.5 1.5"/><circle cx="12" cy="12" r="1.8" ${FILL}/>`,
   // 저격포: 넘어가는 탄 / 표식 / 점사 탄
   overkill: `<circle cx="6" cy="17" r="3.4" ${SOFT}/><path d="M2.5 13.5l7 7M9.5 13.5l-7 7"/><path d="M9.5 14L19 5.5M15 5h4.5v4.5"/>`,
   relay: `<path d="M3 20l5-5M9 14l5-5M15 8l5-5" stroke-width="1.8"/><path d="M8 15.5V20H3.5M14 9.5V14H9.5M20 3.5V8h-4.5"/>`,
@@ -7084,6 +7090,7 @@ function drawShardFx(f, p) {
   const tw = Math.max(0, 1 - Math.abs(T - 0.3) / 0.14); if (tw > 0) m3Star(ctx, f.x + z * 0.45 * Math.abs(sx), y - z * 0.55, 7 * tw, L ? SHD_S : '#fff6d0', tw * al);
   shdText(txt, f.x, y + z + 10, 15, al);
 }
+const BOLT_N = C.WEAPONS.tesla.chain + 1, BOLT_THK = 0.42;   // 번개: 기본 연쇄의 적 수, 그보다 남은 적 하나마다 굵어지는 비 (T33j). 하얀 속심은 거의 그대로 (밝은 테마에서 넓으면 속이 빈 관처럼 보임)
 function drawFx(f, H) {
   const p = Math.max(0, f.t / f.d);
   switch (f.k) {
@@ -7213,7 +7220,7 @@ function drawFx(f, H) {
       if (!f.mset && !f.nk) drawBoom(f, p);   // mset: 지뢰 설치 (지뢰가 내려앉는 모습은 drawMine 이 그린다), nk: 핵탄두 ('nuke' 가 그린다)
       break;
     case 'bolt': {                          // 번개: 꺾인 선, 곁가지, 맞은 적마다 불꽃
-      const sd = f.pts[1][0] * 0.37 + Math.floor(performance.now() / 45), path = [f.pts[0]];
+      const sd = f.pts[1][0] * 0.37 + Math.floor(performance.now() / 45), path = [f.pts[0]], cut = [0];   // cut: 적 하나씩 끊은 마디의 path 시작 번호
       let k = 0;
       for (let i = 1; i < f.pts.length; i++) {
         const o = f.pts[i - 1], q = f.pts[i], dx = q[0] - o[0], dy = q[1] - o[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
@@ -7222,11 +7229,21 @@ function drawFx(f, H) {
           const u = j / segs, off = j === segs ? 0 : (hash(sd + k++) - 0.5) * 2 * amp;
           path.push([o[0] + dx * u + nx * off, o[1] + dy * u + ny * off]);
         }
+        cut.push(path.length - 1);
       }
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       const trace = () => { ctx.beginPath(); path.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); };
-      trace(); ctx.lineWidth = 8; ctx.strokeStyle = rgba(f.c, 0.22 * p); ctx.stroke();
-      ctx.lineWidth = 3; ctx.strokeStyle = rgba(f.c, p); ctx.stroke();
+      // 연쇄가 기본(적 BOLT_N 명)보다 길면 뿌리 쪽 마디일수록 굵다: 그 마디 뒤로 남은 적 수만큼 (T33j 갈래 번개). 스파크는 가늘게
+      const nSeg = cut.length - 1, thk = (m) => (f.sm ? 0.6 : 1) * (1 + BOLT_THK * Math.max(0, nSeg - m - BOLT_N));
+      if (f.sm || thk(0) === thk(nSeg - 1)) {
+        const g = thk(0);
+        trace(); ctx.lineWidth = 8 * g; ctx.strokeStyle = rgba(f.c, 0.22 * p); ctx.stroke();
+        ctx.lineWidth = 3 * g; ctx.strokeStyle = rgba(f.c, p); ctx.stroke();
+      } else for (let m = 0; m < nSeg; m++) {   // 마디마다 굵기 (둥근 끝이 이음매를 덮는다)
+        const g = thk(m), part = () => { ctx.beginPath(); ctx.moveTo(path[cut[m]][0], path[cut[m]][1]); for (let i = cut[m] + 1; i <= cut[m + 1]; i++) ctx.lineTo(path[i][0], path[i][1]); };
+        part(); ctx.lineWidth = 8 * g; ctx.strokeStyle = rgba(f.c, 0.22 * p); ctx.stroke();
+        ctx.lineWidth = 3 * g; ctx.strokeStyle = rgba(f.c, p); ctx.stroke();
+      }
       ctx.beginPath();                      // 곁가지
       for (let i = 1; i < path.length - 1; i++) {
         if (hash(sd * 1.7 + i) < 0.55) continue;
@@ -7235,7 +7252,10 @@ function drawFx(f, H) {
         ctx.moveTo(q[0], q[1]); ctx.lineTo(mx, my); ctx.lineTo(mx + Math.cos(a + 0.7) * l1 * 0.6, my + Math.sin(a + 0.7) * l1 * 0.6);
       }
       ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(f.c, 0.85 * p); ctx.stroke();
-      trace(); ctx.lineWidth = 1.2; ctx.strokeStyle = `rgba(255,255,255,${p})`; ctx.stroke();
+      if (nSeg > 1 && thk(0) > 1) for (let m = 0; m < nSeg; m++) {   // 하얀 속심도 뿌리 쪽이 굵다
+        ctx.beginPath(); ctx.moveTo(path[cut[m]][0], path[cut[m]][1]); for (let i = cut[m] + 1; i <= cut[m + 1]; i++) ctx.lineTo(path[i][0], path[i][1]);
+        ctx.lineWidth = 1.2 * (1 + 0.15 * (thk(m) - 1)); ctx.strokeStyle = `rgba(255,255,255,${p})`; ctx.stroke();
+      } else { trace(); ctx.lineWidth = 1.2 * (f.sm ? 0.7 : 1); ctx.strokeStyle = `rgba(255,255,255,${p})`; ctx.stroke(); }
       for (let i = 1; i < f.pts.length; i++) {   // 맞은 적 위치의 불꽃
         const q = f.pts[i], r = 6 + 6 * (1 - p);
         ctx.fillStyle = `rgba(255,255,255,${0.9 * p})`; ctx.beginPath(); ctx.arc(q[0], q[1], 3 * p + 1, 0, Math.PI * 2); ctx.fill();

@@ -383,6 +383,14 @@ const PL = { nv: 0.32, nvR: 0.27, echo: 0.16, twM: 0.75, halo: 0.9, haloT: 5,
 const MT = { nk: 0.15, nkR: 0.1, sw: 0.25, swKn: 16, cnM: 1.3, fo: 0.72, foT: 6, foR: 0.8, foV: 14,
   cp: 0.27, cpK: 0.02, bay: 1, air: 1.0, ms: 0.1, mv: 1, mvD: 0.13, tw: 0.38,
   ck: 0.05, ckL: 170, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 6, eq: 0.18, dlT: 0.6, dlR: 1.35, dlM: 1.35 };
+// 전격기 나무 (T33j, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
+//   th: 낙뢰 한 줄기 피해 (랭크 = 줄기 수, 3번째 공격마다). ef: 전기장 랭크당 초당 피해. cl: 먹구름 낙뢰 피해 (1초마다)
+//   ch·cd: 연쇄 증폭 랭크당 연쇄 +·넘어갈 때마다 피해 배수 (원래 x0.8). md: 다중 방전 (랭크 = 처음 노리는 적 +, 더한 적의 연쇄 피해 배수). up: 승압 (넘어갈 때마다 피해 배수)
+//   arc: 전류 사슬 랭크당 줄 초당 피해. laT·laW·la: 긴 방전 랭크당 줄 유지(초)·닿는 폭·피해 +. hv: 고압 방전 (줄 피해 x(1 + hv), 사라질 때 1초어치)
+//   ball: 구전 랭크당 초당 피해. spCd·spR·sp: 스파크 간격·닿는 거리 (구체 반경 밖으로)·랭크당 피해. tw: 쌍구전 터짐 피해 (BALL_N2 번째마다 둘, 하나의 피해 x BALL_TW)
+//   dvR·dvMx·dvT·dvTx: 탐식 구체 처치당 반경 +·최대 반경 배수·처치당 시간 +(초)·더해지는 시간 최대(초)
+const TS = { th: 0.8, ef: 0.085, cl: 2.6, ch: 1, cd: 0.72, md: 0.2, up: 0.92, arc: 0.13, laT: 0.5, laW: 0.35, la: 0.25, hv: 0.45,
+  ball: 0.2, spCd: 0.5, spR: 60, sp: 0.25, tw: 0.9, dvR: 0.35, dvMx: 2.5, dvT: 1, dvTx: 6 };
 // 연속 사냥 (저격포 과잉 살상 궁극, T9d): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -STREAK_K x STREAK_F^(연속 처치 수) (줄 배율과 무관)
 //   T10b: 이어서 처치할수록 줄어드는 폭이 STREAK_F 배씩 작아진다 (처치하지 못하면 처음부터). 다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져
 //   대기 -70% 가 계속 걸리면 다른 줄의 두 배 가까이 셌다 (섞인 팀 2.85 대 1.46)
@@ -483,18 +491,20 @@ const NEWSK = {
   aftersh:  { name: '여진', d: (k) => `균열이 다 뻗고 ${MT.asT}초 뒤 균열 전체가 한 번 더 솟구쳐 위의 적에게 균열 피해의 ${pc(MT.as * k)}%`, ap: (s, k) => { s.as = MT.as * k; } },
   bigquake: { name: '대지진', d: () => `${MT.eqCd}초마다 전장 전체가 흔들려 기지에 가까운 적부터 최대 ${BIG_CAP}배 많은 적에게 공격력의 ${pc(MT.eq)}% 피해`, ap: (s) => { s.eq = MT.eq; } },
   delayf:   { name: '지연 신관', d: () => `포탄이 땅에 박혔다가 ${MT.dlT}초 뒤 터짐: 폭발 범위 x${r1(MT.dlR)}, 피해 x${r1(MT.dlM)} (균열도 그만큼 셈. 공습·분리 탄두는 그대로)`, ap: (s) => { s.dl = 1; } },
-  // 전격기 - 낙뢰
-  thunderb: { name: '낙뢰', d: (k, c) => `3번째 공격마다 무작위 적 ${k}마리에게 낙뢰 (피해 공격력의 ${pc(0.8 * c)}%)`, ap: (s, k, c) => { s.th = k; s.thD = 0.8 * c; } },
-  efield:   { name: '전기장', d: (k, c) => `낙뢰 자리에 2초간 전기장 (반경 45). 안의 적은 초당 공격력의 ${pc(0.08 * k * c)}% 피해`, ap: (s, k, c) => { s.efD = 0.08 * k * c; } },
-  cloud:    { name: '먹구름', d: (k, c) => `전장 위의 먹구름이 1초마다 무작위 적 1마리에게 낙뢰 (피해 공격력의 ${pc(1.6 * c * cm(k))}%, 전기장도 남김)`, ap: (s, k, c) => { s.cloud = 1.6 * c * cm(k); } },
-  // 전격기 - 전류 사슬
-  arcb:     { name: '전류 사슬', d: (k, c) => `연쇄된 적 사이에 전기 줄이 1초 남음 (적을 따라 움직임). 줄에 닿는 적은 초당 공격력의 ${pc(0.2 * k * c)}% 피해`, ap: (s, k, c) => { s.arc = 0.2 * k * c; s.arcT = 1; } },
-  longarc:  { name: '긴 방전', d: (k) => `줄 유지 +${r1(0.3 * k)}초, 줄이 닿는 폭 +${20 * k}%, 줄 피해 +${10 * k}%`, ap: (s, k) => { s.arcT += 0.3 * k; s.arcW = 1 + 0.2 * k; s.arc *= 1 + 0.1 * k; } },
-  hvarc:    { name: '고압 방전', d: (k) => `줄 피해 ${r1(1 + 0.35 * cm(k))}배. 줄이 사라질 때 줄을 따라 방전해 닿아 있던 적에게 줄 피해 1초어치`, ap: (s, k) => { s.arcHv = 0.35 * cm(k); } },
-  // 전격기 - 구전
-  ballb:    { name: '구전', d: (k, c) => `4번째 공격마다 천천히 떠가는 번개 구체를 표적 쪽으로 띄움 (4초). 닿는 적은 초당 공격력의 ${pc(0.5 * k * c)}% 피해`, ap: (s, k, c) => { s.ball = 0.5 * k * c; s.ballR = 46; s.ballT = 4; } },
-  bigball:  { name: '대형 구전', d: (k) => `구체 크기 +${5 * k}%, 지속 +${r1(0.3 * k)}초`, ap: (s, k) => { s.ballR = 46 * (1 + 0.05 * k); s.ballT = 4 + 0.3 * k; } },
-  twinball: { name: '쌍구전', d: (k, c) => `${BALL_N2}번째 공격마다 구체 2개 (하나의 피해 ${pc(BALL_TW)}%)가 좌우로 갈라져 나가고, 사라질 때 크게 터짐 (반경 ${BALL_BOOM_R}, 공격력의 ${pc(BALL_BOOM * c * cm(k))}%, ${BALL_STUN}초 기절, 보스 제외, 최대 ${BIG_CAP}배 많은 적)`, ap: (s, k, c) => { s.ballTwin = 1; s.ball *= BALL_TW; s.ballBoom = BALL_BOOM * c * cm(k); } },
+  // 전격기 (T33j): 폭풍 / 갈래 번개 / 전깃줄 / 떠돌이 번개. 수치는 TS 한곳
+  thunderb: { name: '낙뢰', d: (k) => `3번째 공격마다 무작위 적 ${k}마리에게 낙뢰 (피해 공격력의 ${pc(TS.th)}%)`, ap: (s, k) => { s.th = k; s.thD = TS.th; } },
+  efield:   { name: '전기장', d: (k) => `낙뢰 자리에 ${EF_T}초간 전기장 (반경 ${EF_R}). 안의 적은 초당 공격력의 ${pc(TS.ef * k)}% 피해`, ap: (s, k) => { s.efD = TS.ef * k; } },
+  cloud:    { name: '먹구름', d: () => `전장 위의 먹구름이 1초마다 무작위 적 1마리에게 낙뢰 (피해 공격력의 ${pc(TS.cl)}%, 전기장도 남김)`, ap: (s) => { s.cloud = TS.cl; } },
+  chainb:   { name: '연쇄 증폭', d: (k) => `연쇄 +${TS.ch * k}, 넘어갈 때마다 피해 x${TS.cd} (원래 x0.8). 연쇄가 길수록 번개의 뿌리 쪽이 굵어짐`, ap: (s, k) => { s.chain += TS.ch * k; s.chainF = TS.cd; } },
+  multid:   { name: '다중 방전', d: (k) => `처음 노리는 적 +${k} (각각 연쇄, 더한 번개의 피해 ${pc(TS.md)}%)`, ap: (s, k) => { s.multi += k; s.multiD = Math.max(s.multiD, TS.md); } },
+  stepup:   { name: '승압', d: () => `연쇄로 넘어갈 때 피해가 x${TS.up}로만 줄어듦 (연쇄 증폭 x${TS.cd})`, ap: (s) => { s.chainF = TS.up; } },
+  arcb:     { name: '전류 사슬', d: (k) => `연쇄된 적 사이에 전기 줄이 1초 남음 (적을 따라 움직임). 줄에 닿는 적은 초당 공격력의 ${pc(TS.arc * k)}% 피해`, ap: (s, k) => { s.arc = TS.arc * k; s.arcT = 1; } },
+  longarc:  { name: '긴 방전', d: (k) => `줄 유지 +${r1(TS.laT * k)}초, 줄이 닿는 폭 +${pc(TS.laW * k)}%, 줄 피해 +${pc(TS.la * k)}%`, ap: (s, k) => { s.arcT += TS.laT * k; s.arcW = 1 + TS.laW * k; s.arc *= 1 + TS.la * k; } },
+  hvarc:    { name: '고압 방전', d: () => `줄 피해 ${r1(1 + TS.hv)}배. 줄이 사라질 때 줄을 따라 방전해 닿아 있던 적에게 줄 피해 1초어치`, ap: (s) => { s.arcHv = TS.hv; } },
+  ballb:    { name: '구전', d: (k) => `4번째 공격마다 천천히 떠가는 번개 구체를 표적 쪽으로 띄움 (4초). 닿는 적은 초당 공격력의 ${pc(TS.ball * k)}% 피해`, ap: (s, k) => { s.ball = TS.ball * k; s.ballR = 46; s.ballT = 4; } },
+  spark:    { name: '스파크', d: (k) => `구체가 ${TS.spCd}초마다 가까운 적 하나에게 작은 번개를 튀김 (피해 공격력의 ${pc(TS.sp * k)}%)`, ap: (s, k) => { s.spark = TS.sp * k; } },
+  twinball: { name: '쌍구전', d: () => `${BALL_N2}번째 공격마다 구체 2개 (하나의 피해 ${pc(BALL_TW)}%)가 좌우로 갈라져 나가고, 사라질 때 크게 터짐 (반경 ${BALL_BOOM_R}, 공격력의 ${pc(TS.tw)}%, ${BALL_STUN}초 기절, 보스 제외, 최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.ballTwin = 1; s.ball *= BALL_TW; s.ballBoom = TS.tw; } },
+  devour:   { name: '탐식 구체', d: () => `구체에 닿은 채 쓰러진 적 하나마다 구체 크기 +${pc(TS.dvR)}% (최대 ${TS.dvMx}배), 남는 시간 +${TS.dvT}초 (최대 +${TS.dvTx}초)`, ap: (s) => { s.devour = 1; } },
   // 저격포 - 과잉 살상
   overkill: { name: '과잉 살상', d: (k, c) => `적을 처치하면 남은 피해가 다음으로 체력이 많은 적에게 넘어감 (최대 ${k}회, 적어도 공격력의 ${pc(0.55 * c)}%)`, ap: (s, k, c) => { s.carry = k; s.carryMin = 0.55 * c; } },
   relay:    { name: '증폭 전달', d: (k) => `넘어갈 때마다 넘어가는 피해 +${25 * k}%`, ap: (s, k) => { s.carryAmp = 0.25 * k; } },
@@ -564,9 +574,10 @@ const SKILLS0 = {
             LINE('항공 지원', [SN('carpet', 3), SN('bombbay', 1, 3), SN('airstrike', 1, 3)]),
             LINE('미사일', [SN('missile', 3), SN('mirv', 2), SN('twinm', 1, 3)]),
             LINE('땅울림', [SN('crackb', 3), SN('aftersh', 2), SN('bigquake', 1, 3, { alt: 'mB' }), SN('delayf', 1, 3, { par: 'aftersh', alt: 'mB' })])],
-  tesla:   [LINE('폭풍', [SNW('thunderb', 'root'), SNW('efield', 'up'), SNW('cloud', 'cap')]),
-            LINE('전깃줄', [SNW('arcb', 'root'), SNW('longarc', 'up'), SNW('hvarc', 'cap')], 0.7),
-            LINE('떠돌이 번개', [SNW('ballb', 'root'), SNW('bigball', 'up'), SNW('twinball', 'cap')], 0.4)],
+  tesla:   [LINE('폭풍', [SN('thunderb', 3), SN('efield', 2), SN('cloud', 1, 3)]),   // T33j
+            LINE('갈래 번개', [SN('chainb', 3), SN('multid', 2), SN('stepup', 1, 3)]),
+            LINE('전깃줄', [SN('arcb', 3), SN('longarc', 2), SN('hvarc', 1, 3)]),
+            LINE('떠돌이 번개', [SN('ballb', 3), SN('spark', 2), SN('twinball', 1, 3, { alt: 'tA' }), SN('devour', 1, 3, { par: 'spark', alt: 'tA' })])],
   rail:    [LINE('연쇄 처치', [SNW('overkill', 'root'), SNW('relay', 'up'), SNW('streak', 'cap')], SC_RAIL[0]),
             LINE('표적', [SNW('laserm', 'root'), SNW('markxfer', 'up'), SNW('crack', 'cap')], SC_RAIL[1]),
             LINE('겹쳐 쏘기', [SNW('burst', 'root'), SNW('recoil', 'up'), SNW('burst3', 'cap')], SC_RAIL[2])],
@@ -951,7 +962,7 @@ function blankStats(lanes, chain) {
     execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0, slowDur: 0, burnAmp: 0,   // T17q: 냉각수 탱크·발화 장치
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
     onSlow: 0, onStun: 0, onIce: 0,   // T17o: 그 상태이상에 걸린 적에게 추가 피해 (어느 무기가 건 것이든 종류만 같으면)
-    chain, chainGrow: 0, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
+    chain, chainF: 0.8, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
     farPct: 0, gamble: 0, shield: 0, magnet: 0, ramp: 0, deathBoom: 0,
     rico: 0, split: 0, splitD: 0, again: 0, slug: 0, freeze: 0, orbit: 0, orbs: 0, nova: 0,
     shrap: 0, multi: 0, multiD: 0,
@@ -970,7 +981,7 @@ function blankStats(lanes, chain) {
     // 박격포 스킬 (T33i): 핵탄두, 충격파, 연쇄 핵, 낙진 / 융단 폭격, 폭탄창, 공습 / 추적탄, 분리 탄두, 쌍발 / 균열탄, 여진, 대지진, 지연 신관
     nuke: 0, nukeR: 0, nukeEvery: 0, nShock: 0, nShockKn: 0, nukeQuake: 0, fo: 0, carpet: 0, carpetD: 0, air: 0, msl: 0, mirv: 0, mirvD: 0, mslTwin: 0, ck: 0, as: 0, eq: 0, dl: 0,
     // 전격기 스킬: 낙뢰, 전기장, 먹구름 / 전류 사슬, 긴 방전, 고압 방전 / 구전, 대형 구전, 쌍구전
-    th: 0, thD: 0, efD: 0, cloud: 0, arc: 0, arcT: 0, arcW: 1, arcHv: 0, ball: 0, ballR: 0, ballT: 0, ballTwin: 0, ballBoom: 0, stkF: 0,
+    th: 0, thD: 0, efD: 0, cloud: 0, arc: 0, arcT: 0, arcW: 1, arcHv: 0, ball: 0, ballR: 0, ballT: 0, ballTwin: 0, ballBoom: 0, spark: 0, devour: 0, stkF: 0,
     // 저격포 스킬: 과잉 살상(carry), 증폭 전달, 연속 사냥(stk) / 조준 레이저(mkD), 표식 이전(mkXfer), 균열(crk, crkY) / 점사(bst 더 쏘는 발 수, bstD 뒤 발 피해), 반동 제어, 3점사
     carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, crk: 0, crkY: 0, bst: 0, bstD: 0,
     // 산성 분사기 스킬: 용해, 큰 폭발, 연쇄 용해 / 산성비, 장마, 폭우 / 점액 흔적, 끈적한 자국, 부패
@@ -1907,6 +1918,7 @@ function kill(e, st) {
   if (st && st.w) st.w.kills = (st.w.kills || 0) + 1;
   if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
   if (e.pf > 0 && e.pfS && e.pfS.pfMv) pfMove(e);   // 파편 이동 (T33e)
+  if (S.dvN > 0) devourOn(e);                 // 탐식 구체 (T33j): 탐식 구체가 떠 있을 때만
   if (st && st.hunt && st.w) { const w = st.w; w.hnN = Math.min(HUNT.n, (w.hnT > S.t ? w.hnN || 0 : 0) + 1); w.hnT = S.t + HUNT.t; }   // 사냥 본능 (T33c): 겹마다 시간은 함께 새로
   if (snipeW && st && st.w === snipeW) { snipeN++; if (st.stk) fx({ k: 'hkx', d: 0.9, x: e.x, y: e.y, r: e.r, c: st.color }); }   // 연속 사냥: 이 저격으로 처치 (✕ 자국)
   const bs = bstats();
@@ -2515,7 +2527,7 @@ function fire(w, slot, st) {
         for (let j = 0; j <= st.chain && cur; j++) {
           pts.push([cur.x, cur.y]); seq.push(cur);
           hit(cur, dmg, st);
-          dmg *= st.chainGrow ? 1 + st.chainGrow : 0.8;
+          dmg *= st.chainF;                  // 넘어갈 때마다 (기본 x0.8, 연쇄 증폭·승압 T33j)
           px = cur.x; py = cur.y;
           let nx = null, bd = st.jump;
           for (const e of S.enemies) {
@@ -2633,11 +2645,23 @@ function launchBall(w, wx, wy, tg, st) {
   for (let k = 0; k < n; k++) {
     const a = a0 + (n > 1 ? (k ? BALL_SPLIT : -BALL_SPLIT) : 0);
     S.pools.push({ kind: 'ball', wk: w, x: wx, y: wy - 10, vx: Math.sin(a) * BALL_SPD, vy: -Math.cos(a) * BALL_SPD, r: st.ballR * (1 + st.areaPct), t: st.ballT, d: st.ballT,
-      dps: st.dmg * st.ball, st, c: st.color, boom: st.ballTwin ? st.dmg * st.ballBoom : 0, sd: rnd() });
+      dps: st.dmg * st.ball, st, c: st.color, boom: st.ballTwin ? st.dmg * st.ballBoom : 0, sd: rnd(), zt: TS.spCd, add: 0 });
   }
   snd('ball');
 }
+// 탐식 구체 (T33j): 구체에 닿은 채 쓰러진 적 (누가 쓰러뜨렸든) 하나마다 커지고 오래 남는다. kill 에서 부른다
+function devourOn(e) {
+  for (let i = 0, n = S.pools.length; i < n; i++) {
+    const p = S.pools[i];
+    if (p.kind !== 'ball' || !p.st.devour || p.t <= 0 || !within(e.x - p.x, e.y - p.y, p.r + e.r * 0.5)) continue;
+    if (!p.r0) p.r0 = p.r;
+    p.r = Math.min(p.r0 * TS.dvMx, p.r + p.r0 * TS.dvR);
+    const a = Math.min(TS.dvT, TS.dvTx - p.add); if (a > 0) { p.add += a; p.t += a; p.d += a; }
+    p.gw = 0.35;                              // 화면용: 막 커짐
+  }
+}
 function ballTick(p, dt, seen) {
+  if (p.gw > 0) p.gw -= dt;
   p.x += p.vx * dt; p.y += p.vy * dt;
   const m = p.r * 0.5;
   if (p.x < m) { p.x = m; p.vx = Math.abs(p.vx); } else if (p.x > W - m) { p.x = W - m; p.vx = -Math.abs(p.vx); }
@@ -2650,8 +2674,18 @@ function ballTick(p, dt, seen) {
   }
   capPick(list, p.st.cap);
   for (let i = 0, n = list.length; i < n; i++) { const e = list[i]; got.add(e); dot(e, p.dps * dt, p.st); }
+  const st = p.st;
+  if (st.spark && p.t > 0 && (p.zt -= dt) <= 0) {   // 스파크 (T33j): 구체 밖의 가까운 적 하나에게 작은 번개
+    p.zt += TS.spCd;
+    let best = null, bd = p.r + TS.spR;
+    for (let i = 0, n = S.enemies.length; i < n; i++) {
+      const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y) - e.r * 0.5; if (d < bd) { bd = d; best = e; }
+    }
+    if (best) { hit(best, st.dmg * st.spark, st, true); fx({ k: 'bolt', d: 0.12, pts: [[p.x, p.y], [best.x, best.y]], c: st.color, sm: 1 }); }
+  }
   if (p.t <= 0 && p.boom) {                 // 쌍구전: 사라질 때 터진다 (최대 타격 수까지, 기절은 보스 제외)
-    const st = p.st, R = BALL_BOOM_R * (1 + st.areaPct), all = [];
+    const R = BALL_BOOM_R * (1 + st.areaPct), all = [];
     for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && within(o.x - p.x, o.y - p.y, R + o.r * 0.5)) all.push(o); }
     capPick(all, st.capBig);   // 큰 한 방 (T10c)
     bigFrom(p.x, p.y, 'ball');
@@ -3913,7 +3947,7 @@ function step(dt) {
 
   // 화염 지대
   const aSeen = new Map();
-  let eSeen = null, rSeen = null, bSeen = null, nSeen = null, lSeen = null;   // 전격기: 전기장, 줄, 구체 / 산성비, 점액 자국 (종류마다 따로)
+  let eSeen = null, rSeen = null, bSeen = null, nSeen = null, lSeen = null, dvN = 0;   // 전격기: 전기장, 줄, 구체 / 산성비, 점액 자국 (종류마다 따로)
   for (const p of S.pools) {
     p.t -= dt;
     if (p.acid) { if (p.rp) p.r = puddleR(p); acidTick(p, dt, aSeen); continue; }   // 폭우의 고이는 웅덩이: 반경이 커졌다 줄어든다
@@ -3921,7 +3955,7 @@ function step(dt) {
       case 'fire': fireTick(p, dt, aSeen); continue;
       case 'efield': fieldTick(p, dt, eSeen || (eSeen = new Map())); continue;
       case 'arc': arcTick(p, dt, rSeen || (rSeen = new Map())); continue;
-      case 'ball': ballTick(p, dt, bSeen || (bSeen = new Map())); continue;
+      case 'ball': ballTick(p, dt, bSeen || (bSeen = new Map())); if (p.st.devour) dvN++; continue;
       case 'rain': rainTick(p, dt, nSeen || (nSeen = new Map())); continue;
       case 'rip': ripTick(p, dt); continue;   // 물결 (T33h)
       case 'crk': crackTick(p, dt); continue;   // 균열 (T33i)
@@ -3930,6 +3964,7 @@ function step(dt) {
     }
     poolTick(p, dt);                         // 용융선, 잔광, 박격포 낙진
   }
+  S.dvN = dvN;                               // 탐식 구체가 떠 있는 수 (처치 때 devourOn 을 부를지)
 
   // 지뢰: 적이 밟으면 터진다
   if (S.mines.length) {
@@ -4643,7 +4678,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,

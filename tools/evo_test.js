@@ -111,7 +111,7 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
 
 /* 5. 선행 조건과 포인트 소모 */
 {
-  const S = game(), w = put('tesla', 0, 100, true);   // 예전 줄 모양(뿌리 5·윗단 5·궁극 3점)이 남은 무기 (박격포는 T33i 에서 나무로)
+  const S = game(), w = put('rail', 0, 100, true);   // 예전 줄 모양(뿌리 5·윗단 5·궁극 3점)이 남은 무기 (전격기는 T33j 에서 나무로)
   assert.strictEqual(UP(0, 0, 0).ok, false); assert.strictEqual(UP(0, 0, 0).reason, 'points');
   w.skp = 20;
   assert.strictEqual(UP(0, 0, 1).reason, 'lock'); assert.strictEqual(UP(0, 0, 2).reason, 'lock');
@@ -274,6 +274,7 @@ function layout(type, speed, line) {
   }
   const hpOf = (y) => (y >= 440 ? 1e4 : y >= 400 ? 2.5e4 : y >= 360 ? 6e4 : y >= 300 ? 2e5 : 1e12);   // 기지에 가까운 적일수록 죽기 쉽다. 안쪽 적은 안 죽는다
   if (type === 'acid') return L.map(([x, y], i) => foe2(x, y, { speed: speed || 0, hp: line === 1 ? 1e5 + i * 1e3 : 1500 + i * 260, maxHp: line === 1 ? 1e5 + i * 1e3 : 1500 + i * 260 }));   // 산성: 웅덩이에서 녹고 죽는 적이 나오게 (용해, 부패)
+  if (type === 'tesla' && line === 3) { const D = Core.WEAPONS.tesla.dmg * Math.pow(1.05, 100); return L.map(([x, y], i) => foe2(x, y, { speed: speed || 0, hp: D * (0.6 + i * 0.12), maxHp: D * (0.6 + i * 0.12) })); }   // 떠돌이 번개: 구체 안에서 쓰러지는 적이 나오게 (탐식 구체, T33j)
   if (type === 'rail') {   // 저격포는 체력이 가장 많은 적을 노린다. 과잉 살상: 한 발에 죽는 적 / 조준 레이저: 고정한 적을 몇 발에 잡고 다음 적으로 (표식 이전, 균열이 보이게 여러 발에 죽는 적) / 점사: 단단한 적
     if (line === 0) for (let y = 150; y <= 450; y += 50) for (let x = 50; x <= 450; x += 100) L.push([x + 20, y + 13]);   // 과잉 살상: 한 발에 여럿이 죽으므로 연속 사냥이 이어지게 적을 더 둔다
     const k = Core.WEAPONS.rail.dmg / 120;   // 장면 체력은 기본 공격력 120 에 맞춘 것이라 공격력을 바꾸면 같은 비율로 (2026-12-08 120 -> 108)
@@ -694,89 +695,113 @@ function scene(type, lines, secs, opt) {
     assert(seen.ms >= 3 && seen.drop >= 6 && seen.mini >= 6 && crk >= 6 && fall === 1, '미사일, 뒤따르는 폭탄, 분리 탄두, 균열, 낙진이 함께 ' + JSON.stringify(seen) + ' ' + crk + ' ' + fall); finite(num(Core.stats(w)), 'mortar combo'); }
   ok('박격포 나무: 핵탄두(충격파, 택일 연쇄 핵/낙진), 융단 폭격(폭탄창, 공습), 미사일(분리 탄두, 쌍발), 균열탄(여진, 택일 대지진/지연 신관)과 조합');
 }
-/* 7d. 전격기 새 줄: 낙뢰(3번째마다, 전기장, 먹구름), 전류 사슬(줄, 긴 방전, 고압 방전), 구전(4번째마다, 대형 구전, 쌍구전) */
+/* 7d. 전격기 나무 (T33j): 폭풍 [낙뢰 3 → 전기장 2 → 먹구름 3점] / 갈래 번개 [연쇄 증폭 3 → 다중 방전 2 → 승압 3점] / 전깃줄 [전류 사슬 3 → 긴 방전 2 → 고압 방전 3점]
+   / 떠돌이 번개 [구전 3 → 스파크 2 → 택일 쌍구전 3점 / 탐식 구체 3점] */
 {
-  const mk = (sk) => { game(1); const w = put('tesla', 2, 100, true); Core.skLines(w, sk); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; w.cd = 99; w.cl = 99; const st = Core.stats(w); st.crit = 0; return { w, S, st }; };
+  const TS = Core.TS;
+  const mk = (sk) => { game(1); const w = put('tesla', 2, 100, true); w.sk = sk; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; w.cd = 99; w.cl = 99; const st = Core.stats(w); st.crit = 0; return { w, S, st }; };
   const fireOnce = (w) => { const n0 = w.n; w.cd = 0; Core.step(1 / 60); w.cd = 99; assert.strictEqual(w.n, n0 + 1, '한 번 발사'); };
   const run = (sec, each) => { for (let i = 0, n = Math.round(sec * 60); i < n; i++) { Core.step(1 / 60); if (each) each(); } };
-  const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-4) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);   // 체력 1e12 에서 뺀 값이라 소수 자리가 거칠다
+  const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-4) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
   const took = (e) => 1e12 - e.hp;
   const newFx = (S, seen, k) => S.fx.filter((f) => f.k === k && !seen.has(f) && seen.add(f));
-  const cT = SKILLS.tesla.br[0].nodes[0].sc, cA = SKILLS.tesla.br[1].nodes[0].sc, cB = SKILLS.tesla.br[2].nodes[0].sc;   // 줄 배율
   const far = () => [foe2(50, 90), foe2(150, 60), foe2(350, 60), foe2(450, 90)];   // 사거리 밖, 서로 140 넘게 떨어져 연쇄되지 않는다
-  // 낙뢰 1: 3번째 공격마다 무작위 적 1명에게 D x 0.8c (전기장 없음). 낙뢰 3: 서로 다른 3명
-  { const { w, S, st } = mk([[1, 0, 0], [0, 0, 0], [0, 0, 0]]); foe2(250, 470); const fs = far(), seen = new WeakSet(), got = [];
+  // 낙뢰 1: 3번째 공격마다 무작위 적 1명에게 D x TS.th (전기장 없음). 낙뢰 3: 서로 다른 3명
+  { const { w, S, st } = mk({ thunderb: 1 }); foe2(250, 470); const fs = far(), seen = new WeakSet(), got = [];
     for (let k = 0; k < 6; k++) { fireOnce(w); got.push(newFx(S, seen, 'thunder').length); }
     assert.deepStrictEqual(got, [0, 0, 1, 0, 0, 1], '3번째마다 낙뢰 1줄기 ' + got);
-    const sum = fs.reduce((a, e) => a + took(e), 0); assert(sum === 0 || Math.abs(sum / (st.dmg * 0.8 * cT) - Math.round(sum / (st.dmg * 0.8 * cT))) < 1e-6, '낙뢰 피해 D x 0.8c');
+    const sum = fs.reduce((a, e) => a + took(e), 0); assert(sum > 0 && Math.abs(sum / (st.dmg * TS.th) - Math.round(sum / (st.dmg * TS.th))) < 1e-6, '낙뢰 피해 D x TS.th');
     assert(!S.pools.some((p) => p.kind === 'efield'), '전기장 없음');
-    w.sk[K(w, 0, 0)] = 3; Core.dirty(w); Core.stats(w).crit = 0; w.n = 2; fireOnce(w); const th = newFx(S, seen, 'thunder');
+    w.sk.thunderb = 3; Core.dirty(w); Core.stats(w).crit = 0; w.n = 2; fireOnce(w); const th = newFx(S, seen, 'thunder');
     assert.strictEqual(th.length, 3, '낙뢰 3: 3줄기'); assert.strictEqual(new Set(th.map((f) => f.x + ',' + f.y)).size, 3, '서로 다른 적'); assert(th.every((f) => f.y0 < 0 && !f.cl), '하늘에서'); }
-  // 전기장: 낙뢰 자리에 2초, 반경 45, 초당 D x 0.05 x r x c. 같은 무기의 전기장이 겹쳐도 한 번만
-  { const { w, S, st } = mk([[5, 3, 0], [0, 0, 0], [0, 0, 0]]); foe2(250, 470); far(); w.n = 2; fireOnce(w);
-    const ef = S.pools.filter((p) => p.kind === 'efield'); assert.strictEqual(ef.length, 5, '낙뢰 5줄기, 전기장 5개');
-    for (const p of ef) { assert(S.enemies.some((e) => e.x === p.x && e.y === p.y) && p.r === 45 && Math.abs(p.t - (2 - 1 / 60)) < 1e-9, '낙뢰 자리, 반경 45, 2초'); near(p.dps, st.dmg * 0.08 * 3 * cT, '전기장 피해'); }
+  // 전기장 2: 낙뢰 자리에 2초, 반경 45, 초당 D x TS.ef x 2. 같은 무기의 전기장이 겹쳐도 한 번만
+  { const { w, S, st } = mk({ thunderb: 3, efield: 2 }); foe2(250, 470); far(); w.n = 2; fireOnce(w);
+    const ef = S.pools.filter((p) => p.kind === 'efield'); assert.strictEqual(ef.length, 3, '낙뢰 3줄기, 전기장 3개');
+    for (const p of ef) { assert(S.enemies.some((e) => e.x === p.x && e.y === p.y) && p.r === 45 && Math.abs(p.t - (2 - 1 / 60)) < 1e-9, '낙뢰 자리, 반경 45, 2초'); near(p.dps, st.dmg * TS.ef * 2, '전기장 피해'); }
     const pr = foe2(ef[0].x + 30, ef[0].y); S.pools.push(Object.assign({}, ef[0]));   // 같은 자리에 하나 더 (겹침)
     const h0 = took(pr); run(1); near(took(pr) - h0, ef[0].dps * 1, '겹쳐도 한 번만 (1초)');
     run(1.2); assert(!S.pools.some((p) => p.kind === 'efield'), '2초 뒤 사라짐'); }
-  // 먹구름: 1초마다 무작위 적 1명에게 D x 1c, 구름 자리에서. 전기장도 남김
-  { const { w, S, st } = mk([[5, 5, 1], [0, 0, 0], [0, 0, 0]]); const fs = far(), seen = new WeakSet(); w.cl = 0.001; Core.step(1 / 60);
+  // 먹구름: 1초마다 무작위 적 1명에게 D x TS.cl, 구름 자리에서. 전기장도 남김
+  { const { w, S, st } = mk({ thunderb: 3, efield: 2, cloud: 1 }); const fs = far(), seen = new WeakSet(); w.cl = 0.001; Core.step(1 / 60);
     const th = newFx(S, seen, 'thunder'); assert.strictEqual(th.length, 1); const c = Core.cloudPos(2, Core.S.t);
     assert(th[0].cl === 1 && Math.abs(th[0].x0 - c[0]) < 1e-9 && Math.abs(th[0].y0 - c[1]) < 1e-9, '먹구름에서');
-    const hit1 = fs.find((e) => e.x === th[0].x && e.y === th[0].y); near(took(hit1), st.dmg * 1.6 * cT * CM + st.dmg * 0.08 * 5 * cT / 60, '먹구름 낙뢰 D x 1.6c (+ 전기장 한 틱)');
+    const hit1 = fs.find((e) => e.x === th[0].x && e.y === th[0].y); near(took(hit1), st.dmg * TS.cl + st.dmg * TS.ef * 2 / 60, '먹구름 낙뢰 D x TS.cl (+ 전기장 한 틱)');
     assert(S.pools.some((p) => p.kind === 'efield'), '전기장도 남김');
     let n = 1; run(10.2, () => { n += newFx(S, seen, 'thunder').length; }); assert.strictEqual(n, 11, '1초마다 ' + n); }
-  // 전류 사슬 1: 연쇄된 적 사이에 1초 남는 줄 (적을 따라 움직임), 줄에 닿는 적은 초당 D x 0.12c. 같은 두 적이면 시간만 새로. 줄끼리 겹쳐도 한 번만
-  { const { w, S, st } = mk([[0, 0, 0], [1, 0, 0], [0, 0, 0]]); const a = foe2(250, 470), b = foe2(250, 390), c = foe2(250, 310);
+  // 연쇄 증폭 3: 연쇄 +3 (적 6명까지), 넘어갈 때마다 피해 x TS.cd. 다중 방전 2: 번개 셋 (더한 번개 피해 x TS.md). 승압: 넘어갈 때마다 x TS.up
+  const row = () => { const L = []; for (let i = 0; i < 9; i++) L.push(foe2(250, 470 - i * 50)); return L; };   // 한 줄로 50 간격 (연쇄 거리 안)
+  { const { w, S, st } = mk({ chainb: 3 }); const L = row(), seen = new WeakSet(); fireOnce(w);
+    const b = newFx(S, seen, 'bolt'); assert.strictEqual(b.length, 1); assert.strictEqual(b[0].pts.length, 1 + 3 + 3 * TS.ch, '적 6명 연쇄');
+    for (let i = 0; i < 6; i++) near(took(L[i]), st.dmg * Math.pow(TS.cd, i), '피해 x cd 씩 ' + i); assert.strictEqual(took(L[6]), 0, '7번째는 안 맞음'); }
+  { const { w, S, st } = mk({ chainb: 3, multid: 2 }); const L = []; for (let i = 0; i < 18; i++) L.push(foe2(150 + (i % 3) * 100, 470 - Math.floor(i / 3) * 50)); const seen = new WeakSet(); fireOnce(w);
+    const b = newFx(S, seen, 'bolt'); assert.strictEqual(b.length, 3, '번개 셋'); const tot = L.reduce((a, e) => a + took(e), 0), sum = (n) => { let x = 0; for (let i = 0; i < n; i++) x += Math.pow(TS.cd, i); return x; };
+    assert(b.every((f) => f.pts.length >= 5), '각각 연쇄'); near(tot, st.dmg * (sum(b[0].pts.length - 1) + TS.md * (sum(b[1].pts.length - 1) + sum(b[2].pts.length - 1))), '더한 번개 피해 x TS.md', 1e-6); }
+  { const { w, S, st } = mk({ chainb: 3, multid: 2, stepup: 1 }); w.sk.multid = 0; Core.dirty(w); Core.stats(w).crit = 0; const L = row(); fireOnce(w);
+    for (let i = 0; i < 6; i++) near(took(L[i]), Core.stats(w).dmg * Math.pow(TS.up, i), '승압: 피해 x up 씩 ' + i); }
+  // 전류 사슬 1: 연쇄된 적 사이에 1초 남는 줄 (적을 따라 움직임), 줄에 닿는 적은 초당 D x TS.arc. 같은 두 적이면 시간만 새로. 줄끼리 겹쳐도 한 번만
+  { const { w, S, st } = mk({ arcb: 1 }); const a = foe2(250, 470), b = foe2(250, 390), c = foe2(250, 310);
     fireOnce(w); let arcs = S.pools.filter((p) => p.kind === 'arc');
     assert.strictEqual(arcs.length, 2, '줄 2개 (적 3명 연쇄)'); assert(!JSON.stringify(S.pools).includes('"ea"'), '적 참조는 저장되지 않음');
-    const dps = st.dmg * 0.2 * cA; for (const p of arcs) { near(p.dps, dps, '줄 피해'); assert(Math.abs(p.t - (1 - 1 / 60)) < 1e-9 && p.hw === 7); }
+    const dps = st.dmg * TS.arc; for (const p of arcs) { near(p.dps, dps, '줄 피해'); assert(Math.abs(p.t - (1 - 1 / 60)) < 1e-9 && p.hw === 7); }
     const by = foe2(262, 430);                // 첫 줄에 닿는 적
     const h0 = took(by), hb = took(b); run(0.5); near(took(by) - h0, dps * 0.5, '닿은 적 0.5초'); near(took(b) - hb, dps * 0.5, '두 줄 끝에 걸린 적도 한 번만');
     b.x = 280; Core.step(1 / 60); assert(arcs[0].x1 === 280 || arcs[1].x0 === 280 || arcs[0].x0 === 280 || arcs[1].x1 === 280, '적을 따라 움직임');
     S.enemies.splice(S.enemies.indexOf(by), 1); b.x = 250; fireOnce(w); assert.strictEqual(S.pools.filter((p) => p.kind === 'arc').length, 2, '같은 두 적: 시간만 새로');
     run(1.05); assert(!S.pools.some((p) => p.kind === 'arc'), '1초 뒤 사라짐'); }
-  // 긴 방전 5: 2.5초, 닿는 폭 x2, 피해 x1.5. 고압 방전: 줄 피해 2배, 사라질 때 닿아 있던 적에게 줄 피해 1초어치
-  { const { w, S, st } = mk([[0, 0, 0], [5, 5, 0], [0, 0, 0]]); foe2(250, 470); foe2(250, 390); fireOnce(w); const p = S.pools.find((q) => q.kind === 'arc');
-    assert(Math.abs(p.t - (2.5 - 1 / 60)) < 1e-9 && p.hw === 14, '긴 방전 5: 2.5초, 폭 x2'); near(p.dps, st.dmg * 1 * cA * 1.5, '전류 사슬 5: 1c, 긴 방전 5: 피해 x1.5');
-    const by = foe2(270, 430);               // 폭 14 + 9.5 안
+  // 긴 방전 2: 유지 +2 laT, 폭 x(1 + 2 laW), 피해 x(1 + 2 la). 고압 방전: 줄 피해 x(1 + hv), 사라질 때 닿아 있던 적에게 줄 피해 1초어치
+  { const { w, S, st } = mk({ arcb: 3, longarc: 2 }); foe2(250, 470); foe2(250, 390); fireOnce(w); const p = S.pools.find((q) => q.kind === 'arc');
+    near(p.t, 1 + 2 * TS.laT - 1 / 60, '긴 방전 유지'); near(p.hw, 7 * (1 + 2 * TS.laW), '폭'); near(p.dps, st.dmg * TS.arc * 3 * (1 + 2 * TS.la), '피해');
+    const by = foe2(250 + p.hw + 4, 430);
     const h0 = took(by); run(0.5); near(took(by) - h0, p.dps * 0.5, '넓어진 줄에 닿음'); }
-  { const { w, S, st } = mk([[0, 0, 0], [5, 5, 1], [0, 0, 0]]); foe2(250, 470); foe2(250, 390); fireOnce(w); const p = S.pools.find((q) => q.kind === 'arc');
-    near(p.dps, st.dmg * 1 * cA * 1.5 * (1 + 0.35 * CM), '고압 방전: 줄 피해 1 + 0.35 CAP_M 배'); const by = foe2(262, 430); let tot = 0, h = took(by), zap = 0;
-    run(2.6, () => { tot = took(by) - h; if (S.fx.some((f) => f.k === 'arcz')) zap = 1; });
-    near(tot, p.dps * (2.5 - 1 / 60) + p.dps, '닿은 동안 + 방전 1초어치 (마지막 틱은 부동소수 오차로 하나 더 들 수 있다)', 0.006); assert(zap, '방전 연출'); }
-  // 구전 1: 4번째 공격마다 표적 쪽으로 떠가는 구체 (반경 46, 초속 70, 4초). 닿는 적은 초당 D x 0.5c
-  { const { w, S, st } = mk([[0, 0, 0], [0, 0, 0], [1, 0, 0]]); const t = foe2(330, 300); const seen = new WeakSet(), got = [];
+  { const { w, S, st } = mk({ arcb: 3, longarc: 2, hvarc: 1 }); foe2(250, 470); foe2(250, 390); fireOnce(w); const p = S.pools.find((q) => q.kind === 'arc');
+    near(p.dps, st.dmg * TS.arc * 3 * (1 + 2 * TS.la) * (1 + TS.hv), '고압 방전: 줄 피해 x(1 + hv)'); const by = foe2(262, 430); let tot = 0, h = took(by), zap = 0;
+    run(p.t + 0.1, () => { tot = took(by) - h; if (S.fx.some((f) => f.k === 'arcz')) zap = 1; });
+    near(tot, p.dps * p.d - p.dps / 60 + p.dps, '닿은 동안 + 방전 1초어치 (마지막 틱은 부동소수 오차로 하나 더 들 수 있다)', 0.006); assert(zap, '방전 연출'); }
+  // 구전 1: 4번째 공격마다 표적 쪽으로 떠가는 구체 (반경 46, 초속 70, 4초). 닿는 적은 초당 D x TS.ball
+  { const { w, S, st } = mk({ ballb: 1 }); const t = foe2(330, 300); const seen = new WeakSet(), got = [];
     for (let k = 0; k < 8; k++) { fireOnce(w); got.push(S.pools.filter((p) => p.kind === 'ball' && !seen.has(p) && seen.add(p)).length); }
     assert.deepStrictEqual(got, [0, 0, 0, 1, 0, 0, 0, 1], '4번째마다 구체 ' + got);
     const b = S.pools.filter((p) => p.kind === 'ball').pop(); near(Math.hypot(b.vx, b.vy), 70, '초속 70'); assert(b.r === 46);
     const ang = Math.atan2(b.vx, -b.vy), want = Math.atan2(t.x - 250, 520 - 2 - 10 - t.y); near(ang, want, '표적 쪽으로');
-    const pr = foe2(b.x, b.y); const h0 = took(pr); run(1, () => { pr.x = b.x; pr.y = b.y; }); near(took(pr) - h0, st.dmg * 0.5 * cB * 1, '닿는 동안 초당 D x 0.5c');
+    const pr = foe2(b.x, b.y); const h0 = took(pr); run(1, () => { pr.x = b.x; pr.y = b.y; }); near(took(pr) - h0, st.dmg * TS.ball * 1, '닿는 동안 초당 D x TS.ball');
     run(3.1); assert(!S.pools.includes(b), '4초 뒤 사라짐');
     const wb = Object.assign({}, b, { x: 30, y: 300, vx: -70, vy: 0, t: 1 }); S.pools.push(wb); run(0.5); assert(wb.vx > 0 && wb.x >= wb.r * 0.5, '벽에서 튕김'); }
-  // 대형 구전 5: 반경 x1.25, 5.5초. 쌍구전: BALL_N2 번째 공격마다 둘 (하나의 피해 x BALL_TW)이 좌우로 갈라지고, 사라질 때 반경 BALL_BOOM_R 에 D x BALL_BOOM c 와 BALL_STUN 초 기절 (보스는 피해만)
-  { const { w, S, st } = mk([[0, 0, 0], [0, 0, 0], [5, 5, 1]]); foe2(250, 300); const got = [];
+  // 스파크 2: 구체가 TS.spCd 초마다 구체 밖 가까운 적 하나에게 D x TS.sp x 2 (작은 번개)
+  { const { w, S, st } = mk({ ballb: 3, spark: 2 }); foe2(250, 300); for (let k = 0; k < 4; k++) fireOnce(w); const b = S.pools.find((p) => p.kind === 'ball');
+    S.enemies.length = 0; b.vx = b.vy = 0; b.x = 200; b.y = 250; b.t = 3; const nearE = foe2(200 + b.r + 20, 250), farE = foe2(200 + b.r + TS.spR + 40, 250), seen = new WeakSet(); S.fx.length = 0;
+    const sp = []; run(2, () => { for (const f of newFx(S, seen, 'bolt')) if (f.sm) sp.push(f); }); assert.strictEqual(sp.length, Math.round(2 / TS.spCd), '스파크 ' + sp.length);
+    near(took(nearE), st.dmg * TS.sp * 2 * sp.length, '가까운 적에게 D x sp x 2'); assert.strictEqual(took(farE), 0, '먼 적은 안 맞음'); }
+  // 쌍구전: BALL_N2 번째 공격마다 둘 (하나의 피해 x BALL_TW)이 좌우로 갈라지고, 사라질 때 반경 BALL_BOOM_R 에 D x TS.tw 와 BALL_STUN 초 기절 (보스는 피해만)
+  { const { w, S, st } = mk({ ballb: 3, spark: 2, twinball: 1 }); foe2(250, 300); const got = [];
+    assert.strictEqual(Core.skillInfo(w, 'devour').reason, 'alt', '탐식 구체는 택일로 잠김');
     for (let k = 0; k < Core.BALL_N2 - 1; k++) { fireOnce(w); got.push(S.pools.filter((p) => p.kind === 'ball').length); } assert(got.every((n) => n === 0), '쌍구전: 그 사이에는 구체 없음 ' + got);
     fireOnce(w); const bs = S.pools.filter((p) => p.kind === 'ball');
-    assert.strictEqual(bs.length, 2, '쌍구전: BALL_N2 번째에 둘'); bs.forEach((b) => { near(b.r, 57.5, '반경 46 x 1.25'); assert(Math.abs(b.t - (5.5 - 1 / 60)) < 1e-9, '5.5초'); near(b.dps, st.dmg * 0.5 * 5 * cB * Core.BALL_TW, '하나의 피해 x BALL_TW'); });
+    assert.strictEqual(bs.length, 2, '쌍구전: BALL_N2 번째에 둘'); bs.forEach((b) => near(b.dps, st.dmg * TS.ball * 3 * Core.BALL_TW, '하나의 피해 x BALL_TW'));
     near(Math.atan2(bs[1].vx, -bs[1].vy) - Math.atan2(bs[0].vx, -bs[0].vy), 0.84, '좌우로 0.42 rad 씩');
     for (const b of bs) { b.vx = 0; b.vy = 0; b.t = 0.5; }
-    bs[0].x = 150; bs[0].y = 300; bs[1].x = 420; bs[1].y = 80; S.enemies.length = 0;
+    bs[0].x = 150; bs[0].y = 300; bs[1].x = 420; bs[1].y = 80; S.enemies.length = 0; w.sk.spark = 0; Core.dirty(w); for (const b of bs) b.st = Object.assign({}, b.st, { spark: 0 });
     const BR = Core.BALL_BOOM_R, inn = foe2(250, 300), out = foe2(150 + BR * 0.8, 300 + BR * 0.8), boss = foe2(150 - BR * 0.9, 300, { boss: true, type: 'giant' });
     run(0.6);
-    near(took(inn), st.dmg * Core.BALL_BOOM * cB * CM, '터짐 D x BALL_BOOM c x CAP_M'); near(took(boss), st.dmg * Core.BALL_BOOM * cB * CM, '보스도 피해');
+    near(took(inn), st.dmg * TS.tw, '터짐 D x TS.tw'); near(took(boss), st.dmg * TS.tw, '보스도 피해');
     assert(inn.stunT > Core.BALL_STUN - 0.4 && !(boss.stunT > 0), 'BALL_STUN 초 기절, 보스 제외'); assert.strictEqual(took(out), 0, '반경 밖은 그대로');
     assert(S.fx.some((f) => f.k === 'ballboom' && f.r === Core.BALL_BOOM_R)); }
-  // 세 줄을 함께: 낙뢰와 전기장, 줄, 구체가 함께 생긴다
-  for (const sk of [[[5, 5, 1], [5, 4, 0], [0, 0, 0]], [[0, 0, 0], [5, 4, 0], [5, 5, 1]], [[5, 4, 0], [1, 0, 0], [5, 5, 0]]]) {
+  // 탐식 구체: 닿은 채 쓰러진 적마다 반경 + r0 x dvR (최대 dvMx 배), 시간 + dvT (최대 + dvTx)
+  { const { w, S } = mk({ ballb: 3, spark: 2, devour: 1 }); foe2(250, 300); for (let k = 0; k < 4; k++) fireOnce(w); const b = S.pools.find((p) => p.kind === 'ball');
+    assert.strictEqual(Core.skillInfo(w, 'twinball').reason, 'alt', '쌍구전은 택일로 잠김'); assert(!b.boom, '터지지 않음');
+    S.enemies.length = 0; b.vx = b.vy = 0; const r0 = b.r, t0 = b.t;
+    for (let k = 0; k < 3; k++) foe2(b.x + k * 3, b.y, { hp: 1e-3, maxHp: 1 });
+    Core.step(1 / 60); near(b.r, r0 * (1 + 3 * TS.dvR), '셋 쓰러져 반경 +3 dvR'); near(b.t, t0 - 1 / 60 + 3 * TS.dvT, '시간 +3 dvT'); assert(b.gw > 0, '커지는 연출'); assert(b.d >= b.t);
+    for (let k = 0; k < 30; k++) foe2(b.x, b.y, { hp: 1e-3, maxHp: 1 }); for (let k = 0; k < 6; k++) Core.step(1 / 60);
+    near(b.r, r0 * TS.dvMx, '최대 반경'); near(b.add, TS.dvTx, '더해진 시간 최대'); }
+  // 네 가지를 함께 (택일 제외, 20점 안): 낙뢰와 전기장, 갈래 번개, 줄, 구체가 함께 생긴다
+  for (const sk of [{ thunderb: 3, efield: 2, cloud: 1, chainb: 3, multid: 2, stepup: 1, arcb: 3, ballb: 3 }, { arcb: 3, longarc: 2, hvarc: 1, ballb: 3, spark: 2, devour: 1, chainb: 3, thunderb: 1 }]) {
     const { w, S } = mk(sk); for (let i = 0; i < 12; i++) foe2(40 + (i % 5) * 100, 200 + Math.floor(i / 5) * 90, { speed: 0.02 }); w.cd = 0; w.cl = 0.5;
     const seen = {}; run(9, () => { for (const p of S.pools) seen[p.kind] = 1; for (const f of S.fx) seen[f.k] = 1; });
-    const want = ['bolt'].concat(sk[0][0] ? ['thunder'] : [], sk[0][1] ? ['efield'] : [], sk[1][0] ? ['arc'] : [], sk[2][0] ? ['ball'] : []);
-    for (const k of want) assert(seen[k], '줄 조합 ' + JSON.stringify(sk) + ': ' + k); finite(num(Core.stats(w)), 'tesla combo');
+    const want = ['bolt'].concat(sk.thunderb ? ['thunder'] : [], sk.efield ? ['efield'] : [], sk.arcb ? ['arc'] : [], sk.ballb ? ['ball'] : []);
+    for (const k of want) assert(seen[k], '가지 조합 ' + JSON.stringify(sk) + ': ' + k); finite(num(Core.stats(w)), 'tesla combo');
   }
-  ok('전격기 새 줄 3개: 낙뢰(3번째, 전기장, 먹구름), 전류 사슬(줄, 긴 방전, 고압 방전), 구전(4번째, 대형, 쌍구전)과 줄 조합');
+  ok('전격기 나무: 낙뢰(전기장, 먹구름), 연쇄 증폭(다중 방전, 승압), 전류 사슬(긴 방전, 고압 방전), 구전(스파크, 택일 쌍구전/탐식 구체)과 조합');
 }
-
 /* 7e. 저격포 새 줄: 과잉 살상(넘어가는 피해, 증폭 전달, 연속 사냥: 잡을 수 있는 적부터, 처치하면 빨리), 조준 레이저(고정과 겹, 표식 이전, 균열), 점사(뒤 발, 반동 제어, 3점사) */
 {
   const mk = (sk) => { game(1); const w = put('rail', 2, 100, true); Core.skLines(w, sk); Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; w.cd = 99; const st = Core.stats(w); st.crit = 0; return { w, S, st, D: st.dmg }; };
