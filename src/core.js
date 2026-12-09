@@ -2730,7 +2730,7 @@ function mirrorBeam(slot, st) {
   ol.sort((a, b) => a.y - b.y);
   if (ol.length > st.cap) ol.length = st.cap;
   for (const e of ol) { hit(e, st.dmg * st.mir, st); beamOn(e, st); }
-  fx({ k: 'beam', d: 0.24, x: cx, y0: 0, y1: Math.min(H, ol[ol.length - 1].y + 6), w: 12, c: st.color, sky: 1, rb: st.rainbow ? 1 : 0 });   // sky: 위에서 내리꽂는 거울 빔 (화면은 위에 거울 반짝임)
+  fx({ k: 'beam', d: 0.24, x: cx, y0: 20, y1: Math.min(H, ol[ol.length - 1].y + 6), w: 12, c: st.color, sky: 1, rb: st.rainbow ? 1 : 0, xs: (slot + 0.5) * LW });   // sky: 위에서 내리꽂는 거울 빔 (화면은 위의 거울판, xs 는 빛이 건너오는 쏜 레인)
 }
 // 과부하 (T33g): 상시 빔이 굵고 강한 동안 (주기 LS.odCd 초 중 마지막 LS.odT 초. 화면도 이것을 씀)
 function odOn(w, st) { return !!(st && st.od && st.always && w.oc != null && w.oc >= LS.odCd - LS.odT); }
@@ -3276,7 +3276,7 @@ function skillStep(w, i, st, dt) {
     }
     case 'laser': {                          // 상시 빔: 0.1초마다 피해, 5번에 한 번만 적중 효과. 과부하: LS.odCd 초마다 LS.odT 초 동안 굵고 강하게 (T33g)
       if (!st.always) break;
-      if (st.od) { const o0 = w.oc || 0; w.oc = o0 + dt; if (o0 < LS.odCd - LS.odT && w.oc >= LS.odCd - LS.odT) { fx({ k: 'odup', d: 0.5, x: wx, c: st.color }); snd('laser'); } if (w.oc >= LS.odCd) w.oc -= LS.odCd; }   // 켜지는 순간 연출
+      if (st.od) { const o0 = w.oc || 0; w.oc = o0 + dt; if (o0 < LS.odCd - LS.odT && w.oc >= LS.odCd - LS.odT) { fx({ k: 'odup', d: 0.5, x: wx, c: st.color, y0: H - st.range * H }); snd('laser'); } if (w.oc >= LS.odCd) w.oc -= LS.odCd; }   // 켜지는 순간 연출
       w.bt = (w.bt == null ? 0.1 : w.bt) - dt;
       if (w.bt > 1e-9) break;
       w.bt += 0.1; w.bk = (w.bk || 0) + 1;
