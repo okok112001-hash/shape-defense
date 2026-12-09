@@ -902,16 +902,21 @@ function scene(type, lines, secs, opt) {
   { const { w, S } = mk({ beacon: 3 }); const T = foeH(250, 200, 1e11), N = foeH(250, 300, 1e6), O = foeH(450, 520, 1e6);
     for (let i = 0; i < 66; i++) Core.step(1 / 60);
     const p = S.pools.find((q) => q.kind === 'bcn'); assert(p && p.x === 250 && Math.abs(p.y - (200 + RL.bcF)) < 1e-9, '표적 앞에 박힘');
-    assert(N.bcE > S.t && Math.abs(N.bcC - 3 * RL.bcC) < 1e-12 && Math.abs(N.bcD - 3 * RL.bcD) < 1e-12 && T.bcE > S.t, '원 안: 치명타 디버프'); assert(!(O.bcE > S.t), '원 밖: 없음');
+    assert(N.bcE > S.t && Math.abs(N.bcC - 3 * RL.bcC) < 1e-12 && Math.abs(N.bcD - 3 * RL.bcD) < 1e-12 && N.bcA === 1 && T.bcE > S.t, '원 안: 치명타 디버프 (3랭크 확정)'); assert(!(O.bcE > S.t), '원 밖: 없음');
     let n = 1; const seen = new Set([p]); for (let i = 0; i < 60 * (2 * RL.bcCd); i++) { Core.step(1 / 60); for (const q of S.pools) if (q.kind === 'bcn' && !seen.has(q)) { seen.add(q); n++; } }
     assert.strictEqual(n, 3, 'bcCd 초마다'); assert(T.hp === 1e11 && N.hp === 1e6, '감시 사격·임계 폭발 없으면 피해 없음'); }
+  // 확정 치명타 (사용자 2026-12-10): 3랭크 원 안의 적은 무기 치명타 확률과 상관없이 모두 치명타 (확률이 깎여도). 2랭크는 확률 +
+  { const { w, S } = mk({ beacon: 3 }); const N = foeH(250, 300, 1e11); for (let i = 0; i < 66; i++) Core.step(1 / 60);
+    const b = put('blaster', 0, 1), sb = Core.stats(b); sb.crit = -5; assert.strictEqual(Core.critP(sb, N), 1, '확정 치명타');
+    const O = foeH(450, 520, 1e11); assert(Core.critP(sb, O) < 0, '원 밖은 그대로');
+    assert(/모두 치명타/.test(Core.skillText(w, 'beacon', 3)) && !/90%/.test(Core.skillText(w, 'beacon', 3)) && /\+60%p/.test(Core.skillText(w, 'beacon', 2)), '설명: 3랭크는 확정 치명타, 2랭크는 확률'); }
   // 감시 사격 2: 원 안에서 체력이 가장 많은 적을 bwCd 초마다 bw x 2. 원 안에서 난 치명타를 센다
-  { const { w, S, D, st } = mk({ beacon: 3, bwatch: 2 }); st.bcC = 1e-12; st.bcD = 0; const T = foeH(250, 200, 1e11), N = foeH(250, 300, 1e6), O = foeH(450, 520, 1e6);
+  { const { w, S, D, st } = mk({ beacon: 3, bwatch: 2 }); st.bcC = 1e-12; st.bcD = 0; st.bcA = 0; const T = foeH(250, 200, 1e11), N = foeH(250, 300, 1e6), O = foeH(450, 520, 1e6);
     for (let i = 0; i < 60 + 60 * 2 + 30; i++) Core.step(1 / 60);
     const k = (1e11 - T.hp) / (2 * RL.bw * D); assert(k >= 4 && Math.abs(k - Math.round(k)) < 1e-6, '감시 사격 ' + k + '발'); assert(N.hp === 1e6 && O.hp === 1e6, '가장 많은 적만');
-    st.bcC = 1; const p = S.pools.find((q) => q.kind === 'bcn'); const c0 = p.cn; for (let i = 0; i < 60; i++) Core.step(1 / 60); assert(p.cn > c0, '치명타를 셈 ' + p.cn); }
+    st.bcA = 1; const p = S.pools.find((q) => q.kind === 'bcn'); const c0 = p.cn; for (let i = 0; i < 60; i++) Core.step(1 / 60); assert(p.cn > c0, '치명타를 셈 ' + p.cn); }
   // 임계 폭발: 사라질 때 반경 x bbR 안의 적에게 bb x (1 + 치명타 수 x bbK)
-  { const { w, S, D, st } = mk({ beacon: 3, bwatch: 2, bboom: 1 }); st.bcC = 1e-12; st.bcD = 0; st.bw = 0;
+  { const { w, S, D, st } = mk({ beacon: 3, bwatch: 2, bboom: 1 }); st.bcC = 1e-12; st.bcD = 0; st.bcA = 0; st.bw = 0;
     const N = foeH(250, 300, 1e9 + 1), O = foeH(450, 520, 1e9), E2 = foeH(250 + RL.bcR * 1.15, 300 + RL.bcF, 1e9);
     for (let i = 0; i < 66; i++) Core.step(1 / 60);
     const p = S.pools.find((q) => q.kind === 'bcn'); assert(p);
