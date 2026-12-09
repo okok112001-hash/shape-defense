@@ -31,11 +31,13 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       'j': (4, 'acid', 60, 12, {'holdb': 3, 'focus': 3, 'meltb': 2}, 'prismb', 'h', 'ask'),
       # T33e 블래스터 나무 (실제 나무, live = 나무를 바꾸지 않고 그 칸에 무기만 놓음): k 택일 고른 뒤 세 가지에 찍음, l 택일 확인 창
       'k': (4, 'blaster', 100, 20, {'gatling': 3, 'spray': 1, 'heatw': 1, 'turret': 3, 'twinturr': 1, 'stick': 3, 'pfspread': 2}, 'uboom', 'live'),
-      'l': (4, 'blaster', 100, 20, {'gatling': 3, 'spray': 1, 'turret': 3, 'twinturr': 1}, 'volley', 'live', 'ask')}
+      'l': (4, 'blaster', 100, 20, {'gatling': 3, 'spray': 1, 'turret': 3, 'twinturr': 1}, 'volley', 'live', 'ask'),
+      # T33f 산탄포 나무: m 세 가지에 찍음
+      'm': (4, 'shotgun', 100, 20, {'slugb': 3, 'twoshot': 1, 'homer': 1, 'flameb': 3, 'sea': 2, 'mineb': 3, 'quickm': 2}, 'chainm', 'live')}
 TREES = """window.__trees={
   g: Core.TREE([Core.LINE('탄막', [Core.SN('gatling', 3), Core.SN('heatw', 2), Core.SN('spray', 1, 3)]),
     Core.LINE('빛살', [Core.SN('stick', 2), Core.SN('pfspread', 3), Core.SN('uboom', 1, 3, {alt: 'a'}), Core.SN('turret', 2, 1, {par: 'pfspread', alt: 'a'}), Core.SN('drone', 3), Core.SN('twinturr', 1, 3)]),
-    Core.LINE('강타', [Core.SN('slugb', 3), Core.SN('heavyb', 2)]), Core.LINE('용의 숨결', [Core.SN('flameb', 3)]),
+    Core.LINE('강타', [Core.SN('slugb', 3), Core.SN('twoshot', 1, 2)]), Core.LINE('용의 숨결', [Core.SN('flameb', 3)]),
     Core.LINE('함정', [Core.SN('mineb', 2), Core.SN('quickm', 3), Core.SN('chainm', 1, 2)])]),
   h: Core.TREE([Core.LINE('끈질긴 빛', [Core.SN('holdb', 3), Core.SN('focus', 3), Core.SN('always', 1, 3, {alt: 'x'}), Core.SN('prismb', 3, 1, {par: 'focus', alt: 'x'}), Core.SN('spectrum', 2)]),
     Core.LINE('달군 바닥', [Core.SN('meltb', 2), Core.SN('afterh', 3), Core.SN('vanish', 1, 3)]),

@@ -2247,6 +2247,12 @@ const SPRAY_ON = 2.4, SPRAY_RL = 1.2;
 const BL = { gat: 0.07, spray: 1.68, hwD: 1.75, hwB: 0.25, hwR: 0.5, hwA: 0.55, endT: 0.8, endB: 1.5, endR: 0.25, turD: 0.09, droneM: 2.2, volCd: 4, volD: 4.5,
   pfD: 0.92, pfSp: 2, ubM: [0.035, 0.06, 0.09], mvM: 1.7 };
 const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
+// 산탄포 나무 (T33f, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
+//   slug: 슬러그탄 랭크당 피해 (공격력 배수). ag: 2연발 두 번째 발사 피해 배수 (슬러그탄·용 머리도 다시 나감). hr: 홈런 확률 (슬러그에 맞은 보스 아닌 적)
+//   flame: 화염 산탄 랭크당 초당 화상. sea: 불바다 랭크당 초당 피해. drg: 용 머리 피해
+//   mine: 산탄 지뢰 랭크당 피해. mcd·mmx: 빠른 매설 랭크당 설치 간격 단축(초)·최대 개수. chain: 연쇄 지뢰 랭크당 작은 지뢰 피해 (지뢰 피해 배수)
+//   clay: 크레모아 피해 배수 (지뢰 피해에 곱함), clR·clA: 쇠구슬이 닿는 길이·반각, clT: 알아채는 길이
+const SG = { slug: 0.34, ag: 0.22, hr: 0.035, flame: 0.16, sea: 0.07, drg: 2.8, mine: 0.56, mcd: 0.9, mmx: 1, chain: 0.2, clay: 2.2, clR: 170, clA: 0.5, clT: 120 };
 // 연속 사냥 (저격포 과잉 살상 궁극, T9d): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -STREAK_K x STREAK_F^(연속 처치 수) (줄 배율과 무관)
 //   T10b: 이어서 처치할수록 줄어드는 폭이 STREAK_F 배씩 작아진다 (처치하지 못하면 처음부터). 다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져
 //   대기 -70% 가 계속 걸리면 다른 줄의 두 배 가까이 셌다 (섞인 팀 2.85 대 1.46)
@@ -2259,15 +2265,14 @@ const MARK_MAX = 5, CRACK_P = 0.1, CRACK_Y = 3;
 //   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 슬러그, 용 머리는 원래 제한이 없다
 //   초신성: NOVA_N 번째 파동마다 피해 x(1 + NOVA_K r), 쌍성 TWIN_N 번째. 잔광 HALO_T 초
 //   핵탄두: NUKE_N 번째 포탄마다 범위 x(NUKE_R0 + 0.1 r), 피해 x(1 + NUKE_K r), 연쇄 핵 NUKE_N2 번째
-//   슬러그: SLUG_N 번째 발사마다 피해 (0.4 + 0.2 r) x SLUG_K, 밀어냄 SLUG_KN, 묵직한 탄 기절 SLUG_STN r 초
-//   용 머리: DRAGON_N 번째 발사마다 공격력 x DRAGON_M
+//   슬러그: SLUG_N 번째 발사마다 (피해 SG.slug), 밀어냄 SLUG_KN. 용 머리: DRAGON_N 번째 발사마다 (피해 SG.drg)
 //   쌍구전: BALL_N2 번째 공격마다 구체 둘 (하나의 피해 x BALL_TW), 사라질 때 반경 BALL_BOOM_R 에 공격력 x BALL_BOOM, BALL_STUN 초 기절
 //   산성비: RAIN_CD 초마다, 초당 공격력의 RAIN_K r. 장마 지속 +RAIN_UP r 초 (비가 레인을 금방 비워 간격 x2 에 그쳤다)
 const BIG_CAP = 3;
 const NOVA_N = 15, NOVA_K = 0.36, TWIN_N = 9, HALO_T = 3;
 const NUKE_N = 12, NUKE_R0 = 2.0, NUKE_K = 0.4, NUKE_N2 = 7;
-const SLUG_N = 9, SLUG_K = 3, SLUG_KN = 36, SLUG_STN = 0.18;
-const DRAGON_N = 15, DRAGON_M = 3;
+const SLUG_N = 9, SLUG_KN = 36;
+const DRAGON_N = 15;
 const BALL_N2 = 12, BALL_TW = 1.5, BALL_BOOM_R = 140, BALL_BOOM = 2.2, BALL_STUN = 1.2;
 const RAIN_CD = 16, RAIN_K = 0.55, RAIN_UP = 0.4;
 //   폭우 (T10d): 비가 오는 동안 레인의 PUD_SITE 곳에 웅덩이가 고여 커지고 (한 곳에 PUD_LOBE 덩이가 번져 이어짐), 그친 뒤 PUD_DRY 초 동안 말라 줄어든다.
@@ -2293,18 +2298,17 @@ const NEWSK = {
   pfspread: { name: '파편 확산', d: (k) => `파편이 터질 때 주변 적 ${BL.pfSp * k}명에게 파편이 하나씩 박힘`, ap: (s, k) => { s.pfSp = BL.pfSp * k; } },
   uboom:    { name: '유폭', d: (k) => `파편이 터질 때 근처에서 파편이 박힌 적도 같이 터지고 파편을 퍼뜨림 (피해는 박힌 개수에 비례, 다 찼을 때 터지는 피해의 ${pc(BL.ubM[k - 1])}%까지)`, ap: (s, k) => { s.pfCh = BL.ubM[k - 1]; } },
   pfmove:   { name: '파편 이동', d: () => `파편이 박힌 적이 죽으면 그 파편이 가까운 적으로 옮겨 박힘. 터지는 피해 x${r1(BL.mvM)}`, ap: (s) => { s.pfMv = 1; s.pf *= BL.mvM; } },
-  // 산탄포 - 슬러그
-  slugb:    { name: '슬러그탄', d: (k, c) => `${SLUG_N}번째 발사마다 정면에 대형 탄: 피해 공격력의 ${pc((0.4 + 0.2 * k) * SLUG_K * c)}%, 모든 적 관통, 밀어냄 ${SLUG_KN}`, ap: (s, k, c) => { s.slug = (0.4 + 0.2 * k) * SLUG_K * c; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
-  heavyb:   { name: '묵직한 탄', d: (k) => `슬러그에 맞은 적이 ${r1(SLUG_STN * k)}초 기절 (보스 제외)`, ap: (s, k) => { s.slugStun = SLUG_STN * k; } },
-  twinslug: { name: '쌍열', d: (k) => `슬러그를 정면과 양옆 3레인 모두에 발사${` (슬러그 피해 x${r1(cm(k))})`}`, ap: (s, k) => { s.slugTwin = 1; s.slug *= cm(k); } },
-  // 산탄포 - 용의 숨결
-  flameb:   { name: '화염 산탄', d: (k, c) => `산탄이 부채꼴 불꽃으로 바뀜. 맞은 적은 3초간 초당 공격력의 ${pc(0.2 * k * c)}% 화상`, ap: (s, k, c) => { s.flame = 0.2 * k * c; } },
-  sea:      { name: '불바다', d: (k, c) => `탄이 지나간 자리에 2초간 불길이 남음. 불길 위의 적은 초당 공격력의 ${pc(0.06 * k * c)}% 피해`, ap: (s, k, c) => { s.sea = 0.06 * k * c; } },
-  dragon:   { name: '용 머리', d: (k, c) => `${DRAGON_N}번째 발사마다 용 머리 불길이 정면 레인 끝까지 뻗음. 닿는 모든 적에게 공격력의 ${pc(DRAGON_M * c * cm(k))}% 피해`, ap: (s, k, c) => { s.dragon = DRAGON_M * c * cm(k); } },
-  // 산탄포 - 지뢰
-  mineb:    { name: '산탄 지뢰', d: (k, c) => `4초마다 사거리 안에 지뢰를 깜. 밟으면 폭발 (반경 60, 공격력의 ${pc(1.35 * k * c)}%). 최대 3개, 12초 유지`, ap: (s, k, c) => { s.mine = 1.35 * k * c; s.mineMax += 3; s.mineCd += 4; } },
-  quickm:   { name: '빠른 매설', d: (k) => `설치 간격 -${r1(0.4 * k)}초 (${r1(4 - 0.4 * k)}초), 최대 ${3 + (k >= 3 ? 1 : 0) + (k >= 5 ? 1 : 0)}개`, ap: (s, k) => { s.mineCd -= 0.4 * k; s.mineMax += (k >= 3 ? 1 : 0) + (k >= 5 ? 1 : 0); } },
-  chainm:   { name: '연쇄 지뢰', d: (k) => `지뢰가 터지면 적을 밀어내고 (세기 20) 작은 지뢰 2개가 흩어짐 (피해 ${pc(0.4 * cm(k))}%)`, ap: (s, k) => { s.mineChain = cm(k); } },
+  // 산탄포 (T33f, 사용자와 정함 2026-12-09): 강타 / 용의 숨결 / 함정. 수치는 SG 한곳
+  slugb:    { name: '슬러그탄', d: (k) => `${SLUG_N}번째 발사마다 정면에 대형 탄: 피해 공격력의 ${pc(SG.slug * k)}%, 모든 적 관통, 밀어냄 ${SLUG_KN}`, ap: (s, k) => { s.slug = SG.slug * k; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
+  twoshot:  { name: '2연발', d: () => `발사 직후 한 번 더 발사 (피해 ${pc(SG.ag)}%, 슬러그탄도 다시 나감)`, ap: (s) => { s.again = SG.ag; } },
+  homer:    { name: '홈런', d: () => `슬러그탄에 맞은 적이 ${pc(SG.hr)}% 확률로 전장 밖으로 날아감 (보스 제외)`, ap: (s) => { s.hr = SG.hr; } },
+  flameb:   { name: '화염 산탄', d: (k) => `산탄이 부채꼴 불꽃으로 바뀜. 맞은 적은 3초간 초당 공격력의 ${pc(SG.flame * k)}% 화상`, ap: (s, k) => { s.flame = SG.flame * k; } },
+  sea:      { name: '불바다', d: (k) => `탄이 지나간 자리에 2초간 불길이 남음. 불길 위의 적은 초당 공격력의 ${pc(SG.sea * k)}% 피해`, ap: (s, k) => { s.sea = SG.sea * k; } },
+  dragon:   { name: '용 머리', d: () => `${DRAGON_N}번째 발사마다 용 머리 불길이 정면 레인 끝까지 뻗음. 닿는 모든 적에게 공격력의 ${pc(SG.drg)}% 피해`, ap: (s) => { s.dragon = SG.drg; } },
+  mineb:    { name: '산탄 지뢰', d: (k) => `4초마다 사거리 안에 지뢰를 깜. 밟으면 폭발 (반경 60, 공격력의 ${pc(SG.mine * k)}%). 최대 3개, 12초 유지`, ap: (s, k) => { s.mine = SG.mine * k; s.mineMax += 3; s.mineCd += 4; } },
+  quickm:   { name: '빠른 매설', d: (k) => `설치 간격 -${r1(SG.mcd * k)}초 (${r1(4 - SG.mcd * k)}초), 최대 ${3 + SG.mmx * k}개`, ap: (s, k) => { s.mineCd -= SG.mcd * k; s.mineMax += SG.mmx * k; } },
+  chainm:   { name: '연쇄 지뢰', d: (k) => `지뢰가 터지면 적을 밀어내고 (세기 20) 작은 지뢰 2개가 흩어짐 (피해 ${pc(SG.chain * k)}%)`, ap: (s, k) => { s.mineChain = SG.chain * k; } },
+  clay:     { name: '크레모아', d: () => `지뢰가 크레모아로 바뀜: 앞쪽에 적이 다가오면 위로 쇠구슬을 부채꼴로 퍼부음 (공격력의 ${pc(SG.mine * 3 * SG.clay)}%, 최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.clay = SG.clay; } },
   // 레이저 - 지속 빔
   holdb:    { name: '지속 빔', d: (k, c) => `빔이 ${r1(0.2 + 0.1 * k)}초 유지되며 0.1초마다 공격력의 ${pc(0.2 * c)}% 피해`, ap: (s, k, c) => { s.holdT = 0.2 + 0.1 * k; s.holdD = 0.2 * c; } },
   focus:    { name: '초점', d: (k, c) => `빔이 같은 적을 맞히는 동안 틱마다 피해 +${r1(3 * k * c)}% 누적 (최대 20번)`, ap: (s, k, c) => { s.focus = 0.03 * k * c; } },
@@ -2407,9 +2411,9 @@ const SKILLS0 = {
   blaster: [LINE('탄막', [SN('gatling', 3), SN('spray', 1, 2), SN('heatw', 1, 3, { alt: 'bA' }), SN('endless', 1, 3, { par: 'spray', alt: 'bA' })]),   // T33e
             LINE('지원 사격', [SN('turret', 3), SN('twinturr', 1, 2), SN('drone', 1, 3, { alt: 'bB' }), SN('volley', 1, 3, { par: 'twinturr', alt: 'bB' })]),
             LINE('기폭', [SN('stick', 3), SN('pfspread', 2), SN('uboom', 3), SN('pfmove', 1, 3)])],
-  shotgun: [LINE('강타', [SNW('slugb', 'root'), SNW('heavyb', 'up'), SNW('twinslug', 'cap')], 0.4),
-            LINE('용의 숨결', [SNW('flameb', 'root'), SNW('sea', 'up'), SNW('dragon', 'cap')]),
-            LINE('함정', [SNW('mineb', 'root'), SNW('quickm', 'up'), SNW('chainm', 'cap')], 0.42)],
+  shotgun: [LINE('강타', [SN('slugb', 3), SN('twoshot', 1, 2), SN('homer', 1, 3)]),   // T33f
+            LINE('용의 숨결', [SN('flameb', 3), SN('sea', 2), SN('dragon', 1, 3)]),
+            LINE('함정', [SN('mineb', 3), SN('quickm', 2), SN('chainm', 3), SN('clay', 1, 3)])],
   laser:   [LINE('끈질긴 빛', [SNW('holdb', 'root'), SNW('focus', 'up'), SNW('always', 'cap')], 0.35),
             LINE('프리즘', [SNW('prismb', 'root'), SNW('spectrum', 'up'), SNW('rainbow', 'cap')], 0.5),
             LINE('달군 바닥', [SNW('meltb', 'root'), SNW('afterh', 'up'), SNW('vanish', 'cap')])],
@@ -2817,7 +2821,7 @@ function blankStats(lanes, chain) {
     // 블래스터 스킬 (T33e): 개틀링, 난사, 열파, 끝없는 탄띠 / 보조 포탑, 쌍포탑, 추적 드론, 일제 포화 / 점착탄, 파편 확산, 유폭, 파편 이동
     gat: 0, spray: 0, beltM: 0, rlM: 0, hw: 0, hwB: 0, endT: 0, pk: 0.55, tur: 0, turD: 0, turTwin: 0, drone: 0, vol: 0, pf: 0, pfSp: 0, pfCh: 0, pfMv: 0,
     // 산탄포 스킬: 슬러그 / 용의 숨결 / 지뢰
-    slugKn: 0, slugStun: 0, slugTwin: 0, slugEvery: 0, flame: 0, sea: 0, dragon: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
+    slugKn: 0, slugEvery: 0, hr: 0, clay: 0, flame: 0, sea: 0, dragon: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
     // 레이저 스킬: 지속 빔 / 프리즘 / 용융
     holdT: 0, holdD: 0, focus: 0, always: 0, alwaysM: 0, prism: 0, prismUp: 0, rainbow: 0, melt: 0, meltT: 0, meltSlow: 0, vap: 0,
     // 펄스 스킬: 초신성 / 위성 구체 / 역장
@@ -3749,6 +3753,11 @@ function allyGo(e, st) {
   bullet(x, y, 0, 0, st, 1e4, { split: 0, rico: 0, pierce: 1e9, r, sp: BUGLE.sp, wt: sw, al: { hp, ty: e.type, r, h0: hp, big: big ? 1 : 0 } });
   fx({ k: 'als', d: sw + 0.6, w: sw, x, y, ex: e.x, ey: e.y, r, c: st.color, big: big ? 1 : 0, sd: (e.x * 0.137 + e.y * 0.071 + S.t * 3.1) % 1 });   // 소환 연출: 쓰러진 자리에서 넋이 레인 아래로, 바닥에서 소환 (T32e)
 }
+// 홈런 (T33f): 슬러그에 맞은 적이 전장 밖으로 날아간다 (= 남은 체력을 다 깎는 즉사. 연출 'homer' 는 탄이 가는 쪽 위로 멀리 날아감)
+let HRK = null;
+function homeRun(e, b) {
+  HRK = b; credit(b.st, e.hp, e); e.hp = 0; kill(e, b.st); HRK = null;
+}
 function kill(e, st) {
   if (e.dead) return;
   if (e.cr) { crateOpen(e); return; }        // 보급 상자: 처치가 아니다
@@ -3765,7 +3774,8 @@ function kill(e, st) {
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
   if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
   if (st && st.bugle && !e.boss && !alIn && rnd() < st.bugle) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다
-  if (BIGK && !e.boss) flingFx(e);           // 큰 한 방으로 쓰러짐 (T10c)
+  if (HRK) { fx({ k: 'homer', d: 1.3, x: e.x, y: e.y, r: e.r, ty: e.type, sd: (e.x * 0.137 + e.y * 0.071) % 1, s: e.x < W / 2 ? -1 : 1 }); snd('homer'); }   // 홈런 (T33f)
+  else if (BIGK && !e.boss) flingFx(e);      // 큰 한 방으로 쓰러짐 (T10c)
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
   if (e.boss) fx({ k: 'bosskill', d: 1.1, x: e.x, y: e.y, r: e.r, type: e.type });   // 보스 처치 연출 (화면 흔들림 포함)
   snd(e.boss ? 'bossdie' : 'kill');
@@ -4207,7 +4217,7 @@ function fire(w, slot, st) {
     }
     case 'shotgun': {
       if (!nearest(wx, st)) return false;
-      w.n++;
+      if (!st.ag2) w.n++;   // 2연발의 두 번째 발사는 발사 수를 세지 않는다 (같은 발사를 한 번 더: 슬러그탄·용 머리도 다시 나감, T33f)
       if (st.flame) fx({ k: 'fcone', d: 0.28, x: wx, y: wy - 8, sp: Math.min(1.05, 0.46 + 0.2 * st.lanes), c: '#ff7a2e' });   // 화염 산탄: 부채꼴 불꽃
       else {
         fx({ k: 'cone', d: 0.18, x: wx, y: wy - 8, sp: Math.min(1.05, 0.42 + 0.2 * st.lanes), c: st.color });   // 부채꼴 폭발과 연기
@@ -4223,12 +4233,9 @@ function fire(w, slot, st) {
         for (let i = 0; i < n; i++) bullet(wx, wy, ang + (i === 0 ? 0 : (rnd() - 0.5) * 0.16), st.dmg * (i === 0 ? 1 : st.shotMul || CFG.extraShotMul), st, dist, po);
         if (st.sea) seaStrip(w, j, wx, wy, ang, st);   // 불바다: 탄이 지나간 궤적에 불길
       }
-      if (st.slug && w.n % st.slugEvery === 0) {      // 슬러그탄 (쌍열: 양옆 레인에도)
-        const sd = { pierce: 99, r: 12, kn: st.slugKn, stn: st.slugStun, big: 1, slg: 1, bk: 'slug' };
-        for (let j = st.slugTwin ? Math.max(0, slot - 1) : slot, je = st.slugTwin ? Math.min(LANES - 1, slot + 1) : slot; j <= je; j++) {
-          bullet((j + 0.5) * LW, wy, 0, st.dmg * st.slug, st, H + 120, sd);
-          fx({ k: 'slugf', d: 0.3, x: (j + 0.5) * LW, y: wy - 6, c: st.color });   // 발사 순간의 충격 고리
-        }
+      if (st.slug && w.n % st.slugEvery === 0) {      // 슬러그탄
+        bullet(wx, wy, 0, st.dmg * st.slug, st, H + 120, { pierce: 99, r: 12, kn: st.slugKn, big: 1, slg: 1, bk: 'slug' });
+        fx({ k: 'slugf', d: 0.3, x: wx, y: wy - 6, c: st.color });   // 발사 순간의 충격 고리
       }
       if (st.dragon && w.n % DRAGON_N === 0) {   // 용 머리: 정면 레인 끝까지 뻗는 불길. 닿는 모든 적에게 같은 피해 (화염 산탄 화상은 붙이지 않는다, T6)
         bullet(wx, wy, 0, st.dmg * st.dragon, st, H + 120, { pierce: 999, r: 30, rico: 0, split: 0, drg: 1, bk: 'dragon', sp: 400, c: '#ff7a2e' });   // T9a: 천천히 (780 에서), 몸통이 길게 따라온다
@@ -4942,7 +4949,7 @@ function skillStep(w, i, st, dt) {
       w.mt = Math.max(0.5, st.mineCd);
       const j = Math.max(0, Math.min(LANES - 1, i - st.lanes + Math.floor(rnd() * (2 * st.lanes + 1))));
       const x = (j + 0.5) * LW + (rnd() - 0.5) * 50, y = H - st.range * H * (0.3 + 0.6 * rnd());
-      S.mines.push({ x, y, t: 12, tr: 16, R: 60 * (1 + st.areaPct), dmg: st.dmg * st.mine, st, wk: w, mini: 0, ph: rnd() * 6 });
+      S.mines.push({ x, y, t: 12, tr: 16, R: 60 * (1 + st.areaPct), dmg: st.dmg * st.mine, st, wk: w, mini: 0, ph: rnd() * 6, cl: st.clay ? 1 : 0 });   // cl: 크레모아 (T33f)
       fx({ k: 'boom', d: 0.15, x, y, r: 16, c: st.color, mset: 1 });   // mset: 설치 순간 (화면은 지뢰가 날아와 내려앉는 모습으로 그린다)
       break;
     }
@@ -5050,19 +5057,36 @@ function poolTick(p, dt) {
     if (melt && p.slow && !e.dead && !ghW(st)) slowOn(e, st, e.boss ? p.slow * 0.5 : p.slow, 0.25);
   }
 }
+// 크레모아 (T33f): 위쪽(적이 오는 쪽) 부채꼴. 쇠구슬이 닿는 범위 (길이 SG.clR, 반각 SG.clA). 알아채는 범위는 길이 SG.clT
+function clayIn(m, e, L) {
+  const dx = e.x - m.x, dy = m.y - e.y, d = Math.hypot(dx, dy);
+  return d <= L + e.r * 0.5 && (d < e.r + 8 || (dy > 0 && Math.abs(Math.atan2(dx, dy)) <= SG.clA + Math.atan2(e.r * 0.5, Math.max(1, d))));
+}
 // 연쇄 지뢰: 밀어내고 작은 지뢰가 흩어진다
 function mineBlast(m) {
   m.dead = true;
   const st = m.st;
   const n0 = S.fx.length;
-  explode(m.x, m.y, m.R, m.dmg, st);
-  if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].mine = m.mini ? 2 : 1;   // 화면용 표시: 지뢰 폭발
+  let inR;
+  if (m.cl) {                                // 크레모아: 위쪽 부채꼴 안의 적에게 쇠구슬 (기지에 가까운 적부터 최대 타격 수 x BIG_CAP)
+    snd('boom');
+    fx({ k: 'clay', d: 0.45, x: m.x, y: m.y, L: SG.clR, a: SG.clA, c: st.color, sd: m.ph });
+    const list = [];
+    for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && clayIn(m, o, SG.clR)) list.push(o); }
+    capPick(list, st.capBig);
+    for (const o of list) hit(o, m.dmg * st.clay, st, true);
+    inR = (o) => clayIn(m, o, SG.clR);
+  } else {
+    explode(m.x, m.y, m.R, m.dmg, st);
+    if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].mine = m.mini ? 2 : 1;   // 화면용 표시: 지뢰 폭발
+    inR = (o) => within(o.x - m.x, o.y - m.y, m.R + o.r * 0.5);
+  }
   if (!st.mineChain) return;
-  if (!ghW(st)) for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.boss && within(o.x - m.x, o.y - m.y, m.R + o.r * 0.5)) knockE(o, 20 * chRes()); }
+  if (!ghW(st)) for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.boss && inR(o)) knockE(o, 20 * chRes()); }
   if (m.mini || S.mines.length >= 60) return;
   for (let k = 0; k < 2; k++) {
     const a = (k + rnd() * 0.8) * Math.PI, d = 40 + rnd() * 30;
-    S.mines.push({ x: Math.max(12, Math.min(W - 12, m.x + Math.cos(a) * d)), y: Math.max(20, Math.min(H - 12, m.y + Math.sin(a) * d)), t: 12, tr: 12, R: 40, dmg: m.dmg * 0.4 * st.mineChain, st, wk: m.wk, mini: 1, ph: rnd() * 6, ox: m.x, oy: m.y });
+    S.mines.push({ x: Math.max(12, Math.min(W - 12, m.x + Math.cos(a) * d)), y: Math.max(20, Math.min(H - 12, m.y + Math.sin(a) * d)), t: 12, tr: 12, R: 40, dmg: m.dmg * st.mineChain, st, wk: m.wk, mini: 1, ph: rnd() * 6, ox: m.x, oy: m.y });
   }
 }
 
@@ -5423,7 +5447,7 @@ function step(dt) {
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
     if (w.ag > 0) {                          // 2연발의 두 번째 발사
       w.ag -= dt;
-      if (w.ag <= 0) { w.ag = 0; const st = stats(w); if (fire(w, i, Object.assign({}, st, { dmg: st.dmg * st.again }))) snd(st.spray ? 'spray' : w.type); }
+      if (w.ag <= 0) { w.ag = 0; const st = stats(w); if (fire(w, i, Object.assign({}, st, { dmg: st.dmg * st.again, ag2: 1 }))) snd(st.spray ? 'spray' : w.type); }
     }
     if (w.bq > 0) {                          // 점사: 같은 표적에게 BURST_GAP 초 간격으로 더 쏜다
       w.bT -= dt;
@@ -5509,7 +5533,7 @@ function step(dt) {
         if (b.kn && !e.boss && !e.dead && !(b.slg && S.t - (e.slkT == null ? -9 : e.slkT) < 1)) {   // 슬러그는 같은 적을 1초에 한 번만 밀어낸다 (여러 자루가 겹쳐도)
           knockE(e, b.kn * chRes()); if (b.slg) e.slkT = S.t;
         }
-        if (b.stn && !e.boss && !e.dead) stunE(e, b.stn * chRes());   // 묵직한 탄: 기절
+        if (b.slg && b.st.hr && !e.dead && !e.boss && !e.cr && rnd() < b.st.hr) homeRun(e, b);   // 홈런 (T33f)
         if (b.pf && !e.dead) pfAdd(e, b.st, 1);   // 점착탄 (T33e)
         if (b.split) {                       // 분열탄
           const base = Math.atan2(b.vx, -b.vy), m = b.split;
@@ -5579,7 +5603,7 @@ function step(dt) {
       if (m.t <= 0) { m.dead = true; continue; }
       for (let i = 0, n = S.enemies.length; i < n; i++) {
         const e = S.enemies[i];
-        if (!e.dead && e.y + e.r > 0 && within(e.x - m.x, e.y - m.y, m.tr + e.r * 0.6)) { mineBlast(m); break; }
+        if (!e.dead && e.y + e.r > 0 && (m.cl ? clayIn(m, e, SG.clT) : within(e.x - m.x, e.y - m.y, m.tr + e.r * 0.6))) { mineBlast(m); break; }
       }
     }
     if (S.mines.some(m => m.dead)) S.mines = S.mines.filter(m => !m.dead);
@@ -6288,7 +6312,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_K, SLUG_KN, SLUG_STN, DRAGON_M, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, STREAK_K, STREAK_F, BURST_GAP, MARK_MAX, CRACK_P, CRACK_Y, RAIN_CD, SLIME_MAX, SMALL_MAX, BIG_CAP, NOVA_N, TWIN_N, HALO_T, NUKE_N, NUKE_N2, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, NUKE_K, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, RAIN_K, RAIN_UP, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DSV_T, DSV_POOL,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
@@ -6548,6 +6572,7 @@ const Snd = (function () {
     zap: [150, () => { hiss(0.18, 0.18, 3000, 1.5, 'bandpass'); tone('square', 1400, 120, 0.2, 0.05); tone('sine', 110, 45, 0.3, 0.12); }],      // 쌍구전 폭발: 지지직 터지는 소리
     air: [400, () => { swell('noise', 0, 0, 0.95, 0.05, 160, 700); swell('sawtooth', 52, 64, 0.95, 0.018, 120, 380); tone('sine', 1500, 520, 0.5, 0.03, 0.85); tone('sine', 1180, 430, 0.5, 0.018, 0.9); }],   // 공습: 다가오는 폭격기 소리, 떨어지는 휘파람
     kill: [70, () => tone('triangle', 520, 880, 0.05, 0.05)],
+    homer: [200, () => { hiss(0.03, 0.2, 4200, 1.4, 'highpass'); tone('triangle', 1900, 1300, 0.04, 0.07); tone('sine', 520, 1700, 0.7, 0.035, 0.05); }],   // 홈런 (T33f): 딱! 하고 멀리 날아가는 휘파람
     bosskill: [300, () => { hiss(0.5, 0.28, 400, 0.6); seq('triangle', [392, 523, 659, 784], 0.16, 0.12, 0.08); }],
     bossdie: [300, () => {                                                                                                // 보스 처치: 묵직한 폭발, 깨지는 소리, 뒤따르는 하강음
       tone('sine', 150, 38, 0.7, 0.3); tone('sawtooth', 220, 50, 0.4, 0.1); hiss(0.6, 0.3, 700, 0.6);
@@ -7772,14 +7797,15 @@ const SKICON = {
   pfmove: `<circle cx="6" cy="16" r="3.5" ${SOFT}/><circle cx="18" cy="8" r="3.5" ${SOFT}/><path d="M9 13.5l6-3.5M12.5 9.5l2.5.5-1 2.4"/>`,
   // 산탄포: 큰 탄 / 불꽃 / 지뢰
   slugb: `<path d="M7 21.5V10a5 5 0 0 1 10 0v11.5z" ${SOFT}/><path d="M7 16.5h10"/>`,
-  heavyb: `<path d="M8 22.5V16a4 4 0 0 1 8 0v6.5z" ${SOFT}/><ellipse cx="12" cy="7" rx="8.5" ry="2.6"/><path d="M5 2.5l.7 1.5 1.5.7-1.5.7L5 6.9l-.7-1.5-1.5-.7 1.5-.7zM18.5 1.5l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z" ${FILL}/>`,
-  twinslug: `<path d="M3.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5zM13.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5z" ${SOFT}/><path d="M3.5 17h7M13.5 17h7"/>`,
+  twoshot: `<path d="M3.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5zM13.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5z" ${SOFT}/><path d="M3.5 17h7M13.5 17h7"/>`,   // T33f 임시 (예전 쌍열 그림)
+  homer: `<circle cx="17" cy="6" r="3.5" ${SOFT}/><path d="M3 21l10.5-10.5M5 21.5l-2.5-2.5M15.5 8.5l-4 4"/><path d="M20.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" ${FILL}/>`,   // T33f 임시: 방망이와 공
   flameb: `<path d="M12 22L4 10.5c0-2.5 2-3.5 2-6 1.5 1 2.5 2.5 3 4 .5-2 1.5-4 3-6.5 1.5 2.5 2.5 4.5 3 6.5 .5-1.5 1.5-3 3-4 0 2.5 2 3.5 2 6z" ${SOFT}/>`,
   sea: `<path d="M3 18.5c0-3.5 2.5-4 3-8 2 1.5 3 3.5 3 5.5 .5-3 1.5-5.5 3-8.5 1.5 3 2.5 5.5 3 8.5 0-2 1-4 3-5.5 .5 4 3 4.5 3 8z" ${SOFT}/><path d="M2 22h20"/>`,
   dragon: `<path d="M4.5 22.5c0-4.5 1-7.5 3-9.5L7 9.5 2.5 6l5.5 1.5 4-1.5 9-3.5-4.5 5.5-1.5 1 5 .5-5 3.5c-2 1.5-3.5 3.5-4 8" ${SOFT}/><circle cx="10.6" cy="8.9" r="1.1" ${FILL}/><path d="M18 10.6c1.8.4 3.2 1.4 4 2.6"/>`,
   mineb: `<path d="M5 19.5a7 7 0 0 1 14 0z" ${SOFT}/><path d="M2 19.5h20M12 12.5V8.5M9 8.5h6"/><circle cx="12" cy="16.2" r="1.5" ${FILL}/>`,
   quickm: `<path d="M2.5 21a4 4 0 0 1 8 0zM13.5 21a4 4 0 0 1 8 0zM8 10.5a4 4 0 0 1 8 0z" ${SOFT}/><path d="M6.5 17v-2.5M17.5 17v-2.5M12 6.5V4"/>`,
   chainm: `<path d="M6 21.5a6 6 0 0 1 12 0z" ${SOFT}/><path d="M2 21.5h20M9 13C8.5 9.5 7 8 5 7.5M15 13c.5-3.5 2-5 4-5.5"/><circle cx="3.5" cy="6.5" r="2" ${FILL}/><circle cx="20.5" cy="6.5" r="2" ${FILL}/>`,
+  clay: `<path d="M3 15c5-7 13-7 18 0-5-3-13-3-18 0z" ${SOFT}/><path d="M7 15.5l-2 5M17 15.5l2 5M12 8V3M7.5 8.5l-2-4M16.5 8.5l2-4"/>`,   // T33f 임시: 크레모아 판과 쇠구슬 갈래
   // 레이저: 빔 / 프리즘 / 달궈진 선
   holdb: `<rect x="9" y="2" width="6" height="15" rx="1" ${SOFT}/><path d="M7 22h10l-2-5H9z"/>`,
   focus: `<ellipse cx="12" cy="14.5" rx="7.5" ry="2.6" ${SOFT}/><path d="M4.5 14.5L12 3l7.5 11.5M9 17.5v5M15 17.5v5"/><circle cx="12" cy="3.2" r="1.9" ${FILL}/>`,
@@ -11073,6 +11099,46 @@ function drawFling(f, p) {
     ctx.fill();
   }
 }
+// 홈런 (T33f, 임시): 슬러그에 맞은 적이 번쩍한 뒤 빙글빙글 돌며 위쪽 멀리 날아가 작아지고, 사라진 자리에서 별이 반짝. 맞은 자리에 HOME RUN
+function drawHomer(f, p) {
+  const q = 1 - p, col = ECOL[f.ty] || ECOL.basic, hot = VX.hot(C.WEAPONS.shotgun.color), L = VX.light;
+  const tx = Math.max(24, Math.min(C.W - 24, f.x + f.s * (70 + 110 * f.sd))), ty = Math.max(26, Math.min(f.y - 120, 40 + 60 * f.sd));
+  const pos = (u) => { const e = VX.ease(Math.min(1, u), 2); return [f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(e * Math.PI) * 40, 1 - 0.88 * e]; };
+  const u = q / 0.78;
+  if (q < 0.18) { VX.add(); VX.wave(f.x, f.y, f.r * (1 + 2.4 * VX.ease(q / 0.18)), hot, (L ? 0.7 : 0.9) * (1 - q / 0.18), 0.6); VX.norm(); }   // 딱! 맞은 순간의 충격
+  if (u < 1) {
+    ctx.lineCap = 'round';                   // 지나온 길: 옅어지는 꼬리
+    for (let i = 1; i <= 6; i++) { const a = pos(Math.max(0, u - i * 0.05)), b = pos(Math.max(0, u - (i - 1) * 0.05)); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = f.r * 0.7 * b[2] * (1 - i / 7); ctx.strokeStyle = rgba(col, 0.22 * (1 - i / 7)); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+    const [x, y, k] = pos(u);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(f.s * 13 * VX.ease(Math.min(1, u), 1.5)); ctx.scale(k, k);
+    enemyPath({ type: f.ty, x: 0, y: 0, r: f.r }); ctx.fillStyle = q < 0.1 ? TC.hit : rgba(col, 0.25); ctx.fill(); ctx.lineWidth = 2.5 / Math.max(0.3, k); ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
+  } else {                                   // 사라진 자리의 반짝임
+    const v = (q - 0.78) / 0.22, a = Math.sin(v * Math.PI), z = 3 + 9 * a;
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(v * 1.2); ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2; ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(an + 0.785) * z * 0.18, Math.sin(an + 0.785) * z * 0.18, Math.cos(an) * z, Math.sin(an) * z); ctx.quadraticCurveTo(Math.cos(an - 0.785) * z * 0.18, Math.sin(an - 0.785) * z * 0.18, 0, 0); }
+    ctx.fillStyle = rgba(L ? VX.mix(C.WEAPONS.shotgun.color, -0.35) : '#ffffff', 0.9 * a); ctx.fill(); ctx.restore();
+  }
+  if (q < 0.7) {                             // 글자: 맞은 자리에서 떠오르며 옅어짐 (게임 안 떠오르는 글은 영어)
+    const al = Math.min(1, q * 8) * (1 - Math.max(0, (q - 0.4) / 0.3));
+    ctx.font = '16px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = rgba(L ? VX.mix(C.WEAPONS.shotgun.color, -0.45) : C.WEAPONS.shotgun.color, al); ctx.fillText('HOME RUN!', f.x, f.y - f.r - 10 - 26 * VX.ease(q / 0.7));
+  }
+}
+// 크레모아 (T33f, 임시): 판에서 위쪽 부채꼴로 쇠구슬이 퍼져 나가고, 옅은 부채꼴 빛이 남았다 사라짐
+function drawClay(f, p) {
+  const q = 1 - p, u = VX.ui(f), col = f.c, hot = VX.hot(col), e = VX.ease(Math.min(1, q * 1.6), 2), fd = VX.fade(q);
+  if (u.n) for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (Math.random() - 0.5) * 2.2, s = 40 + 60 * Math.random(); VX.spark(f.x, f.y + 2, Math.cos(a) * s, Math.sin(a) * s * 0.4, 0.3 + 0.2 * Math.random(), 1.4, VX.light ? '#8d8676' : '#b9bfcc', 20, 5, 0); }
+  const R = f.L * e, a0 = -Math.PI / 2 - f.a, a1 = -Math.PI / 2 + f.a;
+  ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, Math.max(1, R), a0, a1); ctx.closePath(); ctx.fillStyle = rgba(col, 0.16 * fd); ctx.fill();
+  VX.add(); VX.heat(f.x, f.y - 4, 12 + 10 * e, col, p * p);
+  ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const h = hash(f.sd * 13 + i * 1.37), an = -Math.PI / 2 + (hash(f.sd * 7 + i * 2.1) * 2 - 1) * f.a, d = f.L * (0.45 + 0.55 * h) * e, l = 9 * (1 - q);
+    ctx.moveTo(f.x + Math.cos(an) * Math.max(0, d - l), f.y + Math.sin(an) * Math.max(0, d - l)); ctx.lineTo(f.x + Math.cos(an) * d, f.y + Math.sin(an) * d);
+  }
+  ctx.lineWidth = 2.2; ctx.strokeStyle = rgba(hot, 0.9 * fd); ctx.stroke(); ctx.lineCap = 'butt'; VX.norm();
+}
 // 산성비에 쓰러진 적: 몸이 산 색으로 물들며 납작하게 퍼져 가라앉고, 방울 둘이 흘러내린다
 function drawRainMelt(f, q, col, h1, h2) {
   const e = VX.ease(q, 2), ac = C.WEAPONS.acid.color, mc = VX.lerp(col, VX.light ? VX.mix(ac, -0.3) : ac, Math.min(1, q * 2)), al = Math.min(1, (1 - q) * 1.5);
@@ -12432,6 +12498,14 @@ function mineBody(x, y, sc, rot, on, L, col) {   // T9a: 검은 몸이 벌레 �
   ctx.beginPath(); ctx.arc(x, y, 2.9 * sc, 0, TAU); ctx.fillStyle = VX.lerp('#8a2a2a', '#ff4d4d', on); ctx.fill();
   if (on > 0.5) { ctx.beginPath(); ctx.arc(x - 0.8 * sc, y - 0.8 * sc, 1.1 * sc, 0, TAU); ctx.fillStyle = `rgba(255,255,255,${(0.8 * (on - 0.5) * 2).toFixed(2)})`; ctx.fill(); }
 }
+// 크레모아 몸 (T33f, 임시): 위로 볼록한 판과 짧은 다리 둘, 가운데 감지등
+function clayBody(x, y, sc, on, L, col) {
+  const rim = L ? VX.mix(col, -0.5) : VX.mix(col, -0.15), body = L ? VX.mix(col, -0.08) : VX.mix(col, -0.42);
+  ctx.lineCap = 'round'; ctx.lineWidth = 2 * sc; ctx.strokeStyle = rim; ctx.beginPath(); ctx.moveTo(x - 6 * sc, y + 2 * sc); ctx.lineTo(x - 9 * sc, y + 7 * sc); ctx.moveTo(x + 6 * sc, y + 2 * sc); ctx.lineTo(x + 9 * sc, y + 7 * sc); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(x - 12 * sc, y + 2 * sc); ctx.quadraticCurveTo(x, y - 9 * sc, x + 12 * sc, y + 2 * sc); ctx.quadraticCurveTo(x, y - 3 * sc, x - 12 * sc, y + 2 * sc); ctx.closePath();
+  ctx.fillStyle = body; ctx.fill(); ctx.lineWidth = 1.8 * sc; ctx.strokeStyle = rim; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 3.2 * sc, 1.9 * sc, 0, TAU); ctx.fillStyle = VX.lerp('#8a2a2a', '#ff4d4d', on); ctx.fill();
+}
 function drawMine(m) {
   const u = VX.ui(m), t = VX.t, L = VX.light, col = C.WEAPONS.shotgun.color, sc0 = m.mini ? 0.7 : 1.15, D = m.mini ? 0.3 : 0.36;
   if (u.n) {
@@ -12442,7 +12516,7 @@ function drawMine(m) {
   if (a < 1) {                                  // 날아오는 중: 포물선, 땅의 그림자, 빙글 도는 몸체
     const gx = u.ox + (m.x - u.ox) * a, gy = u.oy + (m.y - u.oy) * a, hgt = Math.sin(a * Math.PI) * (m.mini ? 26 : 46), k = sc0 * (0.75 + 0.3 * Math.sin(a * Math.PI));
     ctx.fillStyle = shadow + (0.12 + 0.2 * (1 - hgt / 46)).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(gx, gy + 3, 9 * sc0 * (1 - hgt / 120), 4 * sc0 * (1 - hgt / 120), 0, 0, TAU); ctx.fill();
-    mineBody(gx, gy - hgt, k, m.ph + a * 8, 0, L, col);
+    if (m.cl) clayBody(gx, gy - hgt, k, 0, L, col); else mineBody(gx, gy - hgt, k, m.ph + a * 8, 0, L, col);
     return;
   }
   const dust = L ? '#8d8676' : '#b9bfcc';
@@ -12455,11 +12529,12 @@ function drawMine(m) {
   const cyc = m.t < 3 ? 0.24 : 1.15, bp = ((t / cyc + m.ph) % 1 + 1) % 1, on = RM.matches ? 0.6 : bp < 0.34 ? Math.sin(bp / 0.34 * Math.PI) : 0, sc = sc0 * out;
   ctx.fillStyle = shadow + (0.3 * out).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 3.5, 11.5 * sc, 5.5 * sc, 0, 0, TAU); ctx.fill();
   VX.add();
-  if (bp < 0.8) VX.wave(m.x, m.y, (9 + 14 * VX.ease(bp / 0.8, 2)) * sc, col, (L ? 0.5 : 0.4) * (1 - bp / 0.8) * out, 1);   // 감지 범위로 퍼지는 옅은 물결
+  if (m.cl) { const G = C.SG; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.arc(m.x, m.y, G.clT * out, -Math.PI / 2 - G.clA, -Math.PI / 2 + G.clA); ctx.closePath(); ctx.fillStyle = rgba(col, (L ? 0.07 : 0.05) * (0.6 + 0.4 * on)); ctx.fill(); }   // 크레모아: 지키는 부채꼴
+  else if (bp < 0.8) VX.wave(m.x, m.y, (9 + 14 * VX.ease(bp / 0.8, 2)) * sc, col, (L ? 0.5 : 0.4) * (1 - bp / 0.8) * out, 1);   // 감지 범위로 퍼지는 옅은 물결
   VX.glow(m.x, m.y, (9 + 9 * on) * sc, '#ff4d4d', 0.7 * on);
   VX.norm();
-  if (sq) { ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1 + sq, 1 - sq); mineBody(0, 0, sc, m.ph, on, L, col); ctx.restore(); }
-  else mineBody(m.x, m.y, sc, m.ph, on, L, col);
+  if (sq) { ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1 + sq, 1 - sq); if (m.cl) clayBody(0, 0, sc, on, L, col); else mineBody(0, 0, sc, m.ph, on, L, col); ctx.restore(); }
+  else if (m.cl) clayBody(m.x, m.y, sc, on, L, col); else mineBody(m.x, m.y, sc, m.ph, on, L, col);
 }
 // 멈춘 빔의 끝: 처음 볼 때 둘레의 빛 알갱이가 끝점으로 모여들고, 끝의 빛 덩이는 오므라들며 옅어진다
 function beamAbsorb(f, p, u) {
@@ -13384,6 +13459,8 @@ function drawFx(f, H) {
     }
     case 'bosskill': drawBossKill(f); break;
     case 'fling': drawFling(f, p); break;   // 큰 한 방에 쓰러진 적 (T10c)
+    case 'homer': drawHomer(f, p); break;   // 홈런 (T33f, 임시 연출)
+    case 'clay': drawClay(f, p); break;     // 크레모아 (T33f, 임시 연출)
     case 'pop':
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.7 - p * 0.7), 0, Math.PI * 2);
       ctx.lineWidth = f.boss ? 5 : 2; ctx.strokeStyle = `rgba(255,150,150,${p})`; ctx.stroke();

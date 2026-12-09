@@ -242,6 +242,7 @@ const Snd = (function () {
     zap: [150, () => { hiss(0.18, 0.18, 3000, 1.5, 'bandpass'); tone('square', 1400, 120, 0.2, 0.05); tone('sine', 110, 45, 0.3, 0.12); }],      // 쌍구전 폭발: 지지직 터지는 소리
     air: [400, () => { swell('noise', 0, 0, 0.95, 0.05, 160, 700); swell('sawtooth', 52, 64, 0.95, 0.018, 120, 380); tone('sine', 1500, 520, 0.5, 0.03, 0.85); tone('sine', 1180, 430, 0.5, 0.018, 0.9); }],   // 공습: 다가오는 폭격기 소리, 떨어지는 휘파람
     kill: [70, () => tone('triangle', 520, 880, 0.05, 0.05)],
+    homer: [200, () => { hiss(0.03, 0.2, 4200, 1.4, 'highpass'); tone('triangle', 1900, 1300, 0.04, 0.07); tone('sine', 520, 1700, 0.7, 0.035, 0.05); }],   // 홈런 (T33f): 딱! 하고 멀리 날아가는 휘파람
     bosskill: [300, () => { hiss(0.5, 0.28, 400, 0.6); seq('triangle', [392, 523, 659, 784], 0.16, 0.12, 0.08); }],
     bossdie: [300, () => {                                                                                                // 보스 처치: 묵직한 폭발, 깨지는 소리, 뒤따르는 하강음
       tone('sine', 150, 38, 0.7, 0.3); tone('sawtooth', 220, 50, 0.4, 0.1); hiss(0.6, 0.3, 700, 0.6);
@@ -1466,14 +1467,15 @@ const SKICON = {
   pfmove: `<circle cx="6" cy="16" r="3.5" ${SOFT}/><circle cx="18" cy="8" r="3.5" ${SOFT}/><path d="M9 13.5l6-3.5M12.5 9.5l2.5.5-1 2.4"/>`,
   // 산탄포: 큰 탄 / 불꽃 / 지뢰
   slugb: `<path d="M7 21.5V10a5 5 0 0 1 10 0v11.5z" ${SOFT}/><path d="M7 16.5h10"/>`,
-  heavyb: `<path d="M8 22.5V16a4 4 0 0 1 8 0v6.5z" ${SOFT}/><ellipse cx="12" cy="7" rx="8.5" ry="2.6"/><path d="M5 2.5l.7 1.5 1.5.7-1.5.7L5 6.9l-.7-1.5-1.5-.7 1.5-.7zM18.5 1.5l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z" ${FILL}/>`,
-  twinslug: `<path d="M3.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5zM13.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5z" ${SOFT}/><path d="M3.5 17h7M13.5 17h7"/>`,
+  twoshot: `<path d="M3.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5zM13.5 21.5V11a3.5 3.5 0 0 1 7 0v10.5z" ${SOFT}/><path d="M3.5 17h7M13.5 17h7"/>`,   // T33f 임시 (예전 쌍열 그림)
+  homer: `<circle cx="17" cy="6" r="3.5" ${SOFT}/><path d="M3 21l10.5-10.5M5 21.5l-2.5-2.5M15.5 8.5l-4 4"/><path d="M20.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" ${FILL}/>`,   // T33f 임시: 방망이와 공
   flameb: `<path d="M12 22L4 10.5c0-2.5 2-3.5 2-6 1.5 1 2.5 2.5 3 4 .5-2 1.5-4 3-6.5 1.5 2.5 2.5 4.5 3 6.5 .5-1.5 1.5-3 3-4 0 2.5 2 3.5 2 6z" ${SOFT}/>`,
   sea: `<path d="M3 18.5c0-3.5 2.5-4 3-8 2 1.5 3 3.5 3 5.5 .5-3 1.5-5.5 3-8.5 1.5 3 2.5 5.5 3 8.5 0-2 1-4 3-5.5 .5 4 3 4.5 3 8z" ${SOFT}/><path d="M2 22h20"/>`,
   dragon: `<path d="M4.5 22.5c0-4.5 1-7.5 3-9.5L7 9.5 2.5 6l5.5 1.5 4-1.5 9-3.5-4.5 5.5-1.5 1 5 .5-5 3.5c-2 1.5-3.5 3.5-4 8" ${SOFT}/><circle cx="10.6" cy="8.9" r="1.1" ${FILL}/><path d="M18 10.6c1.8.4 3.2 1.4 4 2.6"/>`,
   mineb: `<path d="M5 19.5a7 7 0 0 1 14 0z" ${SOFT}/><path d="M2 19.5h20M12 12.5V8.5M9 8.5h6"/><circle cx="12" cy="16.2" r="1.5" ${FILL}/>`,
   quickm: `<path d="M2.5 21a4 4 0 0 1 8 0zM13.5 21a4 4 0 0 1 8 0zM8 10.5a4 4 0 0 1 8 0z" ${SOFT}/><path d="M6.5 17v-2.5M17.5 17v-2.5M12 6.5V4"/>`,
   chainm: `<path d="M6 21.5a6 6 0 0 1 12 0z" ${SOFT}/><path d="M2 21.5h20M9 13C8.5 9.5 7 8 5 7.5M15 13c.5-3.5 2-5 4-5.5"/><circle cx="3.5" cy="6.5" r="2" ${FILL}/><circle cx="20.5" cy="6.5" r="2" ${FILL}/>`,
+  clay: `<path d="M3 15c5-7 13-7 18 0-5-3-13-3-18 0z" ${SOFT}/><path d="M7 15.5l-2 5M17 15.5l2 5M12 8V3M7.5 8.5l-2-4M16.5 8.5l2-4"/>`,   // T33f 임시: 크레모아 판과 쇠구슬 갈래
   // 레이저: 빔 / 프리즘 / 달궈진 선
   holdb: `<rect x="9" y="2" width="6" height="15" rx="1" ${SOFT}/><path d="M7 22h10l-2-5H9z"/>`,
   focus: `<ellipse cx="12" cy="14.5" rx="7.5" ry="2.6" ${SOFT}/><path d="M4.5 14.5L12 3l7.5 11.5M9 17.5v5M15 17.5v5"/><circle cx="12" cy="3.2" r="1.9" ${FILL}/>`,
@@ -4767,6 +4769,46 @@ function drawFling(f, p) {
     ctx.fill();
   }
 }
+// 홈런 (T33f, 임시): 슬러그에 맞은 적이 번쩍한 뒤 빙글빙글 돌며 위쪽 멀리 날아가 작아지고, 사라진 자리에서 별이 반짝. 맞은 자리에 HOME RUN
+function drawHomer(f, p) {
+  const q = 1 - p, col = ECOL[f.ty] || ECOL.basic, hot = VX.hot(C.WEAPONS.shotgun.color), L = VX.light;
+  const tx = Math.max(24, Math.min(C.W - 24, f.x + f.s * (70 + 110 * f.sd))), ty = Math.max(26, Math.min(f.y - 120, 40 + 60 * f.sd));
+  const pos = (u) => { const e = VX.ease(Math.min(1, u), 2); return [f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(e * Math.PI) * 40, 1 - 0.88 * e]; };
+  const u = q / 0.78;
+  if (q < 0.18) { VX.add(); VX.wave(f.x, f.y, f.r * (1 + 2.4 * VX.ease(q / 0.18)), hot, (L ? 0.7 : 0.9) * (1 - q / 0.18), 0.6); VX.norm(); }   // 딱! 맞은 순간의 충격
+  if (u < 1) {
+    ctx.lineCap = 'round';                   // 지나온 길: 옅어지는 꼬리
+    for (let i = 1; i <= 6; i++) { const a = pos(Math.max(0, u - i * 0.05)), b = pos(Math.max(0, u - (i - 1) * 0.05)); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = f.r * 0.7 * b[2] * (1 - i / 7); ctx.strokeStyle = rgba(col, 0.22 * (1 - i / 7)); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+    const [x, y, k] = pos(u);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(f.s * 13 * VX.ease(Math.min(1, u), 1.5)); ctx.scale(k, k);
+    enemyPath({ type: f.ty, x: 0, y: 0, r: f.r }); ctx.fillStyle = q < 0.1 ? TC.hit : rgba(col, 0.25); ctx.fill(); ctx.lineWidth = 2.5 / Math.max(0.3, k); ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
+  } else {                                   // 사라진 자리의 반짝임
+    const v = (q - 0.78) / 0.22, a = Math.sin(v * Math.PI), z = 3 + 9 * a;
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(v * 1.2); ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2; ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(an + 0.785) * z * 0.18, Math.sin(an + 0.785) * z * 0.18, Math.cos(an) * z, Math.sin(an) * z); ctx.quadraticCurveTo(Math.cos(an - 0.785) * z * 0.18, Math.sin(an - 0.785) * z * 0.18, 0, 0); }
+    ctx.fillStyle = rgba(L ? VX.mix(C.WEAPONS.shotgun.color, -0.35) : '#ffffff', 0.9 * a); ctx.fill(); ctx.restore();
+  }
+  if (q < 0.7) {                             // 글자: 맞은 자리에서 떠오르며 옅어짐 (게임 안 떠오르는 글은 영어)
+    const al = Math.min(1, q * 8) * (1 - Math.max(0, (q - 0.4) / 0.3));
+    ctx.font = '16px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = rgba(L ? VX.mix(C.WEAPONS.shotgun.color, -0.45) : C.WEAPONS.shotgun.color, al); ctx.fillText('HOME RUN!', f.x, f.y - f.r - 10 - 26 * VX.ease(q / 0.7));
+  }
+}
+// 크레모아 (T33f, 임시): 판에서 위쪽 부채꼴로 쇠구슬이 퍼져 나가고, 옅은 부채꼴 빛이 남았다 사라짐
+function drawClay(f, p) {
+  const q = 1 - p, u = VX.ui(f), col = f.c, hot = VX.hot(col), e = VX.ease(Math.min(1, q * 1.6), 2), fd = VX.fade(q);
+  if (u.n) for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (Math.random() - 0.5) * 2.2, s = 40 + 60 * Math.random(); VX.spark(f.x, f.y + 2, Math.cos(a) * s, Math.sin(a) * s * 0.4, 0.3 + 0.2 * Math.random(), 1.4, VX.light ? '#8d8676' : '#b9bfcc', 20, 5, 0); }
+  const R = f.L * e, a0 = -Math.PI / 2 - f.a, a1 = -Math.PI / 2 + f.a;
+  ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, Math.max(1, R), a0, a1); ctx.closePath(); ctx.fillStyle = rgba(col, 0.16 * fd); ctx.fill();
+  VX.add(); VX.heat(f.x, f.y - 4, 12 + 10 * e, col, p * p);
+  ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const h = hash(f.sd * 13 + i * 1.37), an = -Math.PI / 2 + (hash(f.sd * 7 + i * 2.1) * 2 - 1) * f.a, d = f.L * (0.45 + 0.55 * h) * e, l = 9 * (1 - q);
+    ctx.moveTo(f.x + Math.cos(an) * Math.max(0, d - l), f.y + Math.sin(an) * Math.max(0, d - l)); ctx.lineTo(f.x + Math.cos(an) * d, f.y + Math.sin(an) * d);
+  }
+  ctx.lineWidth = 2.2; ctx.strokeStyle = rgba(hot, 0.9 * fd); ctx.stroke(); ctx.lineCap = 'butt'; VX.norm();
+}
 // 산성비에 쓰러진 적: 몸이 산 색으로 물들며 납작하게 퍼져 가라앉고, 방울 둘이 흘러내린다
 function drawRainMelt(f, q, col, h1, h2) {
   const e = VX.ease(q, 2), ac = C.WEAPONS.acid.color, mc = VX.lerp(col, VX.light ? VX.mix(ac, -0.3) : ac, Math.min(1, q * 2)), al = Math.min(1, (1 - q) * 1.5);
@@ -6126,6 +6168,14 @@ function mineBody(x, y, sc, rot, on, L, col) {   // T9a: 검은 몸이 벌레 �
   ctx.beginPath(); ctx.arc(x, y, 2.9 * sc, 0, TAU); ctx.fillStyle = VX.lerp('#8a2a2a', '#ff4d4d', on); ctx.fill();
   if (on > 0.5) { ctx.beginPath(); ctx.arc(x - 0.8 * sc, y - 0.8 * sc, 1.1 * sc, 0, TAU); ctx.fillStyle = `rgba(255,255,255,${(0.8 * (on - 0.5) * 2).toFixed(2)})`; ctx.fill(); }
 }
+// 크레모아 몸 (T33f, 임시): 위로 볼록한 판과 짧은 다리 둘, 가운데 감지등
+function clayBody(x, y, sc, on, L, col) {
+  const rim = L ? VX.mix(col, -0.5) : VX.mix(col, -0.15), body = L ? VX.mix(col, -0.08) : VX.mix(col, -0.42);
+  ctx.lineCap = 'round'; ctx.lineWidth = 2 * sc; ctx.strokeStyle = rim; ctx.beginPath(); ctx.moveTo(x - 6 * sc, y + 2 * sc); ctx.lineTo(x - 9 * sc, y + 7 * sc); ctx.moveTo(x + 6 * sc, y + 2 * sc); ctx.lineTo(x + 9 * sc, y + 7 * sc); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(x - 12 * sc, y + 2 * sc); ctx.quadraticCurveTo(x, y - 9 * sc, x + 12 * sc, y + 2 * sc); ctx.quadraticCurveTo(x, y - 3 * sc, x - 12 * sc, y + 2 * sc); ctx.closePath();
+  ctx.fillStyle = body; ctx.fill(); ctx.lineWidth = 1.8 * sc; ctx.strokeStyle = rim; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 3.2 * sc, 1.9 * sc, 0, TAU); ctx.fillStyle = VX.lerp('#8a2a2a', '#ff4d4d', on); ctx.fill();
+}
 function drawMine(m) {
   const u = VX.ui(m), t = VX.t, L = VX.light, col = C.WEAPONS.shotgun.color, sc0 = m.mini ? 0.7 : 1.15, D = m.mini ? 0.3 : 0.36;
   if (u.n) {
@@ -6136,7 +6186,7 @@ function drawMine(m) {
   if (a < 1) {                                  // 날아오는 중: 포물선, 땅의 그림자, 빙글 도는 몸체
     const gx = u.ox + (m.x - u.ox) * a, gy = u.oy + (m.y - u.oy) * a, hgt = Math.sin(a * Math.PI) * (m.mini ? 26 : 46), k = sc0 * (0.75 + 0.3 * Math.sin(a * Math.PI));
     ctx.fillStyle = shadow + (0.12 + 0.2 * (1 - hgt / 46)).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(gx, gy + 3, 9 * sc0 * (1 - hgt / 120), 4 * sc0 * (1 - hgt / 120), 0, 0, TAU); ctx.fill();
-    mineBody(gx, gy - hgt, k, m.ph + a * 8, 0, L, col);
+    if (m.cl) clayBody(gx, gy - hgt, k, 0, L, col); else mineBody(gx, gy - hgt, k, m.ph + a * 8, 0, L, col);
     return;
   }
   const dust = L ? '#8d8676' : '#b9bfcc';
@@ -6149,11 +6199,12 @@ function drawMine(m) {
   const cyc = m.t < 3 ? 0.24 : 1.15, bp = ((t / cyc + m.ph) % 1 + 1) % 1, on = RM.matches ? 0.6 : bp < 0.34 ? Math.sin(bp / 0.34 * Math.PI) : 0, sc = sc0 * out;
   ctx.fillStyle = shadow + (0.3 * out).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 3.5, 11.5 * sc, 5.5 * sc, 0, 0, TAU); ctx.fill();
   VX.add();
-  if (bp < 0.8) VX.wave(m.x, m.y, (9 + 14 * VX.ease(bp / 0.8, 2)) * sc, col, (L ? 0.5 : 0.4) * (1 - bp / 0.8) * out, 1);   // 감지 범위로 퍼지는 옅은 물결
+  if (m.cl) { const G = C.SG; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.arc(m.x, m.y, G.clT * out, -Math.PI / 2 - G.clA, -Math.PI / 2 + G.clA); ctx.closePath(); ctx.fillStyle = rgba(col, (L ? 0.07 : 0.05) * (0.6 + 0.4 * on)); ctx.fill(); }   // 크레모아: 지키는 부채꼴
+  else if (bp < 0.8) VX.wave(m.x, m.y, (9 + 14 * VX.ease(bp / 0.8, 2)) * sc, col, (L ? 0.5 : 0.4) * (1 - bp / 0.8) * out, 1);   // 감지 범위로 퍼지는 옅은 물결
   VX.glow(m.x, m.y, (9 + 9 * on) * sc, '#ff4d4d', 0.7 * on);
   VX.norm();
-  if (sq) { ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1 + sq, 1 - sq); mineBody(0, 0, sc, m.ph, on, L, col); ctx.restore(); }
-  else mineBody(m.x, m.y, sc, m.ph, on, L, col);
+  if (sq) { ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1 + sq, 1 - sq); if (m.cl) clayBody(0, 0, sc, on, L, col); else mineBody(0, 0, sc, m.ph, on, L, col); ctx.restore(); }
+  else if (m.cl) clayBody(m.x, m.y, sc, on, L, col); else mineBody(m.x, m.y, sc, m.ph, on, L, col);
 }
 // 멈춘 빔의 끝: 처음 볼 때 둘레의 빛 알갱이가 끝점으로 모여들고, 끝의 빛 덩이는 오므라들며 옅어진다
 function beamAbsorb(f, p, u) {
@@ -7078,6 +7129,8 @@ function drawFx(f, H) {
     }
     case 'bosskill': drawBossKill(f); break;
     case 'fling': drawFling(f, p); break;   // 큰 한 방에 쓰러진 적 (T10c)
+    case 'homer': drawHomer(f, p); break;   // 홈런 (T33f, 임시 연출)
+    case 'clay': drawClay(f, p); break;     // 크레모아 (T33f, 임시 연출)
     case 'pop':
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.7 - p * 0.7), 0, Math.PI * 2);
       ctx.lineWidth = f.boss ? 5 : 2; ctx.strokeStyle = `rgba(255,150,150,${p})`; ctx.stroke();
