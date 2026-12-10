@@ -350,8 +350,8 @@ const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 //   slug: 슬러그탄 랭크당 피해 (공격력 배수). ag: 2연발 두 번째 발사 피해 배수 (슬러그탄·용 머리도 다시 나감). hr: 홈런 확률 (슬러그에 맞은 보스 아닌 적)
 //   flame: 화염 산탄 랭크당 초당 화상. sea: 불바다 랭크당 초당 피해. drg: 용 머리 피해
 //   mine: 산탄 지뢰 랭크당 피해. mcd·mmx: 빠른 매설 랭크당 설치 간격 단축(초)·최대 개수. chain: 연쇄 지뢰 랭크당 작은 지뢰 피해 (지뢰 피해 배수)
-//   clay: 크레모아 피해 배수 (지뢰 피해에 곱함), clR·clA: 쇠구슬이 닿는 길이·반각, clT: 알아채는 길이
-const SG = { slug: 0.34, ag: 0.22, hr: 0.035, flame: 0.16, sea: 0.07, drg: 2.8, mine: 0.56, mcd: 0.9, mmx: 1, chain: 0.2, clay: 2.2, clR: 170, clA: 0.5, clT: 120 };
+//   clay: 크레모아 피해 배수 (지뢰 피해에 곱함), clR·clA: 쇠구슬이 닿는 길이·반각, clT: 알아채는 길이, clArm: 깔리고 작동하기까지(초). slugSp: 슬러그탄 속도(보통 탄 900)
+const SG = { slug: 0.34, ag: 0.22, hr: 0.035, flame: 0.16, sea: 0.07, drg: 2.8, mine: 0.56, mcd: 0.9, mmx: 1, chain: 0.2, clay: 2.2, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. lens·lensN·lensW: 집광 랭크당 한 번 맞을 때마다 쌓이는 피해·최대 횟수·이어지는 시간(초)
 //   alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당). odCd·odT·odM: 과부하 간격·지속·피해 배수
@@ -1962,7 +1962,7 @@ function kill(e, st) {
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
   if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
   if (st && st.bugle && !e.boss && !alIn && rnd() < st.bugle) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다
-  if (HRK) { fx({ k: 'homer', d: 1.3, x: e.x, y: e.y, r: e.r, ty: e.type, sd: (e.x * 0.137 + e.y * 0.071) % 1, s: e.x < W / 2 ? -1 : 1 }); snd('homer'); }   // 홈런 (T33f)
+  if (HRK) { fx({ k: 'homer', d: 1.5, x: e.x, y: e.y, r: e.r, ty: e.type, sd: (e.x * 0.137 + e.y * 0.071) % 1, s: e.x < W / 2 ? -1 : 1 }); snd('homer'); }   // 홈런 (T33f)
   else if (BIGK && !e.boss) flingFx(e);      // 큰 한 방으로 쓰러짐 (T10c)
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
   if (e.boss) fx({ k: 'bosskill', d: 1.1, x: e.x, y: e.y, r: e.r, type: e.type });   // 보스 처치 연출 (화면 흔들림 포함)
@@ -2522,7 +2522,7 @@ function fire(w, slot, st) {
         if (st.sea) seaStrip(w, j, wx, wy, ang, st);   // 불바다: 탄이 지나간 궤적에 불길
       }
       if (st.slug && w.n % st.slugEvery === 0) {      // 슬러그탄
-        bullet(wx, wy, 0, st.dmg * st.slug, st, H + 120, { pierce: 99, r: 12, kn: st.slugKn, big: 1, slg: 1, bk: 'slug' });
+        bullet(wx, wy, 0, st.dmg * st.slug, st, H + 120, { pierce: 99, r: 13, sp: SG.slugSp, kn: st.slugKn, big: 1, slg: 1, bk: 'slug' });
         fx({ k: 'slugf', d: 0.3, x: wx, y: wy - 6, c: st.color });   // 발사 순간의 충격 고리
       }
       if (st.dragon && w.n % DRAGON_N === 0) {   // 용 머리: 정면 레인 끝까지 뻗는 불길. 닿는 모든 적에게 같은 피해 (화염 산탄 화상은 붙이지 않는다, T6)
@@ -4284,6 +4284,7 @@ function step(dt) {
     for (let q = 0, nm = S.mines.length; q < nm; q++) {
       const m = S.mines[q]; if (!idle) m.t -= dt;   // 지뢰 수명도 비전투 시간에는 줄지 않는다
       if (m.t <= 0) { m.dead = true; continue; }
+      if (m.cl && m.t > 12 - SG.clArm) continue;   // 크레모아는 던져져 내려앉은 뒤에 작동 (T33f-그림: 내려앉기 전에 터져 안 보이던 것)
       for (let i = 0, n = S.enemies.length; i < n; i++) {
         const e = S.enemies[i];
         if (!e.dead && e.y + e.r > 0 && (m.cl ? clayIn(m, e, SG.clT) : within(e.x - m.x, e.y - m.y, m.tr + e.r * 0.6))) { mineBlast(m); break; }

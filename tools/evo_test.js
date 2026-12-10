@@ -487,6 +487,7 @@ function scene(type, lines, secs, opt) {
     cm0.x = 250; cm0.y = 600; S.enemies.length = 0;
     const far = foe2(250, 600 - Core.SG.clT - 40, { speed: 0 }); for (let i = 0; i < 5; i++) Core.step(1 / 60); assert(S.mines.includes(cm0), '알아채는 길이 밖이면 기다림');
     const sideE = foe2(250 + 150, 560, { speed: 0 }), below = foe2(250, 680, { speed: 0 }), near = foe2(250, 600 - Core.SG.clT + 20, { speed: 0 });
+    cm0.t = 12; Core.step(1 / 60); assert(S.mines.includes(cm0), '내려앉기 전(SG.clArm)에는 안 터짐'); cm0.t = 12 - Core.SG.clArm - 0.02;
     const h = [far, sideE, below, near].map((o) => o.hp); Core.step(1 / 60);
     assert(!S.mines.includes(cm0) && S.fx.some((f) => f.k === 'clay'), '앞에 다가오면 터짐');
     const d = [far, sideE, below, near].map((o, i) => h[i] - o.hp);
