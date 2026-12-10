@@ -2891,6 +2891,9 @@ function pactStats(w, s) {
   if (hasPact('warm')) s.cd /= PACT.warmRate;
   if (hasPact('rapid')) s.dmg *= PACT.rapidDmg;
 }
+// 비전투 중인가 (연결 모드의 정비 시간·웨이브 앞 준비 시간): 웨이브 시계가 멈춘 동안에는 시간이 흐르며 전장에 영향을 주는 것
+// (기지 회복·기지 포탑 등 자동 효과, 무기 쿨타임·스킬 시계·지속 시간, 지뢰 수명, 보급 상자 시계)도 함께 멈춘다 (사용자 2026-12-10)
+function offDuty() { const P = S && S.prep; return !!P && (P.phase !== 'wave' || P.rdy > 0); }
 function pactTick() {
   let ch = false;
   if (hasPact('brink')) { const b = S.hp < S.maxHp * PACT.brinkHp; if (b !== !!S.brk) { S.brk = b; ch = true; } }
@@ -5878,8 +5881,9 @@ function step(dt) {
     while (S.spawnAcc >= 1) { S.spawnAcc -= 1; spawnWave(); }
     if (S.t >= S.nextBoss) { S.nextBoss += bossInterval(); spawnBoss(); }
   }
+  const idle = offDuty();                    // 정비·준비 시간: 시간이 흐르는 전투 효과는 멈춘다
   if (S.pendingBoss && (S.pendingBoss.t -= dt) <= 0) appearBoss();
-  crateStep(dt);
+  if (!idle) crateStep(dt);
 
   bossStep(dt);
 
@@ -5903,10 +5907,11 @@ function step(dt) {
     if ((w.sz || 0) !== sz) { w.sz = sz; S.slotDirty = true; }
     const gz = gi >= 0 && pl[i][1].indexOf(gi) >= 0 && !stats(w).noGhost ? 1 : 0;  // 망령 블록과 이어져 있으면 공격이 피해 대신 회복 (탄 색이 바뀌므로 능력치 사본을 버린다). 흡혼 장치는 그대로
     if ((w.gz || 0) !== gz) { w.gz = gz; dirty(w); S.slotDirty = true; }
-    if (w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 사신의 서약이 꺼진다
+    if (idle && w.hnT > 0) w.hnT += dt;                        // 사냥 본능의 남은 시간은 비전투 시간에 줄지 않는다
+    if (!idle && w.cbT > 0 && (w.cbT -= dt) <= 0) { w.cbT = 0; dirty(w); S.slotDirty = true; }   // 사신의 서약이 꺼진다
     let rm = 1;                                                // 특별 파츠(T18)의 공격 속도 배수
     const free = !!pl && !!pl[i][3];                           // 유격 동력기: 판과 상관없이 늘 켜짐
-    if (w.mvT > 0) { if (free) rm *= 1 + stats(w).roam; w.mvT = Math.max(0, w.mvT - dt); }
+    if (w.mvT > 0) { if (free) rm *= 1 + stats(w).roam; if (!idle) w.mvT = Math.max(0, w.mvT - dt); }
     if (pl && vOn && !S.prep.rdy) {
       const ws = stats(w);
       if (ws.coil) {                                           // 충전 코일: 끊기거나 봉쇄되어 못 쏜 시간 x k 를 모았다가 다시 쏠 때 빨라진다
@@ -5927,7 +5932,7 @@ function step(dt) {
     if (pl && !free && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
     const spd = pl ? (free ? 1 : pipeRate(pl[i][0])) * rm : 1;
     if (w.spd !== spd) hide(w, 'spd', spd);
-    w.cd -= dt * spd;
+    if (!idle) w.cd -= dt * spd;             // 비전투 시간에는 쿨타임도 흐르지 않는다
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
     if (w.ag > 0) {                          // 2연발의 두 번째 발사
       w.ag -= dt;
@@ -5944,7 +5949,7 @@ function step(dt) {
       if (w.maT) for (const m of w.maT) if (!m.e.dead) { m.f.x1 = m.e.x; m.f.y1 = m.e.y; }   // 다중 조준선도 표적을 따라간다
       if (w.aimT <= 0) { w.aimT = 0; const rs = stats(w); railShoot(w, i, w.a3 ? th3St(rs) : rs); w.a3 = 0; }   // a3: 과충전 차례에 조준한 한 발
     }
-    if (w.cd <= 0 && !(w.bq > 0) && !(w.aimT > 0)) {   // 조준과 점사가 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
+    if (!idle && w.cd <= 0 && !(w.bq > 0) && !(w.aimT > 0)) {   // 조준과 점사가 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
       const st = stats(w);
       if (st.crowd) w.crN = crowdN(i, st);   // 난전 (T33c)
       const c3 = st.third && (w.n + 1) % 3 === 0;   // 과충전 (T33c): 이번이 3번째 공격이면 공격력을 올린 사본으로 쏜다 (fire 가 성공하면 w.n 이 1 오름)
@@ -5965,7 +5970,7 @@ function step(dt) {
         if (st.again) w.ag = Math.min(0.13, 0.6 * w.cd / spd);   // 다음 발사 전에 두 번째 발사가 나가게
       } else { w.cd = 0.05; if (w.rp) w.rp = Math.max(0, w.rp - 0.02); }
     }
-    { const st = stats(w); if (st.evo) skillStep(w, i, st, dt); }
+    { const st = stats(w); if (st.evo && !idle) skillStep(w, i, st, dt); }
   }
   if (S.pipe && vn !== (S.veinN || 0)) { S.veinN = vn; if (bstats().vein) for (const w of S.slots) dirty(w); }   // 수맥: 합이 바뀌면 능력치 사본을 버린다
 
@@ -6097,7 +6102,7 @@ function step(dt) {
   // 지뢰: 적이 밟으면 터진다
   if (S.mines.length) {
     for (let q = 0, nm = S.mines.length; q < nm; q++) {
-      const m = S.mines[q]; m.t -= dt;
+      const m = S.mines[q]; if (!idle) m.t -= dt;   // 지뢰 수명도 비전투 시간에는 줄지 않는다
       if (m.t <= 0) { m.dead = true; continue; }
       for (let i = 0, n = S.enemies.length; i < n; i++) {
         const e = S.enemies[i];
@@ -6109,8 +6114,8 @@ function step(dt) {
 
   // 기지의 자동 효과
   const bs = bstats(), B = S.base;
-  if (bs.regenPct && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.regenPct * dt * healMul());   // 1초마다 최대 체력의 일정 비율
-  if (bs.turret) {                           // 방어 포탑
+  if (!idle && bs.regenPct && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.regenPct * dt * healMul());   // 1초마다 최대 체력의 일정 비율
+  if (bs.turret && !idle) {                  // 방어 포탑
     B.tt -= dt;
     if (B.tt <= 0) {
       let t = null;
@@ -6121,11 +6126,11 @@ function step(dt) {
       } else B.tt = 0.1;
     }
   }
-  if (bs.fence) {                            // 전기 울타리
+  if (bs.fence && !idle) {                   // 전기 울타리
     const dps = bestDps() * bs.fence;
     for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > H * 0.86) dot(e, dps * dt, bs.st); }
   }
-  if (bs.wave) {                             // 빙결 파동
+  if (bs.wave && !idle) {                    // 빙결 파동
     B.wv += dt;
     if (B.wv >= bs.wave && S.enemies.some(e => !e.dead && e.y + e.r > 0)) {
       B.wv = 0;
@@ -6138,8 +6143,8 @@ function step(dt) {
       snd('pulse');
     }
   }
-  if (B.bc > 0) B.bc -= dt;
-  if (bs.bomb && B.bc <= 0 && S.hp / S.maxHp < bs.bomb / 100 && S.enemies.length) {   // 비상 폭격
+  if (B.bc > 0 && !idle) B.bc -= dt;
+  if (!idle && bs.bomb && B.bc <= 0 && S.hp / S.maxHp < bs.bomb / 100 && S.enemies.length) {   // 비상 폭격
     B.bc = bs.bombCd || 60;
     const bd = bestDps() * 8;
     fx({ k: 'flash', d: 0.3 });
@@ -6164,7 +6169,7 @@ function step(dt) {
       if (e.dead) continue;
       e.bn = e.bn.filter((o) => o.t > 0); burnAgg(e);
     }
-    if (e.cr) { if ((e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
+    if (e.cr) { if (!idle && (e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
     if (e.stunT > 0) { e.stunT -= dt; if (e.stunT <= 0) e.ice = false; continue; }
     if (e.orb && orbStep(e, dt)) continue;    // 소환체의 회전 대형
     if (e.tx != null) { const dx = e.tx - e.x, mv = 150 * dt; if (Math.abs(dx) <= mv) { e.x = e.tx; e.tx = null; } else e.x += Math.sign(dx) * mv; }   // 옆 레인으로 옮겨 가는 적 (분열체, 회전 대형)
@@ -6444,7 +6449,7 @@ function waveGo() {
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
-  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
+  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.rp = 0; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
   return true;
 }
 function prepStep(dt) {
