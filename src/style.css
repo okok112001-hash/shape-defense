@@ -1148,6 +1148,21 @@ b { font-weight: 600; }
 .sknd.t2 .skic svg { width: calc(var(--ic, 23px) - 1px); height: calc(var(--ic, 23px) - 1px); }
 .sklock { position: absolute; right: -1px; top: 1px; width: 12px; height: 12px; color: var(--dim); display: flex; }
 .sklock svg { width: 100%; height: 100%; }
+/* 스킬 포인트 토큰 (육각): 머리의 남은 포인트 앞, 2점 이상 노드의 오른쪽 아래 귀(숫자 = 한 번에 드는 점수), 설명 칸 */
+.skpt { display: block; flex: none; overflow: visible; }
+.skpt path { fill: var(--wc); stroke: var(--wc); stroke-width: 1.6; stroke-linejoin: round; }
+.skpt text { font: 15px/1 var(--font-display); fill: var(--panel); text-anchor: middle; dominant-baseline: central; }
+.skpts b { display: flex; align-items: center; gap: 4px; }
+.sktok { width: 15px; height: 15px; }
+.skpts.has .sktok path { fill: var(--accent); stroke: var(--accent); }
+.skpts:not(.has) .sktok path { fill: none; stroke: var(--dim); }
+.skcost { position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; pointer-events: none; }
+.skcost path { stroke: var(--panel); stroke-width: 2.6; paint-order: stroke; }
+.sknd.can .skcost path { fill: var(--accent); }
+.sknd.lock .skcost path { fill: color-mix(in srgb, var(--ink) 45%, var(--panel)); }
+.sknd.full .skcost { opacity: .55; }
+.skcostl { display: flex; align-items: center; gap: 3px; font: 12px/1 var(--font-display); color: var(--ink); }
+.skcostl .skpt { width: 15px; height: 15px; }
 /* 고른 노드: 도면의 맞춤 표시 (네 모서리 꺾쇠) */
 .sknd.sel::before { content: ''; position: absolute; inset: -6px; pointer-events: none; background-repeat: no-repeat;
   background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),

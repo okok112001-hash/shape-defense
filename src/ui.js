@@ -1633,6 +1633,8 @@ function skLineEm(bp, p0) {
   if (sp > 0) s += `<path class="h1" pathLength="${T}" stroke-dasharray="${sp} ${T}"${p0 != null ? ` style="--p0:${p0};--p1:${sp};--pt:${T}"` : ''} d="${skHex(11)}"/>`;
   return s + `</svg><span class="skic">${skIcon(bp.root)}</span>`;
 }
+// 스킬 포인트 표식: 육각 토큰(가지 문장의 육각과 같은 말투, 재화 ◆ 와 다른 모양). n 이 있으면 안에 숫자. 머리의 남은 포인트·2점 이상 노드·설명 칸이 같은 토큰을 쓴다
+const skPt = (n, cls) => `<svg class="skpt${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${skHex(11)}"/>${n ? `<text x="12" y="12.5">${n}</text>` : ''}</svg>`;
 const skLineSt = (bp) => (bp.sp > 0 ? ' on' : '') + (bp.sp >= bp.T ? ' full' : '');
 const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
 const unNeun = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '은' : '는'); };
@@ -1705,8 +1707,8 @@ function skTree(w) {
   for (const n of T.nodes) {
     const i = inf[n.id], sz = szOf(n), t = skBig(n), p = P[n.id], nw = skGot === n.id;
     const cls = `sknd t${t}${skSt(i)}${gone[n.id] ? ' gone' : ''}${skSel === n.id ? ' sel' : ''}${nw ? ' got' : ''}`;
-    nd += `<button type="button" class="${cls}" data-sk="${n.id}" aria-label="${i.name} ${i.rank}/${i.max}${i.locked ? ' 잠김' : ''}" style="left:${f1(p.x - sz / 2)}px;top:${f1(p.y - sz / 2)}px;width:${sz}px;height:${sz}px;--ic:${Math.round(sz * 0.48)}px">`
-      + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}</button>`
+    nd += `<button type="button" class="${cls}" data-sk="${n.id}" aria-label="${i.name} ${i.rank}/${i.max}${i.cost > 1 ? ` ${i.cost}점` : ''}${i.locked ? ' 잠김' : ''}" style="left:${f1(p.x - sz / 2)}px;top:${f1(p.y - sz / 2)}px;width:${sz}px;height:${sz}px;--ic:${Math.round(sz * 0.48)}px">`
+      + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}${i.cost > 1 ? skPt(i.cost, 'skcost') : ''}</button>`
       + (L.names ? `<span class="sknl" style="left:${f1(p.x)}px;top:${f1(p.y + skExt(t, sz) + (t === 2 ? 5 : 3))}px;max-width:${Math.floor(L.cw - 4)}px">${i.name}</span>` : '');
   }
   T.br.forEach((b, bi) => {
@@ -1751,10 +1753,10 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
   const noPt = !i.can && !i.locked && i.rank < i.max;   // 포인트가 없을 때는 버튼 글로 알린다 (설명 칸 높이를 고정해 두었으므로 줄을 늘리지 않는다)
   return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">
     <div class="skhead"><span class="skem">${evoEmbEvo(w.type, d.color, 30)}</span><div class="skti"><h2>스킬</h2><span class="skwn">${d.name}<i>${lvTxt(w)}</i></span></div>
-      <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${P.left}</b></div></div>
+      <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${skPt(0, 'sktok')}${P.left}</b></div></div>
     ${skTree(w)}
     <div class="skdet"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
-      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt(skBrPts(w, n.br))}">${T.br[n.br].name}</span>${i.cost > 1 ? `${i.cost}점` : ''}</small></span>
+      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt(skBrPts(w, n.br))}">${T.br[n.br].name}</span>${i.cost > 1 ? `<span class="skcostl">${skPt(i.cost)}한 번에 ${i.cost}점</span>` : ''}</small></span>
       <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>
       <dl class="skrows">${rows}</dl></div>
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div>${skAsk ? skAskHtml(w) : ''}</div>`;
