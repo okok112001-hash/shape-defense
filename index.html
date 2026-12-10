@@ -2657,8 +2657,21 @@ let CHG_WAIT = 10, CHG_FIRST = AB_FIRST, CHG_WARN = 4, CHG_DASH = 0.9, CHG_SPD =
 // 교란체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 줄 rows 개를 골라 예고(AB_WARN) 뒤 그 줄 블록을 모두 새 블록으로 바꾼다 (굳은 칸은 그대로)
 const JUMBLE = { first: AB_FIRST, every: 14, rows: 1 };   // T30: 가로줄(0행은 빼고)과 세로줄(0행도) 중 하나를 반반으로. rows: 줄 수.   // every 10 -> 13 (사용자 2026-12-01, T17d) -> 14 (2026-12-05)
 // 석화체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 칸 n 개를 골라 예고(AB_WARN) 뒤 그 칸에 있는 블록을 돌로 굳힌다.
-// 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않으며 웨이브가 끝날 때(새 판)까지 그대로다
+// 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않는다.
+// 돌(o.st, 석화체 돌 표시 o.pt)이 생길 때 망치 블록(o.hm)도 하나 생긴다: 돌과 그 둘레 8칸을 뺀 아무 블록(0행 포함, 황금·잡석·돌·망치는 빼고).
+// 망치 블록은 원래 무기 블록 그대로 이어지고, 돌 쪽으로 밀면 돌이 깨져 원래 블록이 되고 망치도 원래 블록이 된다 (사용자 2026-12-10).
+// 석화체가 쓰러져도, 교란으로 한쪽이 없어져도 남은 돌·망치는 그대로 둔다. 거래(병주고 약주고)의 돌과 석판 각인기의 돌은 깨지지 않는다
 const STONE = { first: AB_FIRST, every: 11, n: 1 };   // every 8 -> 11 (사용자 2026-12-01, T17d)
+function hammerPut(b, si) {   // 돌(si) 하나에 망치 하나 (rndS: 보스 능력)
+  const N = b.C, sr = Math.floor(si / N), sc = si % N, c = [];
+  for (let i = 0; i < b.g.length; i++) {
+    const o = b.g[i]; if (!o || o.st || o.rb || o.hm || o.s === 'gold') continue;
+    if (Math.abs(Math.floor(i / N) - sr) <= 1 && Math.abs(i % N - sc) <= 1) continue;
+    c.push(i);
+  }
+  if (!c.length) return;
+  const i = pick(c, rndS); b.g[i].hm = 1; b.ev.push({ k: 'hammer', i, from: si });
+}
 // 부식체(연결 판, T30): every 초마다 무기와 이어진 블록 하나(0행, 굳은 칸, 황금 블록은 빼고. 지금 부식된 종류와 다른 종류부터)에 예고(warn 초) 뒤 부식을 묻힌다.
 // 부식 블록과 이어진 무기는 이어져 있는 동안 공격력 -cut (부식 블록이 여럿이어도 같다). 부식은 spread 초마다 상하좌우로 닿은 같은 종류 블록으로 번지고
 // (황금·돌·잡석·다른 능력이 걸린 블록은 빼고), 블록마다 dur 초 뒤 사라진다. 떼어 놓으면 사라지고, 붙여 두면 서로 다시 번져 계속 남는다.
@@ -3679,7 +3692,7 @@ function goldBlk(e, dt) {
   const b = S.m3, g = e.gd;
   if (!b || !S.prep || S.prep.phase !== 'wave' || (g.bt -= dt) > 0) return;
   g.bt += GOLD.blk;
-  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석은 황금이 되지 않는다
+  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && !o.hm && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석, 망치 블록은 황금이 되지 않는다
   if (!c.length) return;
   const i = pick(c, rndS); b.g[i].s = 'gold'; b.ev.push({ k: 'gold', i }); snd('goldblk');
 }
@@ -5797,7 +5810,7 @@ function bossStep(dt) {
     if (!alive.stone) b.sw = null;
     else {
       let hit = false;
-      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; b.ev.push({ k: 'stone', i: w.i }); hit = true; } }
+      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; o.pt = 1; delete o.hm; b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 망치 블록이 굳으면 그 망치는 없어진다
       b.sw = b.sw.filter(w => w.t > 0); if (!b.sw.length) b.sw = null;
       if (hit) snd('hitstone');
     }
@@ -6236,14 +6249,19 @@ function m3New() {
   m3Fill(b);
   return b;
 }
-// 이웃한 두 블록 맞바꾸기 (굳은 칸(석화체)은 안 바뀜. 같은 종류끼리도 바뀌어 블록에 붙은 부식·봉쇄·망령이 옮겨진다)
+// 이웃한 두 블록 맞바꾸기 (굳은 칸(석화체)은 안 바뀜. 망치 블록(i)을 석화체 돌(j) 쪽으로 밀면 돌이 깨진다. 같은 종류끼리도 바뀌어 블록에 붙은 부식·봉쇄·망령이 옮겨진다)
 function m3Swap(i, j) {
   const b = S && S.m3; if (!b || S.over) return { ok: false };
   const N = b.C, n = b.R * N;
   if (i < 0 || j < 0 || i >= n || j >= n || Math.abs(Math.floor(i / N) - Math.floor(j / N)) + Math.abs(i % N - j % N) !== 1) return { ok: false };
   if (!b.g[i] || !b.g[j]) return { ok: false };
   if (gateLock()) return { ok: false, gate: true };   // 고집 불통
-  if (b.g[i].st || b.g[j].st) return { ok: false, stone: true };
+  const p = b.g[i], q = b.g[j];
+  if (p.hm && q.pt && q.st) {   // 망치를 석화체 돌 쪽으로: 둘 다 제자리에서 원래 블록이 된다
+    delete p.hm; delete q.st; delete q.pt; b.ev.push({ k: 'smash', i: j, from: i });
+    return { ok: false, smash: true };
+  }
+  if (p.st || q.st) return { ok: false, stone: true };
   const x = b.g[i]; b.g[i] = b.g[j]; b.g[j] = x; return { ok: true };
 }
 function blkAt(b, k) { for (let i = 0; i < b.g.length; i++) if (b.g[i] && b.g[i][k] > 0) return i; return -1; }
@@ -7064,6 +7082,7 @@ const Snd = (function () {
     hitlock: [200, () => { tone('square', 140, 90, 0.12, 0.13); hiss(0.1, 0.16, 2500, 2, 'bandpass'); tone('triangle', 1200, 700, 0.1, 0.06, 0.05); }],   // 잠기는 철컹 소리
     hitjumble: [250, () => { for (let i = 0; i < 6; i++) hiss(0.035, 0.09, 1400 + 380 * ((i * 5) % 6), 2.2, 'bandpass', i * 0.045); tone('triangle', 520, 300, 0.2, 0.04, 0.02); }],   // 교란: 패를 섞는 사르륵
     hitstone: [200, () => { tone('sine', 110, 52, 0.28, 0.16); hiss(0.3, 0.12, 700, 0.9, 'bandpass', 0.01); hiss(0.12, 0.06, 3200, 1.5, 'highpass', 0.05); }],   // 석화: 묵직하게 굳고 돌가루
+    smash: [100, () => { tone('triangle', 260, 80, 0.12, 0.14); hiss(0.22, 0.14, 1800, 1.1, 'bandpass', 0.005); hiss(0.1, 0.06, 4200, 1.5, 'highpass', 0.03); }],   // 망치로 돌을 깸: 딱 하고 부서지는 소리
     stonetap: [120, () => { tone('triangle', 180, 120, 0.07, 0.07); hiss(0.04, 0.05, 1600, 2, 'bandpass'); }],                                       // 굳은 칸은 안 움직임: 딱
     hitghost: [250, () => { tone('sine', 620, 880, 0.5, 0.06); tone('sine', 932, 660, 0.55, 0.04, 0.08); hiss(0.6, 0.05, 1200, 0.6, 'bandpass', 0.02); }],              // 망령: 서늘하게 오르내리는 두 음과 바람 소리
     cryst: [250, () => { tone('sine', 1760, 2093, 0.12, 0.022); tone('triangle', 2637, 2637, 0.16, 0.014, 0.05); }],                                 // 결정이 돋음: 맑은 딩 (T32a 임시)
@@ -9021,7 +9040,7 @@ const BOSS_HELP = {
   jumble: [`블록판의 가로나 세로 한 줄을 골라 깜빡여 알린 뒤(${C.AB_WARN}초) 그 줄의 블록을 모두 새 블록으로 바꿉니다.`, '예고된 줄에 기대지 않게 다른 줄로 이어 두고, 바뀐 뒤 다시 이으세요.'],
   corrode: [`블록 하나를 골라 알린 뒤(${C.RUST.warn}초) 부식시킵니다. 부식 블록과 이어진 무기는 공격력이 ${Math.round(C.RUST.cut * 100)}% 줄고, 부식은 ${C.RUST.spread}초마다 닿아 있는 같은 종류 블록으로 번집니다.`, '부식 블록을 같은 종류에서 떼어 내면 잠시 뒤 사라집니다.'],
   charge: [`다른 보스보다 빠르고, ${C.CHASE.every}초마다 자기를 가장 적게 때린 무기의 레인으로 옮겨 갑니다.`, '빛나는 레인으로 곧 옮겨 갑니다. 그 무기에 블록을 이어 두세요.'],
-  stone: [`블록 하나를 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않으며, 그 웨이브가 끝날 때까지 풀리지 않습니다.`, '예고된 칸의 블록은 빼 두세요. 오래 살려 두면 돌이 계속 쌓이니 먼저 쓰러뜨리세요.'],
+  stone: [`블록 하나를 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않습니다. 돌이 생길 때 망치 블록이 하나 함께 생기고, 망치 블록을 돌 쪽으로 밀면 돌이 깨져 둘 다 원래 블록으로 돌아옵니다. 망치 블록은 원래 블록처럼 이어집니다.`, '예고된 칸의 블록은 빼 두세요. 망치는 아무 돌이나 깰 수 있습니다.'],
   ghost: [`블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
   gold: ['맞힐 때마다 깎은 만큼 재화가 나옵니다. 쓰러뜨리면 전설 파츠. 있는 동안 블록판에 황금 블록이 생깁니다. 황금 블록은 어느 무기에나 이어집니다.', `황금 블록을 무기에 이을수록 황금체에게 주는 피해가 커집니다(하나마다 +${Math.round(C.GOLD.blkDmg * 100)}%).`],
   scale: [`${C.SCALE_T}초마다 해와 일식이 바뀝니다. 일식일 때는 피해를 입지 않고 느리게 움직이고, 해일 때는 피해가 크게 들어가지만 아주 빠르게 움직입니다. 10번째 보스마다 나타나고, 쓰러뜨리면 거래를 제안합니다.`, '해일 때 화력을 몰아 주세요. 달이 오른쪽 아래에서 다가와 해를 덮으면 일식이 시작되고, 빛 테가 다 차면 끝납니다.'],
@@ -10255,7 +10274,7 @@ function pouchHtml(mx) {
 }
 // 보스 수배서 (T27): 벽보 한 장에 고른 보스와 현상금(보스 파츠), 아래 얼굴 줄에서 보스를 바꿔 본다
 const WDESC = {
-  ghost: '블록을 망령으로 만듭니다. 이어진 무기는 적을 회복시킵니다.', stone: '블록을 돌로 굳힙니다. 돌은 옮길 수도 이을 수도 없습니다.',
+  ghost: '블록을 망령으로 만듭니다. 이어진 무기는 적을 회복시킵니다.', stone: '블록을 돌로 굳힙니다. 돌은 옮길 수도 이을 수도 없습니다. 함께 생기는 망치 블록을 돌 쪽으로 밀면 돌이 깨집니다.',
   corrode: '블록을 부식시킵니다. 이어진 무기는 약해지고 부식이 번집니다.', jammer: '블록을 봉쇄합니다. 이어진 무기는 쏘지 못합니다.',
   jumble: '블록판의 한 줄을 모두 새 블록으로 바꿉니다.', charge: '가장 적게 때린 무기 쪽으로 옮겨 다닙니다.',
   shield: '가장 많이 때린 무기를 방패로 막습니다.', giant: '세 레인을 차지할 만큼 크고 단단합니다.',
@@ -16460,6 +16479,7 @@ function m3Try(i, j) {
   const r = C.m3Swap(i, j);
   if (r.ok) { Snd.play('tap'); for (const o of [x, y]) { const v = m3vis.get(o.id); if (v) v.vy = 6; } return true; }
   if (r.gate) { Snd.play('stonetap'); const now = performance.now(); for (const o of [x, y]) { const v = o && m3vis.get(o.id); if (v) v.sh = now; } }   // 고집 불통: 판이 잠김
+  if (r.smash) { Snd.play('smash'); const v = m3vis.get(x.id); if (v) v.sh = performance.now(); return false; }   // 망치로 돌을 깸 (연출은 m3Ev 의 smash)
   if (r.stone) { Snd.play('stonetap'); const now = performance.now(); for (const o of [x, y]) { const v = o && o.st && m3vis.get(o.id); if (v) v.sh = now; } }   // 굳은 칸: 움찔하고 안 움직인다
   return false;
 }
@@ -16565,6 +16585,21 @@ const G_MIX = new Path2D('M3 7h4c3 0 5 10 9 10h4M3 17h4c1.4 0 2.5-1.3 3.4-3M13.6
 const G_RUST = new Path2D('M12 3.5c3.5 4.5 6 7.4 6 10.5a6 6 0 0 1-12 0c0-3.1 2.5-6 6-10.5z');   // 부식 (예고 배지: 물방울)
 const G_GHOST = new Path2D('M4.5 21V10.5a7.5 7.5 0 0 1 15 0V21l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2z'), G_GHOSTE = new Path2D('M9.2 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4zM14.8 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4z');   // 망령 (예고 배지)
 const G_GEM = new Path2D('M7.5 5h9l4 5L12 20 3.5 10z'), G_GEMF = new Path2D('M3.5 10h17M9.5 5 8 10l4 10 4-10-1.5-5');
+const G_HAM = new Path2D('M2.5 9.5 9.5 2.5 13.5 6.5 6.5 13.5z'), G_HAMH = new Path2D('M10 10 20.5 20.5');   // 망치 (석화체의 돌을 깨는 블록): 머리와 자루
+const m3hm = new Map();                          // 망치 블록 id -> 표식이 나타나는 때 (돌에서 날아와 박힌 뒤)
+function m3HamGlyph(g, x, y, s) {               // 망치 그림 (돌 색, 밝은 테마는 짙게)
+  const col = theme.scheme === 'light' ? VX.mix(TC.stone, -0.45) : TC.stone;
+  m3Glyph(g, G_HAMH, x, y, s, col, 3.2); m3Glyph(g, G_HAM, x, y, s, col, 1.8, rgba(TC.stone, theme.scheme === 'light' ? 0.55 : 0.4));
+}
+// 망치 블록: 무기 블록 오른쪽 위 귀에 망치 표식 (무기 그림은 가리지 않는다). 판에 깰 돌이 있으면 가끔 돌을 두드리듯 까딱인다
+function m3Hammer(g, x, y, R, id, a, tap, now) {
+  const h = R * 1.05, s = h * 0.95, bx = x + h * 0.55, by = y - h * 0.55;
+  const per = 2200 + 500 * hash(id * 2.3), q = tap && !RM.matches ? ((now + hash(id * 5.1) * per) % per) / per : 1;
+  const rot = q < 0.2 ? -0.5 * Math.sin(Math.PI * q / 0.2) : 0;   // 들었다가 톡
+  g.save(); g.globalAlpha *= a; g.translate(bx, by); g.scale(0.6 + 0.4 * a, 0.6 + 0.4 * a);
+  g.beginPath(); g.arc(0, 0, s * 0.5, 0, Math.PI * 2); g.fillStyle = theme.v.panel; g.fill(); g.lineWidth = 1.5; g.strokeStyle = rgba(TC.stone, 0.9); g.stroke();
+  g.rotate(rot); m3HamGlyph(g, 0, 0, s * 0.72); g.restore();
+}
 function m3Glyph(g, p, x, y, s, col, lw, fill) {   // 가운데 (x, y), 크기 s 로 그린다
   g.save(); g.translate(x - s / 2, y - s / 2); g.scale(s / 24, s / 24);
   if (fill) { g.fillStyle = fill; g.fill(p); }
@@ -16840,6 +16875,11 @@ function m3Ev(b, now) {
       const v = m3vis.get(o.id), h1 = hash(o.id * 1.7), h2 = hash(o.id * 3.1);
       m3fx.push({ k: 'ghost', s: o.s, rb: v && v.rb ? o.id : 0, x: v ? v.x : o.i % b.C, y: v ? v.y : Math.floor(o.i / b.C), dx: (h1 - 0.5) * 0.6, dy: (h2 - 0.5) * 0.5 - 0.12, rot: (h1 - 0.5) * 0.7, t0: now, d: 380 + 200 * h2 });
     } else if (ev.k === 'stone') { for (let k = 0; k < 8; k++) m3fx.push({ k: 'dust', i: ev.i, sd: hash(ev.i * 7.7 + k * 2.3 + (now % 97)), t0: now + k * 22, d: 560 }); }
+    else if (ev.k === 'hammer') { m3hm.set(b.g[ev.i] ? b.g[ev.i].id : 0, now + (RM.matches ? 0 : 420)); if (!RM.matches) m3fx.push({ k: 'hfly', i: ev.i, from: ev.from, sd: hash(ev.i * 3.1 + (now % 53)), t0: now + 120, d: 420 }); }   // 돌에서 망치가 튀어나와 블록에 박힌다
+    else if (ev.k === 'smash') {   // 돌이 깨짐: 돌 껍질이 부풀며 사라지고 조각과 돌가루가 튄다
+      m3fx.push({ k: 'slab', i: ev.i, t0: now, d: RM.matches ? 1 : 320 });
+      if (!RM.matches) { for (let k = 0; k < 7; k++) m3fx.push({ k: 'chip', i: ev.i, c: TC.stone, sd: hash(ev.i * 4.3 + k * 2.9 + (now % 61)), t0: now + k * 12, d: 480 + 160 * hash(k * 3.7 + ev.i) }); for (let k = 0; k < 6; k++) m3fx.push({ k: 'dust', i: ev.i, sd: hash(ev.i * 6.7 + k * 1.9 + (now % 71)), t0: now + k * 18, d: 500 }); }
+    }
     else if (ev.k === 'gold') { for (let k = 0; k < 5; k++) m3fx.push({ k: 'glint', i: ev.i, sd: hash(ev.i * 5.3 + k * 1.9 + (now % 89)), t0: now + k * 80, d: 620 }); }
     else if (ev.k === 'cryst' && !RM.matches) {   // 결정이 돋음: 작은 반짝임 셋 (무기 색)
       const o = b.g[ev.i]; if (o && C.WEAPONS[o.s]) for (let k = 0; k < 3; k++) m3fx.push({ k: 'glint', i: ev.i, c: C.WEAPONS[o.s].color, sd: hash(ev.i * 6.1 + k * 2.3 + (now % 61)), t0: now + 120 + k * 110, d: 520 });
@@ -16923,6 +16963,7 @@ function m3Draw(dt) {
   g.globalAlpha = 1;
   if (b.ev.length) m3Ev(b, now);
   if (pa > 0) { g.globalAlpha = pa * pa * (3 - 2 * pa); m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt); g.globalAlpha = 1; }   // 무기와 이어진 블록 아래에 물길
+  const hasPt = b.g.some(o => o && o.pt && o.st);   // 망치로 깰 돌이 있음 (망치 표식이 까딱인다)
   const bl = abBlink(now), wr = [], gwr = [];   // gwr: 망령 예고 (블록을 따라 움직인다)               // 예고 칸 (교란: 줄, 석화: 칸) [x, y, 너비, 높이, 색, 나타난 정도, 그림, 남은 시간]
   if (jw) for (const r of jw.rows) wr.push([3, M3TOP + r * ch + 1, rc.width - 6, ch - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
   if (jw && jw.cols) for (const q of jw.cols) wr.push([q * cw + 3, M3TOP + 1, cw - 6, ch * R - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
@@ -16956,6 +16997,7 @@ function m3Draw(dt) {
     }
     if (v.s !== o.s) { if (o.s === 'gold') { v.ps = v.s; v.gt = now; } v.s = o.s; }   // 황금 블록이 됨
     if (o.st && !v.st) { v.st = 1; v.stt = now; }                                       // 돌로 굳음
+    else if (!o.st && v.st) v.st = 0;                                                   // 망치로 깨짐 (깨지는 모습은 m3fx 'slab')
     if (o.ru > 0) { if (!v.rt || v.rx) { v.rt = v.rwt || v.ca > 0 ? now - RW_U * 900 : now; v.rx = 0; } } else if (v.rt && !v.rx) v.rx = now;   // 부식이 묻음 (예고 동안 번진 데서 이어서) / 걷힘
     if (o.ruw > 0 && !o.st && o.s !== 'gold') { if (!v.rwt) v.rwt = now; } else if (v.rwt) v.rwt = 0;   // 부식 예고: 망령 예고처럼 블록에 걸려 블록과 함께 옮겨진다
     if (o.sl > 0) { if (!v.lt || v.lx) { v.lt = now; v.lx = 0; } } else if (v.lt && !v.lx) v.lx = now;   // 봉쇄가 걸림 / 풀림
@@ -17029,6 +17071,7 @@ function m3Draw(dt) {
       if (f <= 0) v.ht = v.hx = 0;
       else m3Ghost(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.ht) / 1000), f, o.gh || 0, now);
     } else if (v.wt && !o.st && o.s !== 'gold') m3Ghost(g, x, y, R, o.id, GW_U * Math.max(0, 1 - (o.ghw || 0) / C.GHOST.warn), 1, 0, now);   // 예고 동안 안개가 아래에서 조금씩 스민다
+    if (o.hm && !o.st) { const t0 = m3hm.get(o.id) || 0, u = rm || !t0 ? 1 : Math.max(0, Math.min(1, (now - t0) / 220)); if (u > 0) m3Hammer(g, x, y, R, o.id, u, hasPt, now); }
     g.globalAlpha = 1;
   }
   const lk = C.gateLock();                       // 고집 불통: 준비 시간 뒤 판이 잠기면 블록 위에 바탕색이 옅게 덮인다 (예고는 그 위에)
@@ -17076,6 +17119,12 @@ function m3Draw(dt) {
     } else if (f.k === 'glint') {
       const x = cx(f.i % N) + (f.sd - 0.5) * Rb * 2, y = cy(Math.floor(f.i / N)) + (hash(f.sd * 7) - 0.5) * Rb * 2 - u * Rb * 0.4;
       m3Star(g, x, y, (2.5 + 3 * hash(f.sd * 11)) * Math.sin(Math.PI * u), f.c ? (theme.scheme === 'light' ? VX.mix(f.c, -0.2) : VX.mix(f.c, 0.5)) : theme.scheme === 'light' ? TC.gold : TC.goldA, 0.9 * Math.sin(Math.PI * u));
+    } else if (f.k === 'slab') {                  // 깨지는 돌 껍질
+      g.globalAlpha = pa * (1 - u) * (1 - u); m3Stone(g, cx(f.i % N), cy(Math.floor(f.i / N)), Rb * (1 + 0.18 * u), 0, 1); g.globalAlpha = pa;
+    } else if (f.k === 'hfly') {                  // 돌에서 망치 블록으로 날아가는 망치 (돌며 포물선)
+      const e = u * u * (3 - 2 * u), x0 = cx(f.from % N), y0 = cy(Math.floor(f.from / N)), x1 = cx(f.i % N) + Rb * 0.55, y1 = cy(Math.floor(f.i / N)) - Rb * 0.55;
+      const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e - Math.sin(Math.PI * e) * Rb * 1.2;
+      g.save(); g.translate(x, y); g.rotate((1 - e) * -5.5); g.globalAlpha = pa * Math.min(1, u * 4); m3HamGlyph(g, 0, 0, Rb * 0.95); g.restore(); g.globalAlpha = pa;
     } else if (f.k === 'chip') {                  // 결정 조각: 가장자리에서 떨어지며 돌고 옅어진다
       const a = f.sd * 6.28, x = cx(f.i % N) + Math.cos(a) * Rb * 0.7 + Math.cos(a) * Rb * 0.3 * u, y = cy(Math.floor(f.i / N)) + Math.sin(a) * Rb * 0.6 + 1.6 * Rb * u * u, z = (2.2 + 1.8 * hash(f.sd * 7)) * (1 - 0.4 * u), r = a + u * 5;
       g.beginPath(); g.moveTo(x + Math.cos(r) * z * 1.5, y + Math.sin(r) * z * 1.5); g.lineTo(x - Math.sin(r) * z * 0.6, y + Math.cos(r) * z * 0.6); g.lineTo(x - Math.cos(r) * z * 1.5, y - Math.sin(r) * z * 1.5); g.lineTo(x + Math.sin(r) * z * 0.6, y - Math.cos(r) * z * 0.6); g.closePath();
@@ -17084,6 +17133,7 @@ function m3Draw(dt) {
   }
   g.restore(); g.globalAlpha = 1;
   for (const id of m3vis.keys()) if (!seen.has(id)) m3vis.delete(id);
+  for (const id of m3hm.keys()) if (!seen.has(id)) m3hm.delete(id);
 }
 
 

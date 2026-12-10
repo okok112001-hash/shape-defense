@@ -726,8 +726,21 @@ let CHG_WAIT = 10, CHG_FIRST = AB_FIRST, CHG_WARN = 4, CHG_DASH = 0.9, CHG_SPD =
 // 교란체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 줄 rows 개를 골라 예고(AB_WARN) 뒤 그 줄 블록을 모두 새 블록으로 바꾼다 (굳은 칸은 그대로)
 const JUMBLE = { first: AB_FIRST, every: 14, rows: 1 };   // T30: 가로줄(0행은 빼고)과 세로줄(0행도) 중 하나를 반반으로. rows: 줄 수.   // every 10 -> 13 (사용자 2026-12-01, T17d) -> 14 (2026-12-05)
 // 석화체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 칸 n 개를 골라 예고(AB_WARN) 뒤 그 칸에 있는 블록을 돌로 굳힌다.
-// 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않으며 웨이브가 끝날 때(새 판)까지 그대로다
+// 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않는다.
+// 돌(o.st, 석화체 돌 표시 o.pt)이 생길 때 망치 블록(o.hm)도 하나 생긴다: 돌과 그 둘레 8칸을 뺀 아무 블록(0행 포함, 황금·잡석·돌·망치는 빼고).
+// 망치 블록은 원래 무기 블록 그대로 이어지고, 돌 쪽으로 밀면 돌이 깨져 원래 블록이 되고 망치도 원래 블록이 된다 (사용자 2026-12-10).
+// 석화체가 쓰러져도, 교란으로 한쪽이 없어져도 남은 돌·망치는 그대로 둔다. 거래(병주고 약주고)의 돌과 석판 각인기의 돌은 깨지지 않는다
 const STONE = { first: AB_FIRST, every: 11, n: 1 };   // every 8 -> 11 (사용자 2026-12-01, T17d)
+function hammerPut(b, si) {   // 돌(si) 하나에 망치 하나 (rndS: 보스 능력)
+  const N = b.C, sr = Math.floor(si / N), sc = si % N, c = [];
+  for (let i = 0; i < b.g.length; i++) {
+    const o = b.g[i]; if (!o || o.st || o.rb || o.hm || o.s === 'gold') continue;
+    if (Math.abs(Math.floor(i / N) - sr) <= 1 && Math.abs(i % N - sc) <= 1) continue;
+    c.push(i);
+  }
+  if (!c.length) return;
+  const i = pick(c, rndS); b.g[i].hm = 1; b.ev.push({ k: 'hammer', i, from: si });
+}
 // 부식체(연결 판, T30): every 초마다 무기와 이어진 블록 하나(0행, 굳은 칸, 황금 블록은 빼고. 지금 부식된 종류와 다른 종류부터)에 예고(warn 초) 뒤 부식을 묻힌다.
 // 부식 블록과 이어진 무기는 이어져 있는 동안 공격력 -cut (부식 블록이 여럿이어도 같다). 부식은 spread 초마다 상하좌우로 닿은 같은 종류 블록으로 번지고
 // (황금·돌·잡석·다른 능력이 걸린 블록은 빼고), 블록마다 dur 초 뒤 사라진다. 떼어 놓으면 사라지고, 붙여 두면 서로 다시 번져 계속 남는다.
@@ -1748,7 +1761,7 @@ function goldBlk(e, dt) {
   const b = S.m3, g = e.gd;
   if (!b || !S.prep || S.prep.phase !== 'wave' || (g.bt -= dt) > 0) return;
   g.bt += GOLD.blk;
-  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석은 황금이 되지 않는다
+  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && !o.hm && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석, 망치 블록은 황금이 되지 않는다
   if (!c.length) return;
   const i = pick(c, rndS); b.g[i].s = 'gold'; b.ev.push({ k: 'gold', i }); snd('goldblk');
 }
@@ -3866,7 +3879,7 @@ function bossStep(dt) {
     if (!alive.stone) b.sw = null;
     else {
       let hit = false;
-      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; b.ev.push({ k: 'stone', i: w.i }); hit = true; } }
+      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; o.pt = 1; delete o.hm; b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 망치 블록이 굳으면 그 망치는 없어진다
       b.sw = b.sw.filter(w => w.t > 0); if (!b.sw.length) b.sw = null;
       if (hit) snd('hitstone');
     }
@@ -4305,14 +4318,19 @@ function m3New() {
   m3Fill(b);
   return b;
 }
-// 이웃한 두 블록 맞바꾸기 (굳은 칸(석화체)은 안 바뀜. 같은 종류끼리도 바뀌어 블록에 붙은 부식·봉쇄·망령이 옮겨진다)
+// 이웃한 두 블록 맞바꾸기 (굳은 칸(석화체)은 안 바뀜. 망치 블록(i)을 석화체 돌(j) 쪽으로 밀면 돌이 깨진다. 같은 종류끼리도 바뀌어 블록에 붙은 부식·봉쇄·망령이 옮겨진다)
 function m3Swap(i, j) {
   const b = S && S.m3; if (!b || S.over) return { ok: false };
   const N = b.C, n = b.R * N;
   if (i < 0 || j < 0 || i >= n || j >= n || Math.abs(Math.floor(i / N) - Math.floor(j / N)) + Math.abs(i % N - j % N) !== 1) return { ok: false };
   if (!b.g[i] || !b.g[j]) return { ok: false };
   if (gateLock()) return { ok: false, gate: true };   // 고집 불통
-  if (b.g[i].st || b.g[j].st) return { ok: false, stone: true };
+  const p = b.g[i], q = b.g[j];
+  if (p.hm && q.pt && q.st) {   // 망치를 석화체 돌 쪽으로: 둘 다 제자리에서 원래 블록이 된다
+    delete p.hm; delete q.st; delete q.pt; b.ev.push({ k: 'smash', i: j, from: i });
+    return { ok: false, smash: true };
+  }
+  if (p.st || q.st) return { ok: false, stone: true };
   const x = b.g[i]; b.g[i] = b.g[j]; b.g[j] = x; return { ok: true };
 }
 function blkAt(b, k) { for (let i = 0; i < b.g.length; i++) if (b.g[i] && b.g[i][k] > 0) return i; return -1; }
