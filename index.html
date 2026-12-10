@@ -2659,7 +2659,7 @@ const JUMBLE = { first: AB_FIRST, every: 14, rows: 1 };   // T30: 가로줄(0행
 // 석화체: 화면에 들어온 뒤 first 초, 그 뒤 every 초마다 판의 칸 n 개를 골라 예고(AB_WARN) 뒤 그 칸에 있는 블록을 돌로 굳힌다.
 // 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않는다.
 // 돌(o.st, 석화체 돌 표시 o.pt)이 생길 때 망치 블록(o.hm)도 하나 생긴다: 돌과 그 둘레 8칸을 뺀 아무 블록(0행 포함, 황금·잡석·돌·망치는 빼고).
-// 망치 블록은 굳지 않는다(굳을 보통 블록이 없을 때만 굳음). 망치 블록은 원래 무기 블록 그대로 이어지고, 돌 쪽으로 밀면 돌이 깨져 원래 블록이 되고 망치도 원래 블록이 된다 (사용자 2026-12-10).
+// 굳을 칸은 보통 블록부터 고른다(없으면 망치 블록도. 예고 칸으로 옮겨 온 망치는 굳는다). 망치 블록은 원래 무기 블록 그대로 이어지고, 돌 쪽으로 밀면 돌이 깨져 원래 블록이 되고 망치도 원래 블록이 된다 (사용자 2026-12-10).
 // 석화체가 쓰러져도, 교란으로 한쪽이 없어져도 남은 돌·망치는 그대로 둔다. 거래(병주고 약주고)의 돌과 석판 각인기의 돌은 깨지지 않는다
 const STONE = { first: AB_FIRST, every: 11, n: 1 };   // every 8 -> 11 (사용자 2026-12-01, T17d)
 function hammerPut(b, si) {   // 돌(si) 하나에 망치 하나 (rndS: 보스 능력)
@@ -5811,8 +5811,7 @@ function bossStep(dt) {
     if (!alive.stone) b.sw = null;
     else {
       let hit = false;
-      const any = () => b.g.some((o, i) => i >= b.C && o && !o.st && !o.hm);   // 굳을 보통 블록이 남았나
-      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st && (!o.hm || !any())) { o.st = 1; o.pt = 1; delete o.hm; b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸에 망치 블록이 들어와 있으면 굳지 않는다 (보통 블록이 하나도 없을 때만 굳고, 그 망치는 없어진다)
+      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; o.pt = 1; delete o.hm; b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸으로 옮겨 온 망치 블록도 굳고, 그 망치는 없어진다
       b.sw = b.sw.filter(w => w.t > 0); if (!b.sw.length) b.sw = null;
       if (hit) snd('hitstone');
     }
