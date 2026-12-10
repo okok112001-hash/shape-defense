@@ -16480,7 +16480,7 @@ function m3Try(i, j) {
   const r = C.m3Swap(i, j);
   if (r.ok) { Snd.play('tap'); for (const o of [x, y]) { const v = m3vis.get(o.id); if (v) v.vy = 6; } return true; }
   if (r.gate) { Snd.play('stonetap'); const now = performance.now(); for (const o of [x, y]) { const v = o && m3vis.get(o.id); if (v) v.sh = now; } }   // 고집 불통: 판이 잠김
-  if (r.smash) { Snd.play('smash'); const v = m3vis.get(x.id); if (v) v.sh = performance.now(); return false; }   // 망치로 돌을 깸 (연출은 m3Ev 의 smash)
+  if (r.smash) { if (RM.matches) Snd.play('smash'); else setTimeout(() => Snd.play('smash'), SMASH_HIT); return false; }   // 망치로 돌을 깸: 내리치는 때에 소리 (연출은 m3Ev 의 smash)
   if (r.stone) { Snd.play('stonetap'); const now = performance.now(); for (const o of [x, y]) { const v = o && o.st && m3vis.get(o.id); if (v) v.sh = now; } }   // 굳은 칸: 움찔하고 안 움직인다
   return false;
 }
@@ -16586,20 +16586,54 @@ const G_MIX = new Path2D('M3 7h4c3 0 5 10 9 10h4M3 17h4c1.4 0 2.5-1.3 3.4-3M13.6
 const G_RUST = new Path2D('M12 3.5c3.5 4.5 6 7.4 6 10.5a6 6 0 0 1-12 0c0-3.1 2.5-6 6-10.5z');   // 부식 (예고 배지: 물방울)
 const G_GHOST = new Path2D('M4.5 21V10.5a7.5 7.5 0 0 1 15 0V21l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2z'), G_GHOSTE = new Path2D('M9.2 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4zM14.8 8.6a1.3 1.7 0 1 0 0 3.4 1.3 1.7 0 1 0 0-3.4z');   // 망령 (예고 배지)
 const G_GEM = new Path2D('M7.5 5h9l4 5L12 20 3.5 10z'), G_GEMF = new Path2D('M3.5 10h17M9.5 5 8 10l4 10 4-10-1.5-5');
-const G_HAM = new Path2D('M2.5 9.5 9.5 2.5 13.5 6.5 6.5 13.5z'), G_HAMH = new Path2D('M10 10 20.5 20.5');   // 망치 (석화체의 돌을 깨는 블록): 머리와 자루
+// 망치 (석화체의 돌을 깨는 블록, T34): 24 단위, 머리가 위, 쥐는 곳 HAM_PV. 머리는 돌 색으로 옅게 칠하고 양 끝의 치는 면, 자루에 감은 줄 하나
+const G_HAMD = new Path2D('M5.7 2.5h12.6a1.2 1.2 0 0 1 1.2 1.2v4.6a1.2 1.2 0 0 1-1.2 1.2H5.7a1.2 1.2 0 0 1-1.2-1.2V3.7a1.2 1.2 0 0 1 1.2-1.2z');
+const G_HAMF = new Path2D('M7.7 2.5v7M16.3 2.5v7'), G_HAMS = new Path2D('M10.6 9.5h2.8v11a1.4 1.4 0 0 1-2.8 0z'), G_HAMG = new Path2D('M10.6 16.4h2.8');
+const HAM_PV = 20.2, HAM_HD = 6.1;               // 쥐는 곳, 머리 가운데의 y
+const SMASH_HIT = 170;                           // 망치를 돌 쪽으로 밀고 내리쳐 돌이 깨지는 때 (ms)
 const m3hm = new Map();                          // 망치 블록 id -> 표식이 나타나는 때 (돌에서 날아와 박힌 뒤)
-function m3HamGlyph(g, x, y, s) {               // 망치 그림 (돌 색, 밝은 테마는 짙게)
-  const col = theme.scheme === 'light' ? VX.mix(TC.stone, -0.45) : TC.stone;
-  m3Glyph(g, G_HAMH, x, y, s, col, 3.2); m3Glyph(g, G_HAM, x, y, s, col, 1.8, rgba(TC.stone, theme.scheme === 'light' ? 0.55 : 0.4));
+function m3HamDraw(g, x, y, s, rot, pv) {       // 크기 s, rot 만큼 돌린 망치. (x, y) 는 pv 면 쥐는 곳, 아니면 가운데
+  const light = theme.scheme === 'light', k = s / 24;
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.translate(-12, pv ? -HAM_PV : -12);
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = Math.max(1.2, s * 0.07) / k; g.strokeStyle = light ? VX.mix(TC.stone, -0.45) : VX.mix(TC.stone, 0.2);
+  g.fillStyle = theme.v.panel; g.fill(G_HAMS); g.fillStyle = rgba(TC.stone, light ? 0.28 : 0.25); g.fill(G_HAMS); g.stroke(G_HAMS);
+  g.fillStyle = theme.v.panel; g.fill(G_HAMD); g.fillStyle = rgba(TC.stone, light ? 0.55 : 0.45); g.fill(G_HAMD); g.stroke(G_HAMD);
+  g.lineWidth *= 0.75; g.stroke(G_HAMF); g.stroke(G_HAMG);
+  g.restore();
 }
-// 망치 블록: 무기 블록 오른쪽 위 귀에 망치 표식 (무기 그림은 가리지 않는다). 판에 깰 돌이 있으면 가끔 돌을 두드리듯 까딱인다
-function m3Hammer(g, x, y, R, id, a, tap, now) {
-  const h = R * 1.05, s = h * 0.95, bx = x + h * 0.55, by = y - h * 0.55;
-  const per = 2200 + 500 * hash(id * 2.3), q = tap && !RM.matches ? ((now + hash(id * 5.1) * per) % per) / per : 1;
-  const rot = q < 0.2 ? -0.5 * Math.sin(Math.PI * q / 0.2) : 0;   // 들었다가 톡
-  g.save(); g.globalAlpha *= a; g.translate(bx, by); g.scale(0.6 + 0.4 * a, 0.6 + 0.4 * a);
-  g.beginPath(); g.arc(0, 0, s * 0.5, 0, Math.PI * 2); g.fillStyle = theme.v.panel; g.fill(); g.lineWidth = 1.5; g.strokeStyle = rgba(TC.stone, 0.9); g.stroke();
-  g.rotate(rot); m3HamGlyph(g, 0, 0, s * 0.72); g.restore();
+function hamPose(dx, dy) {                       // (dx, dy) 쪽을 내리치는 순간의 각과 휘두르는 방향(1: 시계 방향). 머리가 위쪽에 오게 쥔다
+  const th = Math.atan2(dy, dx), a = th - Math.PI / 2, b = th + Math.PI / 2;
+  return Math.sin(a) <= Math.sin(b) + 1e-9 ? [th, 1] : [th + Math.PI, -1];
+}
+function hamGrip(x, y, s, rot) { const d = (HAM_PV - 12) / 24 * s; return [x - Math.sin(rot) * d, y + Math.cos(rot) * d]; }   // 가운데가 (x, y) 일 때 쥐는 곳
+const hamRest = (v) => v && v.ax != null ? (([r, sg]) => r - sg * 0.45)(hamPose(v.ax, v.ay)) : -0.75;   // 표식 속 망치가 쉬는 각 (깰 돌 쪽으로 조금 들고 있다)
+// 망치 블록: 무기 블록 오른쪽 위 귀에 망치 표식 (무기 그림은 가리지 않는다). 깰 돌이 있으면 가장 가까운 돌 쪽으로 가끔 톡톡 두드린다.
+// a: 나타난 정도(0~1, 표식 원이 살짝 부풀었다 자리 잡음), v: 블록의 보이는 상태(ax, ay: 가까운 돌 쪽, 부드럽게 따라감), up: 집어 든 정도
+function m3Hammer(g, x, y, R, id, a, v, up, now) {
+  const h = R * 1.05, r = h * 0.47, s = r * 1.6, t = a - 1, sc = a >= 1 ? 1 : Math.max(0, 1 + 2.6 * t * t * t + 1.6 * t * t);
+  let rot = hamRest(v), nx = 0, ny = 0;
+  if (v.ax != null && !RM.matches) {
+    const [r0, sg] = hamPose(v.ax, v.ay), per = 2900 + 600 * hash(id * 2.3), q = ((now + hash(id * 5.1) * per) % per) / per;
+    if (q < 0.3) {                               // 톡, 톡: 들었다가 빠르게 내리치고 천천히 다시 든다
+      const p = (q / 0.15) % 1, L = p < 0.5 ? 0.45 + 0.5 * Math.sin(Math.PI / 2 * p / 0.5) : p < 0.7 ? 0.95 * (1 - (p - 0.5) / 0.2) : 0.45 * Math.sin(Math.PI / 2 * (p - 0.7) / 0.3);
+      rot = r0 - sg * L;
+      if (p > 0.62 && p < 0.82) { const k = (1 - Math.abs(p - 0.7) / 0.12) * 1.3 / (Math.hypot(v.ax, v.ay) || 1); nx = v.ax * k; ny = v.ay * k; }   // 칠 때 표식이 돌 쪽으로 조금
+    }
+  }
+  g.save(); g.translate(x + h * 0.55 + nx, y - h * 0.55 + ny); g.scale(1 + 0.14 * up, 1 + 0.14 * up);
+  if (sc > 0) { g.save(); g.scale(sc, sc); g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = theme.v.panel; g.fill(); g.fillStyle = rgba(TC.stone, 0.12); g.fill(); g.lineWidth = 1.5; g.strokeStyle = rgba(TC.stone, 0.95); g.stroke(); g.restore(); }
+  m3HamDraw(g, 0, 0, s, rot); g.restore();
+}
+// 망치 블록을 집으면 깰 수 있는 돌이 살짝 빛난다(바로 옆 돌은 더). 둘레에 옅은 빛, 테두리와 금이 강조색으로 숨 쉰다
+function m3StoneGlow(g, x, y, R, id, f, now) {
+  const h = R * 1.05, col = theme.v.accent, p = f * (RM.matches ? 1 : 0.8 + 0.2 * Math.sin(now / 170 + id));
+  g.save(); g.beginPath(); g.rect(x - h * 1.8, y - h * 1.8, h * 3.6, h * 3.6);
+  if (g.roundRect) g.roundRect(x - h, y - h, h * 2, h * 2, 6); else g.rect(x - h, y - h, h * 2, h * 2);
+  g.clip('evenodd');
+  const gr = g.createRadialGradient(x, y, h * 0.85, x, y, h * 1.65); gr.addColorStop(0, rgba(col, 0.38 * p)); gr.addColorStop(1, rgba(col, 0));
+  g.fillStyle = gr; g.fillRect(x - h * 1.8, y - h * 1.8, h * 3.6, h * 3.6); g.restore();
+  m3RR(g, x - h, y - h, h * 2, h * 2, 6); g.lineWidth = 2; g.strokeStyle = rgba(col, 0.95 * p); g.stroke();
+  m3Glyph(g, G_ROCKC, x, y, h * 1.3, rgba(col, p), 1.9);
 }
 function m3Glyph(g, p, x, y, s, col, lw, fill) {   // 가운데 (x, y), 크기 s 로 그린다
   g.save(); g.translate(x - s / 2, y - s / 2); g.scale(s / 24, s / 24);
@@ -16876,10 +16910,29 @@ function m3Ev(b, now) {
       const v = m3vis.get(o.id), h1 = hash(o.id * 1.7), h2 = hash(o.id * 3.1);
       m3fx.push({ k: 'ghost', s: o.s, rb: v && v.rb ? o.id : 0, x: v ? v.x : o.i % b.C, y: v ? v.y : Math.floor(o.i / b.C), dx: (h1 - 0.5) * 0.6, dy: (h2 - 0.5) * 0.5 - 0.12, rot: (h1 - 0.5) * 0.7, t0: now, d: 380 + 200 * h2 });
     } else if (ev.k === 'stone') { for (let k = 0; k < 8; k++) m3fx.push({ k: 'dust', i: ev.i, sd: hash(ev.i * 7.7 + k * 2.3 + (now % 97)), t0: now + k * 22, d: 560 }); }
-    else if (ev.k === 'hammer') { m3hm.set(b.g[ev.i] ? b.g[ev.i].id : 0, now + (RM.matches ? 0 : 420)); if (!RM.matches) m3fx.push({ k: 'hfly', i: ev.i, from: ev.from, sd: hash(ev.i * 3.1 + (now % 53)), t0: now + 120, d: 420 }); }   // 돌에서 망치가 튀어나와 블록에 박힌다
-    else if (ev.k === 'smash') {   // 돌이 깨짐: 돌 껍질이 부풀며 사라지고 조각과 돌가루가 튄다
-      m3fx.push({ k: 'slab', i: ev.i, t0: now, d: RM.matches ? 1 : 320 });
-      if (!RM.matches) { for (let k = 0; k < 7; k++) m3fx.push({ k: 'chip', i: ev.i, c: TC.stone, sd: hash(ev.i * 4.3 + k * 2.9 + (now % 61)), t0: now + k * 12, d: 480 + 160 * hash(k * 3.7 + ev.i) }); for (let k = 0; k < 6; k++) m3fx.push({ k: 'dust', i: ev.i, sd: hash(ev.i * 6.7 + k * 1.9 + (now % 71)), t0: now + k * 18, d: 500 }); }
+    else if (ev.k === 'hammer') {   // 돌이 거의 굳을 때 돌이 움찔하며 망치가 튀어나와, 돌며 포물선을 그려 블록 귀에 박힌다
+      const N = b.C, o = b.g[ev.i], id = o ? o.id : 0, so = b.g[ev.from];
+      if (RM.matches) m3hm.set(id, now);
+      else {
+        const dx = ev.i % N - ev.from % N, dy = Math.floor(ev.i / N) - Math.floor(ev.from / N), dist = Math.hypot(dx, dy), t0 = now + 330, d = 520 + 70 * dist, sd = hash(ev.i * 3.1 + (now % 53));
+        m3fx.push({ k: 'hfly', i: ev.i, id, from: ev.from, dist, sd, t0, d });
+        m3fx.push({ k: 'spk', i: ev.i, id, ox: 0.58, oy: -0.58, sd, n: 5, t0: t0 + d, d: 300 });   // 박힐 때 짧은 불티
+        for (let k = 0; k < 4; k++) m3fx.push({ k: 'dust', i: ev.from, sd: hash(ev.from * 5.9 + k * 2.1 + (now % 41)), t0: t0 + k * 20, d: 420 });   // 빠져나올 때 돌가루
+        m3hm.set(id, t0 + d);
+        const sv = so && m3vis.get(so.id), v = m3vis.get(id); if (sv) sv.sh = t0; if (v) v.bp = t0 + d;   // 돌이 움찔, 박히는 블록은 살짝 눌림
+      }
+    }
+    else if (ev.k === 'smash') {   // 돌이 깨짐: 망치 표식의 망치가 커지며 들렸다 돌을 내리치고, 맞은 자리에서 금이 퍼져 조각이 망치 반대쪽으로 튄다
+      const N = b.C, dx = ev.i % N - ev.from % N, dy = Math.floor(ev.i / N) - Math.floor(ev.from / N), ho = b.g[ev.from];
+      if (RM.matches) m3fx.push({ k: 'slab', i: ev.i, t0: now, d: 220 });
+      else {
+        const sd = hash(ev.i * 4.3 + (now % 61)), ti = now + SMASH_HIT, hv = ho && m3vis.get(ho.id);
+        m3fx.push({ k: 'swing', i: ev.i, from: ev.from, dx, dy, r: hamRest(hv), t0: now, d: SMASH_HIT + 280 });
+        m3fx.push({ k: 'brk', i: ev.i, dx, dy, sd, t0: now, d: SMASH_HIT + 700 });
+        m3fx.push({ k: 'spk', i: ev.i, ox: -dx * 0.55, oy: -dy * 0.55, sd, n: 6, t0: ti, d: 260 });
+        for (let k = 0; k < 6; k++) m3fx.push({ k: 'chip', i: ev.i, c: TC.stone, sd: hash(ev.i * 4.3 + k * 2.9 + (now % 61)), t0: ti + 40 + k * 12, d: 480 + 160 * hash(k * 3.7 + ev.i) });
+        for (let k = 0; k < 7; k++) m3fx.push({ k: 'dust', i: ev.i, sd: hash(ev.i * 6.7 + k * 1.9 + (now % 71)), t0: ti + k * 18, d: 540 });
+      }
     }
     else if (ev.k === 'gold') { for (let k = 0; k < 5; k++) m3fx.push({ k: 'glint', i: ev.i, sd: hash(ev.i * 5.3 + k * 1.9 + (now % 89)), t0: now + k * 80, d: 620 }); }
     else if (ev.k === 'cryst' && !RM.matches) {   // 결정이 돋음: 작은 반짝임 셋 (무기 색)
@@ -16964,7 +17017,9 @@ function m3Draw(dt) {
   g.globalAlpha = 1;
   if (b.ev.length) m3Ev(b, now);
   if (pa > 0) { g.globalAlpha = pa * pa * (3 - 2 * pa); m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt); g.globalAlpha = 1; }   // 무기와 이어진 블록 아래에 물길
-  const hasPt = b.g.some(o => o && o.pt && o.st);   // 망치로 깰 돌이 있음 (망치 표식이 까딱인다)
+  const pts = [], glw = [];                      // 망치로 깰 돌의 칸 (망치 표식이 가까운 돌 쪽으로 두드린다), 빛나는 돌
+  b.g.forEach((o, i) => { if (o && o.pt && o.st) pts.push(i); });
+  const ht = m3t && !m3t.done && b.g[m3t.i], held = ht && ht.hm && !ht.st ? m3t.i : -1;   // 집어 든 망치 블록
   const bl = abBlink(now), wr = [], gwr = [];   // gwr: 망령 예고 (블록을 따라 움직인다)               // 예고 칸 (교란: 줄, 석화: 칸) [x, y, 너비, 높이, 색, 나타난 정도, 그림, 남은 시간]
   if (jw) for (const r of jw.rows) wr.push([3, M3TOP + r * ch + 1, rc.width - 6, ch - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
   if (jw && jw.cols) for (const q of jw.cols) wr.push([q * cw + 3, M3TOP + 1, cw - 6, ch * R - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
@@ -17014,7 +17069,8 @@ function m3Draw(dt) {
     if (jw && !o.st && !rm && C.jwHas(b, i)) {   // 바뀔 줄의 블록은 들썩인다 (때가 다가올수록 크게)
       const q = 1 - jw.t / AW; x += Math.sin(now / 52 + o.id * 1.3) * 1.8 * q; y += Math.cos(now / 67 + o.id * 2.1) * 1.3 * q;
     }
-    if (v.sh) { const u = (now - v.sh) / 260; if (u >= 1) v.sh = 0; else x += Math.sin(u * 22) * 2.6 * (1 - u); }
+    if (v.sh) { const u = (now - v.sh) / 260; if (u >= 1) v.sh = 0; else if (u >= 0) x += Math.sin(u * 22) * 2.6 * (1 - u); }
+    if (v.bp) { const u = (now - v.bp) / 280; if (u >= 1) v.bp = 0; else if (u >= 0) { const q = Math.sin(Math.PI * u) * (1 - u); R *= 1 - 0.12 * q; y += 2.2 * q; } }   // 망치가 박힐 때 살짝 눌림
     if (po >= 0) {                               // 웨이브를 막음: 아래 줄부터 조금씩 다른 때에 가라앉으며 흐려진다 (움직임 줄이기: 다 같이 흐려지기만)
       const dl = rm ? 0 : (b.R - 1 - ty) * 45 + hash(o.id * 7.3 + 0.4) * 90, q = Math.max(0, Math.min(1, (po - dl) / (rm ? OT.sw - 40 : 340)));
       if (q >= 1) continue;
@@ -17072,9 +17128,21 @@ function m3Draw(dt) {
       if (f <= 0) v.ht = v.hx = 0;
       else m3Ghost(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.ht) / 1000), f, o.gh || 0, now);
     } else if (v.wt && !o.st && o.s !== 'gold') m3Ghost(g, x, y, R, o.id, GW_U * Math.max(0, 1 - (o.ghw || 0) / C.GHOST.warn), 1, 0, now);   // 예고 동안 안개가 아래에서 조금씩 스민다
-    if (o.hm && !o.st) { const t0 = m3hm.get(o.id) || 0, u = rm || !t0 ? 1 : Math.max(0, Math.min(1, (now - t0) / 220)); if (u > 0) m3Hammer(g, x, y, R, o.id, u, hasPt, now); }
+    if (o.pt && o.st && !o.sv) {                 // 망치를 집으면 돌이 빛난다 (바로 옆 돌은 더)
+      const f = held < 0 ? 0 : Math.abs(held % N - tx) + Math.abs(Math.floor(held / N) - ty) === 1 ? 1 : 0.55;
+      v.hg = (v.hg || 0) + (f - (v.hg || 0)) * Math.min(1, dt * (f > (v.hg || 0) ? 16 : 6));
+      if (v.hg > 0.01) glw.push([x, y, R, o.id, v.hg * al * pa]);
+    }
+    if (o.hm && !o.st) {
+      let bd = 1e9, bx = 0, by = 0;               // 가장 가까운 돌 쪽 (블록이 옮겨지면 망치가 천천히 돌아선다)
+      for (const j of pts) { const dx = j % N - tx, dy = Math.floor(j / N) - ty, d = dx * dx + dy * dy; if (d < bd) { bd = d; bx = dx; by = dy; } }
+      if (!pts.length) v.ax = null; else if (v.ax == null || rm) { v.ax = bx; v.ay = by; } else { const q = Math.min(1, dt * 8), L = Math.hypot(bx, by); v.ax += (bx / L - v.ax) * q; v.ay += (by / L - v.ay) * q; }
+      v.hu = (v.hu || 0) + ((held === i ? 1 : 0) - (v.hu || 0)) * Math.min(1, dt * 14);
+      const t0 = m3hm.get(o.id) || 0; if (rm || !t0 || now >= t0) m3Hammer(g, x, y, R, o.id, rm || !t0 ? 1 : Math.min(1, (now - t0) / 320), v, v.hu, now);
+    }
     g.globalAlpha = 1;
   }
+  for (const q of glw) { g.globalAlpha = 1; m3StoneGlow(g, q[0], q[1], q[2], q[3], q[4], now); }   // 이웃 블록 위로 번지게 블록을 다 그린 뒤
   const lk = C.gateLock();                       // 고집 불통: 준비 시간 뒤 판이 잠기면 블록 위에 바탕색이 옅게 덮인다 (예고는 그 위에)
   if (!lk) m3lk = 0; else if (!m3lk) m3lk = now;
   if (m3lk && pa > 0) {                         // 쓸 수 없는 칸과 같은 135도 빗금이 판 전체에 서서히 (블록은 조금 흐려진다)
@@ -17120,12 +17188,63 @@ function m3Draw(dt) {
     } else if (f.k === 'glint') {
       const x = cx(f.i % N) + (f.sd - 0.5) * Rb * 2, y = cy(Math.floor(f.i / N)) + (hash(f.sd * 7) - 0.5) * Rb * 2 - u * Rb * 0.4;
       m3Star(g, x, y, (2.5 + 3 * hash(f.sd * 11)) * Math.sin(Math.PI * u), f.c ? (theme.scheme === 'light' ? VX.mix(f.c, -0.2) : VX.mix(f.c, 0.5)) : theme.scheme === 'light' ? TC.gold : TC.goldA, 0.9 * Math.sin(Math.PI * u));
-    } else if (f.k === 'slab') {                  // 깨지는 돌 껍질
-      g.globalAlpha = pa * (1 - u) * (1 - u); m3Stone(g, cx(f.i % N), cy(Math.floor(f.i / N)), Rb * (1 + 0.18 * u), 0, 1); g.globalAlpha = pa;
-    } else if (f.k === 'hfly') {                  // 돌에서 망치 블록으로 날아가는 망치 (돌며 포물선)
-      const e = u * u * (3 - 2 * u), x0 = cx(f.from % N), y0 = cy(Math.floor(f.from / N)), x1 = cx(f.i % N) + Rb * 0.55, y1 = cy(Math.floor(f.i / N)) - Rb * 0.55;
-      const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e - Math.sin(Math.PI * e) * Rb * 1.2;
-      g.save(); g.translate(x, y); g.rotate((1 - e) * -5.5); g.globalAlpha = pa * Math.min(1, u * 4); m3HamGlyph(g, 0, 0, Rb * 0.95); g.restore(); g.globalAlpha = pa;
+    } else if (f.k === 'slab') {                  // 깨지는 돌 (움직임 줄이기: 옅어지기만)
+      g.globalAlpha = pa * (1 - u); m3Stone(g, cx(f.i % N), cy(Math.floor(f.i / N)), Rb, 0, 1); g.globalAlpha = pa;
+    } else if (f.k === 'hfly') {                  // 돌에서 튀어나와 돌며 포물선을 그려 망치 블록 귀에 박히는 망치. 지나간 길이 옅게 남는다
+      const h = Rb * 1.05, v = m3vis.get(f.id), x0 = cx(f.from % N), y0 = cy(Math.floor(f.from / N)), x1 = (v ? cx(v.x) : cx(f.i % N)) + h * 0.55, y1 = (v ? cy(v.y) : cy(Math.floor(f.i / N))) - h * 0.55;
+      const H = Rb * (1.1 + 0.45 * f.dist), S1 = h * 0.47 * 1.6, r1 = hamRest(v), spin = (x1 >= x0 ? 1 : -1) * Math.PI * 2 * (1 + Math.floor(f.dist * 0.6));
+      const P = (e) => [x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - Math.sin(Math.PI * e) * H];
+      for (let k = 1; k <= 7; k++) {              // 꼬리: 지나온 길을 점점 가늘고 옅게
+        const e0 = u - k * 0.03, e1 = u - (k - 1) * 0.03; if (e0 < 0) break;
+        const [ax, ay] = P(e0), [bx, by] = P(e1);
+        g.strokeStyle = rgba(TC.stone, 0.4 * (1 - k / 8) * Math.min(1, (1 - u) * 6)); g.lineWidth = Math.max(0.6, S1 * 0.22 * (1 - k / 8)); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      }
+      const [x, y] = P(u), s = S1 * (0.35 + 0.65 * Math.min(1, u / 0.18)) * (1 + 0.9 * Math.sin(Math.PI * u));
+      g.globalAlpha = pa * Math.min(1, u * 6); m3HamDraw(g, x, y, s, r1 - spin * (1 - u)); g.globalAlpha = pa;
+    } else if (f.k === 'spk') {                   // 짧은 불티: 가는 선이 밖으로 튀며 짧아지고 옅어진다 (방향과 길이가 조금씩 다르게)
+      const v = f.id && m3vis.get(f.id), x0 = (v ? cx(v.x) : cx(f.i % N)) + f.ox * Rb * 1.05, y0 = (v ? cy(v.y) : cy(Math.floor(f.i / N))) + f.oy * Rb * 1.05;
+      g.strokeStyle = rgba(theme.scheme === 'light' ? VX.mix(TC.stone, -0.3) : VX.mix(TC.stone, 0.35), 0.9 * (1 - u)); g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath();
+      for (let k = 0; k < f.n; k++) {
+        const a = (k + 0.5 * hash(f.sd * 7 + k)) / f.n * 6.283 + f.sd * 6.283, d0 = Rb * (0.18 + 0.5 * u), d1 = d0 + Rb * (0.2 + 0.25 * hash(f.sd * 3 + k * 1.7)) * (1 - u);
+        g.moveTo(x0 + Math.cos(a) * d0, y0 + Math.sin(a) * d0); g.lineTo(x0 + Math.cos(a) * d1, y0 + Math.sin(a) * d1);
+      }
+      g.stroke();
+    } else if (f.k === 'swing') {                 // 망치 표식의 망치가 커지며 들렸다가 돌을 내리치고, 친 뒤에는 조금 튀어 오르며 옅어진다
+      const el = now - f.t0, h = Rb * 1.05, L = Math.hypot(f.dx, f.dy) || 1, ux = f.dx / L, uy = f.dy / L, [r0, sg] = hamPose(ux, uy);
+      const S0 = h * 0.47 * 1.6, S1 = Rb * 1.6, hd = (HAM_PV - HAM_HD) / 24 * S1;
+      const tx = cx(f.i % N) - ux * h * 0.62, ty = cy(Math.floor(f.i / N)) - uy * h * 0.62;   // 내리치는 자리: 돌의 망치 쪽 가장자리 조금 안
+      const px = tx - Math.sin(r0) * hd, py = ty + Math.cos(r0) * hd;                          // 그때 쥐는 곳
+      const [gx, gy] = hamGrip(cx(f.from % N) + h * 0.55, cy(Math.floor(f.from / N)) - h * 0.55, S0, f.r);   // 표식 속 망치의 쥐는 곳
+      const T1 = SMASH_HIT * 0.6, up = r0 - sg * 1.35;
+      let x = px, y = py, s = S1, rot = r0, a = 1;
+      if (el < T1) { const p = el / T1, e = 1 - (1 - p) * (1 - p); x = gx + (px - gx) * e; y = gy + (py - gy) * e; s = S0 + (S1 - S0) * e; rot = f.r + (up - f.r) * e; }   // 들어 올림
+      else if (el < SMASH_HIT) { const p = (el - T1) / (SMASH_HIT - T1); rot = up + (r0 - up) * p * p; }                                                          // 내리침 (점점 빠르게)
+      else { const p = (el - SMASH_HIT) / (f.d - SMASH_HIT); rot = r0 - sg * 0.4 * Math.sin(Math.PI / 2 * Math.min(1, p * 2)); y += p * p * Rb * 0.5; a = 1 - p; s *= 1 - 0.15 * p; }   // 튀어 오르며 옅어짐
+      g.globalAlpha = pa * a; m3HamDraw(g, x, y, s, rot, true); g.globalAlpha = pa;
+    } else if (f.k === 'brk') {                   // 깨지는 돌: 내리칠 때까지 그대로, 맞은 자리에서 금이 퍼지고 조각이 망치 반대쪽으로 튀어 떨어지며 옅어진다
+      const el = now - f.t0, h = Rb * 1.05, sx = cx(f.i % N), sy = cy(Math.floor(f.i / N));
+      if (el < SMASH_HIT) { m3Stone(g, sx, sy, Rb, 0, 1); continue; }
+      const L = Math.hypot(f.dx, f.dy) || 1, ux = f.dx / L, uy = f.dy / L, ox = sx - ux * h * 0.55, oy = sy - uy * h * 0.55, K = 5, CR = 70, q = el - SMASH_HIT;
+      const A = []; for (let k = 0; k <= K; k++) A.push(f.sd * 6.283 + (k + (k < K ? 0.55 * (hash(f.sd * 9 + k * 2.3) - 0.5) : 0)) / K * 6.283);
+      const wedge = (k, rr) => { const a0 = A[k], a1 = A[k + 1], am = (a0 + a1) / 2; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + Math.cos(a0) * rr, oy + Math.sin(a0) * rr); g.lineTo(ox + Math.cos(am) * rr, oy + Math.sin(am) * rr); g.lineTo(ox + Math.cos(a1) * rr, oy + Math.sin(a1) * rr); g.closePath(); };
+      const ink = theme.scheme === 'light' ? VX.mix(TC.stone, -0.45) : VX.mix(TC.stone, 0.2);
+      if (q < CR) {                               // 금이 맞은 자리에서 가장자리로 뻗는다
+        m3Stone(g, sx, sy, Rb, 0, 1);
+        g.save(); m3RR(g, sx - h, sy - h, h * 2, h * 2, 6); g.clip(); g.strokeStyle = ink; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath();
+        for (let k = 0; k < K; k++) { const d = h * 2.4 * (q / CR) * (0.8 + 0.4 * hash(f.sd * 5 + k)); g.moveTo(ox, oy); g.lineTo(ox + Math.cos(A[k]) * d, oy + Math.sin(A[k]) * d); }
+        g.stroke(); g.restore(); continue;
+      }
+      const p = (q - CR) / (f.d - SMASH_HIT - CR), fa = Math.pow(1 - p, 1.3);
+      for (let k = 0; k < K; k++) {
+        const am = (A[k] + A[k + 1]) / 2, mx = Math.cos(am), my = Math.sin(am), sp = Rb * (1.1 + 0.6 * hash(f.sd * 11 + k));
+        const dx = (mx * 0.9 + ux * 0.8) * sp * p, dy = (my * 0.9 + uy * 0.8) * sp * p - Rb * 1.1 * p + Rb * 3 * p * p, cxk = ox + mx * h * 0.6, cyk = oy + my * h * 0.6;
+        g.save(); g.globalAlpha = pa * fa; g.translate(cxk + dx, cyk + dy); g.rotate((hash(f.sd * 13 + k) - 0.5) * 3.2 * p); g.scale(1 - 0.3 * p, 1 - 0.3 * p); g.translate(-cxk, -cyk);
+        wedge(k, h * 3); g.clip(); m3RR(g, sx - h, sy - h, h * 2, h * 2, 6); g.clip(); m3Stone(g, sx, sy, Rb, 0, 1);
+        g.beginPath(); for (const a of [A[k], A[k + 1]]) { g.moveTo(ox, oy); g.lineTo(ox + Math.cos(a) * h * 3, oy + Math.sin(a) * h * 3); }   // 깨진 면
+        g.strokeStyle = ink; g.lineWidth = 2.6; g.stroke(); g.restore();
+      }
+      g.globalAlpha = pa;
     } else if (f.k === 'chip') {                  // 결정 조각: 가장자리에서 떨어지며 돌고 옅어진다
       const a = f.sd * 6.28, x = cx(f.i % N) + Math.cos(a) * Rb * 0.7 + Math.cos(a) * Rb * 0.3 * u, y = cy(Math.floor(f.i / N)) + Math.sin(a) * Rb * 0.6 + 1.6 * Rb * u * u, z = (2.2 + 1.8 * hash(f.sd * 7)) * (1 - 0.4 * u), r = a + u * 5;
       g.beginPath(); g.moveTo(x + Math.cos(r) * z * 1.5, y + Math.sin(r) * z * 1.5); g.lineTo(x - Math.sin(r) * z * 0.6, y + Math.cos(r) * z * 0.6); g.lineTo(x - Math.cos(r) * z * 1.5, y - Math.sin(r) * z * 1.5); g.lineTo(x + Math.sin(r) * z * 0.6, y - Math.cos(r) * z * 0.6); g.closePath();
