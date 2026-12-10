@@ -2877,7 +2877,7 @@ function setAim(w, t, wx, wy, st) {
   if (st.ma && w.n % RL.maN === 0) {
     ma = [];
     for (const e of S.enemies.filter(e => !e.dead && e.y + e.r > 0 && e !== t).sort((a, b) => b.hp - a.hp).slice(st.twin ? 1 : 0, (st.twin ? 1 : 0) + RL.maK))
-      ma.push({ e, f: fx({ k: 'aim', d, x0: wx, y0: wy, x1: e.x, y1: e.y, c: st.color, ma: 1 }) });
+      ma.push({ e, f: fx({ k: 'aim', d, x0: wx, y0: wy, x1: e.x, y1: e.y, c: st.color, ma: ma.length + 1 }) });   // ma: 몇 번째 (화면: 차례로 붙는다)
   }
   hide(w, 'maT', ma);
 }
@@ -2998,7 +2998,7 @@ function xpCdmg(e) { return (e.cor >= CORR_MAX && e.vtV ? e.vtV : 0) + (e.bcE > 
 function beaconGo(w, slot, st, t) {
   const x = Math.max(24, Math.min(W - 24, t.x)), y = Math.max(40, Math.min(H * 0.85, t.y + RL.bcF));
   S.pools.push({ kind: 'bcn', wk: w, x, y, r: RL.bcR * (1 + st.areaPct), t: RL.bcT, d: RL.bcT, st, c: st.color, cn: 0, sw: 0.3, sd: rnd() });
-  fx({ k: 'rail', d: 0.22, x0: (slot + 0.5) * LW, y0: H - 2, x1: x, y1: y, ri: 1, c: st.color });
+  fx({ k: 'rail', d: 0.22, x0: (slot + 0.5) * LW, y0: H - 2, x1: x, y1: y, bp: 1, c: st.color });   // bp: 표지기를 박는 저격선 (화면)
 }
 function bcnTick(p, dt) {
   const st = p.st, gh = ghW(st), R = p.r;
@@ -3014,7 +3014,7 @@ function bcnTick(p, dt) {
   }
   if (st.bw && p.t > 0 && (p.sw -= dt) <= 0) {   // 감시 사격: 원 안에서 체력이 가장 많은 적
     if (!best) p.sw = 0.1;
-    else { p.sw += RL.bwCd; fx({ k: 'rail', d: 0.16, x0: p.x, y0: p.y - 12, x1: best.x, y1: best.y, ri: 1, c: st.color }); hit(best, st.dmg * st.bw, st, true); }
+    else { p.sw += RL.bwCd; p.sa = Math.atan2(best.y - p.y + 18, best.x - p.x); p.sT = S.t; fx({ k: 'rail', d: 0.16, x0: p.x + Math.cos(p.sa) * 9, y0: p.y - 18 + Math.sin(p.sa) * 9, x1: best.x, y1: best.y, bw: 1, c: st.color }); hit(best, st.dmg * st.bw, st, true); }   // sa·sT: 접시가 쏜 쪽과 때 (화면)
   }
   if (p.t <= 0 && st.bb && !p.bm) {           // 임계 폭발
     p.bm = 1;
@@ -3023,7 +3023,7 @@ function bcnTick(p, dt) {
     capPick(list, st.capBig);
     const d = st.dmg * st.bb * (1 + Math.min(p.cn, RL.bbN) * RL.bbK);
     for (const e of list.slice()) hit(e, d, st, true);
-    fx({ k: 'boom', d: 0.4, x: p.x, y: p.y, r: RR, c: st.color }); snd('crack');
+    fx({ k: 'boom', d: 0.45, x: p.x, y: p.y, r: RR, c: st.color, bb: Math.min(p.cn, RL.bbN) }); snd('crack');   // bb: 모인 치명타 수 (화면)
   }
 }
 // 산성 웅덩이
