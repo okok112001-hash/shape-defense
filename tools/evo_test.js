@@ -768,7 +768,7 @@ function scene(type, lines, secs, opt) {
   // 스파크 2: 구체가 TS.spCd 초마다 구체 밖 가까운 적 하나에게 D x TS.sp x 2 (작은 번개)
   { const { w, S, st } = mk({ ballb: 3, spark: 2 }); foe2(250, 300); for (let k = 0; k < 4; k++) fireOnce(w); const b = S.pools.find((p) => p.kind === 'ball');
     S.enemies.length = 0; b.vx = b.vy = 0; b.x = 200; b.y = 250; b.t = 3; const nearE = foe2(200 + b.r + 20, 250), farE = foe2(200 + b.r + TS.spR + 40, 250), seen = new WeakSet(); S.fx.length = 0;
-    const sp = []; run(2, () => { for (const f of newFx(S, seen, 'bolt')) if (f.sm) sp.push(f); }); assert.strictEqual(sp.length, Math.round(2 / TS.spCd), '스파크 ' + sp.length);
+    const sp = []; run(2, () => { for (const f of newFx(S, seen, 'zap')) sp.push(f); }); assert.strictEqual(sp.length, Math.round(2 / TS.spCd), '스파크 ' + sp.length);
     near(took(nearE), st.dmg * TS.sp * 2 * sp.length, '가까운 적에게 D x sp x 2'); assert.strictEqual(took(farE), 0, '먼 적은 안 맞음'); }
   // 쌍구전: BALL_N2 번째 공격마다 둘 (하나의 피해 x BALL_TW)이 좌우로 갈라지고, 사라질 때 반경 BALL_BOOM_R 에 D x TS.tw 와 BALL_STUN 초 기절 (보스는 피해만)
   { const { w, S, st } = mk({ ballb: 3, spark: 2, twinball: 1 }); foe2(250, 300); const got = [];

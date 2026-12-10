@@ -2671,6 +2671,7 @@ function devourOn(e) {
     p.r = Math.min(p.r0 * TS.dvMx, p.r + p.r0 * TS.dvR);
     const a = Math.min(TS.dvT, TS.dvTx - p.add); if (a > 0) { p.add += a; p.t += a; p.d += a; }
     p.gw = 0.35;                              // 화면용: 막 커짐
+    fx({ k: 'dvr', d: 0.5, x: e.x, y: e.y, r: e.r, b: p, c: p.c });   // 화면: 쓰러진 적의 빛 부스러기가 구체로 빨려 듦 (T33j-그림, 저장되지 않음)
   }
 }
 function ballTick(p, dt, seen) {
@@ -2695,7 +2696,7 @@ function ballTick(p, dt, seen) {
       const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y) - e.r * 0.5; if (d < bd) { bd = d; best = e; }
     }
-    if (best) { hit(best, st.dmg * st.spark, st, true); fx({ k: 'bolt', d: 0.12, pts: [[p.x, p.y], [best.x, best.y]], c: st.color, sm: 1 }); }
+    if (best) { hit(best, st.dmg * st.spark, st, true); fx({ k: 'zap', d: 0.22, x0: p.x, y0: p.y, x1: best.x, y1: best.y, r: p.r, c: st.color }); }   // 화면: 구체 표면에서 튀는 작은 번개 (T33j-그림)
   }
   if (p.t <= 0 && p.boom) {                 // 쌍구전: 사라질 때 터진다 (최대 타격 수까지, 기절은 보스 제외)
     const R = BALL_BOOM_R * (1 + st.areaPct), all = [];
