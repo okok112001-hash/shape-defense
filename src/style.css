@@ -1098,6 +1098,26 @@ b { font-weight: 600; }
 .skask { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 14px; background: var(--overlay); border-radius: inherit; }
 .skaskb { display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; }
 .skaskb .ask-msg b { color: var(--wc); }
+.skaskb .ask-msg { text-align: center; }
+/* 택일 확인 그림: 고른 노드(무기 색) ◇택1 못 찍게 되는 노드(잠김, 엑스가 그어짐) */
+.skacs { display: flex; align-items: flex-start; justify-content: center; gap: 6px; }
+.skac { display: flex; flex-direction: column; align-items: center; gap: 7px; flex: 0 1 108px; min-width: 0; }
+.skac b { font: 14px/1.2 var(--font-display); text-align: center; color: var(--wc); }
+.skac.no b { color: var(--dim); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--danger) 70%, transparent); }
+.skdpic.skapic { width: 52px; height: 52px; }
+.skapic .skic svg { width: 28px; height: 28px; }
+.skapic.t2 .skic svg { width: 25px; height: 25px; }
+.skac.go .skapic .skns .skb { stroke-width: 1.8; }
+.skac.go .skapic .skhalo { opacity: 1; }
+.skac.no .skapic { opacity: .8; }
+.skax { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.skax path { fill: none; stroke: var(--danger); stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: 1 1; animation: skax .35s .25s ease-out both; }
+@keyframes skax { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.skavs { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 18px; flex: none; }
+.skavs svg { width: 16px; height: 16px; }
+.skavs path { fill: var(--panel); stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.skavs small { font: 11px/1 var(--font-display); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) { .skax path { animation: none; } }
 .skhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
 .skem { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
 .skem svg { overflow: visible; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); }

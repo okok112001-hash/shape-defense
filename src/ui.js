@@ -1719,14 +1719,23 @@ function skTree(w) {
   return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.cx)}" cy="${L.yM}" r="4"/></svg>${nd}</div>`;
 }
 // 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
-function skAltOthers(w, id) {
+function skAltIds(w, id) {
   const T = C.SKILLS[w.type], n = T.by[id];
   if (!n.alt || C.skillRank(w, id) > 0) return [];
-  return T.nodes.filter((m) => m !== n && m.alt === n.alt).map((m) => C.skillInfo(w, m.id).name);
+  return T.nodes.filter((m) => m !== n && m.alt === n.alt).map((m) => m.id);
 }
+const skAltOthers = (w, id) => skAltIds(w, id).map((k) => C.skillInfo(w, k).name);
+// 확인 창: 고른 노드(무기 색, 찍힐 모습)와 못 찍게 되는 노드(잠김 + 엑스)를 그림으로 나란히, 사이에 택일 마름모
 function skAskHtml(w) {
-  const i = C.skillInfo(w, skAsk), on = skAltOthers(w, skAsk), o = on.map((x) => `<b>${x}</b>`).join(', ');
-  return `<div class="skask"><div class="skaskb" role="dialog"><p class="ask-msg"><b>${i.name}</b>${eulReul(i.name).slice(-1)} 찍으면 ${o}${unNeun(on[on.length - 1]).slice(-1)} 이번 판에서 찍을 수 없습니다.</p>
+  const T = C.SKILLS[w.type], i = C.skillInfo(w, skAsk), ids = skAltIds(w, skAsk), on = ids.map((k) => C.skillInfo(w, k).name), o = on.map((x) => `<b>${x}</b>`).join(', ');
+  const card = (id, go) => {
+    const x = C.skillInfo(w, id), t = skBig(T.by[id]);
+    return `<div class="skac ${go ? 'go' : 'no'}"><span class="skdpic skapic t${t}${go ? ' has can' : ' lock'}">${skNodeSvg(x, t, 52, 19.5, 23.5, false)}<span class="skic">${skIcon(x.node)}</span>`
+      + `${go ? '' : `<svg class="skax" viewBox="0 0 52 52" aria-hidden="true"><path pathLength="1" d="M14 14L38 38M38 14L14 38"/></svg>`}</span><b>${x.name}</b></div>`;
+  };
+  const vs = `<span class="skavs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 6l-6 6l-6 -6Z"/></svg><small>택1</small></span>`;
+  return `<div class="skask"><div class="skaskb" role="dialog"><div class="skacs">${card(skAsk, true)}${vs}${ids.map((k) => card(k, false)).join('')}</div>
+    <p class="ask-msg"><b>${i.name}</b>${eulReul(i.name).slice(-1)} 찍으면 ${o}${unNeun(on[on.length - 1]).slice(-1)} 이번 판에서 찍을 수 없습니다.</p>
     <div class="d-acts two"><button type="button" class="btn primary" data-act="skAltGo">찍기</button><button type="button" class="btn" data-act="skAltNo">취소</button></div></div></div>`;
 }
 function skDoUp() {   // 고른 노드에 한 랭크 찍기
