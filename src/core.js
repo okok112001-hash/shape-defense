@@ -3975,8 +3975,10 @@ function step(dt) {
         if (w.qT > 0) { rm *= 1 + ws.quick; w.qT -= dt; }
       }
     }
+    const lk = S.locks[i];
+    w.off = sz || cold || (lk && lk.l > 0) || (pl && !free && pl[i][0] < need) ? 1 : 0;   // 꺼진 무기: 상시 연출(상시 빔·위성 구체·역장·먹구름)도 그리지 않는다 (화면용)
     if (sz || cold) continue;
-    const lk = S.locks[i]; if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
+    if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
     if (pl && !free && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
     const spd = pl ? (free ? 1 : pipeRate(pl[i][0])) * rm : 1;
     if (w.spd !== spd) hide(w, 'spd', spd);
