@@ -380,7 +380,7 @@ const PL = { nv: 0.32, nvR: 0.27, echo: 0.16, twM: 0.75, halo: 0.9, haloT: 5,
 //   eqCd·eq: 대지진 간격·피해. dlT·dlR·dlM: 지연 신관 늦음(초)·폭발 범위 배수·피해 배수
 const MT = { nk: 0.15, nkR: 0.1, sw: 0.25, swKn: 16, cnM: 1.3, fo: 0.72, foT: 6, foR: 0.8, foV: 14,
   cp: 0.27, cpK: 0.02, bay: 1, air: 1.0, ms: 0.1, mv: 1, mvD: 0.13, tw: 0.38,
-  ck: 0.05, ckL: 170, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 6, eq: 0.18, dlT: 0.6, dlR: 1.35, dlM: 1.35 };
+  ck: 0.08, ckL: 240, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 6, eq: 0.18, dlT: 0.6, dlR: 1.35, dlM: 1.35 };
 // 전격기 나무 (T33j, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   th: 낙뢰 한 줄기 피해 (랭크 = 줄기 수, 3번째 공격마다). ef: 전기장 랭크당 초당 피해. cl: 먹구름 낙뢰 피해 (1초마다)
 //   ch·cd: 연쇄 증폭 랭크당 연쇄 +·넘어갈 때마다 피해 배수 (원래 x0.8). md: 다중 방전 (랭크 = 처음 노리는 적 +, 더한 적의 연쇄 피해 배수). up: 승압 (넘어갈 때마다 피해 배수)
@@ -506,7 +506,7 @@ const NEWSK = {
   missile:  { name: '추적탄', d: (k) => `포탄이 표적을 따라가는 미사일로 바뀜 (빗나가지 않음). 공격 속도 +${pc(MT.ms * k)}%`, ap: (s, k) => { s.msl = 1; s.ratePct += MT.ms * k; } },
   mirv:     { name: '분리 탄두', d: (k) => `착탄 직전에 소형 탄두 ${MT.mv * k}개가 갈라져 주변의 다른 적에게 날아감 (피해 공격력의 ${pc(MT.mvD)}%, 폭발 범위 50%)`, ap: (s, k) => { s.mirv = MT.mv * k; s.mirvD = MT.mvD; } },
   twinm:    { name: '쌍발', d: () => `미사일 2발 동시 발사. 둘째는 다른 적을 노림 (피해 ${pc(MT.tw)}%)`, ap: (s) => { s.mslTwin = MT.tw; } },
-  crackb:   { name: '균열탄', d: (k) => `포탄이 터진 자리에서 레인을 따라 위로 땅이 갈라지며 (길이 ${MT.ckL}) 지나는 적에게 그 포탄 피해의 ${pc(MT.ck * k)}%`, ap: (s, k) => { s.ck = MT.ck * k; } },
+  crackb:   { name: '균열탄', d: (k) => `포탄이 터진 자리에서 땅이 여러 갈래로 갈라지며 (길이 합 약 ${MT.ckL}) 닿는 적에게 그 포탄 피해의 ${pc(MT.ck * k)}%`, ap: (s, k) => { s.ck = MT.ck * k; } },
   aftersh:  { name: '여진', d: (k) => `균열이 다 뻗고 ${MT.asT}초 뒤 균열 전체가 한 번 더 솟구쳐 위의 적에게 균열 피해의 ${pc(MT.as * k)}%`, ap: (s, k) => { s.as = MT.as * k; } },
   bigquake: { name: '대지진', d: () => `${MT.eqCd}초마다 전장 전체가 흔들려 기지에 가까운 적부터 최대 ${BIG_CAP}배 많은 적에게 공격력의 ${pc(MT.eq)}% 피해`, ap: (s) => { s.eq = MT.eq; } },
   delayf:   { name: '지연 신관', d: () => `포탄이 땅에 박혔다가 ${MT.dlT}초 뒤 터짐: 폭발 범위 x${r1(MT.dlR)}, 피해 x${r1(MT.dlM)} (균열도 그만큼 셈. 공습·분리 탄두는 그대로)`, ap: (s) => { s.dl = 1; } },
@@ -2307,22 +2307,77 @@ function carpetFollow(s) {
   }
 }
 
-// 균열탄 (T33i): 터진 자리에서 레인을 따라 위로 MT.ckL 만큼 땅이 갈라져 나가며 (빠르기 MT.ckV) 닿는 적을 한 번씩 (최대 타격 수까지).
-//   여진: 다 뻗고 MT.asT 초 뒤 균열 전체가 한 번 더 솟구친다. p.y 는 균열 끝, p.er 은 솟구친 뒤 남은 그림 시간
+// 균열탄 (T33i, 사용자 2026-12-10 고침: 레인과 상관없이 모양이 여러 가지): 터진 자리에서 갈래진 금이 빠르기 MT.ckV 로 뻗어 나가며
+//   금에서 MT.ckW 안에 닿는 적을 한 번씩 (최대 타격 수까지). 모양은 넷 중 하나 (rnd): 한 줄기(곁가지), 갈래, 방사, 양옆. 금 길이의 합은 MT.ckL 쯤.
+//   p.br: 가지마다 [굵기, x, y, d, x, y, d, ...] (d = 터진 자리부터 금을 따라 잰 거리). p.d 지금 뻗은 거리, p.D 가장 먼 끝.
+//   여진: 다 뻗고 MT.asT 초 뒤 금 전체가 한 번 더 솟구친다. p.er 은 솟구친 뒤 남은 그림 시간
+const CK_SEG = 13;
+function crackWalk(br, x, y, d, ang, len, w, wob) {   // 한 가지: CK_SEG 마다 방향이 조금씩 흔들리며 뻗는다 (전장 밖에서 멈춤)
+  const o = [w, x, y, d], n = Math.max(1, Math.round(len / CK_SEG));
+  for (let i = 0; i < n; i++) {
+    ang += (rnd() - 0.5) * wob; const sx = x + Math.cos(ang) * CK_SEG, sy = y + Math.sin(ang) * CK_SEG;
+    if (sx < 2 || sx > W - 2 || sy < 2 || sy > H - 2) break;
+    x = sx; y = sy; d += CK_SEG; o.push(x, y, d);
+  }
+  if (o.length > 4) br.push(o);
+  return o;
+}
+function crackAt(o, f) {                          // 가지 o 의 꼭짓점 비율 f 자리 [x, y, d, 방향]
+  if (o.length < 7) return [o[1], o[2], o[3], -Math.PI / 2];
+  const m = (o.length - 1) / 3 - 1, i = Math.max(0, Math.min(m - 1, Math.floor(f * m))), k = 1 + 3 * i;
+  return [o[k], o[k + 1], o[k + 2], Math.atan2(o[k + 4] - o[k + 1], o[k + 3] - o[k])];
+}
+function crackShape(x0, y0, L) {
+  const br = [], up = -Math.PI / 2, sh = Math.floor(rnd() * 4);
+  if (sh === 0) {                                 // 한 줄기: 위쪽 반에서 아무 쪽으로 길게, 곁가지 1~2
+    const m = crackWalk(br, x0, y0, 0, up + (rnd() - 0.5) * 2.2, L * (0.7 + 0.2 * rnd()), 1, 0.7);
+    for (let j = 0, n = 1 + (rnd() < 0.5 ? 1 : 0); j < n && m.length > 10; j++) {
+      const q = crackAt(m, 0.3 + 0.45 * rnd()); crackWalk(br, q[0], q[1], q[2], q[3] + (rnd() < 0.5 ? -1 : 1) * (0.6 + 0.6 * rnd()), L * (0.12 + 0.1 * rnd()), 0.55, 0.8);
+    }
+  } else if (sh === 1) {                          // 갈래: 줄기가 뻗다가 둘~셋으로 갈라진다
+    const m = crackWalk(br, x0, y0, 0, up + (rnd() - 0.5) * 1.4, L * (0.25 + 0.1 * rnd()), 1, 0.5), q = crackAt(m, 1), n = 2 + (rnd() < 0.4 ? 1 : 0);
+    for (let j = 0; j < n; j++) crackWalk(br, m[m.length - 3], m[m.length - 2], m[m.length - 1], q[3] + ((j + 0.5) / n - 0.5) * (1.1 + 0.6 * rnd()), L * (0.55 + 0.15 * rnd()) / n * 1.4, 0.7, 0.7);
+  } else if (sh === 2) {                          // 방사: 터진 자리에서 사방으로 짧게 여럿
+    const n = 4 + Math.floor(rnd() * 3), a0 = rnd() * Math.PI * 2;
+    for (let j = 0; j < n; j++) crackWalk(br, x0, y0, 0, a0 + (j + (rnd() - 0.5) * 0.6) / n * Math.PI * 2, L * (0.85 + 0.3 * rnd()) / n, 0.8, 0.9);
+  } else {                                        // 양옆: 땅이 가로로 찢어진다
+    const tl = (rnd() - 0.5) * 0.7;
+    for (const sg of [-1, 1]) {
+      const m = crackWalk(br, x0, y0, 0, (sg < 0 ? Math.PI : 0) + tl + (rnd() - 0.5) * 0.4, L * (0.38 + 0.12 * rnd()), 0.9, 0.6);
+      if (m.length > 10 && rnd() < 0.6) { const q = crackAt(m, 0.4 + 0.4 * rnd()); crackWalk(br, q[0], q[1], q[2], q[3] - sg * (0.7 + 0.5 * rnd()), L * 0.1, 0.5, 0.8); }
+    }
+  }
+  return br;
+}
 function crackGo(s) {
-  const st = s.st, p = { kind: 'crk', x: s.tx, y0: s.ty, y: s.ty, L: MT.ckL, dmg: s.dmg * st.ck, n: 0, t: 99, st, c: st.color, sd: rnd(), aw: st.as ? MT.asT : -1, er: 0, big: s.nuke ? 1 : 0 };
+  const st = s.st, br = crackShape(s.tx, s.ty, MT.ckL * (s.nuke ? 1.3 : 1));
+  let D = 0; for (const o of br) D = Math.max(D, o[o.length - 1]);
+  const p = { kind: 'crk', x: s.tx, y0: s.ty, br, d: 0, D, dmg: s.dmg * st.ck, n: 0, t: 99, st, c: st.color, sd: rnd(), aw: st.as ? MT.asT : -1, er: 0, big: s.nuke ? 1 : 0 };
   hide(p, 'hs', new Set());
   S.pools.push(p);
 }
-function crackIn(p, e, lo, hi) { return Math.abs(e.x - p.x) <= MT.ckW + e.r * 0.5 && e.y + e.r * 0.5 >= lo && e.y - e.r * 0.5 <= hi; }
+function crackIn(p, e, dm) {                       // 적이 지금까지 뻗은 금(거리 dm 까지)에 닿는가
+  const r = MT.ckW + e.r * 0.5, r2 = r * r;
+  for (const o of p.br) {
+    if (o[3] >= dm) continue;
+    for (let k = 1; k + 5 < o.length; k += 3) {
+      const d0 = o[k + 2]; if (d0 >= dm) break;
+      const f = Math.min(1, (dm - d0) / ((o[k + 5] - d0) || 1)), ax = o[k], ay = o[k + 1], bx = ax + (o[k + 3] - ax) * f, by = ay + (o[k + 4] - ay) * f;
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, u = l2 ? Math.max(0, Math.min(1, ((e.x - ax) * dx + (e.y - ay) * dy) / l2)) : 0;
+      const qx = ax + dx * u - e.x, qy = ay + dy * u - e.y;
+      if (qx * qx + qy * qy <= r2) return true;
+    }
+  }
+  return false;
+}
 function crackTick(p, dt) {
-  const st = p.st, top = Math.max(0, p.y0 - p.L);
+  const st = p.st;
   if (p.er > 0) { p.er -= dt; p.t = p.er > 0 ? 99 : 0; return; }
-  if (p.y > top) {                             // 뻗는 중
-    const a = p.y; p.y = Math.max(top, p.y - MT.ckV * dt);
+  if (p.d < p.D) {                             // 뻗는 중
+    p.d = Math.min(p.D, p.d + MT.ckV * dt);
     for (let i = 0, n = S.enemies.length; i < n && p.n < st.cap; i++) {
       const e = S.enemies[i];
-      if (e.dead || e.y + e.r <= 0 || p.hs.has(e) || !crackIn(p, e, p.y, a)) continue;
+      if (e.dead || e.y + e.r <= 0 || p.hs.has(e) || !crackIn(p, e, p.d)) continue;
       p.hs.add(e); p.n++; hit(e, p.dmg, st, true);
     }
     p.t = 99; return;
@@ -2330,8 +2385,8 @@ function crackTick(p, dt) {
   if (p.aw < 0) { p.er = 0.5; p.t = 99; return; }   // 여진 없음: 잠깐 남았다 사라짐
   p.aw -= dt; p.t = 99;
   if (p.aw > 0) return;
-  const list = CAND; list.length = 0;            // 여진: 균열 위의 적 (기지에 가까운 적부터 최대 타격 수까지)
-  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && crackIn(p, e, top, p.y0)) list.push(e); }
+  const list = CAND; list.length = 0;            // 여진: 금 위의 적 (기지에 가까운 적부터 최대 타격 수까지)
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && crackIn(p, e, p.D + 1)) list.push(e); }
   capPick(list, st.cap);
   for (const e of list.slice()) hit(e, p.dmg * st.as, st, true);
   p.er = 0.55; p.erT = 0.55;
@@ -2343,7 +2398,7 @@ function bigQuake(st) {
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && !e.cr) list.push(e); }
   if (!list.length) return false;
   capPick(list, st.capBig);
-  fx({ k: 'quake', d: 0.5, a: 1.8 }); fx({ k: 'eqk', d: 0.9, c: st.color, sd: rnd(), pts: list.map((e) => [e.x, e.y + e.r * 0.6]) });
+  fx({ k: 'quake', d: 0.5, a: 1.8 }); fx({ k: 'eqk', d: 1.7, c: st.color, sd: rnd(), pts: list.map((e) => [e.x, e.y + e.r * 0.6]) });
   bigFrom(W / 2, H + 300, 'eq');   // 쓰러지는 적은 위로
   for (const e of list.slice()) hit(e, st.dmg * st.eq, st, true);
   bigFrom(null);
@@ -3387,10 +3442,11 @@ function focusN(e, owner) {
 }
 const ORBP = [[0, 0], [0, 0], [0, 0], [0, 0]];
 // 공습 간격, 예고선이 보이는 시간, 폭탄 간격 (폭격기가 레인 하나를 지나는 시간), 떨어지는 시간 (폭격기 높이만큼 떨어질 때), 폭격기 높이 (화면에서 위로),
-// 폭발 범위 배수 (T10a), 폭격기 길의 기울기 한도 (매듭 사이 평균. 부드럽게 이어 가장 가파른 곳은 1.5배)
-const AIR_CD = 15, AIR_WARN = 0.8, AIR_GAP = 0.12, AIR_DROP = 0.3, AIR_ALT = 120, AIR_R = 1.3, AIR_SLOPE = 0.7;
-// 공습 폭격기가 지나는 길 (땅 위 자리, 화면용과 같이 쓴다): 매듭 [x, y] 사이를 부드럽게 잇는다 (매듭에서 기울기 0). 매듭 밖은 끝 매듭 높이
+// 폭발 범위 배수 (T10a), 폭격기 길의 기울기 한도 (곧은 길, 2026-12-10)
+const AIR_CD = 15, AIR_WARN = 0.8, AIR_GAP = 0.12, AIR_DROP = 0.3, AIR_ALT = 120, AIR_R = 1.3, AIR_SLOPE = 0.22;
+// 공습 폭격기가 지나는 길 (땅 위 자리, 화면용과 같이 쓴다): 매듭 [x, y] 사이를 부드럽게 잇는다 (매듭에서 기울기 0). 매듭 밖은 끝 매듭 높이. 매듭이 둘이면 곧은 길
 function airTrack(g, x) {
+  if (g.length === 2) return g[0][1] + (g[1][1] - g[0][1]) * (x - g[0][0]) / (g[1][0] - g[0][0]);
   if (x <= g[0][0]) return g[0][1];
   for (let i = 1; i < g.length; i++) {
     if (x > g[i][0]) continue;
@@ -3418,16 +3474,13 @@ function airStrike(st) {
     const x = Math.max(8, Math.min(W - 8, e.x + (rnd() - 0.5) * 10)), tt = AIR_WARN + AIR_GAP * (x / LW - 0.5) + AIR_DROP;
     return { x, y: Math.max(20, Math.min(H - 6, e.y + e.speed * H * tt + (rnd() - 0.5) * 10)) };
   }).sort((a, b) => a.x - b.x);
-  const g = [];                                 // 폭격기 길의 매듭: 같은 레인쯤의 표적은 한 매듭으로 (평균 높이, 가장 위 표적보다 40 이상은 위로 떨어지게)
-  for (const t of tg) {
-    const k = g[g.length - 1];
-    if (k && t.x - k[0] < LW * 0.5) { k[3]++; k[0] += (t.x - k[0]) / k[3]; k[1] += (t.y - k[1]) / k[3]; k[2] = Math.min(k[2], t.y); }
-    else g.push([t.x, t.y, t.y, 1]);
-  }
-  for (const k of g) k[1] = Math.min(k[1], k[2] + AIR_ALT - 40);
-  for (let i = 1; i < g.length; i++) g[i][1] = Math.min(g[i][1], g[i - 1][1] + AIR_SLOPE * (g[i][0] - g[i - 1][0]));   // 기울기 한도: 높은 쪽(아래)을 끌어올리기만 한다
-  for (let i = g.length - 2; i >= 0; i--) g[i][1] = Math.min(g[i][1], g[i + 1][1] + AIR_SLOPE * (g[i + 1][0] - g[i][0]));
-  const knots = g.map((k) => [k[0], k[1]]), pts = [];
+  // 폭격기 길 (사용자 2026-12-10 고침: 표적마다 크게 휘어 요란하던 것을 곧은 길로): 표적들에 맞춘 기울기 낮은 직선 (AIR_SLOPE 까지).
+  // 가장 위 표적보다 40 이상 위에서 떨어지게 길을 올린다. 폭탄은 폭격기 아래에서 표적까지 떨어진다 (표적마다 떨어지는 길이가 다르다)
+  const nt = tg.length, mx = tg.reduce((a, t) => a + t.x, 0) / nt, my = tg.reduce((a, t) => a + t.y, 0) / nt;
+  let sxx = 0, sxy = 0; for (const t of tg) { sxx += (t.x - mx) ** 2; sxy += (t.x - mx) * (t.y - my); }
+  const sl = Math.max(-AIR_SLOPE, Math.min(AIR_SLOPE, sxx > 1 ? sxy / sxx : 0));
+  let c0 = my; for (const t of tg) c0 = Math.min(c0, t.y + AIR_ALT - 40 - sl * (t.x - mx));
+  const knots = [[-80, c0 + sl * (-80 - mx)], [W + 80, c0 + sl * (W + 80 - mx)]], pts = [];
   let end = 0;
   for (const t of tg) {
     const gy = airTrack(knots, t.x), fall = t.y - gy + AIR_ALT, dur = AIR_DROP * Math.sqrt(Math.max(40, fall) / AIR_ALT);
@@ -4947,7 +5000,7 @@ const Core = {
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
-  PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
+  crackShape, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, condMul, acidPool, fightT, playT, tD: () => tD(),
   test,

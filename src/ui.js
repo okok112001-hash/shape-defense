@@ -5752,27 +5752,73 @@ function drawShells() {
   }
 }
 // 박격포 땅울림·낙진·지연 신관 (T33i-그림). 흙은 테마 바탕에 맞춘 짙은 색, 빛은 무기 색
-const CRK_SEG = 14;
-const dirtC = (a) => VX.light ? `rgba(40,38,46,${a.toFixed(3)})` : `rgba(0,0,0,${a.toFixed(3)})`;
+const dirtC = (a) => VX.light ? `rgba(40,38,46,${a.toFixed(3)})` : `rgba(0,0,0,${a.toFixed(3)})`;   // 흙은 테마 바탕에 맞춘 짙은 색
 const pebC = () => VX.light ? '#6d6862' : '#8f8a84';
-// 균열 길: 터진 자리에서 위로 갈라진 꼭짓점 (자리마다 흐트러짐). 한 번 만들어 둔다.
-//   꼭짓점마다 [x, y, 벌어진 반폭, 법선 x, 법선 y], 잔금(tw)은 [꼭짓점, 방향, 길이]
+// 땅의 금 (균열탄·대지진 공용): 가지마다 꼭짓점 [x, y, k, 반폭, 법선 x, 법선 y, 잔금]. k 는 드러나는 차례 (가지 안에서 늘어남)
+//   pts: [x, y, k, x, y, k, ...]. 반폭은 가지 끝으로 갈수록 가늘고 군데군데 좁아진다. 잔금(가끔): [방향, 길이]
+function fisGeo(pts, w0, sd) {
+  const n = pts.length / 3, v = [];
+  for (let i = 0; i < n; i++) {
+    const s = n > 1 ? i / (n - 1) : 1;
+    v.push([pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2], i === n - 1 ? 0 : w0 * Math.pow(1 - s, 0.7) * (0.45 + 0.85 * hash(sd + i * 5.1)) + 0.45, 0, 0,
+      i && i < n - 1 && hash(sd + i * 8.3) > 0.7 ? [hash(sd + i * 2.9) > 0.5 ? 1 : -1, 3 + 4 * hash(sd + i * 6.7)] : null]);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = v[Math.max(0, i - 1)], b = v[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    v[i][4] = -dy / l; v[i][5] = dx / l;
+  }
+  for (let i = 1; i < n - 1; i++) { const j = (i % 2 ? 1 : -1) * (1.2 + 2.2 * hash(sd + i * 3.9)); v[i][0] += v[i][4] * j; v[i][1] += v[i][5] * j; }   // 들쭉날쭉 (화면만)
+  return v;
+}
+// R 까지 드러난 부분: [마지막 꼭짓점 번호, 끝 x, 끝 y] (하나도 안 드러나면 null)
+function fisCut(v, R) {
+  if (v[0][2] >= R) return null;
+  let m = 0; while (m < v.length - 1 && v[m + 1][2] <= R) m++;
+  if (m === v.length - 1) return [m, v[m][0], v[m][1], 1];
+  const a = v[m], b = v[m + 1], f = (R - a[2]) / ((b[2] - a[2]) || 1);
+  return [m, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 0];
+}
+// 드러난 금들을 한꺼번에: 짙은 틈, 한쪽의 밝은 턱, 잔금, 달아오른 속줄 (열기 heat). L: [[v, cut], ...]. open: 벌어짐, al: 투명도
+function fisDraw(L, open, al, col, heat, halo) {
+  const Lt = VX.light;
+  ctx.beginPath();
+  for (const [v, c] of L) {
+    const m = c[0];
+    ctx.moveTo(v[0][0] - v[0][4] * v[0][3] * open, v[0][1] - v[0][5] * v[0][3] * open);
+    for (let i = 1; i <= m; i++) ctx.lineTo(v[i][0] - v[i][4] * v[i][3] * open, v[i][1] - v[i][5] * v[i][3] * open);
+    ctx.lineTo(c[1], c[2]);
+    for (let i = m; i >= 0; i--) ctx.lineTo(v[i][0] + v[i][4] * v[i][3] * open, v[i][1] + v[i][5] * v[i][3] * open);
+    ctx.closePath();
+  }
+  ctx.fillStyle = dirtC(0.7 * al); ctx.fill();
+  ctx.lineJoin = 'round'; ctx.beginPath();     // 한쪽 가장자리의 밝은 턱 (흙이 들린 면)
+  for (const [v, c] of L) {
+    ctx.moveTo(v[0][0] + v[0][4] * (v[0][3] * open + 0.9), v[0][1] + v[0][5] * (v[0][3] * open + 0.9));
+    for (let i = 1; i <= c[0]; i++) ctx.lineTo(v[i][0] + v[i][4] * (v[i][3] * open + 0.9), v[i][1] + v[i][5] * (v[i][3] * open + 0.9));
+    ctx.lineTo(c[1], c[2]);
+  }
+  ctx.lineWidth = 0.9; ctx.strokeStyle = Lt ? `rgba(255,255,255,${(0.9 * al).toFixed(3)})` : rgba(col, 0.3 * al); ctx.stroke();
+  ctx.beginPath();                              // 잔금
+  for (const [v, c] of L) for (let i = 1; i <= c[0]; i++) {
+    const t = v[i][6]; if (!t) continue;
+    const a = v[i], l = t[1] * open, ox = a[4] * t[0], oy = a[5] * t[0];
+    ctx.moveTo(a[0] + ox * a[3] * open, a[1] + oy * a[3] * open); ctx.lineTo(a[0] + ox * l * 1.6 + a[5] * l * 0.5, a[1] + oy * l * 1.6 - a[4] * l * 0.5);
+  }
+  ctx.lineWidth = 0.8; ctx.strokeStyle = dirtC(0.45 * al); ctx.stroke();
+  ctx.beginPath();                              // 속줄
+  for (const [v, c] of L) { ctx.moveTo(v[0][0], v[0][1]); for (let i = 1; i <= c[0]; i++) ctx.lineTo(v[i][0], v[i][1]); ctx.lineTo(c[1], c[2]); }
+  if (halo > 0.01) { VX.add(); ctx.lineWidth = 11; ctx.strokeStyle = rgba(col, Math.min(1, halo) * al); ctx.stroke(); VX.norm(); }   // 둘레의 옅은 열기
+  ctx.lineWidth = 1.5 * Math.max(0.4, open); ctx.strokeStyle = rgba(Lt ? VX.mix(col, -0.08) : col, Math.min(1, heat) * al); ctx.stroke();
+}
+// 균열탄의 금 (core crackShape 의 가지들). 한 번 만들어 둔다
 function crackGeo(p) {
   const u = VX.ui(p); if (u.g) return u.g;
-  const sd = (p.sd || 0) * 97, top = Math.max(0, p.y0 - p.L), n = Math.max(2, Math.ceil((p.y0 - top) / CRK_SEG)), w0 = p.big ? 3.8 : 2.8;
-  const v = [];
-  for (let i = 0; i <= n; i++) {
-    const y = i === n ? top : p.y0 - i * CRK_SEG + (i ? (hash(sd + i * 1.9) - 0.5) * 5 : 0);
-    const x = p.x + (i ? (i % 2 ? 1 : -1) * (2 + 3 * hash(sd + i * 4.3)) + (hash(sd + i * 3.7) - 0.5) * 7 : 0), s = i / n;
-    v.push([x, y, i === n ? 0 : w0 * Math.pow(1 - s, 0.7) * (0.45 + 0.85 * hash(sd + i * 5.1)) + 0.5, 0, 0]);
-  }
-  for (let i = 0; i <= n; i++) {              // 꼭짓점의 법선 (앞뒤 마디 방향의 평균)
-    const a = v[Math.max(0, i - 1)], b = v[Math.min(n, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
-    v[i][3] = -dy / l; v[i][4] = dx / l;
-  }
-  const tw = [];
-  for (let i = 1; i < n - 1; i++) if (hash(sd + i * 8.3) > 0.62) tw.push([i, hash(sd + i * 2.9) > 0.5 ? 1 : -1, 4 + 4 * hash(sd + i * 6.7)]);
-  return (u.g = { v, n, tw, sd });
+  const sd = (p.sd || 0) * 97, w0 = p.big ? 3.8 : 2.9, B = [];
+  p.br.forEach((o, j) => {
+    const pts = []; for (let k = 1; k < o.length; k += 3) pts.push(o[k], o[k + 1], o[k + 2]);
+    B.push(fisGeo(pts, w0 * o[0], sd + j * 13));
+  });
+  return (u.g = { B, sd });
 }
 // 바위 송곳: 바닥(bx, by)에서 꼭대기(tx, ty)로 솟은 모난 돌. 밝은 면과 그늘진 면 두 장, 또렷한 바깥선
 function spikeTo(bx, by, hw, tx, ty, col, a, f) {
@@ -5791,95 +5837,67 @@ function clodAt(x, y, dx, hgt, e, r) {
   ctx.moveTo(cx + rr, cy); ctx.arc(cx, cy, rr, 0, TAU);
 }
 function drawCrack(p) {
-  const L = VX.light, col = seenCol(p.c), G = crackGeo(p), v = G.v, n = G.n, sd = G.sd, top = v[n][1], MT = C.MT;
-  const grow = p.y > top + 0.5, wait = !grow && !p.er && p.aw > 0, as = p.er > 0 && p.erT, q = p.er > 0 ? 1 - p.er / (p.erT || 0.5) : 0;
+  const col = seenCol(p.c), G = crackGeo(p), MT = C.MT, sd = G.sd;
+  const grow = p.d < p.D, wait = !grow && !p.er && p.aw > 0, as = p.er > 0 && p.erT, q = p.er > 0 ? 1 - p.er / (p.erT || 0.5) : 0;
   let al = 1, open = 1;
   if (as) { al = 1 - VX.ease(Math.max(0, (q - 0.55) / 0.45), 2); open = (1 + 0.7 * Math.sin(Math.min(1, q / 0.5) * Math.PI)) * (q > 0.55 ? 1 - VX.ease((q - 0.55) / 0.45, 2) : 1); }
   else if (p.er > 0) { al = 1 - q; open = 1 - 0.8 * VX.ease(q, 2); }
-  const wk = wait ? 1 - p.aw / MT.asT : 0;
-  // 끝까지 보이는 꼭짓점: 뻗는 중이면 지금 끝(p.y)에서 자른다
-  let m = n, tx = v[n][0], ty = top;
-  if (grow) {
-    m = 0; while (m < n && v[m + 1][1] > p.y) m++;
-    const a = v[m], b = v[m + 1], f = (a[1] - p.y) / ((a[1] - b[1]) || 1);
-    tx = a[0] + (b[0] - a[0]) * f; ty = p.y;
-  }
-  VX.add();                                    // 갈라진 둘레의 옅은 열기
-  VX.column(p.x, ty, p.y0 + 4, p.big ? 13 : 10, col, ((L ? 0.13 : 0.1) + 0.14 * wk) * al);
-  VX.norm();
-  // 갈라진 틈 (끝으로 갈수록 가늘게)
-  ctx.beginPath(); ctx.moveTo(v[0][0] - v[0][3] * v[0][2] * open, v[0][1] - v[0][4] * v[0][2] * open);
-  for (let i = 1; i <= m; i++) ctx.lineTo(v[i][0] - v[i][3] * v[i][2] * open, v[i][1] - v[i][4] * v[i][2] * open);
-  ctx.lineTo(tx, ty);
-  for (let i = m; i >= 0; i--) ctx.lineTo(v[i][0] + v[i][3] * v[i][2] * open, v[i][1] + v[i][4] * v[i][2] * open);
-  ctx.closePath(); ctx.fillStyle = dirtC(0.7 * al); ctx.fill();
-  ctx.lineJoin = 'round'; ctx.lineWidth = 0.9;   // 한쪽 가장자리의 밝은 턱 (흙이 들린 면)
-  ctx.beginPath(); ctx.moveTo(v[0][0] + v[0][3] * v[0][2] * open, v[0][1] + v[0][4] * v[0][2] * open);
-  for (let i = 1; i <= m; i++) ctx.lineTo(v[i][0] + v[i][3] * (v[i][2] * open + 0.9), v[i][1] + v[i][4] * (v[i][2] * open + 0.9));
-  ctx.lineTo(tx, ty); ctx.strokeStyle = L ? `rgba(255,255,255,${(0.9 * al).toFixed(3)})` : rgba(col, 0.3 * al); ctx.stroke();
-  ctx.beginPath();                              // 잔금: 꼭짓점에서 옆으로 짧게 (끝이 지나간 뒤 자란다)
-  for (const t of G.tw) {
-    const a = v[t[0]]; if (t[0] > m) continue;
-    const k = Math.min(1, (a[1] - ty) / 24) * open, l = t[2] * k, dx = t[1] * l, kx = a[0] + dx * 0.55, ky = a[1] + (hash(sd + t[0]) - 0.5) * 3;
-    ctx.moveTo(a[0] + t[1] * a[2] * open * 0.6, a[1]); ctx.lineTo(kx, ky); ctx.lineTo(a[0] + dx, a[1] + (hash(sd + t[0] * 3) - 0.3) * l * 0.5);
-  }
-  ctx.lineWidth = 0.8; ctx.strokeStyle = dirtC(0.45 * al); ctx.stroke();
-  // 틈 속의 빛 (달아오른 줄). 뻗는 끝 가까이가 가장 뜨겁다
-  const hot = VX.hot(col), heat = grow ? 0.85 : wait ? 0.45 + 0.45 * wk : as ? 0.9 * (1 - q) : 0.5 * (1 - q);
-  ctx.beginPath(); ctx.moveTo(v[0][0], v[0][1]);
-  for (let i = 1; i <= m; i++) ctx.lineTo(v[i][0], v[i][1]);
-  ctx.lineTo(tx, ty); ctx.lineWidth = 1.5 * Math.max(0.4, open); ctx.strokeStyle = rgba(L ? VX.mix(col, -0.08) : col, Math.min(1, heat * 1.15) * al); ctx.stroke();
+  const wk = wait ? 1 - p.aw / MT.asT : 0, R = grow ? p.d : p.D + 1, L = [];
+  for (const v of G.B) { const c = fisCut(v, R); if (c) L.push([v, c]); }
+  if (!L.length) return;
+  const heat = grow ? 0.95 : wait ? 0.5 + 0.5 * wk : as ? 1.1 * (1 - q) : 0.55 * (1 - q);
+  fisDraw(L, open, al, col, heat, (VX.light ? 0.05 : 0.05) + 0.08 * wk + (as ? 0.22 * VX.fade(q) : 0));
   VX.add();
-  if (grow) {                                   // 뻗는 끝: 뜨거운 점과 그 뒤로 식어 가는 꼬리
-    VX.heat(tx, ty, p.big ? 11 : 8, col, 0.9);
-    VX.glow(tx, ty + 10, 13, col, 0.5, 20);
-  } else if (wait) {                            // 여진을 기다림: 빛 덩이가 균열을 타고 위로 오르내리며 점점 밝아진다
-    for (let j = 0; j < 2; j++) {
-      const s = ((VX.t * 2.6 + j * 0.5 + hash(sd) * 0.7) % 1 + 1) % 1, i = Math.min(n - 1, Math.floor(s * n)), f = s * n - i, a = v[i], b = v[i + 1];
-      VX.glow(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 9 + 6 * wk, col, (0.25 + 0.5 * wk) * Math.sin(s * Math.PI));
+  for (const [v, c] of L) {
+    if (grow && !c[3]) { VX.heat(c[1], c[2], p.big ? 10 : 7.5, col, 0.9); }   // 뻗는 끝마다 뜨거운 점
+    else if (wait) {                            // 여진을 기다림: 빛 덩이가 금을 타고 오가며 점점 밝아진다
+      const s = ((VX.t * 2.4 + hash(sd + v.length) * 0.7) % 1 + 1) % 1, i = Math.min(v.length - 2, Math.floor(s * (v.length - 1))), f = s * (v.length - 1) - i;
+      if (i >= 0 && v.length > 1) VX.glow(v[i][0] + (v[i + 1][0] - v[i][0]) * f, v[i][1] + (v[i + 1][1] - v[i][1]) * f, 8 + 6 * wk, col, (0.25 + 0.5 * wk) * Math.sin(s * Math.PI));
     }
   }
-  if (as) {                                     // 여진: 균열이 한 번 더 확 달아오른다
-    VX.column(p.x, top, p.y0 + 6, (p.big ? 16 : 12) * (1 + 0.5 * q), col, 0.42 * VX.fade(q));
-  }
+  if (as && q < 0.25) VX.heat(p.x, p.y0, (p.big ? 20 : 15) * (1 + q * 2), col, 0.8 * (1 - q / 0.25));   // 여진: 터진 자리가 다시 달아오른다
   VX.norm();
-  ctx.beginPath();                              // 뻗는 끝에서 튀는 흙 (꼭짓점을 지난 뒤 흐른 시간 = 거리 / 빠르기)
-  if (grow) for (let i = 1; i <= m; i++) {
-    const e = (v[i][1] - ty) / MT.ckV / 0.32; if (e >= 1) continue;
-    for (let j = 0; j < 2; j++) { const s = j ? 1 : -1; clodAt(v[i][0], v[i][1], s * (5 + 9 * hash(sd + i * 3 + j)), 7 + 8 * hash(sd + i * 7 + j), e, 1 + 0.8 * hash(sd + i + j * 4)); }
+  ctx.beginPath();
+  if (grow) for (const [v, c] of L) for (let i = 1; i <= c[0]; i++) {   // 뻗는 끝에서 튀는 흙 (꼭짓점을 지난 뒤 흐른 시간 = 거리 / 빠르기)
+    const e = (p.d - v[i][2]) / MT.ckV / 0.32; if (e >= 1) continue;
+    for (let j = 0; j < 2; j++) { const s = j ? 1 : -1; clodAt(v[i][0], v[i][1], s * (5 + 8 * hash(sd + i * 3 + j + v.length)), 6 + 8 * hash(sd + i * 7 + j), e, 1 + 0.8 * hash(sd + i + j * 4)); }
   }
-  if (wait && wk > 0.15) for (let i = 1; i < n; i += 2) {   // 기다리는 동안 틈가의 흙이 들썩인다
-    const s = hash(sd + i * 4.4) > 0.5 ? 1 : -1, hop = Math.abs(Math.sin(VX.t * 26 + i * 1.7)) * 2.4 * wk;
-    const x = v[i][0] + s * (v[i][2] + 2.5), y = v[i][1] - hop, r = 1 + 0.6 * hash(sd + i);
+  if (wait && wk > 0.15) for (const [v] of L) for (let i = 1; i < v.length - 1; i += 2) {   // 기다리는 동안 틈가의 흙이 들썩인다
+    const s = hash(sd + i * 4.4 + v.length) > 0.5 ? 1 : -1, hop = Math.abs(Math.sin(VX.t * 26 + i * 1.7)) * 2.4 * wk;
+    const x = v[i][0] + v[i][4] * s * (v[i][3] + 2.5), y = v[i][1] + v[i][5] * s * (v[i][3] + 2.5) - hop, r = 1 + 0.6 * hash(sd + i);
     ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
   }
   ctx.fillStyle = pebC(); ctx.globalAlpha = al; ctx.fill(); ctx.globalAlpha = 1;
   if (as) drawAftershock(p, G, q, col);
 }
-// 여진: 터진 자리부터 끝까지 차례로 바위 송곳이 솟았다 가라앉는다. 송곳마다 크기·기울기·쪽이 흐트러진다
+// 여진: 터진 자리부터 금을 따라 차례로 바위 송곳이 솟았다 가라앉는다. 송곳마다 크기·기울기·쪽이 흐트러진다
 function drawAftershock(p, G, q, col) {
-  const v = G.v, n = G.n, sd = G.sd, u = VX.ui(p), big = p.big ? 1.3 : 1;
+  const sd = G.sd, u = VX.ui(p), big = p.big ? 1.3 : 1, D = p.D || 1;
   if (!u.ad) {                                  // 솟는 자리마다 흙먼지 한 번
     u.ad = 1;
-    for (let i = 0; i < n; i += 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
+    for (const v of G.B) for (let i = 0; i < v.length; i += 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
   }
   const lst = [];
-  for (let i = 0; i < n; i += 1) {
-    if (hash(sd + i * 2.3) < 0.35 && i) continue;   // 몇 자리는 건너뛰어 고르지 않게
-    const k = (q - 0.22 * i / n) / 0.7; if (k <= 0 || k >= 1) continue;
-    const rise = k < 0.22 ? VX.ease(k / 0.22, 2) * (1 + 0.15 * Math.sin(k / 0.22 * Math.PI)) : k < 0.55 ? 1 : 1 - VX.ease((k - 0.55) / 0.45, 2);
-    const a = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1, s = hash(sd + i * 5.7) > 0.5 ? 1 : -1, f = hash(sd + i * 9.1);
-    const h = (10 + 10 * f) * big * (1 - 0.3 * i / n) * rise, hw = (4.6 + 3 * hash(sd + i * 3.3)) * big;
-    const bx = (v[i][0] + v[i + 1][0]) / 2 + s * (1 + v[i][2] * 0.5), by = (v[i][1] + v[i + 1][1]) / 2 + 2;
-    lst.push([by, bx, hw, bx + s * h * (0.1 + 0.25 * hash(sd + i * 1.3)), by - h, a, f]);
-  }
+  G.B.forEach((v, j) => {
+    for (let i = 0; i < v.length - 1; i++) {
+      if (hash(sd + i * 2.3 + j * 7) < 0.4 && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
+      const k = (q - 0.22 * v[i][2] / D) / 0.7; if (k <= 0 || k >= 1) continue;
+      const rise = k < 0.22 ? VX.ease(k / 0.22, 2) * (1 + 0.15 * Math.sin(k / 0.22 * Math.PI)) : k < 0.55 ? 1 : 1 - VX.ease((k - 0.55) / 0.45, 2);
+      const a = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1, s = hash(sd + i * 5.7 + j) > 0.5 ? 1 : -1, f = hash(sd + i * 9.1 + j * 3);
+      const h = (9 + 10 * f) * big * (1 - 0.35 * v[i][2] / D) * rise, hw = (4.4 + 3 * hash(sd + i * 3.3 + j)) * big;
+      const bx = (v[i][0] + v[i + 1][0]) / 2 + v[i][4] * s * (1 + v[i][3] * 0.5), by = (v[i][1] + v[i + 1][1]) / 2 + v[i][5] * s * (1 + v[i][3] * 0.5) + 2;
+      lst.push([by, bx, hw, bx + s * h * (0.1 + 0.25 * hash(sd + i * 1.3 + j)), by - h, a, f]);
+    }
+  });
   lst.sort((A, B) => A[0] - B[0]);              // 위쪽(먼 쪽)부터 그려 아래 송곳이 앞에 온다
   for (const o of lst) if (o[0] - o[4] > 1.5) spikeTo(o[1], o[0], o[2], o[3], o[4], col, o[5], o[6]);
   ctx.beginPath();                              // 송곳과 함께 튀어 오르는 흙
-  for (let i = 0; i < n; i += 1) {
-    const e = (q - 0.22 * i / n) / 0.45;
-    for (let j = 0; j < 2; j++) clodAt(v[i][0], v[i][1], (j ? 1 : -1) * (6 + 10 * hash(sd + i * 2 + j * 7)), 12 + 12 * hash(sd + i * 5 + j), e, 1.1 + 0.7 * hash(sd + i * 3 + j));
-  }
+  G.B.forEach((v, j) => {
+    for (let i = 0; i < v.length; i += 2) {
+      const e = (q - 0.22 * v[i][2] / D) / 0.45;
+      clodAt(v[i][0], v[i][1], (hash(sd + i + j * 5) > 0.5 ? 1 : -1) * (6 + 10 * hash(sd + i * 2 + j * 7)), 12 + 12 * hash(sd + i * 5 + j), e, 1.1 + 0.7 * hash(sd + i * 3 + j));
+    }
+  });
   ctx.fillStyle = pebC(); ctx.fill();
 }
 // 낙진: 핵이 터진 자리에서 피어올라 위로 흘러가는 구름 (또렷한 물결 테두리 + 옅은 면 두 단계). 아래로 재와 불티가 떨어지고 지나간 자리에 옅은 자국
@@ -5975,26 +5993,66 @@ function drawEmbed(s) {
   for (let i = 0; i < 6; i++) { const a = hash(sd + i * 4.1) * TAU; clodAt(s.tx, y, Math.cos(a) * (8 + 8 * hash(sd + i)) * big, (6 + 8 * hash(sd + i * 2.2)) * big, q / 0.45, 1 + 0.6 * hash(sd + i * 6)); }
   ctx.fillStyle = pebC(); ctx.fill();
 }
-// 대지진: 땅울림이 기지 쪽에서 전장 위로 훑고 올라가며, 지나간 적의 발밑마다 금이 퍼지고 흙먼지가 인다
-function drawEqk(f, p) {
-  const q = 1 - p, L = VX.light, sd = (f.sd || 0) * 71, col = seenCol(f.c), H = C.H, W = C.W, u = VX.ui(f), FR = 0.32;
-  const fy = H + 20 - (H + 60) * VX.ease(q / FR, 1.6);
-  if (q < FR + 0.08) {                          // 훑고 올라가는 땅울림 (물결진 띠)
-    const k = Math.max(0, 1 - q / (FR + 0.08));
+// 대지진: 땅울림이 기지 쪽에서 전장 위로 훑고 올라가며 뒤따라 전장의 땅이 크게 갈라진다 (기지 쪽에서 위로 뻗는 큰 금 서넛과 곁가지).
+//   지나간 적의 발밑마다 별 모양 금과 흙먼지. 금은 잠시 달아올라 있다가 식으며 닫힌다 (시간은 게임 초)
+const EQ_FT = 0.4;                               // 땅울림이 전장을 다 훑는 시간
+function eqGeo(f) {
+  const u = VX.ui(f); if (u.g) return u.g;
+  const H = C.H, W = C.W, sd = (f.sd || 0) * 71, n = 3 + (hash(sd + 0.5) > 0.45 ? 1 : 0), B = [], SG = 16;
+  for (let i = 0; i < n; i++) {
+    let x = W * (i + 0.5) / n + (hash(sd + i * 3.1) - 0.5) * W / n * 0.7, y = H + 4, a = -Math.PI / 2 + (hash(sd + i * 1.7) - 0.5) * 0.6, k = 0;
+    const len = H * (0.45 + 0.5 * hash(sd + i * 4.9)), pts = [x, y, 0], side = [];
+    for (let j = 1, m = Math.round(len / SG); j <= m; j++) {
+      const lo = W * i / n + 8, hi = W * (i + 1) / n - 8;   // 자기 띠 (이웃 금과 엇갈리지 않게): 가장자리에 가까우면 안쪽으로 꺾는다
+      a += (hash(sd + i * 11 + j * 1.3) - 0.5) * 0.75 + (x < lo + 20 ? 0.25 : x > hi - 20 ? -0.25 : 0); a = Math.max(-Math.PI / 2 - 0.75, Math.min(-Math.PI / 2 + 0.75, a));
+      x = Math.max(lo, Math.min(hi, x + Math.cos(a) * SG)); y += Math.sin(a) * SG; if (y < 2) break;
+      k = Math.max(k + SG * 0.3, H + 4 - y); pts.push(x, y, k);
+      if (j > 2 && hash(sd + i * 7 + j * 2.9) > 0.72) side.push([x, y, k, a + (hash(sd + i + j) > 0.5 ? 1 : -1) * (0.7 + 0.6 * hash(sd + i * 5 + j)), 30 + 60 * hash(sd + i * 9 + j)]);
+    }
+    B.push(fisGeo(pts, 5.2, sd + i * 17));
+    side.forEach((o, s) => {                     // 곁가지
+      let [x2, y2, k2, a2] = o; const p2 = [x2, y2, k2];
+      for (let j = 1, m = Math.round(o[4] / 13); j <= m; j++) {
+        a2 += (hash(sd + i * 13 + s * 5 + j) - 0.5) * 0.8; x2 += Math.cos(a2) * 13; y2 += Math.sin(a2) * 13; if (x2 < 2 || x2 > W - 2 || y2 < 2 || y2 > H) break;
+        if (x2 < W * i / n + 4 || x2 > W * (i + 1) / n - 4) break;
+        k2 = Math.max(k2 + 6, H + 4 - y2); p2.push(x2, y2, k2);
+      }
+      if (p2.length > 6) B.push(fisGeo(p2, 2.6, sd + i * 23 + s * 7));
+    });
+  }
+  return (u.g = { B, sd, pv: B.map(() => 0) });
+}
+function drawEqk(f) {
+  const T = f.d - f.t, L = VX.light, sd = (f.sd || 0) * 71, col = seenCol(f.c), H = C.H, W = C.W, u = VX.ui(f);
+  const fy = H + 20 - (H + 60) * VX.ease(T / EQ_FT, 1.6), Rv = H + 4 - fy, end = f.d - T;
+  const al = end < 0.6 ? VX.ease(end / 0.6, 2) : 1, open = (end < 0.6 ? 0.25 + 0.75 * VX.ease(end / 0.6, 2) : 1) * (1 + 0.35 * Math.max(0, 1 - Math.abs(T - EQ_FT) / 0.3));
+  if (T < EQ_FT + 0.1) {                        // 훑고 올라가는 땅울림 (물결진 띠)
+    const k = Math.max(0, 1 - T / (EQ_FT + 0.1));
     ctx.beginPath();
-    for (let x = 0; x <= W; x += 15) { const y = fy + Math.sin(x * 0.05 + sd + q * 30) * 4 + (hash(sd + x) - 0.5) * 3; if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    for (let x = 0; x <= W; x += 15) { const y = fy + Math.sin(x * 0.05 + sd + T * 30) * 4 + (hash(sd + x) - 0.5) * 3; if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
     VX.add();
-    ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.strokeStyle = rgba(col, (L ? 0.12 : 0.1) * k); ctx.stroke();
-    ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : col, 0.45 * k); ctx.stroke();
+    ctx.lineJoin = 'round'; ctx.lineWidth = 18; ctx.strokeStyle = rgba(col, (L ? 0.14 : 0.12) * k); ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : col, 0.5 * k); ctx.stroke();
     VX.norm();
   }
-  const al = q > 0.65 ? 1 - VX.ease((q - 0.65) / 0.35, 2) : 1, pass = u.ps || (u.ps = []);
+  // 전장을 가르는 큰 금
+  const G = eqGeo(f), LS = [];
+  G.B.forEach((v, j) => {
+    const c = fisCut(v, Rv); if (!c) return; LS.push([v, c]);
+    for (let i = G.pv[j]; i <= c[0]; i++) if (i % 3 === 1) puff(v[i][0], v[i][1] - 2, 3.5 + 2 * hash(sd + i + j), (hash(sd + i * 2 + j) - 0.5) * 24, -10, 0.7, 12);   // 갈라지는 자리의 흙먼지
+    G.pv[j] = Math.max(G.pv[j], c[0] + 1);
+  });
+  if (LS.length) {
+    const heat = T < EQ_FT ? 1 : Math.max(0.35, 1 - (T - EQ_FT) / 0.7);
+    fisDraw(LS, open, al, col, heat, (L ? 0.07 : 0.07) * heat);
+    VX.add(); for (const [, c] of LS) if (!c[3]) VX.heat(c[1], c[2], 8, col, 0.85); VX.norm();   // 뻗는 끝
+  }
   ctx.beginPath();                              // 발밑의 금: 땅울림이 지나간 뒤 자란다 (갈래마다 꺾이고 가늘어짐)
-  const seam = [];
+  const seam = [], pass = u.ps || (u.ps = []);
   f.pts.forEach((pt, j) => {
-    const qp = FR * Math.max(0, Math.min(1, (H + 20 - pt[1]) / (H + 60))), e = (q - qp) / 0.16; if (e <= 0) return;
+    const tp = EQ_FT * Math.max(0, Math.min(1, (H + 20 - pt[1]) / (H + 60))), e = (T - tp) / 0.15; if (e <= 0) return;
     if (!pass[j]) { pass[j] = 1; puff(pt[0], pt[1] - 2, 4.5, (hash(sd + j) - 0.5) * 26, -12, 0.75, 12); }
-    const g = VX.ease(Math.min(1, e), 2), x = pt[0], y = pt[1], nb = 4 + (hash(sd + j * 1.7) > 0.5 ? 1 : 0);
+    const g = VX.ease(Math.min(1, e), 2) * (0.4 + 0.6 * open), x = pt[0], y = pt[1], nb = 4 + (hash(sd + j * 1.7) > 0.5 ? 1 : 0);
     ctx.moveTo(x + 4 * g, y); ctx.ellipse(x, y, 4 * g, 1.8 * g, 0, 0, TAU);   // 가운데 움푹 파인 자리
     for (let i = 0; i < nb; i++) {
       const a = (i + 0.6 * hash(sd + j * 7 + i * 2.1)) / nb * TAU, l = (8 + 11 * hash(sd + j * 3 + i)) * g, c = Math.cos(a), s = Math.sin(a) * 0.5, w = 2.2 * g;
@@ -6004,12 +6062,12 @@ function drawEqk(f, p) {
     }
   });
   ctx.fillStyle = dirtC(0.6 * al); ctx.fill();
-  ctx.lineJoin = 'round'; ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.08) : col, 0.7 * al * (q < 0.5 ? 1 : 1 - (q - 0.5))); ctx.beginPath();
+  ctx.lineJoin = 'round'; ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.08) : col, 0.7 * al * Math.max(0.3, 1 - T / 1.2)); ctx.beginPath();
   for (let i = 0; i < seam.length; i += 6) { ctx.moveTo(seam[i], seam[i + 1]); ctx.lineTo(seam[i + 2], seam[i + 3]); ctx.lineTo(seam[i + 4], seam[i + 5]); }
   ctx.stroke();
   ctx.beginPath();                              // 튀어 오르는 흙
   f.pts.forEach((pt, j) => {
-    const qp = FR * Math.max(0, Math.min(1, (H + 20 - pt[1]) / (H + 60))), e = (q - qp) / 0.3;
+    const tp = EQ_FT * Math.max(0, Math.min(1, (H + 20 - pt[1]) / (H + 60))), e = (T - tp) / 0.3;
     for (let i = 0; i < 3; i++) clodAt(pt[0], pt[1], (hash(sd + j * 9 + i) - 0.5) * 26, 8 + 10 * hash(sd + j * 4 + i * 3), e, 1 + 0.7 * hash(sd + j + i * 8));
   });
   ctx.fillStyle = pebC(); ctx.fill();
@@ -6221,20 +6279,45 @@ function drawAirBoom(f) {
   }
   VX.norm();
 }
-// 공습 그을음: 가로로 번진 검은 자국이 폭탄 줄을 따라 한동안 남는다 (이웃 자국과 이어진다). 처음에는 불씨가 남아 깜빡인다
+// 공습 자국 (2026-12-10 다시 그림): 사방으로 튄 그을음(들쭉날쭉한 별 모양, 몇 갈래는 길게), 폭발 줄무늬, 앞뒤 턱이 있는 패인 구덩이,
+//   둘레에 흩어진 돌 조각, 처음에는 구덩이 속이 달아올라 있고 불씨가 깜빡인다. 자국마다 모양이 다르다
 function drawScorch(f, p) {
-  const u = VX.ui(f), L = VX.light, R = f.r / 0.75, sd = u.sd * 31, a = Math.min(1, p / 0.4) * Math.min(1, (1 - p) * 14), age = f.d * (1 - p);
-  ctx.beginPath(); ctx.ellipse(f.x, f.y, R * 0.75, R * 0.3, 0, 0, TAU);
-  for (let i = 0; i < 4; i++) {
-    const sg = i < 2 ? -1 : 1, ox = sg * R * (0.45 + 0.45 * hash(sd + i)), oy = (hash(sd + i * 3.1) - 0.5) * R * 0.18, rx = R * (0.3 + 0.22 * hash(sd + i * 7.7));
-    ctx.moveTo(f.x + ox + rx, f.y + oy); ctx.ellipse(f.x + ox, f.y + oy, rx, rx * 0.34, 0, 0, TAU);
+  const u = VX.ui(f), L = VX.light, R = f.r / 0.75, sd = u.sd * 31, a = Math.min(1, p / 0.35) * Math.min(1, (1 - p) * 14), age = f.d * (1 - p), F = fireCol(), col = seenCol(f.c), x = f.x, y = f.y;
+  const g = VX.ease(Math.min(1, age / 0.18), 2), N = 18, rot = hash(sd) * TAU;
+  ctx.beginPath();                              // 그을음: 별 모양 (y 는 눌림)
+  for (let i = 0; i <= N; i++) {
+    const j = i % N, an = rot + j / N * TAU, lng = hash(sd + j * 3.3) > 0.78, rr = R * g * (lng ? 0.78 + 0.3 * hash(sd + j * 7.1) : 0.42 + 0.2 * hash(sd + j * 5.9)) * (j % 2 ? 0.82 : 1);
+    const px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr * 0.46;
+    if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
   }
-  ctx.fillStyle = L ? `rgba(58,40,28,${(0.2 * a).toFixed(3)})` : `rgba(0,0,0,${(0.3 * a).toFixed(3)})`; ctx.fill();
-  ctx.beginPath(); ctx.ellipse(f.x + (hash(sd + 9) - 0.5) * 6, f.y, R * 0.42, R * 0.16, 0, 0, TAU);
-  ctx.fillStyle = L ? `rgba(50,32,22,${(0.22 * a).toFixed(3)})` : `rgba(0,0,0,${(0.3 * a).toFixed(3)})`; ctx.fill();
-  if (age < 1.3) {                            // 불씨
-    const F = fireCol(), k = 1 - age / 1.3; ctx.fillStyle = L ? F.o : F.e; ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const ex = f.x + (hash(sd + i * 5.3) - 0.5) * R * 1.3, ey = f.y + (hash(sd + i * 2.9) - 0.5) * R * 0.4, tw = 0.5 + 0.5 * Math.sin(VX.t * 11 + i * 2.3); ctx.moveTo(ex + 1.6, ey); ctx.arc(ex, ey, 0.6 + 1.1 * tw * k, 0, TAU); }
+  ctx.closePath(); ctx.fillStyle = L ? `rgba(46,40,40,${(0.15 * a).toFixed(3)})` : `rgba(0,0,0,${(0.26 * a).toFixed(3)})`; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y, R * 0.5 * g, R * 0.24 * g, 0, 0, TAU);   // 짙게 탄 안쪽
+  ctx.fillStyle = L ? `rgba(46,40,40,${(0.16 * a).toFixed(3)})` : `rgba(0,0,0,${(0.24 * a).toFixed(3)})`; ctx.fill();
+  ctx.beginPath();                              // 폭발 줄무늬: 구덩이 가에서 바깥으로 가늘게
+  for (let i = 0; i < 7; i++) {
+    const an = rot + (i + hash(sd + i * 2.1) * 0.7) / 7 * TAU, l0 = R * 0.3, l1 = R * g * (0.48 + 0.3 * hash(sd + i * 4.7)), c = Math.cos(an), sn = Math.sin(an) * 0.46, w = 2.2;
+    ctx.moveTo(x + c * l0 - sn * w, y + sn * l0 + c * w * 0.46); ctx.lineTo(x + c * l1, y + sn * l1); ctx.lineTo(x + c * l0 + sn * w, y + sn * l0 - c * w * 0.46);
+  }
+  ctx.fillStyle = L ? `rgba(46,40,40,${(0.3 * a).toFixed(3)})` : `rgba(0,0,0,${(0.4 * a).toFixed(3)})`; ctx.fill();
+  const rx = R * 0.3, ry = R * 0.14;             // 구덩이: 속은 짙고, 먼 쪽 벽은 그늘, 가까운 쪽 턱은 밝은 선
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fillStyle = dirtC((L ? 0.42 : 0.6) * a); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y + ry * 0.35, rx * 0.8, ry * 0.6, 0, Math.PI, TAU); ctx.fillStyle = dirtC((L ? 0.3 : 0.4) * a); ctx.fill();
+  if (age < 1.6) {                              // 구덩이 속 불빛
+    const k = 1 - age / 1.6; VX.add(); VX.glow(x, y + ry * 0.2, rx * 1.1, L ? F.o : col, (L ? 0.55 : 0.6) * k * k * a, ry * 1.3); VX.norm();
+  }
+  ctx.beginPath(); ctx.ellipse(x, y, rx * 1.08, ry * 1.18, 0, 0.12, Math.PI - 0.12);
+  ctx.lineWidth = 1.6; ctx.strokeStyle = L ? `rgba(255,255,255,${(0.9 * a).toFixed(3)})` : rgba(col, 0.35 * a); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI + 0.25, TAU - 0.25); ctx.lineWidth = 1.2; ctx.strokeStyle = dirtC(0.55 * a); ctx.stroke();
+  ctx.beginPath();                              // 돌 조각: 모난 작은 덩이 (구덩이 둘레)
+  for (let i = 0; i < 8; i++) {
+    const an = (i + hash(sd + i * 6.1)) / 8 * TAU, d = R * (0.36 + 0.3 * hash(sd + i * 1.9)) * g, cx = x + Math.cos(an) * d, cy = y + Math.sin(an) * d * 0.46, r = 1.4 + 1.6 * hash(sd + i * 3.7), t = hash(sd + i) * TAU;
+    for (let k = 0; k < 4; k++) { const b = t + k / 4 * TAU + (hash(sd + i * 5 + k) - 0.5) * 0.8, rr = r * (0.7 + 0.5 * hash(sd + i * 9 + k)); if (k) ctx.lineTo(cx + Math.cos(b) * rr, cy + Math.sin(b) * rr * 0.7); else ctx.moveTo(cx + Math.cos(b) * rr, cy + Math.sin(b) * rr * 0.7); }
+    ctx.closePath();
+  }
+  ctx.fillStyle = pebC(); ctx.globalAlpha = a; ctx.fill(); ctx.globalAlpha = 1;
+  if (age < 1.3) {                              // 불씨
+    const k = 1 - age / 1.3; ctx.fillStyle = L ? F.o : F.e; ctx.beginPath();
+    for (let i = 0; i < 7; i++) { const an = hash(sd + i * 5.3) * TAU, d = R * (0.15 + 0.45 * hash(sd + i * 2.9)), ex = x + Math.cos(an) * d, ey = y + Math.sin(an) * d * 0.46, tw = 0.5 + 0.5 * Math.sin(VX.t * 11 + i * 2.3); ctx.moveTo(ex + 1.6, ey); ctx.arc(ex, ey, 0.6 + 1.1 * tw * k, 0, TAU); }
     ctx.globalAlpha = 0.9 * k; ctx.fill(); ctx.globalAlpha = 1;
   }
 }
@@ -8349,7 +8432,7 @@ function drawFx(f, H) {
     }
     case 'pulse': if (f.sm) drawPulseSm(f, p); else drawPulse(f, p); break;
     case 'airboom': drawAirBoom(f); break;  // 공습 폭발
-    case 'eqk': drawEqk(f, p); break;      // 대지진 (T33i)
+    case 'eqk': drawEqk(f); break;      // 대지진 (T33i)
     case 'crater': {                        // 박격포 탄흔 (공습은 가로로 번진 그을음)
       if (f.air) { drawScorch(f, p); break; }
       const r = f.r * (0.85 + 0.15 * (1 - p));

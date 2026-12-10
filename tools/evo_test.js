@@ -682,15 +682,22 @@ function scene(type, lines, secs, opt) {
     fireOnce(w); assert(S.shells.length === 1 && S.shells[0].ms && S.shells[0].cw === 2); near(S.shells[0].dmg, st.dmg * st.carpetD, '미사일 = 첫 폭탄'); near(S.shells[0].R, st.blast * 0.8, '범위 80%');
     fly(0.66); const drops = S.shells.filter((s) => s.drop); assert.strictEqual(drops.length, 2, '뒤따르는 폭탄 2발'); fly(0.6);
     near(took(t), st.dmg * st.carpetD, '표적: 첫 폭탄'); near(took(e2), st.dmg * st.carpetD, '둘째'); near(took(e3), st.dmg * st.carpetD, '셋째'); }
-  // 균열탄 3: 터진 자리에서 레인을 따라 위로 ckL 까지 균열, 닿는 적에게 포탄 피해 x 3 ck 한 번씩 (옆 레인·너머는 그대로)
-  { const { w, S, st } = mk({ crackb: 3 }); const t = foe2(250, 400), up = foe2(250, 400 - st.blast - 40), side = foe2(250 + 60, 400 - st.blast - 40), beyond = foe2(250, 400 - MT.ckL - 40);
-    fireOnce(w); const ty = S.shells[0].ty; fly(0.56); const crk = S.pools.find((p) => p.kind === 'crk'); assert(crk && crk.y0 === ty, '균열이 터진 자리에서');
-    fly(0.9); const C = st.dmg * 3 * MT.ck; near(took(up), C, '위쪽 적: 균열 피해만'); near(took(t), st.dmg + C, '표적: 폭발 + 균열');
-    assert.strictEqual(took(side), 0, '옆은 그대로'); assert.strictEqual(took(beyond), 0, '길이 너머는 그대로'); assert(!S.pools.some((p) => p.kind === 'crk'), '균열은 곧 사라짐'); }
+  // 균열탄 3: 터진 자리에서 여러 갈래로 금이 뻗고 (길이 합 약 ckL), 금에 닿는 적에게 포탄 피해 x 3 ck 한 번씩 (금에서 먼 적은 그대로). 2026-12-10 모양이 여러 가지로
+  { const { w, S, st } = mk({ crackb: 3 }); const t = foe2(250, 400), far = foe2(250 + MT.ckL + 80, 400 - MT.ckL - 80);
+    fireOnce(w); const ty = S.shells[0].ty; let crk = null; for (let i = 0; i < 60 && !crk; i++) { Core.step(1 / 60); crk = S.pools.find((p) => p.kind === 'crk'); }
+    assert(crk && crk.y0 === ty && crk.d < crk.D, '균열이 터진 자리에서 뻗기 시작');
+    let len = 0; for (const o of crk.br) len += o[o.length - 1] - o[3]; assert(len > MT.ckL * 0.6 && len < MT.ckL * 1.4, '길이 합 ' + len);
+    const o = crk.br.find((b) => b[b.length - 1] === crk.D), tip = foe2(o[o.length - 3], o[o.length - 2]);
+    fly(0.9); const C = st.dmg * 3 * MT.ck; near(took(tip), C, '금 끝의 적: 균열 피해만'); near(took(t), st.dmg + C, '표적: 폭발 + 균열');
+    assert.strictEqual(took(far), 0, '먼 적은 그대로'); assert(!S.pools.some((p) => p.kind === 'crk'), '균열은 곧 사라짐');
+    const sh = new Set(); for (let k = 0; k < 40; k++) { fireOnce(w); for (let i = 0; i < 40; i++) Core.step(1 / 60); for (const p of S.pools) if (p.kind === 'crk') sh.add(p.br.length + ':' + Math.round(p.D / 20)); }
+    assert(sh.size >= 4, '모양이 여러 가지 ' + sh.size); }
   // 여진 2: 균열이 다 뻗고 asT 초 뒤 균열 위의 적에게 균열 피해 x 2 as
-  { const { w, S, st } = mk({ crackb: 3, aftersh: 2 }); foe2(250, 400); const up = foe2(250, 400 - st.blast - 40);
-    fireOnce(w); fly(0.56 + MT.ckL / MT.ckV + 0.05); const C = st.dmg * 3 * MT.ck; near(took(up), C, '여진 전');
-    fly(MT.asT); near(took(up), C * (1 + 2 * MT.as), '여진: 한 번 더'); assert(S.pools.some((p) => p.kind === 'crk' && p.erT), '솟구친 그림'); fly(1); assert(!S.pools.some((p) => p.kind === 'crk')); }
+  { const { w, S, st } = mk({ crackb: 3, aftersh: 2 }); foe2(250, 400);
+    fireOnce(w); let crk = null; for (let i = 0; i < 60 && !crk; i++) { Core.step(1 / 60); crk = S.pools.find((p) => p.kind === 'crk'); }
+    const o = crk.br.find((b) => b[b.length - 1] === crk.D), tip = foe2(o[o.length - 3], o[o.length - 2]);
+    fly(crk.D / MT.ckV + 0.05); const C = st.dmg * 3 * MT.ck; near(took(tip), C, '여진 전');
+    fly(MT.asT); near(took(tip), C * (1 + 2 * MT.as), '여진: 한 번 더'); assert(S.pools.some((p) => p.kind === 'crk' && p.erT), '솟구친 그림'); fly(1); assert(!S.pools.some((p) => p.kind === 'crk')); }
   // 대지진: eqCd 초마다 기지에 가까운 적부터 최대 타격 수 x BIG_CAP 에게 D x eq
   { const { w, S, st } = mk({ crackb: 3, aftersh: 2, bigquake: 1 }); const L = []; for (let i = 0; i < 30; i++) L.push(foe2(30 + (i % 10) * 45, 60 + Math.floor(i / 10) * 120 + i));
     w.eqt = 0.001; Core.step(1 / 60); const hitN = L.filter((e) => e.hp < 1e12).length; assert.strictEqual(hitN, st.capBig, '대지진: 큰 한 방 최대 타격 수');
