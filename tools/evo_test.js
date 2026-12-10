@@ -318,7 +318,7 @@ function scene(type, lines, secs, opt) {
       line.nodes.forEach((node, tier) => {
         for (let r = 1; r <= node.max; r++) {
           const mk = (rank) => { const o = {}; for (let p = node.par; p != null; p = SKILLS[t].by[p].par) o[p] = SKILLS[t].by[p].max; if (rank) o[node.id] = rank; return o; };   // 앞 노드(부모 사슬) 최대 + 이 노드
-          const secs = t === 'blaster' ? 10 : t === 'mortar' || t === 'rail' || t === 'acid' ? 12 : t === 'laser' && l === 3 ? 16 : 8;   // 레이저 냉동 광선: 얼림이 두 번 돌아 번진 겹이 차게 (T33g)   // 박격포: 공습(3초)이 들어가게. 저격포: 연속 사냥이 이어지게
+          const secs = t === 'blaster' ? 15 : t === 'mortar' || t === 'rail' || t === 'acid' ? 12 : t === 'laser' && l === 3 ? 16 : 8;   // 레이저 냉동 광선: 얼림이 두 번 돌아 번진 겹이 차게 (T33g)   // 박격포: 공습(3초)이 들어가게. 저격포: 연속 사냥이 이어지게
           const su = (w) => { w.n = 179; };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(초신성, 핵탄두, 용 머리, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
           const A = JSON.stringify(scene(t, mk(r - 1), secs, { speed: spd[t], line: l, setup: su }).o), B = JSON.stringify(scene(t, mk(r), secs, { speed: spd[t], line: l, setup: su }).o);
           let seen = A !== B;
@@ -345,27 +345,29 @@ function scene(type, lines, secs, opt) {
   { game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 1, heatw: 1 }; Core.dirty(w); foe2(250, 200); const S = Core.S; S.spawnAcc = -1e9; w.cd = 0; const st = Core.stats(w);
     assert(Math.abs(st.spray - BL.spray) < 1e-12 && Math.abs(st.ratePct - 3 * BL.gat) < 1e-9, '난사 배수 BL.spray, 개틀링 랭크당 BL.gat');
     const T = [], angs = []; let racks = 0, hot = 0, cones = 0; const cs = new WeakSet();
-    for (let i = 0; i < 60 * 9; i++) { const n0 = w.n; S.snd.length = 0; const nf = S.fx.length; if (!w.rl && Core.heatLevel(w) >= 0.9) hot = 1; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; for (const f of S.fx) if (f.k === 'hwave' && !cs.has(f)) { cs.add(f); cones++; } if (w.n > n0) { T.push(S.t); const b = S.bullets[S.bullets.length - 1]; angs.push(Math.atan2(b.vx, -b.vy)); } }
+    for (let i = 0; i < 60 * 13; i++) { const n0 = w.n; S.snd.length = 0; if (!w.rl && Core.heatLevel(w) >= 0.9) hot = 1; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; for (const f of S.fx) if (f.k === 'hwave' && !cs.has(f)) { cs.add(f); cones++; } if (w.n > n0) { T.push(S.t); const b = S.bullets[S.bullets.length - 1]; angs.push(Math.atan2(b.vx, -b.vy)); } }
     const gaps = []; for (let i = 1; i < T.length; i++) gaps.push(T[i] - T[i - 1]);
     const rl = gaps.map((g, i) => (g > 0.5 ? i : -1)).filter((i) => i >= 0);
     assert(rl.length >= 2 && racks >= 2, '난사: 탄띠를 다 쓰면 재장전 ' + rl.length + ' ' + racks);
-    for (const i of rl) assert(Math.abs(gaps[i] - 1.2) < 0.06, '재장전 1.2초 ' + gaps[i]);
+    for (const i of rl) assert(Math.abs(gaps[i] - Core.SPRAY_RL) < 0.06, '재장전 SPRAY_RL 초 동안 쉼 ' + gaps[i]);
     const burst = T[rl[1]] - T[rl[0] + 1], fast = gaps.slice(rl[0] + 1, rl[1]), cdW = st.cd / st.spray;
-    assert(Math.abs(burst + cdW - 2.4) < 0.08, '난사 2.4초어치 (마지막 발 뒤 간격 포함) ' + burst);
+    assert(Math.abs(burst + cdW - Core.SPRAY_ON) < 0.08, '난사 SPRAY_ON 초어치 (마지막 발 뒤 간격 포함) ' + burst);
     assert(Math.abs(fast.reduce((x, y) => x + y, 0) / fast.length - cdW) < cdW * 0.08, '난사 중 간격 = 간격 / 배수 ' + cdW);
     const da = angs.map((x) => x - Math.atan2(0, 1)); assert(Math.max(...da) > 0.02 && Math.min(...da) < -0.02 && Math.max(...da.map(Math.abs)) <= 0.04 + 1e-9, '난사 탄은 ±0.04 rad 안에서 흩뿌려진다');
-    assert(hot, '열파: 탄띠를 쓸수록 달아오름'); assert(cones >= racks && cones >= 2, '열파: 재장전마다 부채꼴 ' + cones + ' ' + racks);
+    assert(hot, '열파: 탄띠를 쓸수록 달아오름'); assert(cones >= 8 * racks && racks >= 2, '열파: 재장전하는 동안 계속 ' + cones + ' ' + racks);
     S.enemies.length = 0; const bl = w.bl; for (let i = 0; i < 300; i++) Core.step(1 / 60);
     assert(w.bl === bl && !w.rl, '적이 없어 쉬는 동안 탄띠가 줄지 않는다'); }
   { // 열파: 앞 부채꼴 안의 적만 피해와 화상, 옆으로 벗어난 적은 안 맞음
     game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 1, heatw: 1 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
     const far = foe2(250, 60), inC = foe2(270, 518 - 0.3 * st.range * 520), side = foe2(450, 505);
     w.bl = 1e-6; w.cd = 0; let t = 0; while (!w.rl && t++ < 60) Core.step(1 / 60);
+    const h0 = inC.hp; for (let i = 0; i < 30; i++) Core.step(1 / 60); const h1 = inC.hp; for (let i = 0; i < 30; i++) Core.step(1 / 60);
+    assert(h1 < h0 && inC.hp < h1, '열파: 재장전 중 계속 피해');
     assert(w.rl && inC.burnT > 0 && inC.hp < 1e12 && side.hp === 1e12 && side.burnT === 0, '열파: 부채꼴 안 피해·화상, 밖은 그대로'); }
   { // 끝없는 탄띠: 처치가 이어지면 재장전 없이 계속
     const run = (sk) => { game(1); const w = put('blaster', 2, 100, true); w.sk = sk; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9;
       for (let i = 0; i < 60; i++) foe2(250, 120 + (i % 30) * 6, { hp: 1, maxHp: 1 });
-      let racks = 0; for (let i = 0; i < 60 * 5; i++) { S.snd.length = 0; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; } return { racks, w }; };
+      let racks = 0; for (let i = 0; i < 60 * 7; i++) { S.snd.length = 0; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; } return { racks, w }; };
     const a = run({ gatling: 3, spray: 1 }), b = run({ gatling: 3, spray: 1, endless: 1 });
     assert(a.racks >= 1 && b.racks === 0 && b.w.kills >= 15, '끝없는 탄띠: 처치마다 탄띠 ' + a.racks + ' ' + b.racks + ' ' + b.w.kills); }
   { game(1); const w = put('blaster', 2, 100, true); w.sk = { turret: 3 }; Core.dirty(w); Core.S.spawnAcc = -1e9; const S = Core.S;
@@ -379,13 +381,19 @@ function scene(type, lines, secs, opt) {
     game(1); const w = put('blaster', 0, 100, true); w.sk = { turret: 3, twinturr: 1, drone: 1 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
     const e = foe2(450, 300); let hit = 0; for (let i = 0; i < 180; i++) { Core.step(1 / 60); if (S.bullets.some((b) => b.sm && b.x > 300)) hit = 1; }
     assert(hit && Core.turretPos(0, 0)[0] > 350 && Core.turretPos(0, 1)[0] > 350 && e.hp < 1e12, '추적 드론: 레인 밖 적을 따라가 쏨');
-    assert(Math.abs(st.turD - 3 * BL.turD * BL.droneM) < 1e-9, '드론 피해 배수'); }
-  { // 일제 포화: 체력이 가장 많은 적에게 본체 + 포탑 둘
+    assert(Math.abs(st.turD - 3 * BL.turD * BL.droneM) < 1e-9, '드론 피해 배수');
+    const dm = [0, 0], sb = new WeakSet(); for (let i = 0; i < 240; i++) { Core.step(1 / 60); for (const x of S.bullets) if (x.sm && !sb.has(x)) { sb.add(x); for (const k of [0, 1]) if (Math.abs(x.dmg - st.dmg * st.turD * BL.dr[k].d) < 1e-6) dm[k]++; } }
+    assert(dm[0] > dm[1] * 1.8 && dm[1] > 0, '날쌘 드론은 약한 탄을 자주, 무거운 드론은 강한 탄을 드물게 ' + dm);
+    assert(w.dr[0].vx !== undefined && Math.hypot(w.dr[0].vx, w.dr[0].vy) <= BL.dr[0].v + 1e-6, '드론 속도 상한'); }
+  { // 일제 포화: 지원 포탑이 내려와 모은 뒤 체력이 가장 많은 적에게 본체 + 포탑 둘 + 지원 포탑
     game(1); const w = put('blaster', 2, 100, true); w.sk = { turret: 3, twinturr: 1, volley: 1 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
     foe2(250, 300, { hp: 1e9, maxHp: 1e9 }); const big = foe2(150, 200);
     const seen = new WeakSet(); let vb = [];
-    for (let i = 0; i < 60 * (BL.volCd + 0.3); i++) { Core.step(1 / 60); for (const b of S.bullets) if (b.vl && !seen.has(b)) { seen.add(b); vb.push(b); } }
-    assert(vb.length === 3 && vb.every((b) => b.smT === big && Math.abs(b.dmg - st.dmg * BL.volD) < 1e-9), '일제 포화: 셋이 같은 적에게 ' + vb.length); }
+    let sup = 0;
+    for (let i = 0; i < 60 * (BL.volCd + BL.volIn + BL.volCh + 0.2); i++) { Core.step(1 / 60); if (Core.volPos(w, 2).length === BL.volN) sup = 1; for (const b of S.bullets) if (b.vl && !seen.has(b)) { seen.add(b); vb.push(b); } }
+    assert(sup && vb.length === 3 + BL.volN && vb.every((b) => b.smT === big && Math.abs(b.dmg - st.dmg * BL.volD) < 1e-9), '일제 포화: 본체·포탑·지원 포탑이 같은 적에게 ' + vb.length);
+    for (let i = 0; i < 60 * (BL.volOut + 0.1); i++) Core.step(1 / 60);
+    assert(!w.vs && Core.volPos(w, 2).length === 0, '쏘고 나면 지원 포탑이 떠남'); }
   { // 점착탄·확산·유폭·이동
     game(1); const w = put('blaster', 2, 100, true); w.sk = { stick: 3 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
     const e = foe2(250, 300); const pfs = []; w.cd = 0;

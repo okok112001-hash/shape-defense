@@ -5608,11 +5608,12 @@ function drawHwave(f, p) {
 }
 // 일제 포화: 쏘기 VOL_AIM 초 전부터 본체와 포탑에서 표적까지 옅은 조준선이 뻗어 모이고, 표적에는 조준 표시가 돌며 오므라든다
 const VOL_AIM = 0.45;
-function drawVolAim(w, k, st) {
+function drawVolAim(w, k, st, ps) {
   const t = C.volTarget(st); if (!t) return;
-  const u = 1 - w.vt / VOL_AIM, e = VX.ease(u, 2), L = VX.light, col = L ? VX.mix(st.color, -0.3) : st.color, hot = VX.hot(st.color), H = C.H;
+  const u = Math.min(1, 1 - (C.BL.volCh - w.vs.t) / VOL_AIM), e = VX.ease(u, 2), L = VX.light, col = L ? VX.mix(st.color, -0.3) : st.color, hot = VX.hot(st.color), H = C.H;
   const src = [[(k + 0.5) * C.LW, H - 14]];
   for (let q = 0; q < (st.turTwin ? 2 : 1); q++) { const tp = C.turretPos(k, q); src.push([tp[0], tp[1] - 8]); }
+  for (const P of ps || []) src.push([P[0], P[1] - 8]);
   ctx.lineCap = 'round';
   for (const s0 of src) {
     const ex = s0[0] + (t.x - s0[0]) * e, ey = s0[1] + (t.y - s0[1]) * e;
@@ -6969,16 +6970,19 @@ function drawSpray(x, H, ss, k, col) {
   }
 }
 // 보조 포탑: 무기 옆에 살짝 떠서 흔들리는 작은 포탑. 조준한 쪽으로 돌고, 쏠 때 포신이 밀렸다가 돌아온다
-function drawTurret(w, k, q, st) {
-  const tp = C.turretPos(k, q), t = VX.t, ph = k * 1.7 + q * 2.3, L = VX.light, col = st.color;
-  const x = tp[0] + Math.sin(t * 1.7 + ph) * 1.5, y = tp[1] - 3 + Math.sin(t * 2.6 + ph * 2) * 2.2, dr = w.dr && w.dr[q];
-  const tilt = dr ? droneTrail(dr, x, y, col, L) : 0;
-  const ft = q ? w.f2 : w.f1, age = ft == null ? 9 : C.S.t - ft, rc = age < 0.18 ? 5 * Math.pow(1 - age / 0.18, 2) : 0, ang = ((q ? w.g2 : w.g1) || 0) + Math.sin(t * 2.1 + ph) * 0.04;
+// P: 일제 포화의 지원 포탑 [x, y, 보이는 정도] (표적을 겨누고, 쏘는 반동은 없음). 추적 드론은 날쌘 쪽(q 0)이 작고 무거운 쪽(q 1)이 크고 포신이 굵다
+function drawTurret(w, k, q, st, P) {
+  const tp = P || C.turretPos(k, q), t = VX.t, ph = k * 1.7 + q * 2.3, L = VX.light, col = st.color;
+  const x = tp[0] + Math.sin(t * 1.7 + ph) * 1.5, y = tp[1] - 3 + Math.sin(t * 2.6 + ph * 2) * 2.2, dr = !P && w.dr && w.dr[q];
+  const tilt = dr ? droneTrail(dr, x, y, col, L) : 0, sc = dr ? (q ? 1.2 : 0.84) : 1, bw = dr && q ? 1.5 : 1;
+  let ang = ((q ? w.g2 : w.g1) || 0) + Math.sin(t * 2.1 + ph) * 0.04;
+  if (P) { const tg = C.volTarget(st); ang = tg ? Math.atan2(tg.x - x, y - tg.y) : 0; ctx.save(); ctx.globalAlpha = P[2]; }
+  const ft = P ? null : q ? w.f2 : w.f1, age = ft == null ? 9 : C.S.t - ft, rc = age < 0.18 ? 5 * Math.pow(1 - age / 0.18, 2) : 0;
   const edge = L ? VX.mix(col, -0.6) : '#ffffff', shell = L ? VX.mix(col, -0.14) : col, dark = L ? '#2f3644' : '#182033';
   VX.add(); VX.glow(x, tp[1] + 10, 11, col, (L ? 0.55 : 0.45) + 0.12 * Math.sin(t * 31 + ph), 4.5); VX.norm();   // 떠 있는 자리 아래의 옅은 빛
-  ctx.save(); ctx.translate(x - Math.sin(ang) * rc * 0.35, y + Math.cos(ang) * rc * 0.35); ctx.rotate(ang);
+  ctx.save(); ctx.translate(x - Math.sin(ang) * rc * 0.35, y + Math.cos(ang) * rc * 0.35); ctx.rotate(ang); if (sc !== 1) ctx.scale(sc, sc);
   ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(-2.6, -3 + rc); ctx.lineTo(-1.6, -15.5 + rc); ctx.lineTo(1.6, -15.5 + rc); ctx.lineTo(2.6, -3 + rc); ctx.closePath();   // 포신
+  ctx.beginPath(); ctx.moveTo(-2.6 * bw, -3 + rc); ctx.lineTo(-1.6 * bw, -15.5 + rc); ctx.lineTo(1.6 * bw, -15.5 + rc); ctx.lineTo(2.6 * bw, -3 + rc); ctx.closePath();   // 포신
   ctx.fillStyle = dark; ctx.fill();
   ctx.fillStyle = col; ctx.fillRect(-0.8, -14.5 + rc, 1.6, 9);
   if (!dr) {
@@ -6990,7 +6994,8 @@ function drawTurret(w, k, q, st) {
   ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(0, 0.2, 3.3, 0, TAU); ctx.fill();
   ctx.fillStyle = L ? VX.mix(col, 0.5) : '#ffffff'; ctx.beginPath(); ctx.arc(0, 0.2, 1.5 + (age < 0.18 ? 1.2 * (1 - age / 0.18) : 0), 0, TAU); ctx.fill();
   ctx.restore();
-  if (dr) droneRotors(x, y, tilt, ph, col, dark, L);
+  if (dr) droneRotors(x, y, tilt, ph, col, dark, L, sc, q ? 0.7 : 1.35);
+  if (P) ctx.restore();
   if (age < 0.09) { const kk = 1 - age / 0.09; VX.add(); hotSpot(x + Math.sin(ang) * 16, y - Math.cos(ang) * 16, 4 + 6 * kk, col, kk); VX.norm(); }   // 쏘는 순간 포구의 빛
 }
 // 추적 드론 (T33e-그림): 떠다니는 포탑. 지나온 자리에 짧은 흔적, 가는 방향으로 기울고, 양옆 팔 끝에 돌아가는 흐린 날개 원반
@@ -7012,9 +7017,9 @@ function droneTrail(d, x, y, col, L) {
   }
   return Math.max(-1, Math.min(1, u.vx / 300)) * 0.38;
 }
-function droneRotors(x, y, tilt, ph, col, dark, L) {
-  const t = VX.t;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+function droneRotors(x, y, tilt, ph, col, dark, L, sc, spin) {
+  const t = VX.t * (spin || 1);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); if (sc && sc !== 1) ctx.scale(sc, sc);
   ctx.lineCap = 'round'; ctx.lineWidth = 1.8; ctx.strokeStyle = dark;
   ctx.beginPath(); ctx.moveTo(-4, -1); ctx.lineTo(-10.5, -6.5); ctx.moveTo(4, -1); ctx.lineTo(10.5, -6.5); ctx.stroke();   // 팔
   for (let s = -1; s <= 1; s += 2) {
@@ -8926,7 +8931,7 @@ function drawAll() {
     ctx.moveTo(x, H - 13); ctx.lineTo(x + 9, H - 3); ctx.lineTo(x - 9, H - 3); ctx.closePath(); ctx.fill();
     if (hl > 0) heatTip(x, H, hl);
     if (bst && bst.tur) for (let q = 0; q < (bst.turTwin ? 2 : 1); q++) drawTurret(w, k, q, bst);
-    if (bst && bst.vol && w.vt > 0 && w.vt < VOL_AIM) drawVolAim(w, k, bst);
+    if (bst && bst.vol && w.vs) { const ps = C.volPos(w, k); ps.forEach((P, j) => drawTurret(w, k, 2 + j, bst, P)); if (w.vs.ph === 1 && w.vs.t > C.BL.volCh - VOL_AIM) drawVolAim(w, k, bst, ps); }   // 일제 포화의 지원 포탑 (T33e 다시, 그림은 임시: 보조 포탑과 같은 모습)
     if (kick) ctx.restore();
     if (rst && rst.stk) drawStreak(x, H, w, seenCol(rst.color));   // 연속 사냥: 연속 처치 눈금
   }
