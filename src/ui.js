@@ -5630,20 +5630,20 @@ function drawHeatCone(w, x, H, st, on) {
   for (let pass = 0; pass < 3; pass++) {        // 옅은 열기: 넓이가 다른 부채꼴 셋을 겹침 (옆 가장자리가 옅어 보이게). 바깥 끝은 일렁임
     const s = sp * (1 - pass * 0.28);
     ctx.beginPath(); ctx.moveTo(x, y0);
-    for (let j = 0; j <= M; j++) { const a = (-1 + 2 * j / M) * s, r = R * (0.9 + 0.1 * Math.sin(a * 7 + t * 4.3 + pass)); ctx.lineTo(x + Math.sin(a) * r, y0 - Math.cos(a) * r); }
+    for (let j = 0; j <= M; j++) { const a = (-1 + 2 * j / M) * s, r = R * (0.9 + 0.1 * Math.sin(a * 7 + t * 1.6 + pass)); ctx.lineTo(x + Math.sin(a) * r, y0 - Math.cos(a) * r); }
     ctx.closePath(); ctx.fillStyle = g; ctx.fill();
   }
-  VX.add(); VX.glow(x, y0 + 2, 16 + 4 * Math.sin(t * 13 + x), F.o, (L ? 0.5 : 0.42) * A); VX.norm();   // 포신 끝의 열기
+  VX.add(); VX.glow(x, y0 + 2, 16 + 4 * Math.sin(t * 4.5 + x), F.o, (L ? 0.5 : 0.42) * A); VX.norm();   // 포신 끝의 열기
   ctx.lineCap = 'round';
-  for (let i = 0; i < N; i++) {                 // 아지랑이 물결: 늘 N 줄이 차례로 밀려 나간다 (빠르게 나가다 느려지며 옅어짐)
-    const tt = t * 1.7 + i / N, cyc = Math.floor(tt), v = tt - cyc, sd = hash(cyc * 3.7 + i * 11.3 + x) * 40;
-    const rr = 8 + (R - 8) * VX.ease(v, 1.8), amp = 1 + 4.5 * v, al = Math.pow(1 - v, 1.3) * Math.min(1, v * 6) * (L ? 0.75 : 0.65) * A, s1 = sp * (0.82 + 0.18 * hash(sd));
+  for (let i = 0; i < N; i++) {                 // 아지랑이 물결: 늘 N 줄이 차례로 천천히 밀려 나간다 (열기가 번지듯 느리게, 끝으로 갈수록 옅어짐)
+    const tt = t * 0.55 + i / N, cyc = Math.floor(tt), v = tt - cyc, sd = hash(cyc * 3.7 + i * 11.3 + x) * 40;
+    const rr = 8 + (R - 8) * VX.ease(v, 1.25), amp = 1 + 4.5 * v, al = Math.pow(1 - v, 1.3) * Math.min(1, v * 6) * (L ? 0.75 : 0.65) * A, s1 = sp * (0.82 + 0.18 * hash(sd));
     if (al < 0.02) continue;
     for (let pass = 0; pass < 3; pass++) {     // 넓고 옅은 열기 띠, 가는 선, 가운데만 한 번 더
       const s0 = pass === 2 ? 0.22 : 0;
       ctx.beginPath();
       for (let j = 0; j <= 14; j++) {
-        const q = s0 + (1 - 2 * s0) * j / 14, a = (-1 + 2 * q) * s1, r = rr + Math.sin(a * 9 + sd + t * 11) * amp + Math.sin(a * 23 + sd * 2) * amp * 0.2;
+        const q = s0 + (1 - 2 * s0) * j / 14, a = (-1 + 2 * q) * s1, r = rr + Math.sin(a * 9 + sd + t * 3.2) * amp + Math.sin(a * 23 + sd * 2) * amp * 0.2;
         const px = x + Math.sin(a) * r, py = y0 - Math.cos(a) * r;
         if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py);
       }
@@ -5652,9 +5652,9 @@ function drawHeatCone(w, x, H, st, on) {
     }
   }
   ctx.lineCap = 'butt';
-  if (VX.rate(9 * A)) {                         // 불티: 부채꼴 안으로 흩날리며 살짝 떠오른다
-    const a = (Math.random() * 2 - 1) * sp * 0.9, s = 90 + 110 * Math.random();
-    VX.spark(x + Math.sin(a) * 8, y0 - Math.cos(a) * 8, Math.sin(a) * s, -Math.cos(a) * s, 0.35 + 0.35 * Math.random(), 0.9 + 0.8 * Math.random(), Math.random() < 0.5 ? F.e : F.y, -40, 1.6, 2);
+  if (VX.rate(6 * A)) {                         // 불티: 부채꼴 안으로 느리게 흩날리며 살짝 떠오른다
+    const a = (Math.random() * 2 - 1) * sp * 0.9, s = 35 + 45 * Math.random();
+    VX.spark(x + Math.sin(a) * 8, y0 - Math.cos(a) * 8, Math.sin(a) * s, -Math.cos(a) * s, 0.8 + 0.6 * Math.random(), 0.9 + 0.8 * Math.random(), Math.random() < 0.5 ? F.e : F.y, -40, 1.6, 2);
   }
 }
 // 열파가 닿은 적: 몸에서 작은 불티가 오른다 (core fx hwave, 두 틱에 하나. 물결 그림은 drawHeatCone)
@@ -7178,7 +7178,8 @@ function chargeMotes(x, y, ch, col, sd, R) {
 // 바깥 위에서 비스듬히 내려오며 분사 불꽃으로 속도를 줄이고(지나온 자리에 옅은 흔적), 모으는 동안 포구로 빛이 빨려 들고 끝 무렵 떨린다.
 // 쏘면 크게 밀렸다가 불꽃을 세게 뿜으며 바깥 위로 떠난다. P = [x, y, 내려온 정도 0~1] (core volPos)
 function drawSupport(w, k, j, st, P, tg) {
-  const v = w.vs, e = P[2], al = Math.min(1, 0.1 + e * 2.2); if (al < 0.03) return;
+  const v = w.vs, e = P[2], fq = v.ph === 2 ? Math.min(1, Math.max(0, (v.t - 0.06) / (C.BL.volOut * 0.88))) : 0;   // 떠날 때는 쏜 직후부터 서서히 옅어진다
+  const al = v.ph === 2 ? 1 - fq * fq * (3 - 2 * fq) : Math.min(1, 0.1 + e * 2.2); if (al < 0.03) return;
   const t = VX.t, ph = k * 1.7 + j * 2.9, L = VX.light, col = st.color, F = fireCol(), u = VX.ui(v);
   const ch = v.ph === 1 ? v.t / C.BL.volCh : 0, sh = ch > 0.65 ? (ch - 0.65) / 0.35 : 0, fa = v.ph === 2 ? v.t : 9;
   const x = P[0] + Math.sin(t * 1.5 + ph) * 1.2 * e + (sh ? (hash(t * 47 + j * 5.1) - 0.5) * 1.8 * sh : 0), y = P[1] - 3 + Math.sin(t * 2.2 + ph * 2) * 1.8 * e + (sh ? (hash(t * 53 + j) - 0.5) * 1.4 * sh : 0);
@@ -7195,12 +7196,12 @@ function drawSupport(w, k, j, st, P, tg) {
     ctx.beginPath(); ctx.moveTo(x - 2.5, y1); ctx.lineTo(x + 2.5, y1); ctx.lineTo(x + 0.6, y2); ctx.lineTo(x - 0.6, y2); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
   }
   const fy = y + 9.5, flen = (5 + 15 * th) * fl;   // 분사 불꽃: 분사구 아래로 뻗는 물방울꼴, 안쪽은 달아오른 색
-  VX.add(); VX.glow(x, fy + 3, 7 + 9 * th, col, (L ? 0.55 : 0.5) * (0.4 + 0.6 * th)); VX.norm();
+  VX.add(); VX.glow(x, fy + 3, 7 + 9 * th, col, (L ? 0.55 : 0.5) * (0.4 + 0.6 * th) * al); VX.norm(); ctx.globalAlpha = al;   // glow 가 투명도를 1로 되돌리므로 다시
   ctx.beginPath(); ctx.moveTo(x - 2.8, fy); ctx.quadraticCurveTo(x - 2.2, fy + flen * 0.55, x, fy + flen); ctx.quadraticCurveTo(x + 2.2, fy + flen * 0.55, x + 2.8, fy); ctx.closePath();
   ctx.fillStyle = rgba(L ? VX.mix(col, -0.1) : col, 0.55); ctx.fill();
   ctx.beginPath(); ctx.moveTo(x - 1.3, fy); ctx.quadraticCurveTo(x - 1, fy + flen * 0.4, x, fy + flen * 0.6); ctx.quadraticCurveTo(x + 1, fy + flen * 0.4, x + 1.3, fy); ctx.closePath();
   ctx.fillStyle = L ? VX.mix(col, 0.55) : '#ffffff'; ctx.fill();
-  if (th > 0.5 && VX.rate(14 * th)) VX.spark(x + (Math.random() - 0.5) * 3, fy + flen * 0.7, (Math.random() - 0.5) * 30, 90 + 60 * Math.random(), 0.15 + 0.12 * Math.random(), 1 + 0.6 * Math.random(), VX.hot(col), 0, 3, 2);
+  if (th > 0.5 && VX.rate(14 * th * al)) VX.spark(x + (Math.random() - 0.5) * 3, fy + flen * 0.7, (Math.random() - 0.5) * 30, 90 + 60 * Math.random(), 0.15 + 0.12 * Math.random(), 1 + 0.6 * Math.random(), VX.hot(col), 0, 3, 2);
   ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(x - 3.6, y + 5); ctx.lineTo(x - 2.6, fy + 0.5); ctx.lineTo(x + 2.6, fy + 0.5); ctx.lineTo(x + 3.6, y + 5); ctx.closePath(); ctx.fillStyle = dark; ctx.fill();   // 분사구
   const sp = 4 + 9 * wg, dn = 2 + 5 * wg;   // 날개: 접히면 몸에 붙어 위로, 펴면 옆으로 넓게
