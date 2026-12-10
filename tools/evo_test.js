@@ -1327,7 +1327,7 @@ function scene(type, lines, secs, opt) {
     const c = call(S); run(S, S.t + 2); c.y = H * 0.7; const x = c.x, y = c.y; assert(x > 0 && x < W); assert(Core.dropCrate().ok);
     run(S, S.t + C.fall - DT * 1.5); assert(!crate(S) && S.crate, '떨어지는 중');
     run(S, S.t + DT * 3); const e = crate(S); assert(e && !S.crate && Math.abs(e.x - x) < 1e-9 && Math.abs(e.y - y) < 1e-9, '그 자리');
-    assert(Math.abs(e.maxHp / (Core.ENEMIES.giant.hp * BAL.hpMul(e.born) * BAL.bossHp) - C.hp) < 1e-9, '체력 거대체 x0.5');
+    assert(Math.abs(e.maxHp / (Core.ENEMIES.giant.hp * BAL.hpMul(e.born) * BAL.bossHp) - C.hp) < 1e-9, '체력 거대체 x' + C.hp);
     const t0 = S.t, g0 = S.gold, s0 = S.shards;
     const w = put('shotgun', e.lane, 0); w.augs[0] = { id: 's_knock', g: 2 }; Core.dirty(w); assert(Core.stats(w).knock > 0);
     let hits = 0; const hp0 = e.hp;
@@ -1379,7 +1379,7 @@ function scene(type, lines, secs, opt) {
   // (e) 도구의 관례: 등장을 끈 장면(spawnAcc -1e9)과 연속 등장(waves false)에서는 상자가 오지 않는다
   { const S = game(64); S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; S.slots[2] = null; let seen = 0; run(S, 600, () => { if (S.crate) seen++; }); assert(!seen); }
   { CFG.waves = false; const S = game(65); S.hp = S.maxHp = 1e9; let seen = 0; run(S, 400, () => { if (S.crate) seen++; }); CFG.waves = true; assert(!seen); }
-  ok('보급 상자 (1분 뒤, 보스 웨이브 없음, 약 2분에 하나, 5초 비행, 떨구면 그 자리 10초, 체력 거대체 x0.5, 재화·조각·파츠, 처치 아님)');
+  ok('보급 상자 (1분 뒤, 보스 웨이브 없음, 약 2분에 하나, 5초 비행, 떨구면 그 자리 10초, 체력 거대체 x0.3, 재화·조각·파츠, 처치 아님)');
 }
 
 /* 15. 연결 모드 (T12): 웨이브 단위 난이도(O1), 교란체·석화체·황금 블록(O2) */
