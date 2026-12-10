@@ -62,7 +62,7 @@ window.__game = {'''
           const MK = [[[5,5,1],[5,4,0],[0,0,0]], [[0,0,0],[5,5,1],[5,4,0]], [[5,4,0],[0,0,0],[5,5,1]], [[5,5,1],[0,0,0],[5,4,0]], [[0,0,0],[5,4,0],[5,5,1]]];
           const PSK = [{novab: 3, echo: 2, twinstar: 1, orbb: 3, reson: 2, meteor: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2, rwback: 1}, {novab: 3, echo: 2, afterg: 1, ripple: 3, rwmulti: 2, rwback: 1},
             {orbb: 3, reson: 2, meteor: 1, fieldb: 3, well: 2, antigrav: 1}, {ripple: 3, rwmulti: 2, rwback: 1, orbb: 3, reson: 2, meteor: 1}];   // T33h 펄스 나무 (DRAW_TEAM=pulse, 기준 html 은 모르는 노드를 버림)
-          const MSK = [{nukeb: 3, shockw: 2, chainuke: 1, crackb: 3, aftersh: 2, bigquake: 1}, {carpet: 3, bombbay: 1, airstrike: 1, nukeb: 3, shockw: 2, fallout: 1}, {missile: 3, mirv: 2, twinm: 1, crackb: 3, aftersh: 2, delayf: 1},
+          const MSK = [{nukeb: 3, shockw: 2, reactor: 1, crackb: 3, aftersh: 2, bigquake: 1}, {carpet: 3, bombbay: 1, airstrike: 1, nukeb: 3, shockw: 2, fallout: 1}, {missile: 3, mirv: 2, twinm: 1, crackb: 3, aftersh: 2, delayf: 1},
             {nukeb: 3, shockw: 2, fallout: 1, missile: 3, mirv: 2, twinm: 1}, {crackb: 3, aftersh: 2, delayf: 1, carpet: 3, bombbay: 1, airstrike: 1}];   // T33i 박격포 나무 (가지 둘씩, 기준 html 은 모르는 노드를 버림)
           const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2, hvarc: 1}, {thunderb: 3, efield: 2, cloud: 1, ballb: 3, spark: 2, twinball: 1}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
             {arcb: 3, longarc: 2, hvarc: 1, thunderb: 3, efield: 2, cloud: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // T33j 전격기 나무 (가지 둘씩, 기준 html 은 모르는 노드를 버림)

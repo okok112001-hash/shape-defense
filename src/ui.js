@@ -1509,7 +1509,7 @@ const SKICON = {
   // 박격포: 탄두와 버섯구름 / 줄지어 떨어지는 폭탄 / 미사일 / 땅울림 (T33i)
   nukeb: `<path d="M12 1.8c3 2.3 4.4 5.6 4.4 9.6v5.3H7.6v-5.3c0-4 1.4-7.3 4.4-9.6z" ${SOFT}/><path d="M7.6 16.7L5 21.5h14l-2.6-4.8M12 7.5v4.5"/>`,
   shockw: `<path d="M5.5 10.5a6.5 5.2 0 0 1 13 0c0 1.7-1.3 2.7-3.1 2.7H8.6c-1.8 0-3.1-1-3.1-2.7z" ${SOFT}/><path d="M10.3 13.2v5M13.7 13.2v5M1.5 21.5c2.7-2 6-3.1 10.5-3.1s7.8 1.1 10.5 3.1"/>`,
-  chainuke: `<path d="M1.8 13.3a4.4 3.8 0 0 1 8.8 0c0 1.2-.9 2-2.2 2H4c-1.3 0-2.2-.8-2.2-2zM11.6 8.8a5.6 4.7 0 0 1 11.2 0c0 1.5-1.1 2.4-2.7 2.4h-5.8c-1.6 0-2.7-.9-2.7-2.4z" ${SOFT}/><path d="M5.2 15.3v5.7M7.2 15.3v5.7M15.8 11.2v9.8M18.6 11.2v9.8M1 21.5h22"/>`,
+  reactor: `<path d="M10.6 9.6L8.5 5.9A7 7 0 0 1 15.5 5.9L13.4 9.6A2.8 2.8 0 0 0 10.6 9.6zM14.8 12.0L19.0 12.0A7 7 0 0 1 15.5 18.0L13.4 14.4A2.8 2.8 0 0 0 14.8 12.0zM10.6 14.4L8.5 18.0A7 7 0 0 1 5.0 12.0L9.2 12.0A2.8 2.8 0 0 0 10.6 14.4z" ${SOFT}/><circle cx="12" cy="12" r="1.3" ${FILL}/><path d="M21.6 12a9.6 9.6 0 1 1-2.8-6.8M19.6 2.4l-.8 2.8 2.8.8"/>`,   // 원자로 (2026-12-10 임시)
   carpet: `<circle cx="12" cy="3.6" r="2" ${SOFT}/><circle cx="12" cy="10" r="2.3" ${SOFT}/><path d="M12 13.8l1.5 3.3 3.3 1-3.3 1L12 22.5l-1.5-3.4-3.3-1 3.3-1z" ${FILL}/>`,
   bombbay: `<path d="M3 2.5h18v4.5H3z" ${SOFT}/><path d="M6.5 7l-2 3.2M17.5 7l2 3.2"/><circle cx="9" cy="13.2" r="2" ${FILL}/><circle cx="15" cy="12.4" r="2" ${FILL}/><circle cx="11.8" cy="19.6" r="2.2" ${FILL}/>`,
   airstrike: `<path d="M12 1.8l1.4 4.6 7.6 2.7v2l-7.4-1.1-.6 3.2 2.4 1.5v1.4L12 15.3l-3.4.8v-1.4l2.4-1.5-.6-3.2L3 11.1v-2l7.6-2.7z" ${SOFT}/><circle cx="3.2" cy="20.6" r="1.6" ${FILL}/><circle cx="8" cy="21" r="1.6" ${FILL}/><circle cx="12.8" cy="20.4" r="1.6" ${FILL}/><circle cx="17.4" cy="21" r="1.6" ${FILL}/><circle cx="21.2" cy="20.5" r="1.4" ${FILL}/>`,
@@ -8998,7 +8998,7 @@ function drawAll() {
     if (f.k !== 'bosskill' || RM.matches) continue;
     const T = f.d - f.t; if (T < 0.35) ctx.translate(Math.sin(T * 130) * 7 * (1 - T / 0.35), Math.cos(T * 110) * 5 * (1 - T / 0.35));
   }
-  if (S && !RM.matches) for (let i = S.fx.length - 1; i >= 0; i--) {   // 연쇄 핵: 짧고 약한 흔들림, 대지진은 세게 a (가장 최근 것 하나만)
+  if (S && !RM.matches) for (let i = S.fx.length - 1; i >= 0; i--) {   // 핵탄두: 짧고 약한 흔들림, 대지진은 세게 a (가장 최근 것 하나만)
     const f = S.fx[i]; if (f.k !== 'quake') continue;
     const T = f.d - f.t, q = (1 - T / f.d) * (f.a || 1); ctx.translate(Math.sin(T * 140) * 3 * q, Math.cos(T * 113) * 2.2 * q); break;
   }
@@ -9232,7 +9232,7 @@ function drawPipeTags(S, H) {
 // 사신의 서약 (T23): 평소에는 칸 모서리에 두건 표식, 켜면 저승사자가 솟아 칸 전체를 덮고 눈이 타오른다(옷자락 길이가 남은 시간).
 const spCv = document.createElement('canvas'); spCv.id = 'spCv'; spCv.hidden = true; spCv.setAttribute('aria-hidden', 'true'); $('#app').appendChild(spCv);
 const spG = spCv.getContext('2d'), SPUP = 54, spV = new WeakMap();   // 무기마다 화면 상태
-const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn || s.roam || s.ws; };
+const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn || s.roam || s.ws || s.nkCd; };
 function spSync(dt) {
   const S = C.S, on = S && S.pipe && S.m3 && mode !== 'start' && (prepWave() || outBoard()) && S.slots.some(w => w && spHas(w));
   if (!on) { if (!spCv.hidden) spCv.hidden = true; return; }
@@ -9256,6 +9256,7 @@ function spSync(dt) {
     if (st.roam) spRoam(g, x, y, q.width, q.height, w, v, col, now, dt, k);
     if (st.clutchOn) spClutch(g, x, y, q.width, q.height, w, v, col, now, dt, k);
     if (st.ws) spWs(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0);
+    if (st.nkCd) spNk(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0, st.nkCd);   // 핵탄두 (박격포 액티브)
   }
   g.globalAlpha = 1;
 }
@@ -9376,6 +9377,18 @@ function spWs(g, x, y, w, o, v, now, dt, k, i) {
     g.lineTo(cx + r, cy + r); g.closePath(); g.fillStyle = rgba(col, 0.6); g.fill(); g.restore();
     g.beginPath(); g.arc(cx, cy, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd)); g.lineWidth = 1.8; g.strokeStyle = col; g.stroke();
   }
+}
+// 핵탄두 (박격포 액티브, 2026-12-10): 칸 오른쪽 위 방사능 표식. 쓸 수 있으면 번지는 고리, 쿨타임이면 옅은 표식에 둘레 고리가 찬다 (웨이브 중만)
+function spNk(g, x, y, w, o, v, now, dt, k, i, T) {
+  const P = C.S.prep; if (!P || P.phase !== 'wave') return;
+  const rdy = C.nkReady(k), cd = o.nkT > 0 ? o.nkT / T : 0, col = theme.scheme === 'light' ? '#d9651c' : '#ffb27a';
+  v.nr = (v.nr || 0) + ((rdy ? 1 : 0.45) - (v.nr || 0)) * Math.min(1, dt * 5);
+  g.save(); g.globalAlpha *= v.nr; spBadge(g, x, y, w, i, k, col, rdy && sel && sel.from === 'slot' && sel.k === k, rdy ? now : 2000 - k * 370, spNkPic); g.restore();
+  if (cd > 0) { const cx = x + w - 11 - i * 19, cy = y + 11; g.beginPath(); g.arc(cx, cy, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd)); g.lineWidth = 1.8; g.strokeStyle = col; g.stroke(); }
+}
+function spNkPic(g, c) {                         // 방사능 표식: 가운데 점과 부채꼴 셋
+  g.fillStyle = c; g.beginPath(); g.arc(0, 0, 1.3, 0, 6.3); g.fill();
+  for (let j = 0; j < 3; j++) { const a = -Math.PI / 2 + j * TAU / 3; g.beginPath(); g.arc(0, 0, 5.4, a - 0.5, a + 0.5); g.arc(0, 0, 2.3, a + 0.5, a - 0.5, true); g.closePath(); g.fill(); }
 }
 function spDropPic(g, c) {                       // 부채꼴로 흩어지는 물방울 셋 (가운데가 크고, 양옆은 바깥으로 기울어짐)
   g.fillStyle = c;

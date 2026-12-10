@@ -287,8 +287,8 @@ function model(st, ref, c, lay, PP, vr) {
       const mirv = st.mirv ? st.mirv * st.mirvD * (1 + around(R * 0.5)) * occ(nIn(lam, Math.PI * 260 * 260 / 2)) : 0;   // 분리 탄두 (주변에 적이 있을 때)
       const tw = 1 + st.mslTwin;                          // 쌍발: 둘째 미사일
       let shell = (one + mirv) * tw; sc *= tw;
-      if (st.nuke) {                                      // 핵탄두 차례 (nukeEvery 번째마다, 미사일이어도 1발)
-        const e = st.nukeEvery, Rn = R * st.nukeR;   // 핵탄두와 충격파: 최대 타격 수 x BIG_CAP (T10c)
+      if (st.nuke) {                                      // 핵탄두 (2026-12-10 부터 액티브: nkCd 초마다 한 발 더. 포탄 수로 바꿔 셈 e = nkCd / 간격 + 1, 화상·기절은 안 셈)
+        const e = (st.nkCd || 27) / st.cd + 1, Rn = R * st.nukeR;   // 핵탄두와 충격파: 최대 타격 수 x BIG_CAP (T10c)
         const nk = st.nuke * (1 + bigE(splashN(Rn) * 0.7, N - 1, NB - 1)) + mirv + (st.nShock ? st.nShock * bigE(Math.max(0, splashN(2 * Rn) - splashN(Rn)) * 0.6, N, NB) : 0);
         shell = ((e - 1) * shell + nk) / e; sc = ((e - 1) * sc + st.nuke) / e; hsz = ((e - 1) * hsz + st.nuke) / e;
         if (st.nShock) sig.push(Math.min(0.6, st.nShockKn / (cb.v * tau * e * 1.5)) * 0.5 * pm.shock * (1 - bb));   // 충격파 밀어내기: 앞쪽 적의 절반쯤
