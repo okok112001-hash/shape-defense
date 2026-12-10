@@ -6293,13 +6293,13 @@ function drawGatShot(b) {
 // 사령 나팔의 아군 (T32b): 쓰러진 적과 같은 모양을 위아래로 뒤집어(위로 간다) 무기 색 선 + 옅은 면으로. 지나간 자리에 옅은 잔상 하나, 체력이 줄면 옅어진다.
 // 나올 때는 윤곽선이 따라 그려지며 면이 차오른다. 강한 아군(4%)은 테두리가 두 겹, 은은한 빛, 꼬리에 빛 알갱이
 function allyPath(a, x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s, -s); enemyPath({ type: a.ty, x: 0, y: 0, r: a.r }); ctx.restore(); }
-// 사령 나팔의 아군: 쓰러진 적 모양(위아래 뒤집힘)에 넋 꼬리. 꼬리는 몸 밖에서만 보여 몸 아래 가장자리에서 빠져나오고,
-// 몸 윤곽은 아래로 갈수록 옅어져 꼬리로 녹아든다. 꼬리는 부드러운 곡선이고 물결이 아래로 흘러내리며 끝이 살짝 말린다
+// 사령 나팔의 아군: 쓰러진 적 모양(위아래 뒤집힘)에 머리 위 넋 고리(천사 링)와 가늘고 짧은 넋 꼬리 (2026-12-10).
+// 꼬리는 몸 밖에서만 보여 몸 아래 가장자리에서 빠져나오고, 몸 윤곽은 아래로 갈수록 옅어져 꼬리로 녹아든다
 function allyTail(a, x, y, r, t, sd, Lt, k) {     // 꼬리 한 겹의 양쪽 가장자리 점 (k: 너비 배수)
   const N = 9, Lp = [], Rp = [];
   for (let i = 0; i <= N; i++) {
-    const s = i / N, sw = Math.sin(t * 4.2 + sd * 7 - s * 5.2) * r * 0.34 * Math.pow(s, 1.3) + Math.sin(t * 2.3 + sd * 3) * r * 0.12 * s;
-    const w = r * 0.64 * k * Math.pow(1 - s, 1.15) * (1 + 0.07 * Math.sin(t * 6 + s * 8 + sd * 5)), yy = y + r * 0.45 + Lt * s;   // 몸 아래쪽 안에서 시작 (빗변 밖으로 안 삐져나오게)
+    const s = i / N, sw = Math.sin(t * 3 + sd * 7 - s * 3.2) * r * 0.16 * Math.pow(s, 1.4);   // 끝만 살짝 흔들림
+    const w = r * 0.36 * k * Math.pow(1 - s, 1.3), yy = y + r * 0.5 + Lt * s;   // 몸 아래쪽 안에서 시작 (빗변 밖으로 안 삐져나오게)
     Lp.push([x + sw - w, yy]); Rp.push([x + sw + w, yy]);
   }
   return [Lp, Rp];
@@ -6316,7 +6316,7 @@ function drawAlly(b) {
   const sd = VX.ui(b).sd, t = RM.matches ? 0 : VX.t, r = a.r, x = b.x, y = b.y;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   {                                               // 넋 꼬리: 몸 밖에만 (몸 모양을 뺀 영역으로 자름)
-    const Lt = r * (3.1 + 0.3 * Math.sin(t * 2.7 + sd * 9)) * (0.25 + 0.75 * ae), [Lp, Rp] = allyTail(a, x, y, r, t, sd, Lt, 1);
+    const Lt = r * (1.7 + 0.12 * Math.sin(t * 2.7 + sd * 9)) * (0.25 + 0.75 * ae), [Lp, Rp] = allyTail(a, x, y, r, t, sd, Lt, 1);
     ctx.save();
     ctx.save(); ctx.translate(x, y); ctx.scale(0.97, -0.97); enemyPath({ type: a.ty, x: 0, y: 0, r: a.r }); ctx.restore();   // enemyPath 가 beginPath 하므로 몸 먼저
     ctx.rect(x - r * 3, y - r * 2, r * 6, Lt + r * 4); ctx.clip('evenodd');
@@ -6326,10 +6326,7 @@ function drawAlly(b) {
     const g2 = ctx.createLinearGradient(0, y + r * 0.4, 0, y + Lt * 0.95);
     g2.addColorStop(0, rgba(ln, 0.6 * f * ae)); g2.addColorStop(1, rgba(ln, 0));
     ctx.beginPath(); ctx.moveTo(Lp[0][0], Lp[0][1]); smoothTo(Lp); ctx.moveTo(Rp[0][0], Rp[0][1]); smoothTo(Rp);
-    ctx.lineWidth = 1.3; ctx.strokeStyle = g2; ctx.stroke();
-    const [Ip, Jp] = allyTail(a, x, y, r, t + 0.35, sd + 0.17, Lt * 0.82, 0.42);   // 안쪽의 가는 결 두 줄 (물결이 조금 늦게)
-    ctx.beginPath(); ctx.moveTo(Ip[0][0], Ip[0][1]); smoothTo(Ip); ctx.moveTo(Jp[0][0], Jp[0][1]); smoothTo(Jp);
-    ctx.lineWidth = 0.9; ctx.globalAlpha = 0.55; ctx.strokeStyle = g2; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.1; ctx.strokeStyle = g2; ctx.stroke();
     ctx.restore();
     if (VX.rate(3 * ae) > 0) { const e = Lp[Lp.length - 1]; VX.spark(e[0], e[1] - r * 0.3, (Math.random() - 0.5) * 10, 8 + 10 * Math.random(), 0.5 + 0.3 * Math.random(), 0.8 + 0.6 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2); }   // 꼬리 끝에서 이따금 넋 알갱이
   }
@@ -6346,6 +6343,14 @@ function drawAlly(b) {
   ctx.lineWidth = a.big ? 2.6 : 2; ctx.strokeStyle = gb; ctx.stroke();
   if (ap < 1) ctx.setLineDash([]);
   if (a.big) { allyPath(a, x, y, 0.7); ctx.lineWidth = 1.4; ctx.strokeStyle = gb; ctx.globalAlpha = 0.75 * ae; ctx.stroke(); ctx.globalAlpha = 1; }   // 두 겹 테두리
+  {                                               // 넋 고리 (천사 링): 머리 위에 납작한 타원, 살짝 떠올랐다 가라앉음. 소환될 때 위에서 내려앉으며 나타남
+    const top = a.ty === 'basic' ? 0.85 : a.ty === 'heavy' ? 0.87 : 1, rx = Math.max(5, r * 0.62), ry = rx * 0.28;
+    const hy = y - r * top - 4 - ry - rx * 0.15 + Math.sin(t * 2.6 + sd * 6.3) * 1.2 - (1 - ae) * 6, tilt = Math.sin(t * 1.7 + sd * 4) * 0.06;
+    VX.add(); VX.glow(x, hy, rx * 1.5, c, (L ? 0.28 : 0.4) * f * ae, rx * 0.55); VX.norm();
+    ctx.beginPath(); ctx.ellipse(x, hy, rx, ry, tilt, 0, Math.PI * 2);
+    ctx.lineWidth = 3.2; ctx.strokeStyle = rgba(c, (L ? 0.3 : 0.3) * f * ae); ctx.stroke();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(L ? ln : VX.mix(c, 0.55), 0.95 * f * ae); ctx.stroke();
+  }
 }
 // 분열 탄창의 탄 (T32b): 작은 쐐기(뒤가 파인 화살촉)와 짧은 꼬리. 2차 탄은 조금 작다
 function drawSmagShot(b) {
