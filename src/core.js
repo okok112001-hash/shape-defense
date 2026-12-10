@@ -357,9 +357,9 @@ const SG = { slug: 0.34, ag: 0.22, hr: 0.035, flame: 0.16, sea: 0.07, drg: 2.8, 
 //   alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당). odCd·odT·odM: 과부하 간격·지속·피해 배수
 //   pr: 굴절 랭크당. mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
 //   melt: 용융선 랭크당 초당. emb: 잔열 랭크당 초당 화상. vap: 소멸 문턱
-//   chN·chT·chB·chW: 냉기 빔 얼어붙는 겹 수·랭크당 얼림(초)·보스 둔화·겹이 남는 시간(초). spR·spN: 서리 번짐 반경·랭크당 겹. shD·shA·shR: 얼음 파편 언 적 추가 피해·둘레 피해, 반경
+//   chN·chT·chB·chW: 냉기 빔 얼어붙는 겹 수·랭크당 얼림(초)·보스 둔화·겹이 남는 시간(초). spR: 서리 번짐 반경 (랭크 = 번지는 횟수). shD·shA·shR: 얼음 파편 언 적 추가 피해·둘레 피해, 반경
 const LS = { holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.8, odCd: 8, odT: 2.5, odM: 4,
-  pr: 0.065, mir: 0.15, rbM: 1.5, melt: 0.09, emb: 0.12, vap: 0.3, chN: 3, chT: 1.2, chB: 0.4, chW: 3, spR: 100, spN: 2, shD: 0.25, shA: 0.1, shR: 70 };
+  pr: 0.065, mir: 0.15, rbM: 1.5, melt: 0.09, emb: 0.12, vap: 0.3, chN: 3, chT: 1.2, chB: 0.4, chW: 3, spR: 100, shD: 0.25, shA: 0.1, shR: 70 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   nv·nvR: 초신성 랭크당 피해 배수·범위 배수 (범위 x(1.4 + nvR r), NOVA_N 번째 파동). echo: 이중 파동 랭크당 확률. twM: 쌍성 둘째 폭발 배수 (TWIN_N 번째마다). halo·haloT: 잔광 초당 피해·시간
 //   orb: 위성 구체 하나의 초당 피해 (랭크 = 구체 수). rs·rsR: 공명 랭크당 작은 파동 피해·반경. mtCd·mt·mtR·mtV·mtB: 유성 간격·피해·폭발 반경·나는 빠르기(px/초)·돌아오는 시간(초)
@@ -479,7 +479,7 @@ const NEWSK = {
   ember:    { name: '잔열', d: (k) => `선 위를 지난 적에게 3초 화상 (초당 공격력의 ${pc(LS.emb * k)}%, 선을 벗어나도 남음)`, ap: (s, k) => { s.emb = LS.emb * k; } },
   vanish:   { name: '소멸', d: () => `이 무기의 빔·용융선·잔열로 체력 ${pc(LS.vap)}% 이하가 된 일반 적은 즉시 증발`, ap: (s) => { s.vap = LS.vap; } },
   frostb:   { name: '냉기 빔', d: (k) => `빔에 맞을 때마다 냉기 1겹. ${LS.chN}겹이면 ${r1(LS.chT * k)}초 얼어붙음 (보스는 ${pc(LS.chB)}% 둔화)`, ap: (s, k) => { s.chl = LS.chT * k; } },
-  frostsp:  { name: '서리 번짐', d: (k) => `적이 얼어붙을 때 둘레 ${LS.spR} 안의 적에게 냉기 ${LS.spN * k}겹`, ap: (s, k) => { s.chSp = LS.spN * k; } },
+  frostsp:  { name: '서리 번짐', d: (k) => `냉기 겹이 있거나 언 적이 빔에 맞으면 둘레 ${LS.spR} 안의 적에게 냉기 1겹. 겹이 있던 적을 거쳐 ${k}번까지 번짐`, ap: (s, k) => { s.chSp = k; } },
   shatter:  { name: '얼음 파편', d: () => `얼어붙은 적이 빔에 맞으면 피해 +${pc(LS.shD)}%, 둘레 ${LS.shR} 안의 적에게 얼음 파편 (공격력의 ${pc(LS.shA)}%). 얼림은 그대로`, ap: (s) => { s.shat = 1; } },
   // 펄스 (T33h, 사용자와 정함 2026-12-09): 대폭발 / 공전 / 중력 / 물결. 수치는 PL 한곳
   novab:    { name: '초신성', d: (k) => `${NOVA_N}번째 파동마다 거대 파동: 범위 x${r1(1.4 + PL.nvR * k)}, 피해 x${r1(1 + PL.nv * k)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k) => { s.nova = 1 + PL.nv * k; s.novaR = 1.4 + PL.nvR * k; s.novaEvery = NOVA_N; } },
@@ -2542,6 +2542,7 @@ function fire(w, slot, st) {
       w.n++;
       const cut = capPick(list, st.cap);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
       for (const e of list) { hit(e, st.dmg * lensM(e, st), st); beamOn(e, st); }
+      frostSpread(list, st);
       fx({ k: 'beam', d: 0.16, x: wx, y0: cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H, y1: H, w: (st.lanes * 2 + 1) * (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0 });   // h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
       if (st.prism && first) prismSplit(w, slot, st, first, 1);
       if (st.mir) mirrorBeam(slot, st);
@@ -2806,6 +2807,7 @@ function prismSplit(w, slot, st, first, m) {
       for (const e of S.enemies) if (!e.dead && e.y < first.y && e.y < bend + 20 && inReach(e, cx, one)) pl.push(e);
       const cut = capPick(pl, st.cap);       // 갈라진 빔 하나도 최대 타격 수까지
       for (const e of pl) { hit(e, base * mul, st); beamOn(e, st); }
+      frostSpread(pl, st);
       fx({ k: 'dbeam', d: 0.2, x0: px, y0: py, xb: cx, yb: bend, x1: cx, y1: cut ? Math.min(bend - 4, Math.max(top, capTop(pl))) : top, ab: cut ? 1 : 0, c: st.color, rb: st.rainbow ? (side < 0 ? d : d + 4) : 0 });
       px = cx; py = bend - (step - rise);    // 다음 가지는 이 레인 줄기에서 조금 위로 올라간 자리에서 갈라진다
     }
@@ -2822,6 +2824,7 @@ function mirrorBeam(slot, st) {
   ol.sort((a, b) => a.y - b.y);
   if (ol.length > st.cap) ol.length = st.cap;
   for (const e of ol) { hit(e, st.dmg * st.mir, st); beamOn(e, st); }
+  frostSpread(ol, st);
   fx({ k: 'beam', d: 0.24, x: cx, y0: 20, y1: Math.min(H, ol[ol.length - 1].y + 6), w: 12, c: st.color, sky: 1, rb: st.rainbow ? 1 : 0, xs: (slot + 0.5) * LW });   // sky: 위에서 내리꽂는 거울 빔 (화면은 위의 거울판, xs 는 빛이 건너오는 쏜 레인)
 }
 // 과부하 (T33g): 상시 빔이 굵고 강한 동안 (주기 LS.odCd 초 중 마지막 LS.odT 초. 화면도 이것을 씀)
@@ -2832,9 +2835,29 @@ function lensM(e, st) { return st.focus ? 1 + st.focus * focusN(e, st.w) : 1; }
 function beamOn(e, st) {
   if (e.dead || e.cr || ghW(st)) return;
   if (st.shat && e.ice && e.stunT > 0 && !e.boss) shatter(e, st);
-  if (st.chl && !e.dead) chillAdd(e, st, 1);
+  if (st.chl && !e.dead) { if (st.chSp && !fsNow(e, st)) { hide(e, 'fsW', st.w); hide(e, 'fsT', S.t); hide(e, 'fsS', chilled(e)); } chillAdd(e, st, 1); }
 }
-// 냉기 겹: LS.chN 겹이면 얼어붙는다 (보스는 둔화). 얼어 있는 동안은 쌓이지 않음. 서리 번짐: 얼어붙을 때 둘레 적에게 겹
+// 서리 번짐 (사용자 2026-12-11 리메이크): 냉기 겹이 있거나 언 적이 빔에 맞으면 둘레 적에게 1겹. 받은 적에게도 겹이 있었으면 그 둘레로 또 1겹, 랭크 번까지.
+//   한 번 쏠 때(같은 무기·같은 순간) 적마다 한 번만 받고, 이번 빔에 맞은 적은 받지 않는다. 빔을 계속 쏘아야 가운데부터 차례로 언다
+function chilled(e) { return (e.ice && e.stunT > 0) || (e.chs > 0 && S.t - (e.frT == null ? -99 : e.frT) <= LS.chW); }
+function fsNow(e, st) { return e.fsW === st.w && e.fsT === S.t; }
+function frostSpread(src, st) {
+  if (!st.chSp || !st.chl) return;
+  let fr = [];
+  for (const e of src) if (!e.dead && fsNow(e, st) && e.fsS) { fr.push(e); e.fsS = false; }
+  for (let h = 0; h < st.chSp && fr.length; h++) {
+    const nx = [];
+    for (const e of fr) for (let i = 0, m = S.enemies.length; i < m; i++) {
+      const o = S.enemies[i];
+      if (o.dead || o.cr || o.y + o.r <= 0 || fsNow(o, st) || !within(o.x - e.x, o.y - e.y, LS.spR + o.r * 0.5)) continue;
+      const had = chilled(o); hide(o, 'fsW', st.w); hide(o, 'fsT', S.t); hide(o, 'fsS', false);
+      chillAdd(o, st, 1);
+      if (had) nx.push(o);
+    }
+    fr = nx;
+  }
+}
+// 냉기 겹: LS.chN 겹이면 얼어붙는다 (보스는 둔화). 얼어 있는 동안은 쌓이지 않음
 function chillAdd(e, st, n) {
   if (e.dead || e.cr || (e.ice && e.stunT > 0)) return;
   if (!(S.t - (e.frT == null ? -99 : e.frT) <= LS.chW)) hide(e, 'chs', 0);
@@ -2844,7 +2867,6 @@ function chillAdd(e, st, n) {
   if (e.boss) { slowOn(e, st, LS.chB, 2); return; }
   stunE(e, st.chl * (1 + (st.slowDur || 0)) * chRes(), true);
   fx({ k: 'frz', d: 0.45, x: e.x, y: e.y, r: e.r });
-  if (st.chSp) for (let i = 0, m = S.enemies.length; i < m; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && o.y + o.r > 0 && within(o.x - e.x, o.y - e.y, LS.spR + o.r * 0.5)) chillAdd(o, st, st.chSp); }
 }
 // 얼음 파편 (T33g, 사용자 2026-12-09: 얼림은 풀지 않음): 얼어붙은 적이 빔에 맞으면 추가 피해, 둘레에 얼음 파편
 function shatter(e, st) {
@@ -3578,6 +3600,7 @@ function skillStep(w, i, st, dt) {
       for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (inReach(e, wx, st)) list.push(e); }
       capPick(list, on ? st.capBig : st.cap);
       for (const e of list) { hit(e, mul * lensM(e, st), st, !full, false, !full); if (full) beamOn(e, st); }
+      if (full) frostSpread(list, st);
       break;
     }
     case 'acid': {                           // 왕수 쿨타임 (도구의 예전 방식은 차면 바로 씀). 산성비: RAIN_CD 초마다 적이 가장 많은 레인 (폭우: 둘)

@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 4,
+  "from": 5,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "laser",
+   "br": "laser.3",
+   "node": "frostb",
+   "name": "냉기 빔",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.272,
+   "T": 1.275,
+   "ratio": 0.997,
+   "own": 1.272,
+   "ownT": 1.275,
+   "perPt": 0.99
+  },
+  {
+   "W": "laser",
+   "br": "laser.3",
+   "node": "frostsp",
+   "name": "서리 번짐",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.489,
+   "T": 1.556,
+   "ratio": 0.957,
+   "own": 1.171,
+   "ownT": 1.22,
+   "perPt": 0.79
+  },
+  {
+   "W": "laser",
+   "br": "laser.3",
+   "node": "shatter",
+   "name": "얼음 파편",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 2.174,
+   "T": 2.241,
+   "ratio": 0.97,
+   "own": 1.46,
+   "ownT": 1.44,
+   "perPt": 1.04
+  }
+ ]
+}

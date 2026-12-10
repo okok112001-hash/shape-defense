@@ -535,9 +535,11 @@ function scene(type, lines, secs, opt) {
       for (let k = 0; k < LS.chN; k++) { assert(!(e.stunT > 0), '아직 안 얼음 ' + k); w.cd = 0; Core.step(1 / 60); }
       assert(e.stunT > 0 && e.ice && S.fx.some((f) => f.k === 'frz'), '냉기 빔: ' + LS.chN + '겹이면 얼어붙음'); assert(Math.abs(e.stunT - 3 * LS.chT + 1 / 60) < 0.02, '얼림 = 랭크 x LS.chT (내성 첫 번)'); assert(!(bs.stunT > 0) && bs.slowPct > 0, '보스는 둔화');
       const e2 = foe2(250, 350); for (let k = 0; k < LS.chN - 1; k++) { w.cd = 0; Core.step(1 / 60); } Core.step(LS.chW + 0.1); w.cd = 0; Core.step(1 / 60); assert(!(e2.stunT > 0), LS.chW + '초 안 맞으면 겹이 처음부터'); }
-    { const { w, S, st } = lz({ frostb: 3, frostsp: 2 }); const e = foe2(250, 300), nb = foe2(170, 290), far = foe2(150, 100);
-      for (let k = 0; k < LS.chN; k++) { w.cd = 0; Core.step(1 / 60); }
-      assert(e.stunT > 0 && nb.stunT > 0 && nb.ice && !(far.stunT > 0), '서리 번짐: 둘레의 적도 겹이 차서 얼어붙음 (먼 적은 아님)'); }
+    for (const k2 of [1, 2]) { const { w, S, st } = lz({ frostb: 3, frostsp: k2 }); const e = foe2(250, 300), nb = foe2(170, 290), n2 = foe2(90, 290), far = foe2(150, 100);
+      const sh = () => { w.cd = 0; Core.step(1 / 60); }, ch = (o) => (o.ice && o.stunT > 0) ? 'F' : String(o.chs || 0);
+      sh(); assert(ch(e) + ch(nb) + ch(n2) === '100', '서리 번짐: 겹 없던 적은 안 번짐 ' + ch(e) + ch(nb) + ch(n2));
+      sh(); sh(); assert(ch(e) + ch(nb) + ch(n2) === (k2 === 2 ? 'F21' : 'F20'), '서리 번짐 ' + k2 + '랭크: 가운데부터 차례로 ' + ch(e) + ch(nb) + ch(n2));
+      sh(); assert(ch(e) + ch(nb) + ch(n2) === (k2 === 2 ? 'FF2' : 'FF0'), '언 적이 맞아도 번짐 ' + ch(e) + ch(nb) + ch(n2)); assert(!far.chs && !(far.stunT > 0), '먼 적은 아님'); }
     { const { w, S, st } = lz({ frostb: 3, frostsp: 2, shatter: 1 }); const e = foe2(250, 300), nb = foe2(300, 330, { stunT: 0 }), far = foe2(150, 100);
       for (let k = 0; k < LS.chN; k++) { w.cd = 0; Core.step(1 / 60); } assert(e.stunT > 0 && e.ice);
       const h = e.hp, hn = nb.hp; S.fx.length = 0; w.cd = 0; Core.step(1 / 60);
