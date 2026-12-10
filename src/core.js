@@ -3366,13 +3366,15 @@ function volStep(w, i, st, n, dt) {
 // 지원 포탑의 자리: [x, y, 보이는 정도 0~1]. 무기 둘레 위쪽에 부채꼴로 늘어서고, 위에서 내려왔다가 위로 떠난다 (화면과 탄의 출발점이 같이 씀)
 function volPos(w, slot) {
   const v = w && w.vs; if (!v) return [];
-  const u = v.ph === 0 ? Math.min(1, v.t / BL.volIn) : v.ph === 1 ? 1 : 1 - Math.min(1, v.t / BL.volOut), e = 1 - Math.pow(1 - u, 3), out = [], m = BL.volN;
-  for (let j = 0; j < m; j++) {
-    const s = (j + 0.5) / m * 2 - 1, x = Math.max(14, Math.min(W - 14, (slot + 0.5) * LW + s * 72)), y = H - 54 - (1 - Math.abs(s)) * 22;
-    out.push([x, y - (1 - e) * 120, e]);
+  const out = [], m = BL.volN, cl = (a) => a < 0 ? 0 : a > 1 ? 1 : a;
+  for (let j = 0; j < m; j++) {   // 넷이 조금씩 어긋나게 (늦춤 VOL_DL), 바깥쪽에서 비스듬히 내려와 모이고 떠날 때도 바깥쪽으로. 모음(ph 1)에서는 모두 제자리
+    const dl = VOL_DL[j % VOL_DL.length], u = v.ph === 0 ? cl((v.t / BL.volIn - dl) / 0.8) : v.ph === 1 ? 1 : 1 - cl((v.t / BL.volOut - dl * 0.5) / 0.9), e = 1 - Math.pow(1 - u, 3);
+    const s = (j + 0.5) / m * 2 - 1, x = Math.max(14, Math.min(W - 14, (slot + 0.5) * LW + s * (72 + (1 - e) * 34))), y = H - 54 - (1 - Math.abs(s)) * 22;
+    out.push([x, y - (1 - e) * (120 + dl * 90), e]);
   }
   return out;
 }
+const VOL_DL = [0.1, 0, 0.16, 0.05];
 // 난사: 재장전 진행(0~1, 재장전 중이 아니면 -1), 남은 탄띠(0~1), 재장전이 끝난 뒤 지난 시간. 화면 표시용
 function sprayState(w) { return { rl: w && w.rl ? Math.max(0, Math.min(1, 1 - w.cd / (SPRAY_RL * (stats(w).rlM || 1)))) : -1, b: w && w.bl != null ? Math.max(0, w.bl / beltOf(stats(w))) : 1, end: w && w.rlE != null ? S.t - w.rlE : 9 }; }
 // 예열: 지금 단계(0~1). 화면 표시용
