@@ -5864,16 +5864,6 @@ function crackGeo(p) {
   });
   return (u.g = { B, sd });
 }
-// 바위 송곳: 바닥(bx, by)에서 꼭대기(tx, ty)로 솟은 모난 돌. 밝은 면과 그늘진 면 두 장, 또렷한 바깥선
-function spikeTo(bx, by, hw, tx, ty, col, a, f) {
-  const L = VX.light, h = by - ty, mx = bx + (tx - bx) * 0.15 + hw * 0.1, sx = bx + hw * (0.75 + 0.3 * f) + (tx - bx) * 0.45, sy = by - h * (0.38 + 0.2 * f);
-  ctx.beginPath(); ctx.moveTo(bx - hw, by); ctx.lineTo(tx, ty); ctx.lineTo(mx, by + 0.5); ctx.closePath();
-  ctx.fillStyle = rgba(L ? VX.mix(col, 0.78) : VX.mix(col, -0.35), a); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(mx, by + 0.5); ctx.lineTo(tx, ty); ctx.lineTo(sx, sy); ctx.lineTo(bx + hw, by); ctx.closePath();
-  ctx.fillStyle = rgba(L ? VX.mix(col, 0.42) : VX.mix(col, -0.6), a); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(bx - hw, by); ctx.lineTo(tx, ty); ctx.lineTo(sx, sy); ctx.lineTo(bx + hw, by);
-  ctx.lineJoin = 'round'; ctx.lineWidth = 1.1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.5) : VX.mix(col, 0.3), a); ctx.stroke();
-}
 // 흙 알갱이: 자리(x, y)에서 튀어 올랐다 떨어진다. e 0~1 (지난 시간 / 머무는 시간)
 function clodAt(x, y, dx, hgt, e, r) {
   if (e <= 0 || e >= 1) return;
@@ -5914,86 +5904,79 @@ function drawCrack(p) {
   ctx.fillStyle = pebC(); ctx.globalAlpha = al; ctx.fill(); ctx.globalAlpha = 1;
   if (as) drawAftershock(p, G, q, col);
 }
-// 여진: 터진 자리부터 금을 따라 차례로 바위 송곳이 솟았다 가라앉는다. 송곳마다 크기·기울기·쪽이 흐트러진다
+// 여진 (T33i-그림 3차): 터진 자리부터 금을 따라 차례로 빛 줄기가 위로 뿜어 올랐다가 끊겨 흩어지고, 모난 돌 조각이 돌며 튀어 오른다
 function drawAftershock(p, G, q, col) {
-  const sd = G.sd, u = VX.ui(p), big = p.big ? 1.3 : 1, D = p.D || 1;
+  const sd = G.sd, u = VX.ui(p), big = p.big ? 1.3 : 1, D = p.D || 1, L = VX.light;
   if (!u.ad) {                                  // 솟는 자리마다 흙먼지 한 번
     u.ad = 1;
     for (const v of G.B) for (let i = 0; i < v.length; i += 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
   }
-  const lst = [];
+  const jc = L ? VX.mix(col, -0.08) : col, core = L ? VX.mix(col, 0.55) : '#ffffff';
+  VX.add();
   G.B.forEach((v, j) => {
     for (let i = 0; i < v.length - 1; i++) {
-      if (hash(sd + i * 2.3 + j * 7) < 0.4 && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
-      const k = (q - 0.22 * v[i][2] / D) / 0.7; if (k <= 0 || k >= 1) continue;
-      const rise = k < 0.22 ? VX.ease(k / 0.22, 2) * (1 + 0.15 * Math.sin(k / 0.22 * Math.PI)) : k < 0.55 ? 1 : 1 - VX.ease((k - 0.55) / 0.45, 2);
-      const a = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1, s = hash(sd + i * 5.7 + j) > 0.5 ? 1 : -1, f = hash(sd + i * 9.1 + j * 3);
-      const h = (9 + 10 * f) * big * (1 - 0.35 * v[i][2] / D) * rise, hw = (4.4 + 3 * hash(sd + i * 3.3 + j)) * big;
-      const bx = (v[i][0] + v[i + 1][0]) / 2 + v[i][4] * s * (1 + v[i][3] * 0.5), by = (v[i][1] + v[i + 1][1]) / 2 + v[i][5] * s * (1 + v[i][3] * 0.5) + 2;
-      lst.push([by, bx, hw, bx + s * h * (0.1 + 0.25 * hash(sd + i * 1.3 + j)), by - h, a, f]);
+      if (hash(sd + i * 2.3 + j * 7) < 0.45 && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
+      const k = (q - 0.22 * v[i][2] / D) / 0.62; if (k <= 0 || k >= 1) continue;
+      const f = hash(sd + i * 9.1 + j * 3), H = (24 + 22 * f) * big * (1 - 0.3 * v[i][2] / D);
+      const x = (v[i][0] + v[i + 1][0]) / 2 + (hash(sd + i * 5.7 + j) - 0.5) * 3, y = (v[i][1] + v[i + 1][1]) / 2;
+      const top = y - H * VX.ease(Math.min(1, k / 0.3), 2) - H * 0.5 * Math.max(0, k - 0.3), bot = y + 2 - H * 0.9 * VX.ease(Math.max(0, (k - 0.25) / 0.75), 2);   // 솟았다가 밑동부터 끊겨 위로 흩어진다
+      const a = (k < 0.12 ? k / 0.12 : 1) * (1 - VX.ease(Math.max(0, (k - 0.35) / 0.65), 2)), hw = (3.4 + 2.4 * hash(sd + i * 3.3 + j)) * big * (1 - 0.35 * k);
+      VX.pillar(x, top, bot, hw * 2.2, jc, (L ? 0.75 : 0.65) * a);
+      VX.pillar(x, top + (bot - top) * 0.15, bot, hw * 0.7, core, 0.9 * a * (1 - k));
+      if (k < 0.3) VX.heat(x, y, 7 * big, col, 0.8 * (1 - k / 0.3), 3.5 * big);   // 뿜는 자리
+      if (k < 0.35) for (let n = VX.rate(9); n > 0; n--) VX.spark(x + (Math.random() - 0.5) * hw, y - 2, (Math.random() - 0.5) * 20, -(70 + 70 * Math.random()) * big, 0.25 + 0.2 * Math.random(), 1 + 0.6 * Math.random(), L ? VX.mix(col, -0.2) : VX.hot(col), 120, 3, 1);   // 함께 튀는 불티
     }
   });
-  lst.sort((A, B) => A[0] - B[0]);              // 위쪽(먼 쪽)부터 그려 아래 송곳이 앞에 온다
-  for (const o of lst) if (o[0] - o[4] > 1.5) spikeTo(o[1], o[0], o[2], o[3], o[4], col, o[5], o[6]);
-  ctx.beginPath();                              // 송곳과 함께 튀어 오르는 흙
+  VX.norm();
+  ctx.lineJoin = 'round';                       // 모난 돌 조각: 돌면서 튀어 올랐다 떨어진다 (밝은 윗면 + 짙은 테)
+  const pc = L ? '#a39d95' : '#8f8a84', edge = L ? '#5d5750' : '#4f4a46';
   G.B.forEach((v, j) => {
     for (let i = 0; i < v.length; i += 2) {
-      const e = (q - 0.22 * v[i][2] / D) / 0.45;
-      clodAt(v[i][0], v[i][1], (hash(sd + i + j * 5) > 0.5 ? 1 : -1) * (6 + 10 * hash(sd + i * 2 + j * 7)), 12 + 12 * hash(sd + i * 5 + j), e, 1.1 + 0.7 * hash(sd + i * 3 + j));
+      const e = (q - 0.22 * v[i][2] / D) / 0.55; if (e <= 0 || e >= 1) continue;
+      for (let m = 0; m < 2; m++) {
+        const h1 = hash(sd + i * 2.1 + j * 7 + m * 3.7), dx = (m ? 1 : -1) * (5 + 12 * h1) * big, hgt = (14 + 16 * hash(sd + i * 5 + j + m)) * big, r = (1.6 + 1.5 * hash(sd + i * 3 + j + m * 5)) * big;
+        const x = v[i][0] + dx * e, y = v[i][1] - hgt * 4 * e * (1 - e) + 2 * e, rot = (m ? 1 : -1) * e * (6 + 6 * h1) + h1 * 6, al = e > 0.8 ? (1 - e) / 0.2 : 1;
+        ctx.beginPath();
+        for (let n = 0; n < 4; n++) { const an = rot + n * TAU / 4 + (hash(sd + i + n * 1.9 + m) - 0.5) * 0.9, rr = r * (0.7 + 0.5 * hash(sd + i * 1.3 + n + m * 2)); if (n) ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); else ctx.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
+        ctx.closePath(); ctx.globalAlpha = al; ctx.fillStyle = pc; ctx.fill(); ctx.lineWidth = 0.8; ctx.strokeStyle = edge; ctx.stroke();
+      }
     }
   });
-  ctx.fillStyle = pebC(); ctx.fill();
+  ctx.globalAlpha = 1;
 }
-// 낙진: 핵이 터진 자리에서 피어올라 위로 흘러가는 구름 (또렷한 물결 테두리 + 옅은 면 두 단계). 아래로 재와 불티가 떨어지고 지나간 자리에 옅은 자국
-function cloudPath(cx, cy, rx, ry, N, sd, t, br) {
-  const B = [];
-  for (let i = 0; i < N; i++) {
-    const a = (i + (hash(sd + i * 1.3) - 0.5) * 0.45) / N * TAU + t * 0.06, rr = br * (0.8 + 0.45 * hash(sd + i * 2.7)) * (1 + 0.07 * Math.sin(t * 1.4 + i * 2.1));
-    B.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, rr]);
-  }
-  const P = [];                                 // 이웃한 혹끼리 만나는 바깥 점
-  for (let i = 0; i < N; i++) {
-    const A = B[i], C2 = B[(i + 1) % N], dx = C2[0] - A[0], dy = C2[1] - A[1], d = Math.hypot(dx, dy) || 1;
-    const k = (A[2] * A[2] - C2[2] * C2[2] + d * d) / (2 * d), h = Math.sqrt(Math.max(0, A[2] * A[2] - k * k));
-    const mx = A[0] + dx * k / d, my = A[1] + dy * k / d, ox = -dy / d * h, oy = dx / d * h;
-    const p1x = mx + ox, p1y = my + oy, p2x = mx - ox, p2y = my - oy;
-    P.push((p1x - cx) ** 2 + (p1y - cy) ** 2 > (p2x - cx) ** 2 + (p2y - cy) ** 2 ? [p1x, p1y] : [p2x, p2y]);
-  }
-  ctx.beginPath();
-  for (let i = 0; i < N; i++) {
-    const A = B[i], s = P[(i + N - 1) % N], e = P[i];
-    ctx.arc(A[0], A[1], A[2], Math.atan2(s[1] - A[1], s[0] - A[0]), Math.atan2(e[1] - A[1], e[0] - A[0]));
-  }
-  ctx.closePath();
-}
+// 낙진 (T33i-그림 3차): 핵이 터진 자리에서 피어올라 위로 흘러가는 뭉게구름. 뒤 덩어리와 앞 덩어리가 따로 일렁여 부피가 보이고,
+// 속에서 무기 색의 탁한 빛이 천천히 맥박친다. 지나온 자리에 작은 구름 자락이 뒤처져 흩어지고, 아래로 재와 불티가 떨어진다
 function drawFallout(p) {
-  const L = VX.light, t = VX.t, sd = (p.sd || 0) * 53, col = seenCol(p.c), age = p.T - p.t;
+  const L = VX.light, t = VX.t, sd = (p.sd || 0) * 53, col = seenCol(p.c), age = p.T - p.t, v = Math.floor((p.sd || 0) * 30) % 3;
   const gin = VX.ease(Math.min(1, age / 1.1), 3), gout = Math.min(1, p.t / 1.3), a = Math.min(1, age / 0.35) * gout;
-  const R = p.r * (0.5 + 0.5 * gin) * (0.88 + 0.12 * gout), cx = p.x + Math.sin(t * 0.5 + sd) * 4, cy = p.y;
-  const ash = L ? '92,80,64' : '170,164,150';
-  for (let j = 1; j <= 3; j++) {                // 지나온 자리에 흩어지는 옅은 자국 (위로 흘러가므로 아래쪽)
-    const k = j / 3, w = R * (0.55 - 0.12 * j);
-    VX.glow(cx + (hash(sd + j) - 0.5) * R * 0.5 + Math.sin(t * 0.7 + j) * 6, cy + R * (0.45 + 0.42 * j), w * 1.4, L ? '#8c8273' : '#a9a294', (L ? 0.2 : 0.12) * (1 - k * 0.6) * a * Math.min(1, age / (0.8 + j * 0.5)), w * 0.8);
+  const R = p.r * (0.5 + 0.5 * gin) * (0.9 + 0.1 * gout), cx = p.x + Math.sin(t * 0.5 + sd) * 4, cy = p.y;
+  const dw = R * 2.3, dh = dw * FALL_H / FALL_W;
+  for (let j = 1; j <= 2; j++) {                // 지나온 자리의 자락 (위로 흘러가므로 아래쪽)
+    const k = 0.78 - 0.14 * j, w = dw * k, h = dh * k * 0.5, ox = (hash(sd + j) - 0.5) * R * 0.6 + Math.sin(t * 0.6 + j * 2) * 8;
+    ctx.globalAlpha = (L ? 0.24 : 0.22) * (1 - 0.35 * j) * a * Math.min(1, age / (0.7 + j * 0.5));
+    ctx.drawImage(falloutSpr((v + j) % 3, L), cx + ox - w / 2, cy + R * (0.35 + 0.38 * j) - h / 2, w, h);
   }
-  VX.add(); VX.glow(cx, cy + R * 0.1, R * 1.15, col, (L ? 0.2 : 0.16) * a, R * 0.8); VX.norm();   // 구름에 섞인 탁한 빛
-  cloudPath(cx, cy, R * 0.66, R * 0.38, 9, sd, t, R * 0.33);
-  ctx.fillStyle = `rgba(${ash},${((L ? 0.14 : 0.16) * a).toFixed(3)})`; ctx.fill();
-  ctx.lineJoin = 'round'; ctx.lineWidth = 1.3; ctx.strokeStyle = `rgba(${ash},${((L ? 0.55 : 0.45) * a).toFixed(3)})`; ctx.stroke();
-  cloudPath(cx + R * 0.06, cy + R * 0.15, R * 0.46, R * 0.2, 7, sd + 11, t * 1.3, R * 0.24);   // 아래쪽 그늘 (한 단계 짙게)
-  ctx.fillStyle = `rgba(${ash},${(0.11 * a).toFixed(3)})`; ctx.fill();
-  // 떨어지는 재 (짧은 낟알) 와 불티 (무기 색, 몇 개만)
-  const ac = L ? VX.mix(col, -0.55) : VX.mix(col, 0.25);
+  ctx.globalAlpha = 1;
+  VX.add(); VX.glow(cx, cy + R * 0.15, R * 1.2, col, (L ? 0.16 : 0.16) * a, R * 0.85); VX.norm();   // 구름 밑에 번진 탁한 빛
+  const bx = Math.sin(t * 0.37 + sd) * R * 0.12, by = Math.cos(t * 0.29 + sd) * R * 0.05 - R * 0.1, bs = 1 + 0.04 * Math.sin(t * 0.8 + sd);
+  ctx.globalAlpha = (L ? 0.62 : 0.66) * a;      // 뒤 덩어리: 다른 모양, 크고 천천히 일렁인다
+  ctx.drawImage(falloutSpr((v + 1) % 3, L), cx + bx - dw * bs / 2, cy + by - dh * bs / 2, dw * bs, dh * bs);
+  const fs = 0.84 * (1 + 0.03 * Math.sin(t * 1.1 + sd * 2)), fw = dw * fs, fh = dh * fs, fx0 = cx - fw / 2 - bx * 0.4, fy0 = cy - fh / 2 + R * 0.08;
+  ctx.globalAlpha = (L ? 0.88 : 0.9) * a; ctx.drawImage(falloutSpr(v, L), fx0, fy0, fw, fh);   // 앞 덩어리: 숨 쉬듯 부푼다
+  VX.add(); ctx.globalAlpha = (L ? 0.17 : 0.22) * (0.7 + 0.3 * Math.sin(t * 2.1 + sd)) * a; ctx.drawImage(falloutSpr(v, L, col), fx0, fy0, fw, fh); VX.norm();   // 속에서 비치는 빛
+  ctx.globalAlpha = 1;
+  const ac = L ? VX.mix(col, -0.55) : VX.mix(col, 0.25);   // 떨어지는 재 (짧은 낟알) 와 불티 (무기 색, 몇 개만)
   ctx.beginPath();
-  for (let i = 0; i < 14; i++) {
-    const u = (t * 0.42 + hash(sd + i * 5.3)) % 1, x0 = cx + (hash(sd + i * 7.1) - 0.5) * R * 1.3, x = x0 + Math.sin(t * 2.2 + i * 1.9) * 3 * u;
-    const y = cy + R * 0.25 + u * R * 1.05, r = (1 + 0.6 * hash(sd + i * 3.1)) * (1 - u * 0.55);
+  for (let i = 0; i < 16; i++) {
     if (i % 4 === 0) continue;
+    const u = (t * 0.42 + hash(sd + i * 5.3)) % 1, x = cx + (hash(sd + i * 7.1) - 0.5) * R * 1.3 + Math.sin(t * 2.2 + i * 1.9) * 3 * u;
+    const y = cy + R * 0.3 + u * R * 1.05, r = (1 + 0.6 * hash(sd + i * 3.1)) * (1 - u * 0.55);
     ctx.moveTo(x + r * 0.7, y); ctx.ellipse(x, y, r * 0.7, r * 1.25, 0, 0, TAU);
   }
-  ctx.fillStyle = rgba(ac, 0.7 * a); ctx.fill();
+  ctx.fillStyle = rgba(ac, 0.6 * a); ctx.fill();
   VX.add();
-  for (let i = 0; i < 14; i += 4) {
-    const u = (t * 0.42 + hash(sd + i * 5.3)) % 1, x = cx + (hash(sd + i * 7.1) - 0.5) * R * 1.3 + Math.sin(t * 2.2 + i * 1.9) * 3 * u, y = cy + R * 0.25 + u * R * 1.05;
+  for (let i = 0; i < 16; i += 4) {
+    const u = (t * 0.42 + hash(sd + i * 5.3)) % 1, x = cx + (hash(sd + i * 7.1) - 0.5) * R * 1.3 + Math.sin(t * 2.2 + i * 1.9) * 3 * u, y = cy + R * 0.3 + u * R * 1.05;
     VX.glow(x, y, 4.5, col, 0.8 * a * (1 - u));
   }
   VX.norm();
@@ -6193,7 +6176,8 @@ function drawDrop(s) {
   ctx.beginPath(); ctx.moveTo(x - w * 1.1, y - h - 3); ctx.lineTo(x, y - h * 0.4); ctx.lineTo(x + w * 1.1, y - h - 3); ctx.lineWidth = 1.6; ctx.strokeStyle = L ? VX.mix(col, -0.45) : VX.hot(col); ctx.stroke();
   if (!L) { ctx.beginPath(); ctx.arc(x - 1.2, y + 1.5, 1.5, 0, TAU); ctx.fillStyle = rgba(F.y, 0.9); ctx.fill(); }
 }
-// 핵탄두 폭발: 하얀 섬광 → 불덩이가 부풀며 식고, 부드러운 폭풍이 퍼진다. 충격파(s2)는 한 박자 늦게 두 배 거리까지 얇게 번진다.
+// 핵탄두 폭발 (T33i-그림 3차: 3.2초로 길게): 하얀 섬광 → 불덩이가 부풀며 떠올라 식고, 부드러운 폭풍이 퍼진다. 충격파(s2)는 한 박자 늦게 두 배 거리까지 얇게 번진다.
+// 땅은 그을리고 잉걸불이 식으며, 먼지 자락이 땅을 쓸며 양옆으로 퍼진다. 버섯구름은 기둥 속 불빛·두 겹 갓(속이 불빛에 달았다 식음)으로, 다 솟은 뒤에도 떠오르며 흩어진다.
 // 처음 볼 때 불티를 뿌린다. 버섯구름은 연기 기둥과 갓(가장자리가 흐린 번짐)이 피어올라 부풀며 옅어진다. 자리와 크기는 폭발마다 조금씩 다르다
 function drawNuke(f) {
   const u = VX.ui(f), T = f.d - f.t, R = f.r, col = seenCol(f.c), L = VX.light, F = fireCol(), hot = VX.hot(col);
@@ -6211,25 +6195,53 @@ function drawNuke(f) {
       puff(f.x + Math.cos(a) * R, f.y + Math.sin(a) * R * 0.8, 2.5 + 2 * Math.random(), Math.cos(a) * sp, Math.sin(a) * sp * 0.8, 0.5 + 0.3 * Math.random(), 14);
     }
   }
-  // 빛 번짐 장 수를 아낀다 (겹치는 때에 많아야 7장): 섬광, 불덩이(밝은 테마는 두 장), 폭풍, 충격파, 구름 기둥, 갓
+  const T1 = f.d, end = (x0) => 1 - VX.ease(Math.max(0, (T - x0) / (T1 - x0)), 2);   // end(x0): x0 초부터 끝까지 옅어진다
+  const sd = u.sd * 17, v = Math.floor(u.sd * 3), smk = (w) => cloudSpr(w % 3, L, 1);
+  // 그을린 땅: 가장자리가 흐린 짙은 자국 (조금 비뚤게 두 장) 과 속의 잉걸불. 오래 남아 식는다
+  if (T > 0.04) {
+    const ga = Math.min(1, T / 0.15) * end(T1 - 1), dk = L ? '#3a3029' : '#000000', ox = (hash(sd + 3.1) - 0.5) * R * 0.2;
+    VX.glow(f.x, f.y, R * 0.8, dk, (L ? 0.3 : 0.5) * ga, R * 0.4);
+    VX.glow(f.x + ox, f.y + R * 0.03, R * 0.46, dk, (L ? 0.26 : 0.4) * ga, R * 0.22);
+    VX.add(); VX.glow(f.x, f.y, R * 0.46, F.o, (L ? 0.45 : 0.55) * ga * Math.max(0, 1 - T / 2.4) * (0.85 + 0.15 * Math.sin(T * 9 + sd)), R * 0.2); VX.norm();
+  }
+  // 빛 번짐 장 수를 아낀다: 섬광, 불덩이(밝은 테마는 두 장), 폭풍, 충격파는 앞 1초 안에만
   VX.add();
   if (T < 0.3) { const k = 1 - T / 0.3; VX.heat(f.x, f.y, R * (0.5 + 0.4 * (1 - k)), L ? F.y : '#ffffff', Math.min(1, 1.4 * k)); }   // 섬광
-  if (T < 1) {                                // 불덩이: 하얗게 달아오른 속이 부풀며 짙은 주황으로 식는다
-    const k = 1 - T, rr = R * (0.55 + 0.6 * VX.ease(T / 0.55)), fy = f.y - R * 0.2 * T;
+  if (T < 1.2) {                              // 불덩이: 하얗게 달아오른 속이 부풀며 떠오르고 짙은 주황으로 식는다
+    const k = 1 - T / 1.2, rr = R * (0.55 + 0.6 * VX.ease(T / 0.55)), fy = f.y - R * 0.3 * VX.ease(T / 1.2, 2);
     if (L) { VX.glow(f.x, fy, rr, F.o, 0.95 * k * Math.sqrt(k)); VX.glow(f.x, fy, rr * 0.5, VX.mix(F.o, -0.2), 0.9 * k * k); }
     else VX.heat(f.x, fy, rr, F.o, 0.95 * k * Math.sqrt(k));
   }
   if (T < 0.55) { const u2 = T / 0.55; VX.wave(f.x, f.y, R * (0.25 + 0.9 * VX.ease(u2, 3)), L ? VX.mix(col, -0.15) : col, VX.fade(u2), u2 < 0.35 ? 0.5 : 1); }   // 폭풍 (얇기 두 단계: 큰 번짐은 한 장만)
   if (f.s2 && T > 0.06 && T < 0.75) { const u2 = (T - 0.06) / 0.69; VX.wave(f.x, f.y, f.s2 * (0.45 + 0.6 * VX.ease(u2, 2.4)), L ? VX.mix(col, -0.3) : hot, 0.85 * VX.fade(u2), 1); }   // 충격파 (얇은 한 장)
   VX.norm();
-  if (T > 0.12) {                             // 버섯구름: 기둥이 솟고 갓이 부풀며 옆으로 번진다. 갓 밑은 한동안 불빛에 달아 있다. 자리와 크기는 폭발마다 조금씩 다르다
-    const sd = u.sd * 17, j1 = (hash(sd) - 0.5) * R * 0.24, sk = 0.85 + 0.3 * hash(sd + 7.7);
-    const k = VX.ease((T - 0.12) / 1.1, 2), a = Math.min(1, (T - 0.12) / 0.25) * Math.max(0, 1 - Math.max(0, T - 0.75) / 0.55), sm = L ? '#6e5c4f' : '#a8a2a4';
-    const top = f.y - R * (0.45 + 1.0 * k) * sk, cx = f.x + j1 * k, cw = R * (0.42 + 0.42 * k) * sk, ch = R * (0.21 + 0.17 * k);
-    VX.pillar(f.x + j1 * 0.5 * k, top - R * 0.05, f.y + R * 0.2, R * (0.2 + 0.12 * k), sm, (L ? 0.75 : 0.62) * a);
-    const capW = cw * 2.3, capH = capW * CLOUD_H / CLOUD_W;   // 갓: 연기 색 구름 그림 (밑면이 기둥 끝에 걸린다)
-    ctx.globalAlpha = (L ? 0.88 : 0.8) * a; ctx.drawImage(cloudSpr(Math.floor(u.sd * 3), L, 1), cx - capW / 2, top + ch * 0.45 - capH * CLOUD_B / CLOUD_H, capW, capH); ctx.globalAlpha = 1;
-    if (T < 1.05) { VX.add(); VX.glow(cx, top + ch * 0.35, cw * 0.75, F.o, (L ? 0.5 : 0.55) * a * (1 - T / 1.05), ch * 0.6); VX.norm(); }
+  if (T > 0.15) {                             // 땅을 쓸며 양옆으로 퍼지는 먼지 자락 (두 덩이가 밀려 나가며 옅어진다)
+    const e = VX.ease((T - 0.15) / 1.8, 2), ba = Math.min(1, (T - 0.15) / 0.3) * end(1.2), bw = R * (0.9 + 0.5 * e), bh = bw * 0.3;
+    for (const sg of [-1, 1]) {
+      const x = f.x + sg * R * (0.3 + 0.75 * e) * (0.9 + 0.2 * hash(sd + sg));
+      ctx.globalAlpha = (L ? 0.5 : 0.45) * ba; ctx.drawImage(smk(v + (sg > 0 ? 2 : 1)), x - bw / 2, f.y + R * 0.2 - bh * CLOUD_B / CLOUD_H, bw, bh);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (T > 0.12) {                             // 버섯구름: 기둥이 솟고 갓이 부풀며 옆으로 번진다. 다 솟은 뒤에도 천천히 떠오르며 퍼지다 흩어진다
+    const j1 = (hash(sd) - 0.5) * R * 0.24, sk = 0.85 + 0.3 * hash(sd + 7.7), lt = Math.max(0, T - 1.4);
+    const k = VX.ease((T - 0.12) / 1.3, 2), a = Math.min(1, (T - 0.12) / 0.25) * end(1.9), sm = L ? '#6e5c4f' : '#a8a2a4';
+    const top = f.y - R * (0.45 + 1.0 * k) * sk - R * 0.1 * lt, cx = f.x + j1 * k + lt * R * 0.03, sp = 1 + 0.14 * lt;
+    const cw = R * (0.42 + 0.42 * k) * sk * sp, ch = R * (0.21 + 0.17 * k) * sp;
+    const sb = f.y + R * 0.2 - R * 0.7 * VX.ease(Math.max(0, (T - 1.5) / 1.5), 2), sw = R * (0.2 + 0.12 * k) * (1 - 0.35 * VX.ease(lt / 1.6));   // 기둥은 밑동부터 걷힌다
+    VX.pillar(f.x + j1 * 0.5 * k, top - R * 0.05, sb, sw, sm, (L ? 0.75 : 0.62) * a);
+    if (T < 1.8) { VX.add(); VX.pillar(f.x + j1 * 0.45 * k, top + ch * 0.4, f.y + R * 0.1, sw * 0.42, F.o, (L ? 0.5 : 0.6) * a * (1 - T / 1.8)); VX.norm(); }   // 기둥 속의 불빛 (식는다)
+    const capW = cw * 2.3, capH = capW * CLOUD_H / CLOUD_W, cy0 = top + ch * 0.45 - capH * CLOUD_B / CLOUD_H;   // 갓: 연기 색 구름 그림 (밑면이 기둥 끝에 걸린다)
+    ctx.globalAlpha = (L ? 0.6 : 0.55) * a;  // 뒤 갓: 다른 모양을 조금 크고 높게 (부피)
+    ctx.drawImage(smk(v + 1), cx - capW * 0.56 + Math.sin(T * 0.9 + sd) * R * 0.04, cy0 - ch * 0.5, capW * 1.12, capH * 1.12);
+    ctx.globalAlpha = (L ? 0.9 : 0.84) * a; ctx.drawImage(smk(v), cx - capW / 2, cy0, capW, capH);
+    const la = a * Math.max(0, 1 - Math.max(0, T - 0.25) / 1.9);   // 갓 속의 불빛: 밑에서부터 달아 있다가 천천히 식는다
+    if (la > 0.02) { VX.add(); ctx.globalAlpha = (L ? 0.55 : 0.75) * la; ctx.drawImage(cloudLit(v % 3, L, F.o, 1), cx - capW / 2, cy0, capW, capH); VX.norm(); }
+    ctx.globalAlpha = 1;
+    if (T < 1.9 && !RM.matches) for (let n = VX.rate(16 * (1 - T / 1.9)); n > 0; n--) {   // 기둥을 타고 오르는 불티
+      const yy = sb - (sb - top) * Math.random() * 0.7;
+      VX.spark(f.x + j1 * 0.5 * k + (Math.random() - 0.5) * sw * 0.9, yy, (Math.random() - 0.5) * 14, -(30 + 40 * Math.random()), 0.5 + 0.4 * Math.random(), 1 + Math.random(), Math.random() < 0.5 ? F.e : L ? F.o : F.y, -10, 0, 0);
+    }
   }
 }
 // 공습 폭격기 (위에서 내려다본 모양, 오른쪽으로 난다): 몸통, 뒤로 젖힌 날개, 꼬리날개. sy: 세로 눌림 (원근)
@@ -8240,13 +8252,56 @@ function cloudSpr(v, L, sm) {
   g.globalCompositeOperation = 'source-over';
   return cloudBake(key, s);
 }
-function cloudLit(v, L, col) {
-  const key = 'l' + v + (L ? 'L' : 'D') + col; if (CLOUD[key]) return CLOUD[key];
+function cloudLit(v, L, col, sm) {
+  const key = 'l' + (sm ? 's' : '') + v + (L ? 'L' : 'D') + col; if (CLOUD[key]) return CLOUD[key];
   const s = document.createElement('canvas'); s.width = CLOUD_W; s.height = CLOUD_H;
-  const g = s.getContext('2d'); g.drawImage(cloudSpr(v, L), 0, 0);
+  const g = s.getContext('2d'); g.drawImage(cloudSpr(v, L, sm), 0, 0);
   const gr = g.createRadialGradient(CLOUD_W / 2, CLOUD_B - 26, 0, CLOUD_W / 2, CLOUD_B - 26, CLOUD_W * 0.5);
   gr.addColorStop(0, VX.mix(col, 0.85)); gr.addColorStop(0.35, rgba(VX.mix(col, 0.55), 0.85)); gr.addColorStop(1, rgba(col, 0.2));
   g.globalCompositeOperation = 'source-in'; g.fillStyle = gr; g.fillRect(0, 0, CLOUD_W, CLOUD_H);
+  return cloudBake(key, s);
+}
+// 낙진 구름 그림 (T33i-그림 3차): 밑면을 자르지 않은 둥근 뭉게 덩어리 (위는 밝고 밑은 탁하다). 모양 세 가지 x 밝은/어두운 테마.
+// lit: 같은 모양을 가운데부터 무기 색으로 칠한 것 (속에서 비치는 빛)
+const FALL_W = 220, FALL_H = 170;
+function falloutSpr(v, L, col) {
+  const key = 'f' + v + (L ? 'L' : 'D') + (col || ''); if (CLOUD[key]) return CLOUD[key];
+  const s = document.createElement('canvas'); s.width = FALL_W; s.height = FALL_H;
+  const g = s.getContext('2d');
+  if (col) {
+    g.drawImage(falloutSpr(v, L), 0, 0);
+    const gr = g.createRadialGradient(FALL_W / 2, FALL_H * 0.56, 0, FALL_W / 2, FALL_H * 0.56, FALL_W * 0.46);
+    gr.addColorStop(0, VX.mix(col, 0.6)); gr.addColorStop(0.4, rgba(col, 0.75)); gr.addColorStop(1, rgba(col, 0.08));
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = gr; g.fillRect(0, 0, FALL_W, FALL_H);
+    return cloudBake(key, s);
+  }
+  const tmp = document.createElement('canvas'), tg = tmp.getContext('2d'), cx = FALL_W / 2, cy = FALL_H / 2 + 4;
+  const pal = L ? ['#d3cbc1', '#a0968a', '#6b6158'] : ['#d2cbc3', '#9d948c', '#585154'];
+  let sd = v * 23.1 + 4.2; const rn = () => hash(sd += 1.618);
+  const lobes = [];
+  for (let i = 0; i < 10; i++) {                // 둘레의 큰 덩어리 (위쪽이 더 크게 부푼다)
+    const a = (i + (rn() - 0.5) * 0.5) / 10 * TAU, up = Math.max(0, -Math.sin(a));
+    lobes.push([cx + Math.cos(a) * 62, cy + Math.sin(a) * 34, 21 + 9 * up + 6 * rn()]);
+  }
+  for (let i = 0; i < 5; i++) lobes.push([cx + (rn() - 0.5) * 70, cy + (rn() - 0.5) * 24, 28 + 8 * rn()]);   // 속을 채우는 덩어리
+  for (let i = 0; i < 4; i++) { const u = 0.15 + 0.7 * rn(); lobes.push([cx - 58 + 116 * u, cy - 40 - 16 * Math.sin(Math.PI * u) * rn(), 14 + 8 * rn()]); }   // 위로 솟은 혹
+  for (let i = 0; i < 12; i++) {                // 가장자리의 작은 덩어리 (결, 위쪽에 많게)
+    const a = -Math.PI / 2 + (rn() - 0.5) * 4.2, k = 0.86 + 0.16 * rn();
+    lobes.push([cx + Math.cos(a) * 76 * k, cy + Math.sin(a) * 44 * k - 4, 8 + 7 * rn()]);
+  }
+  lobes.sort((a, b) => a[1] - b[1]);            // 위(뒤)부터: 아래 덩어리의 밝은 윗면이 위 덩어리의 그늘진 밑면을 덮는다
+  for (const [x, y, r] of lobes) {
+    const n = Math.ceil(r * 2 + 4), c = n / 2; tmp.width = tmp.height = n;
+    let gr = tg.createLinearGradient(0, c - r, 0, c + r); gr.addColorStop(0, pal[0]); gr.addColorStop(0.55, pal[1]); gr.addColorStop(1, pal[2]);
+    tg.fillStyle = gr; tg.fillRect(0, 0, n, n);
+    gr = tg.createRadialGradient(c, c - r * 0.1, 0, c, c, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(0,0,0,.95)'); gr.addColorStop(0.8, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    tg.globalCompositeOperation = 'destination-in'; tg.fillStyle = gr; tg.fillRect(0, 0, n, n); tg.globalCompositeOperation = 'source-over';
+    g.drawImage(tmp, x - c, y - c);
+  }
+  const gr = g.createLinearGradient(0, cy - 70, 0, cy + 55);   // 전체가 위는 밝고 밑으로 갈수록 탁하다
+  gr.addColorStop(0, 'rgba(255,246,232,.32)'); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, L ? 'rgba(40,34,30,.45)' : 'rgba(14,12,20,.55)');
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = gr; g.fillRect(0, 0, FALL_W, FALL_H);
+  g.globalCompositeOperation = 'source-over';
   return cloudBake(key, s);
 }
 // 먹구름: 전장 위쪽을 천천히 흘러 다닌다. 뒤의 작은 덩어리가 따로 흘러 윤곽이 천천히 바뀐다. 속에서 가끔 번개 빛이 비치고,

@@ -2256,7 +2256,7 @@ function nukeBlast(s, R, n0) {
   const st = s.st;
   if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;
   snd('nuke');
-  fx({ k: 'nuke', d: 1.3, x: s.tx, y: s.ty, r: R, s2: st.nShock ? R * 2 : 0, c: st.color });
+  fx({ k: 'nuke', d: 3.2, x: s.tx, y: s.ty, r: R, s2: st.nShock ? R * 2 : 0, c: st.color });
   fx({ k: 'quake', d: 0.3 });
   if (st.fo) S.pools.push({ kind: 'fall', x: s.tx, y: s.ty, r: R * MT.foR, dps: st.dmg * st.fo, t: MT.foT, T: MT.foT, big: 1, st, c: st.color, sd: rnd() });   // 낙진 (T33i)
   if (!st.nShock) return;
