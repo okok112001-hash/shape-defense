@@ -436,7 +436,7 @@ const CORR_K = 0.13, CORR_MAX = 5, CORR_DT = 0.5, CORR_HOLD = 3, CORR_DROP = 0.5
 //   끈적한 산: 웅덩이 위 둔화 sl r (보스 절반). 약점 노출: 부식된 적은 모든 무기의 치명타 확률 +겹 x xp r. 급소: 5겹 적 치명타 피해 +vt r
 // 최대 체력 비례 피해의 보스 배수 (사용자 2026-12-10: 1/5 -> 1/10). 균열(저격포)·왕수(산성)가 같이 쓴다. 황금체·보급 상자·천칭도 보스
 const BOSS_PCT = 0.1;
-const AC = { sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, wsCd: 28, wsP: 0.5, wsB: BOSS_PCT, wsN: 10, wsA: 0.32, wsL: 110, wsT: 0.45,
+const AC = { sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, wsCd: 28, wsP: 0.5, wsB: BOSS_PCT, wsN: 10, wsA: 0.32, wsL: 110, wsT: 0.8,
   rain: 0.33, rcf: 2, dp: 1.25, sl: 0.155, xp: 0.015, vt: 0.45, col: '#eaffb8',
 //   점액 덩이: 산성 웅덩이 bN 개마다 덩이 (bT 초, 무기마다 bMax 개, 기어가는 빠르기 bSpd px/초, 크기 bR). 붙은 적은 부식 5겹 유지·둔화 bSl·초당 공격력의 bD r.
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
@@ -3234,7 +3234,7 @@ function wsCast(w, i, st) {
   const wx = (i + 0.5) * LW, wy = H - 2;
   w.wsT = AC.wsCd;
   S.shells.push({ ws: 1, x0: wx, y0: wy, tx: wx + Math.sin(g.a) * g.L, ty: wy - Math.cos(g.a) * g.L, a: g.a, L: g.L, p: 0, dur: AC.wsT, st });
-  fx({ k: 'ws', d: AC.wsT + 0.9, x: wx, y: wy, a: g.a, L: g.L, A: AC.wsA, c: AC.col, sd: rnd() });
+  fx({ k: 'ws', d: AC.wsT + 1.6, x: wx, y: wy, a: g.a, L: g.L, A: AC.wsA, c: AC.col, sd: rnd() });
   snd('splat');
   return true;
 }
@@ -3248,7 +3248,7 @@ function wsLand(s) {
     if (e.dmgMul === 0) { immuneFx(e); continue; }   // 천칭 단단함
     const amt = e.maxHp * AC.wsP * (e.boss ? AC.wsB : 1);
     credit(st, amt, e); e.hp -= amt; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
-    fx({ k: 'wsh', d: 0.6, x: e.x, y: e.y, r: e.r, c: AC.col });
+    fx({ k: 'wsh', d: 0.9, x: e.x, y: e.y, r: e.r, c: AC.col });
     fxNum(e.x, e.y - e.r * 0.2, amt, 1);
     if (e.hp <= 0) kill(e, st);
   }
