@@ -364,11 +364,12 @@ const LS = { holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw:
 //   nv·nvR: 초신성 랭크당 피해 배수·범위 배수 (범위 x(1.4 + nvR r), NOVA_N 번째 파동). echo: 이중 파동 랭크당 확률. twM: 쌍성 둘째 폭발 배수 (TWIN_N 번째마다). halo·haloT: 잔광 초당 피해·시간
 //   orb: 위성 구체 하나의 초당 피해 (랭크 = 구체 수). rs·rsR: 공명 랭크당 작은 파동 피해·반경. mtCd·mt·mtR·mtV·mtB: 유성 간격·피해·폭발 반경·나는 빠르기(px/초)·돌아오는 시간(초)
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. well: 중력 우물 랭크당 받는 피해 + (무기 자리에서 가장 크고 역장 끝에서 0)
-//   clCd·clG·clR·cl: 붕괴 간격·모으는 시간·터지는 반경·피해. agCd·ag·agKn: 반중력 간격·피해·밀어내는 거리
+//   clCd·clG·clR·cl: 붕괴 간격·모으는 시간·터지는 반경·피해 (사용자 2026-12-10: 드물고 크게, 보스는 위로 안 끎)
+//   agCd·ag·agKn·agV·agT: 반중력 간격·피해·양옆으로 튕기는 거리·빠르기(px/초)·튕겨 난 적에게 남는 중력 우물 최대치의 시간(초) (사용자 2026-12-10 리메이크)
 //   rwN·rwV·rw·rwEnd·rwGap·rwM: 물결 n번째 파동마다·퍼지는 빠르기(px/초)·랭크당 피해·전장 끝에서의 피해 비·겹물결 사이 시간·뒤 고리 피해 배수. rtM: 되울림 (내려오는 고리 피해 배수)
 const PL = { nv: 0.32, nvR: 0.27, echo: 0.16, twM: 0.75, halo: 0.9, haloT: 5,
   orb: 1.6, rs: 0.25, rsR: 50, mtCd: 3, mt: 16, mtR: 70, mtV: 650, mtB: 0.45,
-  fldP: 5, fldD: 0.095, well: 0.09, clCd: 6, clG: 0.6, clR: 90, cl: 2.3, agCd: 6, ag: 1, agKn: 30,
+  fldP: 5, fldD: 0.095, well: 0.09, clCd: 12, clG: 1, clR: 140, cl: 5, agCd: 6, ag: 2.2, agKn: 110, agV: 420, agT: 4,
   rwN: 4, rwV: 380, rw: 0.13, rwEnd: 0.4, rwGap: 0.15, rwM: 0.45, rtM: 1.9 };
 // 박격포 나무 (T33i, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/mortar_eff.js 로 노드마다 맞춤)
 //   nk·nkR: 핵탄두 랭크당 피해 배수·범위 (NUKE_N 번째 포탄, 범위 x(NUKE_R0 + nkR r)). sw·swKn: 충격파 랭크당 피해·밀어냄. cnM: 연쇄 핵 핵탄두 피해 배수 (NUKE_N2 번째마다)
@@ -489,11 +490,11 @@ const NEWSK = {
   meteor:   { name: '유성', d: () => `${PL.mtCd}초마다 구체 하나가 궤도를 벗어나 체력이 가장 많은 적에게 부딪혀 터진 뒤 돌아옴 (반경 ${PL.mtR}, 공격력의 ${pc(PL.mt)}%, 최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.mt = PL.mt; } },
   fieldb:   { name: '역장', d: (k) => `무기 주변에 항상 켜진 넓은 역장 (파동 범위의 150%). 안의 적을 무기 앞으로 천천히 끌어 모으며 (초당 레인 폭의 ${PL.fldP * k}%, 보스는 절반) 초당 공격력의 ${pc(PL.fldD * k)}% 압착 피해`, ap: (s, k) => { s.fld = PL.fldP * k; s.fldDps = PL.fldD * k; } },
   well:     { name: '중력 우물', d: (k) => `역장 안의 적은 무기에 가까울수록 받는 모든 피해가 커짐 (가운데 +${pc(PL.well * k)}%, 역장 끝 0)`, ap: (s, k) => { s.well = PL.well * k; } },
-  collapse: { name: '붕괴', d: () => `${PL.clCd}초마다 역장이 한 점으로 오그라들어 안의 적을 모았다가 터뜨림 (반경 ${PL.clR}, 공격력의 ${pc(PL.cl)}%, 최대 ${BIG_CAP}배 많은 적. 보스는 덜 끌림)`, ap: (s) => { s.cl = PL.cl; } },
-  antigrav: { name: '반중력', d: () => `${PL.agCd}초마다 역장이 뒤집혀 안의 적을 위로 밀어내고 (보스 제외) 공격력의 ${pc(PL.ag)}% 피해 (최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.ag = PL.ag; } },
+  collapse: { name: '붕괴', d: () => `${PL.clCd}초마다 역장이 한 점으로 오그라들어 안의 적을 모았다가 터뜨림 (반경 ${PL.clR}, 공격력의 ${pc(PL.cl)}%, 최대 ${BIG_CAP}배 많은 적. 보스는 옆으로만 덜 끌림)`, ap: (s) => { s.cl = PL.cl; } },
+  antigrav: { name: '반중력', d: () => `${PL.agCd}초마다 역장이 뒤집혀 안의 적을 양옆 레인으로 튕겨 내고 공격력의 ${pc(PL.ag)}% 피해 (최대 ${BIG_CAP}배 많은 적). 튕겨 난 적은 ${PL.agT}초 동안 중력 우물의 가장 큰 피해 증가가 남음`, ap: (s) => { s.ag = PL.ag; } },
   ripple:   { name: '물결', d: (k) => `${PL.rwN}번째 파동마다 고리가 멈추지 않고 전장 위로 퍼져 나가며 지나가는 적에게 공격력의 ${pc(PL.rw * k)}% 피해 (멀어질수록 약해져 끝에서 ${pc(PL.rwEnd)}%, 최대 ${BIG_CAP}배 많은 적)`, ap: (s, k) => { s.rw = PL.rw * k; s.rwK = 1; } },
   rwmulti:  { name: '겹물결', d: (k) => `물결이 ${1 + k}겹으로 퍼짐 (뒤 고리 피해 ${pc(PL.rwM)}%)`, ap: (s, k) => { s.rwK = 1 + k; } },
-  rwback:   { name: '되울림', d: () => `전장 끝에 닿은 물결이 다시 무기 쪽으로 내려오며 한 번 더 때림${PL.rtM !== 1 ? ` (피해 x${r1(PL.rtM)})` : ''}`, ap: (s) => { s.rwRet = PL.rtM; } },
+  rwback:   { name: '되울림', d: () => `전장 끝에 닿은 물결이 튕겨 무기 쪽으로 내려오며 한 번 더 때림${PL.rtM !== 1 ? ` (피해 x${r1(PL.rtM)})` : ''}`, ap: (s) => { s.rwRet = PL.rtM; } },
   // 박격포 (T33i): 초토화 / 항공 지원 / 미사일 / 땅울림
   nukeb:    { name: '핵탄두', d: (k) => `${NUKE_N}번째 포탄마다 핵탄두: 폭발 범위 x${r1(NUKE_R0 + MT.nkR * k)}, 피해 x${r1(1 + MT.nk * k)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k) => { s.nuke = 1 + MT.nk * k; s.nukeR = NUKE_R0 + MT.nkR * k; s.nukeEvery = NUKE_N; } },
   shockw:   { name: '충격파', d: (k) => `핵탄두가 터지면 폭발 범위의 2배까지 충격파: 바깥의 적을 밀어내고 (보스 제외) 공격력의 ${pc(MT.sw * k)}% 피해`, ap: (s, k) => { s.nShock = MT.sw * k; s.nShockKn = MT.swKn; } },
@@ -2822,7 +2823,7 @@ function orbReson(slot, st) {
 function rippleGo(w, slot, st) {
   const wx = (slot + 0.5) * LW;
   for (let q = 0; q < st.rwK; q++) {
-    const p = { kind: 'rip', wk: w, key: 0, x: wx, y: H, r: st.radius, r0: st.radius, R: H, dir: 1, dl: q * PL.rwGap, t: 99, dmg: st.dmg * st.rw * (q ? PL.rwM : 1), ret: st.rwRet, st, c: st.color, n: 0, sd: rnd() };
+    const p = { kind: 'rip', wk: w, key: 0, x: wx, y: H, r: st.radius, r0: st.radius, R: H, dl: q * PL.rwGap, t: 99, dmg: st.dmg * st.rw * (q ? PL.rwM : 1), ret: st.rwRet, st, c: st.color, n: 0, sd: rnd() };
     hide(p, 'hs', new Set());
     S.pools.push(p);
   }
@@ -2831,21 +2832,21 @@ function rippleGo(w, slot, st) {
 function ripTick(p, dt) {
   if (p.dl > 0) { p.dl -= dt; p.t = 99; return; }
   const st = p.st, a = p.r;
-  p.r += p.dir * PL.rwV * dt;
-  const lo = Math.min(a, p.r), hi = Math.max(a, p.r), cap = st.capBig;
-  const u = Math.max(0, Math.min(1, (p.r - p.r0) / Math.max(1, p.R - p.r0))), m = 1 - (1 - PL.rwEnd) * u;   // 멀어질수록 약해짐
+  p.r += PL.rwV * dt;
+  const lo = a, hi = p.r, cap = st.capBig, cy = p.back ? -p.y : p.y;   // 되울림: 전장 위 끝(y = 0)에서 튕긴 물결 = 거울에 비친 자리 (x, -y) 에서 퍼지는 고리
+  const u = Math.max(0, Math.min(1, (p.back ? 2 * p.R - p.r - p.r0 : p.r - p.r0) / Math.max(1, p.R - p.r0))), m = 1 - (1 - PL.rwEnd) * u;   // 무기에서 멀수록 약함
   for (let i = 0, n = S.enemies.length; i < n && p.n < cap; i++) {
     const e = S.enemies[i];
     if (e.dead || e.y + e.r <= 0 || p.hs.has(e)) continue;
-    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    const d = Math.hypot(e.x - p.x, e.y - cy);
     if (d + e.r * 0.5 < lo || d - e.r * 0.5 > hi) continue;
     p.hs.add(e); p.n++;
     hit(e, p.dmg * m, st, true);
   }
-  if (p.dir > 0 && p.r >= p.R) {
-    if (p.ret) { p.dir = -1; p.r = p.R; p.dmg *= p.ret; p.ret = 0; p.n = 0; p.hs.clear(); p.back = 1; }
+  if (!p.back && p.r >= p.R) {
+    if (p.ret) { p.r = p.R; p.dmg *= p.ret; p.ret = 0; p.n = 0; p.hs.clear(); p.back = 1; }
     else p.t = 0;
-  } else if (p.dir < 0 && p.r <= p.r0) p.t = 0;
+  } else if (p.back && p.r >= 2 * p.R) p.t = 0;   // 무기 레인에서 기지까지 내려옴
   else p.t = 99;
 }
 // 유성 (T33h): 구체 하나가 체력이 가장 많은 적에게 날아가 터지고 (반경 PL.mtR) 제자리로 돌아온다. w.mt = {k 구체, t0 떠난 때, x0 y0 떠난 자리, tx ty 표적 자리, ta 닿는 때, hit 터졌는지}
@@ -3551,7 +3552,7 @@ function skillStep(w, i, st, dt) {
           if (e.dead || e.y + e.r <= 0 || !within(e.x - wx, e.y - H, R + e.r * 0.5)) continue;
           const dx = wx - e.x, mv = e.cr || ghW(st) ? 0 : Math.min(Math.abs(dx), e.boss ? pull * 0.5 : pull);   // 보급 상자는 끌려가지 않는다 (망령 블록과 이어진 무기는 끌지 않는다)
           if (mv > 0) { e.x += dx > 0 ? mv : -mv; e.pullT = S.t; e.pullD = dx > 0 ? 1 : -1; }   // pullT, pullD: 화면용 (끌려가는 방향)
-          if (st.well && !ghW(st)) vulnOn(e, st, st.well * Math.max(0, 1 - Math.hypot(e.x - wx, e.y - H) / R), 0.3, true);   // 중력 우물 (T33h): 무기에 가까울수록
+          if (st.well && !ghW(st)) vulnOn(e, st, e.agW === w && e.agU > S.t ? st.well : st.well * Math.max(0, 1 - Math.hypot(e.x - wx, e.y - H) / R), 0.3, true);   // 중력 우물 (T33h): 무기에 가까울수록. 반중력에 튕겨 난 적은 가장 큰 값
           list.push(e);
         }
         if (st.fldDps && list.length) {      // 압착: 최대 타격 수까지 (기지에 가까운 적부터)
@@ -3591,10 +3592,12 @@ function collapseTick(w, slot, st, dt, wx, R) {
   for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R + e.r * 0.5)) { list.push(e); sy += e.y; } }
   if (w.cly == null) w.cly = list.length ? sy / list.length : H - R * 0.5;   // 모으기 시작할 때 높이를 정한다
   const py = w.cly;
-  if (!ghW(st)) for (const e of list) {   // 모으기: 남은 거리의 일정 비율씩 (보스는 절반, 보급 상자는 그대로)
+  if (!ghW(st)) for (const e of list) {   // 모으기: 남은 거리의 일정 비율씩 (보스는 옆으로만 절반, 보급 상자는 그대로)
     if (e.cr) continue;
-    const f = Math.min(1, dt * (e.boss ? 3 : 6));
-    e.x += (wx - e.x) * f; e.y += (py - e.y) * f; e.pullT = S.t; e.pullD = wx > e.x ? 1 : -1;
+    const f = Math.min(1, dt * (e.boss ? 2 : 4)), dy = (py - e.y) * f;
+    e.x += (wx - e.x) * f; e.pullT = S.t; e.pullD = wx > e.x ? 1 : -1;
+    if (e.boss) continue;                  // 보스는 위로 끌려 올라가 계속 못 내려오는 일이 없게 (사용자 2026-12-10)
+    if (dy < 0) knockE(e, -dy * chRes()); else e.y += dy;   // 위로 끄는 몫은 밀치기처럼 누적 제어 내성을 받는다
   }
   if (w.clc > 0) { list.length = 0; return; }
   const cR = PL.clR * (1 + st.areaPct), hitL = [];
@@ -3603,13 +3606,24 @@ function collapseTick(w, slot, st, dt, wx, R) {
   bigFrom(wx, py, 'nova');
   for (const e of hitL) hit(e, st.dmg * st.cl, st, true);
   bigFrom(null);
-  fx({ k: 'ring', d: 0.6, x: wx, y: py, r: cR, c: st.color, fat: 1, full: 1, cl: 1 });   // cl: 붕괴 (화면용)
+  fx({ k: 'ring', d: 0.9, x: wx, y: py, r: cR, c: st.color, fat: 1, full: 1, cl: 1 });   // cl: 붕괴 (화면용)
+  if (hitL.length) fx({ k: 'quake', d: 0.35, a: 0.8 });
   w.ct = 0.5;
   if (hitL.length) snd('boom');
   w.clc = PL.clCd; w.cly = null; list.length = 0;
 }
-// 반중력 (T33h): PL.agCd 초마다 역장 안의 적을 위로 밀어내고 (보스 제외, 누적 제어 내성) 피해
+// 반중력 (T33h, 사용자 2026-12-10 리메이크): PL.agCd 초마다 역장 안의 적을 무기 가운데에서 양옆 레인으로 튕겨 내고 (PL.agV px/초로 PL.agKn 만큼, 보스는 절반) 피해.
+//   튕겨 난 적은 PL.agT 초 동안 이 무기의 중력 우물 최대치가 남는다 (e.agW 무기, e.agU 끝나는 때). 펄스가 모은 적을 옆 무기에게 나눠 준다. 옆으로만 움직여 내려오는 데 걸리는 시간은 그대로라 제어 내성은 받지 않음
 function antigravTick(w, slot, st, dt, wx, R) {
+  const mv = w._ag;
+  if (mv && mv.length) {                    // 튕겨 나는 중 (적마다 남은 거리)
+    for (let i = mv.length - 1; i >= 0; i--) {
+      const m = mv[i], e = m.e, d = Math.min(m.left, PL.agV * dt * (e.boss ? 0.5 : 1));
+      if (e.dead || d <= 0) { mv.splice(i, 1); continue; }
+      const x = Math.max(e.r, Math.min(W - e.r, e.x + m.s * d));
+      m.left -= d; e.agS = S.t; if (x === e.x || m.left <= 0) mv.splice(i, 1); e.x = x;
+    }
+  }
   w.agc = (w.agc == null ? PL.agCd : w.agc) - dt;
   if (w.agc > 0) return;
   w.agc = PL.agCd;
@@ -3617,10 +3631,21 @@ function antigravTick(w, slot, st, dt, wx, R) {
   for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R + e.r * 0.5)) list.push(e); }
   if (!list.length) { w.agc = 0.25; return; }
   capPick(list, st.capBig);
+  if (!w._ag) hide(w, '_ag', []);
   bigFrom(wx, H, 'nova');
-  for (const e of list) { hit(e, st.dmg * st.ag, st, true); if (!e.dead && !e.boss && !e.cr && !ghW(st)) knockE(e, PL.agKn * chRes()); }
+  let alt = 1;
+  for (const e of list) {
+    hit(e, st.dmg * st.ag, st, true);
+    if (e.dead || e.cr || ghW(st)) continue;
+    let sg = Math.abs(e.x - wx) < 6 ? (alt = -alt) : Math.sign(e.x - wx);   // 가운데의 적은 번갈아
+    const L = PL.agKn * (e.boss ? 0.5 : 1);
+    if (e.x + sg * L > W - e.r || e.x + sg * L < e.r) sg = -sg;   // 전장 끝 쪽이면 반대로
+    const o = w._ag.find((m) => m.e === e); if (o) { o.s = sg; o.left = L; } else w._ag.push({ e, s: sg, left: L });
+    hide(e, 'agW', w); hide(e, 'agU', S.t + PL.agT); hide(e, 'agS', S.t); hide(e, 'agD', sg);   // agS·agD: 화면용 (튕겨 나는 때·쪽)
+    if (st.well) vulnOn(e, st, st.well, PL.agT, true);
+  }
   bigFrom(null);
-  fx({ k: 'ring', d: 0.55, x: wx, y: H, r: R, c: st.color, fat: 1, ag: 1 });   // ag: 바깥으로 밀어내는 고리 (화면용)
+  fx({ k: 'ring', d: 0.55, x: wx, y: H, r: R, c: st.color, fat: 1, ag: 1 });   // ag: 양옆으로 밀어내는 막 (화면용)
   w.ct = 0.5;
   snd('pulse');
 }

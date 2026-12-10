@@ -318,7 +318,7 @@ function scene(type, lines, secs, opt) {
       line.nodes.forEach((node, tier) => {
         for (let r = 1; r <= node.max; r++) {
           const mk = (rank) => { const o = {}; for (let p = node.par; p != null; p = SKILLS[t].by[p].par) o[p] = SKILLS[t].by[p].max; if (rank) o[node.id] = rank; return o; };   // 앞 노드(부모 사슬) 최대 + 이 노드
-          const secs = t === 'blaster' ? 15 : t === 'mortar' || t === 'rail' || t === 'acid' ? 12 : t === 'laser' && l === 3 ? 16 : 8;   // 레이저 냉동 광선: 얼림이 두 번 돌아 번진 겹이 차게 (T33g)   // 박격포: 공습(3초)이 들어가게. 저격포: 연속 사냥이 이어지게
+          const secs = t === 'blaster' ? 15 : t === 'mortar' || t === 'rail' || t === 'acid' ? 12 : t === 'laser' && l === 3 ? 16 : t === 'pulse' && l === 2 ? 13 : 8;   // 펄스 특이점: 붕괴가 12초마다 (2026-12-10)   // 레이저 냉동 광선: 얼림이 두 번 돌아 번진 겹이 차게 (T33g)   // 박격포: 공습(3초)이 들어가게. 저격포: 연속 사냥이 이어지게
           const su = (w) => { w.n = 179; };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(초신성, 핵탄두, 용 머리, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
           const A = JSON.stringify(scene(t, mk(r - 1), secs, { speed: spd[t], line: l, setup: su }).o), B = JSON.stringify(scene(t, mk(r), secs, { speed: spd[t], line: l, setup: su }).o);
           let seen = A !== B;
@@ -575,12 +575,20 @@ function scene(type, lines, secs, opt) {
     { const { w, S, st } = pz({ fieldb: 3, well: 2 }); w.cd = 99; const R = st.radius * Core.FLD_R; const a = foe2(250, 500), b = foe2(250, 520 - R * 0.6), c = foe2(250, 520 - R - 60); Core.step(1 / 60);
       const va = st.well * (1 - 20 / R), vb = st.well * 0.4; assert(Math.abs(a.vulnPct - va) < 1e-6 && Math.abs(b.vulnPct - vb) < 1e-3 && !(c.vulnPct > 0), '중력 우물: 무기에 가까울수록 받는 피해 + ' + a.vulnPct + ' ' + b.vulnPct);
       a.y = 520 - R * 0.6; Core.step(1 / 60); assert(Math.abs(a.vulnPct - b.vulnPct) < 1e-3, '멀어지면 다시 작아짐 (더 큰 값을 남기지 않음)'); }
-    { const { w, S, st } = pz({ fieldb: 3, well: 2, collapse: 1 }); w.cd = 99; const L = [foe2(200, 440), foe2(300, 470), foe2(250, 400)]; const bs = foe2(180, 480, { boss: true, type: 'giant' }); let blast = 0, minSp = 1e9;
+    { const { w, S, st } = pz({ fieldb: 3, well: 2, collapse: 1 }); w.cd = 99; const L = [foe2(200, 440), foe2(300, 470), foe2(250, 400)]; const bs = foe2(180, 330, { boss: true, type: 'giant' }), lo = foe2(260, 500); let blast = 0, minSp = 1e9, by0 = bs.y, bx0 = bs.x;
       for (let i = 0; i < 60 * (PL.clCd + 0.2); i++) { const h = L.map((e) => e.hp); Core.step(1 / 60); if (S.fx.some((f) => f.k === 'ring' && f.cl && f.t > f.d - 0.02)) { blast = S.t; minSp = Math.max(...L.map((e) => Math.hypot(e.x - L[0].x, e.y - L[0].y))); assert(L.every((e, j) => h[j] - e.hp >= st.dmg * PL.cl * 0.999), '붕괴: 모은 적에게 피해'); } }
-      assert(Math.abs(blast - PL.clCd) < 0.05 && minSp < 25, '붕괴: PL.clCd 초마다 모았다가 터뜨림 ' + blast + ' 퍼짐 ' + minSp); }
-    { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; const e = foe2(250, 460), bs = foe2(220, 470, { boss: true, type: 'giant' }); let t0 = 0, y0 = 0, yb = 0, h = 0;
-      for (let i = 0; i < 60 * (PL.agCd + 0.2); i++) { y0 = e.y; yb = bs.y; h = e.hp; Core.step(1 / 60); if (S.fx.some((f) => f.k === 'ring' && f.ag && f.t > f.d - 0.02)) { t0 = S.t; break; } }
-      assert(Math.abs(t0 - PL.agCd) < 0.05 && y0 - e.y > PL.agKn * 0.5 && bs.y === yb && h - e.hp >= st.dmg * PL.ag * 0.999, '반중력: 위로 밀어내고 피해 (보스는 안 밀림) ' + (y0 - e.y)); }
+      assert(Math.abs(blast - PL.clCd) < 0.05 && minSp < 40, '붕괴: PL.clCd 초마다 모았다가 터뜨림 ' + blast + ' 퍼짐 ' + minSp);
+      assert(bs.y === by0 && bs.x > bx0, '보스는 옆으로만 끌림 (위로 안 끎, 사용자 2026-12-10)'); assert(lo.cc > 0, '위로 끌린 몫은 누적 제어 내성에 쌓임'); }
+    { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; const a = foe2(235, 460), b = foe2(262, 470), c = foe2(250, 440), bs = foe2(240, 480, { boss: true, type: 'giant' }); let t0 = 0, h = 0, ys = [];
+      for (let i = 0; i < 60 * (PL.agCd + 0.2); i++) { ys = [a.y, b.y]; h = a.hp; Core.step(1 / 60); if (S.fx.some((f) => f.k === 'ring' && f.ag && f.t > f.d - 0.02)) { t0 = S.t; break; } }
+      assert(Math.abs(t0 - PL.agCd) < 0.05 && h - a.hp >= st.dmg * PL.ag * 0.999, '반중력: PL.agCd 초마다 피해');
+      const xa = a.x, xb = b.x, xbs = bs.x; for (let i = 0; i < 60; i++) Core.step(1 / 60);
+      assert(xa - a.x > PL.agKn * 0.8 && b.x - xb > PL.agKn * 0.8 && Math.abs(c.x - 250) > PL.agKn * 0.8 && a.y === ys[0], '반중력: 양옆 레인으로 튕겨 냄 (왼쪽 적은 왼쪽, 오른쪽 적은 오른쪽, 위아래는 그대로) ' + (xa - a.x) + ' ' + (b.x - xb));
+      assert(Math.abs(bs.x - xbs) > PL.agKn * 0.35 && Math.abs(bs.x - xbs) < PL.agKn * 0.55, '보스는 절반 (역장이 다시 끄는 몫 빼고) ' + (bs.x - xbs));
+      assert(Math.abs(a.vulnPct - st.well) < 1e-9 && a.agU > S.t, '튕겨 난 적은 중력 우물 최대치가 남음 ' + a.vulnPct);
+      Core.step(PL.agT); Core.step(0.5); a.x = 30; Core.step(1 / 60); assert(!(a.vulnPct > 0) || a.vulnPct < st.well * 0.5, PL.agT + '초 뒤 끝'); }
+    { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; const e = foe2(30, 470); w.agc = 0; Core.step(1 / 60); for (let i = 0; i < 60; i++) Core.step(1 / 60);
+      assert(e.x >= e.r - 1e-9 && e.x <= 500, '전장 밖으로 안 나감 ' + e.x); }
     { const { w, S, st } = pz({ ripple: 1 }); assert(Math.abs(st.rw - PL.rw) < 1e-12 && st.rwK === 1); foe2(250, 470); const top = foe2(50, 80), mid = foe2(450, 300);
       w.n = PL.rwN - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99; assert(S.pools.filter((p) => p.kind === 'rip').length === 1, '물결: PL.rwN 번째 파동마다 고리 하나');
       const hits = []; let hm = 0; for (let i = 0; i < 60 * 3; i++) { const a = top.hp, b = mid.hp; Core.step(1 / 60); if (top.hp < a) hits.push(a - top.hp); if (mid.hp < b) hm++; }
@@ -589,7 +597,8 @@ function scene(type, lines, secs, opt) {
     { const { w, S, st } = pz({ ripple: 3, rwmulti: 2 }); assert(st.rwK === 3); foe2(250, 470); const mid = foe2(450, 300); w.n = PL.rwN - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99;
       assert(S.pools.filter((p) => p.kind === 'rip').length === 3, '겹물결: 3겹'); let hm = 0; for (let i = 0; i < 60 * 3; i++) { const b = mid.hp; Core.step(1 / 60); if (mid.hp < b) hm++; } assert(hm === 3, '겹마다 한 번씩 ' + hm); }
     { const { w, S, st } = pz({ ripple: 3, rwmulti: 2, rwback: 1 }); assert(st.rwRet === PL.rtM); foe2(250, 470); const mid = foe2(450, 300); w.n = PL.rwN - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99;
-      let hm = 0; for (let i = 0; i < 60 * 5; i++) { const b = mid.hp; Core.step(1 / 60); if (mid.hp < b) hm++; } assert(hm === 6 && !S.pools.some((p) => p.kind === 'rip'), '되울림: 내려오며 한 번 더 ' + hm); }
+      let hm = 0, back = 0; for (let i = 0; i < 60 * 6; i++) { const b = mid.hp; Core.step(1 / 60); if (S.pools.some((p) => p.kind === 'rip' && p.back && p.r > p.R)) back = 1; if (mid.hp < b) hm++; } assert(back && hm === 6 && !S.pools.some((p) => p.kind === 'rip'), '되울림: 위 끝에서 튕겨 내려오며 한 번 더 ' + hm);
+      { const { w: w2, S: S2 } = pz({ ripple: 3, rwback: 1 }); foe2(250, 470); w2.n = PL.rwN - 1; w2.cd = 0; Core.step(1 / 60); w2.cd = 99; const p = S2.pools.find((q) => q.kind === 'rip'); while (!p.back) Core.step(1 / 60); const f = foe2(250, 40), g = foe2(450, 40); const hf = f.hp, hg = g.hp; Core.step(0.15); assert(f.hp < hf && g.hp === hg, '튕긴 물결은 거울 자리 (x, -H) 에서 퍼짐: 위 끝 무기 레인부터'); } }
   }
   ok('새 줄 12개의 핵심 모습: 탄, 불길, 지뢰, 빔, 파동, 구체, 역장이 실제로 만들어진다');
 }
