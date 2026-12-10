@@ -788,7 +788,7 @@ Object.defineProperty(ENEMIES, 'gold', { enumerable: false, value: { hp: ENEMIES
 // fly 초 동안 전장을 가로질러 날다가 누르면 그 자리에 fall 초 동안 떨어져 stay 초 머문다. 날 때는 맞지 않고, 떨어진 뒤에는 적처럼 맞는다 (움직이지 않음).
 // 체력은 그 시점 거대체의 hp 배. 깨면 셋 중 하나: 재화(보통 웨이브 waves 개치) / 강화 조각(같은 재화로 생성하는 횟수만큼의 묶음, 적어도 gens 번치) / 파츠(조각과 같은 횟수만큼 뽑아 가장 좋은 것, 최소 희귀. partN 은 예전 방식)
 // 높이: 가운데 yc0~yc1 (화면 높이 비율)에서 위아래 ay 만큼 물결친다 (주기 per0~per1 초). r: 몸 반지름
-const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 1, r: 24, waves: 0.7, old: 3, gens: 3, partN: 2,
+const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 0.6, r: 24, waves: 0.5, old: 3, gens: 3, partN: 2,
   yc0: 0.3, yc1: 0.62, ay: 0.16, per0: 2.6, per1: 3.6 };
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
 const SCALE_EVERY = 10;

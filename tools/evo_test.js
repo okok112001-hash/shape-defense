@@ -1355,7 +1355,7 @@ function scene(type, lines, secs, opt) {
     }
     assert(got.every((v) => v >= 5), '셋 다 나옴 ' + got);
   }
-  // 연결 모드(90초 웨이브): 황금체 재화 2개치, 상자는 재화든 조각이든 0.7개치 (2026-12-04)
+  // 연결 모드(90초 웨이브): 황금체 재화 2개치, 상자는 재화든 조각이든 0.5개치 (2026-12-04)
   {
     const got = [0, 0, 0];
     for (let sd = 1; sd < 25; sd++) {
@@ -1363,8 +1363,8 @@ function scene(type, lines, secs, opt) {
       S.wn = 10; S.gen = 65; const wg = Core.waveGold(), gc = Core.genCost();
       const e = Core.spawn('crate', 2, 250, 300); e.cr = { t: 9, id: 1 }; e.hp = 1; Core.hit(e, 1e9, Core.stats(S.slots[0]), true, true, true);
       const f = S.fx.find((o) => o.k === 'cropen'); assert(f, '깨짐'); got[f.c]++;
-      if (f.c === 0) assert(Math.abs(f.v / wg - 0.7) < 1e-6, '상자 재화 ' + f.v / wg);
-      if (f.c === 1) assert(Math.abs(f.v / (0.7 * wg / gc * 4.5 * Math.pow(gc / 10, BAL.bundleExp)) - 1) < 0.15, '상자 조각 ' + f.v);
+      if (f.c === 0) assert(Math.abs(f.v / wg - 0.5) < 1e-6, '상자 재화 ' + f.v / wg);
+      if (f.c === 1) assert(Math.abs(f.v / (0.5 * wg / gc * 4.5 * Math.pow(gc / 10, BAL.bundleExp)) - 1) < 0.15, '상자 조각 ' + f.v);
       if (sd === 1) { assert(Core.test.gold()); for (let i = 0; i < 300 && !S.enemies.some((o) => o.gd); i++) Core.step(DT); const b = S.enemies.find((o) => o.gd); assert(b && Math.abs(b.gd.G / Core.waveGold() - 2) < 1e-6, '황금체 재화'); }
     }
     assert(got[0] && got[1]);
