@@ -606,15 +606,15 @@ const itemName = (it) => it.kind === 't' ? '황금 티켓' : C.ITEMS[it.id].name
 const itemNum = (it) => it.kind === 'i' && (it.id === 'pouch' || it.id === 'stone') ? it.n : 0;   // 칸에 적는 수
 const BASEICON = (size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z"/><path d="M10 21v-5h4v5"/></svg>`;
 const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
-// 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 작은 반짝임. 설정 '파츠 추천'으로 끈다
+// 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 따봉 표식과 강조 테두리(2026-12-11). 설정 '파츠 추천'으로 끈다
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
-const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 1.500Q13.100 10.900 21 12Q13.100 13.100 12 22.500Q10.900 13.100 3 12Q10.900 10.900 12 1.500z"/></svg>`;   // 네 갈래 반짝임 (세로가 조금 길다)
+const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".28" d="M3 10.6h3.6v10H3z"/><path fill="currentColor" fill-opacity=".28" d="M6.6 11.2 9.9 4.6c.5-1 1.4-1.4 2.3-1.1 1.2.4 1.7 1.6 1.4 2.8l-.8 3.3h5.5c1.3 0 2.3 1.2 2 2.5l-1.5 7c-.2 1-1.1 1.7-2.1 1.7H6.6z"/></svg>`;   // 따봉 (손목 띠 + 엄지 든 주먹)
 // 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 칸 모서리의 그림은 spMark
 function pDesc(p) { const tg = C.partTag(p.id); return (tg ? tg + ' · ' : '') + C.partDesc(p); }
 function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p)}`; }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}${spMark(p.id)}</span>`; }
 function partRow(p, attr, selected, fit) {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천)
-  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(16)}</span>` : ''}</button>`;
+  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
 }
 
 /* ---------- 무기 칸 ---------- */
@@ -649,13 +649,13 @@ function renderWeapons() {
     if (w) h += chainHtml(w, (lk && lk.l > 0) || sz, now);
     if (gz) h += `<span class="ghic">${GHOST_SVG(15)}</span>`;
     else if (w && !closed && shBoss(w)) h += `<span class="ghic shic" aria-label="방패에 막힘">${SHD_SVG(15)}</span>`;
-    if (fit) h += `<span class="fitic">${FIT_SVG(15)}</span>`;
+    if (fit) h += `<span class="fitic">${FIT_SVG(14)}</span>`;
     if (pw) h += `<span class="pathic" aria-label="외길 대상">${PATH_SVG(11)}</span>`;
     if (wl) h += `<span class="abic lk">${LOCK_SVG(18)}</span><i class="cd" style="${cdStyle(lk.w)}"></i>`;
     if (cr) h += `<span class="abic cr"><b>-5</b></span><i class="cd" style="${cdStyle(S.corr.t)}"></i>`;
     h += '</button>';
   }
-  elW.innerHTML = h;
+  elW.innerHTML = h; elW.classList.toggle('hasfit', h.includes('class="fitic'));
 }
 // 보스 능력 예고: 칸 표시에 쓰는 도우미
 const AB_COL = { lock: '#ff3d5a', corr: '#c04bff', ghost: '#1fa9bb' };
@@ -2355,7 +2355,7 @@ function helpHtml() {
     const grades = `<div class="hchips">${GR.map((n, g) => `<span class="hchip g${g}">${n}</span>`).join('')}</div>`;
     const parts = `<div class="hgrid2"><div class="hpt"><span class="pic g1">${partIcon(wp, 28)}</span><span><b>무기 파츠</b><small>무기 하나에 장착</small></span></div>
       <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
-      <p class="hnote">파츠를 고르면 잘 맞는 무기에 <span class="hfit">${FIT_SVG(14)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
+      <p class="hnote">파츠를 고르면 잘 맞는 무기에 <span class="hfit">${FIT_SVG(12)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
     const up = `<div class="hflow">${hnode(SH(28), '강화 조각')}${HARR}${hnode(hbox(icon('blaster', 22) + '<em class="bdg">+5</em>', 'slot'), '강화')}${HARR}${hnode(augs, '5단계마다 증강')}</div>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '진화' : '100강');
     const evoH = `<div class="hflow">${evoNode(false, '+100')}${HARR}${evoNode(true, '★+0')}${HARR}${hnode(augs, '5강마다 스킬')}</div>

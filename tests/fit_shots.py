@@ -40,20 +40,20 @@ async def run(b, TH):
     has = lambda sel_: ev(f"!!document.querySelector({sel_!r})")
     # 정비로: 적을 다 나오게 하고 지운다. 무기 다섯, 파츠 몇 개
     await ev("(()=>{const S=Core.S;S.cheat.god=true;})()")
-    await ev("""(()=>{const S=Core.S,wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;S.shards=20000;
+    await ev("""(()=>{const S=Core.S;Core.test.endWave();S.gold=1e6;S.shards=20000;
       %s.forEach((t,k)=>{const w=Core.newWeapon(t);w.lv=w.hi=12+7*k;S.slots[k]=w;Core.dirty(w);});
-      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('area',2),P('knock',1),P('heat',2),P('shield',2),P('chill',0),P('ember',3),P('gamble',1)].forEach((it,i)=>S.inv[i]=it);
+      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('light',2),P('glass',1),P('heat',2),P('shield',2),P('spread',1),P('ember',3),P('gamble',1)].forEach((it,i)=>S.inv[i]=it);
       S.invDirty=true;S.slotDirty=true;})()""" % TYPES)
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)
     check(await ev("Core.S.prep.phase") == 'rest', f'{TH}: 정비 시간')
     check(await ev("JSON.stringify(Core.S.slots.map(w=>w.type))") == str(TYPES).replace("'", '"').replace(' ', ''), f'{TH}: 무기 다섯')
     # 인벤토리 파츠 → 무기 칸: 잘 맞는 칸에만 반짝임
-    for i, id_, tag in [(0, 'area', 'area'), (1, 'knock', 'knock'), (5, 'ember', 'ember'), (4, 'chill', 'chill')]:
+    for i, id_, tag in [(0, 'light', 'light'), (1, 'glass', 'glass'), (4, 'spread', 'spread')]:
         await tap(f'[data-inv="{i}"]')
         got, want, tg = await ev(FITS), await ev(f"({WANT})('{id_}')"), await ev(TGS)
         check(got == want and len(want) > 0 and tg == 5, f'{TH}: {id_} 고르면 반짝임 칸 {got} (표 {want}), 장착 가능 표시 {tg}칸')
-        if id_ in ('area', 'knock'): await shot('inv_' + tag)
+        if id_ in ('light', 'glass'): await shot('inv_' + tag)
         await tap(f'[data-inv="{i}"]')   # 다시 누르면 취소
         check(await ev(FITS) == [], f'{TH}: {id_} 취소하면 반짝임 없음')
     for i, id_ in [(2, 'dmg'), (6, 'gamble')]:
@@ -63,12 +63,12 @@ async def run(b, TH):
     await tap('[data-inv="3"]')
     check(await ev(FITS) == [] and await ev(TGS) == 0, f'{TH}: 기지 파츠는 반짝임 없음')
     await tap('[data-inv="3"]')
-    # 대장간 파츠 고르기: 레이저(3번 칸)의 빈 파츠 칸 → 저격 조준기·발화 장치 줄에 반짝임, 확장 모듈 줄은 없음
+    # 대장간 파츠 고르기: 레이저(3번 칸)의 빈 파츠 칸 → 다중 타격기(4) 줄에 따봉, 경량 프레임(0) 줄은 없음
     await tap('#forgeBtn'); await tap('[data-fw="3"]'); await tap('.fpt.empty')
     rows = await ev("[...document.querySelectorAll('[data-wput]')].map(e=>({i:+e.dataset.wput,fit:e.classList.contains('fit')&&!!e.querySelector('.fitic')}))")
     fit_ids = sorted([r['i'] for r in rows if r['fit']])
     want = await ev("[...Core.S.inv.keys()].filter(i=>{const it=Core.S.inv[i];return it&&it.kind==='p'&&!Core.PARTS[it.id].base&&Core.partFits(it.id,'laser');})")
-    check(fit_ids == sorted(want) and 1 in fit_ids and 0 not in fit_ids, f'{TH}: 대장간 파츠 고르기(레이저) 반짝임 줄 {fit_ids} (표 {want})')
+    check(fit_ids == sorted(want) and 4 in fit_ids and 0 not in fit_ids, f'{TH}: 대장간 파츠 고르기(레이저) 반짝임 줄 {fit_ids} (표 {want})')
     await shot('forge_laser', 0)
     await tap('[data-act=wpickBack]'); await tap('[data-act=wclose]')
     # 설정에서 끄기: 일시정지 → 설정 → 파츠 추천 끔 → 계속
