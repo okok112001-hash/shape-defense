@@ -335,6 +335,7 @@ b { font-weight: 600; }
 .curpart.g0 { border-color: var(--g0); } .curpart.g1 { border-color: var(--g1); } .curpart.g2 { border-color: var(--g2); } .curpart.g3 { border-color: var(--g3); }
 .curpart .tx { font-size: 12.5px; color: var(--ink); }
 .plist { display: flex; flex-direction: column; gap: 6px; }
+.plist > * { flex: none; }   /* 목록 높이가 막혀도 줄이 눌리지 않게 (전설 줄은 빛 때문에 overflow: hidden 이라 최소 높이가 0이 되어 설명이 잘렸다) */
 /* 파츠 고르기 창: 제목과 지금 장착한 파츠는 그대로 두고 목록만 스크롤한다 (목록이 길어도 위쪽이 눌려 잘리지 않게) */
 .modal.wpk { overflow: hidden; }
 .modal.wpk > * { flex: none; }
