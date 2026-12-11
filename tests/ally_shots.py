@@ -30,8 +30,8 @@ async def main():
           setInterval(()=>{{S.enemies.length=0;}},30);
           window.__iv=setInterval(()=>{{const w=S.slots[2],st=Core.stats(w),k=n%5,x=(k+0.5)*LW,y=H-Core.BUGLE.y0,big=n%7===3,t=ty[n%6],r=(t==='heavy'?16:t==='basic'?13:12)*(big?1.4:1);
             const ex=40+((n*137)%420),ey=90+((n*71)%220),sw=Core.BUGLE.soul*Math.min(1,Math.hypot(x-ex,y-ey)/Core.BUGLE.soulD);n++;
-            S.bullets.push({{x,y,vx:0,vy:-170,sp:170,dmg:0,st,hit:[],left:1e4,d0:1e4,c:st.color,r,pierce:1e9,rico:0,split:0,wt:sw,al:{{hp:50,ty:t,r,h0:50,big:big?1:0}}}});
-            S.fx.push({{k:'als',d:sw+0.6,t:sw+0.6,w:sw,x,y,ex,ey,r,c:st.color,big:big?1:0,sd:Math.random()}});}},{ms(650)});
+            S.bullets.push({{x,y,vx:0,vy:-Core.BUGLE.sp,sp:Core.BUGLE.sp,dmg:0,st,hit:[],left:1e4,d0:1e4,c:st.color,r,pierce:1e9,rico:0,split:0,wt:sw,al:{{hp:50,ty:t,r,h0:50,big:big?1:0}}}});
+            S.fx.push({{k:'als',d:sw+Core.BUGLE.fade,t:sw+Core.BUGLE.fade,w:sw,x,y,ex,ey,r,c:st.color,big:big?1:0,sd:Math.random()}});}},{ms(650)});
         }})()""")
         await pg.wait_for_timeout(ms(4000))
         for v in VS:

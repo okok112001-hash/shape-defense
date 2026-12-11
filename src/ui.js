@@ -8507,12 +8507,13 @@ function drawSplitFx(f, p) {
 function drawAllySummon(f, p) {
   const T = (1 - p) * f.d, c = f.c, L = VX.light, ln = L ? VX.mix(c, -0.25) : VX.mix(c, 0.35), sd = f.sd;
   const R = (f.r * 1.5 + 9) * (f.big ? 1.15 : 1), y = f.y;
-  // 넋: 쓰러진 자리 → 소환 자리, f.w 초(멀면 0.45초). 작은 불꽃 머리가 살짝 일렁이는 길을 내려가고, 굵어지는 꼬리가 따라오다 닿으면 바닥으로 빨려 든다
+  // 넋: 쓰러진 자리 → 소환 자리, f.w 초(멀면 BUGLE.soul 초). 작은 불꽃 머리가 살짝 일렁이는 길을 후다닥 내려가다 소환 자리에 가까워질수록 주춤하며 느려지고(감속 곡선, 사용자 2026-12-11),
+  // 꼬리는 머리가 조금 전에 있던 자리라 빠를 때 길고 느려지면 따라붙는다. 닿으면 바닥으로 빨려 든다
   const S0 = f.w || 0.2, T0 = S0 * 0.75;
   const dx = f.x - f.ex, dy = y - f.ey, D = Math.hypot(dx, dy);
   if (D > R * 1.5 && T < S0 + 0.25) {
-    const u = Math.min(1, T / S0), hd = u * u * (3 - 2 * u), lag = Math.min(0.5, 150 / D);
-    const tl = T < S0 ? Math.max(0, hd - lag) : 1 - lag + lag * VX.ease(Math.min(1, (T - S0) / 0.25), 2), bw = (sd - 0.5) * 0.5 * D;
+    const eo = (v) => 1 - Math.pow(1 - v, 3), u = Math.min(1, T / S0), hd = eo(u), lu = 0.22, tl0 = eo(1 - lu);
+    const tl = T < S0 ? eo(Math.max(0, u - lu)) : tl0 + (1 - tl0) * VX.ease(Math.min(1, (T - S0) / 0.25), 2), bw = (sd - 0.5) * 0.5 * D;
     const cx = (f.ex + f.x) / 2 + bw * dy / D, cy = (f.ey + y) / 2 - bw * dx / D, nx = -dy / D, ny = dx / D, ph = sd * 6.3 + VX.t * 9;
     const at = (v) => { const w = 1 - v, o = Math.sin(v * 9 + ph) * 3.5 * Math.sin(v * Math.PI); return [w * w * f.ex + 2 * w * v * cx + v * v * f.x + nx * o, w * w * f.ey + 2 * w * v * cy + v * v * y + ny * o]; };
     if (hd - tl > 0.004) {
@@ -8536,14 +8537,14 @@ function drawAllySummon(f, p) {
       for (let n = VX.rate(40); n > 0; n--) VX.spark(hx + (Math.random() - 0.5) * 5, hy + (Math.random() - 0.5) * 5, -ux * 20 + (Math.random() - 0.5) * 30, -uy * 20 - 15 * Math.random(), 0.3 + 0.25 * Math.random(), 0.9 + 0.7 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 3, 2);
     }
   }
-  const q = Math.max(0, (T - T0) / (f.d - T0)); if (T < T0) return;   // 넋이 닿을 무렵부터
-  const sm = 0.8, out = Math.max(0, (q - 0.4) / 0.6), al = 1 - out * out;
+  if (T < T0) return;   // 넋이 닿을 무렵부터. s: 그 뒤 흐른 초. 열리는 빠르기는 그대로, 다 열린 뒤 천천히 은은하게 사그라든다(남는 시간 BUGLE.fade, 사용자 2026-12-11)
+  const s = T - T0, hold = 0.45, out = Math.min(1, Math.max(0, (s - hold) / Math.max(0.2, f.d - T0 - hold))), sm = 0.8, al = 1 - out * out * (3 - 2 * out);
   {                           // 소환진: 납작한 고리가 선이 따라 그려지며 열리고, 조금 퍼지며 옅어진다. 안쪽 고리는 반대로 늦게
-    const tr = VX.ease(Math.min(1, q / 0.35), 2), rx = R * sm * (0.8 + 0.2 * tr + 0.25 * out), ry = rx * 0.3, tilt = (sd - 0.5) * 0.12, P = rx * 6.6;
+    const tr = VX.ease(Math.min(1, s / 0.28), 2), rx = R * sm * (0.8 + 0.2 * tr + 0.3 * out), ry = rx * 0.3, tilt = (sd - 0.5) * 0.12, P = rx * 6.6;
     ctx.beginPath(); ctx.ellipse(f.x, y - 2, rx, ry, tilt, 0, Math.PI * 2); ctx.fillStyle = rgba(c, (L ? 0.13 : 0.12) * tr * al); ctx.fill();
     ctx.setLineDash([P * tr, P]); ctx.lineDashOffset = -P * (0.25 + sd * 0.5);
     ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(ln, 0.85 * al); ctx.stroke();
-    const t2 = VX.ease(Math.max(0, Math.min(1, (q - 0.12) / 0.35)), 2);
+    const t2 = VX.ease(Math.max(0, Math.min(1, (s - 0.09) / 0.3)), 2);
     if (t2 > 0) { ctx.beginPath(); ctx.ellipse(f.x, y - 2, rx * 0.62, ry * 0.62, -tilt, 0, Math.PI * 2); ctx.setLineDash([P * 0.62 * t2, P]); ctx.lineDashOffset = P * 0.62 * (0.75 - sd * 0.4);
       ctx.lineWidth = 1; ctx.strokeStyle = rgba(ln, 0.55 * al); ctx.stroke(); }
     ctx.setLineDash([]); ctx.lineDashOffset = 0;
@@ -8554,14 +8555,14 @@ function drawAllySummon(f, p) {
     }
   }
   {                           // 빛 기둥: 바닥에서 가는 빛 기둥이 짧게 솟았다 가늘어지며 사그라든다. 바닥에 옅은 빛, 불티 몇 개
-    const up = VX.ease(Math.min(1, q / 0.25), 2), h = (66 + f.r * 2.4) * 0.7 * up, w = R * sm * 0.9 * (1 - 0.5 * out);
+    const up = VX.ease(Math.min(1, s / 0.2), 2), h = (66 + f.r * 2.4) * 0.7 * up * (1 - 0.35 * out), w = R * sm * 0.9 * (1 - 0.5 * out);
     VX.add();
     VX.column(f.x, y - h, y, w, c, (L ? 0.42 : 0.34) * al * (0.6 + 0.4 * up));
-    if (q < 0.5) VX.glow(f.x, y - 2, R * sm * 1.1, c, (L ? 0.28 : 0.3) * (1 - q * 2), R * 0.35);
+    if (s < 0.6) VX.glow(f.x, y - 2, R * sm * 1.1, c, (L ? 0.28 : 0.3) * (1 - s / 0.6), R * 0.35);
     VX.norm();
     const g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, rgba(ln, 0)); g.addColorStop(1, rgba(ln, 0.7 * al));
     ctx.fillStyle = g; ctx.fillRect(f.x - 0.7, y - h, 1.4, h);
-    if (q < 0.35) for (let n = VX.rate(14); n > 0; n--) VX.spark(f.x + (Math.random() - 0.5) * w * 1.4, y - 2 - Math.random() * h * 0.3, (Math.random() - 0.5) * 10, -40 - 50 * Math.random(), 0.4 + 0.3 * Math.random(), 0.9 + 0.7 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2);
+    if (s < 0.3 || out > 0 && out < 0.7) for (let n = VX.rate(s < 0.3 ? 14 : 3); n > 0; n--) VX.spark(f.x + (Math.random() - 0.5) * w * 1.4, y - 2 - Math.random() * h * 0.3, (Math.random() - 0.5) * 10, -40 - 50 * Math.random(), 0.4 + 0.3 * Math.random(), 0.9 + 0.7 * Math.random(), L ? VX.hot(c) : VX.mix(c, 0.5), 0, 2, 2);
   }
 }
 // 처치로 강화 조각을 얻음 (T32f 안 C, 자석 코어·강화 공명기·보급 상자 공용)
