@@ -37,7 +37,7 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       # T33g 레이저 나무: n 네 가지에 찍음 (가지 4개)
       'n': (4, 'laser', 100, 20, {'holdb': 3, 'lens': 2, 'always': 1, 'prismb': 3, 'mirror': 2, 'meltb': 3, 'frostb': 3}, 'frostsp', 'live'),
       # T33h 펄스 나무: o 택일 둘 고른 뒤 네 가지에 찍음, p 택일 확인 창
-      'o': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'afterg': 1, 'orbb': 3, 'fieldb': 3, 'well': 2, 'antigrav': 1}, 'ripple', 'live'),
+      'o': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'afterg': 1, 'orbb': 3, 'fieldb': 3, 'well': 2, 'antigrav': 1, 'buffer': 3}, 'guard', 'live'),
       'p': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'fieldb': 3, 'well': 2}, 'collapse', 'live', 'ask'),
       # T33i 박격포 나무: q 택일 둘 고른 뒤 네 가지에 찍음, r 택일 확인 창
       'q': (4, 'mortar', 100, 20, {'nukeb': 3, 'shockw': 2, 'fallout': 1, 'carpet': 3, 'missile': 3, 'crackb': 3, 'aftersh': 2}, 'mirv', 'live'),

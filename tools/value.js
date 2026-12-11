@@ -60,7 +60,7 @@ if (fs.existsSync(CAL_FILE)) {
 }
 
 /* ---------- 능력치 만들기 (core.js 의 stats 그대로) ---------- */
-const zeroSk = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];   // 가지 넷까지 (T33g 레이저)
+const zeroSk = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];   // 가지 다섯까지 (T33h 펄스 보루)
 function statsOf(type, o) {
   o = o || {};
   Core.newGame(H);

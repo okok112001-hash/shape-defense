@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "team:blaster,tesla,laser,rail:raw",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "pulse",
+   "br": "pulse.4",
+   "node": "buffer",
+   "name": "완충막",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.093,
+   "T": 1.275,
+   "ratio": 0.857,
+   "own": 1.093,
+   "ownT": 1.275,
+   "perPt": 0.36
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.4",
+   "node": "guard",
+   "name": "방호막",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.203,
+   "T": 1.556,
+   "ratio": 0.773,
+   "own": 1.101,
+   "ownT": 1.22,
+   "perPt": 0.48
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.4",
+   "node": "timewarp",
+   "name": "시간 왜곡",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 1.482,
+   "T": 2.241,
+   "ratio": 0.661,
+   "own": 1.232,
+   "ownT": 1.44,
+   "perPt": 0.57
+  }
+ ]
+}

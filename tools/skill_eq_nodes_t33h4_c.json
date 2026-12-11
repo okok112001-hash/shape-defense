@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "pulse",
+   "br": "pulse.4",
+   "node": "buffer",
+   "name": "완충막",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.459,
+   "T": 1.275,
+   "ratio": 1.144,
+   "own": 1.459,
+   "ownT": 1.275,
+   "perPt": 1.55
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.4",
+   "node": "guard",
+   "name": "방호막",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 2.76,
+   "T": 1.556,
+   "ratio": 1.774,
+   "own": 1.891,
+   "ownT": 1.22,
+   "perPt": 3.21
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.4",
+   "node": "timewarp",
+   "name": "시간 왜곡",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 4.344,
+   "T": 2.241,
+   "ratio": 1.938,
+   "own": 1.574,
+   "ownT": 1.44,
+   "perPt": 1.24
+  }
+ ]
+}

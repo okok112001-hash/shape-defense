@@ -61,7 +61,7 @@ window.__game = {'''
           const SK = { blaster: [[5,5,1],[0,0,0],[5,4,0]], shotgun: [[0,0,0],[5,4,0],[5,5,1]], laser: [[5,5,1],[0,0,0],[5,4,0]], pulse: [[0,0,0],[5,5,1],[5,4,0]] };
           const MK = [[[5,5,1],[5,4,0],[0,0,0]], [[0,0,0],[5,5,1],[5,4,0]], [[5,4,0],[0,0,0],[5,5,1]], [[5,5,1],[0,0,0],[5,4,0]], [[0,0,0],[5,4,0],[5,5,1]]];
           const PSK = [{novab: 3, echo: 2, twinstar: 1, orbb: 3, reson: 2, meteor: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2, rwback: 1}, {novab: 3, echo: 2, afterg: 1, ripple: 3, rwmulti: 2, rwback: 1},
-            {orbb: 3, reson: 2, meteor: 1, fieldb: 3, well: 2, antigrav: 1}, {ripple: 3, rwmulti: 2, rwback: 1, orbb: 3, reson: 2, meteor: 1}];   // T33h 펄스 나무 (DRAW_TEAM=pulse, 기준 html 은 모르는 노드를 버림)
+            {orbb: 3, reson: 2, meteor: 1, fieldb: 3, well: 2, antigrav: 1}, {ripple: 3, rwmulti: 2, rwback: 1, buffer: 3, guard: 2, timewarp: 1}];   // T33h 펄스 나무 (2026-12-11: 반중력 액티브, 보루) (DRAW_TEAM=pulse, 기준 html 은 모르는 노드를 버림)
           const MSK = [{nukeb: 3, shockw: 2, reactor: 1, crackb: 3, aftersh: 2, bigquake: 1}, {carpet: 3, bombbay: 1, airstrike: 1, nukeb: 3, shockw: 2, fallout: 1}, {missile: 3, mirv: 2, twinm: 1, crackb: 3, aftersh: 2, delayf: 1},
             {nukeb: 3, shockw: 2, fallout: 1, missile: 3, mirv: 2, twinm: 1}, {crackb: 3, aftersh: 2, delayf: 1, carpet: 3, bombbay: 1, airstrike: 1}];   // T33i 박격포 나무 (가지 둘씩, 기준 html 은 모르는 노드를 버림)
           const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2, hvarc: 1}, {thunderb: 3, efield: 2, cloud: 1, ballb: 3, spark: 2, twinball: 1}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
@@ -77,6 +77,7 @@ window.__game = {'''
           const RSK = [{beacon: 3, bwatch: 2, bboom: 1, laserm: 3, markv: 2, crack: 1}, {burst: 3, twinsn: 2, multiaim: 1, beacon: 3, bwatch: 2, bboom: 1}, {overkill: 3, relay: 2, streak: 1, laserm: 3, markv: 2},
             {beacon: 3, bwatch: 2, bboom: 1, burst: 3, twinsn: 2, multiaim: 1}, {laserm: 3, markv: 2, crack: 1, beacon: 3, bwatch: 2}];   // T33k 저격포 나무 (DRAW_TEAM=rail, 가지 둘씩)
           if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
+          if (team === 'pulse' && Core.agReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.agReady(k)) Core.act(k); }, 300);   // 반중력 (액티브)
           S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'acid' && Core.AC ? Object.assign({}, ASK[k]) : team === 'rail' ? Object.assign({}, RSK[k]) : team === 'laser' ? Object.assign({}, LSK[k]) : team === 'blaster' ? Object.assign({}, BSK[k]) : team === 'shotgun' ? Object.assign({}, GSK[k]) : team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : team === 'tesla' ? Object.assign({}, TSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         await pg.evaluate(FOE)
