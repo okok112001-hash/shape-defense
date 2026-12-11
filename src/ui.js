@@ -606,7 +606,7 @@ const itemName = (it) => it.kind === 't' ? '황금 티켓' : C.ITEMS[it.id].name
 const itemNum = (it) => it.kind === 'i' && (it.id === 'pouch' || it.id === 'stone') ? it.n : 0;   // 칸에 적는 수
 const BASEICON = (size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z"/><path d="M10 21v-5h4v5"/></svg>`;
 const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
-// 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 따봉 표식과 강조 테두리(2026-12-11). 설정 '파츠 추천'으로 끈다
+// 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 따봉 표식과 조금 더한 빛(2026-12-11). 설정 '파츠 추천'으로 끈다
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".28" d="M3 10.6h3.6v10H3z"/><path fill="currentColor" fill-opacity=".28" d="M6.6 11.2 9.9 4.6c.5-1 1.4-1.4 2.3-1.1 1.2.4 1.7 1.6 1.4 2.8l-.8 3.3h5.5c1.3 0 2.3 1.2 2 2.5l-1.5 7c-.2 1-1.1 1.7-2.1 1.7H6.6z"/></svg>`;   // 따봉 (손목 띠 + 엄지 든 주먹)
 // 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 칸 모서리의 그림은 spMark
@@ -655,7 +655,7 @@ function renderWeapons() {
     if (cr) h += `<span class="abic cr"><b>-5</b></span><i class="cd" style="${cdStyle(S.corr.t)}"></i>`;
     h += '</button>';
   }
-  elW.innerHTML = h; elW.classList.toggle('hasfit', h.includes('class="fitic'));
+  elW.innerHTML = h;
 }
 // 보스 능력 예고: 칸 표시에 쓰는 도우미
 const AB_COL = { lock: '#ff3d5a', corr: '#c04bff', ghost: '#1fa9bb' };
