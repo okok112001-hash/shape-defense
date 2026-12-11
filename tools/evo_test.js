@@ -426,7 +426,7 @@ function scene(type, lines, secs, opt) {
     const S = Core.S; S.enemies.length = 0; S.bullets.length = 0; S.fx.length = 0; const k0 = S.kills;
     const ew = foe2(250, 420), eb = foe2(250, 380, { boss: true, type: 'giant' }); w.n = Core.SLUG_N - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99;
     for (let i = 0; i < 40; i++) Core.step(1 / 60);
-    assert(ew.dead && S.kills === k0 + 1 && S.fx.some((f) => f.k === 'homer'), '홈런: 일반 적은 날아가 처치'); assert(!eb.dead && eb.hp < 1e12, '보스는 날아가지 않음');
+    assert(ew.dead && S.kills === k0 + 1 && S.fx.some((f) => f.k === 'homer'), '홈런: 일반 적은 날아가 처치'); assert(!eb.dead && eb.hp <= eb.maxHp * (1 - Core.BOSS_PCT) * 1.0001, '보스는 날아가지 않고 남은 체력의 BOSS_PCT ' + eb.hp / eb.maxHp);
     Core.SG.hr = 0; Core.dirty(w); S.enemies.length = 0; S.bullets.length = 0; const ew2 = foe2(250, 420); w.n = Core.SLUG_N - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99; for (let i = 0; i < 40; i++) Core.step(1 / 60);
     assert(!ew2.dead, '확률 0 이면 날아가지 않음'); Core.SG.hr = hr0; }
   { // 슬러그는 같은 적을 1초에 한 번만 밀어낸다: 2연발로 슬러그 두 발이 곧바로 이어 맞아도 한 번
@@ -530,10 +530,10 @@ function scene(type, lines, secs, opt) {
       e.x = 50; for (let i = 0; i < 60; i++) Core.step(1 / 60); assert(e.burnT > 1, '선을 벗어나도 화상이 남음'); }
     { const { w, S, st } = lz({ meltb: 3, ember: 2, vanish: 1 }); assert(st.vap === LS.vap);
       const v = foe2(250, 200, { hp: 100, maxHp: 100 }), bs = foe2(250, 220, { boss: true, type: 'giant', hp: 100, maxHp: 100 }); st.dmg = 100 * (1 - LS.vap) * 1.005; w.cd = 0; Core.step(1 / 60);
-      assert(v.dead && !bs.dead, '소멸: 체력 LS.vap 이하가 되면 증발 (보스 제외)'); assert(S.fx.some((f) => f.k === 'vap'), '하얀 섬광'); }
+      assert(v.dead && !bs.dead, '소멸: 체력 LS.vap 이하가 되면 증발 (보스는 LS.vap x BOSS_PCT)'); assert(S.fx.some((f) => f.k === 'vap'), '하얀 섬광'); }
     { const { w, S, st } = lz({ frostb: 3 }); const e = foe2(250, 300), bs = foe2(250, 200, { boss: true, type: 'giant' });
       for (let k = 0; k < LS.chN; k++) { assert(!(e.stunT > 0), '아직 안 얼음 ' + k); w.cd = 0; Core.step(1 / 60); }
-      assert(e.stunT > 0 && e.ice && S.fx.some((f) => f.k === 'frz'), '냉기 빔: ' + LS.chN + '겹이면 얼어붙음'); assert(Math.abs(e.stunT - 3 * LS.chT + 1 / 60) < 0.02, '얼림 = 랭크 x LS.chT (내성 첫 번)'); assert(!(bs.stunT > 0) && bs.slowPct > 0, '보스는 둔화');
+      assert(e.stunT > 0 && e.ice && S.fx.some((f) => f.k === 'frz'), '냉기 빔: ' + LS.chN + '겹이면 얼어붙음'); assert(Math.abs(e.stunT - 3 * LS.chT + 1 / 60) < 0.02, '얼림 = 랭크 x LS.chT (내성 첫 번)'); assert(bs.stunT > 0 && bs.ice && bs.stunT <= 3 * LS.chT * 0.5 + 1e-9, '보스는 절반 얼림 ' + bs.stunT);
       const e2 = foe2(250, 350); for (let k = 0; k < LS.chN - 1; k++) { w.cd = 0; Core.step(1 / 60); } Core.step(LS.chW + 0.1); w.cd = 0; Core.step(1 / 60); assert(!(e2.stunT > 0), LS.chW + '초 안 맞으면 겹이 처음부터'); }
     for (const k2 of [1, 2]) { const { w, S, st } = lz({ frostb: 3, frostsp: k2 }); const e = foe2(250, 300), nb = foe2(170, 290), n2 = foe2(90, 290), far = foe2(150, 100);
       const sh = () => { w.cd = 0; Core.step(1 / 60); }, ch = (o) => (o.ice && o.stunT > 0) ? 'F' : String(o.chs || 0);
@@ -578,7 +578,7 @@ function scene(type, lines, secs, opt) {
     { const { w, S, st } = pz({ fieldb: 3, well: 2, collapse: 1 }); w.cd = 99; const L = [foe2(200, 440), foe2(300, 470), foe2(250, 400)]; const bs = foe2(180, 330, { boss: true, type: 'giant' }), lo = foe2(260, 500); let blast = 0, minSp = 1e9, by0 = bs.y, bx0 = bs.x;
       for (let i = 0; i < 60 * (PL.clCd + 0.2); i++) { const h = L.map((e) => e.hp); Core.step(1 / 60); if (S.fx.some((f) => f.k === 'ring' && f.cl && f.t > f.d - 0.02)) { blast = S.t; minSp = Math.max(...L.map((e) => Math.hypot(e.x - L[0].x, e.y - L[0].y))); assert(L.every((e, j) => h[j] - e.hp >= st.dmg * PL.cl * 0.999), '붕괴: 모은 적에게 피해'); } }
       assert(Math.abs(blast - PL.clCd) < 0.05 && minSp < 40, '붕괴: PL.clCd 초마다 모았다가 터뜨림 ' + blast + ' 퍼짐 ' + minSp);
-      assert(bs.y === by0 && bs.x > bx0, '보스는 옆으로만 끌림 (위로 안 끎, 사용자 2026-12-10)'); assert(lo.cc > 0, '위로 끌린 몫은 누적 제어 내성에 쌓임'); }
+      assert(bs.y !== by0 && bs.x > bx0, '보스도 끌림 (절반 빠르기, 사용자 2026-12-12)'); assert(lo.cc > 0, '위로 끌린 몫은 누적 제어 내성에 쌓임'); }
     // 중력 우물 (사용자 2026-12-11): 역장 가운데에 모인 적은 최대 타격 수와 따로 더
     { const { w, S, st } = pz({ fieldb: 3, well: 2 }); w.cd = 0; assert(st.wlN === 2 * PL.wlN); const side = [], mid = [];
       for (const dx of [40, 55, 70, 85, 100]) { side.push(foe2(250 - dx, 500)); side.push(foe2(250 + dx, 500)); }
@@ -660,7 +660,7 @@ function scene(type, lines, secs, opt) {
     nkGo(w); assert(S.shells.some((q) => q.nuke === 1)); const y0 = out.y; let n = 0; while (!S.fx.some((f) => f.k === 'nuke') && n++ < 60) Core.step(1 / 60);
     const ND = st.dmg * (1 + 3 * MT.nk), brn = (e) => took(e) >= ND * 0.9999 && took(e) <= ND + st.dmg * 3 * MT.nkB * 0.05;   // 화상이 한 틱 더해질 수 있음
     assert(brn(t) && brn(inn), '표적·안쪽 적: D x (1 + 3 nk) ' + took(t) / ND); near(took(out), st.dmg * 2 * MT.sw, '충격파 피해'); near(y0 - out.y, MT.swKn, '충격파 밀어내기');
-    assert(t.stunT > MT.nkSt * 0.5 && inn.stunT > 0 && !(bin.stunT > 0) && !(out.stunT > 0), '핵에 맞은 적 기절 (보스 제외)');
+    assert(t.stunT > MT.nkSt * 0.5 && inn.stunT > 0 && bin.stunT > 0 && bin.stunT <= MT.nkSt * 0.5 + 1e-9 && !(out.stunT > 0), '핵에 맞은 적 기절 (보스는 절반)');
     near(t.burnDps, st.dmg * 3 * MT.nkB, '화상 초당 nkB r'); assert(bin.burnDps > 0 && !(out.burnDps > 0), '보스도 화상, 충격파는 화상 없음');
     near(took(bs), st.dmg * 2 * MT.sw, '보스도 충격파 피해'); assert.strictEqual(bs.x, 250 - R * 1.5); assert.strictEqual(took(far), 0, '2배 밖은 그대로');
     const nf = S.fx.find((f) => f.k === 'nuke'); assert(nf && Math.abs(nf.s2 - 2 * R) < 1e-9, '핵폭발 연출과 충격파 범위'); assert(S.fx.some((f) => f.k === 'boom' && f.nk), '보통 폭발 그림은 숨김');
@@ -751,7 +751,7 @@ function scene(type, lines, secs, opt) {
   // 대지진: eqCd 초마다 모든 적 eqSt 초 기절 (보스 제외), 기지에 가까운 적부터 최대 타격 수 x BIG_CAP 에게 D x eq
   { const { w, S, st } = mk({ crackb: 3, aftersh: 2, bigquake: 1 }); const L = []; for (let i = 0; i < 30; i++) L.push(foe2(30 + (i % 10) * 45, 60 + Math.floor(i / 10) * 120 + i)); const bq = foe2(250, 30, { boss: true, type: 'giant' });
     w.eqt = 0.001; Core.step(1 / 60); const hitN = L.filter((e) => e.hp < 1e12).length; assert.strictEqual(hitN + (bq.hp < 1e12 ? 1 : 0), st.capBig, '대지진: 큰 한 방 최대 타격 수');
-    assert(L.every((e) => e.stunT > MT.eqSt * 0.5) && !(bq.stunT > 0), '모든 적 기절 (맞지 않은 적도, 보스 제외)');
+    assert(L.every((e) => e.stunT > MT.eqSt * 0.5) && bq.stunT > 0 && bq.stunT <= MT.eqSt * 0.5 + 1e-9, '모든 적 기절 (맞지 않은 적도, 보스는 절반)');
     const near1 = L.slice().sort((a, b) => b.y - a.y)[0]; near(took(near1), st.dmg * MT.eq, '한 명 D x eq'); assert(S.fx.some((f) => f.k === 'eqk') && S.fx.some((f) => f.k === 'quake'), '흔들림과 금');
     let n = 1; const seen = new WeakSet(S.fx); for (let i = 0; i < 60 * (2 * MT.eqCd + 0.1); i++) { Core.step(1 / 60); for (const f of S.fx) if (f.k === 'eqk' && !seen.has(f)) { seen.add(f); n++; } } assert.strictEqual(n, 3, 'eqCd 초마다 ' + n);
     assert.strictEqual(Core.skillInfo(w, 'delayf').reason, 'alt', '택일: 지연 신관 잠김'); }
@@ -857,7 +857,7 @@ function scene(type, lines, secs, opt) {
     const BR = Core.BALL_BOOM_R, inn = foe2(250, 300), out = foe2(150 + BR * 0.8, 300 + BR * 0.8), boss = foe2(150 - BR * 0.9, 300, { boss: true, type: 'giant' });
     run(0.6);
     near(took(inn), st.dmg * TS.tw, '터짐 D x TS.tw'); near(took(boss), st.dmg * TS.tw, '보스도 피해');
-    assert(inn.stunT > Core.BALL_STUN - 0.4 && !(boss.stunT > 0), 'BALL_STUN 초 기절, 보스 제외'); assert.strictEqual(took(out), 0, '반경 밖은 그대로');
+    assert(inn.stunT > Core.BALL_STUN - 0.4 && boss.stunT > 0 && boss.stunT <= Core.BALL_STUN * 0.5 + 1e-9, 'BALL_STUN 초 기절, 보스는 절반'); assert.strictEqual(took(out), 0, '반경 밖은 그대로');
     assert(S.fx.some((f) => f.k === 'ballboom' && f.r === Core.BALL_BOOM_R)); }
   // 탐식 구체: 닿은 채 쓰러진 적마다 반경 + r0 x dvR (최대 dvMx 배), 시간 + dvT (최대 + dvTx)
   { const { w, S } = mk({ ballb: 3, spark: 2, devour: 1 }); foe2(250, 300); for (let k = 0; k < 4; k++) fireOnce(w); const b = S.pools.find((p) => p.kind === 'ball');
@@ -1026,8 +1026,8 @@ function scene(type, lines, secs, opt) {
   { const { S, st } = mk({ strongac: 3 }); near(st.aVuln, 3 * AC.sa, '강한 산 aVuln'); pool(S, st, 250, 300); const e = foe2(250, 300); run(0.1); near(e.corV, CK + 3 * AC.sa, '겹당 값'); }
   // 용해 2: 체력 2 dsv 이하 일반 적을 녹이고, 둘레 dsR 안의 적에게 부식 dsN 겹 (보스 포함). 보스는 녹지 않음
   { const { S, st } = mk({ strongac: 3, dsvb: 2 }); pool(S, st, 250, 300);
-    const a = foe2(250, 300, { hp: AC.dsv * 2 * 1e4 - 1, maxHp: 1e4 }), b = foe2(250, 340, { hp: 1e9, maxHp: 1e12 }), bo = foe2(200, 300, { hp: 1, maxHp: 1e8, boss: true, type: 'giant' }), far = foe2(250, 420, { hp: 1e9, maxHp: 1e12 });
-    Core.step(1 / 60); assert(a.dead && S.fx.some((f) => f.k === 'dsv'), '녹임'); assert(!bo.dead, '보스는 녹지 않음');
+    const a = foe2(250, 300, { hp: AC.dsv * 2 * 1e4 - 1, maxHp: 1e4 }), b = foe2(250, 340, { hp: 1e9, maxHp: 1e12 }), bo = foe2(200, 300, { hp: AC.dsv * 2 * 1e8 * 0.5, maxHp: 1e8, boss: true, type: 'giant' }), bo2 = foe2(300, 300, { hp: AC.dsv * 2 * 1e8 * Core.BOSS_PCT * 0.9, maxHp: 1e8, boss: true, type: 'giant' }), far = foe2(250, 420, { hp: 1e9, maxHp: 1e12 });
+    Core.step(1 / 60); assert(a.dead && S.fx.some((f) => f.k === 'dsv'), '녹임'); assert(!bo.dead && bo2.dead, '보스는 문턱 x BOSS_PCT 아래에서만 녹음');
     assert(b.cor >= AC.dsN, '튄 산: 부식 ' + AC.dsN + '겹 ' + b.cor); assert(bo.cor >= AC.dsN, '보스도 겹'); assert(!(far.cor > 0), '둘레 밖');
     assert(!S.pools.some((p) => p.acid && p !== S.pools[0]), '새 웅덩이 없음'); }
   // 왕수 (예전 방식 = 도구: 차면 바로): 부채꼴 안 체력 50% 이상 적 최대 wsN 명 (기지에 가까운 적부터)에게 최대 체력의 wsP, 보스 x wsB
@@ -2759,7 +2759,7 @@ Core.seed(null);
     Core.stunE(e, 0.1); near(e.stunT, 0.5 * Math.exp(-(((c1 * Math.exp(-1)) / C) ** 2)), '짧은 기절은 늘리지 않음(내성도 안 쌓임)', 1e-9);
     const k = foe2(250, 300, { speed: 0.05 }); Core.knockE(k, 30); near(300 - k.y, 30, '처음 밀치기 그대로', 1e-9); near(k.cc, 30 / (0.05 * Core.H), '밀린 거리 / 속도', 1e-9);
     const y1 = k.y; Core.knockE(k, 30); near(y1 - k.y, 30 * Math.exp(-(((k.cc - (y1 - k.y) / (0.05 * Core.H)) / C) ** 2)), '두 번째 밀치기는 줄어듦', 1e-6);
-    const b = foe2(250, 300, { boss: true, type: 'giant' }), w = put('pulse', 2, 10); w.parts[0] = { id: 'stun', g: 3 }; Core.dirty(w); const st = Core.stats(w); st.stun = 1; Core.hit(b, 1, st); assert.strictEqual(b.stunT, 0, '보스는 기절 없음'); }
+    const b = foe2(250, 300, { boss: true, type: 'giant' }), w = put('pulse', 2, 10); w.parts[0] = { id: 'stun', g: 3 }; Core.dirty(w); const st = Core.stats(w); st.stun = 1; Core.hit(b, 1, st); near(b.stunT, 0.8 * 0.5, '보스는 기절 절반 (BOSS_CC)', 1e-9); }
   // T33c2 산성 웅덩이도 적중 보정 (근접 사격). 체력이 너무 크면 작은 피해가 반올림에 묻혀 1e4
   { game(11); const w = put('acid', 2, 10); w.augs[0] = { id: 'a_close', g: 2 }; Core.dirty(w); const st = Core.stats(w); Core.S.spawnAcc = -1e9; Core.S.nextBoss = 1e9;
     const ef = foe2(200, Core.H * 0.4, { hp: 1e4, maxHp: 1e4 }), en = foe2(300, Core.H * 0.8, { hp: 1e4, maxHp: 1e4 }); Core.S.pools.length = 0; Core.acidPool(200, Core.H * 0.4, st); Core.acidPool(300, Core.H * 0.8, st); for (const o of Core.S.slots) if (o) o.cd = 99;

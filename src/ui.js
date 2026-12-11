@@ -2366,7 +2366,7 @@ function helpHtml() {
   } else if (helpPg === 3) {
     if (!C.BOSS_IDS.includes(helpB)) helpB = C.BOSS_IDS[0];
     const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '빙결'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>
-      <dl class="hdl"><dt>화상</dt><dd>몇 초 동안 계속 피해를 줍니다.</dd><dt>둔화</dt><dd>이동이 느려집니다.</dd><dt>빙결</dt><dd>잠깐 얼어서 멈춥니다. 보스는 멈추지 않고 둔화됩니다.</dd><dt>기절</dt><dd>잠깐 멈춥니다. 보스에게는 듣지 않습니다. 빙결·기절·밀쳐내기는 같은 적에게 잇달아 걸수록 덜 듣고, 잠시 지나면 다시 잘 듣습니다.</dd><dt>취약</dt><dd>받는 피해가 늘어납니다.</dd><dt>부식</dt><dd>산성 웅덩이 안에서 겹이 쌓이고, 겹마다 받는 피해가 ${Math.round(C.CORR_K * 100)}% 늘어납니다(${C.CORR_MAX}겹까지).</dd></dl>`;
+      <dl class="hdl"><dt>화상</dt><dd>몇 초 동안 계속 피해를 줍니다.</dd><dt>둔화</dt><dd>이동이 느려집니다.</dd><dt>빙결</dt><dd>잠깐 얼어서 멈춥니다.</dd><dt>기절</dt><dd>잠깐 멈춥니다. 빙결·기절·밀쳐내기는 같은 적에게 잇달아 걸수록 덜 듣고, 잠시 지나면 다시 잘 듣습니다.</dd><dt>취약</dt><dd>받는 피해가 늘어납니다.</dd><dt>부식</dt><dd>산성 웅덩이 안에서 겹이 쌓이고, 겹마다 받는 피해가 ${Math.round(C.CORR_K * 100)}% 늘어납니다(${C.CORR_MAX}겹까지).</dd><dt>보스</dt><dd>둔화·빙결·기절·밀쳐내기는 절반만 받고, 최대 체력에 비례한 피해와 즉사는 1/10만 받습니다.</dd></dl>`;
     const bosses = `<div class="hbp">${C.BOSS_IDS.map(helpBPick).join('')}</div><div class="hbsel">${bossCard(helpB)}</div>
       <p class="hnote"><b class="itag">황금 티켓</b> 보스 보상으로 드물게 나옵니다. 쓰면 다음 보스가 황금체가 됩니다.</p>`;
     body = sec('상태 이상', stat) + sec('보스', bosses);
