@@ -33,6 +33,7 @@ async def run(b, TH):
     for _ in range(40):
         if await ev("Core.actList(4).length===2"): break
         await wait(150)
+    await ev("Core.S.enemies.forEach(e=>{e.hp=e.maxHp=1e12;e.speed=0;})")   # 핵탄두가 겨눌 적이 사라지지 않게
     check(await ev("Core.actList(4).join()") == 'clutch,nk', f'{TH}: 액티브 둘 준비')
     slot = "[data-slot='4']"
     await pg.tap(slot); await wait(250)

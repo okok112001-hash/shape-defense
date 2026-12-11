@@ -376,13 +376,15 @@ b { font-weight: 600; }
 /* 기지 피해 (T17h): 화면 가장자리의 붉은 기운. 무늬는 ui hurtPaint, 투명도·크기는 hurtSync 가 매 프레임 */
 #spCv { position: absolute; z-index: 2; pointer-events: none; }   /* 특별 파츠: 무기 칸 위의 그림 (T18) */
 /* 액티브 고르기 (2026-12-11): 한 무기에 켤 수 있는 액티브가 둘 이상이면 두 번째 누름에서 칸 위에 뜬다 */
-#actPk { position: absolute; z-index: 4; display: flex; gap: 6px; padding: 6px 6px 5px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+#actPk { position: absolute; z-index: 4; display: flex; gap: 8px; padding: 8px 8px 6px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
 #actPk.in { animation: apIn .16s ease-out; }
 @keyframes apIn { from { opacity: 0; transform: translateY(6px) scale(.92); } }
-#actPk .ap { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 2px 2px 1px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: 13px var(--font-display); line-height: 1.1; }
-#actPk .ap canvas { width: 44px; height: 44px; }
-#actPk .ap:active { background: var(--shade); }
-#actPk .ap.off { opacity: .35; }
+#actPk .ap { --c: var(--accent); display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 66px; padding: 6px 6px 5px; margin-bottom: 4px;   /* 눌리는 키: 스킬 색 테두리와 옅은 면, 아래로 두꺼운 턱 */
+  border: 1.5px solid var(--c); border-radius: 12px; background: color-mix(in srgb, var(--c) 14%, var(--panel)); color: var(--ink); font: 13px var(--font-display); line-height: 1.1;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 70%, #000), 0 5px 8px rgba(0, 0, 0, .18); transition: transform .06s, box-shadow .06s; }
+#actPk .ap canvas { width: 40px; height: 40px; }
+#actPk .ap:active { transform: translateY(4px); box-shadow: 0 0 0 color-mix(in srgb, var(--c) 70%, #000), 0 1px 3px rgba(0, 0, 0, .18); background: color-mix(in srgb, var(--c) 26%, var(--panel)); }
+#actPk .ap.off { opacity: .35; transform: translateY(4px); box-shadow: none; }
 #actPk .tip { position: absolute; left: var(--tx, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: var(--panel); border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { #actPk.in { animation: none; } }
 #hurt { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
@@ -16629,7 +16631,7 @@ const AP_PIC = { clutch: spHoodPic, ws: spDropPic, nk: spNkPic, ag: spCuePic };
 const AP_RDY = { clutch: (k) => C.clutchReady(k), ws: (k) => C.wsReady(k), nk: (k) => C.nkReady(k), ag: (k) => C.agReady(k) };
 function apOpen(k, ids) {
   const w = C.S.slots[k]; apK = k; apW = w;   // 버튼 차례는 칸 오른쪽 위 표식과 같게 (오른쪽부터 actList 차례)
-  apEl.innerHTML = ids.slice().reverse().map((id) => `<button type="button" class="ap" data-ap="${id}"><canvas width="88" height="88"></canvas><span>${C.actName(id)}</span></button>`).join('') + '<i class="tip"></i>';
+  apEl.innerHTML = ids.slice().reverse().map((id) => `<button type="button" class="ap" data-ap="${id}" style="--c:${apCol(id, w)}"><canvas width="88" height="88"></canvas><span>${C.actName(id)}</span></button>`).join('') + '<i class="tip"></i>';
   const light = theme.scheme === 'light';
   apEl.querySelectorAll('button').forEach((b) => {
     const id = b.dataset.ap, g = b.querySelector('canvas').getContext('2d'), col = apCol(id, w), bg = col;
