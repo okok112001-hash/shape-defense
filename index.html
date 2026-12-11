@@ -375,6 +375,16 @@ b { font-weight: 600; }
 #fxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
 /* 기지 피해 (T17h): 화면 가장자리의 붉은 기운. 무늬는 ui hurtPaint, 투명도·크기는 hurtSync 가 매 프레임 */
 #spCv { position: absolute; z-index: 2; pointer-events: none; }   /* 특별 파츠: 무기 칸 위의 그림 (T18) */
+/* 액티브 고르기 (2026-12-11): 한 무기에 켤 수 있는 액티브가 둘 이상이면 두 번째 누름에서 칸 위에 뜬다 */
+#actPk { position: absolute; z-index: 4; display: flex; gap: 6px; padding: 6px 6px 5px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+#actPk.in { animation: apIn .16s ease-out; }
+@keyframes apIn { from { opacity: 0; transform: translateY(6px) scale(.92); } }
+#actPk .ap { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 2px 2px 1px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: 13px var(--font-display); line-height: 1.1; }
+#actPk .ap canvas { width: 44px; height: 44px; }
+#actPk .ap:active { background: var(--shade); }
+#actPk .ap.off { opacity: .35; }
+#actPk .tip { position: absolute; left: var(--tx, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: var(--panel); border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { #actPk.in { animation: none; } }
 #hurt { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
 #hurt[hidden] { display: none; }
 #hurt > i { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
@@ -5243,10 +5253,15 @@ function nukeCast(w, i, st) {
   return true;
 }
 function nkReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).nkCd && !(w.nkT > 0) && !!nukeAim(stats(w)); }
-// 액티브 스킬 (사신의 서약, 왕수, 핵탄두, 반중력): 웨이브 중(준비 시간 제외) 무기 칸을 두 번 누르면 켜진다. 여럿이면 함께
+// 액티브 스킬 (사신의 서약, 왕수, 핵탄두, 반중력): 웨이브 중(준비 시간 제외) 무기 칸을 두 번 누르면 켜진다. 여럿이면 화면이 고르게 한다 (아래 ACTS)
 function wsReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).ws && !(w.wsT > 0) && !!wsAim(k); }
-function actReady(k) { return clutchReady(k) || wsReady(k) || nkReady(k) || agReady(k); }
-function act(k) { let o = false; if (clutchReady(k)) o = clutch(k) || o; if (wsReady(k)) o = wsCast(S.slots[k], k, stats(S.slots[k])) || o; if (nkReady(k)) o = nukeCast(S.slots[k], k, stats(S.slots[k])) || o; if (agReady(k)) o = agCast(S.slots[k], k, stats(S.slots[k])) || o; return o; }
+// 둘 이상 켤 수 있으면 화면이 고르게 한다 (actList, 2026-12-11 사용자). act(k, id) 는 그것 하나만, id 가 없으면 모두 (도구용)
+const ACTS = [['clutch', () => PARTS.clutch.name, clutchReady, (k) => clutch(k)], ['ws', () => NEWSK.wangsu.name, wsReady, (k) => wsCast(S.slots[k], k, stats(S.slots[k]))],
+  ['nk', () => NEWSK.nukeb.name, nkReady, (k) => nukeCast(S.slots[k], k, stats(S.slots[k]))], ['ag', () => NEWSK.antigrav.name, agReady, (k) => agCast(S.slots[k], k, stats(S.slots[k]))]];
+function actReady(k) { return ACTS.some((a) => a[2](k)); }
+function actList(k) { return ACTS.filter((a) => a[2](k)).map((a) => a[0]); }
+function actName(id) { const a = ACTS.find((x) => x[0] === id); return a ? a[1]() : ''; }
+function act(k, id) { let o = false; for (const a of ACTS) if ((id == null || a[0] === id) && a[2](k)) o = !!a[3](k) || o; return o; }
 // 산성비: 레인 하나 전체. 비 맞는 적은 지속 피해와 웅덩이의 취약 효과 (최대 타격 수 x BIG_CAP 까지, 같은 무기의 비는 겹쳐도 한 번만). 폭우의 고이는 웅덩이는 puddles
 function rainTick(p, dt, seen) {
   const st = p.st, got = gotOf(seen, p.wk), list = CAND, hw = LW / 2; list.length = 0;
@@ -7147,7 +7162,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agAim, twM, actReady, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agAim, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
@@ -10656,7 +10671,11 @@ function tapSlot(k) {
     }
     renderWeapons(); renderBottom(); return;
   }
-  if (sel && sel.from === 'slot' && sel.k === k && C.actReady(k)) { const cb = C.clutchReady(k); C.act(k); sel = null; if (cb) Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 사신의 서약 (T18)·왕수 (T33l): 웨이브 중 두 번 누르면 켠다
+  if (apK >= 0) { apClose(); sel = null; renderWeapons(); renderBottom(); return; }   // 고르기 칸이 떠 있으면 무기 칸을 누르면 닫힌다
+  if (sel && sel.from === 'slot' && sel.k === k && C.actReady(k)) {   // 액티브 (사신의 서약·왕수·핵탄두·반중력): 웨이브 중 두 번 누르면 켠다. 둘 이상이면 칸 위에서 고른다 (2026-12-11)
+    const ids = C.actList(k); if (ids.length > 1) { apOpen(k, ids); Snd.play('tap'); return; }
+    apGo(k, ids[0]); return;
+  }
   if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
@@ -11105,6 +11124,7 @@ $('#app').addEventListener('click', (ev) => {
   }
   if (open) return;
   if (ds.inv != null) return tapInv(+ds.inv);
+  if (ds.ap) { if (apK >= 0) apGo(apK, ds.ap); return; }   // 액티브 고르기 칸
   if (ds.slot != null) return tapSlot(+ds.slot);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { ptrs.clear(); holdEnd(true); pause(); } });
@@ -16594,10 +16614,47 @@ function drawPipeTags(S, H) {
     const w = S.slots[k]; if (!w) continue;
     const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) * spRate(w) - 1) * 100);   // fr: 유격 동력기 (T18)
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    const sp = sel && sel.from === 'slot' && sel.k === k && C.actReady(k) ? '한 번 더' : '';   // 사신의 서약·왕수: 한 번 눌렀음 (한 번 더 누르면 켜진다)
+    const sp = sel && sel.from === 'slot' && sel.k === k && C.actReady(k) ? (apK === k ? ' ' : '한 번 더') : '';   // 사신의 서약·왕수: 한 번 눌렀음 (한 번 더 누르면 켜진다)
     ctx.fillText(sp || (w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;
+}
+/* ---------- 액티브 고르기 (2026-12-11 사용자) ---------- */
+// 한 무기에 켤 수 있는 액티브가 둘 이상일 때 두 번째 누름에서 칸 위에 버튼을 띄우고, 누른 것 하나만 켠다. 게임은 그대로 흐른다.
+// 버튼은 손을 뗀 뒤(click)에 만들고, 떠 있는 동안은 켤 수 있는지만 클래스로 바꾼다 (요소를 다시 만들지 않음)
+const apEl = document.createElement('div'); apEl.id = 'actPk'; apEl.hidden = true; $('#app').appendChild(apEl);
+let apK = -1, apW = null;
+function apCol(id, w) { const l = theme.scheme === 'light'; return id === 'ws' ? (l ? '#6f9a12' : '#d6f58a') : id === 'nk' ? (l ? '#d9651c' : '#ffb27a') : id === 'ag' ? (l ? '#1d9a72' : '#7af0c1') : C.WEAPONS[w.type].color; }
+const AP_PIC = { clutch: spHoodPic, ws: spDropPic, nk: spNkPic, ag: spCuePic };
+const AP_RDY = { clutch: (k) => C.clutchReady(k), ws: (k) => C.wsReady(k), nk: (k) => C.nkReady(k), ag: (k) => C.agReady(k) };
+function apOpen(k, ids) {
+  const w = C.S.slots[k]; apK = k; apW = w;   // 버튼 차례는 칸 오른쪽 위 표식과 같게 (오른쪽부터 actList 차례)
+  apEl.innerHTML = ids.slice().reverse().map((id) => `<button type="button" class="ap" data-ap="${id}"><canvas width="88" height="88"></canvas><span>${C.actName(id)}</span></button>`).join('') + '<i class="tip"></i>';
+  const light = theme.scheme === 'light';
+  apEl.querySelectorAll('button').forEach((b) => {
+    const id = b.dataset.ap, g = b.querySelector('canvas').getContext('2d'), col = apCol(id, w), bg = col;
+    g.setTransform(2, 0, 0, 2, 0, 0); g.beginPath(); g.arc(22, 22, 19, 0, 6.3); g.fillStyle = bg; g.fill();
+    g.translate(22, 22); g.scale(2.1, 2.1); AP_PIC[id](g, light ? '#ffffff' : '#0a1020', bg);
+  });
+  apEl.hidden = false; apEl.classList.remove('in'); void apEl.offsetWidth; apEl.classList.add('in'); apSync();
+}
+function apClose() { if (apK < 0) return; apK = -1; apW = null; apEl.hidden = true; apEl.innerHTML = ''; }
+function apGo(k, id) {
+  if (apK >= 0 && !AP_RDY[id](k)) return;       // 고르기 칸의 꺼진 버튼 (그사이 못 쓰게 됨)
+  const cb = id === 'clutch', ok = C.act(k, id);
+  apClose(); sel = null; if (ok && cb) Snd.play('wave');
+  renderWeapons(); renderBottom();
+}
+function apSync() {
+  if (apK < 0) return;
+  const S = C.S, k = apK, w = S && S.slots[k], P = S && S.prep;
+  if (mode !== 'play' || !w || w !== apW || !sel || sel.from !== 'slot' || sel.k !== k || !P || P.phase !== 'wave' || S.over || !C.actReady(k)) { apClose(); return; }
+  const el = elW.children[k]; if (!el) { apClose(); return; }
+  const a = $('#app').getBoundingClientRect(), q = el.getBoundingClientRect(), bw = apEl.offsetWidth, bh = apEl.offsetHeight;
+  const cx = q.left - a.left + q.width / 2, lf = Math.max(4, Math.min(a.width - bw - 4, cx - bw / 2)), tp = q.top - a.top - bh - 10;
+  const L = lf.toFixed(1) + 'px', T = tp.toFixed(1) + 'px', X = (cx - lf).toFixed(1) + 'px';
+  if (apEl.style.left !== L) apEl.style.left = L; if (apEl.style.top !== T) apEl.style.top = T; if (apEl.style.getPropertyValue('--tx') !== X) apEl.style.setProperty('--tx', X);
+  for (const b of apEl.children) if (b.dataset && b.dataset.ap) { const off = !AP_RDY[b.dataset.ap](k); if (b.classList.contains('off') !== off) b.classList.toggle('off', off); }
 }
 /* ---------- 특별 파츠 (T18): 무기 칸 위의 그림 ---------- */
 // 무기 칸은 다시 그려질 때마다 새 요소가 되므로, 그 위에 덮은 캔버스 하나에 매 프레임 그린다 (그릴 것이 있을 때만). 칸 위로 SPUP 만큼 전장에 걸친다.
@@ -18190,7 +18247,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  vltSync(); spSync(dt); dareSync(); chSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

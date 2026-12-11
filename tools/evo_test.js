@@ -679,6 +679,12 @@ function scene(type, lines, secs, opt) {
     assert(!Core.actReady(2), '정비 때는 못 씀'); Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60);
     foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(!S.shells.some((q) => q.nuke), '저절로는 안 쏨');
     assert(Core.actReady(2), '웨이브 중'); assert(Core.act(2) && !Core.actReady(2) && w.nkT === MT.nkCd && S.shells.some((q) => q.nuke), '쓰면 쿨타임'); }
+  // 액티브 둘 (핵탄두 + 사신의 서약): actList 로 둘 다 보이고, act(k, id) 는 고른 것 하나만 켠다 (2026-12-11)
+  { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.shards = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; w.parts[0] = { kind: 'p', id: 'clutch', g: 3 }; Core.dirty(w);
+    Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60); foe2(250, 300, { hp: 1e4, maxHp: 1e4 });
+    assert.deepStrictEqual(Core.actList(2), ['clutch', 'nk'], '둘 다 켤 수 있음'); assert.strictEqual(Core.actName('nk'), '핵탄두');
+    assert(Core.act(2, 'nk') && w.nkT > 0 && !w.cb, '핵탄두만'); assert.deepStrictEqual(Core.actList(2), ['clutch'], '서약은 남음');
+    assert(Core.act(2, 'clutch') && w.cb && Core.actList(2).length === 0, '서약'); }
   // 융단 폭격 1: 표적 레인을 따라 위로 3발, 한 발 D x (cp + cpK), 범위 80%. 폭탄창: 4발
   { const { w, S, st } = mk({ carpet: 1 }); const t = foe2(250, 400), e2 = foe2(250, 400 - st.blast), e3 = foe2(250, 400 - st.blast * 2), side = foe2(250 + st.blast * 1.6, 400 - st.blast);
     fireOnce(w); const sh = S.shells; assert.strictEqual(sh.length, 3, '3발'); const D = st.dmg * (MT.cp + MT.cpK);

@@ -357,6 +357,16 @@ b { font-weight: 600; }
 #fxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
 /* 기지 피해 (T17h): 화면 가장자리의 붉은 기운. 무늬는 ui hurtPaint, 투명도·크기는 hurtSync 가 매 프레임 */
 #spCv { position: absolute; z-index: 2; pointer-events: none; }   /* 특별 파츠: 무기 칸 위의 그림 (T18) */
+/* 액티브 고르기 (2026-12-11): 한 무기에 켤 수 있는 액티브가 둘 이상이면 두 번째 누름에서 칸 위에 뜬다 */
+#actPk { position: absolute; z-index: 4; display: flex; gap: 6px; padding: 6px 6px 5px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+#actPk.in { animation: apIn .16s ease-out; }
+@keyframes apIn { from { opacity: 0; transform: translateY(6px) scale(.92); } }
+#actPk .ap { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 2px 2px 1px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: 13px var(--font-display); line-height: 1.1; }
+#actPk .ap canvas { width: 44px; height: 44px; }
+#actPk .ap:active { background: var(--shade); }
+#actPk .ap.off { opacity: .35; }
+#actPk .tip { position: absolute; left: var(--tx, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: var(--panel); border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { #actPk.in { animation: none; } }
 #hurt { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
 #hurt[hidden] { display: none; }
 #hurt > i { position: absolute; inset: 0; opacity: 0; will-change: opacity; }

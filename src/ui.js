@@ -3491,7 +3491,11 @@ function tapSlot(k) {
     }
     renderWeapons(); renderBottom(); return;
   }
-  if (sel && sel.from === 'slot' && sel.k === k && C.actReady(k)) { const cb = C.clutchReady(k); C.act(k); sel = null; if (cb) Snd.play('wave'); renderWeapons(); renderBottom(); return; }   // 사신의 서약 (T18)·왕수 (T33l): 웨이브 중 두 번 누르면 켠다
+  if (apK >= 0) { apClose(); sel = null; renderWeapons(); renderBottom(); return; }   // 고르기 칸이 떠 있으면 무기 칸을 누르면 닫힌다
+  if (sel && sel.from === 'slot' && sel.k === k && C.actReady(k)) {   // 액티브 (사신의 서약·왕수·핵탄두·반중력): 웨이브 중 두 번 누르면 켠다. 둘 이상이면 칸 위에서 고른다 (2026-12-11)
+    const ids = C.actList(k); if (ids.length > 1) { apOpen(k, ids); Snd.play('tap'); return; }
+    apGo(k, ids[0]); return;
+  }
   if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
@@ -3940,6 +3944,7 @@ $('#app').addEventListener('click', (ev) => {
   }
   if (open) return;
   if (ds.inv != null) return tapInv(+ds.inv);
+  if (ds.ap) { if (apK >= 0) apGo(apK, ds.ap); return; }   // 액티브 고르기 칸
   if (ds.slot != null) return tapSlot(+ds.slot);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { ptrs.clear(); holdEnd(true); pause(); } });
@@ -9429,10 +9434,47 @@ function drawPipeTags(S, H) {
     const w = S.slots[k]; if (!w) continue;
     const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) * spRate(w) - 1) * 100);   // fr: 유격 동력기 (T18)
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
-    const sp = sel && sel.from === 'slot' && sel.k === k && C.actReady(k) ? '한 번 더' : '';   // 사신의 서약·왕수: 한 번 눌렀음 (한 번 더 누르면 켜진다)
+    const sp = sel && sel.from === 'slot' && sel.k === k && C.actReady(k) ? (apK === k ? ' ' : '한 번 더') : '';   // 사신의 서약·왕수: 한 번 눌렀음 (한 번 더 누르면 켜진다)
     ctx.fillText(sp || (w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);
   }
   ctx.globalAlpha = 1;
+}
+/* ---------- 액티브 고르기 (2026-12-11 사용자) ---------- */
+// 한 무기에 켤 수 있는 액티브가 둘 이상일 때 두 번째 누름에서 칸 위에 버튼을 띄우고, 누른 것 하나만 켠다. 게임은 그대로 흐른다.
+// 버튼은 손을 뗀 뒤(click)에 만들고, 떠 있는 동안은 켤 수 있는지만 클래스로 바꾼다 (요소를 다시 만들지 않음)
+const apEl = document.createElement('div'); apEl.id = 'actPk'; apEl.hidden = true; $('#app').appendChild(apEl);
+let apK = -1, apW = null;
+function apCol(id, w) { const l = theme.scheme === 'light'; return id === 'ws' ? (l ? '#6f9a12' : '#d6f58a') : id === 'nk' ? (l ? '#d9651c' : '#ffb27a') : id === 'ag' ? (l ? '#1d9a72' : '#7af0c1') : C.WEAPONS[w.type].color; }
+const AP_PIC = { clutch: spHoodPic, ws: spDropPic, nk: spNkPic, ag: spCuePic };
+const AP_RDY = { clutch: (k) => C.clutchReady(k), ws: (k) => C.wsReady(k), nk: (k) => C.nkReady(k), ag: (k) => C.agReady(k) };
+function apOpen(k, ids) {
+  const w = C.S.slots[k]; apK = k; apW = w;   // 버튼 차례는 칸 오른쪽 위 표식과 같게 (오른쪽부터 actList 차례)
+  apEl.innerHTML = ids.slice().reverse().map((id) => `<button type="button" class="ap" data-ap="${id}"><canvas width="88" height="88"></canvas><span>${C.actName(id)}</span></button>`).join('') + '<i class="tip"></i>';
+  const light = theme.scheme === 'light';
+  apEl.querySelectorAll('button').forEach((b) => {
+    const id = b.dataset.ap, g = b.querySelector('canvas').getContext('2d'), col = apCol(id, w), bg = col;
+    g.setTransform(2, 0, 0, 2, 0, 0); g.beginPath(); g.arc(22, 22, 19, 0, 6.3); g.fillStyle = bg; g.fill();
+    g.translate(22, 22); g.scale(2.1, 2.1); AP_PIC[id](g, light ? '#ffffff' : '#0a1020', bg);
+  });
+  apEl.hidden = false; apEl.classList.remove('in'); void apEl.offsetWidth; apEl.classList.add('in'); apSync();
+}
+function apClose() { if (apK < 0) return; apK = -1; apW = null; apEl.hidden = true; apEl.innerHTML = ''; }
+function apGo(k, id) {
+  if (apK >= 0 && !AP_RDY[id](k)) return;       // 고르기 칸의 꺼진 버튼 (그사이 못 쓰게 됨)
+  const cb = id === 'clutch', ok = C.act(k, id);
+  apClose(); sel = null; if (ok && cb) Snd.play('wave');
+  renderWeapons(); renderBottom();
+}
+function apSync() {
+  if (apK < 0) return;
+  const S = C.S, k = apK, w = S && S.slots[k], P = S && S.prep;
+  if (mode !== 'play' || !w || w !== apW || !sel || sel.from !== 'slot' || sel.k !== k || !P || P.phase !== 'wave' || S.over || !C.actReady(k)) { apClose(); return; }
+  const el = elW.children[k]; if (!el) { apClose(); return; }
+  const a = $('#app').getBoundingClientRect(), q = el.getBoundingClientRect(), bw = apEl.offsetWidth, bh = apEl.offsetHeight;
+  const cx = q.left - a.left + q.width / 2, lf = Math.max(4, Math.min(a.width - bw - 4, cx - bw / 2)), tp = q.top - a.top - bh - 10;
+  const L = lf.toFixed(1) + 'px', T = tp.toFixed(1) + 'px', X = (cx - lf).toFixed(1) + 'px';
+  if (apEl.style.left !== L) apEl.style.left = L; if (apEl.style.top !== T) apEl.style.top = T; if (apEl.style.getPropertyValue('--tx') !== X) apEl.style.setProperty('--tx', X);
+  for (const b of apEl.children) if (b.dataset && b.dataset.ap) { const off = !AP_RDY[b.dataset.ap](k); if (b.classList.contains('off') !== off) b.classList.toggle('off', off); }
 }
 /* ---------- 특별 파츠 (T18): 무기 칸 위의 그림 ---------- */
 // 무기 칸은 다시 그려질 때마다 새 요소가 되므로, 그 위에 덮은 캔버스 하나에 매 프레임 그린다 (그릴 것이 있을 때만). 칸 위로 SPUP 만큼 전장에 걸친다.
@@ -11025,7 +11067,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  vltSync(); spSync(dt); dareSync(); chSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }
