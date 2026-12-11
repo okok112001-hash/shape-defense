@@ -4412,7 +4412,11 @@ function step(dt) {
         if (o.dead || b.hit.indexOf(o) >= 0 || Math.hypot(o.x - b.x, o.y - b.y) > o.r + b.r * 0.8) continue;
         b.hit.push(o);
         const a = Math.min(b.al.hp, o.hp); smIn = alIn = true; hit(o, a, b.st, true, true, true); smIn = alIn = false;
-        if ((b.al.hp -= a) <= 1e-9) { b.dead = true; break; }
+        if ((b.al.hp -= a) <= 1e-9) {          // 체력을 다 씀: 승천 연출 (T32g, 화면 위로 나가는 것은 연출 없음)
+          b.dead = true;
+          fx({ k: 'alx', d: b.al.big ? 0.8 : 0.62, x: b.x, y: b.y, r: b.al.r, ty: b.al.ty, c: b.c, big: b.al.big, sp: b.sp, f: Math.max(0.35, Math.min(1, (b.al.hp + a) / b.al.h0)), b });
+          break;
+        }
       }
       continue;
     }

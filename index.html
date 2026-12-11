@@ -6360,7 +6360,11 @@ function step(dt) {
         if (o.dead || b.hit.indexOf(o) >= 0 || Math.hypot(o.x - b.x, o.y - b.y) > o.r + b.r * 0.8) continue;
         b.hit.push(o);
         const a = Math.min(b.al.hp, o.hp); smIn = alIn = true; hit(o, a, b.st, true, true, true); smIn = alIn = false;
-        if ((b.al.hp -= a) <= 1e-9) { b.dead = true; break; }
+        if ((b.al.hp -= a) <= 1e-9) {          // 체력을 다 씀: 승천 연출 (T32g, 화면 위로 나가는 것은 연출 없음)
+          b.dead = true;
+          fx({ k: 'alx', d: b.al.big ? 0.8 : 0.62, x: b.x, y: b.y, r: b.al.r, ty: b.al.ty, c: b.c, big: b.al.big, sp: b.sp, f: Math.max(0.35, Math.min(1, (b.al.hp + a) / b.al.h0)), b });
+          break;
+        }
       }
       continue;
     }
@@ -13703,6 +13707,53 @@ function drawAlly(b) {
     ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(L ? ln : VX.mix(c, 0.55), 0.95 * f * ae); ctx.stroke();
   }
 }
+// 사령 나팔의 아군이 체력을 다 씀 (T32g, 사용자가 고른 안 A "승천"): 날던 빠르기가 잦아들며 조금 더 오르고(넋 꼬리는 바로 사라짐, 성능),
+// 몸은 물결진 가로 띠 셋으로 나뉘어 아래 띠부터 차례로 위로 흩어지며 옅어진다. 넋 고리만 남아 한 번 밝아졌다가 천천히 떠오르며 옅어진다
+function drawAllyExit(f, p) {
+  const q = 1 - p, T = q * f.d, c = f.c, L = VX.light, ln = L ? VX.mix(c, -0.25) : c, r = f.r, a = { ty: f.ty, r }, u = VX.ui(f);
+  const sd = f.b ? VX.ui(f.b).sd : u.sd, t = RM.matches ? 0 : VX.t, F = f.f || 1, z = f.big ? 1.25 : 1, hot = L ? VX.hot(c) : VX.mix(c, 0.5);
+  const x = f.x, y = f.y - (f.sp || 102) * T * (1 - T / (2 * f.d));
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (u.n) for (let k = f.big ? 7 : 4; k > 0; k--) {   // 처음 한 번: 몸 둘레에서 넋 알갱이가 흩어져 오른다
+    const an = Math.random() * Math.PI * 2;
+    VX.spark(x + Math.cos(an) * r * 0.8, y + Math.sin(an) * r * 0.7, Math.cos(an) * 18, -60 - 40 * Math.random(), 0.45 + 0.3 * Math.random(), 0.9 + 0.7 * Math.random(), hot, 0, 2, 2);
+  }
+  {                                               // 몸: 물결진 가로 띠 셋, 아래 띠부터 위로 흩어짐
+    const N = 3, Y0 = y - r * 1.2, Y1 = y + r * 1.2, E = [], A = r * 0.16;
+    for (let i = 0; i <= N; i++) E.push(i === 0 ? Y0 - r : i === N ? Y1 + r : Y0 + (Y1 - Y0) * (i + (hash(sd * 13 + i) - 0.5) * 0.35) / N);
+    const edge = (i, xx) => E[i] + (i && i < N ? A * Math.sin((xx - x) / r * 2.3 + sd * 9 + i * 1.9) : 0);
+    const fc = rgba(c, (L ? 0.27 : 0.25) * F);
+    for (let i = 0; i < N; i++) {
+      const j = N - 1 - i, s = Math.max(0, Math.min(1, (q - j * 0.1 - 0.02) / 0.5)), al = Math.pow(1 - s, 1.6);   // j: 아래에서 몇 번째 (아래 띠가 먼저)
+      if (al < 0.02) continue;
+      const es = 1 - (1 - s) * (1 - s), rise = r * (0.5 + 0.5 * (N - 1 - j)) * z * es + 4 * es, dx = (hash(sd * 7 + i) - 0.5) * r * 0.6 * es;
+      ctx.save(); ctx.translate(dx, -rise);
+      ctx.beginPath();
+      for (let k = 0; k <= 8; k++) { const xx = x - r * 2 + r * 0.5 * k; ctx[k ? 'lineTo' : 'moveTo'](xx, edge(i, xx)); }
+      for (let k = 8; k >= 0; k--) { const xx = x - r * 2 + r * 0.5 * k; ctx.lineTo(xx, edge(i + 1, xx)); }
+      ctx.clip();
+      ctx.globalAlpha = al;
+      allyPath(a, x, y, 1 + 0.12 * es); ctx.fillStyle = fc; ctx.fill();   // 윤곽은 위 띠일수록 또렷 (drawAlly 의 세로 그러데이션 대신 띠마다 한 색)
+      ctx.lineWidth = (f.big ? 2.6 : 2) * (1 - 0.4 * s); ctx.strokeStyle = rgba(ln, (0.95 - 0.55 * i / (N - 1)) * F); ctx.stroke();
+      if (f.big) { allyPath(a, x, y, 0.7); ctx.lineWidth = 1.4; ctx.globalAlpha = 0.75 * al; ctx.stroke(); }
+      ctx.restore();
+      if (s > 0 && s < 0.7 && VX.rate(f.big ? 9 : 5) > 0) {   // 흩어지는 띠에서 이따금 알갱이
+        const yy = Math.max(y - r, Math.min(y + r, (E[i] + E[i + 1]) / 2)) - rise;
+        VX.spark(x + dx + (Math.random() - 0.5) * r * 1.4, yy,(Math.random() - 0.5) * 12, -50 - 40 * Math.random(), 0.4 + 0.25 * Math.random(), 0.8 + 0.6 * Math.random(), hot, 0, 2, 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  {                                               // 넋 고리: 한 번 밝아지고 천천히 떠오르며 조금 넓어지다 옅어진다
+    const top = a.ty === 'basic' ? 0.85 : a.ty === 'heavy' ? 0.87 : 1, gr = 1 + 0.14 * VX.ease(q, 2), rx = Math.max(5, r * 0.62) * gr, ry = rx * 0.28;
+    const hy = y - r * top - 4 - ry - rx * 0.15 + Math.sin(t * 2.6 + sd * 6.3) * 1.2 - 12 * z * VX.ease(q, 2), tilt = Math.sin(t * 1.7 + sd * 4) * 0.06;
+    const pk = Math.max(0, 1 - Math.abs(T - 0.07) / 0.12), o = Math.max(0, Math.min(1, (q - 0.3) / 0.7)), ra = (F + (1 - F) * Math.min(1, T / 0.08)) * (1 - o * o * (3 - 2 * o));
+    VX.add(); VX.glow(x, hy, rx * (1.5 + 0.5 * pk), c, (L ? 0.28 : 0.4) * ra * (1 + 0.7 * pk), rx * 0.55); VX.norm();
+    ctx.beginPath(); ctx.ellipse(x, hy, rx, ry, tilt, 0, Math.PI * 2);
+    ctx.lineWidth = 3.2; ctx.strokeStyle = rgba(c, 0.3 * ra); ctx.stroke();
+    ctx.lineWidth = 1.4 + 0.4 * pk; ctx.strokeStyle = rgba(L ? ln : VX.mix(c, 0.55), 0.95 * ra); ctx.stroke();
+  }
+}
 // 분열 탄창의 탄 (T32b): 작은 쐐기(뒤가 파인 화살촉)와 짧은 꼬리. 2차 탄은 조금 작다
 function drawSmagShot(b) {
   const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, c = b.c, L = VX.light, z = b.smg === 1 ? 1 : 0.8, tl = Math.min(1, (b.d0 - b.left) / 30), px = -uy, py = ux;
@@ -15817,6 +15868,7 @@ function drawFx(f, H) {
     case 'hkx': drawHuntX(f, p); break;     // 연속 사냥: 처치한 자리의 ✕ 자국
     case 'smx': drawSplitFx(f, p); break;   // 분열 탄창: 갈라지는 순간
     case 'als': drawAllySummon(f, p); break;   // 사령 나팔: 소환
+    case 'alx': drawAllyExit(f, p); break;     // 사령 나팔: 아군이 체력을 다 써 승천 (T32g)
     case 'shd': drawShardFx(f, p); break;   // 처치로 강화 조각을 얻음
     case 'chip': drawChip(f, p); break;         // 균열: 떨어져 나가는 조각
     case 'dsv': drawDissolve(f, p); break;      // 용해: 녹아 가라앉는 몸과 거품

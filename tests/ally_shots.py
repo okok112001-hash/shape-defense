@@ -1,6 +1,8 @@
 """사령 나팔 넋·아군 모습 캡처 (2026-12-08). 적을 비운 전장에 넋(쓰러진 자리 → 레인 바닥)과 아군을 일정하게 띄운다.
    python tests/ally_shots.py [테마] [후보들(쉼표, 예: A,B,C)] [느림 배수] [장수] [간격ms] -> dist/ally/<테마>_<후보>.png (전장을 한 줄로)
-   느림 배수 < 1 이면 performance.now 를 늦춰 게임 전체를 늦게 돌린다(넋이 내려오는 모습 확인용)"""
+   느림 배수 < 1 이면 performance.now 를 늦춰 게임 전체를 늦게 돌린다(넋이 내려오는 모습 확인용)
+   후보에 X 를 넣으면 승천(체력을 다 써 사라짐, T32g) 장면: 멈춘 아군 다섯(마지막은 강한 아군)을 한꺼번에 사라지게 하고 차례로 찍는다
+   -> dist/ally/<테마>_exit.png (세로로 프레임, 각 줄 왼쪽에 연출이 지난 비율). 예: python tests/ally_shots.py paper X 0.15"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -34,7 +36,7 @@ async def main():
             S.fx.push({{k:'als',d:sw+Core.BUGLE.fade,t:sw+Core.BUGLE.fade,w:sw,x,y,ex,ey,r,c:st.color,big:big?1:0,sd:Math.random()}});}},{ms(650)});
         }})()""")
         await pg.wait_for_timeout(ms(4000))
-        for v in VS:
+        for v in [v for v in VS if v != 'X']:
             await ev(f"window.ALLY_V='{v}'")
             fs = []
             for i in range(NS):
@@ -57,6 +59,27 @@ async def main():
         sheet = Image.new('RGB', (ims[0].width, sum(im.height for im in ims) + 10 * (len(ims) - 1)), 'white'); y = 0
         for im in ims: sheet.paste(im, (0, y)); y += im.height + 10
         sp = os.path.join(OUT, f'{TH}_zoom.png'); sheet.save(sp); print(sp)
+        if 'X' in VS:
+            for rep in range(2):
+                await ev("""(()=>{const S=Core.S,cv=document.querySelector('canvas'),H=Math.round(cv.height/cv.width*500);S.bullets.length=0;S.fx.length=0;
+                  const st=Core.stats(S.slots[2]);[['basic',13,0,1],['runner',12,0,0.6],['swarm',12,0,1],['heavy',16,0,0.35],['basic',18,1,1]].forEach(([t,r,big,hf],k)=>
+                    S.bullets.push({x:(k+0.5)*100,y:H*0.45,vx:0,vy:0,sp:Core.BUGLE.sp,dmg:0,st,hit:[],left:1e4,d0:1e4+300,c:st.color,r,pierce:1e9,rico:0,split:0,al:{hp:50*hf,ty:t,r,h0:50,big}}));})()""")
+                await pg.wait_for_timeout(ms(500))
+                await ev("""(()=>{const S=Core.S;S.bullets.forEach(b=>{if(!b.al)return;const d=b.al.big?0.8:0.62;
+                  S.fx.push({k:'alx',d,t:d,x:b.x,y:b.y,r:b.al.r,ty:b.al.ty,c:b.c,big:b.al.big,sp:b.sp,f:Math.max(0.35,Math.min(1,b.al.hp/b.al.h0)),b});});S.bullets.length=0;})()""")
+                fs, lb = [], []
+                for i in range(9):
+                    box = await ev("(()=>{const r=document.querySelector('canvas').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()")
+                    q = await ev("(()=>{const f=Core.S.fx.find(f=>f.k==='alx'&&!f.big);return f?1-f.t/f.d:1})()")
+                    f = os.path.join(OUT, f'_{TH}_exit_{i}.png'); await pg.screenshot(path=f, clip={'x': box[0], 'y': box[1] + box[3] * 0.45 - 75, 'width': box[2], 'height': 110}); fs.append(f); lb.append(q)
+                    if q >= 1: break
+                    await pg.wait_for_timeout(ms(60))
+            ims = [Image.open(f) for f in fs]
+            from PIL import ImageDraw
+            sheet = Image.new('RGB', (ims[0].width, sum(im.height for im in ims) + 6 * (len(ims) - 1)), 'white'); y = 0
+            for im, q in zip(ims, lb):
+                sheet.paste(im, (0, y)); ImageDraw.Draw(sheet).text((6, y + 4), f'{q:.2f}', fill=(200, 0, 0)); y += im.height + 6
+            sp = os.path.join(OUT, f'{TH}_exit.png'); sheet.save(sp); print(sp)
         print('errs', errs)
         await b.close()
 asyncio.run(main())
