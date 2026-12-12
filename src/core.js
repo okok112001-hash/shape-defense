@@ -3897,8 +3897,7 @@ function gdBreak(w, slot, st, wx) {
   bigFrom(wx, H, 'nova');
   for (const e of list) hit(e, st.dmg * PL.gdD, st, true);
   bigFrom(null);
-  fx({ k: 'gdbrk', d: 1.1, x: wx, y: H, r: R, c: st.color, sd: rnd() });
-  fx({ k: 'quake', d: 0.25, a: 0.5 });
+  fx({ k: 'gdbrk', d: 0.9, x: wx, y: H, r: R, c: st.color, sd: rnd() });
   snd('boom');
 }
 // 시간 왜곡: 무기 자리에서 역장 반경까지 PL.twD 초 동안 퍼지는 물결. 지나간 무기와 적에게 PL.twT 초 동안 (w.twU, e.twU)

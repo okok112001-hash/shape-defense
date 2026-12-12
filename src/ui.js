@@ -7048,10 +7048,9 @@ function drawBuffer(x, R, st, w, k) {
   };
   if (!br) {
     const hk = gd && GDH[k] != null && t >= GDH[k] ? Math.max(0, 1 - (t - GDH[k]) / 0.4) : 0;   // 막 대신 받은 직후: 막과 금이 잠깐 밝아짐
-    const fl = gd && f < 0.3 ? 0.7 + 0.3 * Math.sin(t * 21 + sd) * Math.sin(t * 7.3 + sd * 2) : 1;   // 거의 다 닳으면 막이 불안하게 깜빡임
-    line(R, 1.3 + 1.2 * shell + 1.5 * hk, (0.55 + 0.3 * shell) * fl + 0.4 * hk, Math.PI, TAU);
-    if (gd) line(R - 5, 1, 0.35 * shell * fl, Math.PI, TAU);
-    if (gd && f < 0.9) gdCracks(x, H, R, (0.9 - f) / 0.9, sd, col, L, hk);
+    line(R, 1.3 + 1.2 * shell + 0.5 * hk, 0.55 + 0.3 * shell + 0.3 * hk, Math.PI, TAU);
+    if (gd) line(R - 5, 1, 0.35 * shell, Math.PI, TAU);
+    if (gd && f < 0.88) gdCracks(x, H, R, (0.88 - f) / 0.88, sd, col, L, hk);
   } else {                                         // 깨진 막이 다시 차오름: 양쪽 밑에서 위로
     const h = Math.PI / 2 * f;
     line(R, 1.2, 0.5, Math.PI, Math.PI + h); line(R, 1.2, 0.5, TAU - h, TAU);
@@ -7059,86 +7058,58 @@ function drawBuffer(x, R, st, w, k) {
     ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.arc(x, H, R, Math.PI + h, TAU - h); ctx.lineWidth = 1; ctx.strokeStyle = rgba(col, 0.25); ctx.stroke(); ctx.setLineDash([]);
   }
 }
-// 방호막의 금 (dm 0~1: 닳은 정도). 막 선 조금 바깥에서 시작해 안쪽으로 꺾이며 뻗고, 중간에서 곁금이 갈라진다.
-//   자리는 무기마다 고정이라 닳을수록 같은 자리의 금이 길어지고 새 금이 는다. 옅고 넓은 띠 위에 짙은 선 (hk: 막이 대신 받은 직후 밝아짐)
+// 방호막의 금 (dm 0~1: 닳은 정도). 막 선에서 안쪽으로 가늘게 꺾이며 뻗는다. 자리는 무기마다 고정이고 막 위에 고르게 흩어져,
+//   닳을수록 같은 자리의 금이 길어지고 새 금이 는다. 많이 닳으면 짧은 곁금 (hk: 막이 대신 받은 직후 잠깐 밝아짐)
 const GDH = [];   // 무기 칸마다 방호막이 마지막으로 대신 받은 때 (VX.t)
 function gdCracks(x, H, R, dm, sd, col, L, hk) {
-  const n = Math.min(9, Math.ceil(dm * 9.5));
+  const n = Math.min(7, Math.ceil(dm * 7.5));
   ctx.beginPath();
   for (let i = 0; i < n; i++) {
-    const a = Math.PI + Math.PI * (0.06 + 0.88 * ((hash(sd) + i * 0.618 + 0.08 * hash(sd + i * 4.7)) % 1)), grow = Math.min(1, (dm * 9.5 - i) / 2.5);   // 새로 생긴 금은 짧게 시작해 자람
-    const l = (12 + 20 * hash(sd + i * 2.3)) * (0.55 + 0.75 * dm) * (0.35 + 0.65 * grow);
-    let b = a, px = x + Math.cos(a) * (R + 4), py = H + Math.sin(a) * (R + 4); ctx.moveTo(px, py);
-    for (let j = 1; j <= 4; j++) {
-      b += (hash(sd + i * 9.1 + j) - 0.5) * 0.07; const rr = R + 4 - l * j / 4; px = x + Math.cos(b) * rr; py = H + Math.sin(b) * rr; ctx.lineTo(px, py);
-      if (j === 2 && dm > 0.3) {                    // 곁금
-        const s = hash(sd + i * 3.9) < 0.5 ? -1 : 1, bl = l * 0.45 * Math.min(1, (dm - 0.3) / 0.3), bb = b + s * (0.04 + 0.04 * hash(sd + i * 6.1));
-        ctx.lineTo(x + Math.cos(bb) * (rr - bl * 0.5), H + Math.sin(bb) * (rr - bl * 0.5)); ctx.lineTo(x + Math.cos(bb + s * 0.04) * (rr - bl), H + Math.sin(bb + s * 0.04) * (rr - bl)); ctx.moveTo(px, py);
-      }
+    const a = Math.PI + Math.PI * (0.1 + 0.8 * ((hash(sd) + i * 0.618 + 0.06 * hash(sd + i * 4.7)) % 1)), l = (10 + 14 * hash(sd + i * 2.3)) * (0.6 + 0.8 * dm);
+    let b = a, px = x + Math.cos(a) * R, py = H + Math.sin(a) * R; ctx.moveTo(px, py);
+    for (let j = 1; j <= 3; j++) {
+      b += (hash(sd + i * 9.1 + j) - 0.5) * 0.12; const rr = R - l * j / 3; px = x + Math.cos(b) * rr; py = H + Math.sin(b) * rr; ctx.lineTo(px, py);
+      if (j === 1 && dm > 0.45) { const s = hash(sd + i * 3.9) < 0.5 ? -1 : 1, bl = l * 0.4 * Math.min(1, (dm - 0.45) / 0.3); ctx.lineTo(x + Math.cos(b + s * 0.07) * (rr - bl), H + Math.sin(b + s * 0.07) * (rr - bl)); ctx.moveTo(px, py); }
     }
   }
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.lineWidth = 4 + 2 * hk; ctx.strokeStyle = rgba(col, (L ? 0.22 : 0.2) + 0.25 * hk); ctx.stroke();
-  ctx.lineWidth = 1.7 + 0.5 * hk; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.55) : '#ffffff', 0.85 + 0.15 * hk); ctx.stroke();
-  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.45) : '#ffffff', 0.8 + 0.2 * hk); ctx.stroke();
 }
-// 막을 뚫고 들어온 적: 닿은 자리의 막이 안쪽으로 깊이 눌렸다가 몇 번 출렁이며 잦아들고, 그 떨림이 막을 따라 양쪽으로 번져 간다
-//   (눌린 폭과 출렁임은 적의 크기와 함께). 닿은 자리에 빛과 물결
+// 막을 뚫고 들어온 적: 들어온 자리에서 막을 따라 양쪽으로 잔물결이 퍼져 나가며 잦아든다 (보스면 조금 크게). 들어온 자리에 작은 물결
 function drawBfRip(f, p) {
-  const q = 1 - p, T = q * f.d, col = f.c, L = VX.light, H = C.H, R = f.r, big = f.big, A0 = big ? 26 : 15, fa = f.a < 0 ? f.a + TAU : f.a;   // atan2 는 -π~0, 막은 π~2π
-  const A = A0 * Math.exp(-2.6 * q) * Math.cos(T * 13), wd = big ? 0.3 : 0.22, tw = 0.25 + T * 2.4, A1 = A0 * 0.45 * Math.exp(-2.4 * q), N = 48, fd = 1 - q;
-  const s0 = Math.max(Math.PI, fa - tw - 0.45), s1 = Math.min(TAU, fa + tw + 0.45);   // 떨림이 닿은 몫만 (여럿이 들어와도 막 전체를 겹쳐 긋지 않게)
+  const q = 1 - p, T = q * f.d, col = f.c, L = VX.light, H = C.H, R = f.r, fa = f.a < 0 ? f.a + TAU : f.a;   // atan2 는 -π~0, 막은 π~2π
+  const A = (f.big ? 4.5 : 3) * Math.pow(1 - q, 0.8), wd = f.big ? 0.16 : 0.12, tw = T * 1.7, ink = L ? VX.mix(col, -0.3) : VX.hot(col);
   ctx.beginPath();
-  for (let i = 0; i <= N; i++) {
-    const th = s0 + (s1 - s0) * i / N, z = (th - fa) / wd, d1 = (th - fa - tw) / 0.2, d2 = (th - fa + tw) / 0.2;
-    const rr = R - A * Math.exp(-z * z) - A1 * (Math.exp(-d1 * d1) + Math.exp(-d2 * d2)) * Math.sin(T * 11);
-    const px = f.cx + Math.cos(th) * rr, py = H + Math.sin(th) * rr; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+  for (const s of tw < 0.02 ? [1] : [-1, 1]) {
+    const c = fa + s * tw, e = Math.min(1, (c - Math.PI) / 0.2, (TAU - c) / 0.2); if (e <= 0) continue;   // 막 끝에 닿으면 옅어짐
+    const s0 = Math.max(Math.PI, c - 2.6 * wd), s1 = Math.min(TAU, c + 2.6 * wd);
+    for (let i = 0; i <= 16; i++) {
+      const th = s0 + (s1 - s0) * i / 16, z = (th - c) / wd, rr = R + A * e * Math.exp(-z * z * 0.6) * Math.cos(z * 2.4 - s * T * 9);
+      const px = f.cx + Math.cos(th) * rr, py = H + Math.sin(th) * rr; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
   }
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.lineWidth = 7 * fd + 1; ctx.strokeStyle = rgba(col, (L ? 0.2 : 0.18) * fd); ctx.stroke();
-  ctx.lineWidth = 2.8 * fd + 0.8; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : VX.hot(col), 0.95 * fd); ctx.stroke();
-  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
-  VX.add();
-  if (T < 0.2) VX.glow(f.x, f.y, (big ? 26 : 18) * (1 + T * 2), col, 0.8 * (1 - T / 0.2), 6);
-  if (q < 0.6) { const v = q / 0.6; VX.wave(f.x, f.y, 8 + (big ? 36 : 26) * VX.ease(v, 2), col, 0.7 * (1 - v), 0.35 + 0.5 * v); }
-  VX.norm();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(ink, 0.85 * (1 - q)); ctx.stroke();
+  if (q < 0.5) { const v = q / 0.5; VX.add(); VX.wave(f.x, f.y, 6 + 18 * VX.ease(v, 2), col, 0.6 * (1 - v), 0.4 + 0.5 * v); VX.norm(); }
 }
-// 방호막이 대신 받음: 닿은 자리에 납작한 빛, 막 전체가 밝아지고 금이 번쩍임 (drawBuffer 가 GDH 로)
+// 방호막이 대신 받음: 닿은 자리에 납작한 빛, 막 전체가 잠깐 밝아지고 금도 조금 밝아짐 (drawBuffer 가 GDH 로)
 function drawGdHit(f, p) {
   const q = 1 - p, col = f.c, H = C.H, k = Math.floor(f.cx / C.LW), t0 = VX.t - q * f.d;
   if (GDH[k] == null || GDH[k] < t0 - 0.02 || GDH[k] > VX.t) GDH[k] = t0;
   VX.add();
-  VX.glow(f.x, H - 6, 22 + 16 * q, col, 0.85 * (1 - q), 8);
-  VX.wave(f.cx, H, f.r, col, 0.75 * (1 - q), 0.15, true);
+  VX.glow(f.x, H - 6, 18 + 12 * q, col, 0.75 * (1 - q), 8);
+  VX.wave(f.cx, H, f.r, col, 0.6 * (1 - q), 0.15, true);
   VX.norm();
 }
-// 방호막이 깨짐: 막 전체에 금이 번쩍 퍼지고 (0.12초), 막이 휘어진 조각으로 쪼개져 바깥으로 튀며 돌다 떨어진다. 작은 세모 부스러기와 불티, 크게 퍼지는 물결
+// 방호막이 깨짐: 막 선이 잠깐 하얗게 번쩍이고, 막 조각 (작은 세모)이 바깥으로 튀며 돌다 떨어지고, 퍼지는 물결
 function drawGdBrk(f, p) {
-  const u = VX.ui(f), q = 1 - p, T = q * f.d, col = f.c, L = VX.light, H = C.H, sd = u.sd * 53, R = f.r, hot = VX.hot(col), ink = L ? VX.mix(col, -0.45) : hot, D0 = 0.12;
-  if (u.n) for (let i = 0; i < 26; i++) { const a = Math.PI + Math.PI * Math.random(), v = 120 + 200 * Math.random(); VX.spark(f.x + Math.cos(a) * R, H + Math.sin(a) * R, Math.cos(a) * v, Math.sin(a) * v, 0.35 + 0.35 * Math.random(), 1 + 0.9 * Math.random(), hot, 140, 2, 1); }
-  VX.add();
-  if (T < 0.25) VX.glow(f.x, H - R * 0.5, R * 1.1, col, 0.55 * (1 - T / 0.25));
-  const v = T / 0.6; if (v < 1) VX.wave(f.x, H, R * (1 + 0.6 * VX.ease(v, 2)), col, 0.9 * VX.fade(v), 0.25 + 0.6 * v, true);
-  VX.norm();
-  if (T < D0) {                                  // 금이 쫙 퍼지며 막이 하얗게 번쩍임
-    const k = T / D0;
-    ctx.beginPath(); ctx.arc(f.x, H, R, Math.PI, TAU); ctx.lineWidth = 3 + 2 * k; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : '#ffffff', 0.9); ctx.stroke();
-    gdCracks(f.x, H, R, 0.6 + 0.4 * k, sd, col, L, 1);
-  }
-  const al = Math.max(0, Math.min(1, (f.d - T) / 0.35)), Ts = Math.max(0, T - D0 * 0.6), NS = 16;   // 휘어진 막 조각
-  if (T >= D0 * 0.6) for (let i = 0; i < NS; i++) {
-    const a0 = Math.PI + Math.PI * (i + 0.35 * hash(sd + i * 1.3)) / NS, a1 = Math.PI + Math.PI * (i + 1 + 0.35 * hash(sd + (i + 1) * 1.3)) / NS, am = (a0 + a1) / 2;
-    const sp = 60 + 110 * hash(sd + i * 3.1), d = sp * Ts, g = 220 * Ts * Ts, rot = (hash(sd + i * 7.7) - 0.5) * 7 * Ts;
-    const cx = f.x + Math.cos(am) * (R + d), cy = H + Math.sin(am) * (R + d) + g, ri = R - 5, ro = R + 2;
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.translate(-f.x - Math.cos(am) * R, -H - Math.sin(am) * R);
-    ctx.beginPath(); ctx.arc(f.x, H, ro, a0, a1); ctx.lineTo(f.x + Math.cos(a1 - 0.03) * ri, H + Math.sin(a1 - 0.03) * ri); ctx.arc(f.x, H, ri, a1 - 0.03, a0 + 0.02, true); ctx.closePath();
-    ctx.fillStyle = rgba(col, (L ? 0.4 : 0.35) * al); ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(ink, 0.9 * al); ctx.stroke(); ctx.restore();
-  }
-  for (let i = 0; i < 18; i++) {                 // 작은 부스러기
-    const a = Math.PI + Math.PI * (i + 0.6 * hash(sd + i + 40)) / 18, sp = 90 + 150 * hash(sd + i * 3.1 + 40), d = sp * T, g = 180 * T * T, rot = hash(sd + i * 5.3) * 6 + T * (hash(sd + i * 7.7 + 40) - 0.5) * 14, sz = 2.5 + 2.5 * hash(sd + i * 2.1 + 40);
-    const px = f.x + Math.cos(a) * (R + d), py = H + Math.sin(a) * (R + d) + g;
+  const u = VX.ui(f), q = 1 - p, T = q * f.d, col = f.c, L = VX.light, H = C.H, sd = u.sd * 53;
+  if (u.n) for (let i = 0; i < 20; i++) { const a = Math.PI + Math.PI * Math.random(), v = 100 + 170 * Math.random(); VX.spark(f.x + Math.cos(a) * f.r, H + Math.sin(a) * f.r, Math.cos(a) * v, Math.sin(a) * v, 0.3 + 0.3 * Math.random(), 0.8 + 0.8 * Math.random(), VX.hot(col), 120, 2, 1); }
+  if (T < 0.15) { const k = 1 - T / 0.15; ctx.beginPath(); ctx.arc(f.x, H, f.r, Math.PI, TAU); ctx.lineWidth = 2; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : '#ffffff', 0.9 * k); ctx.stroke(); }
+  VX.add(); const v = T / 0.55; if (v < 1) VX.wave(f.x, H, f.r * (1 + 0.45 * VX.ease(v, 2)), col, 0.85 * VX.fade(v), 0.3 + 0.6 * v, true); VX.norm();
+  for (let i = 0; i < 28; i++) {
+    const a = Math.PI + Math.PI * (i + 0.6 * hash(sd + i)) / 28, sp = 70 + 130 * hash(sd + i * 3.1), d = sp * T, g = 160 * T * T, rot = hash(sd + i * 5.3) * 6 + T * (hash(sd + i * 7.7) - 0.5) * 14, sz = 3 + 3.5 * hash(sd + i * 2.1), al = Math.max(0, 1 - q * 1.15);
+    const px = f.x + Math.cos(a) * (f.r + d), py = H + Math.sin(a) * (f.r + d) + g;
     ctx.save(); ctx.translate(px, py); ctx.rotate(rot); ctx.beginPath(); ctx.moveTo(-sz, sz * 0.5); ctx.lineTo(sz, 0); ctx.lineTo(-sz * 0.2, -sz * 0.7); ctx.closePath();
-    ctx.fillStyle = rgba(col, 0.35 * al); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = rgba(ink, 0.85 * al); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = rgba(col, 0.4 * al); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : VX.hot(col), 0.9 * al); ctx.stroke(); ctx.restore();
   }
 }
 // 방호막이 다 참: 막이 밑에서 꼭대기로 한 번 빛난다
