@@ -1202,8 +1202,7 @@ function generate() {
   const rg = subG(), r = rg();
   if (hasPact('smuggle') && rg() < PACT.smuggleMiss) return { ok: true, item: { kind: 'x' }, miss: true };   // 밀수: 비용만 나가고 꽝
   let item;
-  if (S.cheat && S.cheat.genG) item = newPart(false, rg, S.cheat.genG);   // 임시: 테스트 모드 등급 연출 확인용 생성 등급 고정
-  else if (r < pw) item = randomWeapon(nW < 4, rg);
+  if (r < pw) item = randomWeapon(nW < 4, rg);
   else if (r < pw + (1 - pw) * 0.18 && !hasPact('forge')) item = newPart(false, rg);   // 용광로의 축복: 파츠 대신 조각
   else { const n = BAL.bundle(c, rg); addShards(n); return { ok: true, item: { kind: 's', n } }; }
   addItem(item);
@@ -1469,7 +1468,6 @@ function craftPart() { // 용해로: 게이지를 써서 희귀 이상 파츠를
   const rg = subG();
   const c = Math.pow(rg(), 1 / m);          // 연속 최고값: u^(1/m)을 누적 값으로 쓴다. 굴림은 한 번
   let g = F.findIndex(f => c < f); if (g < 0) g = F.length - 1;
-  if (S.cheat && S.cheat.genG) g = S.cheat.genG;   // 임시: 테스트 모드 등급 연출 확인용
   S.crafts = (S.crafts || 0) + 1;
   const item = { kind: 'p', id: pick(PART_IDS.filter(id => gradeOk(PARTS[id], g) && boardOk(PARTS[id])), rg), g };
   S.inv[i] = item;
@@ -5097,7 +5095,6 @@ const test = {
   },
   // 수치 조절 (T17d): 표, 하나 바꾸기, 여러 개 한꺼번에(저장한 값), 모두 기본값으로. 테스트 게임에서만
   TUNE,
-  genGrade(g) { if (!testOn()) return false; S.cheat.genG = g || 0; return true; },   // 임시: 생성·제조 등급 고정 (등급 연출 확인용)
   tune(id, v) { return testOn() ? tuneSet(id, v) : null; },
   tuneLoad(m) { if (!testOn() || !m) return 0; let n = 0; for (const id in m) if (tuneSet(id, m[id]) != null) n++; return n; },
   tuneReset() { if (!testOn()) return false; tuneOn = true; tuneReset(); if (S) { for (const w of S.slots) if (w) dirty(w); S.slotDirty = true; } return true; },

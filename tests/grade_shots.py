@@ -1,12 +1,11 @@
-"""영웅 이상 생성·제조 연출(임시 세 안 A·B·C)을 4배 늦춰 찍는다.
-   실행 (먼저 python build.py): python tests/grade_shots.py [테마=paper] [안=ABC]
-   결과: dist/grade/<테마>_sheet.png (줄: 안·등급, 칸: 시간)"""
+"""영웅 이상 생성·제조 연출(T36)을 4배 늦춰 찍는다. 등급은 Core.generate·craftPart 를 감싸 고정한다.
+   실행 (먼저 python build.py): python tests/grade_shots.py [테마=paper]
+   결과: dist/grade/<테마>_sheet.png (줄: 등급·생성/제조, 칸: 시간)"""
 import asyncio, os, pathlib, sys
 from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TH = sys.argv[1] if len(sys.argv) > 1 else 'paper'
-STY = sys.argv[2] if len(sys.argv) > 2 else 'ABC'
 OUT = os.path.join(ROOT, 'dist', 'grade'); os.makedirs(OUT, exist_ok=True)
 sys.stdout.reconfigure(encoding='utf-8')
 SLOW = 4
@@ -27,13 +26,11 @@ async def main():
         cdp = await c.new_cdp_session(pg); await cdp.send('Animation.enable')
         await ev(f"(()=>{{const st=window.setTimeout;window.__slow=1;window.setTimeout=(f,d,...a)=>st(f,(d||0)*window.__slow,...a)}})()")
         rows = []
-        for sty in STY:
+        await ev("(()=>{const og=Core.generate,oc=Core.craftPart;Core.generate=()=>{const S=Core.S,i=Core.freeSlot();if(i<0)return og();S.gold-=0;S.inv[i]={kind:'p',id:'heat',g:window.__g};return{ok:true,item:S.inv[i]}};Core.craftPart=()=>{const r=oc();if(r.ok)r.item.g=window.__g;return r}})()")
+        if True:
             for g in (2, 3):
                 for src in ('gen', 'craft'):
-                    await pg.tap('#testBtn'); await pg.wait_for_timeout(250)
-                    await pg.tap(f'[data-gfx="{sty}"]'); await pg.wait_for_timeout(100)
-                    await pg.tap(f'[data-gg="{g}"]'); await pg.wait_for_timeout(100)
-                    await pg.tap('[data-act=testClose]'); await pg.wait_for_timeout(300)
+                    await ev(f"window.__g={g}")
                     await ev("Core.S.inv.fill(null)")
                     if src == 'craft':
                         await pg.tap('#forgeBtn'); await pg.wait_for_timeout(300)
@@ -47,7 +44,7 @@ async def main():
                     for t in TIMES:
                         now = await ev("performance.now()"); w = t * SLOW - (now - t0)
                         if w > 0: await pg.wait_for_timeout(w)
-                        f = os.path.join(OUT, f'{TH}_{sty}{g}{src}_{t}.png'); await pg.screenshot(path=f); fs.append(f)
+                        f = os.path.join(OUT, f'{TH}_{g}{src}_{t}.png'); await pg.screenshot(path=f); fs.append(f)
                     await pg.wait_for_timeout(1500 * SLOW)
                     await ev("window.__slow=1"); await cdp.send('Animation.setPlaybackRate', {'playbackRate': 1})
                     if src == 'craft': await ev("document.querySelector('[data-act=wclose]')?.click()"); await pg.wait_for_timeout(300)

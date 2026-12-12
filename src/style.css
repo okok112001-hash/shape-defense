@@ -712,9 +712,9 @@ b { font-weight: 600; }
 .lgfx s { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--g3); box-shadow: 0 0 8px var(--g3); animation: upspark .8s ease-out forwards; }
 
 
-/* 영웅 이상 생성·제조 (임시 세 안, ui gradeFx). --c 는 등급 색 */
-.gcf, .gfa, .gfb, .gfc { position: absolute; pointer-events: none; }
-.g2.gcf, .gfa.g2, .gfb.g2, .gfc.g2 { --c: var(--g2); } .gfa.g3, .gfb.g3, .gfc.g3 { --c: var(--g3); }
+/* 영웅 이상 생성·제조 (T36, ui gradeFx). --c 는 등급 색 */
+.gcf, .gfa { position: absolute; pointer-events: none; }
+.gcf.g2, .gfa.g2 { --c: var(--g2); } .gfa.g3 { --c: var(--g3); }
 .gcf { border-radius: 6px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: 0 0 16px 4px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); animation: gcf .6s ease-out forwards; }
 @keyframes gcf { 0% { transform: scale(1.12); opacity: 1; } 25% { transform: scale(1); } 100% { opacity: 0; } }
 .gfa { left: 0; top: 0; width: 0; height: 0; }
@@ -722,22 +722,6 @@ b { font-weight: 600; }
 .gfa .hd { width: 10px; height: 10px; margin: -5px; background: radial-gradient(circle, #fff 0 30%, var(--c) 60%); box-shadow: 0 0 10px 3px color-mix(in srgb, var(--c) 75%, transparent); }
 .gfa.g3 .hd { width: 13px; height: 13px; margin: -6.5px; box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 80%, transparent); }
 .gfa s { width: 6px; height: 6px; margin: -3px; opacity: 0; background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent); }
-.gfb { width: 0; height: 0; }
-.gfb .bm, .gfb .cr { position: absolute; bottom: 0; transform-origin: 50% 100%; }
-.gfb .bm { left: 0; filter: blur(1.5px); -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); background: linear-gradient(to top, color-mix(in srgb, var(--c) 70%, transparent), color-mix(in srgb, var(--c) 35%, transparent) 55%, transparent); animation: gfbm .7s cubic-bezier(.2,.8,.3,1) forwards; }
-.gfb .cr { left: -1.5px; width: 3px; border-radius: 2px; background: linear-gradient(to top, color-mix(in srgb, var(--c) 30%, #fff), transparent); animation: gfbm .55s cubic-bezier(.2,.8,.3,1) forwards; }
-@keyframes gfbm { 0% { transform: scale(.5, 0); opacity: 1; } 28% { transform: scale(1, 1); opacity: 1; } 100% { transform: scale(.12, 1.12); opacity: 0; } }
-.gfb s { position: absolute; left: var(--x); top: 0; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); opacity: 0; animation: gfbs .6s ease-out forwards; }
-@keyframes gfbs { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
-.gfc svg { position: absolute; inset: 0; overflow: visible; fill: none; }
-.gfc rect { stroke: var(--c); stroke-linecap: round; stroke-dasharray: 24 76; opacity: 0; animation: gfcr .62s ease-in-out forwards; }
-.gfc rect.h2 { animation-name: gfcr2; }
-.gfc rect.gl { stroke-width: 9px; stroke-opacity: .3; filter: blur(2px); }
-@keyframes gfcr { 0% { stroke-dashoffset: 0; opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
-@keyframes gfcr2 { 0% { stroke-dashoffset: -50; opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { stroke-dashoffset: -150; opacity: 0; } }
-.gfc .fill { position: absolute; inset: 3px; border-radius: 6px; background: linear-gradient(to top, color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 20%, transparent)); transform-origin: 50% 100%; animation: gfcf .7s ease-out forwards; }
-@keyframes gfcf { 0% { transform: scaleY(0); opacity: 1; } 45% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
-.tgrid.tg3 { grid-template-columns: 1fr 1fr 1fr; }
 @media (prefers-reduced-motion: reduce) {
   .cell.kp.g3::after, .pic.g3::after, .prow.g3::after, .pt.g3::after, .aug.g3::after, .arow.g3::after, .cbox.g3::after, .curpart.g3::after { display: none; animation: none; }
   .modal.intro .aug, .modal.intro .aug.g3 { animation: none; }

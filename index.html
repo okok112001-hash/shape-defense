@@ -730,9 +730,9 @@ b { font-weight: 600; }
 .lgfx s { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--g3); box-shadow: 0 0 8px var(--g3); animation: upspark .8s ease-out forwards; }
 
 
-/* 영웅 이상 생성·제조 (임시 세 안, ui gradeFx). --c 는 등급 색 */
-.gcf, .gfa, .gfb, .gfc { position: absolute; pointer-events: none; }
-.g2.gcf, .gfa.g2, .gfb.g2, .gfc.g2 { --c: var(--g2); } .gfa.g3, .gfb.g3, .gfc.g3 { --c: var(--g3); }
+/* 영웅 이상 생성·제조 (T36, ui gradeFx). --c 는 등급 색 */
+.gcf, .gfa { position: absolute; pointer-events: none; }
+.gcf.g2, .gfa.g2 { --c: var(--g2); } .gfa.g3 { --c: var(--g3); }
 .gcf { border-radius: 6px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: 0 0 16px 4px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); animation: gcf .6s ease-out forwards; }
 @keyframes gcf { 0% { transform: scale(1.12); opacity: 1; } 25% { transform: scale(1); } 100% { opacity: 0; } }
 .gfa { left: 0; top: 0; width: 0; height: 0; }
@@ -740,22 +740,6 @@ b { font-weight: 600; }
 .gfa .hd { width: 10px; height: 10px; margin: -5px; background: radial-gradient(circle, #fff 0 30%, var(--c) 60%); box-shadow: 0 0 10px 3px color-mix(in srgb, var(--c) 75%, transparent); }
 .gfa.g3 .hd { width: 13px; height: 13px; margin: -6.5px; box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 80%, transparent); }
 .gfa s { width: 6px; height: 6px; margin: -3px; opacity: 0; background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent); }
-.gfb { width: 0; height: 0; }
-.gfb .bm, .gfb .cr { position: absolute; bottom: 0; transform-origin: 50% 100%; }
-.gfb .bm { left: 0; filter: blur(1.5px); -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); background: linear-gradient(to top, color-mix(in srgb, var(--c) 70%, transparent), color-mix(in srgb, var(--c) 35%, transparent) 55%, transparent); animation: gfbm .7s cubic-bezier(.2,.8,.3,1) forwards; }
-.gfb .cr { left: -1.5px; width: 3px; border-radius: 2px; background: linear-gradient(to top, color-mix(in srgb, var(--c) 30%, #fff), transparent); animation: gfbm .55s cubic-bezier(.2,.8,.3,1) forwards; }
-@keyframes gfbm { 0% { transform: scale(.5, 0); opacity: 1; } 28% { transform: scale(1, 1); opacity: 1; } 100% { transform: scale(.12, 1.12); opacity: 0; } }
-.gfb s { position: absolute; left: var(--x); top: 0; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); opacity: 0; animation: gfbs .6s ease-out forwards; }
-@keyframes gfbs { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
-.gfc svg { position: absolute; inset: 0; overflow: visible; fill: none; }
-.gfc rect { stroke: var(--c); stroke-linecap: round; stroke-dasharray: 24 76; opacity: 0; animation: gfcr .62s ease-in-out forwards; }
-.gfc rect.h2 { animation-name: gfcr2; }
-.gfc rect.gl { stroke-width: 9px; stroke-opacity: .3; filter: blur(2px); }
-@keyframes gfcr { 0% { stroke-dashoffset: 0; opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
-@keyframes gfcr2 { 0% { stroke-dashoffset: -50; opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { stroke-dashoffset: -150; opacity: 0; } }
-.gfc .fill { position: absolute; inset: 3px; border-radius: 6px; background: linear-gradient(to top, color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 20%, transparent)); transform-origin: 50% 100%; animation: gfcf .7s ease-out forwards; }
-@keyframes gfcf { 0% { transform: scaleY(0); opacity: 1; } 45% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
-.tgrid.tg3 { grid-template-columns: 1fr 1fr 1fr; }
 @media (prefers-reduced-motion: reduce) {
   .cell.kp.g3::after, .pic.g3::after, .prow.g3::after, .pt.g3::after, .aug.g3::after, .arow.g3::after, .cbox.g3::after, .curpart.g3::after { display: none; animation: none; }
   .modal.intro .aug, .modal.intro .aug.g3 { animation: none; }
@@ -3197,8 +3181,7 @@ function generate() {
   const rg = subG(), r = rg();
   if (hasPact('smuggle') && rg() < PACT.smuggleMiss) return { ok: true, item: { kind: 'x' }, miss: true };   // 밀수: 비용만 나가고 꽝
   let item;
-  if (S.cheat && S.cheat.genG) item = newPart(false, rg, S.cheat.genG);   // 임시: 테스트 모드 등급 연출 확인용 생성 등급 고정
-  else if (r < pw) item = randomWeapon(nW < 4, rg);
+  if (r < pw) item = randomWeapon(nW < 4, rg);
   else if (r < pw + (1 - pw) * 0.18 && !hasPact('forge')) item = newPart(false, rg);   // 용광로의 축복: 파츠 대신 조각
   else { const n = BAL.bundle(c, rg); addShards(n); return { ok: true, item: { kind: 's', n } }; }
   addItem(item);
@@ -3464,7 +3447,6 @@ function craftPart() { // 용해로: 게이지를 써서 희귀 이상 파츠를
   const rg = subG();
   const c = Math.pow(rg(), 1 / m);          // 연속 최고값: u^(1/m)을 누적 값으로 쓴다. 굴림은 한 번
   let g = F.findIndex(f => c < f); if (g < 0) g = F.length - 1;
-  if (S.cheat && S.cheat.genG) g = S.cheat.genG;   // 임시: 테스트 모드 등급 연출 확인용
   S.crafts = (S.crafts || 0) + 1;
   const item = { kind: 'p', id: pick(PART_IDS.filter(id => gradeOk(PARTS[id], g) && boardOk(PARTS[id])), rg), g };
   S.inv[i] = item;
@@ -7092,7 +7074,6 @@ const test = {
   },
   // 수치 조절 (T17d): 표, 하나 바꾸기, 여러 개 한꺼번에(저장한 값), 모두 기본값으로. 테스트 게임에서만
   TUNE,
-  genGrade(g) { if (!testOn()) return false; S.cheat.genG = g || 0; return true; },   // 임시: 생성·제조 등급 고정 (등급 연출 확인용)
   tune(id, v) { return testOn() ? tuneSet(id, v) : null; },
   tuneLoad(m) { if (!testOn() || !m) return 0; let n = 0; for (const id in m) if (tuneSet(id, m[id]) != null) n++; return n; },
   tuneReset() { if (!testOn()) return false; tuneOn = true; tuneReset(); if (S) { for (const w of S.slots) if (w) dirty(w); S.slotDirty = true; } return true; },
@@ -8124,11 +8105,9 @@ function legendFx(i) {
   fxTop.appendChild(d);
   setTimeout(() => d.remove(), 1000);
 }
-/* 영웅 이상이 생성·제조로 나온 순간 (임시로 세 안 A·B·C, 테스트 창에서 고름. 정하면 하나만 남긴다).
-   A 빛줄기: 버튼에서 등급 색 빛이 휘어 날아와 칸에 박힘. B 빛기둥: 칸에서 빛 기둥이 솟았다 흩어짐. C 테두리: 칸 테두리를 빛이 한 바퀴 돌고 안이 아래부터 찼다 빠짐.
-   모두 0.8초 안에 끝나고 따로 그리기만 해 생성을 막지 않는다. 전설은 끝에 원래의 금빛 폭발(legendFx)이 이어진다 */
-let gfxSty = 'A';
-const GFX = { fly: 300 };
+/* 영웅 이상이 생성·제조로 나온 순간 (T36 A안): 버튼에서 등급 색 빛이 휘어 날아와 칸에 박히고 칸이 번쩍인다.
+   0.3초에 닿고 0.8초 안에 끝나며 따로 그리기만 해 생성을 막지 않는다. 전설은 닿을 때 원래의 금빛 폭발(legendFx)이 이어진다. 창 위에도 보이게 #fxTop 에 그린다 */
+const GFX = { fly: 300, fade: 120 };
 function gfxBox(i) {
   const el = invRoot().querySelector(`[data-inv="${i}"]`); if (!el) return null;
   const a = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -8145,15 +8124,10 @@ function gfxEl(cls, b, html) {
 function gradeFx(i, g, src) {
   if (!(g >= 2)) return;
   const b = gfxBox(i);
-  if (!b || RM.matches) { if (g === 3) legendFx(i); else { Snd.play('hero'); if (b) gfxEl('gcf g' + g, b); } return; }
-  let hit = 0;
-  if (gfxSty === 'A' && src) hit = gfxA(b, g, src);
-  else if (gfxSty === 'B') gfxB(b, g);
-  else if (gfxSty === 'C') { gfxC(b, g); hit = 260; }
-  const land = () => { if (g === 3) legendFx(i); else { Snd.play('hero'); if (gfxSty !== 'C') gfxEl('gcf g2', b); } };
-  if (hit) setTimeout(land, hit); else land();
+  const land = () => { if (g === 3) legendFx(i); else { Snd.play('hero'); if (b) gfxEl('gcf g2', b); } };
+  if (b && src && !RM.matches) setTimeout(land, gradeFly(b, g, src)); else land();
 }
-function gfxA(b, g, src) {
+function gradeFly(b, g, src) {
   const sr = src.getBoundingClientRect(), a = b.a;
   const ex = b.x + b.w / 2, ey = b.y + b.h / 2;
   const sx = Math.max(sr.left - a.left + 14, Math.min(sr.right - a.left - 14, ex - 30)), sy = sr.top - a.top + 4;   // 버튼 위 가장자리에서 (엄지가 가리는 오른쪽 아래를 피함)
@@ -8162,26 +8136,15 @@ function gfxA(b, g, src) {
   const N = g === 3 ? 18 : 13, at = (t) => { const u = 1 - t; return [u * u * sx + 2 * u * t * cx + t * t * ex, u * u * sy + 2 * u * t * cy + t * t * ey]; };
   const P = []; for (let k = 0; k <= N; k++) P.push(at(Math.pow(k / N, 1.5)));   // 처음엔 천천히, 칸에 가까울수록 빠르게
   const d = gfxEl('gfa g' + g, null, '<i class="hd"></i>' + '<s></s>'.repeat(N - 1));
-  d.firstChild.animate(P.map(([x, y], k) => ({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.7 + 0.5 * k / N).toFixed(2)})`, opacity: k === N ? 0.6 : 1 })), { duration: GFX.fly, fill: 'forwards' });
+  const kf = P.map(([x, y], k) => ({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.7 + 0.5 * k / N).toFixed(2)})`, opacity: 1, offset: k / N * GFX.fly / (GFX.fly + GFX.fade) }));
+  kf.push({ transform: `translate(${P[N][0].toFixed(1)}px,${P[N][1].toFixed(1)}px) scale(1.7)`, opacity: 0, offset: 1 });   // 박히면 바로 퍼지며 사라진다 (칸 번쩍임이 이어받음)
+  d.firstChild.animate(kf, { duration: GFX.fly + GFX.fade, fill: 'forwards' });
   d.querySelectorAll('s').forEach((e, j) => {
     const [x, y] = P[j + 1], jx = (Math.random() - 0.5) * 10, jy = (Math.random() - 0.5) * 10 - 4, sc = (0.45 + 0.55 * (j + 1) / N) * (0.8 + Math.random() * 0.4);
     e.animate([{ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(2)})`, opacity: 0.85 }, { transform: `translate(${(x + jx).toFixed(1)}px,${(y + jy).toFixed(1)}px) scale(0.15)`, opacity: 0 }],
       { duration: 340 + Math.random() * 160, delay: (j + 1) / N * GFX.fly, fill: 'forwards', easing: 'ease-out' });
   });
   return GFX.fly;
-}
-function gfxB(b, g) {
-  const L = g === 3, W = b.w * (L ? 0.95 : 0.55), H = L ? 170 : 115, n = L ? 10 : 6;
-  let h = `<i class="bm" style="width:${W.toFixed(0)}px;height:${H}px;margin-left:${(-W / 2).toFixed(0)}px"></i><i class="cr" style="height:${H}px"></i>`;
-  for (let k = 0; k < n; k++) h += `<s style="--x:${((Math.random() - 0.5) * W * 0.9).toFixed(0)}px;--dy:${(-(0.35 + Math.random() * 0.6) * H).toFixed(0)}px;--dx:${((Math.random() - 0.5) * 14).toFixed(0)}px;animation-delay:${(0.04 + Math.random() * 0.18).toFixed(2)}s"></s>`;
-  const d = gfxEl('gfb g' + g, null, h);
-  d.style.left = (b.x + b.w / 2).toFixed(1) + 'px'; d.style.top = (b.y + b.h * 0.85).toFixed(1) + 'px';
-}
-function gfxC(b, g) {
-  const o = 3, w = b.w + o * 2, h = b.h + o * 2, sw = g === 3 ? 3.5 : 2.6;
-  const rc = (cls) => `<rect class="${cls}" x="${sw / 2}" y="${sw / 2}" width="${(w - sw).toFixed(1)}" height="${(h - sw).toFixed(1)}" rx="7" pathLength="100"/>`;
-  const sv = `<svg width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="stroke-width:${sw}">${rc('gl') + rc('ln')}${g === 3 ? rc('gl h2') + rc('ln h2') : ''}</svg>`;
-  gfxEl('gfc g' + g, { x: b.x - o, y: b.y - o, w, h }, `<i class="fill"></i>${sv}`);
 }
 // 무기 창, 기지 창 안에서는 파츠를 받은 칸이 번쩍인다
 function flashNode(k, g) { snapFx(elO.querySelector(`[data-wpart="${k}"]`), g, elO); }
@@ -9390,8 +9353,6 @@ function testHtml() {
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
       ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest')}" data-act="testChal">도전 제안</button>` : ''}
     </div>
-    <div class="wm-sec">등급 연출 (임시: 고르면 없앰)</div>
-    <div class="tgrid tg3">${['A', 'B', 'C'].map(x => `<button type="button" class="btn${gfxSty === x ? ' on' : ''}" data-gfx="${x}">${x} ${{ A: '빛줄기', B: '빛기둥', C: '테두리' }[x]}</button>`).join('')}${[[0, '등급 무작위'], [2, '영웅만'], [3, '전설만']].map(([g, t]) => `<button type="button" class="btn${(ch.genG || 0) === g ? ' on' : ''}" data-gg="${g}">${t}</button>`).join('')}</div>
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
     <div class="d-acts two"><button type="button" class="btn tune-open" data-act="tuneOpen">수치 조절${tuneN() ? ` <small>${tuneN()}</small>` : ''}</button><button type="button" class="btn primary" data-act="testClose">닫기</button></div></div>`;
 }
@@ -11278,8 +11239,6 @@ $('#app').addEventListener('click', (ev) => {
     if (!testView || !isTest() || !C.test.set(ds.tc, !S.cheat[ds.tc])) return;
     saveTest(); Snd.play('tap'); renderAll(); return;
   }
-  if (ds.gfx) { if (!testView || !isTest()) return; gfxSty = ds.gfx; Snd.play('tap'); renderAll(); return; }   // 임시: 등급 연출 안 고르기
-  if (ds.gg != null) { if (!testView || !isTest() || !C.test.genGrade(+ds.gg)) return; saveTest(); Snd.play('tap'); renderAll(); return; }   // 임시: 생성 등급 고정
   if (ds.tw) { testRun('give', ds.tw); return; }     // 테스트 창의 무기 받기
   if (ds.tb) { testRun('boss', ds.tb); return; }     // 테스트 창의 보스 고르기
   if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
