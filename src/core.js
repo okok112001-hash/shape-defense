@@ -3861,7 +3861,7 @@ function bulwarkTick(w, slot, st, dt, wx) {
     if (t0 == null) {                        // 막을 뚫고 들어옴
       t0 = S.t; e.bfM.set(w, t0);
       const a = Math.atan2(e.y - H, e.x - wx);
-      fx({ k: 'bfrip', d: 0.7, x: wx + Math.cos(a) * R, y: H + Math.sin(a) * R, a, cx: wx, r: R, c: st.color, big: e.boss ? 1 : 0 });
+      fx({ k: 'bfrip', d: 1.0, x: wx + Math.cos(a) * R, y: H + Math.sin(a) * R, a, cx: wx, r: R, c: st.color, big: e.boss ? 1 : 0 });
     }
     const u = Math.min(1, (S.t - t0) / PL.bfT), p = st.bfS + (st.bfI - st.bfS) * u;
     slowOn(e, st, p * bcc(e), 0.2, true, 1);
@@ -3897,7 +3897,8 @@ function gdBreak(w, slot, st, wx) {
   bigFrom(wx, H, 'nova');
   for (const e of list) hit(e, st.dmg * PL.gdD, st, true);
   bigFrom(null);
-  fx({ k: 'gdbrk', d: 0.8, x: wx, y: H, r: R, c: st.color, sd: rnd() });
+  fx({ k: 'gdbrk', d: 1.1, x: wx, y: H, r: R, c: st.color, sd: rnd() });
+  fx({ k: 'quake', d: 0.25, a: 0.5 });
   snd('boom');
 }
 // 시간 왜곡: 무기 자리에서 역장 반경까지 PL.twD 초 동안 퍼지는 물결. 지나간 무기와 적에게 PL.twT 초 동안 (w.twU, e.twU)
