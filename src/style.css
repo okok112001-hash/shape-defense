@@ -567,7 +567,26 @@ b { font-weight: 600; }
 /* ghosted: 망령 블록과 이어진 무기 (공격이 적을 회복시킨다). 아이콘이 흐려지고 칸 둘레에 청록 안개가 천천히 숨 쉰다 */
 .slot.ghosted, .slot.evo.ghosted { border-color: #1fa9bb; background: color-mix(in srgb, #1fa9bb 18%, var(--panel)); animation: ghbreath 2.6s ease-in-out infinite; }
 .slot.ghosted > svg { opacity: .55; }
-.slot .pathic { position: absolute; right: 3px; bottom: 3px; z-index: 1; pointer-events: none; display: flex; color: var(--accent); }
+/* 외길 대상 (T35): 칸 오른쪽 아래 귀에 걸친 천칭 꼬리표. 맺은 거래 책갈피와 같은 천칭 금빛 (전설 주황·황금체 노란 금과 다른 바랜 금) */
+.pathic { position: absolute; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; width: 21px; height: 21px; border-radius: 50%; color: #2b1c08;
+  background: radial-gradient(circle at 35% 30%, #efd89c, #c9a55c 62%, #a5803c); box-shadow: 0 0 0 2px var(--panel), 0 1px 2.5px rgba(0, 0, 0, .35); }
+.slot .pathic { right: -4px; bottom: -5px; }
+.slot .pathic.in { animation: pathin .55s cubic-bezier(.2, 1.5, .4, 1) var(--pt, 0s) backwards; }
+.slot .pathic.in::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #e2c98a; opacity: 0; animation: pathring .75s ease-out var(--pt, 0s) both; }
+@keyframes pathin { from { transform: scale(.2) rotate(-30deg); } 55% { transform: scale(1.32) rotate(6deg); } }
+@keyframes pathring { 0% { opacity: 0; } 2% { opacity: .95; transform: scale(1); } 100% { opacity: 0; transform: scale(2.7); } }
+.pathic.sm { position: static; display: inline-flex; width: 17px; height: 17px; margin-right: 5px; vertical-align: -4px; box-shadow: none; }
+/* 날아가는 꼬리표와 흔적 티끌 (fxLayer) */
+.pathfly, .pathfly-sp { position: absolute; left: 0; top: 0; will-change: transform; }
+.pathfly { box-shadow: 0 0 0 2px rgba(255, 244, 214, .5), 0 0 10px 2px rgba(226, 201, 138, .65); }
+.pathfly-sp { border-radius: 50%; background: radial-gradient(circle, #fff3cf, #d9b56a 55%, rgba(201, 165, 92, 0) 72%); }
+#pactMark.emit { animation: pmemit .6s ease-out; }
+@keyframes pmemit { 0% { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)) brightness(1); } 25% { filter: drop-shadow(0 0 7px rgba(226, 201, 138, .9)) brightness(1.5); } 100% { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)) brightness(1); } }
+/* 맺은 거래 보기: 외길 대상 칸만 막 위로 드러나 금빛으로 숨 쉰다 */
+.pv > .pv-box { position: relative; z-index: 1; }
+.pv-spot { position: absolute; z-index: 0; margin: 0; pointer-events: none; text-align: initial; color: var(--ink); font: 400 13px/1.35 var(--font-body); animation: pvspot 1.8s ease-in-out infinite; }
+@keyframes pvspot { 0%, 100% { box-shadow: 0 0 0 1.5px rgba(201, 165, 92, .7), 0 0 8px 1px rgba(201, 165, 92, .35); } 50% { box-shadow: 0 0 0 2px #e2c98a, 0 0 18px 5px rgba(226, 201, 138, .6); } }
+@media (prefers-reduced-motion: reduce) { .slot .pathic.in, .slot .pathic.in::after, #pactMark.emit, .pv-spot { animation: none; } }
 .slot .ghic.shic { background: #e0486a; }
 .slot .ghic { position: absolute; left: 3px; top: 3px; z-index: 1; pointer-events: none; display: flex; padding: 2px; border-radius: 50%; background: #1fa9bb; color: #fff; box-shadow: 0 0 0 1.5px var(--panel); }
 @keyframes ghbreath { 0%, 100% { box-shadow: 0 0 0 0 rgba(31, 169, 187, 0), inset 0 0 6px 0 rgba(31, 169, 187, .25); } 50% { box-shadow: 0 0 7px 1px rgba(31, 169, 187, .55), inset 0 0 10px 1px rgba(31, 169, 187, .4); } }

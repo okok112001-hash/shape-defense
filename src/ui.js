@@ -396,6 +396,7 @@ function updateMark() {
   if (n !== markN) { markN = n; markEl.hidden = !n; markEl.querySelector('b').textContent = n; }
   const low = !!S && S.enemies.some(e => e.boss && !e.dead && !e.cr);   // 보스 체력 막대 아래로 내려 앉는다
   if (low !== markLow) { markLow = low; markEl.classList.toggle('low', low); }
+  pathSync();
 }
 
 // 무기 도형 (a: 채움·선 속성, c: 덧그린 선 색). 무기 그림과 진화 버튼의 문장이 함께 쓴다
@@ -650,7 +651,7 @@ function renderWeapons() {
     if (gz) h += `<span class="ghic">${GHOST_SVG(15)}</span>`;
     else if (w && !closed && shBoss(w)) h += `<span class="ghic shic" aria-label="방패에 막힘">${SHD_SVG(15)}</span>`;
     if (fit) h += `<span class="fitic">${FIT_SVG(14)}</span>`;
-    if (pw) h += `<span class="pathic" aria-label="외길 대상">${PATH_SVG(11)}</span>`;
+    if (pw) h += pathTagHtml(w, now);
     if (wl) h += `<span class="abic lk">${LOCK_SVG(18)}</span><i class="cd" style="${cdStyle(lk.w)}"></i>`;
     if (cr) h += `<span class="abic cr"><b>-5</b></span><i class="cd" style="${cdStyle(S.corr.t)}"></i>`;
     h += '</button>';
@@ -675,7 +676,52 @@ function chainHtml(w, on, now) {
   return `<span class="chains${on ? '' : ' off'}" style="color:${steel()};--ct:${Math.round((on ? t.on : t.off) - now)}ms"><i>${CHAIN_SVG}</i><i>${CHAIN_SVG}</i></span>`;
 }
 const MIX_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4c3 0 5 10 9 10h4M3 17h4c1.400 0 2.500-1.300 3.400-3M13.600 10c.9-1.700 2-3 3.400-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>`;   // 교란: 섞기
-const PATH_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M12 2.500 20 12h-5v9.500H9V12H4z" fill="currentColor"/></svg>`;   // 외길: 위로 곧은 화살표
+// 외길 (T35): 천칭 꼬리표. 책갈피(맺은 거래 보기)와 같은 천칭인데 가운데 기둥이 위 화살표 (이 무기만 오른다)
+const PATH_SVG = (n) => `<svg viewBox="-1 0 26 21" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5h18M3 7.5l-2.5 6M3 7.5l2.5 6M.5 13.5q2.5 3 5 0M21 7.5l-2.5 6M21 7.5l2.5 6M18.5 13.5q2.5 3 5 0M7.5 19.5h9M12 19.5V2M8.6 5.4 12 2l3.4 3.4"/></svg>`;
+const PATH_TAG = `<span class="pathic" aria-label="외길 대상">${PATH_SVG(14)}</span>`;
+let pathPrev, pathFx = null;   // 지난 대상 무기 (undefined = 아직 모름: 새 게임·불러오기 뒤 첫 값은 날리지 않는다), 날아가는 꼬리표 { w, at: 박히는 때 }
+const PATH_FLY = 820;          // 책갈피에서 칸까지 날아가는 시간 (ms)
+function pathTagHtml(w, now) {
+  if (pathFx && pathFx.w === w) { const d = pathFx.at - now; if (d > -900) return `<span class="pathic in" style="--pt:${Math.round(d)}ms" aria-label="외길 대상">${PATH_SVG(14)}</span>`; }
+  else if (pathPrev !== undefined && pathPrev !== w) return '';   // 곧 날아올 꼬리표: 박히기 전에는 안 보인다
+  return PATH_TAG;
+}
+// 대상이 정해지거나 바뀌면 (거래를 맺음, 다른 무기가 더 높아짐) 책갈피에서 금빛 꼬리표가 그 칸으로 날아가 박힌다. 창이 떠 있으면 닫힌 뒤에
+function pathSync() {
+  const S = C.S; if (!S) { pathPrev = undefined; return; }
+  if (!C.hasPact('path')) { if (pathPrev !== null) { pathPrev = null; pathFx = null; } return; }
+  const w0 = C.pathW(), w = w0 && S.slots.includes(w0) ? w0 : null;   // 불러온 직후에는 아직 지난 게임의 값일 수 있다
+  if (!w) { if (!S.slots.some(Boolean)) pathPrev = null; return; }
+  if (pathPrev === undefined) { pathPrev = w; return; }
+  if (w === pathPrev) return;
+  if (!elO.hidden || markEl.hidden || mode !== 'play' || performance.now() < bannerUntil - 500) return;   // 거래 완료 배너가 거의 끝날 때 떠난다
+  pathPrev = w; pathFly(w);
+}
+function pathFly(w) {
+  const S = C.S, k = S.slots.indexOf(w), cell = elW.querySelector(`[data-slot="${k}"]`), now = performance.now();
+  S.slotDirty = true;
+  if (!cell || RM.matches) { pathFx = null; return; }
+  pathFx = { w, at: now + PATH_FLY };
+  const A = $('#app').getBoundingClientRect(), m = markEl.getBoundingClientRect(), c = cell.getBoundingClientRect();
+  const x0 = m.left + m.width / 2 - A.left, y0 = m.top + m.height * 0.38 - A.top, x1 = c.right - 6.5 - A.left, y1 = c.bottom - 5.5 - A.top, dy = y1 - y0;
+  // 책갈피에서 살짝 떠올랐다가 휘며 내려와 칸 귀에 꽂힌다 (3차 곡선, 처음과 끝은 세로로)
+  const P = [[x0, y0], [x0 + 26, y0 - 0.12 * dy], [x1 + (x0 - x1) * 0.18 - 18, y1 - 0.55 * dy], [x1, y1]];
+  const at = (u) => { const v = 1 - u; return [0, 1].map(i => v * v * v * P[0][i] + 3 * v * v * u * P[1][i] + 3 * v * u * u * P[2][i] + u * u * u * P[3][i]); };
+  const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const mk = (cls, html) => { const e = document.createElement('span'); e.className = cls; e.innerHTML = html; fxLayer.appendChild(e); return e; };
+  const path = (sz, sc) => { const f = []; for (let i = 0; i <= 28; i++) { const t = i / 28, [x, y] = at(ease(t)), s = sc(t); f.push({ transform: `translate(${(x - sz / 2).toFixed(1)}px,${(y - sz / 2).toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${(Math.sin(t * Math.PI) * -24).toFixed(1)}deg)`, offset: t }); } return f; };
+  for (let i = 6; i >= 1; i--) {   // 흔적: 뒤따르며 작아지고 옅어지는 금빛 티끌 (조금씩 다른 크기와 늦음)
+    const sz = 7 - i * 0.7 + (i % 2) * 0.8, e = mk('pathfly-sp', '');
+    e.style.width = e.style.height = sz + 'px';
+    const a = e.animate(path(sz, (t) => 0.4 + 0.8 * Math.sin(Math.PI * Math.min(1, t * 1.15))), { duration: PATH_FLY, delay: i * 34, easing: 'linear', fill: 'both' });
+    e.animate([{ opacity: 0 }, { opacity: 0.85 - i * 0.1, offset: 0.12 }, { opacity: 0.6 - i * 0.07, offset: 0.8 }, { opacity: 0 }], { duration: PATH_FLY, delay: i * 34, fill: 'both' });
+    a.onfinish = () => e.remove();
+  }
+  const f = mk('pathic pathfly', PATH_SVG(14));
+  const a = f.animate(path(21, (t) => t < 0.15 ? 0.35 + 0.85 * t / 0.15 : 1.2 - 0.2 * (t - 0.15) / 0.85), { duration: PATH_FLY, easing: 'linear', fill: 'both' });
+  a.onfinish = () => f.remove();
+  markEl.classList.remove('emit'); void markEl.offsetWidth; markEl.classList.add('emit');   // 책갈피가 한 번 빛난다
+}
 const SHD_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="currentColor" d="M12 2.5 20 5.500v6c0 5-3.300 8.200-8 10-4.700-1.800-8-5-8-10v-6z"/></svg>`;   // 방패체가 막는 무기
 const shBoss = (w) => C.S.enemies.find(e => e.sh && e.sh.up && !e.dead && e.shW === w);   // 이 무기를 막고 있는 방패체
 const GHOST_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M4.500 21V10.500a7.500 7.500 0 0 1 15 0V21l-2.500-2-2.500 2-2.500-2-2.500 2-2.500-2zM9.200 8.600a1.300 1.700 0 1 0 0 3.400 1.300 1.700 0 1 0 0-3.400zM14.800 8.600a1.300 1.700 0 1 0 0 3.400 1.300 1.700 0 1 0 0-3.400z"/></svg>`;   // 망령: 둥근 머리, 물결 옷자락, 두 눈
@@ -1870,7 +1916,7 @@ function pactNow(id) {
   if (id === 'grit') return `다음 강화 성공률 +${Math.round((S.grit || 0) * C.PACT.gritSucc * 100)}%p`;
   if (id === 'loan' && S.loanG) return `받은 재화 ◆ ${fmtInt(S.loanG)}`;
   if (id === 'interest' && S.intr) return `지난 이자 ◆ ${fmtInt(S.intr.v)} (웨이브 ${S.intr.n})`;
-  if (id === 'path') { const w = C.pathW(); return w ? `${C.WEAPONS[w.type].name} (${S.slots.indexOf(w) + 1}번 칸)` : ''; }
+  if (id === 'path') { const w = C.pathW(); return w ? `<span class="pathic sm">${PATH_SVG(12)}</span>${C.WEAPONS[w.type].name} (${S.slots.indexOf(w) + 1}번 칸)` : ''; }
   return '';
 }
 function pactCard(id, i, selected, dim) {
@@ -1893,9 +1939,18 @@ function pactHtml() {
 // 맺은 거래 보기 (책갈피)
 function pactViewHtml() {
   const L = C.S.pacts || [];
-  return `<div class="pv"><div class="pv-box wide"><h2 class="pv-title">맺은 거래</h2><p class="pv-sub">게임이 끝날 때까지 이어집니다. (${L.length})</p>
+  const sp = pathSpot();   // 외길 대상 칸을 가리지 않게 창은 무기 칸 위의 자리에
+  return `<div class="pv"${sp ? ` style="padding-bottom:${sp.pb}px"` : ''}>${sp ? sp.h : ''}<div class="pv-box wide"><h2 class="pv-title">맺은 거래</h2><p class="pv-sub">게임이 끝날 때까지 이어집니다. (${L.length})</p>
     <div class="pv-list">${L.map(id => `<div class="pl"><span class="pc-nm">${C.PACTS[id].name}</span><i class="pc-hr"></i>${pvRows(id, true)}</div>`).join('')}</div>
     <div class="pv-acts"><button type="button" class="pv-ok" data-act="pactMarkClose">닫기</button></div></div></div>`;
+}
+// 맺은 거래 보기가 열린 동안 외길 대상 칸만 어두운 막 위로 드러나 금빛으로 숨 쉰다 (칸을 본뜬 그림, 누를 수 없음)
+function pathSpot() {   // { pb: 창 아래 여백, h: 칸 그림 } 또는 null
+  const S = C.S, w = C.hasPact('path') ? C.pathW() : null, k = w ? S.slots.indexOf(w) : -1, cell = k >= 0 ? elW.querySelector(`[data-slot="${k}"]`) : null;
+  if (!cell) return null;
+  const A = $('#app').getBoundingClientRect(), r = cell.getBoundingClientRect();
+  const inner = cell.innerHTML.replace(/<span class="pathic[^"]*"[^>]*>/, '<span class="pathic">');
+  return { pb: Math.max(0, Math.round(A.bottom - r.top + 10)), h: `<div class="${cell.className.replace(/\b(sel|tg|fit|dormant)\b/g, '')} pv-spot" style="${cell.getAttribute('style') || ''};left:${(r.left - A.left).toFixed(1)}px;top:${(r.top - A.top).toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${r.height.toFixed(1)}px" aria-hidden="true">${inner}</div>` };
 }
 function pactToast(r) {
   const d = C.PACTS[r.id];
@@ -2509,7 +2564,7 @@ function resetUi() {
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
   wantI = -1; pouchI = -1; prm = null; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
-  augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
+  augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise');
 }
