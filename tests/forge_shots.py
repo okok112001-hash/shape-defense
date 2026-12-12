@@ -96,7 +96,9 @@ async def run(b, TH, full):
     check(await has('.modal.fg') and await ev("document.querySelector('.fg-chip.on').dataset.fw") == '1', '무기를 두 번 누르면 그 무기의 대장간')
     check(await has('[data-act=skOpen]'), '진화한 무기: 스킬 버튼')
     await tap('[data-act=skOpen]')
-    check(await has('[data-act=skUp]'), '스킬 창 열림')
+    check(await has('.modal.skm .skov'), '스킬 창 열림 (첫 화면: 가지)')
+    await tap('[data-skb="0"]')
+    check(await has('[data-act=skUp]'), '가지를 누르면 그 가지의 나무')
     await tap('[data-act=skClose]')
     check(await has('.modal.fg'), '스킬 창 닫으면 대장간')
     # 파츠: 빈 칸을 누르면 인벤토리 파츠 목록 → 장착 → 해제

@@ -1257,17 +1257,17 @@ b { font-weight: 600; }
 .skhx .h0 { fill: none; stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-width: 1.4; stroke-dasharray: 0 3; stroke-linecap: round; }
 .skhx .h1 { fill: none; stroke: var(--wc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .skhx .hl { fill: none; stroke: color-mix(in srgb, var(--wc) 26%, transparent); stroke-width: 3.5; stroke-linejoin: round; }
-.skll.on .skhx .hb { fill: color-mix(in srgb, var(--wc) 12%, var(--panel)); }
+:is(.skll, .sktb, .skbc).on .skhx .hb { fill: color-mix(in srgb, var(--wc) 12%, var(--panel)); }
 .skhx .hf { fill: var(--wc); }
 .skle .skic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; color: var(--dim); }
 .skle .skic svg { width: 13px; height: 13px; }
-.skll.on .skle .skic { color: var(--wc); }
-.skll.full .skle .skic { color: var(--panel); }
+:is(.skll, .sktb, .skbc).on .skic { color: var(--wc); }
+:is(.skll, .sktb, .skbc).full .skic { color: var(--panel); }
 /* 방금 찍은 줄: 문장 테두리가 이어 그려지고, 막 다 찍었으면 문장이 서서히 차고 바깥 한 겹이 번진다 */
-.skll.nw .skhx .h1 { animation: skhx .5s .08s ease-out both; }
+:is(.skll, .sktb).nw .skhx .h1 { animation: skhx .5s .08s ease-out both; }
 @keyframes skhx { from { stroke-dasharray: var(--p0) var(--pt); } to { stroke-dasharray: var(--p1) var(--pt); } }
-.skll.nw.full .skhx .hf, .skll.nw.full .skhx .hl { animation: skhl .6s .4s ease-out both; }
-.skll.nw.full .skle .skic { animation: skhi .6s .4s ease-out both; }
+:is(.skll, .sktb).nw.full .skhx .hf, :is(.skll, .sktb).nw.full .skhx .hl { animation: skhl .6s .4s ease-out both; }
+:is(.skll, .sktb).nw.full .skle .skic { animation: skhi .6s .4s ease-out both; }
 @keyframes skhi { from { color: var(--wc); } }
 @keyframes skhl { from { opacity: 0; } }
 /* 설명 칸은 높이를 고정한다: 글 길이에 따라 창이 늘었다 줄면 찍기 버튼이 움직여 연속으로 누를 때 헛누른다 */
@@ -1311,8 +1311,65 @@ b { font-weight: 600; }
 .skhead:has(.skpts.has) .skem svg { animation: skem 2.8s ease-in-out infinite; }
 @keyframes skem { 50% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); } }
 @media (prefers-reduced-motion: reduce) {
-  .sknd.can > .skns .skr0, .skhead .skem svg, .sknd.got .skns, .skll.nw .skhx .h1, .skll.nw .skhx .hf, .skll.nw .skhx .hl, .skll.nw .skle .skic { animation: none; }
+  .sknd.can > .skns .skr0, .skhead .skem svg, .sknd.got .skns, :is(.skll, .sktb).nw .skhx .h1, :is(.skll, .sktb).nw .skhx .hf, :is(.skll, .sktb).nw .skhx .hl, :is(.skll, .sktb).nw .skle .skic { animation: none; }
   .skns .skr1.nw { animation: none; stroke-dashoffset: 0; }
+}
+
+/* T37 가지 중심: 가운데 몫(첫 화면 또는 [탭 줄, 나무, 설명 칸])은 높이를 고정 */
+.skbody { display: flex; flex-direction: column; gap: 10px; flex: none; min-height: 0; }
+.skbody.ov { align-items: center; justify-content: center; }
+/* 가지 탭 줄: 맨 왼쪽은 첫 화면(가지 수만큼의 점을 도형으로), 지금 가지는 무기 색 밑줄 */
+.sktabs { display: flex; gap: 4px; height: 40px; flex: none; }
+.sktb { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sktb.home { flex: 0 0 46px; }
+.sktb.home svg { width: 26px; height: 26px; overflow: visible; }
+.sktb.home .sp { fill: color-mix(in srgb, var(--wc) 10%, transparent); stroke: color-mix(in srgb, var(--ink) 40%, transparent); stroke-width: 1.2; stroke-linejoin: round; }
+.sktb.home .sk { stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1; stroke-dasharray: 1.5 1.5; }
+.sktb.home circle { fill: var(--panel); stroke: var(--wc); stroke-width: 1.5; }
+.sktb.cur { flex: 2.8 1 0; gap: 6px; padding: 0 6px; background: var(--panel); border-color: color-mix(in srgb, var(--wc) 60%, var(--line)); box-shadow: inset 0 -3px 0 var(--wc); }
+.sktb .skle { width: 26px; height: 26px; flex: none; }
+.sktb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 15px/1 var(--font-display); letter-spacing: .03em; color: var(--ink); }
+.sktb.on b { color: var(--wc); }
+.sktb:not(.cur) .skle { opacity: .8; }
+.sktb.can::after { content: ''; position: absolute; right: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: skcan 2.4s ease-in-out infinite; }
+/* 첫 화면: 도형 꼭짓점의 가지 칸, 가운데 뿌리 점에서 살 */
+.skov { position: relative; flex: none; margin: 0 -4px; }
+.skov::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--hatch) 1px, transparent 1px), linear-gradient(90deg, var(--hatch) 1px, transparent 1px); background-size: 16px 16px; background-position: center -1px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+.skovp { fill: color-mix(in srgb, var(--wc) 6%, transparent); stroke: color-mix(in srgb, var(--ink) 20%, transparent); stroke-width: 1.2; stroke-dasharray: 3 4; stroke-linejoin: round; }
+.skov .skl0, .skov .skl1, .skov .sklg { fill: none; }
+.skbc { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); }
+.skbe { position: relative; width: var(--E); height: var(--E); flex: none; }
+.skbe::before { content: ''; position: absolute; inset: -16%; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), transparent); }
+.skbc.can .skbe::before { animation: skbg 2.4s ease-in-out infinite; }
+@keyframes skbg { 50% { opacity: 1; } }
+.skbe .skhx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.skbe .skhx .h0 { stroke-width: 1.7; stroke-dasharray: 0 4.4; }
+.skbe .skhx .h1 { stroke-width: 2.8; }
+.skbe .skhx .hl { stroke-width: 5; }
+.skbe .skhx .hc { fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-dasharray: 0 4.6; stroke-linecap: round; animation: skcan 2.4s ease-in-out infinite; }
+.skbe .skic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; color: var(--dim); }
+.skbe .skic svg { width: calc(var(--E) * .46); height: calc(var(--E) * .46); }
+.skbc b { max-width: 100%; font: 15px/1.15 var(--font-display); letter-spacing: .03em; color: var(--dim); text-align: center; word-break: keep-all; }
+.skbc.on b { color: var(--wc); }
+.skbc.gone { opacity: .45; }
+.skdots { display: flex; gap: 4px; height: 8px; align-items: center; }
+.skdots i { width: 7px; height: 7px; border-radius: 50%; border: 1.3px solid color-mix(in srgb, var(--ink) 35%, transparent); }
+.skdots i.b { border-radius: 1px; transform: rotate(45deg) scale(.92); }
+.skdots i.on { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 30%, var(--panel)); }
+.skdots i.full { border-color: var(--wc); background: var(--wc); }
+.skdots i.gone { opacity: .35; }
+/* 화면이 바뀔 때: 첫 화면의 칸은 차례로 떠오르고, 가지 화면은 나무·설명 칸이 살짝 떠오름 */
+.skbody.an .skbc { animation: skpop .28s calc(var(--i) * 45ms) ease-out both; }
+@keyframes skpop { from { opacity: 0; transform: translateY(8px) scale(.92); } }
+.skbody.an > .sktree, .skbody.an > .skdet { animation: skin .22s ease-out both; }
+@keyframes skin { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .skbody.an .skbc, .skbody.an > .sktree, .skbody.an > .skdet, .skbc.can .skbe::before, .skbe .skhx .hc, .sktb.can::after { animation: none; }
+  .skbc.can .skbe::before { opacity: .7; }
 }
 
 /* ---- 분해 버튼, 제조 확률 줄 ---- */

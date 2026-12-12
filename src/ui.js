@@ -118,6 +118,7 @@ let bmodal = false;            // 기지 창
 let evoK = -1;                 // 진화 창이 열린 칸
 let swK = -1, swT = null;      // 무기 교체 창이 열린 칸, 고른 종류 (T13f)
 let skK = -1, skSel = null, skGot = null, skAsk = null;   // 스킬 창: 칸, 고른 노드 id, 방금 찍은 노드 id, 택일 확인 중인 노드 id
+let skBr = -1, skAnim = 0;                  // 스킬 창의 가지 (-1 첫 화면, T37), 다음 그리기에 화면이 바뀌는 연출
 const skMem = new WeakMap();                // 무기별로 마지막에 찍은 노드 id. 무기 객체에 묶여 칸을 옮겨도 따라가고, Core.S 에는 남지 않는다
 let skFx = null;                // 강화로 스킬 포인트를 받은 연출 {w, S, t0, D}. 끝나면 스킬 창이 뜬다. 그동안 누름을 받지 않는다 (T14a)
 let skIntro = false, skOpenAt = 0;   // 다음 그리기에 스킬 창이 떠오르며 나타남, 그렇게 뜬 때 (0.4초 동안, 그리고 그 전에 시작한 누름은 찍기·노드를 받지 않는다)
@@ -1660,16 +1661,6 @@ const SKICON = {
 };
 const skIcon = (n) => `<svg viewBox="0 0 24 24" ${SVG_ATTR}>${SKICON[n.id] || ''}</svg>`;
 const SK_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
-function skFirst(w) {   // 열 때 고를 노드: 지금 찍을 수 있는 첫 노드 (없으면 첫 노드)
-  const T = C.SKILLS[w.type];
-  for (const n of T.nodes) if (C.skillInfo(w, n.id).can) return n.id;
-  return T.nodes[0].id;
-}
-// 창을 열 때 고를 노드: 이 무기에서 마지막에 찍은 노드(다 찍어 넘어간 다음 노드 포함). 찍은 적이 없으면 찍을 수 있는 첫 노드
-function skOpenSel(w) {
-  const m = skMem.get(w);
-  return m && C.SKILLS[w.type].by[m] && C.skillPoints(w).spent > 0 ? m : skFirst(w);
-}
 /* 스킬 창 (T15g 안 A 도면, T33a 에서 가지 1~5 x 깊이 1~5 의 갈라지는 나무로 일반화. 사용자가 고른 안 A).
    머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 아래의 한 뿌리에서 가지가 올라가고 노드에서 다시 갈라질 수 있음(가지 이름은 위, T15h 안 C 문장),
    설명 칸 [노드 그림 | 이름, 가지 이름표(T15h, 깃발 모양) | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
@@ -1734,32 +1725,60 @@ const skPt = (n, cls) => `<svg class="skpt${cls ? ' ' + cls : ''}" viewBox="0 0 
 const skLineSt = (bp) => (bp.sp > 0 ? ' on' : '') + (bp.sp >= bp.T ? ' full' : '');
 const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
 const unNeun = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '은' : '는'); };
-// 배치: 나무 너비(창 너비에서), 열(잎) 너비, 노드 크기, 깊이별 높이
-function skLayout(w) {
-  const T = C.SKILLS[w.type], cmp = innerHeight < 700;
+/* T37 가지 중심 스킬 창 (사용자 2026-12-13): 첫 화면은 가지만(문장 + 이름 + 노드 점), 개수에 따른 도형으로 놓음(3 삼각형, 4 마름모, 5 오각형).
+   가지를 누르면 가지 화면: 위에 가지 탭 줄(맨 왼쪽은 첫 화면으로, 도형 모양 점), 가운데 그 가지의 나무를 크게(열은 많아야 2개라 이름이 늘 보임), 아래 설명 칸.
+   창 높이는 그 무기의 가장 깊은 가지에 맞춰 고정(첫 화면·가지를 바꿔도 출렁이지 않음). 창을 열면 늘 첫 화면 */
+const SK_TAB = 40, SK_GAP = 10, skDetH = () => (innerHeight < 700 ? 128 : 148);   // 가지 화면의 탭 줄 높이(CSS 와 같게), 사이 간격, 설명 칸 높이(작은 화면은 줄임)
+const skCanBr = (w, bi) => C.SKILLS[w.type].br[bi].ids.some((id) => C.skillInfo(w, id).can);
+// 가지 화면에 들어갈 때 고를 노드: 이 무기에서 마지막에 찍은 노드가 이 가지에 있으면 그것, 아니면 찍을 수 있는 첫 노드, 없으면 뿌리
+function skPick(w, bi) {
+  const T = C.SKILLS[w.type], ids = T.br[bi].ids, m = skMem.get(w);
+  if (m && T.by[m] && T.by[m].br === bi) return m;
+  return ids.find((id) => C.skillInfo(w, id).can) || ids.find((id) => { const i = C.skillInfo(w, id); return !i.locked && i.rank < i.max; }) || ids[0];
+}
+// 도형 꼭짓점 (단위): 0번이 위 가운데, 시계 방향. 3 = 삼각형, 4 = 마름모, 5 = 오각형
+const skPoly = (n) => Array.from({ length: n }, (_, j) => { const a = (-90 + 360 * j / n) * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; });
+// 첫 화면으로 가는 탭의 그림: 가지 수만큼의 점을 그 도형으로 잇는다
+function skShapeIc(n) {
+  const P = n > 1 ? skPoly(n).map(([x, y]) => [12 + 8.5 * x, 12.6 + 8.5 * y]) : [[12, 12]];
+  const d = P.map((p, j) => (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('') + 'Z';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="${d}"/>${P.map((p) => `<path class="sk" d="M12 12.6L${p[0].toFixed(1)} ${p[1].toFixed(1)}"/>`).join('')}${P.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}</svg>`;
+}
+const skHexC = (c, r) => { let p = ''; for (let j = 0; j < 6; j++) { const a = (-90 + 60 * j) * Math.PI / 180; p += (j ? 'L' : 'M') + (c + r * Math.cos(a)).toFixed(2) + ' ' + (c + r * Math.sin(a)).toFixed(2); } return p + 'Z'; };
+// 첫 화면의 큰 가지 문장: 작은 문장(skLineEm)과 같은 말투. 찍을 수 있는 노드가 있으면 바깥 점선 테가 숨 쉼(노드의 찍을 수 있음과 같은 말투)
+function skBigEm(bp, can) {
+  const sp = bp.sp, T = bp.T, full = sp >= T, h = skHexC(30, 24);
+  let s = `<svg class="skhx" viewBox="0 0 60 60" aria-hidden="true">${can ? `<path class="hc" d="${skHexC(30, 29)}"/>` : ''}${full ? `<path class="hl" d="${skHexC(30, 28)}"/>` : ''}<path class="hb" d="${h}"/>${full ? `<path class="hf" d="${h}"/>` : ''}<path class="h0" d="${h}"/>`;
+  if (sp > 0) s += `<path class="h1" pathLength="${T}" stroke-dasharray="${sp} ${T}" d="${h}"/>`;
+  return s + `</svg><span class="skic">${skIcon(bp.root)}</span>`;
+}
+// 배치 (가지 화면): 그 가지의 나무. 높이는 무기 전체의 가장 깊은 가지로 고정하고, 얕은 가지는 줄 간격을 조금 넓혀 가운데에 둔다
+function skLayout(w, bi) {
+  const T = C.SKILLS[w.type], cmp = innerHeight < 700, B = T.br[bi];
   const ow = (elO && elO.clientWidth) || (elO && elO.parentElement && elO.parentElement.clientWidth) || innerWidth;
   const W = Math.max(240, Math.min(380, ow - 32) - 27 + 8);   // 창(최대 380, 바깥 여백 16) - 테두리·안쪽 여백 + 나무의 -4px 여백
   const lf = {}, leaves = (id) => (lf[id] = T.by[id].kids.length ? T.by[id].kids.reduce((a, k) => a + leaves(k), 0) : 1);
-  const roots = T.nodes.filter((n) => n.par == null);
-  const cols = roots.reduce((a, n) => a + leaves(n.id), 0), cw = W / cols;
-  const pos = {}, span = {};
-  const place = (id, c0) => { let c = c0; for (const k of T.by[id].kids) { place(k, c); c += lf[k]; } pos[id] = { x: (c0 + lf[id] / 2) * cw }; span[id] = [c0 * cw, (c0 + lf[id]) * cw]; };
-  { let c = 0; for (const r of roots) { place(r.id, c); c += lf[r.id]; } }
-  const D = Math.max(...T.nodes.map((n) => n.dp)), narrow = T.br.some((b) => span[b.root][1] - span[b.root][0] < 104);
-  let sz = Math.max(30, Math.min(cmp ? 44 : 48, Math.floor(cw * 0.72))), names = cw >= 62;
-  const top = (cmp ? 70 : 74) + (narrow ? 14 : 0), bot = cmp ? 56 : 62;
-  let sp = Math.max(names ? sz + 32 : sz + 20, D <= 3 ? (cmp ? 76 : 82) : 0);
-  if (D > 1) {   // 창이 화면에 들게: 나무 밖의 창 높이 약 284 + 바깥 여백 32 (작은 화면에서 깊은 나무는 줄 간격과 노드를 줄이고 이름을 뺀다)
-    const spMax = Math.floor((innerHeight - 322 - top - bot) / (D - 1));
-    if (sp > spMax) { sp = Math.max(40, spMax); if (names && sp < sz + 28) names = false; sz = Math.max(30, Math.min(sz, sp - (names ? 28 : 14))); }
+  const cols = leaves(B.root), cw = Math.min(W / cols, 150), x0 = (W - cw * cols) / 2;
+  const pos = {};
+  const place = (id, c0) => { let c = c0; for (const k of T.by[id].kids) { place(k, c); c += lf[k]; } pos[id] = { x: x0 + (c0 + lf[id] / 2) * cw }; };
+  place(B.root, 0);
+  const D = Math.max(...T.nodes.map((n) => n.dp)), Db = Math.max(...B.ids.map((id) => T.by[id].dp));
+  let sz = cmp ? 46 : 52, names = true;
+  const top = 10 + Math.round(sz * 0.55), bot = Math.round(sz * 0.55) + (cmp ? 36 : 40);
+  let sp = sz + (cmp ? 34 : 40);
+  if (D > 1) {   // 창이 화면에 들게: 나무 밖의 창 높이(머리·탭·설명 칸·버튼·여백) 약 336 + 바깥 여백 32
+    const spMax = Math.floor((innerHeight - 220 - skDetH() - top - bot) / (D - 1));   // 나무 밖: 머리·탭·버튼·간격·여백 약 188 + 바깥 여백 32 + 설명 칸
+    if (sp > spMax) { sp = Math.max(40, spMax); if (sp < 38 + 26) names = false; sz = Math.max(32, Math.min(sz, sp - (names ? 26 : 12))); }   // 노드를 38 까지 줄여 이름을 지키고, 그래도 안 되면 이름을 뺀다
   }
-  const yb = top + (D - 1) * sp, H = Math.round(yb + bot), yM = H - 10;
-  for (const n of T.nodes) pos[n.id].y = yb - (n.dp - 1) * sp;
-  return { T, W, cw, pos, span, sz, names, narrow, H, yM, cx: W / 2 };
+  const H = Math.round(top + (D - 1) * sp + bot), yM = H - 10, room = H - top - bot;
+  const spb = Db > 1 ? Math.min(room / (Db - 1), sp * 1.25) : 0, y1 = top + (room - (Db - 1) * spb) / 2;
+  for (const id of B.ids) pos[id].y = y1 + (Db - T.by[id].dp) * spb;
+  return { T, B, W, cw, pos, sz, names, H, yM, cx: W / 2 };
 }
-function skTree(w) {
-  const L = skLayout(w), T = L.T, P = L.pos, inf = {}, gone = {};
-  for (const n of T.nodes) { inf[n.id] = C.skillInfo(w, n.id); gone[n.id] = inf[n.id].reason === 'alt' || (n.par != null && gone[n.par]); }
+function skTree(w, bi) {
+  const L = skLayout(w, bi), T = L.T, B = L.B, P = L.pos, inf = {}, gone = {};
+  for (const id of B.ids) { const n = T.by[id]; inf[id] = C.skillInfo(w, id); gone[id] = inf[id].reason === 'alt' || (n.par != null && gone[n.par]); }
+  const nodes = B.ids.map((id) => T.by[id]);
   const szOf = (n) => L.sz + (skBig(n) ? 2 : 0), ext = (n) => skExt(skBig(n), szOf(n));
   let br = '', ln = '', nd = '', mk = '';
   const f1 = (v) => v.toFixed(1);
@@ -1772,11 +1791,10 @@ function skTree(w) {
   };
   const skJy = (y0, y1) => Math.max(y0 - 8, (y0 + y1) / 2);   // 갈라지는 높이: 부모 바로 위 (자식 이름표 아래로 지나가게)
   const altMark = (x, y, on) => `<path class="skalt${on ? ' on' : ''}" d="M${f1(x)} ${f1(y - 5)}l5 5l-5 5l-5 -5Z"/>`;
-  for (const n of T.nodes) {
+  for (const n of nodes) {
     const p = P[n.id], i = inf[n.id];
-    if (n.par == null) {   // 가지 뿌리: 아래로 내려가 한 뿌리에서 만남
-      const y0 = p.y + ext(n), dx = L.cx - p.x;
-      br += `<path class="skbrl${i.rank > 0 ? ' on' : ''}${gone[n.id] ? ' gone' : ''}" d="${Math.abs(dx) < 1 ? `M${f1(p.x)} ${f1(y0)}V${L.yM}` : `M${f1(p.x)} ${f1(y0)}V${L.yM - 20}Q${f1(p.x)} ${L.yM} ${f1(p.x + dx * 0.4)} ${L.yM}H${f1(L.cx)}`}"/>`;
+    if (n.par == null) {   // 가지 뿌리: 아래의 뿌리 점으로
+      br += `<path class="skbrl${i.rank > 0 ? ' on' : ''}${gone[n.id] ? ' gone' : ''}" d="M${f1(p.x)} ${f1(p.y + ext(n) + (L.names ? 20 : 2))}V${L.yM}"/>`;
     } else {
       const q = P[n.par], pn = T.by[n.par], y0 = q.y - ext(pn) - 1, y1 = p.y + ext(n) + 1, fr = inf[n.par].rank / inf[n.par].max, cls = gone[n.id] ? ' gone' : '';
       let d;
@@ -1786,33 +1804,63 @@ function skTree(w) {
       ln += link(d, cls ? 0 : fr, cls);   // 안 고른 쪽으로 가는 선은 채우지 않음
     }
   }
-  // 택일 표시: 같은 부모(없으면 한 뿌리)에서 갈라지는 같은 묶음
+  // 택일 표시: 같은 부모에서 갈라지는 같은 묶음
   const grp = {};
-  for (const n of T.nodes) if (n.alt) { const k = n.par + '|' + n.alt; (grp[k] = grp[k] || []).push(n); }
+  for (const n of nodes) if (n.alt && n.par != null) { const k = n.par + '|' + n.alt; (grp[k] = grp[k] || []).push(n); }
   for (const k in grp) {
     const g = grp[k]; if (g.length < 2) continue;
-    const on = g.some((n) => inf[n.id].rank > 0), n0 = g[0];
-    let x, y;
-    if (n0.par != null) { const q = P[n0.par], pn = T.by[n0.par]; x = q.x; y = skJy(q.y - ext(pn) - 1, P[n0.id].y + ext(n0) + 1); }
-    else { x = g.reduce((a, n) => a + P[n.id].x, 0) / g.length; y = L.yM; }
+    const on = g.some((n) => inf[n.id].rank > 0), n0 = g[0], q = P[n0.par], pn = T.by[n0.par];
+    const x = q.x, y = skJy(q.y - ext(pn) - 1, P[n0.id].y + ext(n0) + 1);
     mk += altMark(x, y, on);
-    // '택1' 은 갈라진 두 노드 사이, 노드 높이에 (자리가 없으면 마름모만)
-    const gap = Math.min(...g.map((m) => Math.abs(P[m.id].x - x) - ext(m)));
+    const gap = Math.min(...g.map((m) => Math.abs(P[m.id].x - x) - ext(m)));   // '택1' 은 갈라진 두 노드 사이, 노드 높이에 (자리가 없으면 마름모만)
     if (!on && gap > 10) nd += `<span class="skaltl" style="left:${f1(x)}px;top:${f1(P[n0.id].y - 7)}px">택1</span>`;
   }
-  for (const n of T.nodes) {
+  for (const n of nodes) {
     const i = inf[n.id], sz = szOf(n), t = skBig(n), p = P[n.id], nw = skGot === n.id;
     const cls = `sknd t${t}${skSt(i)}${gone[n.id] ? ' gone' : ''}${skSel === n.id ? ' sel' : ''}${nw ? ' got' : ''}`;
     nd += `<button type="button" class="${cls}" data-sk="${n.id}" aria-label="${i.name} ${i.rank}/${i.max}${i.cost > 1 ? ` ${i.cost}점` : ''}${i.locked ? ' 잠김' : ''}" style="left:${f1(p.x - sz / 2)}px;top:${f1(p.y - sz / 2)}px;width:${sz}px;height:${sz}px;--ic:${Math.round(sz * 0.48)}px">`
       + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}${i.cost > 1 ? skPt(i.cost, 'skcost') : ''}</button>`
-      + (L.names ? `<span class="sknl" style="left:${f1(p.x)}px;top:${f1(p.y + skExt(t, sz) + (t === 2 ? 5 : 3))}px;max-width:${Math.floor(L.cw - 4)}px">${i.name}</span>` : '');
+      + (L.names ? `<span class="sknl" style="left:${f1(p.x)}px;top:${f1(p.y + skExt(t, sz) + (t === 2 ? 5 : 3))}px;max-width:${Math.floor(Math.min(L.cw, L.W) - 4)}px">${i.name}</span>` : '');
   }
-  T.br.forEach((b, bi) => {
-    const bp = skBrPts(w, bi), s = L.span[b.root], nw = skGot && C.SKILLS[w.type].by[skGot].br === bi;
-    const p0 = nw ? Math.max(0, bp.sp - T.by[skGot].cost) : null;
-    nd += `<span class="skll${skLineSt(bp)}${nw ? ' nw' : ''}${L.narrow ? ' nar' : ''}${gone[b.root] ? ' gone' : ''}" style="left:${f1((s[0] + s[1]) / 2)}px;max-width:${Math.floor(s[1] - s[0] - 2)}px"><span class="skle">${skLineEm(bp, p0)}</span><b>${b.name}</b></span>`;
-  });
   return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.cx)}" cy="${L.yM}" r="4"/></svg>${nd}</div>`;
+}
+// 가지 탭 줄: 맨 왼쪽은 첫 화면(도형 모양 점), 그 뒤로 가지 문장. 지금 가지는 넓어져 이름과 밑줄(방금 찍으면 문장 테두리가 이어 그려짐), 찍을 수 있는 노드가 있는 가지는 오른쪽 위 작은 점
+function skTabs(w, bi) {
+  const T = C.SKILLS[w.type];
+  return `<div class="sktabs"><button type="button" class="sktb home" data-skb="-1" aria-label="모든 가지">${skShapeIc(T.br.length)}</button>`
+    + T.br.map((b, j) => {
+      const bp = skBrPts(w, j), cur = j === bi, nw = cur && skGot && T.by[skGot].br === j, p0 = nw ? Math.max(0, bp.sp - T.by[skGot].cost) : null;
+      return `<button type="button" class="sktb${skLineSt(bp)}${cur ? ' cur' : ''}${nw ? ' nw' : ''}${skCanBr(w, j) ? ' can' : ''}" data-skb="${j}" aria-label="${b.name}"><span class="skle">${skLineEm(bp, p0)}</span>${cur ? `<b>${b.name}</b>` : ''}</button>`;
+    }).join('') + '</div>';
+}
+// 첫 화면: 가지 칸을 도형 꼭짓점에, 가운데 뿌리 점에서 가지마다 살(쓴 포인트 비율만큼 무기 색으로 참), 꼭짓점끼리 옅은 도형
+function skOver(w, H) {
+  const T = C.SKILLS[w.type], n = T.br.length, cmp = innerHeight < 700, L = skLayout(w, 0), W = L.W;
+  const E = cmp ? 52 : 58, cW = Math.min(112, Math.floor(W / (n > 3 ? 3 : 2.4))), cH = E + 40;   // 칸: 문장 + 이름 + 점 줄
+  const U = n > 1 ? skPoly(n) : [[0, 0]];
+  const xs = U.map((u) => u[0]), ys = U.map((u) => u[1]), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  let rx = n > 1 ? (W - cW) / Math.max(0.01, bx1 - bx0) : 0, ry = n > 1 ? (H - cH - 16) / Math.max(0.01, by1 - by0) : 0;
+  rx = Math.min(rx, ry * 1.1, 150); ry = Math.min(ry, rx * 1.2);
+  const ox = W / 2 - (bx0 + bx1) / 2 * rx, oy = H / 2 - (by0 + by1) / 2 * ry - (cH - E) / 2;   // 원점(도형의 가운데) 자리. 문장은 칸 위쪽이라 이름·점 몫만큼 올린다
+  const pts = U.map((u) => [ox + u[0] * rx, oy + u[1] * ry]);
+  const f1 = (v) => v.toFixed(1);
+  let sv = `<path class="skovp" d="${pts.map((p, j) => (j ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1])).join('')}Z"/>`, cells = '';
+  T.br.forEach((b, j) => {
+    const bp = skBrPts(w, j), p = pts[j], dx = p[0] - ox, dy = p[1] - oy, dl = Math.hypot(dx, dy), can = skCanBr(w, j);
+    const gone = C.skillInfo(w, b.root).reason === 'alt';
+    // 살은 칸(문장 + 이름 + 점 줄)의 상자에 닿기 전에 멈춘다 (위쪽 칸으로 가는 살이 이름을 지나지 않게)
+    const hw = Math.max(E / 2 + 3, Math.min(cW, b.name.length * 14 + 8) / 2), bx = [p[0] - hw, p[0] + hw], byy = [p[1] - E / 2 - 3, p[1] - E / 2 + cH + 2];
+    const ent = (o, v, r) => (Math.abs(v) < 1e-6 ? -Infinity : Math.min((r[0] - o) / v, (r[1] - o) / v));
+    const te = Math.max(ent(ox, dx, bx), ent(oy, dy, byy)) - 4 / Math.max(1, dl);
+    if (dl > 1 && te * dl > 14) {
+      const k = te, d = `M${f1(ox)} ${f1(oy)}L${f1(ox + dx * k)} ${f1(oy + dy * k)}`, f = bp.T ? bp.sp / bp.T : 0;
+      sv += `<path class="skl0${gone ? ' gone' : ''}" d="${d}"/>${f >= 1 ? `<path class="sklg" d="${d}"/>` : ''}${f > 0 ? `<path class="skl1" pathLength="1" stroke-dasharray="${f.toFixed(2)} 2" d="${d}"/>` : ''}`;
+    }
+    const dots = b.ids.map((id) => { const i = C.skillInfo(w, id), g = i.reason === 'alt'; return `<i class="${skBig(T.by[id]) ? 'b' : ''}${g ? ' gone' : i.rank >= i.max ? ' full' : i.rank > 0 ? ' on' : ''}"></i>`; }).join('');
+    cells += `<button type="button" class="skbc${skLineSt(bp)}${can ? ' can' : ''}${gone ? ' gone' : ''}" data-skb="${j}" aria-label="${b.name} ${bp.sp}/${bp.T}" style="left:${f1(p[0] - cW / 2)}px;top:${f1(p[1] - E / 2)}px;width:${cW}px;--E:${E}px;--i:${j}">`
+      + `<span class="skbe">${skBigEm(bp, can)}</span><b>${b.name}</b><span class="skdots">${dots}</span></button>`;
+  });
+  return `<div class="skov" style="height:${H}px;width:${W}px"><svg class="skln" viewBox="0 0 ${f1(W)} ${H}" aria-hidden="true">${sv}<circle class="skroot" cx="${f1(ox)}" cy="${f1(oy)}" r="5"/></svg>${cells}</div>`;
 }
 // 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
 function skAltIds(w, id) {
@@ -1845,7 +1893,18 @@ function skDoUp() {   // 고른 노드에 한 랭크 찍기
 }
 function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타나는 첫 그리기 (T14a)
   const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w), T = C.SKILLS[w.type];
-  if (!skSel || !T.by[skSel]) skSel = skOpenSel(w);
+  if (skBr >= T.br.length) skBr = -1;
+  const head = `<div class="skhead"><span class="skem">${evoEmbEvo(w.type, d.color, 30)}</span><div class="skti"><h2>스킬</h2><span class="skwn">${d.name}<i>${lvTxt(w)}</i></span></div>
+      <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${skPt(0, 'sktok')}${P.left}</b></div></div>`;
+  const BH = SK_TAB + SK_GAP + skLayout(w, 0).H + SK_GAP + skDetH(), an = skAnim ? ' an' : '';   // 가운데 몫의 높이: 첫 화면·가지 화면이 같음
+  skAnim = 0;
+  if (skBr < 0) {   // 첫 화면: 가지만
+    skAsk = null;
+    return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">${head}
+    <div class="skbody ov${an}" style="height:${BH}px">${skOver(w, BH)}</div>
+    <div class="d-acts one"><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
+  }
+  if (!skSel || !T.by[skSel] || T.by[skSel].br !== skBr) skSel = skPick(w, skBr);
   if (skAsk && (!T.by[skAsk] || !C.skillInfo(w, skAsk).can || !skAltOthers(w, skAsk).length)) skAsk = null;
   const id = skSel, n = T.by[id], t = skBig(n), i = C.skillInfo(w, id), cur = C.skillText(w, id, i.rank), nxt = i.rank < i.max ? C.skillText(w, id, i.rank + 1) : '';
   const prev = n.par != null ? C.skillInfo(w, n.par) : null;
@@ -1856,14 +1915,12 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
   else rows = `<dt>지금</dt><dd class="${i.rank ? '' : 'dim'}">${i.rank ? cur : '아직 찍지 않음'}</dd><dt class="nx">다음</dt><dd class="nx">${skMark(cur, nxt)}</dd>`;
   const pips = i.max === 1 ? `<span class="skpips one"><i class="${i.rank ? 'on' : ''}"></i></span>` : `<span class="skpips">${Array.from({ length: i.max }, (_, j) => `<i class="${j < i.rank ? 'on' : ''}"></i>`).join('')}</span>`;
   const noPt = !i.can && !i.locked && i.rank < i.max;   // 포인트가 없을 때는 버튼 글로 알린다 (설명 칸 높이를 고정해 두었으므로 줄을 늘리지 않는다)
-  return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">
-    <div class="skhead"><span class="skem">${evoEmbEvo(w.type, d.color, 30)}</span><div class="skti"><h2>스킬</h2><span class="skwn">${d.name}<i>${lvTxt(w)}</i></span></div>
-      <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${skPt(0, 'sktok')}${P.left}</b></div></div>
-    ${skTree(w)}
-    <div class="skdet"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
+  return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">${head}
+    <div class="skbody${an}" style="height:${BH}px">${skTabs(w, skBr)}${skTree(w, skBr)}
+    <div class="skdet" style="height:${skDetH()}px"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
       <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt(skBrPts(w, n.br))}">${T.br[n.br].name}</span>${i.cost > 1 ? `<span class="skcostl">${skPt(i.cost)}한 번에 ${i.cost}점</span>` : ''}</small></span>
       <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>
-      <dl class="skrows">${rows}</dl></div>
+      <dl class="skrows">${rows}</dl></div></div>
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div>${skAsk ? skAskHtml(w) : ''}</div>`;
 }
 // 비교 창: 왼쪽은 지금 장착한 것(바뀌는 것), 오른쪽은 새로 넣을 것. 글이 길면 줄바꿈한다
@@ -2920,7 +2977,7 @@ function skFxEnd(fx) {
   skFx = null;
   const S = C.S, k = S === fx.S ? S.slots.indexOf(fx.w) : -1;
   if (k < 0 || !fx.w.evo || S.over || mode === 'over') return;
-  skK = k; skSel = null; skIntro = true;
+  skK = k; skSel = null; skBr = -1; skIntro = true;
   Snd.play('aug'); renderOverlay();
 }
 const skLock = (ev) => performance.now() - skOpenAt < SKFX.lock || (ev.detail > 0 && downAt < skOpenAt);
@@ -3919,7 +3976,7 @@ function act(name) {
     case 'skOpen': {
       const k = wmodal >= 0 ? wmodal : sel && sel.from === 'slot' ? sel.k : -1;
       if (k < 0 || !S.slots[k] || !S.slots[k].evo) return;
-      skK = k; skSel = null; Snd.play('tap'); renderOverlay(); return;
+      skK = k; skSel = null; skBr = -1; Snd.play('tap'); renderOverlay(); return;
     }
     case 'skClose': skK = -1; skSel = null; skAsk = null; Snd.play('tap'); renderAll(); return;
     case 'skUp': {
@@ -3985,6 +4042,7 @@ $('#app').addEventListener('click', (ev) => {
   if (b.id === 'speedBtn') { if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
+  if (ds.skb != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skb; if (j === skBr) return; skBr = j; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return; }   // 스킬 창 가지 (T37)
   if (ds.opt) { if (!optsFrom || !OPTS.some(r => r.k === ds.opt)) return; opts[ds.opt] = !opts[ds.opt]; saveOpts(); Snd.play('tap'); renderOverlay(); if (ds.opt === 'partTip') renderWeapons(); return; }   // 설정 창의 켬/끔
   if (ds.hp != null) { if (!helpFrom) return; const k = +ds.hp; if (k < -1 || k >= HELP_PG.length) return; helpPg = k; Snd.play('tap'); renderOverlay(); return; }   // 도움말 목차와 묶음 페이지 (T16a)
   if (ds.hw || ds.hb) {                              // 도움말의 무기·보스 고르기: 스크롤이 튀지 않게 카드만 바꾼다
