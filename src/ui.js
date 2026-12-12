@@ -1794,7 +1794,10 @@ function skTree(w, bi) {
   for (const n of nodes) {
     const p = P[n.id], i = inf[n.id];
     if (n.par == null) {   // 가지 뿌리: 아래의 뿌리 점으로
-      br += `<path class="skbrl${i.rank > 0 ? ' on' : ''}${gone[n.id] ? ' gone' : ''}" d="M${f1(p.x)} ${f1(p.y + ext(n) + (L.names ? 20 : 2))}V${L.yM}"/>`;
+      // 가지 뿌리: 아래의 탭 줄로 내려가 지금 가지 탭에 꽂힌다 (탭 줄이 나무의 뿌리 자리)
+      const y0 = p.y + ext(n) + (L.names ? 20 : 2), yE = L.H + SK_GAP, tx = skTabX(T.br.length, bi, L.W - 8) + 4, yJ = L.H - 8, dx = tx - p.x, r = Math.min(8, Math.abs(dx) / 2);
+      br += `<path class="skbrl${i.rank > 0 ? ' on' : ''}${gone[n.id] ? ' gone' : ''}" d="${Math.abs(dx) < 1 ? `M${f1(p.x)} ${f1(y0)}V${yE}` : `M${f1(p.x)} ${f1(y0)}V${f1(yJ - r)}Q${f1(p.x)} ${f1(yJ)} ${f1(p.x + Math.sign(dx) * r)} ${f1(yJ)}H${f1(tx - Math.sign(dx) * r)}Q${f1(tx)} ${f1(yJ)} ${f1(tx)} ${f1(yJ + r)}V${yE}`}"/>`;
+      L.rx = tx; L.ry = yE;
     } else {
       const q = P[n.par], pn = T.by[n.par], y0 = q.y - ext(pn) - 1, y1 = p.y + ext(n) + 1, fr = inf[n.par].rank / inf[n.par].max, cls = gone[n.id] ? ' gone' : '';
       let d;
@@ -1822,9 +1825,14 @@ function skTree(w, bi) {
       + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}${i.cost > 1 ? skPt(i.cost, 'skcost') : ''}</button>`
       + (L.names ? `<span class="sknl" style="left:${f1(p.x)}px;top:${f1(p.y + skExt(t, sz) + (t === 2 ? 5 : 3))}px;max-width:${Math.floor(Math.min(L.cw, L.W) - 4)}px">${i.name}</span>` : '');
   }
-  return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.cx)}" cy="${L.yM}" r="4"/></svg>${nd}</div>`;
+  return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.rx)}" cy="${L.ry}" r="3.5"/></svg>${nd}</div>`;
 }
-// 가지 탭 줄: 맨 왼쪽은 첫 화면(도형 모양 점), 그 뒤로 가지 문장. 지금 가지는 넓어져 이름과 밑줄(방금 찍으면 문장 테두리가 이어 그려짐), 찍을 수 있는 노드가 있는 가지는 오른쪽 위 작은 점
+// 탭 줄에서 가지 탭의 가운데 x (탭 줄 기준). CSS 와 같게: 첫 화면 탭 46, 지금 가지 2.8 몫, 다른 가지 1 몫, 사이 4
+function skTabX(n, bi, Wc) {
+  const u = (Wc - 46 - 4 * n) / (n - 1 + 2.8);
+  return 46 + 4 + bi * (u + 4) + u * 1.4;
+}
+// 가지 탭 줄(나무 아래, 엄지가 닿기 쉬운 자리): 맨 왼쪽은 첫 화면(도형 모양 점), 그 뒤로 가지 문장. 지금 가지는 넓어져 이름과 윗줄(나무 뿌리가 꽂힘)(방금 찍으면 문장 테두리가 이어 그려짐), 찍을 수 있는 노드가 있는 가지는 오른쪽 위 작은 점
 function skTabs(w, bi) {
   const T = C.SKILLS[w.type];
   return `<div class="sktabs"><button type="button" class="sktb home" data-skb="-1" aria-label="모든 가지">${skShapeIc(T.br.length)}</button>`
@@ -1840,7 +1848,7 @@ function skOver(w, H) {
   const U = n > 1 ? skPoly(n) : [[0, 0]];
   const xs = U.map((u) => u[0]), ys = U.map((u) => u[1]), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
   let rx = n > 1 ? (W - cW) / Math.max(0.01, bx1 - bx0) : 0, ry = n > 1 ? (H - cH - 16) / Math.max(0.01, by1 - by0) : 0;
-  rx = Math.min(rx, ry * 1.1, 150); ry = Math.min(ry, rx * 1.2);
+  rx = ry = Math.min(rx, ry, 150);   // 정다각형 (가로·세로 반지름 같게)
   const ox = W / 2 - (bx0 + bx1) / 2 * rx, oy = H / 2 - (by0 + by1) / 2 * ry - (cH - E) / 2;   // 원점(도형의 가운데) 자리. 문장은 칸 위쪽이라 이름·점 몫만큼 올린다
   const pts = U.map((u) => [ox + u[0] * rx, oy + u[1] * ry]);
   const f1 = (v) => v.toFixed(1);
@@ -1916,7 +1924,7 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
   const pips = i.max === 1 ? `<span class="skpips one"><i class="${i.rank ? 'on' : ''}"></i></span>` : `<span class="skpips">${Array.from({ length: i.max }, (_, j) => `<i class="${j < i.rank ? 'on' : ''}"></i>`).join('')}</span>`;
   const noPt = !i.can && !i.locked && i.rank < i.max;   // 포인트가 없을 때는 버튼 글로 알린다 (설명 칸 높이를 고정해 두었으므로 줄을 늘리지 않는다)
   return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">${head}
-    <div class="skbody${an}" style="height:${BH}px">${skTabs(w, skBr)}${skTree(w, skBr)}
+    <div class="skbody${an}" style="height:${BH}px">${skTree(w, skBr)}${skTabs(w, skBr)}
     <div class="skdet" style="height:${skDetH()}px"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
       <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt(skBrPts(w, n.br))}">${T.br[n.br].name}</span>${i.cost > 1 ? `<span class="skcostl">${skPt(i.cost)}한 번에 ${i.cost}점</span>` : ''}</small></span>
       <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>

@@ -1327,7 +1327,7 @@ b { font-weight: 600; }
 .sktb.home .sp { fill: color-mix(in srgb, var(--wc) 10%, transparent); stroke: color-mix(in srgb, var(--ink) 40%, transparent); stroke-width: 1.2; stroke-linejoin: round; }
 .sktb.home .sk { stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1; stroke-dasharray: 1.5 1.5; }
 .sktb.home circle { fill: var(--panel); stroke: var(--wc); stroke-width: 1.5; }
-.sktb.cur { flex: 2.8 1 0; gap: 6px; padding: 0 6px; background: var(--panel); border-color: color-mix(in srgb, var(--wc) 60%, var(--line)); box-shadow: inset 0 -3px 0 var(--wc); }
+.sktb.cur { flex: 2.8 1 0; gap: 6px; padding: 0 6px; background: var(--panel); border-color: color-mix(in srgb, var(--wc) 60%, var(--line)); box-shadow: inset 0 3px 0 var(--wc); }
 .sktb .skle { width: 26px; height: 26px; flex: none; }
 .sktb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 15px/1 var(--font-display); letter-spacing: .03em; color: var(--ink); }
 .sktb.on b { color: var(--wc); }
