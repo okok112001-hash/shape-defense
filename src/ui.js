@@ -3596,7 +3596,7 @@ function tapSlot(k) {
     const ids = C.actList(k); if (ids.length > 1) { apOpen(k, ids); Snd.play('tap'); return; }
     apGo(k, ids[0]); return;
   }
-  if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return say(PREP_MSG, true); return openW(k); }
+  if (sel && sel.from === 'slot' && sel.k === k) { if (prepWave()) return; return openW(k); }
   if (!w) {
     sel = null; renderWeapons(); renderBottom();
     return say('빈 칸입니다. 인벤토리에서 무기를 고른 다음 이 칸을 누르세요.');
