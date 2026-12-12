@@ -365,13 +365,13 @@ const LS = { holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw:
 //   orb: 위성 구체 하나의 초당 피해 (랭크 = 구체 수). rs·rsR: 공명 랭크당 작은 파동 피해·반경. mtCd·mt·mtR·mtV·mtB: 유성 간격·피해·폭발 반경·나는 빠르기(px/초)·돌아오는 시간(초)
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. wlX·wlN·wlV: 중력 우물 '가운데에 모인 적'(무기와 가로 거리 wlX 안)·랭크당 최대 타격 수에 더 드는 수·그 적이 받는 펄스 피해 + (사용자 2026-12-11)
 //   clCd·clG·clR·cl: 붕괴 간격·모으는 시간·터지는 반경·피해 (사용자 2026-12-10: 드물고 크게, 보스는 위로 안 끎)
-//   agCd·ag·agR·agKn·agV·agFly·bk·bkF: 반중력(액티브) 쿨타임·깨는 피해·깨는 반경·튕기는 거리·빠르기(px/초)·수구가 날아가는 시간·부딪힌 적의 피해·이어받는 거리 비 (당구, 사용자 2026-12-11)
+//   agCd·ag·agV·agFall·agJit·agFr·agStop·agE·agWall·agBot·agHitV·agHN·bk·bkMax: 반중력(액티브) 쿨타임·튀어 나갈 때 피해·처음 빠르기(px/초)·범위 끝에서 줄어드는 몫·흐트러짐(rad)·마찰(px/초², 처음 빠르기면 agV²/2agFr 만큼 감)·멈추는 빠르기·부딪힘 반발·벽 반발·바닥 쿠션(기지 위 px)·피해를 주는 부딪힘 빠르기·한 번에 부딪혀 주는 피해 수·부딪힘 피해(빠르기 agV 일 때)·그 상한 배 (당구, 사용자 2026-12-12)
 //   보루 (사용자 2026-12-11): bfR·bfS·bfI·bfT: 완충막 랭크당 기지 피해 감소·막을 뚫고 들어올 때 둔화·안에서의 둔화·들어온 둔화가 안쪽 값으로 풀리는 시간(초)
 //   gdN·gdT·gdD: 방호막 랭크당 막는 양 (보통 적 gdN 마리가 기지에 닿는 피해)·다 깨진 막이 다시 차는 시간(초)·깨질 때 파편 피해. twN·twD·twT·twA·twC·twS·twB: 시간 왜곡 n번째 파동마다·퍼지는 시간·효과 시간·무기 공속 +·액티브 쿨타임 빠르기 +·적 둔화·보스 능력 시계 느려짐
 //   rwN·rwV·rw·rwEnd·rwGap·rwM: 물결 n번째 파동마다·퍼지는 빠르기(px/초)·랭크당 피해·전장 끝에서의 피해 비·겹물결 사이 시간·뒤 고리 피해 배수. rtM: 되울림 (내려오는 고리 피해 배수)
 const PL = { nv: 0.32, nvR: 0.27, echo: 0.16, twM: 0.75, halo: 0.9, haloT: 5,
   orb: 1.6, rs: 0.25, rsR: 50, mtCd: 3, mt: 16, mtR: 70, mtV: 650, mtB: 0.45,
-  fldP: 5, fldD: 0.095, wlX: 30, wlN: 3, wlV: 0.2, clCd: 12, clG: 1, clR: 140, cl: 5, agCd: 14, ag: 6, agR: 90, agKn: 170, agV: 560, agFly: 0.3, bk: 3, bkF: 0.7,
+  fldP: 5, fldD: 0.095, wlX: 30, wlN: 3, wlV: 0.2, clCd: 12, clG: 1, clR: 140, cl: 5, agCd: 14, ag: 3, agV: 800, agFall: 0.45, agJit: 0.8, agFr: 650, agStop: 20, agE: 0.9, agWall: 0.8, agBot: 40, agHitV: 80, agHN: 60, bk: 1.5, bkMax: 1.5,
   bfR: 0.06, bfS: 0.12, bfI: 0.04, bfT: 1.5, gdN: 1, gdT: 12, gdD: 2, twN: 4, twD: 0.7, twT: 5, twA: 0.2, twC: 0.5, twS: 0.15, twB: 0.5,
   rwN: 4, rwV: 380, rw: 0.13, rwEnd: 0.4, rwGap: 0.15, rwM: 0.45, rtM: 1.9 };
 // 박격포 나무 (T33i, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/mortar_eff.js 로 노드마다 맞춤)
@@ -499,7 +499,7 @@ const NEWSK = {
   fieldb:   { name: '역장', d: (k) => `무기 주변에 항상 켜진 넓은 역장 (파동 범위의 150%). 안의 적을 무기 앞으로 천천히 끌어 모으며 (초당 레인 폭의 ${PL.fldP * k}%, 보스는 절반) 초당 공격력의 ${pc(PL.fldD * k)}% 압착 피해`, ap: (s, k) => { s.fld = PL.fldP * k; s.fldDps = PL.fldD * k; } },
   well:     { name: '중력 우물', d: (k) => `역장 가운데에 모인 적은 파동·압착의 최대 타격 수와 따로 ${PL.wlN * k}명 더 맞음${PL.wlV ? ` (그 적이 받는 펄스 피해 +${pc(PL.wlV * k)}%)` : ''}`, ap: (s, k) => { s.wlN = PL.wlN * k; s.wlV = PL.wlV * k; } },
   collapse: { name: '붕괴', d: () => `${PL.clCd}초마다 역장이 한 점으로 오그라들어 안의 적을 모았다가 터뜨림 (반경 ${PL.clR}, 공격력의 ${pc(PL.cl)}%, 최대 ${BIG_CAP}배 많은 적. 보스는 절반 빠르기로 끌림)`, ap: (s) => { s.cl = PL.cl; } },
-  antigrav: { name: '반중력', d: () => `웨이브 중 무기 칸을 두 번 누르면 (${PL.agCd}초마다) 수구가 적이 가장 몰린 곳을 깨뜨림: 둘레 ${PL.agR} 안의 적에게 공격력의 ${pc(PL.ag)}% 피해, 위·옆으로 튕겨 냄 (보스는 절반, 최대 ${BIG_CAP}배 많은 적). 튕겨 나는 적에 부딪힌 적도 밀려나며 ${pc(PL.bk)}% 피해`, ap: (s) => { s.agCd = PL.agCd; } },
+  antigrav: { name: '반중력', d: () => `웨이브 중 무기 칸을 두 번 누르면 (${PL.agCd}초마다) 펄스 범위가 튀어 나감: 범위 안의 적에게 공격력의 ${pc(PL.ag)}% 피해, 당구공처럼 날려 보냄 (보스는 무거움, 최대 ${BIG_CAP}배 많은 적). 서로 부딪힐 때마다 둘 다 최대 ${pc(PL.bk * PL.bkMax)}% 피해`, ap: (s) => { s.agCd = PL.agCd; } },
   buffer:   { name: '완충막', d: (k) => `펄스 범위에 막. 막 안의 적이 기지에 닿으면 피해 -${pc(PL.bfR * k)}% (막이 겹쳐도 하나). 막을 뚫고 들어온 적은 ${pc(PL.bfS * k)}% 느려졌다가 ${PL.bfT}초에 걸쳐 ${pc(PL.bfI * k)}%로 풀림 (보스는 절반)`, ap: (s, k) => { s.bf = PL.bfR * k; s.bfS = PL.bfS * k; s.bfI = PL.bfI * k; } },
   guard:    { name: '방호막', d: (k) => `막 안의 적이 기지에 주는 피해를 보통 적 ${PL.gdN * k}마리만큼 막아 줌. 다 막으면 깨지며 막 안의 적에게 공격력의 ${pc(PL.gdD)}% 피해, ${PL.gdT}초 동안 다시 참`, ap: (s, k) => { s.gd = PL.gdN * k; } },
   timewarp: { name: '시간 왜곡', d: () => `${PL.twN}번째 파동마다 시간 물결 (역장 크기). 닿은 무기는 ${PL.twT}초 동안 공속 +${pc(PL.twA)}%, 액티브 쿨타임 ${pc(PL.twC)}% 빨리. 닿은 적은 ${pc(PL.twS)}% 느려지고 (보스는 절반) 보스는 능력 시계가 ${pc(PL.twB)}% 느리게`, ap: (s) => { s.tw = 1; } },
@@ -3762,85 +3762,106 @@ function capWell(list, st, wx) {
   if (st.wlN && !ghW(st)) { let n = 0, k = st.cap; for (let j = st.cap; j < list.length && n < st.wlN; j++) if (Math.abs(list[j].x - wx) < PL.wlX) { list[k++] = list[j]; n++; } list.length = k; }
   else list.length = st.cap;
 }
-// 반중력 (사용자 2026-12-11, 액티브): 무기 칸을 두 번 누르면 수구가 적이 가장 몰린 곳 (반경 PL.agR 안에 적이 가장 많은 적의 자리)으로 PL.agFly 초 동안 날아가 깨뜨린다.
-//   깬 자리의 적은 피해를 받고 깬 자리에서 멀어지는 쪽 (흐트러짐을 섞고, 아래로는 안 감)으로 튕겨 난다. 튕겨 나는 적에 부딪힌 적도 밀려나며 피해 (당구, 한 번에 최대 capBig 명).
-//   위로 가는 몫은 밀치기처럼 누적 제어 내성을 받는다. w.gvT: 쿨타임, w.cue: 날아가는 수구 {x0, y0, tx, ty, t0, ta}, w._ag: 튕겨 나는 적 {e, ux, uy, left}
-function agAim() {
-  let t = null, best = 0; const R = PL.agR;
-  for (let i = 0, n = S.enemies.length; i < n; i++) {
-    const e = S.enemies[i]; if (e.dead || e.cr || e.y + e.r <= 0) continue;
-    let c = 0; for (let j = 0; j < n; j++) { const o = S.enemies[j]; if (!o.dead && !o.cr && within(o.x - e.x, o.y - e.y, R)) c++; }
-    if (c > best || (c === best && t && e.y > t.y)) { best = c; t = e; }
-  }
-  return t;
+// 반중력 (사용자 2026-12-12, 액티브): 무기 칸을 두 번 누르면 펄스 범위 (눈에 보이는 역장 반원, st.radius x FLD_R) 가 수구처럼 '탁' 튀어 나간다.
+//   범위 안의 적은 피해를 받고 무기에서 멀어지는 쪽으로 날아간다 (가운데에 가까울수록 세게). 그 뒤는 당구: 속도가 마찰로 서서히 줄고,
+//   부딪히면 무게 (반지름², 보스는 BOSS_CC 로 나눔, 보급 상자는 움직이지 않음) 대로 힘을 나눠 갖는 탄성 충돌 (정면이면 친 적이 서고 맞은 적이 날아감),
+//   전장 양옆·위·바닥 (기지 앞 PL.agBot) 은 쿠션처럼 튕긴다. 부딪힐 때마다 둘 다 부딪힌 세기에 비례한 피해. 한 번에 움직이는 적은 최대 capBig 명.
+//   위로 가는 몫은 밀치기처럼 누적 제어 내성을 받는다. S.agM: 움직이는 적 [{e, vx, vy, w}], 적의 agW·agN: 움직이게 한 무기와 그 번호
+function agIn(i, st) {
+  const wx = (i + 0.5) * LW, R = st.radius * FLD_R, list = [];   // 눈에 보이는 역장 반원 (반중력은 역장 뒤 노드)
+  for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (!e.dead && !e.cr && e.y + e.r > 0 && within(e.x - wx, e.y - H, R + e.r * 0.5)) list.push(e); }
+  return list;
 }
 function agCast(w, i, st) {
-  const t = agAim(); if (!t) return false;
-  const wx = (i + 0.5) * LW, ty = Math.min(H - 6, t.y + t.speed * H * PL.agFly);
+  const list = agIn(i, st); if (!list.length) return false;
+  const wx = (i + 0.5) * LW, R = st.radius * FLD_R;
   w.gvT = st.agCd;
-  hide(w, 'cue', { x0: wx, y0: H - 4, tx: t.x, ty, t0: S.t, ta: S.t + PL.agFly });
-  snd('pulse');
-  return true;
-}
-function agReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).agCd && !(w.gvT > 0) && !w.cue && !!agAim(); }
-// 튕겨 내기: 방향 (ux, uy) 로 L 만큼 (위로는 안 가게 uy <= 0). 위로 가는 몫은 누적 제어 내성 (ccMul) 을 받고 내성에 쌓인다
-function agLaunch(w, e, ux, uy, L) {
-  if (uy > 0) uy = 0;
-  let d = Math.hypot(ux, uy); if (d < 1e-6) { ux = rnd() < 0.5 ? -1 : 1; uy = 0; d = 1; }
-  ux /= d; uy /= d;
-  L *= bcc(e);
-  if (uy < 0) { const m = ccMul(e), up = -uy * L * m; hide(e, 'cc', e.cc + up / Math.max(1, (e.speed || 0) * H)); const sx = ux * L; L = Math.hypot(sx, up); ux = sx / L; uy = -up / L; }
-  hide(e, 'agB', w.agN); hide(e, 'agW', w); hide(e, 'agS', S.t); hide(e, 'agA', Math.atan2(uy, ux));   // agB: 이번에 튕긴 번호. agS·agA: 화면용 (튕기는 때·쪽)
-  if (e.cr || !(L > 1)) return;
-  const o = w._ag.find((m) => m.e === e); if (o) { o.ux = ux; o.uy = uy; o.left = L; } else w._ag.push({ e, ux, uy, left: L });
-}
-function agTick(w, slot, st, dt) {
-  if (w.gvT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.gvT = Math.max(0, w.gvT - dt * twM(w));
-  if (!S.pipe && !(w.gvT > 0) && !w.cue) { if (!agCast(w, slot, st)) w.gvT = 0.25; }   // 도구는 쿨타임이 차면 바로 쓴다
-  const c = w.cue;
-  if (c && S.t >= c.ta) { hide(w, 'cue', null); agBreak(w, st, c.tx, c.ty); }
-  const mv = w._ag;
-  if (!mv || !mv.length) return;
-  for (let i = mv.length - 1; i >= 0; i--) {
-    const m = mv[i], e = m.e;
-    if (!m || e.dead) { mv.splice(i, 1); continue; }
-    const d = Math.min(m.left, PL.agV * dt * bcc(e));
-    const x = Math.max(e.r, Math.min(W - e.r, e.x + m.ux * d)), y = Math.max(-e.r, e.y + m.uy * d);
-    m.left -= d; e.agS = S.t; const stop = (x === e.x && y === e.y) || m.left <= 0; e.x = x; e.y = y;
-    if (w.agK < st.capBig) for (let j = 0, n = S.enemies.length; j < n && m.left > 1; j++) {   // 당구: 가는 쪽 앞에 닿은 적
-      const o = S.enemies[j];
-      if (o === e || o.dead || (o.agW === w && o.agB === w.agN) || o.y + o.r <= 0) continue;
-      const ox = o.x - e.x, oy = o.y - e.y;
-      if (ox * m.ux + oy * m.uy <= 0 || !within(ox, oy, (o.r + e.r) * 0.85)) continue;
-      w.agK++;
-      bigFrom(e.x, e.y, 'nova', m.ux * PL.agV, m.uy * PL.agV);
-      hit(o, st.dmg * PL.bk, st, true);
-      bigFrom(null);
-      fx({ k: 'agbump', d: 0.35, x: (o.x + e.x) / 2, y: (o.y + e.y) / 2, ux: ox, uy: oy, c: st.color });   // 부딪힌 자리 (화면용)
-      if (!o.dead && !ghW(st)) agLaunch(w, o, ox + m.ux * 8, oy + m.uy * 8, m.left * PL.bkF);
-      if (w.agK >= st.capBig) break;
-    }
-    if (stop) { const k = mv.indexOf(m); if (k >= 0) mv.splice(k, 1); }
-  }
-}
-function agBreak(w, st, px, py) {
-  const list = [], R = PL.agR * (1 + st.areaPct);
-  for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (!e.dead && e.y + e.r > 0 && within(e.x - px, e.y - py, R + e.r * 0.5)) list.push(e); }
-  if (!w._ag) hide(w, '_ag', []);
-  hide(w, 'agN', (w.agN || 0) + 1); hide(w, 'agK', 0);   // 이번 깨기의 번호와 부딪혀 맞은 수
+  hide(w, 'agN', (w.agN || 0) + 1); hide(w, 'agK', 0); hide(w, 'agH', 0);   // 이번 번호, 움직이게 한 수, 부딪혀 준 피해 수
   capPick(list, st.capBig);
-  bigFrom(px, py, 'nova');
+  bigFrom(wx, H, 'nova');
   for (const e of list) {
     hit(e, st.dmg * PL.ag, st, true);
     if (e.dead || ghW(st)) continue;
-    const a = rnd() * Math.PI * 2;   // 깬 자리에서 멀어지는 쪽 + 흐트러짐
-    agLaunch(w, e, e.x - px + Math.cos(a) * 30, e.y - py + Math.sin(a) * 30 - 10, PL.agKn * (0.75 + 0.5 * rnd()));
+    const dx = e.x - wx, dy = e.y - H, d = Math.hypot(dx, dy);
+    let a = (d > 1 ? Math.atan2(dy, dx) : -Math.PI / 2) + (rnd() - 0.5) * PL.agJit;
+    if (Math.sin(a) > -0.15) a = Math.cos(a) >= 0 ? -0.15 : Math.PI + 0.15;   // 아래로는 처음부터 보내지 않는다
+    const v = PL.agV * (1 - PL.agFall * Math.min(1, d / R)) * (0.75 + 0.5 * rnd());
+    agJoin(w, e, Math.cos(a) * v, Math.sin(a) * v, true);
   }
   bigFrom(null);
-  fx({ k: 'agbrk', d: 0.6, x: px, y: py, r: R, c: st.color, sd: rnd() });   // 깨지는 자리 (화면용)
-  fx({ k: 'quake', d: 0.2, a: 0.4 });
+  fx({ k: 'agbrk', d: 0.6, x: wx, y: H, r: R, c: st.color, sd: rnd() });   // 범위가 튀어 나가는 자리 (화면용)
   w.ct = 0.5;
   snd('boom');
+  return true;
+}
+function agReady(k) { const w = S && S.slots[k], P = S && S.prep; if (!w || !P || P.phase !== 'wave' || P.rdy > 0 || S.over || w.gvT > 0) return false; const st = stats(w); return !!st.agCd && agIn(k, st).length > 0; }
+function agTick(w, slot, st, dt) {
+  if (w.gvT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.gvT = Math.max(0, w.gvT - dt * twM(w));
+  if (!S.pipe && !(w.gvT > 0)) { if (!agCast(w, slot, st)) w.gvT = 0.25; }   // 도구는 쿨타임이 차면 바로 쓴다
+}
+const agMass = (e) => { const b = bcc(e); return b > 0 ? (e.r / 12) * (e.r / 12) / b : Infinity; };
+// 적 e 에 속도 (vx, vy) 를 준다 (충격량 = 무게 x 속도 차는 부른 쪽이 셈). 새로 움직이면 위로 가는 몫에 누적 제어 내성. 이미 움직이면 속도만 바꿈
+function agJoin(w, e, vx, vy, first) {
+  if (!S.agM) hide(S, 'agM', []);
+  const m = e.agM;
+  if (m && S.agM.indexOf(m) >= 0) { m.vx = vx; m.vy = vy; return m; }
+  if (!first && !(w.agK < stats(w).capBig)) return null;
+  w.agK++;
+  if (vy < 0) vy *= ccMul(e);
+  if (first) { vx *= bcc(e); vy *= bcc(e); }
+  const o = { e, vx, vy, w }; S.agM.push(o);
+  hide(e, 'agM', o); hide(e, 'agW', w); hide(e, 'agN', w.agN);
+  if (e.agRot == null) hide(e, 'agRot', 0);
+  return o;
+}
+function agStep(dt) {
+  const L = S.agM, yb = H - PL.agBot;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const m = L[i], e = m.e;
+    if (e.dead) { L.splice(i, 1); continue; }
+    const s0 = Math.hypot(m.vx, m.vy), sp = s0 - PL.agFr * dt;   // 구름 마찰: 고르게 느려지다 선다
+    if (sp < PL.agStop) { L.splice(i, 1); hide(e, 'agS', S.t); continue; }
+    m.vx *= sp / s0; m.vy *= sp / s0;
+    let x = e.x + m.vx * dt, y = e.y + m.vy * dt;
+    if (x < e.r) { x = e.r; m.vx = Math.abs(m.vx) * PL.agWall; } else if (x > W - e.r) { x = W - e.r; m.vx = -Math.abs(m.vx) * PL.agWall; }
+    if (y < e.r && m.vy < 0) { m.vy = Math.abs(m.vy) * PL.agWall; } else if (y > yb && m.vy > 0) { m.vy = -Math.abs(m.vy) * PL.agWall; }
+    if (y < e.y) hide(e, 'cc', ccNow(e) + (e.y - y) / Math.max(1, (e.speed || 0) * H));   // 위로 간 몫은 밀치기처럼 내성에 쌓인다
+    e.x = x; e.y = y;
+    hide(e, 'agS', S.t); hide(e, 'agA', Math.atan2(m.vy, m.vx)); hide(e, 'agV', sp);
+    e.agRot += (m.vx >= 0 ? 1 : -1) * sp * dt / Math.max(6, e.r);   // 구르는 각 (화면용)
+  }
+  // 부딪힘: 움직이는 적이 닿은 적 (움직이든 서 있든) 과 서로 다가오고 있으면
+  for (let i = 0; i < L.length; i++) {
+    const m = L[i], e = m.e; if (e.dead) continue;
+    const st = stats(m.w), w = m.w;
+    for (let j = 0, n = S.enemies.length; j < n; j++) {
+      const o = S.enemies[j];
+      if (o === e || o.dead || o.y + o.r <= 0) continue;
+      const dx = o.x - e.x, dy = o.y - e.y, rr = (o.r + e.r) * 0.85, d2 = dx * dx + dy * dy;
+      if (d2 > rr * rr) continue;
+      const om = o.agM && L.indexOf(o.agM) >= 0 ? o.agM : null;
+      if (om && L.indexOf(om) < i) continue;   // 둘 다 움직이면 한 번만
+      const d = Math.sqrt(d2) || 1e-3, nx = dx / d, ny = dy / d;
+      const ovx = om ? om.vx : 0, ovy = om ? om.vy : 0, vn = (m.vx - ovx) * nx + (m.vy - ovy) * ny;
+      if (vn <= 0) continue;                    // 멀어지는 중
+      if (!om && !o.cr && !(w.agK < st.capBig)) continue;   // 한 번에 움직이는 적은 최대 capBig 명 (넘으면 지나감)
+      const m1 = agMass(e), m2 = agMass(o), J = (1 + PL.agE) * vn / (1 / m1 + (m2 === Infinity ? 0 : 1 / m2));
+      m.vx -= J / m1 * nx; m.vy -= J / m1 * ny;
+      if (m2 !== Infinity) {
+        const nvx = ovx + J / m2 * nx, nvy = ovy + J / m2 * ny;
+        if (om) { om.vx = nvx; om.vy = nvy; } else if (!ghW(st)) agJoin(w, o, nvx, nvy, false);
+      }
+      if (vn > PL.agHitV && w.agH < PL.agHN) {   // 부딪힌 세기에 비례한 피해 (둘 다)
+        w.agH++;
+        const k = st.dmg * PL.bk * Math.min(PL.bkMax, vn / PL.agV);
+        bigFrom(e.x, e.y, 'nova', nx * vn, ny * vn);
+        hit(o, k, st, true); if (!e.dead) hit(e, k, st, true);
+        bigFrom(null);
+        fx({ k: 'agbump', d: 0.35, x: e.x + nx * e.r, y: e.y + ny * e.r, ux: nx, uy: ny, c: st.color, p: Math.min(1, vn / PL.agV) });   // 부딪힌 자리 (화면용)
+      }
+      if (e.dead) break;
+    }
+  }
 }
 // 보루 (사용자 2026-12-11): 완충막 (펄스 범위의 막) · 방호막 (막는 양이 있는 막) · 시간 왜곡 (n번째 파동마다 퍼지는 시간 물결)
 //   w.gdF: 방호막이 남은 비 (0~1), w.gdB: 깨져서 다시 차는 중이면 1. e.bfM: 막을 뚫고 들어온 때 (무기마다)
@@ -4505,6 +4526,7 @@ function step(dt) {
   S.dvN = dvN;                               // 탐식 구체가 떠 있는 수 (처치 때 devourOn 을 부를지)
 
   if (S.blobs.length) blobStep(dt);          // 점액 덩이 (T33l)
+  if (S.agM && S.agM.length) agStep(dt);     // 반중력 당구
   // 지뢰: 적이 밟으면 터진다
   if (S.mines.length) {
     for (let q = 0, nm = S.mines.length; q < nm; q++) {
@@ -4856,7 +4878,7 @@ function waveGo() {
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
-  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.rp = 0; w.gdF = 1; w.gdB = 0; if (w.cue) hide(w, 'cue', null); if (w._ag) w._ag.length = 0; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
+  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.rp = 0; w.gdF = 1; w.gdB = 0; if (S.agM) S.agM.length = 0; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
   return true;
 }
 function prepStep(dt) {
@@ -5222,7 +5244,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agAim, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,

@@ -1505,7 +1505,7 @@ const SKICON = {
   fieldb: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M3.5 15h5M6.5 12.5L9 15l-2.5 2.5M20.5 15h-5M17.5 12.5L15 15l2.5 2.5"/><circle cx="12" cy="15" r="1.8" ${FILL}/>`,
   well: `<path d="M2 21.5a10 15 0 0 1 20 0z" ${SOFT}/><path d="M5.5 21.5a6.5 9 0 0 1 13 0M9 21.5a3 4 0 0 1 6 0"/><circle cx="12" cy="21" r="1.3" ${FILL}/>`,   // 중력 우물: 무기에 가까울수록 짙어지는 역장
   collapse: `<circle cx="12" cy="12" r="4.4" ${SOFT}/><circle cx="12" cy="12" r="2.2" ${FILL}/><path d="M12 1.8Q19.3 5.9 17.4 10M20.8 17.1Q13.7 21.4 11 17.7M3.2 17.1Q3.1 8.8 7.6 8.3"/>`,   // 붕괴: 소용돌이치며 한 점으로 빨려 드는 빛
-  antigrav: `<circle cx="5" cy="18" r="3.2" ${SOFT}/><path d="M8 15.2l3.6-3.4" stroke-dasharray="1.6 1.6"/><circle cx="14" cy="10" r="2.6" ${FILL}/><circle cx="19.4" cy="6.2" r="2.6" ${FILL}/><circle cx="19.6" cy="13.4" r="2.6" ${FILL}/><path d="M15 3.4l1.2-1.6M22.6 9.4l1-.6M22.8 17l.8 1"/>`,   // 반중력: 수구가 모인 공을 깨뜨림
+  antigrav: `<path d="M4 21a8 8 0 0 1 16 0z" ${SOFT}/><path d="M8.4 13.8l-1.3-1.7M12 12.4v-2.2M15.6 13.8l1.3-1.7" stroke-dasharray="1.4 1.3"/><circle cx="5.6" cy="8.8" r="2.4" ${FILL}/><circle cx="12" cy="5.4" r="2.4" ${FILL}/><circle cx="18.4" cy="8.8" r="2.4" ${FILL}/>`,   // 반중력: 범위 반원이 공을 사방으로 튕겨 냄
   buffer: `<path d="M2 21.5a10 10 0 0 1 20 0"/><path d="M5 21.5a7 7 0 0 1 14 0z" ${SOFT}/><path d="M12 2v4.5M10 4.6l2 2 2-2"/><path d="M9.6 11.6q2.4 2 4.8 0"/>`,   // 완충막: 내려오는 적을 막이 받아 출렁임
   guard: `<path d="M2 21.5a10 10 0 0 1 20 0z" ${SOFT}/><path d="M5.2 21.5a6.8 6.8 0 0 1 13.6 0"/><path d="M12 11.5l-1.2 2.6 1.8 1.4-.9 2.4"/>`,   // 방호막: 두 겹 막과 금
   timewarp: `<circle cx="12" cy="12" r="6.2" ${SOFT}/><path d="M12 8.5V12l2.4 1.6"/><path d="M2.2 13.5a10 10 0 0 1 3-8.4M21.8 10.5a10 10 0 0 1-3 8.4"/><path d="M3.6 3.8l1.6 1.3-1.9.9M20.4 20.2l-1.6-1.3 1.9-.9"/>`,   // 시간 왜곡: 시계와 돌아가는 화살
@@ -4105,6 +4105,11 @@ function drawEnemy(e) {
     ctx.save(); ctx.translate(Math.sin(performance.now() / 19) * 1.3, 0); drawEnemy0(e); ctx.restore(); return;
   }
   if (e.rg > 0) regenGlow(e, true);
+  if (e.agRot && !RM.matches) {                  // 반중력에 날아가는 적은 구르고, 서면 가까운 바른 자세로 돌아온다
+    const m = C.S.t - (e.agS || -9), a = m < 0.02 ? e.agRot : m < 0.3 ? e.agRot + (Math.round(e.agRot / TAU) * TAU - e.agRot) * VX.ease(m / 0.3, 2) : 0;
+    if (m >= 0.3) e.agRot = 0;
+    if (a) { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(a); ctx.translate(-e.x, -e.y); drawEnemy0(e); ctx.restore(); if (e.hl > 0) healGlow(e); if (e.rg > 0) regenGlow(e); return; }
+  }
   drawEnemy0(e);
   if (e.hl > 0) healGlow(e);
   if (e.rg > 0) regenGlow(e);
@@ -6990,45 +6995,45 @@ function drawClBoom(f, p) {
   }
   ctx.lineWidth = 2.6 * p + 0.5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : hot, 0.85 * Math.min(1, p * 1.8)); ctx.stroke(); ctx.lineCap = 'butt';
 }
-// 반중력 (액티브, 사용자 2026-12-11): 수구. 무기에서 깨뜨릴 자리로 곧게 날아가며 잔상을 남긴다 (하얀 공에 무기 색 테, 위쪽에 작은 반짝임)
-function drawCue(w, st) {
-  const c = w.cue, S = C.S, u = Math.max(0, Math.min(1, (S.t - c.t0) / Math.max(1e-3, c.ta - c.t0))), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
-  const x = c.x0 + (c.tx - c.x0) * e, y = c.y0 + (c.ty - c.y0) * e, col = st.color, L = VX.light;
-  const v = VX.ui(c); if (v.px != null) VX.trail(v.px, v.py, x, y, 5, col, 0.22); v.px = x; v.py = y;
-  VX.add(); VX.glow(x, y, 16, col, 0.5); VX.norm();
-  ctx.beginPath(); ctx.arc(x, y, 7, 0, TAU); ctx.fillStyle = L ? '#ffffff' : '#f4fffb'; ctx.fill();
-  ctx.lineWidth = 1.6; ctx.strokeStyle = L ? VX.mix(col, -0.35) : col; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x - 2.2, y - 2.4, 1.6, 0, TAU); ctx.fillStyle = rgba(L ? VX.mix(col, -0.2) : '#ffffff', 0.9); ctx.fill();
-}
-// 깨뜨림: 공이 닿는 순간의 짧고 납작한 번쩍임, 바깥으로 퍼지는 물결 두 겹 (두 번째는 늦고 옅다), 사방으로 튀는 빛 알갱이 (길이·빠르기가 저마다 다르다)
+// 반중력 (액티브, 사용자 2026-12-12): 펄스 범위가 단단한 공처럼 '탁' 튀어 나감. 범위의 막이 잠깐 밝고 두꺼워졌다가 바깥으로 밀려 나가며 얇아지고,
+//   늦고 옅은 물결이 뒤따르며, 막 둘레에서 바깥으로 빛 알갱이가 튄다 (길이·빠르기가 저마다 다르다)
 function drawAgBrk(f, p) {
-  const u = VX.ui(f), q = 1 - p, T = q * f.d, col = f.c, L = VX.light, hot = VX.hot(col);
-  if (u.n) for (let i = 0; i < 16; i++) { const a = Math.random() * TAU, v = 160 + 260 * Math.random(); VX.spark(f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, 0.25 + 0.3 * Math.random(), 0.8 + 1.1 * Math.random(), i % 3 ? hot : col, 0, 3, i % 4 ? 1 : 2); }
+  const u = VX.ui(f), q = 1 - p, T = q * f.d, col = f.c, L = VX.light, hot = VX.hot(col), R = f.r;
+  if (u.n) for (let i = 0; i < 18; i++) { const a = Math.PI * (1.06 + 0.88 * Math.random()), rr = R * (0.9 + 0.15 * Math.random()), v = 160 + 280 * Math.random(); VX.spark(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, Math.cos(a) * v, Math.sin(a) * v, 0.25 + 0.3 * Math.random(), 0.8 + 1.1 * Math.random(), i % 3 ? hot : col, 0, 3, i % 4 ? 1 : 2); }
   VX.add();
-  if (T < 0.12) VX.glow(f.x, f.y, 26 + 30 * T / 0.12, col, 0.8 * (1 - T / 0.12), 18);
-  for (let k = 0; k < 2; k++) { const v = (T - k * 0.08) / 0.45; if (v > 0 && v < 1) VX.wave(f.x, f.y, f.r * (0.25 + 0.95 * VX.ease(v, 3)), col, (k ? 0.35 : 0.7) * VX.fade(v), 0.2 + 0.6 * v); }
+  if (T < 0.14) VX.glow(f.x, f.y, R * 1.05, col, (L ? 0.3 : 0.4) * (1 - T / 0.14));
+  for (let k = 0; k < 2; k++) { const v = (T - k * 0.09) / 0.42; if (v > 0 && v < 1) VX.wave(f.x, f.y, R * (1 + (k ? 0.22 : 0.42) * VX.ease(v, 3)), col, (k ? 0.32 : 0.75) * VX.fade(v), 0.15 + 0.7 * v, true); }
   VX.norm();
-  if (T < 0.25) { const a = 1 - T / 0.25; ctx.beginPath(); ctx.arc(f.x, f.y, 6 + 10 * (1 - a), 0, TAU); ctx.fillStyle = rgba(L ? VX.mix(col, 0.4) : '#ffffff', 0.75 * a); ctx.fill(); }
+  const v = T / 0.32; if (v >= 1) return;
+  const rr = R * (1 + 0.36 * VX.ease(v, 3)), sd = u.sd * 29, n = 18;   // 밀려 나가는 막 선: 조각마다 밝기가 조금씩 다르다
+  ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const a0 = Math.PI + Math.PI * i / n, a1 = a0 + Math.PI / n, b = 0.6 + 0.4 * hash(sd + i);
+    ctx.beginPath(); ctx.arc(f.x, f.y, rr + (hash(sd + i * 3) - 0.5) * 3 * v, a0, a1);
+    ctx.lineWidth = 3.4 * (1 - v) + 0.5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : hot, 0.9 * b * (1 - v)); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
 }
-// 반중력 당구: 부딪힌 자리에서 밀려 가는 쪽으로 빛 알갱이가 튀고, 납작한 빛이 번졌다 사라지며, 부딪힌 면에 짧은 물마루 (길이·각이 저마다 다르다)
+// 반중력 당구: 부딪힌 자리에서 밀려 가는 쪽으로 빛 알갱이가 튀고, 납작한 빛이 번졌다 사라지며, 부딪힌 면에 짧은 물마루. 세게 부딪힐수록 크고 많다 (f.p)
 function drawAgBump(f, p) {
-  const u = VX.ui(f), q = 1 - p, a0 = Math.atan2(f.uy || 0, f.ux || 1), col = f.c, L = VX.light, hot = VX.hot(col), sd = u.sd * 37;
-  if (u.n) for (let i = 0; i < 7; i++) { const a = a0 + (Math.random() - 0.5) * 1.6, v = 120 + 160 * Math.random(); VX.spark(f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, 0.2 + 0.2 * Math.random(), 0.8 + 0.8 * Math.random(), i % 3 ? hot : col, 0, 4, 2); }
+  const u = VX.ui(f), q = 1 - p, a0 = Math.atan2(f.uy || 0, f.ux || 1), col = f.c, L = VX.light, hot = VX.hot(col), sd = u.sd * 37, s = 0.45 + 0.55 * (f.p == null ? 1 : f.p);
+  if (u.n) for (let i = 0, m = Math.round(3 + 5 * s); i < m; i++) { const a = a0 + (Math.random() - 0.5) * 1.6, v = (120 + 160 * Math.random()) * s; VX.spark(f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, 0.2 + 0.2 * Math.random(), 0.8 + 0.8 * Math.random(), i % 3 ? hot : col, 0, 4, 2); }
   VX.add();
-  if (q < 0.5) VX.glow(f.x + Math.cos(a0) * 4, f.y + Math.sin(a0) * 4, 12 + 14 * q, col, 0.6 * (1 - q / 0.5), 10);
+  if (q < 0.5) VX.glow(f.x + Math.cos(a0) * 4, f.y + Math.sin(a0) * 4, (12 + 14 * q) * s, col, 0.6 * (1 - q / 0.5), 10 * s);
   VX.norm();
-  const fd = VX.fade(q), rr = 8 + 16 * VX.ease(q, 2), sp = 0.55 + 0.3 * hash(sd), tw = (hash(sd + 3) - 0.5) * 0.4;
+  const fd = VX.fade(q), rr = (8 + 16 * VX.ease(q, 2)) * s, sp = 0.55 + 0.3 * hash(sd), tw = (hash(sd + 3) - 0.5) * 0.4;
   ctx.beginPath(); ctx.arc(f.x - Math.cos(a0) * 6, f.y - Math.sin(a0) * 6, rr, a0 - sp + tw, a0 + sp + tw);
-  ctx.lineWidth = 2.2 * fd + 0.3; ctx.lineCap = 'round'; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : hot, 0.85 * fd); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.lineWidth = 2.2 * fd * s + 0.3; ctx.lineCap = 'round'; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : hot, 0.85 * fd); ctx.stroke(); ctx.lineCap = 'butt';
 }
-// 반중력에 튕겨 나는 적: 날아가는 동안 온 쪽으로 꼬리 세 가닥 (점점 짧아짐)
+// 반중력에 날아가는 적: 온 쪽으로 꼬리 세 가닥 (빠를수록 길고, 서면 짧아지며 사라짐)
 function drawAgMark(w, st) {
   const S = C.S, col = st.color, L = VX.light, t = S.t, c2 = L ? VX.mix(col, -0.3) : VX.hot(col);
   ctx.lineCap = 'round'; ctx.beginPath();
   for (const e of S.enemies) {
-    if (e.dead || e.agW !== w || !(t - e.agS < 0.3)) continue;
-    const kk = 1 - (t - e.agS) / 0.3, a = e.agA || 0, cx = Math.cos(a), cy = Math.sin(a), nx = -cy, ny = cx;
-    for (const o of [-0.45, 0.1, 0.55]) { const bx = e.x + nx * o * e.r - cx * e.r * 0.9, by = e.y + ny * o * e.r - cy * e.r * 0.9, l = (16 + 14 * Math.abs(o)) * kk; ctx.moveTo(bx, by); ctx.lineTo(bx - cx * l, by - cy * l); }
+    if (e.dead || e.agW !== w || !(t - e.agS < 0.25)) continue;
+    const kk = (1 - (t - e.agS) / 0.25) * Math.min(1, (e.agV || 0) / 400), a = e.agA || 0, cx = Math.cos(a), cy = Math.sin(a), nx = -cy, ny = cx;
+    if (kk < 0.05) continue;
+    for (const o of [-0.45, 0.1, 0.55]) { const bx = e.x + nx * o * e.r - cx * e.r * 0.9, by = e.y + ny * o * e.r - cy * e.r * 0.9, l = (18 + 16 * Math.abs(o)) * kk; ctx.moveTo(bx, by); ctx.lineTo(bx - cx * l, by - cy * l); }
   }
   ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(c2, 0.7); ctx.stroke(); ctx.lineCap = 'butt';
 }
@@ -8788,7 +8793,7 @@ function drawFx(f, H) {
       break;
     }
     case 'agbump': drawAgBump(f, p); break;   // 반중력 당구: 튕겨 나는 적이 다른 적에 부딪힌 자리
-    case 'agbrk': drawAgBrk(f, p); break;     // 반중력: 수구가 깨뜨린 자리
+    case 'agbrk': drawAgBrk(f, p); break;     // 반중력: 펄스 범위가 튀어 나감
     case 'bfrip': drawBfRip(f, p); break;     // 완충막: 뚫고 들어온 자리의 출렁임 (보루)
     case 'gdhit': drawGdHit(f, p); break;     // 방호막이 대신 받음
     case 'gdbrk': drawGdBrk(f, p); break;     // 방호막이 깨짐
@@ -9380,7 +9385,7 @@ function drawAll() {
     if (w.type === 'rail' && st.ma) drawMaLock(k, w);          // 다중 조준: 붙어 있는 꺾쇠
     if (w.type !== 'pulse') continue;
     if (st.fld) { drawField(x, H, st.radius * C.FLD_R, st, w, k); if (st.cl && w.cly != null) drawGather(x, w.cly, st, w); }   // 역장: 항상 켜진 막. 붕괴로 모이는 점 (T33h)
-    if (st.agCd) { drawAgMark(w, st); if (w.cue) drawCue(w, st); }   // 반중력 (액티브): 튕겨 나는 적의 꼬리, 날아가는 수구
+    if (st.agCd) drawAgMark(w, st);   // 반중력 (액티브): 날아가는 적의 꼬리
     if (st.bf) drawBuffer(x, st.radius, st, w, k);   // 완충막·방호막 (보루)
     if (st.tw) drawTwBoss(st);                       // 시간 왜곡이 걸린 보스
     if (st.orbs) {
@@ -9723,9 +9728,9 @@ function spAg(g, x, y, w, o, v, now, dt, k, i, T) {
   g.save(); g.globalAlpha *= v.ar; spBadge(g, x, y, w, i, k, col, rdy && sel && sel.from === 'slot' && sel.k === k, rdy ? now : 2000 - k * 370, spCuePic); g.restore();
   if (cd > 0) { const cx = x + w - 11 - i * 19, cy = y + 11; g.beginPath(); g.arc(cx, cy, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd)); g.lineWidth = 1.8; g.strokeStyle = col; g.stroke(); }
 }
-function spCuePic(g, c, bg) {                    // 수구가 공 셋을 치는 모습: 왼쪽 아래 공에서 오른쪽 위 공 무리로
-  g.fillStyle = c; g.beginPath(); g.arc(-3.2, 2.6, 2.4, 0, 6.3); g.fill();
-  for (const [dx, dy] of [[2.6, -1.6], [4.4, 1.6], [1, -4.6]]) { g.beginPath(); g.arc(dx, dy, 1.6, 0, 6.3); g.fill(); }
+function spCuePic(g, c, bg) {                    // 아래의 범위 반원이 공 셋을 위·옆으로 튕겨 내는 모습
+  g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 5, 4.2, Math.PI, 0); g.stroke();
+  g.fillStyle = c; for (const [dx, dy] of [[-4.4, -2.2], [0.6, -4.8], [4.8, -1.4]]) { g.beginPath(); g.arc(dx, dy, 1.6, 0, 6.3); g.fill(); }
 }
 // 시간 왜곡을 받은 무기 칸 (2026-12-11): 물결이 닿을 때 빛 띠가 칸을 가로질러 훑고 지나가고, 받는 동안 칸 왼쪽 위에 작은 시계 (남은 시간만큼 둘레 고리)
 function spTw(g, x, y, w, h, o, now, k) {

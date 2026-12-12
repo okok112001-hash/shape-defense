@@ -1,5 +1,5 @@
 """펄스 반중력(액티브)·보루 연출 확인 (2026-12-11): python tests/bulwark_shots.py [테마] [ag|bw] [몇 프레임 건너뛰고] [간격 프레임]
-ag: 가운데 칸 펄스가 반중력을 씀 (모인 적을 깨뜨림). bw: 가운데 칸 펄스의 완충막·방호막·시간 왜곡 (적이 막을 뚫고 들어오고 기지에 닿음). 15장 시트"""
+ag: 가운데 칸 펄스가 반중력을 씀 (범위 안 적이 튕겨 나가 위의 무리와 부딪힘, 2026-12-12). bw: 가운데 칸 펄스의 완충막·방호막·시간 왜곡 (적이 막을 뚫고 들어오고 기지에 닿음). 15장 시트"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -16,7 +16,7 @@ SETUP = '''(mode)=>{const S=Core.S,H=Core.H;S.cheat.god=false;S.hp=S.maxHp=1e9;S
   S.slots.forEach((w,i)=>{const n=Core.newWeapon(i===2?'pulse':['blaster','laser','pulse','rail','tesla'][i]);S.slots[i]=n;if(i===2){n.evo=true;n.lv=0;n.hi=0;n.skp=20;n.sk=Object.assign({},SK);}n.cd=1e9;Core.dirty(n);});
   S.slotDirty=true;S.invDirty=true;
   const add=(t,lane,x,y,sp)=>{const e=Core.spawn(t,lane,x,y);e.speed=sp||0;e.hp=e.maxHp=1e15;return e;};
-  if(mode==='ag'){for(const [x,y] of [[250,300],[226,284],[274,284],[250,268],[228,316],[272,316],[250,332],[205,300],[295,300]])add('basic',2,x,y);add('heavy',1,150,200);add('runner',3,360,250);add('basic',4,440,330);}
+  if(mode==='ag'){for(const [x,y] of [[250,450],[222,410],[278,410],[250,370],[195,440],[305,440],[160,390],[340,395]])add('basic',2,x,y);for(const [x,y] of [[250,268],[228,252],[272,252],[206,236],[250,236],[294,236],[184,220],[228,220],[272,220],[316,220]])add('runner',2,x,y,0.02);add('heavy',1,120,300);add('basic',3,390,290);add('basic',4,460,340);add('swarm',0,50,350);add('basic',1,150,180);add('heavy',3,350,160);}
   else{add('basic',2,250,H-190,0.18);add('runner',1,170,H-210,0.2);add('heavy',3,320,H-200,0.12);add('basic',2,236,H-40,0.25);add('basic',2,262,H-60,0.25);add('basic',1,190,H-30,0.25);
        const b=add('summon',3,340,H-260,0.03);b.boss=true;}
   const w=S.slots[2];w.cd=0;if(mode==='bw'){w.n=Core.PL.twN-1;w.gdF=0.35;}}'''
@@ -42,7 +42,7 @@ async def main():
         for i in range(15):
             await pg.evaluate(f'window.__tick({STEP})')
             if MODE == 'bw': await pg.evaluate("()=>{const w=Core.S.slots[2];if(w.cd<1e8&&w.n>=Core.PL.twN)w.cd=1e9;}")
-            fn = os.path.join(OUT, f'{MODE}_{TH}_{i:02d}.png'); await pg.screenshot(path=fn, clip={'x': bb[0], 'y': bb[1] + bb[3] * 0.3, 'width': bb[2], 'height': bb[3] * 0.7 + 80}); frames.append(fn)
+            fn = os.path.join(OUT, f'{MODE}_{TH}_{i:02d}.png'); await pg.screenshot(path=fn, clip={'x': bb[0], 'y': bb[1] + (bb[3] * 0.3 if MODE == 'bw' else 0), 'width': bb[2], 'height': bb[3] * (0.7 if MODE == 'bw' else 1) + 80}); frames.append(fn)
         ims = [Image.open(f) for f in frames]; w, h = ims[0].size; cols = 5; rows = 3
         sh = Image.new('RGB', (w * cols // 2, h * rows // 2), 'white')
         for i, im in enumerate(ims): sh.paste(im.resize((w // 2, h // 2)), ((i % cols) * w // 2, (i // cols) * h // 2))

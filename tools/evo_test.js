@@ -585,22 +585,24 @@ function scene(type, lines, secs, opt) {
       for (const [dx, y] of [[-10, 430], [10, 430], [-10, 445], [10, 445]]) mid.push(foe2(250 + dx, y));
       Core.step(1 / 60); const hs = side.filter((e) => e.hp < 1e12).length, hm = mid.filter((e) => e.hp < 1e12).length;
       assert(hs === st.cap && hm === 4, '중력 우물: 최대 타격 수 ' + st.cap + ' + 가운데 모인 적 ' + hs + ' ' + hm); }
-    // 반중력 (액티브, 사용자 2026-12-11): 수구가 가장 몰린 곳을 깨고 위·옆으로 튕겨 냄, 부딪힌 적도
+    // 반중력 (액티브, 사용자 2026-12-12): 펄스 범위가 튀어 나가 안의 적을 당구공처럼 날림. 부딪히면 힘을 나누고 둘 다 피해, 보스는 무거움
     { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; assert(st.agCd === PL.agCd && !st.cl);
-      const L = [foe2(250, 300), foe2(225, 285), foe2(275, 285), foe2(250, 270), foe2(300, 300)], bs = foe2(200, 300, { boss: true, type: 'giant' }), far = foe2(60, 120);
-      const p0 = L.map((e) => [e.x, e.y]), b0 = [bs.x, bs.y]; Core.step(1 / 60);
-      assert(w.cue && Math.abs(w.gvT - PL.agCd) < 0.05, '반중력: 쿨타임이 차면 (도구는 바로) 수구를 쏨');
-      for (let i = 0; i < 60 * (PL.agFly + 1); i++) Core.step(1 / 60);
-      assert(!w.cue && L.every((e) => 1e12 - e.hp >= st.dmg * PL.ag * 0.999) && far.hp === 1e12, '깬 자리 반경 안만 피해 ' + L.map((e) => ((1e12 - e.hp) / st.dmg).toFixed(2)) + ' far ' + (1e12 - far.hp));
-      assert(L.every((e, j) => e.y <= p0[j][1] + 1e-6) && L.some((e, j) => Math.hypot(e.x - p0[j][0], e.y - p0[j][1]) > PL.agKn * 0.5), '위·옆으로 튕겨 냄 (아래로는 안 감)');
-      assert(Math.hypot(bs.x - b0[0], bs.y - b0[1]) < PL.agKn * 0.7, '보스는 절반');
+      const L = [foe2(250, 430), foe2(200, 450), foe2(300, 450)], far = foe2(60, 120), p0 = L.map((e) => [e.x, e.y]);
+      Core.step(1 / 60); assert(Math.abs(w.gvT - PL.agCd) < 0.05 && S.fx.some((f) => f.k === 'agbrk'), '반중력: 쿨타임이 차면 (도구는 바로) 범위가 튀어 나감');
+      assert(L.every((e) => 1e12 - e.hp >= st.dmg * PL.ag * 0.999) && far.hp === 1e12, '범위 안만 피해 ' + L.map((e) => ((1e12 - e.hp) / st.dmg).toFixed(2)));
+      for (let i = 0; i < 180; i++) { w.cd = 99; Core.step(1 / 60); }
+      assert(!S.agM.length, '마찰로 멈춤');
+      assert(L.every((e, j) => e.y < p0[j][1] - 30), '무기에서 멀어지는 쪽으로 날아감 ' + L.map((e, j) => Math.round(p0[j][1] - e.y)));
       assert(L.some((e) => e.cc > 0), '위로 간 몫은 누적 제어 내성'); }
-    { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; st.capBig = 1; const c = foe2(250, 300), ring = [];
-      for (let k = 0; k <= 8; k++) { const a = Math.PI + k * Math.PI / 8; ring.push(foe2(250 + Math.cos(a) * 32, 300 + Math.sin(a) * 32 - 1)); }
-      for (let i = 0; i < 60 * (PL.agFly + 1); i++) Core.step(1 / 60);
-      const hit = ring.filter((e) => 1e12 - e.hp >= st.dmg * PL.bk * 0.999);
-      assert(1e12 - c.hp >= st.dmg * PL.ag * 0.999 && hit.length === 1 && hit[0].agW === w, '당구: 튕겨 나는 적에 부딪힌 적도 피해 (최대 capBig) ' + hit.length);
-      assert(S.fx.some((f) => f.k === 'agbump') || true); }
+    { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; const a = foe2(250, 440), b = foe2(250, 320);
+      Core.seed(3); Core.step(1 / 60); const va = Math.hypot(S.agM[0].vx, S.agM[0].vy);
+      for (let i = 0; i < 180; i++) { w.cd = 99; Core.step(1 / 60); }
+      assert(320 - b.y > 30 && 1e12 - b.hp > 0 && b.agW === w && 1e12 - a.hp > st.dmg * PL.ag, '당구: 날아간 적에 부딪힌 적도 날아가고 둘 다 피해 ' + Math.round(320 - b.y) + ' ' + ((1e12 - b.hp) / st.dmg).toFixed(2));
+      assert(va > 300, '처음 빠르기 ' + Math.round(va)); }
+    { const { w, S, st } = pz({ fieldb: 3, well: 2, antigrav: 1 }); w.cd = 99; const n = foe2(190, 450), bs = foe2(310, 450, { boss: true, type: 'giant' });
+      for (let i = 0; i < 120; i++) { w.cd = 99; Core.step(1 / 60); }
+      const dn = Math.hypot(n.x - 190, n.y - 450), db = Math.hypot(bs.x - 310, bs.y - 450);
+      assert(db < dn * 0.5, '보스는 무거워 덜 날아감 ' + Math.round(db) + ' / ' + Math.round(dn)); }
     // 보루 (사용자 2026-12-11): 완충막 → 방호막 → 시간 왜곡
     { const { w, S, st } = pz({ buffer: 3 }); w.cd = 99; const R = st.radius; const e = foe2(250, 520 - R - 15); Core.step(1 / 60); assert(!(e.slowPct > 0), '막 밖은 그대로');
       e.y = 520 - R + 20; Core.step(1 / 60); assert(Math.abs(e.slowPct - 3 * PL.bfS) < 0.02 && S.fx.some((f) => f.k === 'bfrip'), '완충막: 뚫고 들어오면 크게 느려지고 막이 출렁임 ' + e.slowPct);
