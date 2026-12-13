@@ -750,6 +750,25 @@ b { font-weight: 600; }
 .modal.start { gap: 12px; text-align: center; }
 .modal.start .rec { text-align: left; }
 .bestl { font-size: 12px; color: var(--dim); text-align: center; }
+/* 시작 무기 고르기: 8종 두 줄 카드, 고른 순서 번호, 아래에 마지막에 누른 무기의 공격 범위 */
+.modal.wpk { gap: 9px; }
+.wpk-h { display: flex; align-items: baseline; justify-content: space-between; }
+.wpk-n { font: 17px/1 var(--font-display); color: var(--dim); font-variant-numeric: tabular-nums; }
+.wpk-n.ok { color: var(--accent-ink); }
+.wpk-g { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wpb { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; column-gap: 8px; min-height: 52px; padding: 6px 8px; text-align: left;
+  border: 1.5px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel-2) 45%, transparent); color: var(--ink); }
+.wpb > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wpb b { font: 15px/1.1 var(--font-display); }
+.wpb small { font-size: 11px; line-height: 1.25; color: var(--dim); word-break: keep-all; }
+.wpb.on { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 16%, var(--panel)); }
+.wpb.x { opacity: .5; }
+.wpb em { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: normal 12px/20px var(--font-display); text-align: center; }
+.wpb:active { transform: translateY(1px); }
+.wpk .hwc { padding: 8px; }
+.wpk .hwd { gap: 5px; }
+.wpk .hwt b { font-size: 16px; }
+.wpk .d-acts .btn.primary { font-size: 16px; }
 .modal.start .btn.primary { height: 48px; font-size: 17px; }
 .irow { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .ib { flex: none; width: 40px; height: 40px; border-radius: 5px; border: 1.5px solid var(--line); background: var(--panel-2); color: var(--ink); display: flex; align-items: center; justify-content: center; }

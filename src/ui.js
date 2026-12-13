@@ -28,6 +28,7 @@ const BEST_KEY = 'shape-defense-best';
 const THEME_KEY = 'shape-defense-theme';
 const TEST_KEY = 'shape-defense-test';     // 테스트 모드의 마지막 체크 설정
 const TUNE_KEY = 'shape-defense-tune';     // 테스트 모드의 수치 조절: 기본값과 다른 값만 { 코드 이름: 값 } (T17d)
+const PICK_KEY = 'shape-defense-pick';     // 새 게임에서 마지막으로 고른 시작 무기 5종 (고른 순서)
 const OPTS_KEY = 'shape-defense-opts';     // 설정 창의 켬/끔 (JSON, 없는 값은 켬)
 const OPTS = [{ k: 'spdTip', name: '배속 추천' }, { k: 'partTip', name: '파츠 추천' }];   // 설정 창의 줄 (T13d 배속 추천, T13g 파츠 추천)
 
@@ -2621,11 +2622,50 @@ function helpHtml() {
     <div class="hscroll">${body}</div>
     <button type="button" class="btn primary" data-act="helpBack">닫기</button></div>`;
 }
+/* ---------- 시작 무기 고르기 (새 게임마다) ---------- */
+// 8종 중 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 범위와 설명
+const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '가까운 적에게 3레인 산탄', laser: '한 줄의 적을 꿰뚫음', pulse: '둘레의 적을 한꺼번에', mortar: '어느 레인이든 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게' };
+let pick = null;                            // { test: 테스트 게임, ws: 고른 무기(순서), f: 설명을 보는 무기 }
+function loadPick() {
+  try { const a = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); if (Array.isArray(a)) return a.filter((t, i) => C.WEAPONS[t] && a.indexOf(t) === i).slice(0, C.LANES); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  return [];
+}
+function pickOpen(test) { const ws = loadPick(); pick = { test: !!test, ws, f: ws[0] || C.WEAPON_IDS[0] }; renderOverlay(); }
+function pickBody() {
+  const P = pick, full = P.ws.length >= C.LANES, d = C.WEAPONS[P.f];
+  const card = (t) => { const n = P.ws.indexOf(t);
+    return `<button type="button" class="wpb${n >= 0 ? ' on' : full ? ' x' : ''}" data-pw="${t}" style="--wc:${C.WEAPONS[t].color}">${icon(t, 28)}<span><b>${C.WEAPONS[t].name}</b><small>${PICK_LINE[t]}</small></span>${n >= 0 ? `<em>${n + 1}</em>` : ''}</button>`; };
+  return `<div class="wpk-h"><h2>무기 고르기</h2><span class="wpk-n${full ? ' ok' : ''}">${P.ws.length} / ${C.LANES}</span></div>
+    <div class="wpk-g">${C.WEAPON_IDS.map(card).join('')}</div>
+    <div class="hwc" style="--wc:${d.color}"><div class="hwb">${wRangeSvg(P.f)}<div class="hwd"><div class="hwt"><span><b>${d.name}</b><small>${ROLE_LINE[P.f]}</small></span></div><p>${d.desc}</p></div></div></div>
+    <div class="d-acts two"><button type="button" class="btn" data-act="pickRnd">무작위</button><button type="button" class="btn primary${full ? '' : ' off'}" data-act="pickGo">시작</button></div>
+    <button type="button" class="tlink" data-act="pickBack">뒤로</button>`;
+}
+function pickTap(t) {                       // 누르면 고르고, 고른 것을 다시 누르면 뺀다 (뒤 번호가 당겨짐). 다 골랐으면 안 고른 것은 설명만
+  const P = pick, n = P.ws.indexOf(t);
+  P.f = t;
+  if (n >= 0) P.ws.splice(n, 1); else if (P.ws.length < C.LANES) P.ws.push(t);
+  const m = elO.querySelector('.wpk'); if (m) m.innerHTML = pickBody(); else renderOverlay();   // 창째 다시 만들지 않는다
+}
+function pickRnd() {                        // 무작위: 덜 골랐으면 나머지를 채우고, 다 골랐으면 새로 다섯
+  const P = pick; if (P.ws.length >= C.LANES) P.ws = [];
+  const rest = C.WEAPON_IDS.filter(t => P.ws.indexOf(t) < 0);
+  while (P.ws.length < C.LANES) P.ws.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+  P.f = P.ws[P.ws.length - 1];
+  const m = elO.querySelector('.wpk'); if (m) m.innerHTML = pickBody(); else renderOverlay();
+}
+function pickGo() {
+  const P = pick; if (!P || P.ws.length < C.LANES) { say('무기를 5개 골라 주세요.', true); return false; }
+  try { localStorage.setItem(PICK_KEY, JSON.stringify(P.ws)); } catch (e) { /* 무시 */ }
+  startGame(P.test, P.ws.slice()); return true;
+}
 function renderOverlay() {
   const S = C.S;
   if (hold && elO.contains(hold.btn) && !holdOverlayOk()) { hold.dirty = true; return; }   // 대장간 강화를 꾹 누르는 중: 다른 창은 손을 뗀 뒤에 (T14c)
   let h = '';
-  if (mode === 'pause' && testView && isTest()) {
+  if (pick) {
+    h = `<div class="modal wpk">${pickBody()}</div>`;
+  } else if (mode === 'pause' && testView && isTest()) {
     h = testTune ? tuneHtml() : testHtml();
   } else if (mode === 'pause' && pactView && S && S.pacts && S.pacts.length) {
     h = pactViewHtml();
@@ -2750,15 +2790,15 @@ function resetUi() {
   vltEnd(false); cxEnd();
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
-  wantI = -1; pouchI = -1; prm = null; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
+  pick = null; wantI = -1; pouchI = -1; prm = null; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise');
 }
-// test 가 참이면 테스트 게임 (마지막 체크 설정으로 시작)
-function startGame(test) {
+// test 가 참이면 테스트 게임 (마지막 체크 설정으로 시작). ws: 고른 시작 무기 5종 (없으면 무작위)
+function startGame(test, ws) {
   shareReset();
-  if (test === true) { C.test.newGame(loadTest(), undefined, 'pipe'); C.test.tuneLoad(loadTune()); } else C.newGame(undefined, 'pipe');
+  if (test === true) { C.test.newGame(loadTest(), undefined, 'pipe', ws); C.test.tuneLoad(loadTune()); } else C.newGame(undefined, 'pipe', ws);
   if (!spdLock) speedSet(1);
   resetUi(); m3Reset(); mode = 'play'; acc = 0; renderAll();
 }
@@ -3883,11 +3923,14 @@ function act(name) {
   switch (name) {
     case 'restart':
       if (mode === 'pause') { pauseView = 'confirm'; renderOverlay(); return; }   // 일시정지 중에는 한 번 더 묻는다
-      startGame(reTest()); Snd.play('pick'); return;   // 테스트 게임에서 다시 하면 테스트 게임
+      pickOpen(reTest()); Snd.play('tap'); return;   // 테스트 게임에서 다시 하면 테스트 게임. 새 게임은 무기 고르기부터
     case 'quit': if (mode === 'pause' && S && !S.over && !testView) { S.over = true; gameOver(); } return;   // 그만하기: 기지가 무너졌을 때와 같이 결과 화면으로
-    case 'restartOk': startGame(reTest()); Snd.play('pick'); return;
-    case 'start': startGame(); Snd.play('pick'); return;
-    case 'testStart': if (mode === 'start') { startGame(true); Snd.play('pick'); } return;
+    case 'restartOk': pickOpen(reTest()); Snd.play('tap'); return;
+    case 'start': pickOpen(false); Snd.play('tap'); return;
+    case 'testStart': if (mode === 'start') { pickOpen(true); Snd.play('tap'); } return;
+    case 'pickRnd': if (pick) { pickRnd(); Snd.play('tap'); } return;
+    case 'pickGo': if (pick && pickGo()) Snd.play('pick'); return;
+    case 'pickBack': if (pick) { pick = null; Snd.play('tap'); renderOverlay(); } return;
     case 'prepGo':
       if (mode !== 'play') return;
       if (S && S.prep && S.prep.phase === 'rest' && !S.prep.up && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done)) { prepAsk = true; Snd.play('tap'); renderOverlay(); return; }   // 이번 정비에 강화를 한 번도 안 했으면 한 번 묻는다
@@ -4137,6 +4180,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.skb != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skb; if (j === skBr) return; if (j < 0) skOv = skBr; skBr = j; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return; }   // 스킬 창 가지 (T37)
   if (ds.opt) { if (!optsFrom || !OPTS.some(r => r.k === ds.opt)) return; opts[ds.opt] = !opts[ds.opt]; saveOpts(); Snd.play('tap'); renderOverlay(); if (ds.opt === 'partTip') renderWeapons(); return; }   // 설정 창의 켬/끔
   if (ds.hp != null) { if (!helpFrom) return; const k = +ds.hp; if (k < -1 || k >= HELP_PG.length) return; helpPg = k; Snd.play('tap'); renderOverlay(); return; }   // 도움말 목차와 묶음 페이지 (T16a)
+  if (ds.pw) { if (pick && C.WEAPONS[ds.pw]) { pickTap(ds.pw); Snd.play('tap'); } return; }   // 시작 무기 고르기
   if (ds.hw || ds.hb) {                              // 도움말의 무기·보스 고르기: 스크롤이 튀지 않게 카드만 바꾼다
     if (!helpFrom) return;
     if (ds.hw && C.WEAPONS[ds.hw]) { helpW = ds.hw; const c = elO.querySelector('.hwc'); if (c) c.outerHTML = helpWCard(helpW); elO.querySelectorAll('[data-hw]').forEach(e => e.classList.toggle('on', e.dataset.hw === helpW)); }

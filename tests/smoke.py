@@ -14,6 +14,9 @@ async def main():
         await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(800)
         btn = await pg.query_selector('text=시작')
         if btn: await btn.click()
+        await pg.wait_for_timeout(300)             # 무기 고르기: 무작위로 다섯 고르고 시작
+        if await pg.query_selector('[data-act=pickRnd]'):
+            await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]')
         await pg.wait_for_timeout(15000)
         os.makedirs(ROOT + '/dist', exist_ok=True)
         await pg.screenshot(path=ROOT + '/dist/smoke.png')

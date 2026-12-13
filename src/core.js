@@ -898,7 +898,8 @@ function newWeapon(type) {
 
 // mode 'pipe': 정식 게임(연결 모드). 정비 시간 구조, 겹치지 않는 무작위 무기 5개(0강), 웨이브 중 연결 판.
 // mode 없이 부르면 예전 방식(웨이브가 시간으로 넘어가고 무기는 늘 쏜다). 봇과 측정 도구는 이쪽을 쓴다.
-function newGame(h, mode) {
+// picks: 연결 모드에서 시작 무기 5종을 고른 순서대로 (겹치지 않는 5개가 아니면 무작위)
+function newGame(h, mode, picks) {
   if (h) H = h;
   tuneReset();   // 테스트 수치 조절은 그 판에만 (테스트 게임은 시작한 뒤 다시 넣는다)
   S = {
@@ -918,13 +919,14 @@ function newGame(h, mode) {
   S.base = newBase();
   S.slots[2] = newWeapon('blaster');
   syncMaxHp(); S.hp = S.maxHp;
-  if (mode === 'pipe') pipeSetup();
+  if (mode === 'pipe') pipeSetup(picks);
   return S;
 }
-function pipeSetup() {   // 연결 모드: 정비 시간 구조, 겹치지 않는 무작위 무기 5개(0강), 웨이브 중 연결 판
+function pipeOk(p) { return Array.isArray(p) && p.length === LANES && p.every((t, i) => WEAPON_IDS.indexOf(t) >= 0 && p.indexOf(t) === i); }   // 고른 시작 무기: 겹치지 않는 5종
+function pipeSetup(picks) {   // 연결 모드: 정비 시간 구조, 겹치지 않는 무기 5개(0강, 고른 것이 없으면 무작위), 웨이브 중 연결 판
   S.prep = { phase: 'wave', rest: 0 };
-  const ids = WEAPON_IDS.slice(), r = subG();
-  for (let k = 0; k < LANES; k++) S.slots[k] = newWeapon(ids.splice(Math.floor(r() * ids.length), 1)[0]);
+  if (pipeOk(picks)) for (let k = 0; k < LANES; k++) S.slots[k] = newWeapon(picks[k]);
+  else { const ids = WEAPON_IDS.slice(), r = subG(); for (let k = 0; k < LANES; k++) S.slots[k] = newWeapon(ids.splice(Math.floor(r() * ids.length), 1)[0]); }
   S.pipe = true;
   S.m3 = m3New();
   S.chS = 0; S.chLast = false;   // 도전 웨이브: 피해 없이 막은 웨이브가 이어진 수, 지난 정비에 제안이 떴나 (S.chOff 제안, S.ch 지금 도전, S.chRw 보상 카드는 있을 때만)
@@ -5188,8 +5190,8 @@ function testTop(w) { w.lv = CFG.maxLv; w.hi = CFG.maxLv; dirty(w); if (effLv(w)
 const test = {
   KEYS: CHEAT_KEYS,
   // 테스트 게임 시작. flags: { gold, shards, succ, god, melt }
-  newGame(flags, h, mode) {
-    newGame(h, mode);
+  newGame(flags, h, mode, picks) {
+    newGame(h, mode, picks);
     S.cheat = {};
     for (const k of CHEAT_KEYS) S.cheat[k] = !!(flags && flags[k]);
     return S;
