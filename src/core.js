@@ -279,6 +279,18 @@ const PART_FIT = {
   lone: ['shotgun', 'mortar'],
 };
 // PART_FIT 끝
+// AUG_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
+const AUG_FIT = {
+  a_rate: ['mortar'],
+  a_mob: ['pulse', 'tesla', 'acid'],
+  a_boss: ['rail'],
+  a_close: ['blaster', 'shotgun', 'pulse', 'mortar', 'tesla'],
+  a_exec: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla'],
+  a_far: ['rail', 'acid'],
+  a_range: ['mortar'],
+};
+// AUG_FIT 끝
+const augFits = (id, type) => !!AUG_FIT[id] && AUG_FIT[id].includes(type);   // 증강 추천 (2026-12-13)
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);
 function partFitW(id, w) { return partFits(id, w.type); }
 
@@ -5354,7 +5366,7 @@ const Core = {
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;

@@ -127,6 +127,8 @@ b { font-weight: 600; }
 .slot .fitic { left: -4px; top: -5px; }
 .prow.fit { position: relative; padding-right: 30px; }
 .prow .fitic { right: 7px; top: 7px; }
+.aug.fit { position: relative; padding-right: 34px; }
+.aug .fitic { right: 8px; top: 8px; }
 .hfit { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; vertical-align: -4px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 @keyframes fitup { 0%, 55%, 100% { transform: none; } 18% { transform: translateY(-1.5px) rotate(-14deg) scale(1.12); } 36% { transform: rotate(4deg); } }
 .pips { display: flex; gap: 3px; height: 6px; }

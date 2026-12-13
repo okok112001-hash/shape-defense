@@ -1,4 +1,4 @@
-// 파츠 추천 표 (T13g): 무기 파츠마다 "잘 맞는 무기"를 무기별 값으로 뽑는다.
+// 파츠·증강 추천 표 (T13g, 증강은 2026-12-13): 무기 파츠·공용 증강마다 "잘 맞는 무기"를 무기별 값으로 뽑는다.
 //   T17n 부터 값은 수치 대응표(tools/ntable.js, 측정)의 "그 무기 공격력 %어치". 측정이 없는 칸(냉각수 탱크·발화 장치·채굴 칩)만 tools/value.js.
 //   node tools/part_fit.js            표를 보이고 tools/part_fit.txt 에 남긴다
 //   node tools/part_fit.js --write    src/core.js 의 PART_FIT 블록을 새 표로 바꾼다 (수치를 바꾼 뒤)
@@ -13,26 +13,30 @@
 const path = require('path');
 const fs = require('fs');
 const V = require('./value.js');
-const { Core, P, partVal, measK } = V;
-const { PARTS, WEAPONS, WEAPON_IDS, GRADES } = Core;
+const { Core, P, partVal, augVal, measK } = V;
+const { PARTS, AUGS, WEAPONS, WEAPON_IDS, GRADES } = Core;
 const NT = require('./ntable.js');
 const FIT_HI = 0.75, FIT_FLAT = 0.5, FIT_MANY = 0.75;
 const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   // value.js 와 같은 범위 무기
 const CORE = path.join(__dirname, '..', 'src', 'core.js');
 const A = '// PART_FIT 시작', Z = '// PART_FIT 끝';
+const AA = '// AUG_FIT 시작', AZ = '// AUG_FIT 끝';   // 증강 추천 (2026-12-13): 공용 무기 증강(a_*)도 같은 규칙, 후보는 8종 모두
 
-function build() {
-  const rows = [], fit = {};
-  for (const id of Object.keys(PARTS)) {
-    const D = PARTS[id];
-    if (D.base || D.sp) continue;   // 특별 파츠(T18)는 추천하지 않는다
-    if (id === 'core' || D.board) continue;   // 코어 증폭기(공명형)는 옆 칸을 키워 단 무기와 상관없음, 판 파츠(연결 증폭)는 이은 블록 수에만 달림 (T33c2)
+function build(aug) {
+  const rows = [], fit = {}, TB = aug ? AUGS : PARTS;
+  for (const id of Object.keys(TB)) {
+    const D = TB[id];
+    if (aug) { if (D.for !== 'all') continue; }   // 기지 증강은 뺀다
+    else {
+      if (D.base || D.sp) continue;   // 특별 파츠(T18)는 추천하지 않는다
+      if (id === 'core' || D.board) continue;   // 코어 증폭기(공명형)는 옆 칸을 키워 단 무기와 상관없음, 판 파츠(연결 증폭)는 이은 블록 수에만 달림 (T33c2)
+    }
     const g = Math.min(D.max != null ? D.max : 3, Math.max(2, D.min || 0));
     const cands = D.ws ? D.ws.slice() : D.area ? AREA_W : WEAPON_IDS;   // ws: 그 무기들에만 달 수 있다 (T33c)
     const val = {}; for (const t of WEAPON_IDS) {
       const x = NT.valueAt(id, g, t);   // 대응표 (공격력 %어치)
       if (x && x.how !== '계산기') { val[t] = x.val / 100; continue; }
-      const e = partVal(id, g, t, P), m = measK(id, t, g, e, P); val[t] = m ? m.val : e.all;   // 측정이 없으면 예전 계산기 (T17m 보정)
+      const e = (aug ? augVal : partVal)(id, g, t, P), m = measK(id, t, g, e, P); val[t] = m ? m.val : e.all;   // 측정이 없으면 예전 계산기 (T17m 보정)
     }
     const vs = cands.map((t) => val[t]), mx = Math.max(...vs), lo = Math.min(...vs);
     let pick = [], why;
@@ -47,35 +51,41 @@ function build() {
   }
   return { rows, fit };
 }
-const fitText = (fit) => 'const PART_FIT = {\n' + Object.keys(fit).map((id) => `  ${id}: [${fit[id].map((t) => `'${t}'`).join(', ')}],`).join('\n') + '\n};';
+const fitText = (fit, nm) => `const ${nm} = {\n` + Object.keys(fit).map((id) => `  ${id}: [${fit[id].map((t) => `'${t}'`).join(', ')}],`).join('\n') + '\n};';
 
-const { rows, fit } = build();
+const PB = build(false), AB = build(true);
 const pad = (s, n) => { s = String(s); const w = [...s].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? 2 : 1), 0); return s + ' '.repeat(Math.max(0, n - w)); };
 const lpad = (s, n) => ' '.repeat(Math.max(0, n - String(s).length)) + s;
 const o = [];
-o.push(`파츠 추천 표 (tools/part_fit.js). 칸 = 영웅 등급(없으면 가까운 등급)의 종합 가치 %, * = 추천, ( ) = 후보 밖(범위 무기 전용)`);
+o.push(`파츠·증강 추천 표 (tools/part_fit.js). 칸 = 영웅 등급(없으면 가까운 등급)의 종합 가치 %, * = 추천, ( ) = 후보 밖(범위 무기 전용)`);
 o.push(`규칙: 가장 높은 값의 ${FIT_HI}배 이상 추천, 가장 낮은 값이 ${FIT_FLAT}배 이상이면 없음, 추천이 후보의 ${FIT_MANY} 이상이면 없음`);
-o.push(pad('파츠', 26) + pad('등급', 5) + WEAPON_IDS.map((t) => lpad(t.slice(0, 6), 8)).join('') + '   추천');
-for (const r of rows) {
-  const cells = WEAPON_IDS.map((t) => { const v = Math.round(r.val[t] * 100), s = r.cands.includes(t) ? `${v}${r.pick.includes(t) ? '*' : ' '}` : `(${v})`; return lpad(s, 8); }).join('');
-  o.push(pad(`${r.id} ${PARTS[r.id].name}`, 26) + pad(GRADES[r.g], 5) + cells + '   ' + (r.pick.length ? r.pick.map((t) => WEAPONS[t].name).join(', ') : `- (${r.why})`));
+for (const [nm, B, TB] of [['파츠', PB, PARTS], ['증강', AB, AUGS]]) {
+  o.push('', pad(nm, 26) + pad('등급', 5) + WEAPON_IDS.map((t) => lpad(t.slice(0, 6), 8)).join('') + '   추천');
+  for (const r of B.rows) {
+    const cells = WEAPON_IDS.map((t) => { const v = Math.round(r.val[t] * 100), s = r.cands.includes(t) ? `${v}${r.pick.includes(t) ? '*' : ' '}` : `(${v})`; return lpad(s, 8); }).join('');
+    o.push(pad(`${r.id} ${TB[r.id].name}`, 26) + pad(GRADES[r.g], 5) + cells + '   ' + (r.pick.length ? r.pick.map((t) => WEAPONS[t].name).join(', ') : `- (${r.why})`));
+  }
 }
 const txt = o.join('\n') + '\n';
 
 const args = process.argv.slice(2);
-const src = fs.readFileSync(CORE, 'utf8'), i0 = src.indexOf(A), i1 = src.indexOf(Z);
-if (i0 < 0 || i1 < i0) { console.error('src/core.js 에 PART_FIT 표시 줄이 없습니다'); process.exit(1); }
+let src = fs.readFileSync(CORE, 'utf8');
 const nl = src.includes('\r\n') ? '\r\n' : '\n';
-const body = fitText(fit).replace(/\n/g, nl);
-const cur = src.slice(src.indexOf(nl, i0) + nl.length, i1).replace(/\s+$/, '');
+let same = true;
+const blocks = [[A, Z, 'PART_FIT', PB.fit], [AA, AZ, 'AUG_FIT', AB.fit]];
+for (const [a, z, nm, fit] of blocks) {
+  const i0 = src.indexOf(a), i1 = src.indexOf(z);
+  if (i0 < 0 || i1 < i0) { console.error(`src/core.js 에 ${nm} 표시 줄이 없습니다`); process.exit(1); }
+  const body = fitText(fit, nm).replace(/\n/g, nl), cur = src.slice(src.indexOf(nl, i0) + nl.length, i1).replace(/\s+$/, '');
+  if (cur !== body) { same = false; src = src.slice(0, src.indexOf(nl, i0) + nl.length) + body + nl + src.slice(i1); }
+}
 if (args.includes('--check')) {
-  const same = cur === body;
-  console.log(same ? 'PART_FIT 이 지금 계산과 같습니다' : 'PART_FIT 이 지금 계산과 다릅니다. node tools/part_fit.js --write');
+  console.log(same ? 'PART_FIT·AUG_FIT 이 지금 계산과 같습니다' : 'PART_FIT·AUG_FIT 이 지금 계산과 다릅니다. node tools/part_fit.js --write');
   process.exit(same ? 0 : 1);
 }
 process.stdout.write(txt);
 fs.writeFileSync(path.join(__dirname, 'part_fit.txt'), txt);
 if (args.includes('--write')) {
-  if (cur === body) console.log('\nPART_FIT 그대로 (바뀐 것 없음)');
-  else { fs.writeFileSync(CORE, src.slice(0, src.indexOf(nl, i0) + nl.length) + body + nl + src.slice(i1)); console.log('\nsrc/core.js 의 PART_FIT 을 바꿨습니다'); }
-} else console.log(cur === body ? '\ncore 의 PART_FIT 과 같음' : '\ncore 의 PART_FIT 과 다름 (--write 로 바꿈)');
+  if (same) console.log('\nPART_FIT·AUG_FIT 그대로 (바뀐 것 없음)');
+  else { fs.writeFileSync(CORE, src); console.log('\nsrc/core.js 의 PART_FIT·AUG_FIT 을 바꿨습니다'); }
+} else console.log(same ? '\ncore 의 표와 같음' : '\ncore 의 표와 다름 (--write 로 바꿈)');
