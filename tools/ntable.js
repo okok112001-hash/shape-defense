@@ -41,8 +41,8 @@ const SRC = {};
 for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json', 'item_eq_wl_low.json', 'item_eq_t17o.json', 'item_eq_t17o2.json', 'item_eq_t17o3.json', 'item_eq_t17o3b.json', 'item_eq_t17o4.json', 'item_eq_t17n_fix.json', 'item_eq_t17n_fix2.json', 'item_eq_t17n_fix3.json', 'item_eq_t17n_fix4.json'] };   // wl_low: 모든 항목의 일반·희귀, t17o*: 상태이상 걸린 적 추가 피해 (T17o)
 SRC.pulse.files = ['item_eq_pfoc.json', 'item_eq_pfoc2.json', 'item_eq_pfoc3.json', 'item_eq_pfoc4.json'];   // 펄스 집중(2026-12-08) 뒤 모든 항목·등급을 다시 잰 값만 쓴다 (예전 측정은 규칙이 달라 섞지 않음)
 SRC.rail.files.push('item_eq_rail_dbl.json');   // 이중 장전기가 저격포에서 안 듣던 오류를 고친 뒤 다시 잰 값 (2026-12-04, 아래에서 예전 값을 뺀다)
-for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json');   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
-SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
+for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json', 'item_eq_t39d.json');   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
+SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json', 'item_eq_t39dm.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
@@ -111,6 +111,7 @@ for (const t of WEAPON_IDS) {
       if (r.kind !== 'part' && r.kind !== 'aug') continue;
       if (t === 'rail' && r.id === 'dbl' && f !== 'item_eq_rail_dbl.json') continue;
       if (gone(r.id, f)) continue;   // 기구가 바뀐 항목의 예전 측정은 안 쓴다
+      if (r.id === 'frost' && r.g === 3 && !/t39d/.test(f)) continue;   // 냉각탄 전설 셋째 옵션이 공격력 → 얼린 적 추가 피해(t39d*)로 바뀜
       for (const id0 of [r.id, ...(ALIAS_OF[t][r.id] || [])]) {
         const [id, af] = id0.split(':'); if (af === 'w0' && r.w && r.w[r.g]) continue;
         if (gone(id, f)) continue;   // 옮겨 온 예전 측정도 같은 규칙
