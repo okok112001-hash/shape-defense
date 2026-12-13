@@ -525,7 +525,7 @@ Object.assign(PICON, {
   sigil: `<circle ${SPF} cx="12" cy="5.600" r="4"/><path d="M10.300 9.400c0 2.600-1 4-3.600 4.600M13.700 9.400c0 2.600 1 4 3.600 4.600"/><path ${SPF} d="M3.500 14h17v4h-17z"/><path d="M5.500 22h13"/>`,   // 도장 (도전 웨이브를 받을 때 찍는 것)
 });
 // T33m: 빌린 그림 (T33m-그림에서 새로 그린다). 증강으로 옮긴 예전 기지 파츠 그림 등을 쓴다
-for (const [k, f] of [['bturret', 'armor'], ['bshock', 'shield'], ['bfence', 'drone'], ['bfreeze', 'chill'], ['bbomb', 'boom'], ['bvein', 'link'], ['alarm', 'radar'], ['lure', 'depot'], ['loot', 'magnet'], ['jam', 'command'], ['rally', 'luck']]) if (!PICON[k]) PICON[k] = PICON[f];
+for (const [k, f] of [['bturret', 'armor'], ['bshock', 'shield'], ['bfence', 'drone'], ['bfreeze', 'chill'], ['bbomb', 'boom'], ['bvein', 'link'], ['alarm', 'radar'], ['loot', 'depot'], ['jam', 'command'], ['rally', 'luck']]) if (!PICON[k]) PICON[k] = PICON[f];
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {

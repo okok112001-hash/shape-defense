@@ -2243,8 +2243,8 @@ const PARTS = {
   bbomb:   { base: true, name: '비상 폭격',   min: 3, v: [0, 0, 0, 30], w: [0, 0, 0, 60], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? Math.min(s.bombCd, w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
   // T33m 새 기능
   alarm:   { base: true, name: '반격 경보',   min: 0, v: [9, 17, 34, 85],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
-  lure:    { base: true, name: '상자 유도등', min: 0, v: [2.7, 5.5, 11, 27.5], w: [5, 10, 20, 40], ap: (s, v, w) => { s.lure += v / 100; s.lureHp = 1 - (1 - s.lureHp) * (1 - w / 100); }, d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 상자 체력 -${w}%` },
-  loot:    { base: true, name: '전리품 감정기', min: 2, v: [0, 0, 1, 4],      ap: add('loot'),     d: v => `보스 처치 보상의 파츠를 ${v}번 더 뽑아 가장 좋은 것을 받음` },
+  loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 2.7, 11.5], w: [0, 0, 1, 2], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만 (더 뽑기가 정수라)
+    d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 보스 처치 보상의 파츠를 ${w}번 더 뽑아 가장 좋은 것을 받음` },
   jam:     { base: true, name: '교란 전파',   min: 0, v: [4, 8, 17, 50],    ap: (s, v) => { s.jam = (1 + s.jam) * (1 + v / 100) - 1; }, d: v => `보스가 능력을 쓰는 간격 +${v}%` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
   ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.8, 1.6, 3.3, 8.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
@@ -2285,7 +2285,7 @@ const PARTS = {
     d: (v, w) => `피해 없이 막은 웨이브가 이어질 때마다 모든 무기의 공격력 +${v}% (최대 +${w}%). 기지가 피해를 받으면 처음부터` },
   sigil:  { sp: 'chal', one: 1, base: true, board: 1, name: '도전자의 인장', min: 3, v: [100, 100, 100, 100], ap: (s, v) => { s.chalP = Math.max(s.chalP, v / 100); s.chalPick = 1; },
     d: v => `도전 웨이브 제안 확률 ${Math.round(CHAL.p * 100)}% → ${v}% · 도전 보상 카드 1장 더` },
-  rally:  { sp: 'chal', one: 1, base: true, name: '결전의 북', min: 3, v: [100, 100, 100, 100], w: [20, 20, 20, 20], ap: (s, v, w) => { s.rally = Math.max(s.rally, v / 100); s.rallyT = Math.max(s.rallyT, w); },   // T33m (사용자 2026-12-13, 처음 이름 총동원)
+  rally:  { sp: 'chal', one: 1, base: true, name: '결전의 북', min: 3, v: [200, 200, 200, 200], w: [10, 10, 10, 10], ap: (s, v, w) => { s.rally = Math.max(s.rally, v / 100); s.rallyT = Math.max(s.rallyT, w); },   // T33m (사용자 2026-12-13, 처음 이름 총동원. 20초 +100% → 10초 +200%). 보스가 나타날 때마다(사냥철 둘째도) 시간이 처음부터, 겹쳐 세지지는 않음
     d: (v, w) => `보스가 나타나면 ${w}초 동안 모든 무기의 공격력 +${v}%` },
 };
 // 특별 파츠 수치 (T18)
@@ -3182,7 +3182,7 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, magnet: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, lureHp: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
@@ -3917,7 +3917,7 @@ function crateStep(dt) {
   } else if (c && c.ph === 'fall' && (c.ft -= dt) <= 0) {   // 땅에 닿았다: 이제부터 적처럼 맞는다
     S.crate = null;
     const e = spawn('crate', Math.max(0, Math.min(LANES - 1, Math.floor(c.x / LW))), c.x, c.y);
-    const ch = CRATE.hp * (1 - bstats().lureHp); e.hp *= ch; e.maxHp *= ch; e.cr = { t: CRATE.stay, id: c.id };
+    e.hp *= CRATE.hp; e.maxHp *= CRATE.hp; e.cr = { t: CRATE.stay, id: c.id };
     fx({ k: 'crland', d: 0.5, x: e.x, y: e.y, r: e.r }); snd('crateland');
   }
 }
@@ -7925,7 +7925,7 @@ Object.assign(PICON, {
   sigil: `<circle ${SPF} cx="12" cy="5.600" r="4"/><path d="M10.300 9.400c0 2.600-1 4-3.600 4.600M13.700 9.400c0 2.600 1 4 3.600 4.600"/><path ${SPF} d="M3.500 14h17v4h-17z"/><path d="M5.500 22h13"/>`,   // 도장 (도전 웨이브를 받을 때 찍는 것)
 });
 // T33m: 빌린 그림 (T33m-그림에서 새로 그린다). 증강으로 옮긴 예전 기지 파츠 그림 등을 쓴다
-for (const [k, f] of [['bturret', 'armor'], ['bshock', 'shield'], ['bfence', 'drone'], ['bfreeze', 'chill'], ['bbomb', 'boom'], ['bvein', 'link'], ['alarm', 'radar'], ['lure', 'depot'], ['loot', 'magnet'], ['jam', 'command'], ['rally', 'luck']]) if (!PICON[k]) PICON[k] = PICON[f];
+for (const [k, f] of [['bturret', 'armor'], ['bshock', 'shield'], ['bfence', 'drone'], ['bfreeze', 'chill'], ['bbomb', 'boom'], ['bvein', 'link'], ['alarm', 'radar'], ['loot', 'depot'], ['jam', 'command'], ['rally', 'luck']]) if (!PICON[k]) PICON[k] = PICON[f];
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
