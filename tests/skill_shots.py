@@ -51,9 +51,9 @@ SC = {'a': (0, 'laser', 75, 15, [[5, 5, 1], [1, 0, 0], [0, 0, 0]], '1:0'),
       # T33k 저격포 나무: v 네 가지에 찍음 (표지기 가지 고름)
       'v': (4, 'rail', 100, 20, {'overkill': 3, 'relay': 2, 'streak': 1, 'laserm': 3, 'markv': 2, 'burst': 3, 'beacon': 3}, 'bwatch', 'live'),
       # T37 첫 화면(가지만): w 펄스(가지 5, 오각형), x 블래스터(가지 3, 삼각형), y 레이저(가지 4, 마름모), z 막 진화한 산성(포인트 3, 모든 가지가 숨 쉼)
-      'w': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'afterg': 1, 'orbb': 1, 'fieldb': 3, 'well': 2, 'antigrav': 1, 'buffer': 3}, None, 'live', 'ov'),
+      'w': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'afterg': 1, 'orbb': 1, 'fieldb': 3, 'well': 2, 'antigrav': 1, 'buffer': 3}, 'well', 'live', 'ov'),
       'x': (4, 'blaster', 100, 16, {'gatling': 3, 'spray': 1, 'heatw': 1, 'turret': 3, 'twinturr': 1}, None, 'live', 'ov'),
-      'y': (4, 'laser', 100, 20, {'holdb': 3, 'lens': 2, 'always': 1, 'prismb': 3, 'mirror': 2, 'meltb': 3, 'frostb': 3}, None, 'live', 'ov'),
+      'y': (4, 'laser', 100, 20, {'holdb': 3, 'lens': 2, 'always': 1, 'prismb': 3, 'mirror': 2, 'meltb': 3, 'frostb': 3}, 'mirror', 'live', 'ov'),
       'z': (4, 'acid', 15, 3, {}, None, 'live', 'ov'),
       # T37 갈라지는 가지(2열) 화면: A 펄스 특이점, 택일 고르기 전
       'A': (4, 'pulse', 100, 20, {'novab': 3, 'echo': 2, 'fieldb': 3, 'well': 2}, 'collapse', 'live')}
@@ -108,8 +108,12 @@ async def run(b, TH):
         ov = len(SC[sc]) > 7 and SC[sc][7] == 'ov'
         if not ov:   # T37: 첫 화면에서 그 노드의 가지로 (고른 노드가 없으면 첫 가지)
             bi = await ev(f"Core.SKILLS[{ty!r}].by[{sel!r}].br") if sel else 0
-            await pg.tap(f'[data-skb="{bi}"]'); await pg.wait_for_timeout(400)
-        if sel:
+            await pg.tap(f'[data-skc="{bi}"]'); await pg.wait_for_timeout(250)
+            if await ev("!!document.querySelector('[data-act=skGo]')"): await pg.tap('[data-act=skGo]'); await pg.wait_for_timeout(400)
+        if sel and ov:   # 첫 화면에서 그 노드의 가지 칸을 눌러 소개를 띄움
+            bi = await ev(f"Core.SKILLS[{ty!r}].by[{sel!r}].br")
+            await pg.tap(f'[data-skc="{bi}"]'); await pg.wait_for_timeout(400)
+        elif sel:
             await pg.tap(f'[data-sk="{sel}"]'); await pg.wait_for_timeout(400)
         if len(SC[sc]) > 7 and SC[sc][7] == 'ask':
             await pg.tap('[data-act=skUp]'); await pg.wait_for_timeout(400)

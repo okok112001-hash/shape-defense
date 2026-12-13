@@ -1257,12 +1257,12 @@ b { font-weight: 600; }
 .skhx .h0 { fill: none; stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-width: 1.4; stroke-dasharray: 0 3; stroke-linecap: round; }
 .skhx .h1 { fill: none; stroke: var(--wc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .skhx .hl { fill: none; stroke: color-mix(in srgb, var(--wc) 26%, transparent); stroke-width: 3.5; stroke-linejoin: round; }
-:is(.skll, .sktb, .skbc).on .skhx .hb { fill: color-mix(in srgb, var(--wc) 12%, var(--panel)); }
+:is(.skll, .sktb, .skbc, .skbih).on .skhx .hb { fill: color-mix(in srgb, var(--wc) 12%, var(--panel)); }
 .skhx .hf { fill: var(--wc); }
 .skle .skic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; color: var(--dim); }
 .skle .skic svg { width: 13px; height: 13px; }
-:is(.skll, .sktb, .skbc).on .skic { color: var(--wc); }
-:is(.skll, .sktb, .skbc).full .skic { color: var(--panel); }
+:is(.skll, .sktb, .skbc, .skbih).on .skic { color: var(--wc); }
+:is(.skll, .sktb, .skbc, .skbih).full .skic { color: var(--panel); }
 /* 방금 찍은 줄: 문장 테두리가 이어 그려지고, 막 다 찍었으면 문장이 서서히 차고 바깥 한 겹이 번진다 */
 :is(.skll, .sktb).nw .skhx .h1 { animation: skhx .5s .08s ease-out both; }
 @keyframes skhx { from { stroke-dasharray: var(--p0) var(--pt); } to { stroke-dasharray: var(--p1) var(--pt); } }
@@ -1317,7 +1317,27 @@ b { font-weight: 600; }
 
 /* T37 가지 중심: 가운데 몫(첫 화면 또는 [탭 줄, 나무, 설명 칸])은 높이를 고정 */
 .skbody { display: flex; flex-direction: column; gap: 10px; flex: none; min-height: 0; }
-.skbody.ov { align-items: center; justify-content: center; }
+.skbody.ov { align-items: center; }
+/* 첫 화면 아래 칸 (T37): 고른 가지의 소개 */
+.skbi { align-self: stretch; }
+.skbih { position: relative; width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; }
+.skbih .skle { width: 34px; height: 34px; }
+.skbih .skle .skic svg { width: 17px; height: 17px; }
+.skbit { margin: 0; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 14px; line-height: 1.5; color: var(--ink); word-break: keep-all; }
+.skbody.an .skbi { animation: skin .22s ease-out both; }
+/* 첫 화면에서 고른 가지 칸: 문장 둘레에 맞춤 꺾쇠 (노드를 고른 표시와 같은 말투) */
+.skbc.sel .skbe::after { content: ''; position: absolute; inset: -7px; pointer-events: none; background-repeat: no-repeat;
+  background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent));
+  background-size: 10px 2px, 2px 10px, 10px 2px, 2px 10px, 10px 2px, 2px 10px, 10px 2px, 2px 10px;
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom; }
+.skbc.sel b { color: var(--accent-ink); }
+/* 가운데 포인트 고리 (T37 안 2) */
+.skrgb { fill: color-mix(in srgb, var(--wc) 7%, var(--panel)); stroke: none; }
+.skrg { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.4; stroke-dasharray: 0 2.6; stroke-linecap: round; }
+.skrg.sp { stroke: var(--wc); stroke-width: 3; stroke-dasharray: none; stroke-linecap: butt; }
+.skrg.lf { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; stroke-linecap: butt; }
+.skrgt { font: 17px/1 var(--font-display); fill: var(--wc); text-anchor: middle; dominant-baseline: central; }
 /* 가지 탭 줄: 맨 왼쪽은 첫 화면(가지 수만큼의 점을 도형으로), 지금 가지는 무기 색 밑줄 */
 .sktabs { display: flex; gap: 4px; height: 40px; flex: none; }
 .sktb { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0;
@@ -1994,3 +2014,4 @@ b { font-weight: 600; }
 .v-p > svg, .v-p > span { position: relative; }
 .v-n { position: absolute; left: 50%; top: 0; white-space: nowrap; font: 400 25px/1 var(--font-display); color: #fff; opacity: 0; }
 .v-t { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 18px/1 var(--font-display); color: color-mix(in srgb, var(--tc, #fff) 45%, #fff); opacity: 0; will-change: transform; }
+.skbih .skhx { width: 100%; height: 100%; }

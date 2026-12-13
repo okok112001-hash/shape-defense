@@ -118,7 +118,7 @@ let bmodal = false;            // 기지 창
 let evoK = -1;                 // 진화 창이 열린 칸
 let swK = -1, swT = null;      // 무기 교체 창이 열린 칸, 고른 종류 (T13f)
 let skK = -1, skSel = null, skGot = null, skAsk = null;   // 스킬 창: 칸, 고른 노드 id, 방금 찍은 노드 id, 택일 확인 중인 노드 id
-let skBr = -1, skAnim = 0;                  // 스킬 창의 가지 (-1 첫 화면, T37), 다음 그리기에 화면이 바뀌는 연출
+let skBr = -1, skAnim = 0, skOv = -1;                  // 스킬 창의 가지 (-1 첫 화면, T37), 다음 그리기에 화면이 바뀌는 연출
 const skMem = new WeakMap();                // 무기별로 마지막에 찍은 노드 id. 무기 객체에 묶여 칸을 옮겨도 따라가고, Core.S 에는 남지 않는다
 let skFx = null;                // 강화로 스킬 포인트를 받은 연출 {w, S, t0, D}. 끝나면 스킬 창이 뜬다. 그동안 누름을 받지 않는다 (T14a)
 let skIntro = false, skOpenAt = 0;   // 다음 그리기에 스킬 창이 떠오르며 나타남, 그렇게 뜬 때 (0.4초 동안, 그리고 그 전에 시작한 누름은 찍기·노드를 받지 않는다)
@@ -1845,6 +1845,7 @@ function skTabs(w, bi) {
 function skOver(w, H) {
   const T = C.SKILLS[w.type], n = T.br.length, cmp = innerHeight < 700, L = skLayout(w, 0), W = L.W;
   const E = cmp ? 52 : 58, cW = Math.min(112, Math.floor(W / (n > 3 ? 3 : 2.4))), cH = E + 40;   // 칸: 문장 + 이름 + 점 줄
+  const RING = true, Rr = cmp ? 22 : 25;   // 가운데 포인트 고리 (T37. 각성 스킬 버튼이 될 자리, T38)
   const U = n > 1 ? skPoly(n) : [[0, 0]];
   const xs = U.map((u) => u[0]), ys = U.map((u) => u[1]), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
   let rx = n > 1 ? (W - cW) / Math.max(0.01, bx1 - bx0) : 0, ry = n > 1 ? (H - cH - 16) / Math.max(0.01, by1 - by0) : 0;
@@ -1860,15 +1861,77 @@ function skOver(w, H) {
     const hw = Math.max(E / 2 + 3, Math.min(cW, b.name.length * 14 + 8) / 2), bx = [p[0] - hw, p[0] + hw], byy = [p[1] - E / 2 - 3, p[1] - E / 2 + cH + 2];
     const ent = (o, v, r) => (Math.abs(v) < 1e-6 ? -Infinity : Math.min((r[0] - o) / v, (r[1] - o) / v));
     const te = Math.max(ent(ox, dx, bx), ent(oy, dy, byy)) - 4 / Math.max(1, dl);
-    if (dl > 1 && te * dl > 14) {
-      const k = te, d = `M${f1(ox)} ${f1(oy)}L${f1(ox + dx * k)} ${f1(oy + dy * k)}`, f = bp.T ? bp.sp / bp.T : 0;
+    const ts = RING ? (Rr + 7) / Math.max(1, dl) : 0;
+    if (dl > 1 && (te - ts) * dl > 14) {
+      const k = te, d = `M${f1(ox + dx * ts)} ${f1(oy + dy * ts)}L${f1(ox + dx * k)} ${f1(oy + dy * k)}`, f = bp.T ? bp.sp / bp.T : 0;
       sv += `<path class="skl0${gone ? ' gone' : ''}" d="${d}"/>${f >= 1 ? `<path class="sklg" d="${d}"/>` : ''}${f > 0 ? `<path class="skl1" pathLength="1" stroke-dasharray="${f.toFixed(2)} 2" d="${d}"/>` : ''}`;
     }
-    const dots = b.ids.map((id) => { const i = C.skillInfo(w, id), g = i.reason === 'alt'; return `<i class="${skBig(T.by[id]) ? 'b' : ''}${g ? ' gone' : i.rank >= i.max ? ' full' : i.rank > 0 ? ' on' : ''}"></i>`; }).join('');
-    cells += `<button type="button" class="skbc${skLineSt(bp)}${can ? ' can' : ''}${gone ? ' gone' : ''}" data-skb="${j}" aria-label="${b.name} ${bp.sp}/${bp.T}" style="left:${f1(p[0] - cW / 2)}px;top:${f1(p[1] - E / 2)}px;width:${cW}px;--E:${E}px;--i:${j}">`
+    // 점 줄: 깊이마다 하나 (택일은 고른 쪽, 아직 안 골랐으면 앞의 것)
+    const byD = []; for (const id of b.ids) (byD[T.by[id].dp] = byD[T.by[id].dp] || []).push(id);
+    const dots = byD.filter(Boolean).map((g) => { const id = g.find((x) => C.skillRank(w, x) > 0) || g[0], i = C.skillInfo(w, id); return `<i class="${skBig(T.by[id]) ? 'b' : ''}${i.rank >= i.max ? ' full' : i.rank > 0 ? ' on' : ''}"></i>`; }).join('');
+    cells += `<button type="button" class="skbc${skLineSt(bp)}${can ? ' can' : ''}${gone ? ' gone' : ''}${j === skOv ? ' sel' : ''}" data-skc="${j}" aria-label="${b.name} ${bp.sp}/${bp.T}" style="left:${f1(p[0] - cW / 2)}px;top:${f1(p[1] - E / 2)}px;width:${cW}px;--E:${E}px;--i:${j}">`
       + `<span class="skbe">${skBigEm(bp, can)}</span><b>${b.name}</b><span class="skdots">${dots}</span></button>`;
   });
-  return `<div class="skov" style="height:${H}px;width:${W}px"><svg class="skln" viewBox="0 0 ${f1(W)} ${H}" aria-hidden="true">${sv}<circle class="skroot" cx="${f1(ox)}" cy="${f1(oy)}" r="5"/></svg>${cells}</div>`;
+  return `<div class="skov" style="height:${H}px;width:${W}px"><svg class="skln" viewBox="0 0 ${f1(W)} ${H}" aria-hidden="true">${sv}${RING ? skRing(w, ox, oy, Rr) : `<circle class="skroot" cx="${f1(ox)}" cy="${f1(oy)}" r="5"/>`}</svg>${cells}</div>`;
+}
+// 가운데 포인트 고리 (T37 안 2): 다 받을 수 있는 포인트(100강 / 5)만큼 마디. 쓴 포인트는 무기 색, 남은 포인트는 강조색, 아직 못 받은 몫은 점. 가운데에 쓴 포인트
+function skRing(w, cx, cy, R) {
+  const P = C.skillPoints(w), N = Math.floor(C.CFG.maxLv / 5), seg = 360 / N, gap = 5, f1 = (v) => v.toFixed(2);
+  const pt = (a) => `${f1(cx + R * Math.cos(a * Math.PI / 180))} ${f1(cy + R * Math.sin(a * Math.PI / 180))}`;
+  let s = `<circle class="skrgb" cx="${f1(cx)}" cy="${f1(cy)}" r="${R - 5}"/>`;
+  for (let j = 0; j < N; j++) {
+    const a0 = -90 + seg * j + gap / 2, a1 = -90 + seg * (j + 1) - gap / 2;
+    s += `<path class="skrg${j < P.spent ? ' sp' : j < P.total ? ' lf' : ''}" d="M${pt(a0)}A${R} ${R} 0 0 1 ${pt(a1)}"/>`;
+  }
+  return s + `<text class="skrgt" x="${f1(cx)}" y="${f1(cy + 1)}">${P.spent}</text>`;
+}
+// 가지 소개 (T37, 사용자 2026-12-13): 첫 화면에서 가지 칸을 누르면 아래 칸에 그 가지의 컨셉. 키는 '무기:가지 이름'
+const SK_BRD = {
+  'blaster:탄막': '탄띠를 채웠다가 한꺼번에 쏟아붓는 연사. 쉬는 동안 달아오른 포신이 열을 뿜게 하거나, 탄띠를 길게 늘려 오래 쏟아붓습니다.',
+  'blaster:지원 사격': '작은 포탑이 옆에 떠서 옆 레인을 함께 쏩니다. 포탑을 드론으로 바꾸거나, 지원 포탑을 불러 큰 한 방을 날립니다.',
+  'blaster:기폭': '탄이 맞을 때마다 빛 파편이 박히고, 가득 차면 터집니다. 파편이 이웃 적에게 옮겨 붙어 연달아 터집니다.',
+  'shotgun:강타': '몇 발마다 무거운 슬러그탄이 레인을 꿰뚫고 적을 밀어냅니다. 운이 좋으면 적을 전장 밖으로 날려 버립니다.',
+  'shotgun:용의 숨결': '산탄이 불꽃이 되어 맞은 적을 태우고, 지나간 자리에 불길을 남깁니다. 때때로 용 머리 불길이 레인 끝까지 뻗습니다.',
+  'shotgun:함정': '사거리 안에 지뢰를 깔아 다가오는 적을 맞이합니다. 터진 지뢰는 작은 지뢰를 흩뿌리고, 끝에는 크레모아가 됩니다.',
+  'laser:끈질긴 빛': '빔이 오래 남아 한 적을 끈질기게 지집니다. 오래 지질수록 세지고, 끝에는 빔이 꺼지지 않습니다.',
+  'laser:프리즘': '빔이 갈라져 옆 레인을 때리고, 하늘의 거울이 먼 레인에 빔을 내리꽂습니다. 끝에는 무지개가 모든 레인을 덮습니다.',
+  'laser:달군 바닥': '빔이 지나간 바닥이 달궈져 위를 지나는 적을 태웁니다. 약해진 적은 빔에 닿는 순간 증발합니다.',
+  'laser:냉동 광선': '빔에 맞을 때마다 냉기가 쌓여 적이 얼어붙습니다. 냉기는 둘레로 번지고, 언 적은 깨지며 파편을 튀깁니다.',
+  'pulse:대폭발': '몇 번에 한 번씩 거대한 파동이 터집니다. 곧바로 한 번 더 터지게 하거나, 지나간 자리에 빛의 고리를 남깁니다.',
+  'pulse:공전': '무기 둘레를 도는 구체가 닿는 적을 때립니다. 파동마다 구체도 작게 울리고, 때로는 날아가 강한 적에게 부딪힙니다.',
+  'pulse:특이점': '무기 둘레의 역장이 적을 앞으로 끌어 모읍니다. 모인 적을 한 점으로 짓눌러 터뜨리거나, 직접 튕겨 날려 보냅니다.',
+  'pulse:파문': '파동이 멈추지 않고 전장 위로 멀리 퍼져 나갑니다. 전장 끝에 닿은 물결은 튕겨 내려오며 한 번 더 때립니다.',
+  'pulse:보루': '펄스 범위에 막을 쳐 기지를 지킵니다. 막이 피해를 막아 주고, 시간 물결로 다른 무기를 빠르게 합니다.',
+  'mortar:초토화': '무기 칸을 두 번 눌러 핵탄두를 쏩니다. 충격파로 적을 밀어내고, 더 자주 쏘거나 낙진 구름을 남깁니다.',
+  'mortar:항공 지원': '포탄이 레인을 따라 여러 발로 나뉘어 떨어집니다. 때때로 폭격기가 날아와 레인마다 폭탄을 떨굽니다.',
+  'mortar:미사일': '포탄이 빗나가지 않는 미사일로 바뀝니다. 작은 탄두로 갈라지고, 두 발씩 쏘아 여러 적을 노립니다.',
+  'mortar:땅울림': '포탄이 터진 자리에서 땅이 갈라져 넓게 때립니다. 전장 전체를 흔들어 적을 멈춰 세우거나, 박혔다가 늦게 크게 터뜨립니다.',
+  'tesla:폭풍': '공격하다 보면 하늘에서 낙뢰가 떨어지고 그 자리에 전기장이 남습니다. 끝에는 먹구름이 쉬지 않고 낙뢰를 내립니다.',
+  'tesla:갈래 번개': '번개가 더 많은 적에게 옮겨 가고, 옮겨 갈 때 덜 약해집니다. 처음부터 여러 적을 노리기도 합니다.',
+  'tesla:전깃줄': '번개가 옮겨 간 적 사이에 전기 줄이 남아 닿는 적을 지집니다. 줄은 길고 굵어지고, 사라질 때 방전합니다.',
+  'tesla:떠돌이 번개': '천천히 떠가는 번개 구체를 띄워 둘레를 지집니다. 구체가 둘로 갈라져 터지거나, 적을 삼키며 커집니다.',
+  'rail:연쇄 처치': '적을 잡고 남은 피해가 다음 적에게 넘어갑니다. 잡을수록 다음 저격이 빨라져 잇달아 사냥합니다.',
+  'rail:표적': '레이저로 한 적을 고정해 쓰러질 때까지 노립니다. 맞을수록 그 적은 모든 무기에게 약해지고 금이 갑니다.',
+  'rail:겹쳐 쏘기': '한 번 저격할 때 더 많은 발을 쏩니다. 같은 적에게 한 발 더, 다른 적에게도, 끝에는 여럿을 한꺼번에 쏩니다.',
+  'rail:탐지': '표적 앞 바닥에 표지기를 박습니다. 원 안의 적은 모든 무기에게 치명타를 잘 맞고, 표지기는 사라질 때 터집니다.',
+  'acid:녹아내림': '부식 한 겹마다 받는 피해가 더 커집니다. 약해진 적은 웅덩이에서 녹아 버리고, 무기 칸을 두 번 눌러 왕수를 뿌립니다.',
+  'acid:궂은 날씨': '적이 몰린 레인에 산성비를 내립니다. 비를 맞은 적은 부식이 빨리 쌓이고, 끝에는 비가 두 레인에 내립니다.',
+  'acid:침식': '웅덩이 위의 적을 느리게 합니다. 부식된 적은 모든 무기에게 치명타를 더 잘, 더 아프게 맞습니다.',
+  'acid:살아 있는 산': '웅덩이에서 점액 덩이가 기어 나와 적에게 달라붙습니다. 덩이는 번식하고, 모이면 대왕 점액이 됩니다.',
+};
+// 첫 화면에서 고른 가지: 열 때 마지막에 찍은 노드의 가지, 없으면 찍을 수 있는 첫 가지, 없으면 첫 가지
+function skOvPick(w) {
+  const T = C.SKILLS[w.type], m = skMem.get(w);
+  if (m && T.by[m]) return T.by[m].br;
+  const j = T.br.findIndex((b, k) => skCanBr(w, k));
+  return j < 0 ? 0 : j;
+}
+// 첫 화면 아래 칸: 고른 가지의 문장·이름·포인트와 소개. 가지 화면의 설명 칸과 같은 자리·크기
+function skIntroBox(w, j) {
+  const T = C.SKILLS[w.type], b = T.br[j], bp = skBrPts(w, j);
+  return `<div class="skdet skbi" style="height:${skDetH()}px"><div class="skdh"><span class="skbih${skLineSt(bp)}"><span class="skle">${skLineEm(bp, null)}</span></span>`
+    + `<span class="skdn"><b>${b.name}</b><small><span class="skcostl">${skPt(0)}${bp.sp} / ${bp.T}</span></small></span></div>`
+    + `<p class="skbit">${SK_BRD[w.type + ':' + b.name] || ''}</p></div>`;
 }
 // 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
 function skAltIds(w, id) {
@@ -1908,9 +1971,10 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
   skAnim = 0;
   if (skBr < 0) {   // 첫 화면: 가지만
     skAsk = null;
+    if (!(skOv >= 0 && skOv < T.br.length)) skOv = skOvPick(w);
     return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">${head}
-    <div class="skbody ov${an}" style="height:${BH}px">${skOver(w, BH)}</div>
-    <div class="d-acts one"><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
+    <div class="skbody ov${an}" style="height:${BH}px">${skOver(w, BH - SK_GAP - skDetH())}${skIntroBox(w, skOv)}</div>
+    <div class="d-acts two"><button type="button" class="btn primary" data-act="skGo">스킬 보기</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
   }
   if (!skSel || !T.by[skSel] || T.by[skSel].br !== skBr) skSel = skPick(w, skBr);
   if (skAsk && (!T.by[skAsk] || !C.skillInfo(w, skAsk).can || !skAltOthers(w, skAsk).length)) skAsk = null;
@@ -2985,7 +3049,7 @@ function skFxEnd(fx) {
   skFx = null;
   const S = C.S, k = S === fx.S ? S.slots.indexOf(fx.w) : -1;
   if (k < 0 || !fx.w.evo || S.over || mode === 'over') return;
-  skK = k; skSel = null; skBr = -1; skIntro = true;
+  skK = k; skSel = null; skBr = -1; skOv = -1; skIntro = true;
   Snd.play('aug'); renderOverlay();
 }
 const skLock = (ev) => performance.now() - skOpenAt < SKFX.lock || (ev.detail > 0 && downAt < skOpenAt);
@@ -3984,8 +4048,9 @@ function act(name) {
     case 'skOpen': {
       const k = wmodal >= 0 ? wmodal : sel && sel.from === 'slot' ? sel.k : -1;
       if (k < 0 || !S.slots[k] || !S.slots[k].evo) return;
-      skK = k; skSel = null; skBr = -1; Snd.play('tap'); renderOverlay(); return;
+      skK = k; skSel = null; skBr = -1; skOv = -1; Snd.play('tap'); renderOverlay(); return;
     }
+    case 'skGo': if (skK < 0 || skBr >= 0 || skOv < 0) return; skBr = skOv; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return;
     case 'skClose': skK = -1; skSel = null; skAsk = null; Snd.play('tap'); renderAll(); return;
     case 'skUp': {
       if (skK < 0 || !skSel) return;
@@ -4050,7 +4115,8 @@ $('#app').addEventListener('click', (ev) => {
   if (b.id === 'speedBtn') { if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
-  if (ds.skb != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skb; if (j === skBr) return; skBr = j; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return; }   // 스킬 창 가지 (T37)
+  if (ds.skc != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skc; if (j === skOv) { skBr = j; skSel = null; skAnim = 1; } else skOv = j; Snd.play('tap'); renderOverlay(); return; }   // 첫 화면의 가지 칸: 누르면 아래에 소개, 한 번 더 누르면 그 가지로 (T37)
+  if (ds.skb != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skb; if (j === skBr) return; if (j < 0) skOv = skBr; skBr = j; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return; }   // 스킬 창 가지 (T37)
   if (ds.opt) { if (!optsFrom || !OPTS.some(r => r.k === ds.opt)) return; opts[ds.opt] = !opts[ds.opt]; saveOpts(); Snd.play('tap'); renderOverlay(); if (ds.opt === 'partTip') renderWeapons(); return; }   // 설정 창의 켬/끔
   if (ds.hp != null) { if (!helpFrom) return; const k = +ds.hp; if (k < -1 || k >= HELP_PG.length) return; helpPg = k; Snd.play('tap'); renderOverlay(); return; }   // 도움말 목차와 묶음 페이지 (T16a)
   if (ds.hw || ds.hb) {                              // 도움말의 무기·보스 고르기: 스크롤이 튀지 않게 카드만 바꾼다
@@ -4068,7 +4134,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.tb) { testRun('boss', ds.tb); return; }     // 테스트 창의 보스 고르기
   if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
   if (ds.act) {
-    if ((ds.act === 'skUp' || ds.act === 'skClose') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
+    if ((ds.act === 'skUp' || ds.act === 'skClose' || ds.act === 'skGo') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
     if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; } act(ds.act); return;
   }
   if (ds.aug != null || ds.rep != null) {

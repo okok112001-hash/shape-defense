@@ -14,7 +14,8 @@ async def main():
         await pg.wait_for_timeout(2600); await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)
         await pg.tap('#forgeBtn'); await pg.wait_for_timeout(300); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
         await pg.tap('[data-act=skOpen]'); await pg.wait_for_timeout(800)
-        await pg.tap('[data-skb="0"]'); await pg.wait_for_timeout(300)   # T37: 첫 화면에서 가지 A 로
+        await pg.tap('[data-skc="0"]'); await pg.wait_for_timeout(250)   # T37: 첫 화면에서 가지 A 를 골라 스킬 보기
+        if await ev("!!document.querySelector('[data-act=skGo]')"): await pg.tap('[data-act=skGo]'); await pg.wait_for_timeout(300)
         sk = lambda: ev("JSON.stringify(Core.S.slots[0].sk)")
         fails = []
         def chk(c, m): print('ok ' if c else 'FAIL', m); (None if c else fails.append(m))

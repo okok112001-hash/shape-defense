@@ -64,16 +64,16 @@ async def checks(b, TH):
     check(await ev("!!document.querySelector('.modal.skm.skrise')"), '스킬 창이 떠오르며 나타남')
     # 2) 창이 뜬 뒤 0.4초 안의 가지 누름은 무시 (T37: 창은 첫 화면(가지만)으로 열림)
     ctr = lambda q: ev(f"(()=>{{const r=document.querySelector({q!r}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()")
-    nd = await ctr('[data-skb="1"]')   # 좌표로 바로 누른다 (pg.tap 은 떠오르는 연출이 멈출 때까지 기다린다)
+    nd = await ctr('[data-skc="1"]')   # 좌표로 바로 누른다 (pg.tap 은 떠오르는 연출이 멈출 때까지 기다린다)
     ta = await ev("performance.now()")
     k = 0
     while await ev(f"performance.now()-{ta}") < 300:
         await pg.touchscreen.tap(nd[0], nd[1]); k += 1
     el = await ev(f"performance.now()-{ta}")
     s = await st(); check(s['spent'] == 0 and s['sk'], f'창이 뜬 뒤 {el:.0f}ms 안의 가지 누름 {k}번: 포인트 안 씀 {s}')
-    check(await ev("!!document.querySelector('.skov') && !document.querySelector('[data-act=skUp]')"), '0.4초 안의 가지 누름은 무시 (첫 화면 그대로)')
+    check(await ev("!!document.querySelector('.skov') && !document.querySelector('[data-act=skUp]') && !document.querySelector('[data-skc=\"1\"].sel')"), '0.4초 안의 가지 누름은 무시 (첫 화면 그대로)')
     await pg.wait_for_timeout(450)
-    await pg.tap('[data-skb="0"]'); await pg.wait_for_timeout(150)
+    await pg.tap('[data-act=skGo]'); await pg.wait_for_timeout(150)
     await pg.tap('[data-act=skUp]'); await pg.wait_for_timeout(150)
     s = await st(); check(s['spent'] == 1, f'0.4초 뒤 찍기는 됨 {s}')
     await pg.tap('[data-act=skClose]'); await pg.wait_for_timeout(250)
@@ -96,7 +96,7 @@ async def checks(b, TH):
     # 4) 스킬 버튼으로 직접 열면 바로 뜨고 바로 찍힘
     await pg.tap('[data-act=skOpen]'); await pg.wait_for_timeout(60)
     s = await st(); check(s['sk'] and not await ev("!!document.querySelector('.modal.skm.skrise')"), '스킬 버튼: 바로 열림 (떠오르는 연출 없음)')
-    await pg.tap('[data-skb="0"]'); await pg.wait_for_timeout(60)
+    await pg.tap('[data-act=skGo]'); await pg.wait_for_timeout(60)
     await pg.tap('[data-act=skUp]'); await pg.wait_for_timeout(100)
     s = await st(); check(s['spent'] == 2, f'스킬 버튼으로 연 창은 바로 찍힘 {s}')
     await pg.wait_for_timeout(300)
