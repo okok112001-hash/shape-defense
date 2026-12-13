@@ -147,15 +147,15 @@ const PARTS = {
   core:  { name: '코어 증폭기', abbr: '코어', one: 1, min: 3, v: [0, 0, 0, 20], w: [0, 0, 0, 14], ap: (s, v, w) => { s.dmgPct += w / 100; },   // 공명형 (T33b): 양옆 무기 칸은 coreNb 가 더한다
     d: (v, w) => `양옆 무기 칸의 공격력 +${v}% · 이 무기 공격력 +${w}% (무기마다 하나)` },
   // 여러 수치를 함께 바꾸거나 독특한 효과가 있는 파츠
-  heavy:  { name: '중화기 개조',     min: 2, v: [44, 44, 44, 104], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct -= 0.15; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
-  light:  { name: '경량 프레임',     min: 1, v: [20, 20, 36, 62],  ap: (s, v) => { s.ratePct += v / 100; s.bossPct -= 0.3; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
-  glass:  { name: '유리 대포',       min: 1, v: [0, 13.4, 26, 59],  ap: (s, v) => { s.dmgPct += v / 100; s.rangePct -= 0.15; }, d: v => `공격력 +${v}%, 사거리와 범위 -15%` },
+  heavy:  { name: '중화기 개조',     min: 2, v: [44, 44, 44, 104], ap: (s, v) => { s.dmgPct += v / 100; s.rateM *= 0.85; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
+  light:  { name: '경량 프레임',     min: 1, v: [20, 20, 36, 62],  ap: (s, v) => { s.ratePct += v / 100; s.bossM *= 0.7; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
+  glass:  { name: '유리 대포',       min: 1, v: [0, 13.4, 26, 59],  ap: (s, v) => { s.dmgPct += v / 100; s.rangeM *= 0.85; }, d: v => `공격력 +${v}%, 사거리와 범위 -15%` },
   big:    { name: '대구경 포신',     min: 1, v: [0, 8, 17, 27],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 범위 +${v}%, 공격력 +${v / 2}%` },
   ember:  { name: '발화 장치',       min: 0, v: [1.6, 3, 4.5, 13], w: [15, 25, 40, 60], ap: (s, v, w) => { s.ign += v / 100; s.burnAmp += w / 100; }, d: (v, w) => `맞은 적에게 3초 화상 (초당 공격력의 ${v}%), 이 무기의 화상 피해·시간 +${w}%` },   // T39: 약하게 걸고 키우기 (냉각수 탱크는 지움)
   gamble: { name: '도박사의 주사위', one: 1, min: 1, v: [0, 150, 190, 259], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정 (무기마다 하나)` },
   ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 16, 35],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
   spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 2, 8], w: [0, 4, 9, 29], ap: (s, v, w) => { s.spread += v; s.dmgPct += w / 100; }, d: (v, w) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (w ? `, 공격력 +${w}%` : '') + ' (범위 무기 전용)' },
-  nolimit: { name: '제한 해제기',  one: 1, min: 3, area: 1, v: [0, 0, 0, 8], ap: (s, v) => { s.nolimit = 1; s.dmgPct -= v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용, 무기마다 하나)` },
+  nolimit: { name: '제한 해제기',  one: 1, min: 3, area: 1, v: [0, 0, 0, 8], ap: (s, v) => { s.nolimit = 1; s.dmgM *= 1 - v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용, 무기마다 하나)` },
   // 무기 묶음의 기능 (T33c, 예전 무기 전용 증강에서)
   multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 18.5, 26], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
   pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail'], min: 1, v: [0, 1, 1, 2], w: [0, 88, 77, 57], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
@@ -164,7 +164,7 @@ const PARTS = {
   area:   { name: '범위 증폭기', abbr: '증폭', ws: ['pulse', 'mortar', 'acid'], min: 0, v: [3.5, 7, 14, 35], ap: pct('areaPct'), d: v => `파동·폭발·웅덩이 범위 +${v}%` },
   knock:  { name: '충격탄', abbr: '밀침', ws: ['shotgun', 'pulse'], min: 0, v: [1.65, 3.3, 7.9, 14], w: [0, 0, 0, 20], ap: (s, v, w) => { s.knock += v; s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞은 적을 뒤로 밀어냄 (세기 ${v}, 보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 누적 제어 내성으로 꺾여 전설은 둘째 옵션
   frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [3.6, 7, 12, 23], w: [70, 95, 130, 180], x: [0, 0, 0, 40], ap: (s, v, w, x) => { s.freeze = 1 - (1 - s.freeze) * (1 - v / 100); s.frzAmp += w / 100; s.onIce += (x || 0) / 100; }, d: (v, w, x) => `맞힐 때 ${v}% 확률로 ${FRZ_T}초 얼림 (보스는 절반. 산성 분사기는 웅덩이 안의 적), 이 무기의 얼림 시간 +${w}%` + (x ? `, 얼린 적에게 주는 피해 +${x}%` : '') },   // T39: 둔화 대신 얼림을 약하게 걸고 키우기. 내성으로 꺾여 전설은 셋째 옵션 얼린 적 추가 피해(onIce, 사용자: 공격력 대신)
-  stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [6.7, 13.3, 30, 58], w: [0, 0, 0, 16], ap: (s, v, w) => { s.stun = Math.max(s.stun, v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
+  stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [6.7, 13.3, 30, 58], w: [0, 0, 0, 16], ap: (s, v, w) => { s.stun = 1 - (1 - s.stun) * (1 - v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
   kboom:  { name: '연쇄 폭발', abbr: '연폭', min: 2, v: [0, 0, 17, 50], ap: mx('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
   // 새 파츠 (T33b): 무엇에 반응하는 기능
   hunt:   { name: '사냥 본능', abbr: '사냥', min: 0, v: [1.7, 3.35, 6.4, 14], ap: pct('hunt'), d: v => `처치하면 ${HUNT.t}초 동안 공격 속도 +${v}% (최대 ${HUNT.n}번 겹침)` },
@@ -187,7 +187,7 @@ const PARTS = {
   alarm:   { base: true, name: '반격 경보',   min: 0, v: [9, 17, 34, 85],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
   loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 2.7, 11.5], w: [0, 0, 1, 2], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만 (더 뽑기가 정수라)
     d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 보스 처치 보상의 파츠를 ${w}번 더 뽑아 가장 좋은 것을 받음` },
-  jam:     { base: true, name: '교란 전파',   min: 0, v: [4, 8, 17, 50],    ap: (s, v) => { s.jam = (1 + s.jam) * (1 + v / 100) - 1; }, d: v => `보스가 능력을 쓰는 간격 +${v}%` },
+  jam:     { base: true, name: '교란 전파',   min: 0, v: [4, 8, 17, 50],    ap: pct('jam'), d: v => `보스가 능력을 쓰는 간격 +${v}%` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
   ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.8, 1.6, 3.3, 8.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
   mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 7, 12], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
@@ -1016,7 +1016,8 @@ function bossWavesN() { return hasPact('hunt') ? PACT.huntWaves : CFG.bossWaves;
 /* ---------- 능력치 계산 ---------- */
 function blankStats(lanes, chain) {
   return {
-    dmgPct: 0, ratePct: 0, crit: 0.10, critDmg: 0, rangePct: 0, areaPct: 0, bossPct: 0, mobPct: 0, bossM: 1, mobM: 1, goldPct: 0,   // bossM·mobM: 거래(거인 사냥꾼·소탕전)의 곱
+    dmgPct: 0, ratePct: 0, crit: 0.10, critDmg: 0, rangePct: 0, areaPct: 0, bossPct: 0, mobPct: 0, bossM: 1, mobM: 1, goldPct: 0,   // bossM·mobM: 거래(거인 사냥꾼·소탕전)·경량 프레임의 곱
+    dmgM: 1, rateM: 1, rangeM: 1,   // 깎는 % 는 + 와 섞지 않고 따로 곱한다 (거래형 파츠, 2026-12-13 겹침 규칙)
     execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0, frzAmp: 0, burnAmp: 0, ign: 0,   // T39: 냉각탄 얼림 시간 · 발화 장치 화상 피해·시간 (burnOn) · 발화 장치 화상
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
     onSlow: 0, onStun: 0, onIce: 0,   // T17o: 그 상태이상에 걸린 적에게 추가 피해 (어느 무기가 건 것이든 종류만 같으면)
@@ -1086,11 +1087,11 @@ function stats(w) {
   s.dmgPct += coreNb(w) + s.linkD * (w.lkN || 0);   // 코어 증폭기(옆 칸), 연결 증폭: 이은 블록 하나마다 (w.lkN, 웨이브 중 무기 줄에서 고침)
   const bs = bstats();                    // 기지 파츠의 전체 효과
   s.dmgPct += bs.dmgAll + bs.vein * (S.veinN || 0); s.rangePct += bs.rangeAll; s.ratePct += bs.rateAll;   // 수맥: 무기들이 이은 블록 합 S.veinN (웨이브 중만)
-  const rg = Math.max(0.4, 1 + s.rangePct);
+  const rg = Math.max(0.4, 1 + s.rangePct) * s.rangeM;
   let lm = w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(w.lv) : BAL.lvMul(w.lv);
   if (s.reso) lm = Math.max(lm, resoMul(w));   // 강화 공명기
-  s.dmg = d.dmg * lm * Math.max(0.2, 1 + s.dmgPct);
-  s.cd = d.cd / BAL.baseRate / Math.max(0.4, 1 + s.ratePct);
+  s.dmg = d.dmg * lm * Math.max(0.2, 1 + s.dmgPct) * s.dmgM;
+  s.cd = d.cd / BAL.baseRate / (Math.max(0.4, 1 + s.ratePct) * s.rateM);
   if (w.cz) s.dmg *= 1 + CRYST.d * w.cz;   // 결정 블록과 이어진 무기 (T32a): 결정 하나마다 (더함)
   if (w.rz) s.dmg *= 1 - RUST.cut;   // 부식 블록과 이어진 무기
   if (hasPact('glass')) s.dmg *= PACT.glassDmg;

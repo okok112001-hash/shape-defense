@@ -49,6 +49,7 @@ function rules(D, base) {
 }
 const RULE_KO = { add: '더함', max: '큰 값 하나', min: '작은 값 하나', last: '나중 것', mul: '남는 몫끼리 곱', each: '하나씩 따로', one: '무기마다 하나' };
 const KEY_KO = {
+  dmgM: '공격력 깎임(따로 곱)', rateM: '공격 속도 깎임(따로 곱)', rangeM: '사거리·범위 깎임(따로 곱)', bossM: '보스 피해 배수(따로 곱)', mobM: '일반 적 피해 배수(따로 곱)', jam: '보스 능력 간격',
   dmgPct: '공격력', ratePct: '공격 속도', crit: '치명타 확률', critDmg: '치명타 피해', rangePct: '사거리·범위', bossPct: '보스 피해', mobPct: '일반 적 피해', goldPct: '처치 재화',
   execPct: '처형', firstPct: '선제', dbl: '즉시 한 번 더', farPct: '먼 적 피해', slow: '둔화', burn: '화상', frzAmp: '얼림 시간 키움', burnAmp: '화상 키움', ign: '화상(발화)', gamble: '주사위 최대', ramp: '과열 최대', spread: '최대 타격 수', nolimit: '제한 해제',
   shield: '받는 피해 감소', hpPct: '기지 최대 체력', dmgAll: '모든 무기 공격력', regenPct: '초당 회복', goldAll: '재화', heal: '처치 회복 확률', bossHeal: '보스 처치 회복', nearSlow: '기지 앞 둔화',
@@ -187,7 +188,7 @@ function capSec() {
   const r1 = WEAPON_IDS.filter((t) => WEAPONS[t].range >= 1).map(wn);
   h += `<tr><td><b>사거리</b></td><td>더함. 전장 끝까지만 닿음. 넘친 몫은 사거리에는 버려지고 범위(폭발·파동·웅덩이·연쇄 거리)에만 듦</td><td>사거리가 끝에 닿는 합: ${esc(rw.join(', '))}<small>${esc(r1.join('·'))}는 처음부터 끝까지 닿아 사거리 몫은 0</small></td></tr>`;
   h += '<tr><td><b>레인</b></td><td>더함. 모든 레인이면 끝</td><td><small>유도탄·광각 산탄·광역 방전</small></td></tr>';
-  h += '<tr><td><b>하한</b></td><td>공격력 합 −80%, 공격 속도 합 −60%, 사거리·범위 합 −60% 아래로 안 내려감</td><td><small>거래형 파츠·천칭으로만 깎임</small></td></tr>';
+  h += '<tr><td><b>하한</b></td><td>공격력 합 −80%, 공격 속도 합 −60%, 사거리·범위 합 −60% 아래로 안 내려감</td><td><small>천칭으로만 깎임. 거래형 파츠의 깎임은 이 합에 섞지 않고 따로 곱함</small></td></tr>';
   h += '</table>';
   // 큰 값 하나만 남는 수치: 한 무기에 함께 달 수 있는 항목
   h += '<h3>한 무기 안에서 큰 값 하나만 남는 수치</h3><p class="mut">같은 파츠를 여러 칸에 달거나, 아래 항목끼리 함께 달면 가장 큰 값 하나만 듭니다. 나머지는 버려집니다.</p><table class="rule"><tr><th>수치</th><th>항목 (같이 달 수 있는 무기)</th></tr>';
