@@ -27,11 +27,11 @@ const TRADE_X = 1.3;
 const PREM_K = 0.45, TOP = 3;
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
 const ACID_HIT = ['a_far', 'a_close', 'a_exec', 'a_first', 'heat', 'crowd', 'lone', 'gamble'];   // 산성에서 웅덩이 적중 보정(condMul, T33c2)으로 값이 바뀐 항목
-const GONE = { core: 't33', frost: 't33_c', stun: ['t33_c', 't33_d'], knock: ['t33_c', 't33_d'], chill: 't33_cc' };
+const GONE = { core: 't33', frost: 't39', stun: 't39', ember: 't39', knock: ['t33_c', 't33_d'] };   // T39: 냉각탄(얼림)·발화 장치(직접 화상)로 바뀌고, 기절이 무기끼리 더해져 충격 장치도 그 뒤 측정만
 const gone = (id, f) => GONE[id] && ![].concat(GONE[id]).some((x) => f.includes(x));   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다.
 //   T33c2: 기절·얼림·밀치기에 누적 제어 내성이 생겨 냉각탄·충격 장치·충격탄은 그 뒤 측정(t33_c*)만, 냉각수 탱크는 냉각탄 영웅을 숙주로 단 측정(t33_cc, item_eq --with frost:2)만
 const NOISY = 0.25;                                  // 잡음 폭이 값의 25% 를 넘는 측정 칸은 다른 등급 측정을 옮겨 쓴다 (값이 작은 낮은 등급, 박격포처럼 피해 몫이 작은 팀)
-const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', ember: 'calc', gold: 'skip', a_gold: 'skip' };
+const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', gold: 'skip', a_gold: 'skip' };
 const LINK_N = 4;   // 연결 증폭(link): 판이 없는 벤치로 못 재서 판단값 = 수치 x 무기마다 이은 블록 수 가정 4개 (계산기 가정과 같음, T33c2)
 
 // 무기마다 측정 출처 (팀 이름, 파일). 뒤 파일이 앞 파일의 같은 (항목, 등급)을 덮어쓴다
@@ -41,8 +41,8 @@ const SRC = {};
 for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json', 'item_eq_wl_low.json', 'item_eq_t17o.json', 'item_eq_t17o2.json', 'item_eq_t17o3.json', 'item_eq_t17o3b.json', 'item_eq_t17o4.json', 'item_eq_t17n_fix.json', 'item_eq_t17n_fix2.json', 'item_eq_t17n_fix3.json', 'item_eq_t17n_fix4.json'] };   // wl_low: 모든 항목의 일반·희귀, t17o*: 상태이상 걸린 적 추가 피해 (T17o)
 SRC.pulse.files = ['item_eq_pfoc.json', 'item_eq_pfoc2.json', 'item_eq_pfoc3.json', 'item_eq_pfoc4.json'];   // 펄스 집중(2026-12-08) 뒤 모든 항목·등급을 다시 잰 값만 쓴다 (예전 측정은 규칙이 달라 섞지 않음)
 SRC.rail.files.push('item_eq_rail_dbl.json');   // 이중 장전기가 저격포에서 안 듣던 오류를 고친 뒤 다시 잰 값 (2026-12-04, 아래에서 예전 값을 뺀다)
-for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json');   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
-SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
+for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json');   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
+SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
@@ -120,9 +120,9 @@ for (const t of WEAPON_IDS) {
       // 잡음: ln M* 의 표준오차(항목, 기준)를 환산한 폭. 값의 NOISY 배를 넘으면 그 칸 대신 같은 무기의 다른 등급 측정을 옮겨 쓴다
       const sg = Math.sqrt((s.se || 0) ** 2 + seB ** 2), hi = fairEq(pts, lnR + sg), lo = fairEq(pts, lnR - sg), ns = hi != null && lo != null ? (hi - lo) / 2 : 0;
       // 점은 (수치, 둘째 수치)마다 하나 (T17n 넷째 세션): 같은 수치를 다시 재면 잡음 폭으로 가중 평균하고, 다른 수치로 잰 점은 모두 남겨 그 사이를 잇는다
-      const v = r.v ? r.v[r.g] : null, w = r.w ? r.w[r.g] : null, key = `${v || 0}|${w || 0}`;   // 둘째 수치 없음(null) = 0
+      const v = r.v ? r.v[r.g] : null, w = r.w ? r.w[r.g] : null, x = r.x ? r.x[r.g] || 0 : 0, key = `${v || 0}|${w || 0}|${x}`;   // 둘째 수치 없음(null) = 0. x: 셋째 수치 (T39, 없으면 0)
       const box = (M[t][id] = M[t][id] || {}), old = box[key];
-      let p = { g: r.g, v, w, eq, ns, eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f, n: 1 };
+      let p = { g: r.g, v, w, x, eq, ns, eq0: s.eq != null ? s.eq * 100 : null, R: s.R, sat: !!s.sat, file: f, n: 1 };
       if (old) {
         const a = old.ns > 0 ? 1 / old.ns ** 2 : 1, b = ns > 0 ? 1 / ns ** 2 : 1;
         p = Object.assign(p, { eq: (old.eq * a + eq * b) / (a + b), ns: old.ns > 0 && ns > 0 ? 1 / Math.sqrt(a + b) : Math.max(old.ns, ns), file: old.file + '+' + f, n: old.n + 1, sat: old.sat || p.sat });
@@ -155,7 +155,8 @@ function valueAt(id, g, t, v, w) {
   if (NOMEAS[id] === 'calc') { const o = oldPer(id, g); return o && o[t] != null ? { val: o[t] * (D.v[g] ? v / D.v[g] : 1), how: '계산기' } : null; }
   const ms = M[t] && M[t][id];
   if (!ms) return null;
-  const all = Object.values(ms);
+  const x0 = D.x ? D.x[g] || 0 : 0, all = Object.values(ms).filter((p) => same(p.x, x0));   // 셋째 수치가 다른 측정은 쓰지 않는다 (T39)
+  if (!all.length) return null;
   // 쓸 점: 같은 둘째 수치의 잡음 적은 점 → (없으면) 같은 둘째 수치의 잡음 큰 점 → (없으면) 잡음 적은 점 전부
   const clean = all.filter((p) => !p.noisy), sameW = all.filter((p) => same(p.w, w));
   const pts = sameW.some((p) => !p.noisy) ? clean : sameW.length ? sameW : clean.length ? clean : all;

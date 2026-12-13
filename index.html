@@ -2206,10 +2206,9 @@ const PARTS = {
   // 여러 수치를 함께 바꾸거나 독특한 효과가 있는 파츠
   heavy:  { name: '중화기 개조',     min: 2, v: [44, 44, 44, 104], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct -= 0.15; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
   light:  { name: '경량 프레임',     min: 1, v: [20, 20, 36, 62],  ap: (s, v) => { s.ratePct += v / 100; s.bossPct -= 0.3; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
-  chill:  { name: '냉각수 탱크',     min: 0, v: [12.5, 24.5, 47, 107],   ap: pct('slowDur'), d: v => `이 무기의 둔화 +${v}%, 얼림 시간 +${v}%` },   // T17q: 상태이상은 증강·스킬에서만, 파츠는 키우기만
   glass:  { name: '유리 대포',       min: 1, v: [0, 13.4, 26, 59],  ap: (s, v) => { s.dmgPct += v / 100; s.rangePct -= 0.15; }, d: v => `공격력 +${v}%, 사거리와 범위 -15%` },
   big:    { name: '대구경 포신',     min: 1, v: [0, 8, 17, 27],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 범위 +${v}%, 공격력 +${v / 2}%` },
-  ember:  { name: '발화 장치',       min: 1, v: [0, 20, 42, 108],   ap: pct('burnAmp'), d: v => `이 무기의 화상·화염 피해 +${v}%` },
+  ember:  { name: '발화 장치',       min: 0, v: [1.6, 3, 4.5, 13], w: [15, 25, 40, 60], ap: (s, v, w) => { s.ign += v / 100; s.burnAmp += w / 100; }, d: (v, w) => `맞은 적에게 3초 화상 (초당 공격력의 ${v}%), 이 무기의 화상 피해·시간 +${w}%` },   // T39: 약하게 걸고 키우기 (냉각수 탱크는 지움)
   gamble: { name: '도박사의 주사위', one: 1, min: 1, v: [0, 150, 190, 259], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정 (무기마다 하나)` },
   ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 16, 35],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
   spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 2, 8], w: [0, 4, 9, 29], ap: (s, v, w) => { s.spread += v; s.dmgPct += w / 100; }, d: (v, w) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (w ? `, 공격력 +${w}%` : '') + ' (범위 무기 전용)' },
@@ -2221,8 +2220,8 @@ const PARTS = {
   lanes:  { name: '측면 포신', abbr: '측면', ws: ['blaster', 'shotgun', 'laser', 'tesla'], min: 3, v: [0, 0, 0, 1], w: [0, 0, 0, 16], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => `공격 범위가 양옆 ${v}레인씩 넓어짐` + (w ? `, 공격력 +${w}%` : '') },
   area:   { name: '범위 증폭기', abbr: '증폭', ws: ['pulse', 'mortar', 'acid'], min: 0, v: [3.5, 7, 14, 35], ap: pct('areaPct'), d: v => `파동·폭발·웅덩이 범위 +${v}%` },
   knock:  { name: '충격탄', abbr: '밀침', ws: ['shotgun', 'pulse'], min: 0, v: [1.65, 3.3, 7.9, 14], w: [0, 0, 0, 20], ap: (s, v, w) => { s.knock += v; s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞은 적을 뒤로 밀어냄 (세기 ${v}, 보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 누적 제어 내성으로 꺾여 전설은 둘째 옵션
-  frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [4.7, 9.3, 18.4, 40], ap: mx('slow'), d: v => `맞은 적을 1.5초간 ${v}% 둔화 (보스는 절반. 산성 분사기는 웅덩이 안의 적)` },   // 상한 무기는 산성 분사기(웅덩이가 늘 둔화)·펄스
-  stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [6.7, 13.3, 26, 58], w: [0, 0, 0, 16], ap: (s, v, w) => { s.stun = Math.max(s.stun, v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
+  frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [3.6, 7, 12, 23], w: [70, 95, 130, 180], x: [0, 0, 0, 16], ap: (s, v, w, x) => { s.freeze = 1 - (1 - s.freeze) * (1 - v / 100); s.frzAmp += w / 100; s.dmgPct += (x || 0) / 100; }, d: (v, w, x) => `맞힐 때 ${v}% 확률로 ${FRZ_T}초 얼림 (보스는 절반. 산성 분사기는 웅덩이 안의 적), 이 무기의 얼림 시간 +${w}%` + (x ? `, 공격력 +${x}%` : '') },   // T39: 둔화 대신 얼림을 약하게 걸고 키우기. 내성으로 꺾여 전설은 셋째 옵션 공격력
+  stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [6.7, 13.3, 30, 58], w: [0, 0, 0, 16], ap: (s, v, w) => { s.stun = Math.max(s.stun, v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
   kboom:  { name: '연쇄 폭발', abbr: '연폭', min: 2, v: [0, 0, 17, 50], ap: mx('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
   // 새 파츠 (T33b): 무엇에 반응하는 기능
   hunt:   { name: '사냥 본능', abbr: '사냥', min: 0, v: [1.7, 3.35, 6.4, 14], ap: pct('hunt'), d: v => `처치하면 ${HUNT.t}초 동안 공격 속도 +${v}% (최대 ${HUNT.n}번 겹침)` },
@@ -2322,15 +2321,15 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_FIT = {
   light: ['pulse', 'mortar', 'tesla', 'acid'],
-  chill: ['acid'],
   glass: ['blaster', 'tesla', 'rail', 'acid'],
   big: ['pulse', 'mortar'],
+  ember: ['rail'],
   spread: ['laser'],
   nolimit: ['laser'],
   boom: ['blaster', 'shotgun'],
   lanes: ['shotgun', 'laser'],
   area: ['acid'],
-  frost: ['acid'],
+  frost: ['pulse', 'mortar'],
   stun: ['pulse'],
   kboom: ['mortar'],
   hunt: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla'],
@@ -2338,9 +2337,7 @@ const PART_FIT = {
 };
 // PART_FIT 끝
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);
-// 키우는 파츠(T17q 냉각수 탱크·발화 장치)는 그 상태이상이 있는 무기에 추천한다 (무기 종류가 아니라 지금 단 증강·스킬로)
-const AMP_HAS = { chill: (s) => s.slow > 0 || s.aSlow > 0 || s.meltSlow > 0 || s.freeze > 0 || s.chl > 0, ember: (s) => s.burn > 0 || s.flame > 0 || s.pool > 0 || s.emb > 0 };
-function partFitW(id, w) { return AMP_HAS[id] ? AMP_HAS[id](stats(w)) : partFits(id, w.type); }
+function partFitW(id, w) { return partFits(id, w.type); }
 
 /* ---------- 증강 (공용 수치, 5강마다 3택) ---------- */
 const AUGS = {
@@ -3077,7 +3074,7 @@ function bossWavesN() { return hasPact('hunt') ? PACT.huntWaves : CFG.bossWaves;
 function blankStats(lanes, chain) {
   return {
     dmgPct: 0, ratePct: 0, crit: 0.10, critDmg: 0, rangePct: 0, areaPct: 0, bossPct: 0, mobPct: 0, bossM: 1, mobM: 1, goldPct: 0,   // bossM·mobM: 거래(거인 사냥꾼·소탕전)의 곱
-    execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0, slowDur: 0, burnAmp: 0,   // T17q: 냉각수 탱크·발화 장치
+    execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0, frzAmp: 0, burnAmp: 0, ign: 0,   // T39: 냉각탄 얼림 시간 · 발화 장치 화상 피해·시간 (burnOn) · 발화 장치 화상
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
     onSlow: 0, onStun: 0, onIce: 0,   // T17o: 그 상태이상에 걸린 적에게 추가 피해 (어느 무기가 건 것이든 종류만 같으면)
     chain, chainF: 0.8, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
@@ -3168,8 +3165,6 @@ function stats(w) {
   s.capBig = s.cap < CAP_NONE ? s.cap * BIG_CAP : CAP_NONE;   // 간격 스킬의 큰 한 방 (T10c)
   s.jump = 140 * rg;
   s.crit = Math.min(1, s.crit);
-  if (s.slowDur) { const k = 1 + s.slowDur; s.slow = 1 - Math.pow(1 - s.slow, k); s.aSlow = 1 - Math.pow(1 - s.aSlow, k); s.meltSlow = 1 - Math.pow(1 - s.meltSlow, k); }   // 냉각수 탱크: 둔화가 (1+v)번 겹친 만큼 (남은 속도에 곱함, 100% 에 안 닿음. T17q)
-  if (s.burnAmp) { const k = 1 + s.burnAmp; s.burn *= k; s.flame *= k; s.pool *= k; s.emb *= k; s.nkB *= k; }   // 발화 장치: 이 무기의 화상(잔열)·화염 산탄·화염 지대 (T17q)
   s.color = w.gz ? GHOST.col : d.fc || d.color;   // 망령 블록과 이어진 무기: 창백한 빛. fc: 도전 웨이브의 어두운 전장에서 쓰는 색 (ui arStep)
   s.type = w.type;
   s.w = w;
@@ -4128,12 +4123,15 @@ function ghostHeal(e, amt) {
   e.hAcc = (e.hAcc || 0) + v;
   if (e.hAcc >= 0.5 && S.t - (e.hT == null ? -1 : e.hT) >= 0.3) { e.hT = S.t; fxNum(e.x + ((S.t * 7.3) % 1 - 0.5) * e.r, e.y - e.r * 0.5, e.hAcc, 4); e.hAcc = 0; }
 }
-// 적 상태이상 (T17q): 거는 무기(무기 칸 번호, 기지 등은 -1)마다 따로 기록한다. 같은 무기는 센 값과 긴 시간을 남기고,
-// 둔화는 무기끼리 곱으로 합치고(남는 몫끼리 곱함, 100% 에 안 닿음), 화상·취약은 무기마다 따로 더한다. e.slowPct·slowT·burnT·burnDps·fT·fDps·vulnPct·vulnT 는 합친 값(화면·검사용)
-const srcK = (st) => st && st.w ? S.slots.indexOf(st.w) : -1;
-function slowOn(e, st, p, t, set, kx) {   // set: 더 큰 값을 남기지 않고 바꾼다 (완충막: 풀려 가는 둔화). kx: 같은 무기의 다른 기록 (완충막 1)
+// 적 상태이상 (T17q → T39, 사용자 2026-12-13): 출처(무기 칸 x 파츠·스킬 노드, 기지 등은 칸 -1)마다 따로 기록한다.
+//   같은 출처가 다시 맞히면 더하지 않고 시간만 새로 (세기는 센 값). 다른 출처끼리는 모두 겹친다: 둔화는 남는 몫끼리 곱함(100% 에 안 닿음),
+//   화상·취약은 더함, 기절·얼림은 남은 시간을 더함(앞 기록부터 차례로 흐름). 누적 제어 내성(CC)은 그대로.
+//   e.slowPct·slowT·burnT·burnDps·fT·fDps·vulnPct·vulnT·stunT·ice 는 합친 값(화면·검사용)
+const SX = { fl: 1, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, ball: 10, chl: 11, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, melt: 18, emb: 19, hw: 20, wave: 21 };
+const srcK = (st, s) => ((st && st.w ? S.slots.indexOf(st.w) : -1) + 1) * 32 + (s || 0);
+function slowOn(e, st, s, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (완충막: 풀려 가는 둔화)
   if (S.ch) p *= chRes();   // 저항 (도전 웨이브)
-  const a = e.sl || (e.sl = []), k = srcK(st) + (kx ? 10 * kx : 0);
+  const a = e.sl || (e.sl = []), k = srcK(st, s);
   let o = a.find((x) => x.k === k);
   if (!o) a.push(o = { k, p: 0, t: 0 });
   o.p = o.t > 0 && !set ? Math.max(o.p, p) : p; o.t = Math.max(o.t, t);
@@ -4150,20 +4148,22 @@ function slowTick(e, dt) {
   e.sl = e.sl.filter((o) => o.t > 0);
   slowAgg(e);
 }
-// 화상: f = 1 이면 화염 산탄(스킬), 0 이면 잔열. dps 는 같은 무기 안에서 센 값
-function burnOn(e, st, dps, f) {
-  const a = e.bn || (e.bn = []), k = srcK(st);
-  let o = a.find((x) => x.k === k && x.f === f);
+// 화상 BURN_T 초: f = 1 이면 화염 산탄(소멸 안 받음), 0 이면 잔열 등. 발화 장치(burnAmp)는 이 무기의 모든 화상 피해·시간을 키운다 (T39)
+const BURN_T = 3, FRZ_T = 1;   // FRZ_T: 냉각탄 얼림 시간 (T39)
+function burnOn(e, st, s, dps, f) {
+  const a = e.bn || (e.bn = []), k = srcK(st, s), m = 1 + (st && st.burnAmp || 0);
+  let o = a.find((x) => x.k === k);
   if (!o) a.push(o = { k, f, dps: 0, t: 0, st });
-  o.dps = o.t > 0 ? Math.max(o.dps, dps) : dps; o.t = 3; o.st = st;
+  dps *= m;
+  o.dps = o.t > 0 ? Math.max(o.dps, dps) : dps; o.t = Math.max(o.t, BURN_T * m); o.st = st;
   burnAgg(e);
 }
 function burnAgg(e) {
   e.burnT = 0; e.burnDps = 0; e.fT = 0; e.fDps = 0;
   if (e.bn) for (const o of e.bn) if (o.f) { e.fT = Math.max(e.fT, o.t); e.fDps += o.dps; } else { e.burnT = Math.max(e.burnT, o.t); e.burnDps += o.dps; }
 }
-function vulnOn(e, st, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (중력 우물: 자리에 따라 오르내림, T33h)
-  const a = e.vl || (e.vl = []), k = srcK(st);
+function vulnOn(e, st, s, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (중력 우물: 자리에 따라 오르내림, T33h)
+  const a = e.vl || (e.vl = []), k = srcK(st, s);
   let o = a.find((x) => x.k === k);
   if (!o) a.push(o = { k, p: 0, t: 0 });
   o.p = o.t > 0 && !set ? Math.max(o.p, p) : p; o.t = Math.max(o.t, t);
@@ -4221,8 +4221,25 @@ let sparkCap = Infinity;   // 한 번에 낼 수 있는 피격 불꽃 수 (산�
 const CC = { C: 1.2, tau: 3 };   // 장난감 계산: 아주 세게 묶어도(전설 충격 장치 두 자루, 0.22초 간격) 묶이는 시간 95% → 51%, 약한 제어(영웅 하나)는 21% → 18%
 function ccNow(e) { const c = e.cc ? e.cc * Math.exp(-(S.t - e.ccT) / CC.tau) : 0; hide(e, 'cc', c); hide(e, 'ccT', S.t); return c; }
 function ccMul(e) { const c = ccNow(e); return Math.exp(-(c / CC.C) * (c / CC.C)); }
-// 기절·얼림 t초 (늘어난 만큼만 내성에 쌓임). ice: 얼림
-function stunE(e, t, ice) { const m = ccMul(e), nt = t * m; if (nt > e.stunT) { hide(e, 'cc', e.cc + (nt - Math.max(0, e.stunT))); e.stunT = nt; } if (ice) e.ice = true; }
+// 기절·얼림 t초 (늘어난 만큼만 내성에 쌓임). ice: 얼림. k: 출처 (srcK, T39). 같은 출처는 남은 시간을 새로(긴 쪽), 다른 출처는 시간을 더한다
+function stunE(e, t, ice, k) {
+  const nt = t * ccMul(e); if (!(nt > 0)) return;
+  if (k == null) k = 0;
+  const a = e.sn || (e.sn = []);
+  let o = a.find((x) => x.k === k);
+  if (!o) a.push(o = { k, t: 0, ice: false });
+  if (nt > o.t) { hide(e, 'cc', e.cc + (nt - o.t)); o.t = nt; }
+  if (ice) o.ice = true;
+  stunAgg(e);
+}
+function stunAgg(e) { let T = 0, ice = false; for (const o of e.sn) { T += o.t; if (o.ice) ice = true; } e.stunT = T; e.ice = ice; }
+function stunTick(e, dt) {   // 앞 기록부터 차례로 흐른다 (합 = 남은 시간)
+  const a = e.sn;
+  if (!a || !a.length) { e.stunT -= dt; if (e.stunT <= 0) e.ice = false; return; }
+  let r = dt;
+  while (r > 0 && a.length) { const o = a[0]; if (o.t > r) { o.t -= r; r = 0; } else { r -= o.t; a.shift(); } }
+  stunAgg(e);
+}
 // 밀치기 d (화면 좌표). 실제로 밀린 거리를 이동 속도로 나눠 내성에 쌓는다
 function knockE(e, d) { const m = ccMul(e), y0 = e.y; e.y = Math.max(-e.r, e.y - d * m); if (y0 > e.y) hide(e, 'cc', e.cc + (y0 - e.y) / Math.max(1, (e.speed || 0) * H)); }
 // 맞은 적의 상태·자리에 따른 피해 배수 (저격 조준·처형·선제·근접·전투 열기·난전·각개 격파·상태이상 걸린 적). 적중(hit)과 산성 웅덩이(acidTick)가 같이 쓴다 (T33c2)
@@ -4268,13 +4285,13 @@ function hit(e, amt, st, noSplash, fixed, noFx, noFl) {   // noFl: 화염 산탄
   if (e.dmgMul === 0) immuneFx(e);
   if (S.ch) e.dmT = S.t;                                            // 마지막으로 피해를 받은 때 (도전 웨이브 재생)
   if (!noFx) {
-  if (st.flame && !noFl) burnOn(e, st, st.dmg * st.flame, 1);   // 화염 산탄: 3초간 화상 (잔열과 따로 더해진다)
-  if (st.slow) slowOn(e, st, st.slow * bcc(e), 1.5);
-  if (st.burn) burnOn(e, st, amt * st.burn, 0);
+  if (st.flame && !noFl) burnOn(e, st, SX.fl, st.dmg * st.flame, 1);   // 화염 산탄: 3초간 화상 (다른 화상과 따로 더해진다)
+  if (st.slow) slowOn(e, st, SX.sl, st.slow * bcc(e), 1.5);
+  if (st.ign) burnOn(e, st, SX.ig, st.dmg * st.ign, 0);   // 발화 장치 (T39): 3초 화상
   if (st.knock) knockE(e, st.knock * bcc(e) * chRes());                      // chRes: 저항 (도전 웨이브)이면 밀치기·기절·얼림이 절반
-  if (st.stun && rnd() < st.stun) stunE(e, 0.8 * bcc(e) * chRes());
-  if (st.freeze) stunE(e, st.freeze * (1 + (st.slowDur || 0)) * bcc(e) * chRes(), true);
-  if (st.vuln) vulnOn(e, st, st.vuln, st.vulnT);   // 무기마다 따로 더한다 (T17q)
+  if (st.stun && rnd() < st.stun) stunE(e, 0.8 * bcc(e) * chRes(), false, srcK(st, SX.st));
+  if (st.freeze && rnd() < st.freeze) stunE(e, FRZ_T * (1 + st.frzAmp) * bcc(e) * chRes(), true, srcK(st, SX.fz));   // 냉각탄 (T39): 확률로 얼림
+  if (st.vuln) vulnOn(e, st, SX.vu, st.vuln, st.vulnT);   // 출처마다 따로 더한다 (T17q, T39)
   if (sparkCap > 0 && S.fx.length < 150) { sparkCap--; S.fx.push({ k: 'spark', d: 0.22, t: 0.22, x: e.x + (rnd() - 0.5) * e.r, y: e.y + (rnd() - 0.5) * e.r, c: st.color }); }
   }
   e.nAcc = (e.nAcc || 0) + d; if (crit) { e.nCrit = true; if (e.bcE > S.t && e.bcP) e.bcP.cn++; }   // 표지기 원 안의 치명타를 센다 (임계 폭발)
@@ -4325,7 +4342,7 @@ function shellBlast(s) {
   const n0 = S.fx.length;
   if (s.nuke || s.air) bigFrom(s.tx, s.ty, s.nuke ? 'nuke' : 'air');
   const hitL = explode(s.tx, s.ty, R, s.dmg, st, s.nuke || s.air ? st.capBig : st.cap);   // 핵탄두, 공습: 큰 한 방 (T10c)
-  if (s.nuke && !ghW(st)) for (const e of hitL) if (!e.dead) { if (st.nkB) burnOn(e, st, st.dmg * st.nkB, 0); if (!e.cr) stunE(e, MT.nkSt * bcc(e) * chRes()); }   // 핵탄두: 화상과 기절 (보스는 BOSS_CC)
+  if (s.nuke && !ghW(st)) for (const e of hitL) if (!e.dead) { if (st.nkB) burnOn(e, st, SX.nkB, st.dmg * st.nkB, 0); if (!e.cr) stunE(e, MT.nkSt * bcc(e) * chRes(), false, srcK(st, SX.nkS)); }   // 핵탄두: 화상과 기절 (보스는 BOSS_CC)
   if ((s.cb > 1 || s.mini) && S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].lt = 1;   // 화면용: 작은 폭발 (가볍게 그린다)
   if (s.nuke) nukeBlast(s, R, n0);
   else if (s.air) {                          // 공습: 하얗게 달아오른 속과 솟는 불기둥 ('airboom' 이 그리고 보통 폭발 그림은 숨긴다), 가로로 번진 그을음
@@ -4496,7 +4513,7 @@ function bigQuake(st) {
   const list = CAND; list.length = 0;
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && !e.cr) list.push(e); }
   if (!list.length) return false;
-  if (!ghW(st)) for (const e of list) stunE(e, MT.eqSt * bcc(e) * chRes());   // 모든 적 기절 (보스는 BOSS_CC)
+  if (!ghW(st)) for (const e of list) stunE(e, MT.eqSt * bcc(e) * chRes(), false, srcK(st, SX.eq));   // 모든 적 기절 (보스는 BOSS_CC)
   capPick(list, st.capBig);
   fx({ k: 'quake', d: 0.5, a: 1.8 }); fx({ k: 'eqk', d: 1.7, c: st.color, sd: rnd(), pts: list.map((e) => [e.x, e.y + e.r * 0.6]) });
   bigFrom(W / 2, H + 300, 'eq');   // 쓰러지는 적은 위로
@@ -4879,7 +4896,7 @@ function ballTick(p, dt, seen) {
     for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && within(o.x - p.x, o.y - p.y, R + o.r * 0.5)) all.push(o); }
     capPick(all, st.capBig);   // 큰 한 방 (T10c)
     bigFrom(p.x, p.y, 'ball');
-    for (const o of all) { hit(o, p.boom, st, true); if (!o.dead && !ghW(st)) stunE(o, BALL_STUN * bcc(o) * chRes()); }
+    for (const o of all) { hit(o, p.boom, st, true); if (!o.dead && !ghW(st)) stunE(o, BALL_STUN * bcc(o) * chRes(), false, srcK(st, SX.ball)); }
     bigFrom(null);
     fx({ k: 'ballboom', d: 0.55, x: p.x, y: p.y, r: R, c: st.color });
     snd('zap');
@@ -4961,7 +4978,7 @@ function chillAdd(e, st, n) {
   hide(e, 'frT', S.t); hide(e, 'chs', (e.chs || 0) + n);
   if (e.chs < LS.chN) return;
   hide(e, 'chs', 0);
-  stunE(e, st.chl * (1 + (st.slowDur || 0)) * bcc(e) * chRes(), true);
+  stunE(e, st.chl * (1 + st.frzAmp) * bcc(e) * chRes(), true, srcK(st, SX.chl));
   fx({ k: 'frz', d: 0.45, x: e.x, y: e.y, r: e.r });
 }
 // 얼음 파편 (T33g, 사용자 2026-12-09: 얼림은 풀지 않음): 얼어붙은 적이 빔에 맞으면 추가 피해, 둘레에 얼음 파편
@@ -5141,7 +5158,7 @@ function railShoot(w, slot, st) {
     if (w.mk === first) w.mkN = Math.min(MARK_MAX, (w.mkN || 0) + 1);
     else { hide(w, 'mk', first); hide(w, 'mkX', null); w.mkN = 1; }
   }
-  if (st.mkV && w.mk === first) vulnOn(first, st, w.mkN * st.mkV, RL.mvT, true);   // 표식 (T33k): 고정한 적은 모든 무기에게 받는 피해 + 겹수 x mkV
+  if (st.mkV && w.mk === first) vulnOn(first, st, SX.mk, w.mkN * st.mkV, RL.mvT, true);   // 표식 (T33k): 고정한 적은 모든 무기에게 받는 피해 + 겹수 x mkV
   const shots = [[first, markMul(w, first, st), true]], used = [first];
   let ma = 0;
   if (w.maT && st.ma && w.n % RL.maN === 0) {   // 다중 조준: 붙어 있던 꺾쇠의 적에게 한꺼번에 (화면: 붉은 탄과 조여 드는 꺾쇠)
@@ -5261,7 +5278,7 @@ const SMALL_MAX = 14;
 function acidPool(x, y, st, rk, tt, fl) {
   if (rk) { let n = 0; for (const q of S.pools) if (q.acid && q.sm && q.st.w === st.w) n++; if (n >= SMALL_MAX) return; }
   const r = 75 * (1 + st.aRange + st.areaPct) * (rk || 1);
-  S.pools.push({ acid: 1, x, y, r, dps: st.dmg, t: tt || 4, d: tt || 4, st, c: st.color, cv: CORR_K + st.aVuln, slow: Math.max(st.aSlow, st.slow), sd: rnd(), sm: rk ? 1 : 0, fl: fl ? 1 : 0, gm: st.gamble ? 0.5 + rnd() * (st.gamble - 0.5) : 1 });
+  S.pools.push({ acid: 1, x, y, r, dps: st.dmg, t: tt || 4, d: tt || 4, st, c: st.color, cv: CORR_K + st.aVuln, slow: st.aSlow, sd: rnd(), sm: rk ? 1 : 0, fl: fl ? 1 : 0, gm: st.gamble ? 0.5 + rnd() * (st.gamble - 0.5) : 1 });
   if (fl) return;
   if (st.blob && !rk && st.w && (st.w.blc = (st.w.blc || 0) + 1) % AC.bN === 0) blobGo(st.w, x, y);   // 점액 덩이 (T33l)
   fx({ k: 'splat', d: 0.35, x, y, r, c: st.color });
@@ -5324,8 +5341,8 @@ function blobStep(dt) {
     b.x = e.x; b.y = e.y - e.r * 0.3;            // 붙음: 부식 5겹 유지, 둔화, 지속 피해 (대왕: 받는 피해 증가와 둘레 피해)
     if (!gh) {
       corrAdd(e, CORR_MAX, CORR_K + st.aVuln, st);
-      slowOn(e, st, AC.bSl * bcc(e), 0.25);
-      if (b.k) vulnOn(e, st, AC.kV, 0.25);
+      slowOn(e, st, SX.blob, AC.bSl * bcc(e), 0.25);
+      if (b.k) vulnOn(e, st, SX.blobV, AC.kV, 0.25);
     }
     dot(e, st.dmg * st.blob * (b.k ? AC.kM : 1) * dt, st);
     if (b.k && (b.kt -= dt) <= 0) {
@@ -5433,7 +5450,7 @@ function puddles(lane, st) {
     let s0 = 0.1 + 0.5 * rnd();
     for (let j = 0; j < PUD_LOBE; j++) {
       const a = rnd() * Math.PI * 2, dd = j ? base * (0.6 + 0.35 * rnd()) : 0, rm = base * (j ? 0.6 + 0.3 * rnd() : 0.9 + 0.2 * rnd());
-      S.pools.push({ acid: 1, rp: g, x: sx + Math.cos(a) * dd, y: sy + Math.sin(a) * dd * 0.8, r: 0, rm, s0: Math.min(s0, g.gr * 0.7), t: d, d, dps: st.dmg, st, c: st.color, cv: CORR_K + st.aVuln, slow: Math.max(st.aSlow, st.slow), sd: rnd() });
+      S.pools.push({ acid: 1, rp: g, x: sx + Math.cos(a) * dd, y: sy + Math.sin(a) * dd * 0.8, r: 0, rm, s0: Math.min(s0, g.gr * 0.7), t: d, d, dps: st.dmg, st, c: st.color, cv: CORR_K + st.aVuln, slow: st.aSlow, sd: rnd() });
       s0 += 0.35 + 0.4 * rnd();
     }
   }
@@ -5461,7 +5478,9 @@ function acidTick(p, dt, seen) {
     const e = list[i]; if (e.dead) continue;
     if (!gh) {                               // 망령 블록과 이어진 무기: 부가 효과 없음
     corrode(e, p.cv, dt, st);                // 부식 겹
-    if (p.slow) slowOn(e, st, p.slow * bcc(e), 0.25);
+    if (p.slow) slowOn(e, st, SX.pool, p.slow * bcc(e), 0.25);
+    if (st.freeze && rnd() < 1 - Math.pow(1 - st.freeze, dt / st.cd)) stunE(e, FRZ_T * (1 + st.frzAmp) * bcc(e) * chRes(), true, srcK(st, SX.fz));   // 냉각탄: 웅덩이는 공격 간격마다 한 번 굴린 만큼 (T39)
+    if (st.ign) burnOn(e, st, SX.ig, st.dmg * st.ign, 0);   // 발화 장치: 웅덩이 위의 적
     }
     got.add(e);                            // 웅덩이가 겹쳐도 같은 무기의 지속 피해는 한 번만
     const cm = 1 + Math.max(0, Math.min(1, critP(st, e))) * (1 + st.critDmg + xpCdmg(e));   // 지속 피해에는 치명타 기댓값을 반영 (약점 노출·급소 포함)
@@ -5507,7 +5526,7 @@ function heatWave(w, slot, st, tk) {
   }
   capPick(list, 6);
   if (f) f.pt = list.map((e) => [e.x, e.y, e.r]);   // 맞은 적마다 불티 (화면)
-  for (const e of list) { hit(e, st.dmg * st.hw * tk, st, true, false, true); if (!e.dead && !ghW(st)) burnOn(e, st, st.dmg * st.hwB, 0); }
+  for (const e of list) { hit(e, st.dmg * st.hw * tk, st, true, false, true); if (!e.dead && !ghW(st)) burnOn(e, st, SX.hw, st.dmg * st.hwB, 0); }
 }
 // 점착탄: 적에 파편 n 개. PF_N 개가 되면 터진다 (파편의 주인 능력치는 마지막으로 박은 무기)
 let pfDep = 0, pfDl = 0;   // pfDl: 화면의 터짐 늦춤 (파편이 날아가는 동안)
@@ -5972,7 +5991,7 @@ function bulwarkTick(w, slot, st, dt, wx) {
       fx({ k: 'bfrip', d: 1.0, x: wx + Math.cos(a) * R, y: H + Math.sin(a) * R, a, cx: wx, r: R, c: st.color, big: e.boss ? 1 : 0 });
     }
     const u = Math.min(1, (S.t - t0) / PL.bfT), p = st.bfS + (st.bfI - st.bfS) * u;
-    slowOn(e, st, p * bcc(e), 0.2, true, 1);
+    slowOn(e, st, SX.buf, p * bcc(e), 0.2, true);
   }
 }
 // 기지에 닿는 적의 피해 dmg: 그 적이 들어 있는 완충막 중 가장 큰 감소 하나 (막은 겹쳐도 하나), 그다음 방호막이 대신 받음 (앞 칸부터). 남은 피해를 돌려준다
@@ -6020,7 +6039,7 @@ function twTick(w, st) {
   if (!ghW(st)) for (let j = 0, n = S.enemies.length; j < n; j++) {
     const e = S.enemies[j];
     if (e.dead || e.cr || q.done.has(e) || e.y + e.r <= 0 || !within(e.x - q.x, e.y - H, r + e.r * 0.5)) continue;
-    q.done.add(e); slowOn(e, st, PL.twS * bcc(e), PL.twT);
+    q.done.add(e); slowOn(e, st, SX.tw, PL.twS * bcc(e), PL.twT);
     if (e.boss) hide(e, 'twU', end);
   }
   if (u >= 1) hide(w, 'tw', null);
@@ -6041,8 +6060,8 @@ function poolTick(p, dt) {
   for (let i = 0, n = list.length; i < n; i++) {
     const e = list[i]; if (e.dead) continue;
     dot(e, p.dps * dt, st, melt);
-    if (melt && p.slow && !e.dead && !ghW(st)) slowOn(e, st, p.slow * bcc(e), 0.25);
-    if (melt && st.emb && !e.dead && !ghW(st)) burnOn(e, st, st.dmg * st.emb, 0);   // 잔열 (T33g): 선 위를 지난 적에게 3초 화상
+    if (melt && p.slow && !e.dead && !ghW(st)) slowOn(e, st, SX.melt, p.slow * bcc(e), 0.25);
+    if (melt && st.emb && !e.dead && !ghW(st)) burnOn(e, st, SX.emb, st.dmg * st.emb, 0);   // 잔열 (T33g): 선 위를 지난 적에게 3초 화상
   }
 }
 // 크레모아 (T33f): 위쪽(적이 오는 쪽) 부채꼴. 쇠구슬이 닿는 범위 (길이 SG.clR, 반각 SG.clA). 알아채는 범위는 길이 SG.clT
@@ -6652,7 +6671,7 @@ function step(dt) {
       B.wv = 0;
       for (const e of S.enemies) {
         if (e.dead || e.y + e.r <= 0) continue;
-        stunE(e, 1.5 * bcc(e) * chRes(), true);
+        stunE(e, 1.5 * bcc(e) * chRes(), true, srcK(bs.st, SX.wave));
       }
       fx({ k: 'ring', d: 0.7, x: W / 2, y: H, r: Math.hypot(W / 2, H) * 1.05, c: '#8fe3ff', fat: 1 });
       snd('pulse');
@@ -6685,7 +6704,7 @@ function step(dt) {
       e.bn = e.bn.filter((o) => o.t > 0); burnAgg(e);
     }
     if (e.cr) { if (!idle && (e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
-    if (e.stunT > 0) { e.stunT -= dt; if (e.stunT <= 0) e.ice = false; continue; }
+    if (e.stunT > 0) { stunTick(e, dt); continue; }
     if (e.orb && orbStep(e, dt)) continue;    // 소환체의 회전 대형
     if (e.tx != null) { const dx = e.tx - e.x, mv = 150 * dt; if (Math.abs(dx) <= mv) { e.x = e.tx; e.tx = null; } else e.x += Math.sign(dx) * mv; }   // 옆 레인으로 옮겨 가는 적 (분열체, 회전 대형)
     let sp = e.speed;
@@ -7389,7 +7408,7 @@ const Core = {
   WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, condMul, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
@@ -7859,7 +7878,6 @@ const PICON = {
   heavy: '<path d="M7 9h10l3 12H4z"/><path d="M9 9a3 3 0 0 1 6 0"/>',
   light: '<path d="M20 4C10 4 5 10 4 20c8-1 14-6 16-16z"/><path d="M4 20L15 9"/>',
   sniper: '<circle cx="12" cy="9" r="5"/><path d="M12 1v22M4 9h16"/>',
-  chill: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/>',
   glass: '<path d="M12 2l8 10-8 10-8-10z"/><path d="M12 2l-2 7 4 4-3 9"/>',
   big: `<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4" ${FILL}/>`,
   ember: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-6z"/>',

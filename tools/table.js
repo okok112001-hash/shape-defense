@@ -50,12 +50,12 @@ function rules(D, base) {
 const RULE_KO = { add: '더함', max: '큰 값 하나', min: '작은 값 하나', last: '나중 것', mul: '남는 몫끼리 곱', each: '하나씩 따로', one: '무기마다 하나' };
 const KEY_KO = {
   dmgPct: '공격력', ratePct: '공격 속도', crit: '치명타 확률', critDmg: '치명타 피해', rangePct: '사거리·범위', bossPct: '보스 피해', mobPct: '일반 적 피해', goldPct: '처치 재화',
-  execPct: '처형', firstPct: '선제', dbl: '즉시 한 번 더', farPct: '먼 적 피해', slow: '둔화', burn: '화상', slowDur: '둔화 키움', burnAmp: '화상 키움', gamble: '주사위 최대', ramp: '과열 최대', spread: '최대 타격 수', nolimit: '제한 해제',
+  execPct: '처형', firstPct: '선제', dbl: '즉시 한 번 더', farPct: '먼 적 피해', slow: '둔화', burn: '화상', frzAmp: '얼림 시간 키움', burnAmp: '화상 키움', ign: '화상(발화)', gamble: '주사위 최대', ramp: '과열 최대', spread: '최대 타격 수', nolimit: '제한 해제',
   shield: '받는 피해 감소', hpPct: '기지 최대 체력', dmgAll: '모든 무기 공격력', regenPct: '초당 회복', goldAll: '재화', heal: '처치 회복 확률', bossHeal: '보스 처치 회복', nearSlow: '기지 앞 둔화',
   luck: '강화 성공률', save: '조각 아낌 확률', magnet: '조각 획득 확률', rangeAll: '모든 무기 사거리·범위', revive: '부활 회복', pipeStep: '이음당 공속', mold: '황금 블록', moldD: '황금 블록 공격력',
   pipeLow: '1~2개 이음 감소 줄임', blkCut: '보스 블록 지속 감소', shots: '추가 탄', shotMul: '추가 탄 피해', splash: '폭발', lanes: '레인', knock: '밀치기', closePct: '근접 피해', pierce: '관통', pk: '관통 뒤 피해',
   third: '3번째 발사', lens: '집광', areaPct: '범위', echo: '파동 한 번 더', cluster: '소형 폭발 수', clusterD: '소형 폭발 피해', pool: '화염 지대', chain: '연쇄', stun: '기절 확률', chainGrow: '연쇄 증가',
-  deathBoom: '처치 폭발', split: '분열 탄 수', splitD: '분열 탄 피해', again: '2연발 피해', freeze: '얼림 시간', orbit: '궤도 포격', shrap: '파편 수', multi: '첫 표적 수', multiD: '추가 연쇄 피해',
+  deathBoom: '처치 폭발', split: '분열 탄 수', splitD: '분열 탄 피해', again: '2연발 피해', freeze: '얼림 확률', orbit: '궤도 포격', shrap: '파편 수', multi: '첫 표적 수', multiD: '추가 연쇄 피해',
   vuln: '취약', vulnT: '취약 시간', through: '관통 저격', twin: '이중 저격', aVuln: '부식 겹 세기', aRange: '웅덩이 범위', aSlow: '웅덩이 둔화', aMulti: '웅덩이 수',
   dmgRed: '받는 피해 감소(장갑)', turret: '포탑', shock: '충격 방벽', fence: '울타리', wave: '빙결 간격', bomb: '폭격 문턱', bombCd: '폭격 간격', vein: '이음당 공격력',
 };

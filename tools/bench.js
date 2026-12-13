@@ -562,7 +562,7 @@ async function runMode(N, tag) {
     out.push(t.text); allR.parts = t.R;
   }
   const cc = [];
-  const CCI = ['frost', 'stun', 'knock', 'chill'];   // T33c: 상태이상은 파츠로
+  const CCI = ['frost', 'stun', 'knock'];   // T33c: 상태이상은 파츠로
   for (const grp of ['augs', 'parts']) for (const { s, cs } of allR[grp] || []) if (CCI.includes(s.id)) cc.push({ s, cs });
   if (cc.length) {
     out.push('=== 군중 제어 효과 (leak 변화%) ===', '');

@@ -175,7 +175,7 @@ function model(st, ref, c, lay, PP, vr) {
     if (st.slow) sig.push(cov * st.slow * Math.min(1, 1.5 / tau) * (1 - 0.5 * bb));
     if (st.stun) sig.push(cov * Math.min(0.9, st.stun * 0.8 / tau) * (1 - bb));
     if (kn) sig.push(cov * Math.min(0.9, kn / (cb.v * tau)) * (1 - bb));
-    if (st.freeze) sig.push(cov * (Math.min(0.9, st.freeze * (1 + st.slowDur) / tau) * (1 - bb) + bb * 0.4 * Math.min(1, 1 / tau)));   // 얼림 시간은 냉각수 탱크만큼 길어짐 (T17q)
+    if (st.freeze) sig.push(cov * Math.min(0.9, st.freeze * Core.FRZ_T * (1 + st.frzAmp) / tau) * (1 - bb));   // 냉각탄 (T39): 확률로 얼림, 시간 x(1+frzAmp)
   };
   const covOf = (mu) => (mu > 1e-6 ? capE(mu, N) / mu : 1);
   // 큰 한 방 (T10c): 최대 타격 수가 N 에서 st.capBig 로 늘어난 몫 중 실제로 맞는 비율 pm.big (T10c 측정에 맞춤: 초신성 완성 3.20 / 뿌리 1.48 에 예측 3.18 / 1.56, 쌍구전 완성 3.10 에 2.92. 산성비는 비가 레인을 비워 남는 피해를 계산기가 못 봐 예측 4.1 / 1.9 로 크다: T10e 에서 다시 맞춘다)
@@ -771,7 +771,7 @@ const layFor = (t, PP) => Object.assign({}, t === 'laser' ? LAY.I5 : LAY.X2, { s
 // 키우는 파츠 (T17q): 냉각수 탱크(둔화 세기·얼림 시간)·발화 장치(화상·화염 피해)는 그 상태이상을 주는 증강이 있는 무기에서만 쓸모가 있어,
 // 그 증강(영웅, 없는 등급이면 가장 가까운 등급)을 단 무기에 더한 몫으로 잰다. 표에 없는 무기는 0
 // 키우는 파츠의 숙주: 그 상태이상을 주는 항목 (T33c: 둔화는 파츠 냉각탄 영웅. 화상은 증강에서 빠져 진화 스킬에만 남아 숙주 없음 -> 0)
-const HOST = { chill: { p: [['frost', 2]] } };
+const HOST = {};   // T39: 냉각수 탱크를 지우고 냉각탄·발화 장치가 직접 걸어 숙주가 필요 없다
 const hostOf = (id) => HOST[id] || {};
 function partVal(id, g, t, PP) { const h = hostOf(id); return eqAll(statsOf(t, { p: [[id, g], ...(h.p || [])], a: h.a }), statsOf(t, { p: h.p, a: h.a }), layFor(t, PP), PP); }
 function augVal(id, g, t, PP) { return eqAll(statsOf(t, { a: [[id, g]] }), statsOf(t, {}), layFor(t, PP), PP); }

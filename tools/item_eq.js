@@ -20,7 +20,7 @@ const FAKE_D = { _eq_d25: 0.25, _eq_d50: 0.5, _eq_d100: 1, _eq_d300: 3 };
 const FAKE = {};
 for (const [id, d] of Object.entries(FAKE_D)) FAKE[id] = { name: `가짜: 공격력 +${d * 100}%`, min: 0, v: [d, d, d, d], ap: (s, v) => { s.dmgPct += v; } };
 const KNOTS = ['_eq_d25', '_eq_d100', '_eq_d300'];   // 환산 꺾은선의 마디 (기준 d=0 과 함께). d50 은 검증용
-const X2_PARTS = ['core', 'multi', 'pierce', 'boom', 'lanes', 'area', 'knock', 'frost', 'stun', 'kboom', 'hunt', 'heat', 'crowd', 'lone', 'chill', 'ember'];   // X2 팀에서 재는 무기 파츠 (T33c: 새로 생기거나 옮긴 것. 그 무기에 듣는 것만)
+const X2_PARTS = ['core', 'multi', 'pierce', 'boom', 'lanes', 'area', 'knock', 'frost', 'stun', 'kboom', 'hunt', 'heat', 'crowd', 'lone', 'ember'];   // X2 팀에서 재는 무기 파츠 (T33c: 새로 생기거나 옮긴 것. 그 무기에 듣는 것만)
 const CAP_PARTS = ['spread', 'nolimit'];   // 범위 무기(WEAPONS 의 cap) 팀에서만 재는 무기 파츠 (최대 타격 수)
 const PART_TEAM = ['shotgun', 'blaster', 'laser', 'tesla', 'mortar'];             // bench.js 의 PART_TEAM 과 같다
 const P5_SKIP = ['dmg', 'gold', 'link'];    // P5 에서 빼는 파츠 (dmg 는 정의상 공격력, gold 는 leak 에 안 잡힘, link 는 판이 없는 벤치에서 0)
@@ -238,7 +238,7 @@ function capOf(pts) {
 
   /* ---------- JSON ---------- */
   // v, w: 측정할 때의 그 항목 수치 (등급 0..3). 나중에 core.js 수치를 바꿔도 value.js 가 측정 당시 수치로 영점을 맞춘다
-  const valsOf = (r) => { if (r.kind !== 'part' && r.kind !== 'aug') return {}; const D = r.kind === 'aug' ? Core.AUGS[r.id] : Core.PARTS[r.id]; return D.w ? { v: D.v.slice(), w: D.w.slice() } : { v: D.v.slice() }; };
+  const valsOf = (r) => { if (r.kind !== 'part' && r.kind !== 'aug') return {}; const D = r.kind === 'aug' ? Core.AUGS[r.id] : Core.PARTS[r.id]; const o = { v: D.v.slice() }; if (D.w) o.w = D.w.slice(); if (D.x) o.x = D.x.slice(); return o; };   // x: 셋째 수치 (T39 냉각탄 전설)
   const jsonRows = rows.map((r) => Object.assign({ team: r.team, kind: r.kind, id: r.id, g: r.g, name: r.name }, valsOf(r), {
     sc: Object.fromEntries(SC.map((sk) => { const o = Object.assign({}, r.sc[sk]); delete o.mark; return [sk, o]; })) }));
   const meta = {

@@ -11,7 +11,7 @@ const Core = require(CORE);
 { const pct = (k) => (s, v) => { s[k] += v / 100; }, mx = (k) => (s, v) => { s[k] = Math.max(s[k], v / 100); };
   const P = { dmg: { v: [5.3, 10.5, 21, 53], ap: pct('dmgPct') }, rate: { v: [3.6, 6.5, 15, 35], ap: pct('ratePct') }, crit: { v: [5.8, 10.5, 23, 40], ap: pct('crit') }, mob: { v: [6.5, 14, 26, 67], ap: pct('mobPct') } };
   for (const id in P) Core.PARTS[id] = Object.assign({ name: '(검사) ' + id, min: 0, d: (v) => id + ' ' + v }, P[id]);
-  const A = { l_burn: { v: [12.5, 25, 50, 125], ap: mx('burn') }, p_frost: { v: [19, 33, 58, 78], ap: (s, v) => { s.slow = Math.max(s.slow, v / 100); } },
+  const A = { l_burn: { v: [12.5, 25, 50, 125], ap: pct('ign') }, p_frost: { v: [19, 33, 58, 78], ap: (s, v) => { s.slow = Math.max(s.slow, v / 100); } },
     r_twin: { v: [0, 0, 53, 100], ap: mx('twin') }, c_corrode: { v: [2.2, 4.5, 8.1, 20], ap: pct('aVuln') }, l_lens: { v: [50, 103, 220, 620], ap: pct('lens') },
     l_orbit: { v: [0, 0, 47, 120], ap: mx('orbit') }, s_knock: { v: [48, 48, 48, 48], ap: (s, v) => { s.knock += v; } },
     b_frost: { v: [62, 62, 62, 62], w: [3, 20, 65, 200], ap: (s, v, w) => { s.slow = Math.max(s.slow, v / 100); s.onSlow += w / 100; } },
@@ -185,7 +185,7 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
   assert(Math.abs(Core.stats(b).ratePct - (Core.AUGS.a_rate.v[2] / 100 + 3 * Core.BL.gat)) < 1e-12, '증강(영웅 속사) + 개틀링 랭크 3');
   // 새 줄은 증강과 더해진다: 파츠/증강의 공격 속도, 화상, 둔화와 함께
   game(); const sg = put('shotgun', 0, 100, true); sg.augs[0] = { id: 'l_burn', g: 3 }; sg.parts[0] = { id: 'rate', g: 2 }; Core.skLine(sg, 1, [5, 0, 0]); Core.dirty(sg);
-  assert(Core.stats(sg).burn > 0 && Core.stats(sg).flame > 0, '증강 화상과 화염 화상이 함께 있다');
+  assert(Core.stats(sg).ign > 0 && Core.stats(sg).flame > 0, '증강 화상과 화염 화상이 함께 있다');
   game(); const pl = put('pulse', 0, 100, true); pl.augs[0] = { id: 'p_frost', g: 3 }; Core.skLine(pl, 2, [3, 2, 0]); Core.dirty(pl);
   assert(Math.abs(Core.stats(pl).slow - Core.AUGS.p_frost.v[3] / 100) < 1e-12 && Core.stats(pl).fld === 3 * Core.PL.fldP, '빙결장 둔화와 역장 끌어당김은 따로 있다');
   ok('새 줄은 증강과 더해진다 (공격 속도, 화상, 둔화)');
@@ -2273,18 +2273,27 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
   for (const w of [a, b, l, r, r2]) { w.cd = 1e9; Core.dirty(w); }
   const sa = Core.stats(a), sb = Core.stats(b), sl = Core.stats(l), sr = Core.stats(r), sr2 = Core.stats(r2);
   for (const s of [sa, sb, sl, sr, sr2]) s.crit = 0;
-  const e = foe2(250, 300);
+  const e = foe2(250, 300), near = (x, y, what) => assert(Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(y)), `${what}: ${x} != ${y}`);
   Core.hit(e, 1, sa); Core.hit(e, 1, sb);
   assert(Math.abs(e.slowPct - (1 - (1 - 0.62) * (1 - Core.AUGS.p_frost.v[3] / 100))) < 1e-9 && e.slowT === 1.5, '둔화: 무기끼리 곱 ' + e.slowPct);
   Core.hit(e, 1, sa); assert(Math.abs(e.slowPct - (1 - 0.38 * (1 - Core.AUGS.p_frost.v[3] / 100))) < 1e-9, '같은 무기는 겹치지 않음');
   const lb = Object.assign({}, sl, { w: a });   // 다른 무기에서 온 잔열 (가짜)
-  Core.hit(e, 100, sl); Core.hit(e, 100, lb); assert(e.bn.length === 2 && Math.abs(e.burnDps - 2 * 100 * sl.burn) < 1e-9, '화상: 무기마다 따로 더함');
+  Core.hit(e, 100, sl); Core.hit(e, 100, lb); assert(e.bn.length === 2 && Math.abs(e.burnDps - 2 * sl.dmg * sl.ign) < 1e-9, '화상: 무기마다 따로 더함');
+  Core.hit(e, 100, Object.assign({}, sl, { flame: 0.1 })); assert(e.bn.length === 3 && Math.abs(e.burnDps - 2 * sl.dmg * sl.ign) < 1e-9 && Math.abs(e.fDps - sl.dmg * 0.1) < 1e-9, '화상: 같은 무기라도 출처(화염 산탄·발화 장치)마다 더함 (T39)');
   Core.hit(e, 1, sr); Core.hit(e, 1, sr2); assert(Math.abs(e.vulnPct - (Core.AUGS.r_mark.v[0] / 100 + Core.AUGS.r_mark.v[1] / 100)) < 1e-9, '취약: 무기마다 따로 더함 ' + e.vulnPct);
+  { const z = foe2(150, 200), k1 = 33, k2 = 34; Core.stunE(z, 1, false, k1); Core.stunE(z, 1, true, k2); near(z.stunT, 1 + Math.exp(-((1 / Core.CC.C) ** 2)), '기절·얼림: 다른 출처는 시간을 더함 (내성은 그대로)', 1e-9); assert(z.ice, '얼림 기록이 있으면 언 상태');
+    const t0 = z.stunT; Core.stunE(z, 0.5, false, k1); near(z.stunT, t0, '같은 출처는 더하지 않음 (남은 시간이 더 길면 그대로)', 1e-9);
+    Core.step(1.2); assert(z.stunT > 0 && z.stunT < t0 - 1.1 && z.sn.length === 1 && z.ice, '앞 기록부터 흐름 ' + z.stunT); Core.step(1); assert(!(z.stunT > 0) && !z.ice, '다 흐르면 풀림'); }
   for (let i = 0; i < 300; i++) Core.step(1 / 60); assert(e.slowT === 0 && e.slowPct === 0 && e.vulnT === 0 && !e.bn.length && e.burnT === 0, '시간이 지나면 모두 풀림');
-  a.parts = [{ id: 'chill', g: 3 }, { id: 'ramp', g: 3 }, { id: 'ramp', g: 2 }]; Core.dirty(a); const sa2 = Core.stats(a); sa2.crit = 0;
-  assert(Math.abs(sa2.ramp - (Core.PARTS.ramp.v[3] + Core.PARTS.ramp.v[2]) / 100) < 1e-9 && Math.abs(sa2.slow - (1 - Math.pow(0.38, 1 + Core.PARTS.chill.v[3] / 100))) < 1e-9, '과열 엔진은 더하고, 냉각수 탱크는 둔화를 (1+v)번 겹친 만큼');
-  const b0 = Core.newWeapon('blaster'); b0.parts[0] = { id: 'chill', g: 3 }; const sb0 = Core.stats(b0); assert(sb0.slow === 0, '둔화 없는 무기는 냉각수 탱크로 둔화가 생기지 않음');
-  l.parts = [{ id: 'ember', g: 3 }, null, null]; Core.dirty(l); assert(Math.abs(Core.stats(l).burn - Core.AUGS.l_burn.v[3] / 100 * (1 + Core.PARTS.ember.v[3] / 100)) < 1e-9, '발화 장치 전설: 화상 피해 +v%');
+  a.parts = [{ id: 'frost', g: 3 }, { id: 'ramp', g: 3 }, { id: 'ramp', g: 2 }]; Core.dirty(a); const sa2 = Core.stats(a); sa2.crit = 0;
+  assert(Math.abs(sa2.ramp - (Core.PARTS.ramp.v[3] + Core.PARTS.ramp.v[2]) / 100) < 1e-9, '과열 엔진은 더함');
+  assert(!Core.PARTS.chill, '냉각수 탱크는 없음 (T39)');
+  { const F = Core.PARTS.frost, b0 = Core.newWeapon('blaster'); b0.parts = [{ id: 'frost', g: 2 }, { id: 'frost', g: 3 }, null]; const s0 = Core.stats(b0);
+    assert(Math.abs(s0.freeze - (1 - (1 - F.v[2] / 100) * (1 - F.v[3] / 100))) < 1e-9 && Math.abs(s0.frzAmp - (F.w[2] + F.w[3]) / 100) < 1e-9 && s0.slow === 0, '냉각탄: 얼림 확률은 따로 굴림, 얼림 시간은 더함, 둔화 없음');
+    const fz = Object.assign({}, s0, { freeze: 1, crit: 0 }), z = foe2(350, 200); Core.hit(z, 1, fz); near(z.stunT, Core.FRZ_T * (1 + s0.frzAmp), '냉각탄: 얼림 시간 x(1+w)', 1e-9); assert(z.ice, '언 상태'); z.dead = true; }
+  { const E = Core.PARTS.ember; l.parts = [{ id: 'ember', g: 3 }, null, null]; Core.dirty(l); const s1 = Core.stats(l); s1.crit = 0;
+    assert(Math.abs(s1.ign - (Core.AUGS.l_burn.v[3] + E.v[3]) / 100) < 1e-9 && Math.abs(s1.burnAmp - E.w[3] / 100) < 1e-9, '발화 장치: 화상을 걸고 키움');
+    const z = foe2(350, 250); Core.hit(z, 1, s1); near(z.burnDps, s1.dmg * s1.ign * (1 + s1.burnAmp), '발화 장치: 화상 피해 x(1+w)', 1e-9); near(z.burnT, 3 * (1 + s1.burnAmp), '발화 장치: 화상 시간 x(1+w)', 1e-9); z.dead = true; }
   S.inv[0] = { kind: 'p', id: 'gamble', g: 2 }; S.inv[1] = { kind: 'p', id: 'gamble', g: 3 };
   b.parts = [null, null, null]; Core.dirty(b);
   assert(Core.attachPart(0, 1).ok && Core.attachPart(1, 1).reason === 'one' && !Core.putPart(1, 1, 2) && Core.putPart(1, 1, 0) && b.parts[0].g === 3, '주사위: 한 무기에 하나 (같은 칸 맞바꿈은 됨)');
@@ -2292,7 +2301,7 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
   assert(Math.abs(bs.shield - (1 - 0.65 * 0.65)) < 1e-9 && Math.abs(bs.nearSlow - (1 - 0.58 * 0.58)) < 1e-9 && Math.abs(bs.hpPct - 0.6) < 1e-9, '방패 발생기·감속 철조망: 곱으로 겹침');
   S.base.parts = [null, null, null, null]; S.base.augs = [{ id: 'h_shield', g: 3 }, { id: 'h_shield', g: 3 }, { id: 'h_shield', g: 3 }]; Core.bdirty(); assert(Core.bstats().shield === 0.6, '방패 상한 60%');
 }
-ok('상태이상·겹침 (T17q): 둔화 곱, 화상·취약 무기마다 따로, 냉각수 탱크·발화 장치는 키우기, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
+ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 더함, 기절·얼림 출처마다 시간 더함, 냉각탄 얼림·발화 장치 화상, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
 /* 17. 도전 웨이브 (T11④ ①): 제안 규칙(연속 수·간격·천칭·30%), 난이도 n+2 와 웨이브 번호 n+3, 장기전·이자, 카드 10장, 조건 7개, 수치 조절 */
 {
   const DT = 1 / 30, P = Core.PREP, C = Core.CHAL, T = Core.test, BAL_ = Core.BAL; P.ready = P.ready0 = 0;
@@ -2756,8 +2765,8 @@ Core.seed(null);
   ok('T33c 증강·파츠 개편: 공용 증강만, 묶음 파츠는 듣는 무기에만, 코어 증폭기(양옆), 과충전 공통, 사냥 본능, 전투 열기·난전·각개 격파, 연결 증폭, 다연장 총열');
   // T33c2 누적 제어 내성: 처음은 그대로, 묶인 만큼 다음 제어가 exp(-(c/C)^2) 배, 시간이 지나면 풀림. 밀치기도 (거리 / 이동 속도) 만큼 쌓임
   { game(10); const C = Core.CC.C, tau = Core.CC.tau; const e = foe2(250, 300, { speed: 0.05 });
-    Core.stunE(e, 1); near(e.stunT, 1, '처음 기절 그대로', 1e-9); e.stunT = 0; Core.stunE(e, 1); near(e.stunT, Math.exp(-((1 / C) ** 2)), '두 번째는 줄어듦', 1e-9);
-    const c1 = e.cc; Core.S.t += tau; e.stunT = 0; Core.stunE(e, 0.5); near(e.stunT, 0.5 * Math.exp(-(((c1 * Math.exp(-1)) / C) ** 2)), '시간 상수 tau 로 풀림', 1e-9);
+    Core.stunE(e, 1); near(e.stunT, 1, '처음 기절 그대로', 1e-9); e.stunT = 0; e.sn = null; Core.stunE(e, 1); near(e.stunT, Math.exp(-((1 / C) ** 2)), '두 번째는 줄어듦', 1e-9);
+    const c1 = e.cc; Core.S.t += tau; e.stunT = 0; e.sn = null; Core.stunE(e, 0.5); near(e.stunT, 0.5 * Math.exp(-(((c1 * Math.exp(-1)) / C) ** 2)), '시간 상수 tau 로 풀림', 1e-9);
     Core.stunE(e, 0.1); near(e.stunT, 0.5 * Math.exp(-(((c1 * Math.exp(-1)) / C) ** 2)), '짧은 기절은 늘리지 않음(내성도 안 쌓임)', 1e-9);
     const k = foe2(250, 300, { speed: 0.05 }); Core.knockE(k, 30); near(300 - k.y, 30, '처음 밀치기 그대로', 1e-9); near(k.cc, 30 / (0.05 * Core.H), '밀린 거리 / 속도', 1e-9);
     const y1 = k.y; Core.knockE(k, 30); near(y1 - k.y, 30 * Math.exp(-(((k.cc - (y1 - k.y) / (0.05 * Core.H)) / C) ** 2)), '두 번째 밀치기는 줄어듦', 1e-6);
