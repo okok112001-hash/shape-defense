@@ -524,8 +524,21 @@ Object.assign(PICON, {
   bugle: `<path ${SPF} d="M10.600 12C10 10 11.400 8.200 13 7.600 12.600 5 14 3 16.200 2.800 17.400 2.700 18.400 2 18.800 1.200 19.800 3 20.800 5.200 20.200 7.400 19.600 9.600 17.200 10.400 15.600 10.200 14.200 10.100 13 10.800 10.600 12z"/><path d="M15.700 5.700v.6M18 5.500v.6" stroke-width="2.200"/><path ${SPF} d="M12.400 15.400 16.400 16.200 16.200 21.800 14.400 20.400 12.600 22.400z"/><path ${SPF} stroke="none" d="M5.640 8.760C7.400 11.800 8.600 13.200 10.220 13.520L9.780 15.680C8 15.900 5.600 16.600 3.160 18.040z"/><path d="M5.640 8.760C7.400 11.800 8.600 13.200 10.220 13.520M3.160 18.040C5.600 16.600 8 15.900 9.780 15.680"/><ellipse fill="currentColor" fill-opacity=".05" stroke-width="1.700" cx="4.400" cy="13.400" rx="2.600" ry="4.800" transform="rotate(15 4.400 13.400)"/><path d="M10 14.600 19 16.400" stroke-width="2.200"/><path d="M19 16.400 20.600 16.700" stroke-width="1.400"/><path d="M21.200 15.200 20.800 18.200" stroke-width="1.800"/>`,   // 전령 나팔의 벨에서 넋이 피어오르고, 관에 깃발
   sigil: `<circle ${SPF} cx="12" cy="5.600" r="4"/><path d="M10.300 9.400c0 2.600-1 4-3.600 4.600M13.700 9.400c0 2.600 1 4 3.600 4.600"/><path ${SPF} d="M3.500 14h17v4h-17z"/><path d="M5.500 22h13"/>`,   // 도장 (도전 웨이브를 받을 때 찍는 것)
 });
-// T33m: 빌린 그림 (T33m-그림에서 새로 그린다). 증강으로 옮긴 예전 기지 파츠 그림 등을 쓴다
-for (const [k, f] of [['bturret', 'armor'], ['bshock', 'shield'], ['bfence', 'drone'], ['bfreeze', 'chill'], ['bbomb', 'boom'], ['bvein', 'link'], ['alarm', 'radar'], ['loot', 'depot'], ['jam', 'command'], ['rally', 'luck']]) if (!PICON[k]) PICON[k] = PICON[f];
+// T33m-그림: 기지 증강에서 옮긴 파츠 6종과 새 기지 파츠 3종 (방패 테 안에 작게 들어가므로 굵고 단순하게)
+const PBOMB = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path ${SPF} d="M0 6.500C-2.600 6.500-3.600 3-3.600 0S-2.200-4.500 0-4.500 3.600-3 3.600 0 2.600 6.500 0 6.500z"/><path d="M-1.600-4.200-3.300-7.600H3.300L1.600-4.200M0-4.500v-3.100"/></g>`;   // 꼬리 날개 달린 폭탄 (코가 아래)
+Object.assign(PICON, {
+  bturret: `<path ${SPF} d="M3 22v-4.500h18V22z"/><path d="M6.500 17.500a5.500 5.500 0 0 1 11 0z" ${SPF}/><path d="M12 12V3.800" stroke-width="3"/><path d="M10 3.300h4" stroke-width="2.200"/><path d="M8 20h.01M12 20h.01M16 20h.01" stroke-width="2.400"/>`,   // 성벽 위의 둥근 포탑과 포신
+  bshock: `<path ${SPF} d="M2 22v-4h20v4z"/><path d="M4 14.500q8-6.500 16 0"/><path d="M7.200 10.300q4.800-3.800 9.600 0" stroke-opacity=".55"/><path d="M12 1.300l2.700 4.500H9.300z" ${FILL}/>`,   // 벽에서 위로 퍼지는 충격 물결과 튕겨 나가는 적
+  bfence: `<path d="M4 3.500v18M20 3.500v18" stroke-width="2.400"/><path d="M4 8h16M4 16h16" stroke-opacity=".6"/><path d="M13.500 4.500 9 12h5.500L10 19.500" stroke-width="2.200"/>`,   // 말뚝 둘 사이 전깃줄과 번개
+  bfreeze: `<path d="M6.300 6.500a9 9 0 0 0 0 11M17.700 6.500a9 9 0 0 1 0 11"/><path d="M3.600 4a13 13 0 0 0 0 16M20.400 4a13 13 0 0 1 0 16" stroke-opacity=".45"/><path d="M12 6.500v11M7.240 9.250l9.520 5.500M7.240 14.750l9.520-5.500" stroke-width="2"/>`,   // 눈 결정과 양옆으로 퍼지는 물결 두 겹
+  bbomb: `${PBOMB(8, 13.600, 22)}${PBOMB(17.500, 7.400, 22)}<path d="M2 22.500h20"/>`,   // 비스듬히 떨어지는 폭탄 둘
+  bvein: `<path ${SPF} d="M2.500 2h5v5h-5zM9.500 2h5v5h-5zM16.500 2h5v5h-5z"/><path d="M5 7c0 4 7 3.500 7 8.500M19 7c0 4-7 3.500-7 8.500M12 7v8.500"/><path d="M12 16.300c1.700 2.100 2.600 3.300 2.600 4.400a2.600 2.600 0 0 1-5.200 0c0-1.100.9-2.300 2.600-4.400z" ${FILL}/>`,   // 블록 셋 아래로 모여 흐르는 물줄기와 물방울
+  alarm: `<path d="M6.500 17v-4.500a5.500 5.500 0 0 1 11 0V17z" ${SPF}/><path d="M4 17h16v4.500H4z"/><path d="M9.600 12.500a2.400 2.400 0 0 1 2.400-2.400" stroke-opacity=".6"/><path d="M12 1.500V4M2.300 9.500l2.300.8M4 4.300l1.700 1.600M21.700 9.500l-2.300.8M20 4.300l-1.700 1.600"/>`,   // 경광등과 빛살
+  loot: `<path d="M3 2l8 9.300" stroke-width="2.400"/><ellipse ${SPF} cx="13" cy="12.300" rx="5.800" ry="2"/><path d="M2 16.300h20" stroke-opacity=".45" stroke-dasharray="3 2.600"/><path d="M12 17.400l2.700 2.700-2.700 2.700-2.700-2.700z" ${FILL}/><path d="M17.600 18.300a5 5 0 0 1 0 3.600M6.400 18.300a5 5 0 0 0 0 3.600" stroke-opacity=".6"/>`,   // 탐지 막대와 땅속 보석, 신호
+  jam: `<circle ${SPF} cx="14.500" cy="12" r="7.300"/><path d="M14.500 12V7.400M14.500 12l2.600 1.300q1.300.7.6 2.100"/><path d="M1 12l1.700-2.600 1.800 5.200 1.800-5.200 1.700 2.600" stroke-width="1.700"/>`,   // 지그재그 전파가 꽂혀 바늘이 비틀린 시계
+});
+// 결전의 북은 T33n 에서 이름과 함께 새로 그린다 (그때까지 빌린 그림)
+if (!PICON.rally) PICON.rally = PICON.luck;
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
