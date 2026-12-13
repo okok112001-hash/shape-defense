@@ -19,20 +19,21 @@
      짝 생존 행은 그대로 쓴다(봇, 예전 방식 게임). 행 만들기: node tools/meas_rows.js item_eq_w_<팀>.json item_eq_w3_<팀>.json */
 const MEAS = [
   // ---- 짝 생존 (T8, 2026-11-17, balance_log 의 T8 "기지 항목 짝 생존 다시 재기"). 기구가 독특해 교환 비율 맞춤에 안 쓴 항목과 지휘 통신기
-  { id: 'command', k: 'bp', g: 2, v: 14, gain: 20.6, src: 'T8 짝 생존', date: '2026-11-17' },
+  { id: 'h_command', k: 'ba', g: 2, v: 14, gain: 20.6, src: 'T8 짝 생존', date: '2026-11-17' },
   { id: 'wire', k: 'bp', g: 2, v: 29, gain: 20.4, src: 'T8 짝 생존', date: '2026-11-17' },
   { id: 'barrier', k: 'bp', g: 2, v: 30, gain: 13.5, src: 'T8 짝 생존', date: '2026-11-17' },
-  { id: 'h_turret', k: 'ba', g: 2, v: 11, gain: 21.4, src: 'T8 짝 생존', date: '2026-11-17' },
-  { id: 'h_shock', k: 'ba', g: 2, v: 8, gain: 15.1, src: 'T8 짝 생존', date: '2026-11-17' },
-  { id: 'h_fence', k: 'ba', g: 2, v: 9, gain: 31.3, src: 'T8 짝 생존', date: '2026-11-17' },
-  { id: 'h_fence', k: 'ba', g: 2, v: 5, gain: 25.1, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
-  { id: 'h_fence', k: 'ba', g: 2, v: 4, gain: 16.4, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
-  { id: 'h_wave', k: 'ba', g: 2, v: 30, gain: 6.2, src: 'T8 짝 생존', date: '2026-11-17' },
-  { id: 'h_wave', k: 'ba', g: 2, v: 12, gain: 6.7, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
-  { id: 'h_wave', k: 'ba', g: 3, v: 6, gain: 32.4, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
+  { id: 'bturret', k: 'bp', g: 2, v: 11, gain: 21.4, src: 'T8 짝 생존', date: '2026-11-17' },
+  { id: 'bshock', k: 'bp', g: 2, v: 8, gain: 15.1, src: 'T8 짝 생존', date: '2026-11-17' },
+  { id: 'bfence', k: 'bp', g: 2, v: 9, gain: 31.3, src: 'T8 짝 생존', date: '2026-11-17' },
+  { id: 'bfence', k: 'bp', g: 2, v: 5, gain: 25.1, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
+  { id: 'bfence', k: 'bp', g: 2, v: 4, gain: 16.4, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
+  { id: 'bfreeze', k: 'bp', g: 2, v: 30, gain: 6.2, src: 'T8 짝 생존', date: '2026-11-17' },
+  { id: 'bfreeze', k: 'bp', g: 2, v: 12, gain: 6.7, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
+  { id: 'bfreeze', k: 'bp', g: 3, v: 6, gain: 32.4, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },
   // 비상 폭격 (T17m, 2026-12-02, 96시드): 문턱 30% 로 바꾸고 대기 시간을 둘째 수치로. 문턱 60% 의 T8 행은 지움. 같은 날 같은 항목 60/60 이 +21.1 (T8 의 26.1 / 0.88 = 29.7 의 0.71배)이라 norm 0.71.
   //   대기 후보 (문턱 30%): 60초 +22.7, 40초 +29.4, 25초 +49.0, 15초 +121.1. 이 날 다른 항목의 비는 지휘 통신기 0.46, 강화 장갑 1.14 로 크게 갈렸다(봇이 평균 5.8분에 죽어 T8 과 상황이 다름)
-  { id: 'h_bomb', k: 'ba', g: 3, v: 30, w: 40, gain: 29.4, norm: 0.71, src: 'T17m 짝 생존 (tools/surv_pair_t17m_bomb.txt)', date: '2026-12-02' },
+  // T33m: 기지 증강 → 파츠라 대기 60초로 (같은 날 잰 후보 60초 행). 40초 행(+29.4)은 증강일 때 쓰던 것
+  { id: 'bbomb', k: 'bp', g: 3, v: 30, w: 60, gain: 22.7, norm: 0.71, src: 'T17m 짝 생존 (tools/surv_pair_t17m_bomb.txt, 대기 후보 60초)', date: '2026-12-02' },
   // ---- 팀 배수 (T10e, 2026-11-18, 팀 [블래스터, 산탄포, 산성, 레이저, 저격포])
   { id: 'c_wide', k: 'a', g: 3, t: 'acid', team: 'TEAM', v: 1, eq: 147, R: [1.144, 1.467, 1.234, 1.182, 1.142], src: 'team_eq_report_t10e_aug1.txt', date: '2026-11-18' },
   // ---- 등가 화력 (tools/item_eq.js, 시드 4. T4 뒤. T10e 전 산성 측정은 부식 겹 전이라 뺌)

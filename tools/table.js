@@ -38,8 +38,8 @@ function rules(D, base) {
     if (Math.abs(d2 - 2 * d1) < 1e-9) r = 'add';
     else if (Math.abs(d2 - d1) < 1e-9) r = hl[k] !== lh[k] ? 'last' : lo === hi ? 'max' : Math.abs(hl[k] - one[k]) < 1e-9 ? 'max' : 'min';
     else r = 'mul';
-    if (D === AUGS.h_wave && k === 'wave') r = 'min';
-    if (D === AUGS.h_bomb) r = k === 'bombCd' ? 'min' : 'max';
+    if (D === PARTS.bfreeze && k === 'wave') r = 'min';
+    if (D === PARTS.bbomb) r = k === 'bombCd' ? 'min' : 'max';
     if (D === PARTS.filter) r = 'mul';     // 1 - (1-a)(1-b): 첫 판별은 전설 100% 에서 포화라 큰 값으로 보인다
     if (D.one) r = 'one';                  // 한 무기에 하나만 달 수 있음 (T17q: 도박사의 주사위, 제한 해제기)
     if (D === PARTS.barrier) r = 'each';   // 비상 방벽은 여러 개면 하나씩 따로 쓰인다 (막을 때마다 하나 사라짐)

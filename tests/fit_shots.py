@@ -42,7 +42,7 @@ async def run(b, TH):
     await ev("(()=>{const S=Core.S;S.cheat.god=true;})()")
     await ev("""(()=>{const S=Core.S;Core.test.endWave();S.gold=1e6;S.shards=20000;
       %s.forEach((t,k)=>{const w=Core.newWeapon(t);w.lv=w.hi=12+7*k;S.slots[k]=w;Core.dirty(w);});
-      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('light',2),P('glass',1),P('heat',2),P('shield',2),P('spread',1),P('ember',3),P('gamble',1)].forEach((it,i)=>S.inv[i]=it);
+      const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('light',2),P('glass',1),P('heat',2),P('wire',2),P('spread',1),P('ember',3),P('gamble',1)].forEach((it,i)=>S.inv[i]=it);
       S.invDirty=true;S.slotDirty=true;})()""" % TYPES)
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)

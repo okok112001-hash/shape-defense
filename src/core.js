@@ -173,26 +173,28 @@ const PARTS = {
   heat:   { name: '전투 열기', abbr: '열기', min: 0, v: [7.5, 15, 30, 75], ap: pct('heat'), d: v => `웨이브가 시작되고 시간이 갈수록 공격력이 올라 ${HEAT.t}초에 +${v}%` },
   crowd:  { name: '난전', abbr: '난전', min: 0, v: [0.53, 1.07, 2.1, 4.9], ap: pct('crowd'), d: v => `공격 범위 안의 적 하나마다 공격력 +${v}% (최대 ${CROWD.n}명)` },
   lone:   { name: '각개 격파', abbr: '각개', min: 0, max: 2, v: [22, 50, 114, 114], ap: pct('lone'), d: v => `가까이에 다른 적이 없는 적에게 피해 +${v}%` },
-  // 기지 전용 파츠 (기지 파츠 칸에만 장착, 효과는 전체에 적용)
-  shield:  { base: true, name: '방패 발생기', min: 0, v: [7.8, 15, 25, 30], w: [0, 0, 0, 30], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // T17q: 곱으로 겹침, 전설 46 → 30 + 최대 체력
-    d: (v, w) => `기지가 받는 피해 -${v}% (곱으로 겹침, 최대 60%)` + (w ? ` · 기지 최대 체력 +${w}%` : '') },
-  // 두 가지 능력을 가진 기지 항목: v = 첫째 수치, w = 둘째 수치 (등급별 배열). ap(s, v, w), d(v, w)
-  armor:   { base: true, name: '장갑판',     min: 0, v: [5, 10, 20, 50], w: [1.1, 2.2, 4.4, 11], ap: (s, v, w) => { s.hpPct += v / 100; s.dmgAll += w / 100; }, d: (v, w) => `기지 최대 체력 +${v}% · 모든 무기의 공격력 +${w}%` },
-  drone:   { base: true, name: '수리 드론',   min: 0, v: [0.032, 0.063, 0.13, 0.32], w: [0.35, 0.7, 1.4, 3.5], ap: (s, v, w) => { s.regenPct += v / 100; s.goldAll += w / 100; }, d: (v, w) => `1초마다 최대 체력의 ${v}% 회복 · 재화 획득 +${w}%` },
+  // 기지 파츠 (기지 파츠 칸에만 장착, 효과는 전체에 적용). T33m (사용자 2026-12-13): 기지 파츠 = 특징 있는 기능, 범용 수치는 기지 증강
+  // 두 가지 능력을 가진 항목: v = 첫째 수치, w = 둘째 수치 (등급별 배열). ap(s, v, w), d(v, w)
   heal:    { base: true, name: '수리 장치',   min: 0, v: [1.2, 2.4, 4.7, 12], w: [1.8, 3.5, 7, 18], ap: (s, v, w) => { s.heal += v / 100; s.bossHeal += w / 100; }, d: (v, w) => `적을 처치할 때 ${v}% 확률로 최대 체력의 1% 회복 · 보스를 처치하면 체력 ${w}% 회복` },
   wire:    { base: true, name: '감속 철조망', min: 0, v: [6, 11.5, 21, 42],    ap: (s, v) => { s.nearSlow = 1 - (1 - s.nearSlow) * (1 - v / 100); },  d: v => `기지 가까이 온 적(전장 아래 4분의 1)을 ${v}% 둔화` },
-  luck:    { base: true, name: '행운 부적',   min: 0, v: [0.7, 1.4, 2.8, 7.1],       ap: pct('luck'),     d: v => `모든 강화의 성공률 +${v}%p` },
-  save:    { base: true, name: '절약 회로',   min: 0, v: [2, 3.9, 7.5, 17],     ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
-  magnet:  { base: true, name: '자석 코어',   min: 0, v: [0.37, 0.74, 1.5, 3.7],        ap: pct('magnet'),   d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
-  depot:   { base: true, name: '보급 창고',   min: 0, v: [1.4, 2.9, 5.8, 14],     ap: pct('goldAll'),  d: v => `재화 획득 +${v}%` },
-  command: { base: true, name: '지휘 통신기', min: 0, v: [2.5, 5, 10, 25],      ap: pct('dmgAll'),   d: v => `모든 무기의 공격력 +${v}%` },
-  radar:   { base: true, name: '레이더',     min: 0, v: [5.2, 11, 23, 69],      ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 범위 +${v}%` },
   barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 30, 75],      ap: mx('revive'),    d: v => `기지가 파괴될 피해를 한 번 막고 체력을 ${v}% 회복. 발동하면 이 파츠는 사라짐` },
+  // T33m: 기지 증강에서 옮긴 기능 (수치는 파츠 예산으로)
+  bturret: { base: true, name: '방어 포탑',   min: 2, v: [0, 0, 6.9, 17.5],  ap: mx('turret'),   d: v => `기지 중앙의 포탑이 가장 가까운 적을 자동 공격 (가장 강한 무기 화력의 ${v}%)` },
+  bshock:  { base: true, name: '충격 방벽',   min: 2, v: [0, 0, 7.1, 17.5],  ap: add('shock'),   d: v => `적이 기지에 닿으면 충격파가 퍼져 근처 적을 밀어내고 가장 강한 무기 화력의 ${v}% 피해` },
+  bfence:  { base: true, name: '전기 울타리', min: 2, v: [0, 0, 2.9, 9.6],   ap: mx('fence'),    d: v => `기지 바로 앞의 적에게 지속 피해 (가장 강한 무기 화력의 ${v}%)` },
+  bfreeze: { base: true, name: '빙결 파동',   min: 2, v: [0, 0, 9.8, 6.5], ap: (s, v) => { s.wave = s.wave ? Math.min(s.wave, v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초간 얼림 (보스는 절반)` },
+  bbomb:   { base: true, name: '비상 폭격',   min: 3, v: [0, 0, 0, 30], w: [0, 0, 0, 60], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? Math.min(s.bombCd, w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
+  // T33m 새 기능
+  alarm:   { base: true, name: '반격 경보',   min: 0, v: [9, 17, 34, 85],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
+  lure:    { base: true, name: '상자 유도등', min: 0, v: [2.7, 5.5, 11, 27.5], w: [5, 10, 20, 40], ap: (s, v, w) => { s.lure += v / 100; s.lureHp = 1 - (1 - s.lureHp) * (1 - w / 100); }, d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 상자 체력 -${w}%` },
+  loot:    { base: true, name: '전리품 감정기', min: 2, v: [0, 0, 1, 4],      ap: add('loot'),     d: v => `보스 처치 보상의 파츠를 ${v}번 더 뽑아 가장 좋은 것을 받음` },
+  jam:     { base: true, name: '교란 전파',   min: 0, v: [4, 8, 17, 50],    ap: (s, v) => { s.jam = (1 + s.jam) * (1 + v / 100) - 1; }, d: v => `보스가 능력을 쓰는 간격 +${v}%` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
   ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.8, 1.6, 3.3, 8.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
   mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 7, 12], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
   filter:  { base: true, board: 1, name: '정화 필터', min: 0, v: [10, 20, 40, 100], w: [5, 10, 20, 50], ap: (s, v, w) => { s.pipeLow = 1 - (1 - s.pipeLow) * (1 - v / 100); s.blkCut = 1 - (1 - s.blkCut) * (1 - w / 100); },   // 여러 개면 곱으로 겹친다 (남는 몫끼리 곱함)
     d: (v, w) => `블록 1~2개 이음의 공격 속도 감소 -${v}% · 부식·봉쇄·망령 블록 지속 -${w}%` },
+  bvein:   { base: true, board: 1, name: '수맥',     min: 0, v: [0.11, 0.21, 0.42, 1.05], ap: pct('vein'), d: v => `무기에 이은 블록 하나마다 모든 무기 공격력 +${v}%` },   // T17l: 연결 수 합 S.veinN (T33m 증강 → 파츠)
   // 특별 파츠 (T18, 사용자 기획 2026-12-03): 전설만. sp 'boss' = 보스 전리품(그 보스를 처치한 보상에서만, boss = 보스 종류), 'chal' = 도전 훈장(도전 웨이브 보상에서만).
   // 생성·용해로·상자·보상의 보통 뽑기에는 나오지 않는다(아래 PART_IDS 목록에서 빠짐). 하나만 달 수 있다(one). 예산은 전설 예산의 1~2배를 판단으로 (사용자 결정)
   soul:   { sp: 'boss', boss: 'ghost', one: 1, name: '흡혼 장치', min: 3, v: [0.2, 0.2, 0.2, 0.2], ap: (s, v) => { s.soul = Math.max(s.soul || 0, v / 100); s.noGhost = 1; },
@@ -226,6 +228,8 @@ const PARTS = {
     d: (v, w) => `피해 없이 막은 웨이브가 이어질 때마다 모든 무기의 공격력 +${v}% (최대 +${w}%). 기지가 피해를 받으면 처음부터` },
   sigil:  { sp: 'chal', one: 1, base: true, board: 1, name: '도전자의 인장', min: 3, v: [100, 100, 100, 100], ap: (s, v) => { s.chalP = Math.max(s.chalP, v / 100); s.chalPick = 1; },
     d: v => `도전 웨이브 제안 확률 ${Math.round(CHAL.p * 100)}% → ${v}% · 도전 보상 카드 1장 더` },
+  rally:  { sp: 'chal', one: 1, base: true, name: '결전의 북', min: 3, v: [100, 100, 100, 100], w: [20, 20, 20, 20], ap: (s, v, w) => { s.rally = Math.max(s.rally, v / 100); s.rallyT = Math.max(s.rallyT, w); },   // T33m (사용자 2026-12-13, 처음 이름 총동원)
+    d: (v, w) => `보스가 나타나면 ${w}초 동안 모든 무기의 공격력 +${v}%` },
 };
 // 특별 파츠 수치 (T18)
 const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
@@ -237,6 +241,7 @@ const SLAB_N = 3;                     // 석판 각인기: 돌 하나를 이음 
 const CRYST = { d: 0.2 };             // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +20% (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
 const BUGLE = { sp: 102, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
+const ALARM = { t: 5 };               // 반격 경보 (T33m): 기지가 맞은 뒤 빨라지는 시간(초)
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
 const SP_TAG = { boss: '보스 파츠', chal: '도전 파츠' };   // 화면에 쓰는 이름 (사용자 2026-12-04. 주석의 보스 전리품·도전 훈장은 예전 이름)
@@ -300,28 +305,35 @@ const AUGS = {
   a_dbl:   { name: '이중 장전', abbr: '연사', min: 0, max: 2, for: 'all', v: [9.5, 17.5, 32, 32], ap: pct('dbl'), d: v => `공격 시 ${v}% 확률로 즉시 한 번 더 공격` },
   a_bal:   { name: '균형 조율', abbr: '균형', min: 0, for: 'all', v: [4.9, 9.8, 16, 30], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct += v * BALK.rate / 100; s.crit += v * BALK.crit / 100; s.rangePct += v * BALK.range / 100; },
     d: v => `공격력 +${v}%, 공격 속도 +${r1(v * BALK.rate)}%, 치명타 확률 +${r1(v * BALK.crit)}%, 사거리와 범위 +${r1(v * BALK.range)}%` },
-  // 기지 증강 (기지 강화 5단계마다)
-  h_armor:  { name: '강화 장갑',   min: 0, for: 'base', v: [7.5, 15, 30, 67], w: [2, 4, 8, 18], ap: (s, v, w) => { s.hpPct += v / 100; s.dmgRed += w / 100; }, d: (v, w) => `기지 최대 체력 +${v}% · 기지가 받는 피해 -${w}%` },
+  // 기지 증강 (기지 강화 5단계마다). T33m (사용자 2026-12-13): 범용 수치 하나에 항목 하나. 기능은 기지 파츠로
+  h_armor:  { name: '강화 장갑',   min: 0, for: 'base', v: [10, 20, 40, 100], ap: pct('hpPct'), d: v => `기지 최대 체력 +${v}%` },
+  h_shield: { name: '방패 발생기', min: 0, for: 'base', v: [9, 16.5, 28, 35], w: [0, 0, 0, 30], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // 곱으로 겹침 (T17q), 전설은 상한 때문에 최대 체력을 둘째로
+    d: (v, w) => `기지가 받는 피해 -${v}% (곱으로 겹침, 최대 60%)` + (w ? ` · 기지 최대 체력 +${w}%` : '') },
+  h_repair: { name: '정비반',     min: 0, for: 'base', v: [0.05, 0.1, 0.2, 0.5], ap: pct('regenPct'), d: v => `1초마다 최대 체력의 ${v}% 회복` },
   h_supply: { name: '보급선',     min: 0, for: 'base', v: [1.8, 3.5, 7, 18],   ap: pct('goldAll'), d: v => `재화 획득 +${v}%` },
-  h_repair: { name: '정비반',     min: 0, for: 'base', v: [0.047, 0.095, 0.19, 0.47], w: [1, 1.9, 3.8, 9.5], ap: (s, v, w) => { s.regenPct += v / 100; s.bossHeal += w / 100; }, d: (v, w) => `1초마다 최대 체력의 ${v}% 회복 · 보스를 처치하면 체력 ${w}% 회복` },
   h_drill:  { name: '숙련 공병',   min: 0, for: 'base', v: [0.8, 1.6, 3.2, 8],      ap: pct('luck'),    d: v => `모든 강화의 성공률 +${v}%p` },
-  h_turret: { name: '방어 포탑',   min: 2, for: 'base', v: [0, 0, 8.3, 21],    ap: mx('turret'),   d: v => `기지 중앙의 포탑이 가장 가까운 적을 자동 공격 (가장 강한 무기 화력의 ${v}%)` },
-  h_shock:  { name: '충격 방벽',   min: 2, for: 'base', v: [0, 0, 8.5, 21],   ap: add('shock'),   d: v => `적이 기지에 닿으면 충격파가 퍼져 근처 적을 밀어내고 가장 강한 무기 화력의 ${v}% 피해` },
-  h_fence:  { name: '전기 울타리', min: 2, for: 'base', v: [0, 0, 3.5, 11.5],    ap: mx('fence'),    d: v => `기지 바로 앞의 적에게 지속 피해 (가장 강한 무기 화력의 ${v}%)` },
-  h_wave:   { name: '빙결 파동',   min: 2, for: 'base', v: [0, 0, 9, 6],    ap: (s, v) => { s.wave = s.wave ? Math.min(s.wave, v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초간 얼림 (보스는 절반)` },
-  h_bomb:   { name: '비상 폭격',   min: 3, for: 'base', v: [0, 0, 0, 30], w: [0, 0, 0, 40], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? Math.min(s.bombCd, w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
-  h_vein:   { name: '수맥',       min: 0, for: 'base', board: 1, v: [0.13, 0.25, 0.5, 1.25], ap: pct('vein'), d: v => `무기에 이은 블록 하나마다 모든 무기 공격력 +${v}%` },   // T17l: 연결 수 합 S.veinN
+  h_save:   { name: '절약 회로',   min: 0, for: 'base', v: [2.3, 4.4, 8.5, 19],  ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
+  h_magnet: { name: '자석 코어',   min: 0, for: 'base', v: [0.43, 0.85, 1.7, 4.3], ap: pct('magnet'), d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
+  h_command: { name: '지휘 통신기', min: 0, for: 'base', v: [2.6, 5.2, 10.3, 26], ap: pct('dmgAll'),  d: v => `모든 무기의 공격력 +${v}%` },
+  h_radar:  { name: '레이더',     min: 0, for: 'base', v: [4.5, 9.3, 20, 60],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 범위 +${v}%` },
+  h_rate:   { name: '급탄 장치',   min: 0, for: 'base', v: [2.15, 4.3, 8.5, 21.5], ap: pct('rateAll'),  d: v => `모든 무기의 공격 속도 +${v}%` },
+  h_gen:    { name: '설계 도면',   min: 0, for: 'base', v: [1.8, 3.6, 6.8, 15.5], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `생성 비용 -${v}%` },
+  h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [11, 11, 22, 22], w: [11, 11, 22, 22], x: [0, 0, 0, 25],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
+    ap: (s, v, w, x) => { s.meltUp += v / 100; s.craftX += w / 100; s.craftLg += (x || 0) / 100; },
+    d: (v, w, x) => `분해할 때 용해로 게이지 +${v}% · 제조할 때 ${w}% 확률로 같은 등급의 다른 파츠 하나 더` + (x ? ` · 제조할 때 전설 파츠 확률 +${x}%p` : '') },
+  h_align:  { name: '정렬 장치',   min: 2, for: 'base', board: 1, v: [1, 1, 1, 1], w: [0, 0, 0, 5.4], ap: (s, v, w) => { s.align = 1; s.pipeStep += (w || 0) / 100; },   // 영웅·전설만 (사용자)
+    d: (v, w) => '웨이브마다 새 블록판이 가장 잘 이어진 배치로 나옴' + (w ? ` · 블록을 하나 더 이을 때마다 공격 속도 +${w}%p 더` : '') },
 };
 const AUG_POOL = {};
 // pool: false 는 증강으로는 나오지 않는 항목 (지금은 없음)
 for (const wid of WEAPON_IDS) AUG_POOL[wid] = Object.keys(AUGS).filter(id => AUGS[id].pool !== false && (AUGS[id].for === 'all' || AUGS[id].for === wid));
 AUG_POOL.base = Object.keys(AUGS).filter(id => AUGS[id].for === 'base');
 
-// 항목의 g등급 수치: 둘째 수치(w)가 있는 항목은 둘 다 넘긴다
-const val = (D, g) => [D.v[g], D.w ? D.w[g] : undefined];
-function partDesc(p) { const D = PARTS[p.id], x = val(D, p.g); return D.d(x[0], x[1]); }
+// 항목의 g등급 수치: 둘째 수치(w)·셋째 수치(x, T33m 재련 숙련)가 있는 항목은 모두 넘긴다
+const val = (D, g) => [D.v[g], D.w ? D.w[g] : undefined, D.x ? D.x[g] : undefined];
+function partDesc(p) { const D = PARTS[p.id], x = val(D, p.g); return D.d(x[0], x[1], x[2]); }
 function partTag(id) { const D = PARTS[id]; return !D || !D.sp ? '' : D.sp === 'boss' ? ENEMIES[D.boss].name + ' ' + SP_TAG.boss : SP_TAG.chal; }   // 특별 파츠 출처 (화면용)
-function augDesc(a) { const D = AUGS[a.id], x = val(D, a.g); return D.d(x[0], x[1]); }
+function augDesc(a) { const D = AUGS[a.id], x = val(D, a.g); return D.d(x[0], x[1], x[2]); }
 
 /* ---------- 진화와 스킬 ---------- */
 // 진화한 무기는 5강마다 스킬 포인트 1개를 받는다(모두 20개). T33a 부터 나무(가지 1~5, 노드마다 부모·최대 랭크·점수·택일 묶음, TREE).
@@ -931,7 +943,9 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
     for (const w of S.slots.concat(S.inv, [S.base])) if (w && w.parts && w.parts.some(pg)) { w.parts = w.parts.map(p => pg(p) ? null : p); if (w === S.base) w._s = null; else dirty(w); }
     for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 'p' && pg(S.inv[i])) S.inv[i] = null; }
   if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
-  if (S.augQ && !S.pendingAug) augNext();   // 무기 교체 뒤 증강 다시 고르기가 남아 있으면 이어서
+  { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다
+    const n = S.base.augs.filter(bg).length; if (n) { S.base.augs = S.base.augs.map(a => bg(a) ? null : a); S.base._s = null; S.bAugN = (S.bAugN || 0) + n; } }
+  if ((S.augQ || S.bAugN) && !S.pendingAug) augNext();   // 무기 교체 뒤 증강 다시 고르기가 남아 있으면 이어서
   if (S.pipe) for (let i = 0; i < S.inv.length; i++) {   // 예전 저장(연결 모드)의 인벤토리 무기: 빈 칸에 장착하고, 남는 것은 그 값만큼 게이지로 (한 번만 일어나는 정리)
     const it = S.inv[i]; if (!it || it.kind !== 'w') continue;
     const k = S.slots.findIndex((w, j) => !w && !isClosed(j));
@@ -1074,7 +1088,7 @@ function stats(w) {
   if (w.evo) applySkills(w, s);           // 진화한 무기: 스킬 노드 (증강 뒤에 더한다)
   s.dmgPct += coreNb(w) + s.linkD * (w.lkN || 0);   // 코어 증폭기(옆 칸), 연결 증폭: 이은 블록 하나마다 (w.lkN, 웨이브 중 무기 줄에서 고침)
   const bs = bstats();                    // 기지 파츠의 전체 효과
-  s.dmgPct += bs.dmgAll + bs.vein * (S.veinN || 0); s.rangePct += bs.rangeAll;   // 수맥: 무기들이 이은 블록 합 S.veinN (웨이브 중만)
+  s.dmgPct += bs.dmgAll + bs.vein * (S.veinN || 0); s.rangePct += bs.rangeAll; s.ratePct += bs.rateAll;   // 수맥: 무기들이 이은 블록 합 S.veinN (웨이브 중만)
   const rg = Math.max(0.4, 1 + s.rangePct);
   let lm = w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(w.lv) : BAL.lvMul(w.lv);
   if (s.reso) lm = Math.max(lm, resoMul(w));   // 강화 공명기
@@ -1111,10 +1125,11 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, magnet: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, lureHp: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
+  if (s.rally && S.rlOn) s.dmgAll += s.rally;                                        // 결전의 북 (T33m): 보스가 나타난 뒤 (S.rlOn 은 step 이 바꾼다)
   if (s.fullDmg && S.hFull) s.dmgAll += s.fullDmg;                                   // 거인의 심장: 체력이 가득할 때 (S.hFull 은 step 이 바꾼다)
   if (s.clean) s.dmgAll += Math.min(s.cleanCap, s.clean * (S.wr && S.wr.d > 0 ? 0 : S.chS || 0));   // 무결점 훈장: 피해 없이 막은 웨이브가 이어진 수 (이번 웨이브에 맞으면 0)
   s.shield = Math.min(0.6, s.shield);
@@ -1168,6 +1183,7 @@ function ownedTypes() {
 
 /* ---------- 생성 ---------- */
 function genCost() { const c = BAL.genCost(S.gen); return hasPact('smuggle') ? Math.max(1, Math.round(c * PACT.smuggleCost)) : c; }
+function genPay() { const c = genCost(), k = S.base ? bstats().genCut : 0; return k ? Math.max(1, Math.round(c * (1 - k))) : c; }   // 실제로 내는 생성 비용: 설계 도면(기지 증강, T33m)이 깎는다. 조각 묶음 크기는 genCost 그대로
 const PART_W = [66, 25, 7.5, 1.5];   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
 function rollPartGrade(boost, r) {
   const ws = PART_W;   // 시간과 무관한 고정 확률
@@ -1191,10 +1207,10 @@ function randomWeapon(preferNew, r) {
 }
 function generate() {
   if (!S || S.over || S.pendingAug || S.pendingPact) return { ok: false, reason: 'busy' };
-  const c = genCost();
-  if (goldCount() < c) return { ok: false, reason: 'gold' };
+  const c = genCost(), pay = genPay();
+  if (goldCount() < pay) return { ok: false, reason: 'gold' };
   if (freeSlot() < 0) return { ok: false, reason: 'full' };
-  if (!(S.cheat && S.cheat.gold)) S.gold -= c;
+  if (!(S.cheat && S.cheat.gold)) S.gold -= pay;
   S.gen++;
   const nW = weaponCount();
   // 무기를 많이 가질수록 연속적으로 줄어든다. 연결 모드는 무기가 나오지 않는다 (무기는 교체로만 바꾼다, 사용자 결정 2026-11-28. 나머지는 파츠 18% · 조각 82% 그대로의 비율)
@@ -1214,7 +1230,7 @@ function bossDrop(type) {   // type: 처치한 보스 종류 (전설 파츠가 �
   if (!S.pipe && rg() < (nW < 5 ? 0.6 : 0.12)) return randomWeapon(true, rg);   // 연결 모드는 무기 없음 (교체로만): 황금 티켓 4% · 파츠 96%
   if (CFG.waves && rg() < (hasPact('coin') ? PACT.coinTicket : GOLD.ticket)) return { kind: 't' };   // 파츠 대신 황금 티켓 (웨이브가 없는 측정 도구에서는 나오지 않는다). 행운의 동전: 15%
   if (hasPact('supply')) { let n = 0; for (let i = 0; i < CRATE.gens; i++) n += BAL.bundle(genCost(), rg); return { kind: 's', n }; }   // 보급 독점: 파츠 대신 조각 (보급 상자 조각과 같은 양)
-  const p = newPart(hasPact('coin') ? 1 : true, rg);   // 행운의 동전: 한 번만 뽑음 (최소 희귀는 그대로)
+  const p = newPart((hasPact('coin') ? 1 : 3) + bstats().loot, rg);   // 행운의 동전: 한 번만 뽑음 (최소 희귀는 그대로). 전리품 감정기(T33m): 더 뽑음
   return spSwap(p, rg, (id) => PARTS[id].sp === 'boss' && PARTS[id].boss === type, SP_LEGEND.boss);
 }
 // 특별 파츠 (T18): 전설 파츠를 SP_LEGEND 확률로 고른 특별 파츠(f 에 맞는 것 중 하나)로 바꾼다. 연결 모드만 (도구의 예전 방식과 난수는 그대로)
@@ -1434,7 +1450,8 @@ function meltAll() { // 인벤토리의 파츠와 무기를 전부 녹인다 (me
   for (let i = 0; i < S.inv.length; i++) { const it = S.inv[i]; if (meltable(it) && !meltSafe(it)) { pts += meltPart(i); n++; } }
   return { pts, n };
 }
-function meltValue(it) { // 녹였을 때 얻는 게이지: 파츠는 등급별, 무기는 강화 단계 + 달린 파츠
+function meltValue(it) { const v = meltRaw(it), k = S && S.base ? bstats().meltUp : 0; return k ? Math.round(v * (1 + k)) : v; }   // 재련 숙련(기지 증강, T33m): 게이지 +%
+function meltRaw(it) { // 녹였을 때 얻는 게이지: 파츠는 등급별, 무기는 강화 단계 + 달린 파츠
   if (!it) return 0;
   if (it.kind === 'p') return CFG.meltPts[it.g];
   if (it.kind !== 'w') return 0;
@@ -1468,10 +1485,17 @@ function craftPart() { // 용해로: 게이지를 써서 희귀 이상 파츠를
   const rg = subG();
   const c = Math.pow(rg(), 1 / m);          // 연속 최고값: u^(1/m)을 누적 값으로 쓴다. 굴림은 한 번
   let g = F.findIndex(f => c < f); if (g < 0) g = F.length - 1;
+  const bs = bstats();
+  if (bs.craftLg && g < 3 && rg() < bs.craftLg / Math.pow(F[2], m)) g = 3;   // 재련 숙련 전설 (T33m): 전설 확률 +x%p (전설이 아닐 때 x / P(전설 아님) 로 전설)
   S.crafts = (S.crafts || 0) + 1;
   const item = { kind: 'p', id: pick(PART_IDS.filter(id => gradeOk(PARTS[id], g) && boardOk(PARTS[id])), rg), g };
   S.inv[i] = item;
-  return { ok: true, item, i };
+  let item2 = null, i2 = -1;
+  if (bs.craftX && rg() < bs.craftX && (i2 = freeSlot()) >= 0) {   // 재련 숙련 (T33m): 같은 등급의 다른 파츠 하나 더 (빈 칸이 없으면 없음)
+    const ids = PART_IDS.filter(id => id !== item.id && gradeOk(PARTS[id], g) && boardOk(PARTS[id]));
+    if (ids.length) S.inv[i2] = item2 = { kind: 'p', id: pick(ids, rg), g }; else i2 = -1;
+  } else i2 = -1;
+  return { ok: true, item, i, item2, i2 };
 }
 function detachPart(slot, k) {
   const w = S.slots[slot]; if (!w || !w.parts[k]) return false;
@@ -1611,7 +1635,12 @@ function swapWeapon(slot, type) {
 }
 // 교체 뒤 증강 다시 고르기: 하나를 고르거나 건너뛸 때마다 다음 차례를 띄운다 (pendingAug.q = [몇 번째, 모두]). 차례는 S 에 있어 저장·불러오기에도 이어진다
 function augNext() {
-  const q = S.augQ; if (!q || S.pendingAug) return;
+  if (S.pendingAug) return;
+  const q = S.augQ;
+  if (!q) {   // 예전 저장에서 비운 기지 증강 (T33m): 지금 기지 단계까지의 5단계 기준으로 다시 고른다
+    if (S.bAugN > 0) { S.bAugN--; const lv = Math.max(CFG.augEvery, Math.floor(S.base.lv / CFG.augEvery) * CFG.augEvery); S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, lv) }; }
+    return;
+  }
   const w = S.slots[q.slot];
   if (!w || w.evo || w.type !== q.type || q.k >= q.n) { S.augQ = null; return; }
   q.k++;
@@ -1733,7 +1762,7 @@ function startWave() {
   const sT = spawnT(), span = S.prep ? PREP.span : CFG.waveT;   // 등장 시간, 이 웨이브가 맡는 예전 식의 구간 길이
   const t0D = S.prep ? tD() - span / 2 : S.t;                   // 그 구간이 시작하는 난이도 시간
   const sup = hasPact('supply');   // 보급 독점: 웨이브마다 (보스 웨이브도, 굴림 순서는 그대로)
-  S.crQ = (S.prep || !boss || sup) && t0D >= CRATE.from && S.spawnAcc > -1e6 && (rndS() < CRATE.p || sup) ? 0.5 + rndS() * (sT - CRATE.fly - 0.5) : 0;   // 보급 상자: 등장 시간 안에 날아와 사라진다
+  S.crQ = (S.prep || !boss || sup) && t0D >= CRATE.from && S.spawnAcc > -1e6 && (rndS() < CRATE.p + bstats().lure || sup) ? 0.5 + rndS() * (sT - CRATE.fly - 0.5) : 0;   // 보급 상자: 등장 시간 안에 날아와 사라진다
   S.crF = null;
   if (S.prep && S.flr) {                                        // 보급 신호탄: 확정으로 ITEM.flare 번 (보통 확률 대신). 앞 상자가 남아 있으면 사라진 뒤에
     S.flr = 0; S.crQ = 0; S.crF = []; const L = sT - CRATE.fly - 0.5;
@@ -1831,7 +1860,7 @@ function crateStep(dt) {
   } else if (c && c.ph === 'fall' && (c.ft -= dt) <= 0) {   // 땅에 닿았다: 이제부터 적처럼 맞는다
     S.crate = null;
     const e = spawn('crate', Math.max(0, Math.min(LANES - 1, Math.floor(c.x / LW))), c.x, c.y);
-    e.hp *= CRATE.hp; e.maxHp *= CRATE.hp; e.cr = { t: CRATE.stay, id: c.id };
+    const ch = CRATE.hp * (1 - bstats().lureHp); e.hp *= ch; e.maxHp *= ch; e.cr = { t: CRATE.stay, id: c.id };
     fx({ k: 'crland', d: 0.5, x: e.x, y: e.y, r: e.r }); snd('crateland');
   }
 }
@@ -1893,6 +1922,7 @@ function appearBoss() {
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
   if (p.type === 'scale') { e.sc = { heavy: true, t: AB_FIRST + 0.5 }; e.dmgMul = SCALE_HV[0]; e.spdMul = SCALE_HV[1]; }
   if (p.type === 'gold') goldInit(e);
+  { const bs = bstats(); if (bs.rally) { S.rlT = S.t + bs.rallyT; fx({ k: 'rally', d: bs.rallyT, x: e.x, y: e.y }); } }   // 결전의 북 (T33m): 보스가 나타나면 몇 초 동안 모든 무기 공격력 + (연출은 T33m-그림)
   if (p.type === 'charge' && S.pipe) e.speed *= CHASE.spd * ENEMIES.summon.speed / ENEMIES.charge.speed;
   if (p.type === 'giant' && S.pipe) { e.r = GIANT.r; e.hp *= GIANT.hp; e.maxHp *= GIANT.hp; }
   fx({ k: 'appear', d: 0.3, x: e.x, y: e.y, r: e.r, type: p.type });
@@ -4117,7 +4147,7 @@ function bossStep(dt) {
     alive[e.type] = e;
     if (e.gd) { goldBlk(e, dt); continue; }   // 황금 적: 나오자마자 황금 블록 시계가 돈다
     if (e.y <= 0) continue;                  // 화면에 들어온 뒤에만 능력을 쓴다
-    const bt = e.twU > S.t ? dt * (1 - PL.twB) : dt;   // 시간 왜곡 (펄스 보루, 사용자 2026-12-11): 능력 시계가 느리게 돈다
+    const bt = (e.twU > S.t ? dt * (1 - PL.twB) : dt) / (1 + bstats().jam);   // 시간 왜곡 (펄스 보루, 사용자 2026-12-11): 능력 시계가 느리게 돈다. 교란 전파(기지 파츠, T33m): 능력 간격 +%
     switch (e.type) {
       case 'shield': if (S.pipe) shStep(e, e.sh && e.sh.up ? dt : bt); break;   // 방패를 든 동안은 그대로
       case 'summon':
@@ -4348,7 +4378,7 @@ function step(dt) {
     if (sz || cold) continue;
     if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
     if (pl && !free && pl[i][0] < need) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개)
-    const spd = (pl ? (free ? 1 : pipeRate(pl[i][0])) * rm : 1) * (w.twU > S.t ? 1 + PL.twA : 1);   // 시간 왜곡 (펄스 보루): 공격 속도 +
+    const spd = (pl ? (free ? 1 : pipeRate(pl[i][0])) * rm : 1) * (w.twU > S.t ? 1 + PL.twA : 1) * (S.alT > S.t ? 1 + bstats().alarm : 1);   // 시간 왜곡 (펄스 보루): 공격 속도 +. 반격 경보(T33m)
     if (w.spd !== spd) hide(w, 'spd', spd);
     if (!idle) w.cd -= dt * spd;             // 비전투 시간에는 쿨타임도 흐르지 않는다
     if (w.rl && !idle && w.cd > 0) { const hs = stats(w); if (hs.hw) { w.hwT = (w.hwT || 0) - dt; if (w.hwT <= 1e-9) { w.hwT += BL.hwTk; heatWave(w, i, hs, BL.hwTk); } } }   // 열파: 재장전 내내
@@ -4614,6 +4644,7 @@ function step(dt) {
       const dmg = Math.round(guardLeak(e, e.leak * BAL.leakMul(tD()) * (1 - bs.shield) * (1 - bs.dmgRed) * (hasPact('blood') ? PACT.bloodDmg : 1)) * 10) / 10;   // guardLeak: 펄스 완충막·방호막
       if (!(dmg > 0)) continue;              // 방호막이 다 받음
       if (!(S.cheat && S.cheat.god)) S.hp -= dmg;   // 테스트: 기지 무적
+      if (bs.alarm) S.alT = S.t + ALARM.t;   // 반격 경보 (T33m)
       if (S.prep) S.lkW = S.wt;               // 배속 추천: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
       const d0 = S.wr ? S.wr.d : 0;
       if (S.wr && !S.wr.done) S.wr.d += dmg;  // 이번 웨이브 기록: 받은 피해
@@ -4643,6 +4674,7 @@ function step(dt) {
   for (const f of S.fx) f.t -= dt;
   if (S.fx.some(f => f.t <= 0)) S.fx = S.fx.filter(f => f.t > 0);
 
+  { const rl = S.t < (S.rlT || 0); if (rl !== !!S.rlOn) { S.rlOn = rl; if (bstats().rally) bdirty(); } }   // 결전의 북 (T33m)
   { const hf = S.hp >= S.maxHp * HEART_FULL; if (hf !== !!S.hFull) { S.hFull = hf; if (bstats().fullDmg) bdirty(); } }   // 거인의 심장 (T18): 체력이 가득한가
 
   // 보스 보상은 빈 칸이 생길 때 들어온다
@@ -4735,8 +4767,8 @@ function pipeP() {
   const P = hasPact('thick') ? PIPE_THICK : PIPE, bs = S && S.base ? bstats() : null;
   return { need: P.need, base: P.base, step: P.step * (hasPact('gate') ? PACT.gateStep : 1) + (bs ? bs.pipeStep : 0), low: bs ? bs.pipeLow : 0 };
 }
-function pipeLinks() {
-  const b = S.m3, N = b.C, R = b.R, out = [];
+function pipeLinks(b) {
+  b = b || S.m3; const N = b.C, R = b.R, out = [];
   for (let k = 0; k < LANES; k++) {
     const w = S.slots[k], t = w && w.type, ok = (o) => !!o && !o.rb && (o.st ? o.sv === t : o.s === t || o.s === 'gold');   // 굳은 칸(석화체)과 잡석(도전 웨이브)은 이어지지 않고 그 너머로도 안 이어진다. 석판 각인기의 돌(o.sv = 무기 종류)은 그 종류에만 이어진다
     if (w && stats(w).roam) { out.push([0, [], 0, 1]); continue; }   // 유격 동력기 (T18): 판과 이어지지 않고 늘 켜져 있다 (네 번째 값)
@@ -4769,6 +4801,54 @@ function slabPut(b) {
     for (let i = b.C; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && o.s !== 'gold' && o.s !== w.type) c.push(i); }
     for (let k = 0; k < n && c.length; k++) { const o = b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]; o.st = 1; o.sv = w.type; o.s = w.type; }
   }
+}
+// 정렬 장치 (기지 증강, T33m, 사용자 2026-12-13): 새 판의 옮길 수 있는 블록(돌은 빼고)을 다시 놓아 무기들의 연결이 가장 좋게 한다.
+// 점수 = 무기마다 공격 속도 배수(pipeRate)의 합 (같으면 이음 수가 많은 쪽). 두 칸 맞바꾸기로 가장 크게 오르는 쪽을 고르기를 더 오르지 않을 때까지,
+// 섞어서 다시 하기를 ALIGN.tries 번 해서 가장 좋은 판 (rndG)
+const ALIGN = { tries: 3 };   // 3 번이면 5 번과 같은 결과 (시드 60개, 판이 다 이어지지 못하는 것은 오래 담금질해도 같음)
+function alignScore(b) {   // 빠진 블록은 자기 무기 덩어리(없으면 무기 바로 아래 칸)까지의 거리만큼 깎아, 멀리 떨어진 블록도 한 칸씩 다가오게 한다
+  const N = b.C, pl = pipeLinks(b), near = {};
+  let r = 0, n = 0;
+  for (let k = 0; k < pl.length; k++) {
+    const q = pl[k], w = S.slots[k]; if (!w || q[3]) continue;
+    r += pipeRate(q[0]); n += q[0];
+    (near[w.type] || (near[w.type] = { in: new Set(), at: [] })); const z = near[w.type];
+    for (const i of q[1]) z.in.add(i); z.at.push(...(q[1].length ? q[1] : [k]));
+  }
+  let d = 0;
+  for (let i = 0; i < b.g.length; i++) {
+    const o = b.g[i], z = o && !o.st && !o.rb && near[o.s]; if (!z || z.in.has(i)) continue;
+    let m = 99; for (const j of z.at) m = Math.min(m, Math.abs(Math.floor(i / N) - Math.floor(j / N)) + Math.abs(i % N - j % N));
+    d += m;
+  }
+  return r * 1e6 + n * 1e3 - d;
+}
+function alignFull(b) {
+  const own = new Set(), got = new Set(); for (let k = 0; k < S.slots.length; k++) { const w = S.slots[k]; if (w) own.add(w.type); }
+  for (const q of pipeLinks(b)) for (const i of q[1]) got.add(i);
+  for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && (own.has(o.s) || o.s === 'gold') && !got.has(i)) return false; }
+  return true;
+}
+function boardAlign(b) {
+  const mv = []; for (let i = 0; i < b.g.length; i++) if (b.g[i] && !b.g[i].st) mv.push(i);
+  const key = (o) => o.rb ? '#' : o.s, sw = (i, j) => { const x = b.g[i]; b.g[i] = b.g[j]; b.g[j] = x; };
+  let best = null, bestS = -1;
+  for (let t = 0; t < ALIGN.tries; t++) {
+    if (t) for (let k = mv.length - 1; k > 0; k--) sw(mv[k], mv[Math.floor(rndG() * (k + 1))]);
+    let cur = alignScore(b);
+    for (let up = true; up;) {
+      up = false; let bi = -1, bj = -1, top = cur;
+      for (let x = 0; x < mv.length; x++) for (let y = x + 1; y < mv.length; y++) {
+        const i = mv[x], j = mv[y]; if (key(b.g[i]) === key(b.g[j])) continue;
+        sw(i, j); const sc = alignScore(b); sw(i, j);
+        if (sc > top) { top = sc; bi = i; bj = j; }
+      }
+      if (bi >= 0) { sw(bi, bj); cur = top; up = true; }
+    }
+    if (cur > bestS) { bestS = cur; best = b.g.slice(); }
+    if (alignFull(b)) break;   // 쓸 수 있는 블록이 모두 이어졌으면 더 볼 것이 없다
+  }
+  b.g = best;
 }
 function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)도 이것으로 황금 블록을 놓는다. 잡석(도전 웨이브)도 0행과 황금·돌 자리는 피해 놓는다
   const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw; };
@@ -4876,6 +4956,7 @@ function waveGo() {
     S.pch = 0;
     slabPut(b);
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
+    if (bstats().align) boardAlign(b);   // 정렬 장치 (기지 증강, T33m): 가장 잘 이어진 배치로
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
   for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.rp = 0; w.gdF = 1; w.gdB = 0; if (S.agM) S.agM.length = 0; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
@@ -5243,7 +5324,7 @@ const test = {
 const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
-  newGame, setState, setH, step, stats, dirty, generate, genCost, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
+  newGame, setState, setH, step, stats, dirty, generate, genCost, genPay, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,

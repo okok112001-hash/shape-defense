@@ -485,6 +485,7 @@ const PICON = {
   mold: '<path d="M4 9l4-5h8l4 5-8 11z"/><path d="M4 9h16M9.5 4L12 20l2.5-16"/>',
   filter: '<path d="M3 4h18l-7 8.500v6.500l-4 2v-8.500z"/>',
 };
+// T33m: 기지 증강에서 옮긴 파츠와 새 기지 파츠는 T33m-그림 전까지 증강으로 옮긴 예전 기지 파츠 그림을 빌려 쓴다 (아래 T33c-그림 뒤에서 채움)
 // T33c-그림: 새로 생기거나 옮긴 파츠 14종 (사용자가 고른 글 컨셉 그대로)
 const PSPK = (x, y, s) => `M${x} ${y - s}l${s * .3} ${s * .7} ${s * .7} ${s * .3}-${s * .7} ${s * .3}-${s * .3} ${s * .7}-${s * .3}-${s * .7}-${s * .7}-${s * .3} ${s * .7}-${s * .3}z`;   // 네 갈래 반짝임
 Object.assign(PICON, {
@@ -523,6 +524,8 @@ Object.assign(PICON, {
   bugle: `<path ${SPF} d="M10.600 12C10 10 11.400 8.200 13 7.600 12.600 5 14 3 16.200 2.800 17.400 2.700 18.400 2 18.800 1.200 19.800 3 20.800 5.200 20.200 7.400 19.600 9.600 17.200 10.400 15.600 10.200 14.200 10.100 13 10.800 10.600 12z"/><path d="M15.700 5.700v.6M18 5.500v.6" stroke-width="2.200"/><path ${SPF} d="M12.400 15.400 16.400 16.200 16.200 21.800 14.400 20.400 12.600 22.400z"/><path ${SPF} stroke="none" d="M5.640 8.760C7.400 11.800 8.600 13.200 10.220 13.520L9.780 15.680C8 15.900 5.600 16.600 3.160 18.040z"/><path d="M5.640 8.760C7.400 11.800 8.600 13.200 10.220 13.520M3.160 18.040C5.600 16.600 8 15.900 9.780 15.680"/><ellipse fill="currentColor" fill-opacity=".05" stroke-width="1.700" cx="4.400" cy="13.400" rx="2.600" ry="4.800" transform="rotate(15 4.400 13.400)"/><path d="M10 14.600 19 16.400" stroke-width="2.200"/><path d="M19 16.400 20.600 16.700" stroke-width="1.400"/><path d="M21.200 15.200 20.800 18.200" stroke-width="1.800"/>`,   // 전령 나팔의 벨에서 넋이 피어오르고, 관에 깃발
   sigil: `<circle ${SPF} cx="12" cy="5.600" r="4"/><path d="M10.300 9.400c0 2.600-1 4-3.600 4.600M13.700 9.400c0 2.600 1 4 3.600 4.600"/><path ${SPF} d="M3.500 14h17v4h-17z"/><path d="M5.500 22h13"/>`,   // 도장 (도전 웨이브를 받을 때 찍는 것)
 });
+// T33m: 빌린 그림 (T33m-그림에서 새로 그린다). 증강으로 옮긴 예전 기지 파츠 그림 등을 쓴다
+for (const [k, f] of [['bturret', 'armor'], ['bshock', 'shield'], ['bfence', 'drone'], ['bfreeze', 'chill'], ['bbomb', 'boom'], ['bvein', 'link'], ['alarm', 'radar'], ['lure', 'depot'], ['loot', 'magnet'], ['jam', 'command'], ['rally', 'luck']]) if (!PICON[k]) PICON[k] = PICON[f];
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -1193,8 +1196,8 @@ function invHtml() {
   let acts, cols = '';
   if (!sel) {                               // 생성과 대장간 (T13e: 강화·용해로·기지는 대장간 안으로)
     cols = ' gf' + (prepWave() ? ' plock' : '');
-    const canGen = C.goldCount() >= C.genCost() && C.freeSlot() >= 0;
-    acts = `<button type="button" class="btn primary gen${canGen ? ' hint' : ' off'}" id="genBtn" data-act="gen" data-hold="gen"><span class="gc"><b id="genHave">◆ ${fmtInt(C.goldCount())}</b><small id="genCost">비용 ${C.genCost()}</small></span><span>생성</span></button>
+    const canGen = C.goldCount() >= C.genPay() && C.freeSlot() >= 0;
+    acts = `<button type="button" class="btn primary gen${canGen ? ' hint' : ' off'}" id="genBtn" data-act="gen" data-hold="gen"><span class="gc"><b id="genHave">◆ ${fmtInt(C.goldCount())}</b><small id="genCost">비용 ${C.genPay()}</small></span><span>생성</span></button>
       <button type="button" class="btn forge${canUp() ? ' hint' : ''}" id="forgeBtn" data-act="forge"><span class="gc fsh"><b>${SHARD}<i id="forgeHave" data-n="${fmtInt(C.shardCount()).length}">${fmtInt(C.shardCount())}</i></b><small>강화 조각</small></span><span>대장간</span></button>`;   // T17g: 강화 조각 수
   } else if (sel.from === 'inv') {
     const it = S.inv[sel.i];
@@ -1290,10 +1293,10 @@ function lightUpdate() {
   }
   const g = $('#genBtn');
   if (g) {
-    const can = C.goldCount() >= C.genCost() && C.freeSlot() >= 0;
+    const can = C.goldCount() >= C.genPay() && C.freeSlot() >= 0;
     g.classList.toggle('off', !can); g.classList.toggle('hint', can);
     const h = $('#genHave'), ht = '◆ ' + fmtInt(C.goldCount()); if (h.textContent !== ht) h.textContent = ht;
-    const c = $('#genCost'), t = '비용 ' + C.genCost(); if (c.textContent !== t) c.textContent = t;
+    const c = $('#genCost'), t = '비용 ' + C.genPay(); if (c.textContent !== t) c.textContent = t;
   }
   const fb = $('#forgeBtn'); if (fb) fb.classList.toggle('hint', canUp());
   const fh = $('#forgeHave'); if (fh) { const t = fmtInt(C.shardCount()); if (fh.textContent !== t) { fh.textContent = t; fh.dataset.n = t.length; } }
@@ -2990,7 +2993,7 @@ function doGen(h) {
   const r = C.generate();
   if (!r.ok) {
     if (h || r.reason === 'busy') return r;
-    if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${C.genCost()}이 필요합니다.`, true);
+    if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${C.genPay()}이 필요합니다.`, true);
     else if (r.reason === 'full') say('인벤토리가 가득 찼습니다. 장착하거나 버려서 칸을 비우세요.', true);
     return r;
   }
@@ -3162,7 +3165,7 @@ function holdWhy(act) {
   if (!S || mode !== 'play' || S.over || S.pendingAug || S.pendingPact || skFx || prepWave()) return '';
   if (act === 'gen') {
     if (sel || fOpen() || partSwap || skK >= 0 || evoK >= 0 || swK >= 0) return '';
-    if (C.goldCount() < C.genCost()) return '재화 부족';
+    if (C.goldCount() < C.genPay()) return '재화 부족';
     if (C.freeSlot() < 0) return '인벤토리 가득';
     return undefined;
   }
@@ -3984,8 +3987,11 @@ function act(name) {
       Snd.play('gen');
       newCell = r.i; const nc = newCell; setTimeout(() => { if (newCell === nc) newCell = -1; }, 500);
       if (r.item.g === 3) legSeen.add(r.item);
+      if (r.item2 && r.item2.g === 3) legSeen.add(r.item2);
       renderBottom(); renderOverlay(); legendScan(); gradeFx(r.i, r.item.g, elO.querySelector('[data-act="craft"]'));
-      say('제조: ' + (isBasePart(r.item) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(r.item));
+      if (r.item2) gradeFx(r.i2, r.item2.g, elO.querySelector('[data-act="craft"]'));   // 재련 숙련 (T33m): 하나 더
+      const pl = (it) => (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
+      say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
       return;
     }
     case 'meltOne': {                        // 분해: 고른 물건 하나를 녹인다 (등급과 강화 단계와 상관없이, 직접 골랐으므로). 두 번 눌러야 실행

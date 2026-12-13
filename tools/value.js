@@ -16,7 +16,15 @@ const Core = require(process.env.VALUE_CORE || path.join(__dirname, '..', 'src',
 const { CFG, WEAPONS, WEAPON_IDS, PARTS, AUGS, SKILLS, ENEMIES } = Core;
 const wsOfD = (D) => D.ws || (D.area ? AREA_W : WEAPON_IDS);   // 파츠가 듣는 무기 (T33c: ws 묶음, 범위 무기 전용)
 const B = require('./bench.js');              // 시나리오 정의 (SCEN) 만 쓴다
-const MEAS_GONE = require('./meas.js').GONE;   // 기구가 바뀌어 예전 측정을 안 쓰는 항목 (T17q)
+const MEAS_GONE = require('./meas.js').GONE;
+// T33m: 기지 항목을 다시 나눠 없어진 두 수치 항목. 짝 생존 측정(PAIR)을 맞춤에 계속 쓰려고 그때 기구 그대로 계산기 안에만 둔다 (게임에는 없음)
+const LEGACY = {
+  old_armor:  { base: true, name: '장갑판(예전)', min: 0, v: [5, 10, 20, 50], w: [1.1, 2.2, 4.4, 11], ap: (s, v, w) => { s.hpPct += v / 100; s.dmgAll += w / 100; } },
+  old_drone:  { base: true, name: '수리 드론(예전)', min: 0, v: [0.032, 0.063, 0.13, 0.32], w: [0.35, 0.7, 1.4, 3.5], ap: (s, v, w) => { s.regenPct += v / 100; s.goldAll += w / 100; } },
+  old_harmor: { base: true, name: '강화 장갑(예전)', min: 0, v: [7.5, 15, 30, 67], w: [2, 4, 8, 18], ap: (s, v, w) => { s.hpPct += v / 100; s.dmgRed += w / 100; } },
+  old_repair: { base: true, name: '정비반(예전)', min: 0, v: [0.047, 0.095, 0.19, 0.47], w: [1, 1.9, 3.8, 9.5], ap: (s, v, w) => { s.regenPct += v / 100; s.bossHeal += w / 100; } },
+};
+for (const id in LEGACY) PARTS[id] = Object.assign({ d: () => '' }, LEGACY[id]);   // 기구가 바뀌어 예전 측정을 안 쓰는 항목 (T17q)
 const H = 520, LW = Core.LW, LANES = Core.LANES, AREA = LW * H;
 const CAL_FILE = path.join(__dirname, 'value_cal.json');
 // 시나리오 (T17n, 사용자 결정 2026-12-02): 평소 웨이브 하나 (bench.js 의 wave: 90초마다 보스 하나 + 일반 적 절반, 모든 무기 4개 이음).
@@ -622,6 +630,16 @@ const NEAR_K = 2;             // 기지 바로 앞에서 주는 피해의 가치
 // 판 기지 항목 (T17l): 연결 모드는 측정 도구가 없어 가정으로 센다 (확인 못 함). 무기마다 평소 PIPE_N 개 이음, 무기들이 이은 블록 합 VEIN_N,
 // 황금 블록 하나 = 한 무기의 이음 GOLD_N 개 몫 (두 무기가 같이 쓰거나 두 덩어리를 잇는다, T17j). 정화 필터는 셀 수 없다(판단값)
 const PIPE_N = 4, VEIN_N = 20, GOLD_N = 1.5;
+// T33m 새 기지 항목 (측정 없음, 판단으로 정한 가정. 사용자에게 알림):
+//   반격 경보: 쓸모 있을 때(기지가 맞는 위기) 켜져 있는 몫 ALARM_UP. 공격 속도 +1% 를 공격력 +1% 로 본다
+//   교란 전파: 정화 필터의 블록 몫과 짝 — 필터 전설(지속 -50%, 판 보스 셋)이 전설 예산의 절반이라 보면, 능력을 덜 쓰는 비율 r 의 화력 가치 = r x JAM_K
+//     (능력 시계가 도는 보스 8종. 전설 50% → r 1/3 → 전설 예산의 약 0.89배)
+//   재련 숙련: 제조로 얻는 성장의 몫 CRAFT_SH. 게이지 +x%·파츠 하나 더 x% 는 제조 결과 +x%, 전설 +z%p 는 등급 가치(0.25/0.5/1/2.5)로 제조 결과의 2z/0.81
+//   상자 유도등: 상자 하나 = 웨이브 재화 CRATE.waves 개치, 웨이브 하나의 수입을 1 로 본다
+//   전리품 감정기: 보스 보상 파츠 하나 = 웨이브 재화 LOOT_W 개치 (생성 파츠의 약 1.7배, 생성 파츠 = 생성 약 5.5번 = 웨이브 재화 0.3개치)
+//   정렬 장치: 배치 기능 자체는 영웅 기지 증강 예산 그대로(ALIGN_F), 전설의 둘째 옵션은 연장관과 같은 계산
+const ALARM_UP = 0.25, JAM_K = 0.573, CRAFT_SH = 0.15, LOOT_W = 0.52, ALIGN_F = 10.3;
+const gradeEV = (n) => { const F = [0.66, 0.91, 0.985, 1], V = [0.25, 0.5, 1, 2.5]; let e = 0, prev = 0; for (let g = 1; g < 4; g++) { const c = Math.pow(F[g], n); e += (c - (g === 1 ? 0 : prev)) * V[g]; prev = c; } return e; };   // 보스 보상: n 번 뽑아 가장 좋은 것, 최소 희귀
 function withVal(D, g, v, w, fn) {   // 항목의 등급 g 수치를 잠시 바꿔 fn 실행
   const ov = D.v[g], ow = D.w ? D.w[g] : undefined;
   if (v != null) D.v[g] = v; if (w != null && D.w) D.w[g] = w;
@@ -637,7 +655,7 @@ function baseFSG(kind, id, g, v, w, PP) {
     S.base._s = null; const b = Object.assign({}, Core.bstats());
     // F: 모든 무기에 닿는 공격력/사거리 (무기 8종 평균)
     let F = 0;
-    if (b.dmgAll || b.rangeAll) { let s = 0; for (const t of WEAPON_IDS) { const st = statsOf(t, { base: spec }), ref = statsOf(t, {}); s += eqOf(st, ref, 'wave', LAY.X2, PP); } F += s / WEAPON_IDS.length * 100; }
+    if (b.dmgAll || b.rangeAll || b.rateAll) { let s = 0; for (const t of WEAPON_IDS) { const st = statsOf(t, { base: spec }), ref = statsOf(t, {}); s += eqOf(st, ref, 'wave', LAY.X2, PP); } F += s / WEAPON_IDS.length * 100; }
     if (b.pipeStep || b.mold || b.vein) {   // 판: 연장관(공격 속도), 만능 주형(한 무기의 이음 +GOLD_N 개씩, 다섯 자루 중 하나), 수맥(공격력)
       const st0 = Core.PIPE.step, r0 = Core.PIPE.base + st0 * (PIPE_N - 1); let s = 0;
       for (const t of WEAPON_IDS) {
@@ -660,11 +678,19 @@ function baseFSG(kind, id, g, v, w, PP) {
     let S_ = (hpm - 1) * 100;
     S_ += 100 * (b.regenPct + b.heal * 0.01 * KILL_RATE + b.bossHeal / 60 * BOSS_HEAL_W) * PP.x.Treg;
     if (b.revive) S_ += 100 * b.revive;
-    if (b.bomb) S_ += 25;                                                     // 위기 때 한 번 전장을 쓸어 준다 (대략값)
+    if (b.bomb) S_ += 25;
+    if (b.alarm) F += 100 * b.alarm * ALARM_UP;
+    if (b.jam) F += 100 * (1 - 1 / (1 + b.jam)) * JAM_K;
+    if (b.align) F += ALIGN_F;                                                     // 위기 때 한 번 전장을 쓸어 준다 (대략값)
     // G: 재화
     let G = 100 * b.goldAll;
     if (b.luck) G += 100 * b.luck / P_UP * SHARD_SHARE / 0.94;
     if (b.save) G += 100 * b.save / (1 - b.save) * SHARD_SHARE / 0.94;
+    if (b.genCut) G += 100 * b.genCut / (1 - b.genCut) * 0.9;   // 재화의 약 90% 를 생성에 쓴다 (교체·진화 재화는 빼고)
+    if (b.meltUp || b.craftX) G += 100 * CRAFT_SH * (b.meltUp + b.craftX);
+    if (b.craftLg) G += 100 * CRAFT_SH * 2 * b.craftLg / 0.81;
+    if (b.lure) G += 100 * b.lure * Core.CRATE.waves;
+    if (b.loot) G += 100 * LOOT_W * (gradeEV(3 + b.loot) / gradeEV(3) - 1);
     if (b.magnet) G += 100 * b.magnet * 0.06 * 450 / (11 * SHARD_SHARE) / 0.94;   // 처치 1회 조각 = 생성 1회(비용 약 450)의 6%, 처치 재화 약 11
     const tot = F + S_ * PP.x.aS / PP.x.aF + G * PP.x.aG / PP.x.aF;
     return { F, S: S_, G, tot, gain: PP.x.aF * F + PP.x.aS * S_ + PP.x.aG * G };
@@ -673,28 +699,28 @@ function baseFSG(kind, id, g, v, w, PP) {
 // 짝 생존 측정 (tools/balance_log.md 의 T8): 측정 당시 영웅 수치(전설만 있는 항목은 g: 3)와 gain(%). 시드 96, K 321, 표준오차 2~6%p.
 // T8 전 기록(C, J, N 절, 시드 24)은 잡음이 커서(같은 항목 +9% / +23%) 이 기록으로 바꿨다
 const PAIR = [
-  { k: 'part', id: 'command', v: 14, gain: [20.6] },
-  { k: 'part', id: 'radar', v: 11, gain: [7.8] },
-  { k: 'part', id: 'depot', v: 7, gain: [16.9] },
-  { k: 'part', id: 'luck', v: 1.9, gain: [11.9] },
-  { k: 'part', id: 'save', v: 5.7, gain: [11.2] },
-  { k: 'part', id: 'magnet', v: 1.7, gain: [9.9] },
-  { k: 'part', id: 'armor', v: 20, w: 4.4, gain: [18.3] },
-  { k: 'part', id: 'drone', v: 0.25, w: 2.8, gain: [29.9] },
+  { k: 'aug', id: 'h_command', v: 14, gain: [20.6] },
+  { k: 'aug', id: 'h_radar', v: 11, gain: [7.8] },
+  { k: 'aug', id: 'h_supply', v: 7, gain: [16.9] },
+  { k: 'aug', id: 'h_drill', v: 1.9, gain: [11.9] },
+  { k: 'aug', id: 'h_save', v: 5.7, gain: [11.2] },
+  { k: 'aug', id: 'h_magnet', v: 1.7, gain: [9.9] },
+  { k: 'part', id: 'old_armor', v: 20, w: 4.4, gain: [18.3] },
+  { k: 'part', id: 'old_drone', v: 0.25, w: 2.8, gain: [29.9] },
   { k: 'part', id: 'heal', v: 4, w: 6, gain: [10.0] },
-  { k: 'part', id: 'shield', v: 12, gain: [5.8] },
-  { k: 'aug', id: 'h_armor', v: 30, w: 8, gain: [14.8] },
+  { k: 'aug', id: 'h_shield', v: 12, gain: [5.8] },
+  { k: 'part', id: 'old_harmor', v: 30, w: 8, gain: [14.8] },
   { k: 'aug', id: 'h_supply', v: 7, gain: [13.3] },
-  { k: 'aug', id: 'h_repair', v: 0.25, w: 5, gain: [18.6] },
+  { k: 'part', id: 'old_repair', v: 0.25, w: 5, gain: [18.6] },
   { k: 'aug', id: 'h_drill', v: 3.2, gain: [19.8] },
   // 맞춤에는 쓰지 않고 비교만 (기구가 독특해 식이 대략값)
   { k: 'part', id: 'wire', v: 29, gain: [20.4], chk: 1 },
   { k: 'part', id: 'barrier', v: 30, gain: [13.5], chk: 1 },
-  { k: 'aug', id: 'h_turret', v: 11, gain: [21.4], chk: 1 },
-  { k: 'aug', id: 'h_shock', v: 8, gain: [15.1], chk: 1 },
-  { k: 'aug', id: 'h_fence', v: 9, gain: [31.3], chk: 1 },
-  { k: 'aug', id: 'h_wave', v: 30, gain: [6.2], chk: 1 },
-  { k: 'aug', id: 'h_bomb', v: 35, gain: [19.0], chk: 1, g: 3 },
+  { k: 'part', id: 'bturret', v: 11, gain: [21.4], chk: 1 },
+  { k: 'part', id: 'bshock', v: 8, gain: [15.1], chk: 1 },
+  { k: 'part', id: 'bfence', v: 9, gain: [31.3], chk: 1 },
+  { k: 'part', id: 'bfreeze', v: 30, gain: [6.2], chk: 1 },
+  { k: 'part', id: 'bbomb', v: 35, gain: [19.0], chk: 1, g: 3 },
 ].map((q) => Object.assign(q, { t4: 1, src: 'T8 96시드' }));
 // t4: 1 = T4(최대 타격 수) 뒤에 잰 기록 (제한을 켜고 계산한다). 없으면 제한 없이 계산한다
 function withoutCap(fn) {
