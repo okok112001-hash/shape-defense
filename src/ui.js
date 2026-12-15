@@ -3550,7 +3550,7 @@ function useTicketAt(i) {
 let pouchI = -1, pouchN = 1;               // 황금 블록 주머니: 몇 개 쓸지 묻는 창이 열린 인벤토리 칸과 고른 개수
 let wantT = C.WANTED[0];                    // 수배서 창에서 보고 있는 보스
 let wantI = -1;                             // 보스 수배서: 보스를 고르는 창이 열린 인벤토리 칸
-const ITEM_NO = { dup: '이미 예약되어 있습니다.', set: '다음 보스가 이미 정해져 있습니다.', scale: '다음 웨이브에는 이미 천칭이 나옵니다.', lv: () => `${C.CFG.augEvery}강부터 쓸 수 있습니다.`, none: '지금은 쓸 수 없습니다.', busy: '' };
+const ITEM_NO = { dup: '이미 예약되어 있습니다.', set: '다음 보스가 이미 정해져 있습니다.', scale: '다음 보스는 천칭입니다. 천칭일 땐 사용할 수 없습니다.', lv: () => `${C.CFG.augEvery}강부터 쓸 수 있습니다.`, none: '지금은 쓸 수 없습니다.', busy: '' };
 function useItemAt(i, arg) {
   const S = C.S, it = S.inv[i], cell = elB.querySelector(`[data-inv="${i}"]`), from = cell && cell.getBoundingClientRect(), r = C.useItem(i, arg);
   if (!r.ok) {
