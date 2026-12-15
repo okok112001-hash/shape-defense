@@ -18307,6 +18307,48 @@ function m3SlabDots(g, x, y, h, t) {   // 석판이 이음 몇 개로 세는지 
   const col = C.WEAPONS[t].color, light = theme.scheme === 'light';
   for (let n = C.SLAB_N, i = 0; i < n; i++) { const k = (i - (n - 1) / 2) * 1.4; g.fillStyle = `rgba(255,255,255,${light ? 0.8 : 0.22})`; g.beginPath(); g.arc(x + k * h * 0.2 + 0.5, y + h * 0.73 + 0.7, 1.7, 0, 6.3); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x + k * h * 0.2, y + h * 0.73, 1.7, 0, 6.3); g.fill(); }
 }
+// 깬 석판 (T41): 보통 블록 귀퉁이 몇 곳에 석판 조각이 듬성듬성 붙어 남고, 돌 속에 있던 빛(무기 색)이 조각 사이 틈과 조각의 금으로 새어 나온다.
+// 빛은 그 무기와 이어지면 더 밝게 숨 쉬고, 틈에서 작은 빛 알갱이가 이따금 떠오른다. 보통 블록(m3Block) 위에 덧그린다. lit: 이어짐(0~1)
+function m3SlabBroken(g, x, y, R, o, lit, now) {
+  const h = R * 1.05, id = o.id, col = C.WEAPONS[o.s].color, light = theme.scheme === 'light', rm = RM.matches;
+  const I = (0.45 + 0.55 * lit) * (rm ? 1 : 0.8 + 0.2 * Math.sin(now / 620 + id));
+  const core = light ? VX.mix(col, 0.25) : VX.mix(col, 0.6), edge = light ? VX.mix(TC.stone, -0.4) : VX.mix(TC.stone, 0.15);
+  const skip = Math.floor(hash(id * 3.3 + 0.7) * 4), seams = [];
+  g.save(); m3RR(g, x - h, y - h, h * 2, h * 2, 7); g.clip(); g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round';
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], k) => {
+    if (k === skip) return;
+    const r = (n) => hash(id * 5.7 + k * 3.1 + n * 1.37), big = k === (skip + 2) % 4;   // 건너뛴 귀의 맞은편 조각이 가장 크다
+    const a = (big ? 0.76 : 0.56) + 0.18 * r(1), b = (big ? 0.7 : 0.5) + 0.18 * r(2);   // 위·아래 변, 옆 변을 따라 덮는 길이 (h 단위)
+    const L = (u, v) => [sx * (h - u * h), sy * (h - v * h)];   // 귀에서 안쪽으로 (u, v)
+    const S = [];                                 // 깨진 가장자리: 변의 한 점에서 다른 변의 한 점까지 들쭉날쭉
+    for (let n = 0, N = 4; n <= N; n++) { const t = n / N + (n && n < N ? 0.08 * (r(n + 20) - 0.5) : 0), bu = 1 + 0.12 * Math.sin(Math.PI * t), z = n && n < N ? (n % 2 ? 0.2 : -0.14) * (0.6 + 0.8 * r(n + 3)) : 0; S.push(L(a * (1 - t) * (bu + z), b * t * (bu + z))); }
+    const poly = () => { g.beginPath(); g.moveTo(...L(-0.2, -0.2)); g.lineTo(...L(a, -0.2)); S.forEach(p => g.lineTo(...p)); g.lineTo(...L(-0.2, b)); g.closePath(); };
+    const line = (P) => { g.beginPath(); P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); };
+    line(S); g.lineWidth = 11; g.strokeStyle = rgba(col, (light ? 0.2 : 0.22) * I); g.stroke(); g.lineWidth = 5.5; g.strokeStyle = rgba(col, (light ? 0.4 : 0.42) * I); g.stroke();   // 틈에서 블록 쪽으로 번지는 빛
+    poly(); g.fillStyle = theme.v.panel; g.fill(); g.fillStyle = rgba(TC.stone, light ? 0.6 : 0.5); g.fill();
+    g.save(); g.clip();
+    g.fillStyle = `rgba(255,255,255,${light ? 0.45 : 0.12})`; g.beginPath(); g.moveTo(...L(-0.2, -0.2)); g.lineTo(...L(a, -0.2)); g.lineTo(...L(a * 0.7, 0.12)); g.lineTo(...L(0.12, 0.12)); g.lineTo(...L(0.12, b * 0.7)); g.lineTo(...L(-0.2, b)); g.closePath(); g.fill();   // 바깥 귀 쪽의 빛 받는 모
+    for (let n = 0; n < 3; n++) { const p = L(0.08 + a * 0.6 * r(n + 11), 0.08 + b * 0.6 * r(n + 17)); g.fillStyle = n % 2 ? rgba(light ? '#3a2e1c' : '#000000', 0.22) : `rgba(255,255,255,${light ? 0.55 : 0.2})`; g.fillRect(p[0], p[1], 1.4, 1); }   // 돌 결
+    const m = S[2 + Math.floor(r(9) * 2)], q = L(0.1 + 0.12 * r(7), 0.1 + 0.12 * r(8)), w = [(m[0] + q[0]) / 2 + sy * h * 0.06 * (r(6) - 0.5), (m[1] + q[1]) / 2 - sx * h * 0.06 * (r(6) - 0.5)];
+    const ck = [m, w, q], br = [w, [(w[0] + S[r(5) < 0.5 ? 1 : 4][0]) / 2, (w[1] + S[r(5) < 0.5 ? 1 : 4][1]) / 2]];   // 조각을 가르는 금과 짧은 곁가지
+    line(ck); g.lineWidth = 4.5; g.strokeStyle = rgba(col, 0.4 * I); g.stroke(); line(br); g.lineWidth = 3.5; g.stroke();
+    line(ck); g.lineWidth = 1.5; g.strokeStyle = rgba(core, I); g.stroke(); line(br); g.lineWidth = 1.1; g.stroke();
+    g.restore();
+    line(S); g.lineWidth = 1.7; g.strokeStyle = edge; g.stroke();   // 조각의 또렷한 가장자리
+    line(S); g.lineWidth = 1.5; g.strokeStyle = rgba(core, I); g.translate(-sx * 1.4, -sy * 1.4); g.stroke(); g.translate(sx * 1.4, sy * 1.4);   // 바로 안쪽 틈의 밝은 빛
+    seams.push(S);
+  });
+  if (!rm) for (let k = 0; k < 3; k++) {          // 틈에서 떠오르는 빛 알갱이
+    const per = 1700 + 500 * hash(id * 2.1 + k), q = ((now + hash(id * 9.3 + k * 4.1) * per) % per) / per, S = seams[k % seams.length];
+    if (!S || q > 0.75) continue;
+    const p = S[1 + Math.floor(hash(id + k * 7.7) * 4)], u = q / 0.75;
+    g.fillStyle = rgba(core, Math.sin(Math.PI * u) * I); g.beginPath(); g.arc(p[0] + Math.sin(u * 5 + k) * 1.5, p[1] - u * h * 0.55, 1.4 * (1 - 0.4 * u), 0, 6.3); g.fill();
+  }
+  g.restore();
+  m3RR(g, x - h, y - h, h * 2, h * 2, 7); g.lineWidth = 2; g.strokeStyle = col; g.stroke();   // 블록 테는 조각 위로 다시 (옮길 수 있는 보통 블록)
+  g.fillStyle = rgba(col, 0.22 * I); for (let n = C.SLAB_N, i = 0; i < n; i++) { const k = (i - (n - 1) / 2) * 1.4; g.beginPath(); g.arc(x + k * h * 0.2 * 1.03, y + h * 1.03 * 0.73, 3.6, 0, 6.3); g.fill(); }   // 점(이음 몇 개로 세는지)도 은은히 빛난다
+  m3SlabDots(g, x, y, h * 1.03, o.s);
+}
 function m3Slab(g, x, y, R, o, u, lit, now) {
   const h = R * 1.08, id = o.id, t = o.s, col = C.WEAPONS[t].color, light = theme.scheme === 'light', a0 = g.globalAlpha;
   const c = (k) => h * (0.2 + 0.26 * hash(id * 2.7 + k * 3.1)), j = (k) => h * 0.07 * hash(id * 4.9 + k * 1.7);   // 깎인 모서리, 조금 들쭉날쭉한 변
@@ -18725,7 +18767,7 @@ function m3Draw(dt) {
       if (o.sl > 0) v.lr = o.sl;                  // 일찍 풀려도 남은 시간의 붉은 기운이 한 번에 사라지지 않게
       if (f > 0) m3Seal(g, x, y, R, o.s, rm ? 1 : Math.min(1, (now - v.lt) / 650), f, v.lr || 0);
       else { v.lt = v.lx = 0; m3Block(g, x, y, R, o.s); }
-      if (o.sv) m3SlabDots(g, x, y, R * 1.08, o.s);   // 깬 석판 (임시 그림: 석판의 점만 남긴 보통 블록)
+      if (o.sv) { v.li = (v.li || 0) + ((m3lit.has(i) ? pa : 0) - (v.li || 0)) * Math.min(1, dt * 6); m3SlabBroken(g, x, y, R, o, v.li, now); }   // 깬 석판: 조각이 붙어 남고 틈으로 빛이 샌다
     }
     const cq = creep && creep.get(i);
     if (cq) { v.cd = cq; v.ca = 1; } else if (v.ca > 0) v.ca = Math.max(0, v.ca - dt * 2.5);   // 떼어 놓거나 번지면 옅어진다
