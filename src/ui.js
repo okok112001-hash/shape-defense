@@ -3,7 +3,8 @@
 'use strict';
 const C = window.Core;
 const $ = (s) => document.querySelector(s);
-const cv = $('#field'), ctx = cv.getContext('2d'), wrap = $('#fieldWrap');
+const cv = $('#field'), wrap = $('#fieldWrap');
+let ctx = cv.getContext('2d');             // 웨이브를 건너뛰는 글자만 잠깐 다른 캔버스로 바꿔 그린다 (chDimSync)
 const elW = $('#weapons'), elB = $('#bottom'), elO = $('#overlay');
 const fxLayer = document.createElement('div'); fxLayer.id = 'fxLayer'; $('#app').appendChild(fxLayer);
 const fxTop = document.createElement('div'); fxTop.id = 'fxTop'; $('#app').appendChild(fxTop);   // 창(대장간 용해로) 위에도 보이는 연출
@@ -2769,6 +2770,7 @@ function renderOverlay() {
     h = chRwHtml(); chR = C.S.chRw; chRAt = performance.now();
   } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
+  elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="modal chrw'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
   if (fade && h) {
     const r = fade.getBoundingClientRect(), o = elO.getBoundingClientRect(), st = fade.scrollTop;   // 옮기지 않고 그 자리에 둔다 (안의 연출이 처음부터 다시 돌지 않게)
@@ -4198,7 +4200,9 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
   if (ds.act) {
     if ((ds.act === 'skUp' || ds.act === 'skClose' || ds.act === 'skGo') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
-    if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; } act(ds.act); return;
+    if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; }
+    if (chHold() && PREP_LOCK.has(ds.act)) return;   // 도전을 막은 연출과 보상 카드 동안: 생성·대장간 등은 카드를 받은 뒤에
+    act(ds.act); return;
   }
   if (ds.aug != null || ds.rep != null) {
     if (!S || !S.pendingAug || performance.now() - augOpenAt < 400) return; // 연타 중 잘못 누르는 것 방지
@@ -9778,7 +9782,7 @@ function drawAll() {
     if (rst && rst.stk) drawStreak(x, H, w, seenCol(rst.color));   // 연속 사냥: 연속 처치 눈금
   }
   if (S.pipe && S.m3 && (prepWave() || outBoard())) drawPipeTags(S, H);
-  if (pOut) drawWaveEnd(H, performance.now() - pOut.t0);
+  if (pOut && !(pOut.ch && chHold())) drawWaveEnd(H, performance.now() - pOut.t0);   // 도전을 막았으면 어두운 막 위에 (chDimSync)
 }
 // 웨이브를 막음: 웨이브 시작 글자와 같은 자리에 아래에서 살짝 떠오르며 나타났다 서서히 사라진다 (실제 시간). 양옆 가는 선이 천천히 퍼진다
 function drawWaveEnd(H, e) {
@@ -10337,6 +10341,28 @@ const tagEl = document.createElement('button'); tagEl.id = 'chTag'; tagEl.type =
 let chT = null, chLow = null, chR = null, chRAt = 0;   // 보이는 조건 꼬리표, 보스 막대 아래인가, 열린 보상 카드와 연 때
 const chWait = () => { const R = C.S && C.S.chRw; return !!R && !R.shut; };     // 보상 카드가 남아 있다 (닫을 때까지 정비 막대를 숨긴다)
 const chRwReady = () => { const S = C.S; return chWait() && !!S.prep && S.prep.phase === 'rest' && !S.over && (!pOut || chR === S.chRw); };
+const chHold = () => { const S = C.S; return chWait() && !!S.prep && S.prep.phase === 'rest' && !S.over; };   // 도전을 막은 때부터 보상 카드를 받을 때까지
+/* 도전을 막은 뒤의 어두운 막: 건너뛰는 연출부터 보상 카드를 받을 때까지 이어서 깔리고, 아래(전장·무기 칸·생성·대장간)의 누름을 막는다.
+   위쪽 상태 줄은 카드가 뜰 때 어두워진다 (연출 동안 웨이브 숫자가 오르고, 일시정지는 눌린다). 연출 글자는 막 위의 캔버스에 어두운 전장 색으로 그린다 */
+const dimEl = document.createElement('div'); dimEl.id = 'chDim'; dimEl.hidden = true; dimEl.setAttribute('aria-hidden', 'true'); dimEl.innerHTML = '<i></i><i></i><canvas></canvas>'; elO.parentNode.appendChild(dimEl);
+const dimCv = dimEl.lastChild, dimCx = dimCv.getContext('2d');
+let dimOut = 0;
+const DIM_TC = Object.assign({}, AR_TC, { bg: '#3b4254' });   // 밝은 테마의 막은 중간 밝기라 글자 테두리도 옅게
+function chDimSync() {
+  const now = performance.now(), cl = dimEl.classList;
+  if (mode !== 'play') { dimEl.hidden = true; return; }          // 일시정지 등은 그 창이 어둡게 한다. 돌아오면 있던 그대로
+  const on = chHold(), msg = on && !!pOut && pOut.ch > 0;
+  if (on) {
+    if (dimEl.hidden) { dimEl.style.setProperty('--hh', $('#hud').offsetHeight + 'px'); dimEl.style.setProperty('--dk', theme.scheme === 'light' ? '1' : '.72'); dimEl.hidden = false; void dimEl.offsetWidth; }
+    cl.add('on'); cl.toggle('card', !!chR);
+  } else if (cl.contains('on')) { cl.remove('on', 'card'); dimOut = now; }
+  else if (!dimEl.hidden && now - dimOut > 400) dimEl.hidden = true;
+  if (!msg) { if (dimCv.width) dimCv.width = dimCv.height = 0; return; }
+  if (dimCv.width !== cv.width || dimCv.height !== cv.height) { dimCv.width = cv.width; dimCv.height = cv.height; dimCv.style.height = cv.clientHeight + 'px'; }
+  const c = ctx, th = theme, tc = TC; ctx = dimCx; theme = AR_TH; TC = th.scheme === 'light' ? DIM_TC : AR_TC;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, dimCv.width, dimCv.height); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  try { drawWaveEnd(C.H, now - pOut.t0); } finally { ctx = c; theme = th; TC = tc; }
+}
 function chSync() {
   const S = C.S;
   const X = S && S.ch && !S.over && (mode === 'play' || mode === 'pause') ? S.ch : null;   // 도전 웨이브 중: 위쪽 웨이브 숫자와 조건 꼬리표
@@ -11445,7 +11471,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
-  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

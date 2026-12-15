@@ -367,6 +367,7 @@ b { font-weight: 600; }
 #spCv { position: absolute; z-index: 2; pointer-events: none; }   /* 특별 파츠: 무기 칸 위의 그림 (T18) */
 /* 액티브 고르기 (2026-12-11): 한 무기에 켤 수 있는 액티브가 둘 이상이면 두 번째 누름에서 칸 위에 뜬다 */
 #actPk { position: absolute; z-index: 4; display: flex; gap: 8px; padding: 8px 8px 6px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+#actPk[hidden] { display: none; }   /* display: flex 가 hidden 을 덮어 빈 칸이 왼쪽 위에 동그랗게 남던 것 */
 #actPk.in { animation: apIn .16s ease-out; }
 @keyframes apIn { from { opacity: 0; transform: translateY(6px) scale(.92); } }
 #actPk .ap { --c: var(--accent); display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 66px; padding: 6px 6px 5px; margin-bottom: 4px;   /* 눌리는 키: 스킬 색 테두리와 옅은 면, 아래로 두꺼운 턱 */
@@ -1944,6 +1945,16 @@ b { font-weight: 600; }
 #waveBar .wt { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--danger) 70%, transparent) 0 2px, transparent 2px 5px); }
 #waveBar .wt[hidden] { display: none; }
 #waveBar .wb { z-index: 1; }
+/* 도전을 막은 뒤의 어두운 막 (ui chDimSync): 첫째는 위쪽 상태 줄, 둘째는 그 아래 전부 */
+#chDim { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
+#chDim[hidden] { display: none; }
+#chDim > i { position: absolute; left: 0; right: 0; background: var(--overlay); opacity: 0; transition: opacity .35s ease-out; }
+#chDim > i:nth-child(1) { top: 0; height: var(--hh); }
+#chDim > i:nth-child(2) { top: var(--hh); bottom: 0; }
+#chDim.on > i:nth-child(2) { opacity: var(--dk, 1); pointer-events: auto; }   /* 어두운 테마는 막이 짙어 연출 동안은 조금 옅게 */
+#chDim.card > i { opacity: 1 !important; }
+#chDim > canvas { position: absolute; left: 0; top: var(--hh); width: 100%; }
+#overlay.chrwv { background: none; }
 /* 보상 카드 */
 .modal.chrw { gap: 12px; padding: 14px; }
 .cr-h { display: flex; align-items: center; justify-content: space-between; }
