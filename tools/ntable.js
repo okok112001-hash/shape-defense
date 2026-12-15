@@ -27,7 +27,7 @@ const TRADE_X = 1.3;
 const PREM_K = 0.45, TOP = 3;
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
 const ACID_HIT = ['a_far', 'a_close', 'a_exec', 'a_first', 'heat', 'crowd', 'lone', 'gamble'];   // 산성에서 웅덩이 적중 보정(condMul, T33c2)으로 값이 바뀐 항목
-const GONE = { core: 't33', frost: 't39', stun: 't39', ember: 't39', knock: ['t33_c', 't33_d'] };   // T39: 냉각탄(얼림)·발화 장치(직접 화상)로 바뀌고, 기절이 무기끼리 더해져 충격 장치도 그 뒤 측정만
+const GONE = { core: 't33', frost: 't39', stun: 't39', ember: 't39', knock: ['t33_c', 't33_d'], crowd: 't42', lone: 't42' };   // T42: 난전·각개 격파가 사거리 안 적 수로 바뀌고 저격·박격·산성에 사거리 모양이 생김   // T39: 냉각탄(얼림)·발화 장치(직접 화상)로 바뀌고, 기절이 무기끼리 더해져 충격 장치도 그 뒤 측정만
 const gone = (id, f) => GONE[id] && ![].concat(GONE[id]).some((x) => f.includes(x));   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다.
 //   T33c2: 기절·얼림·밀치기에 누적 제어 내성이 생겨 냉각탄·충격 장치·충격탄은 그 뒤 측정(t33_c*)만, 냉각수 탱크는 냉각탄 영웅을 숙주로 단 측정(t33_cc, item_eq --with frost:2)만
 const NOISY = 0.25;                                  // 잡음 폭이 값의 25% 를 넘는 측정 칸은 다른 등급 측정을 옮겨 쓴다 (값이 작은 낮은 등급, 박격포처럼 피해 몫이 작은 팀)
@@ -41,8 +41,8 @@ const SRC = {};
 for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json', 'item_eq_wl_low.json', 'item_eq_t17o.json', 'item_eq_t17o2.json', 'item_eq_t17o3.json', 'item_eq_t17o3b.json', 'item_eq_t17o4.json', 'item_eq_t17n_fix.json', 'item_eq_t17n_fix2.json', 'item_eq_t17n_fix3.json', 'item_eq_t17n_fix4.json'] };   // wl_low: 모든 항목의 일반·희귀, t17o*: 상태이상 걸린 적 추가 피해 (T17o)
 SRC.pulse.files = ['item_eq_pfoc.json', 'item_eq_pfoc2.json', 'item_eq_pfoc3.json', 'item_eq_pfoc4.json'];   // 펄스 집중(2026-12-08) 뒤 모든 항목·등급을 다시 잰 값만 쓴다 (예전 측정은 규칙이 달라 섞지 않음)
 SRC.rail.files.push('item_eq_rail_dbl.json');   // 이중 장전기가 저격포에서 안 듣던 오류를 고친 뒤 다시 잰 값 (2026-12-04, 아래에서 예전 값을 뺀다)
-for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json', 'item_eq_t39d.json');   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
-SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json', 'item_eq_t39dm.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
+for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json', 'item_eq_t39d.json', 'item_eq_t42.json', 'item_eq_t42b.json');   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
+SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json', 'item_eq_t39dm.json', 'item_eq_t42m.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
@@ -115,7 +115,7 @@ for (const t of WEAPON_IDS) {
       for (const id0 of [r.id, ...(ALIAS_OF[t][r.id] || [])]) {
         const [id, af] = id0.split(':'); if (af === 'w0' && r.w && r.w[r.g]) continue;
         if (gone(id, f)) continue;   // 옮겨 온 예전 측정도 같은 규칙
-        if (t === 'acid' && ACID_HIT.includes(id) && !f.includes('t33_ca')) continue;   // T33c2: 산성 웅덩이가 적중 보정을 받게 된 뒤 측정만
+        if (t === 'acid' && ACID_HIT.includes(id) && !f.includes('t33_ca') && !f.includes('t42')) continue;   // T33c2: 산성 웅덩이가 적중 보정을 받게 된 뒤 측정만
       const s = r.sc.wave; if (!s || s.R == null) continue;
       const lnR = Math.log(s.R), eq = fairEq(pts, lnR); if (eq == null) continue;
       // 잡음: ln M* 의 표준오차(항목, 기준)를 환산한 폭. 값의 NOISY 배를 넘으면 그 칸 대신 같은 무기의 다른 등급 측정을 옮겨 쓴다

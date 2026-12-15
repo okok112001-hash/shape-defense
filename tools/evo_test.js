@@ -19,6 +19,8 @@ const Core = require(CORE);
   for (const id in A) Core.AUGS[id] = Object.assign({ name: '(검사) ' + id, min: 0, for: 'all', pool: false, d: (v) => id + ' ' + v }, A[id]); }
 Core.PREP.ready = Core.PREP.ready0 = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
 const { CFG, BAL, WEAPONS, WEAPON_IDS, SKILLS } = Core;
+// 사거리 모양 (T42): 다른 검사는 예전처럼 전장 전체를 보게 끄고, 사거리 모양 검사에서만 켠다
+const ZONE0 = {}; for (const t of WEAPON_IDS) if (WEAPONS[t].zone) { ZONE0[t] = WEAPONS[t].zone; WEAPONS[t].zone = null; }
 // T33a: 스킬 저장이 노드 id 로 바뀜. 예전 (가지, 단계) 주소를 노드 id 로
 const K = (w, l, t) => SKILLS[w.type].br[l].ids[t];
 const UP = (k, l, t) => Core.skillUp(k, K(Core.S.slots[k] || { type: 'blaster' }, l, t));
@@ -2768,8 +2770,11 @@ Core.seed(null);
   // 전투 열기·난전·각개 격파 (피해 배수)
   { game(7); const w = put('blaster', 2, 10); w.parts = [{ id: 'heat', g: 2 }, { id: 'crowd', g: 2 }, { id: 'lone', g: 2 }]; Core.dirty(w); const st = Core.stats(w); st.crit = 0;
     const e = foe2(250, 300); Core.S.t = 30; const ft = Core.fightT(); w.crN = 4; const h0 = e.hp; Core.hit(e, 100, st);
-    near(h0 - e.hp, 100 * (1 + P.heat.v[2] / 100 * Math.min(1, ft / Core.HEAT.t)) * (1 + P.crowd.v[2] / 100 * 4) * (1 + P.lone.v[2] / 100), '세 배수', 1e-6);
-    foe2(260, 310); Core.S.t += 1; const h1 = e.hp; Core.hit(e, 100, st); assert(h1 - e.hp < (h0 - e.hp) * (1 - 1e-6), '가까이 적이 있으면 각개 격파 없음'); }
+    near(h0 - e.hp, 100 * (1 + P.heat.v[2] / 100 * Math.min(1, ft / Core.HEAT.t)) * (1 + P.crowd.v[2] / 100 * 4) * (1 + P.lone.v[2] / 100 * (Core.CROWD.n - 4)), '세 배수', 1e-6);
+    w.crN = 12; Core.S.t += 1; const h1 = e.hp; Core.hit(e, 100, st); near(h1 - e.hp, 100 * (1 + P.heat.v[2] / 100 * Math.min(1, Core.fightT() / Core.HEAT.t)) * (1 + P.crowd.v[2] / 100 * Core.CROWD.n), '10명 넘으면 난전 최대, 각개 격파 없음', 1e-6); }
+  // 사거리 모양 (T42): 저격포 가로 반폭 2레인, 박격포 반지름 2.5레인 원, 산성 한 변 5레인 정사각형
+  { game(7); const H = 520; Object.assign(WEAPONS.rail, { zone: ZONE0.rail }); WEAPONS.mortar.zone = ZONE0.mortar; WEAPONS.acid.zone = ZONE0.acid; for (const [t, x, y, ok] of [['rail', 250 + 190, 20, 1], ['rail', 250 + 230, 300, 0], ['mortar', 250 + 150, H - 180, 1], ['mortar', 250 + 200, H - 200, 0], ['acid', 250 + 240, H - 490, 1], ['acid', 250, H - 505, 0]]) {
+      const w = put(t, 2, 10); Core.dirty(w); const st = Core.stats(w), e = foe2(x, y, { r: 1 }); assert.strictEqual(Core.inReach(e, 250, st), !!ok, `${t} ${x},${y}`); e.dead = true; } for (const t in ZONE0) WEAPONS[t].zone = null; }
   // 연결 증폭: 이은 블록 하나마다
   { Core.seed(8); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); const S = Core.S, w = S.slots[0]; const b = S.m3;
     for (const o of b.g) o.s = 'zz'; for (let y = 0; y < 3; y++) b.g[y * b.C].s = w.type; Core.step(1 / 60); const d0 = Core.stats(w).dmg; assert.strictEqual(w.lkN, 3);

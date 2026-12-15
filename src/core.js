@@ -118,14 +118,14 @@ const WEAPONS = {
     desc: '정면 1레인의 적을 기지에 가까운 순서로 한 번에 관통' },
   pulse: { name: '펄스', dmg: 7, cd: 0.9, range: 0, lanes: 0, radius: 140, cap: 8, color: '#7af0c1',
     desc: '무기 주변 원형 범위의 적을 한 번에 타격. 맞은 적이 8명보다 적으면 한 명에게 피해가 더 몰림' },
-  mortar: { name: '박격포', dmg: 41, cd: 2.0, range: 1, lanes: 5, blast: 62, cap: 8, color: '#ff9f5a',
-    desc: '모든 레인 대상. 기지에 가장 가까운 적에게 폭발탄' },
+  mortar: { name: '박격포', dmg: 41, cd: 2.0, range: 1, lanes: 5, zone: { r: 2.5 }, blast: 62, cap: 8, color: '#ff9f5a',
+    desc: '무기를 둘러싼 넓은 원 안에서 기지에 가장 가까운 적에게 폭발탄' },
   tesla: { name: '전격기', dmg: 10.5, cd: 0.7, range: 0.55, lanes: 1, chain: 2, cap: 6, capSk: 1, color: '#b9a2ff',
     desc: '3레인 안의 가까운 적을 공격하고 주변 2마리에게 연쇄' },
-  rail: { name: '저격포', dmg: 108, cd: 1.9, range: 1, lanes: 5, color: '#f2f2ff',
-    desc: '모든 레인에서 체력이 가장 많은 적을 저격' },
-  acid: { name: '산성 분사기', dmg: 2.1, cd: 1.6, range: 1, lanes: 5, cap: 6, color: '#a6e84a',
-    desc: '전장 아무 곳에나 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
+  rail: { name: '저격포', dmg: 108, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2 }, color: '#f2f2ff',
+    desc: '정면과 양옆 1.5레인에서 체력이 가장 많은 적을 저격' },
+  acid: { name: '산성 분사기', dmg: 2.1, cd: 1.6, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
+    desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
 };
 const WEAPON_IDS = Object.keys(WEAPONS);
 const CAP_NONE = 1e9;   // 최대 타격 수 제한 없음 (능력치를 유한한 수로 두려고 Infinity 대신)
@@ -170,8 +170,8 @@ const PARTS = {
   hunt:   { name: '사냥 본능', abbr: '사냥', min: 0, v: [1.7, 3.35, 6.4, 14], ap: pct('hunt'), d: v => `처치하면 ${HUNT.t}초 동안 공격 속도 +${v}% (최대 ${HUNT.n}번 겹침)` },
   link:   { name: '연결 증폭', abbr: '연결', board: 1, min: 0, v: [1.3, 2.6, 5.2, 13], ap: pct('linkD'), d: v => `이 무기에 이은 블록 하나마다 공격력 +${v}%` },
   heat:   { name: '전투 열기', abbr: '열기', min: 0, v: [7.5, 15, 30, 75], ap: pct('heat'), d: v => `웨이브가 시작되고 시간이 갈수록 공격력이 올라 ${HEAT.t}초에 +${v}%` },
-  crowd:  { name: '난전', abbr: '난전', min: 0, v: [0.53, 1.07, 2.1, 4.9], ap: pct('crowd'), d: v => `공격 범위 안의 적 하나마다 공격력 +${v}% (최대 ${CROWD.n}명)` },
-  lone:   { name: '각개 격파', abbr: '각개', min: 0, max: 2, v: [22, 50, 114, 114], ap: pct('lone'), d: v => `가까이에 다른 적이 없는 적에게 피해 +${v}%` },
+  crowd:  { name: '난전', abbr: '난전', min: 0, v: [0.53, 1.07, 2.1, 4.9], ap: pct('crowd'), d: v => `사거리 안의 적 하나마다 공격력 +${v}% (최대 ${CROWD.n}명)` },
+  lone:   { name: '각개 격파', abbr: '각개', min: 0, v: [1.1, 2.5, 5, 12], ap: pct('lone'), d: v => `사거리 안의 적이 ${CROWD.n}명보다 하나 적을 때마다 공격력 +${v}%` },
   // 기지 파츠 (기지 파츠 칸에만 장착, 효과는 전체에 적용). T33m (사용자 2026-12-13): 기지 파츠 = 특징 있는 기능, 범용 수치는 기지 증강
   // 두 가지 능력을 가진 항목: v = 첫째 수치, w = 둘째 수치 (등급별 배열). ap(s, v, w), d(v, w)
   heal:    { base: true, name: '수리 장치',   min: 0, v: [1.2, 2.4, 4.7, 12], w: [1.8, 3.5, 7, 18], ap: (s, v, w) => { s.heal += v / 100; s.bossHeal += w / 100; }, d: (v, w) => `적을 처치할 때 ${v}% 확률로 최대 체력의 1% 회복 · 보스를 처치하면 체력 ${w}% 회복` },
@@ -247,8 +247,7 @@ const SP_TAG = { boss: '보스 파츠', chal: '도전 파츠' };   // 화면에 
 // T33c 새 파츠·증강 수치
 const HUNT = { t: 3, n: 5 };          // 사냥 본능: 처치 뒤 빨라지는 시간(초), 최대 겹침
 const HEAT = { t: 60 };               // 전투 열기: 웨이브 시작 뒤 이 시간(초)에 가장 큼 (그때까지 고르게 오름)
-const CROWD = { n: 10 };              // 난전: 공격 범위 안의 적을 이만큼까지 센다
-const LONE = { r: 80 };               // 각개 격파: 이 거리(중심 사이) 안에 다른 적이 없으면 '혼자'
+const CROWD = { n: 10 };              // 난전·각개 격파 (짝 파츠, T42): 사거리 안의 적 n 명을 기준으로 난전은 n 명까지 하나마다, 각개 격파는 n 명보다 하나 적을 때마다
 const BALK = { rate: 0.7, crit: 0.45, range: 0.3 };   // 균형 조율: 공격력 v% 에 대한 다른 수치의 비
 // 파츠가 듣는 무기 (ws 가 없으면 모든 무기). 듣지 않는 무기에는 달 수 없다
 const partOn = (id, type) => { const D = PARTS[id]; return !D || !D.ws || D.ws.includes(type); };
@@ -276,7 +275,8 @@ const PART_FIT = {
   stun: ['pulse'],
   kboom: ['mortar'],
   hunt: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla'],
-  lone: ['shotgun', 'mortar'],
+  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid'],
+  lone: ['blaster', 'pulse'],
 };
 // PART_FIT 끝
 // AUG_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
@@ -1116,6 +1116,7 @@ function stats(w) {
   if (S.pacts.length) pactStats(w, s);
   s.evo = !!w.evo;
   s.range = Math.min(1, d.range * rg);
+  s.zone = d.zone ? { hw: (d.zone.hw || 0) * LW * rg, h: (d.zone.h || 0) * LW * rg, r: (d.zone.r || 0) * LW * rg } : null;   // 사거리 모양 (T42, inZone)
   s.lanes = Math.min(5, s.lanes);
   s.radius = (d.radius || 0) * (rg + s.areaPct);
   s.blast = (d.blast || 0) * (rg + s.areaPct);
@@ -2172,15 +2173,7 @@ function fightT() {
   if (CFG.waves && wv) return Math.max(0, S.wt - wv.t0);
   return S.t % PREP.span;
 }
-// 각개 격파: LONE.r 안에 다른 적이 없는 적 (한 시각에 한 번만 센다)
-function isLone(e) {
-  if (e.loT === S.t) return e.lo;
-  let lo = true; const r2 = LONE.r * LONE.r;
-  for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (o === e || o.dead || o.y + o.r <= 0) continue; const dx = o.x - e.x, dy = o.y - e.y; if (dx * dx + dy * dy <= r2) { lo = false; break; } }
-  hide(e, 'loT', S.t); hide(e, 'lo', lo);
-  return lo;
-}
-// 난전: 이 무기의 공격 범위 안 적 수 (공격할 때 센다)
+// 난전·각개 격파: 이 무기의 사거리 안 적 수 (공격할 때 센다, CROWD.n 까지)
 function crowdN(slot, st) {
   const wx = (slot + 0.5) * LW; let n = 0;
   for (let i = 0, m = S.enemies.length; i < m && n < CROWD.n; i++) {
@@ -2227,7 +2220,7 @@ function condMul(e, st) {
   if (st.closePct && e.y > H * 0.65) d *= 1 + st.closePct;
   if (st.heat) d *= 1 + st.heat * Math.min(1, fightT() / HEAT.t);           // 전투 열기 (T33c)
   if (st.crowd && st.w) d *= 1 + st.crowd * Math.min(CROWD.n, st.w.crN || 0);   // 난전: 공격할 때 센 적 수 (T33c)
-  if (st.lone && isLone(e)) d *= 1 + st.lone;                               // 각개 격파 (T33c)
+  if (st.lone && st.w) d *= 1 + st.lone * (CROWD.n - Math.min(CROWD.n, st.w.crN || 0));   // 각개 격파: 공격할 때 센 적 수가 적은 만큼 (T42)
   if (st.onSlow && e.slowT > 0) d *= 1 + st.onSlow;                         // T17o: 상태이상에 걸린 적 추가 피해
   if (e.stunT > 0 && (e.ice ? st.onIce : st.onStun)) d *= 1 + (e.ice ? st.onIce : st.onStun);
   return d;
@@ -2499,7 +2492,15 @@ function bigQuake(st) {
 }
 
 /* ---------- 무기 발사 ---------- */
+// 사거리 모양 (T42, 사용자 2026-12-16): 저격포·박격포·산성은 전장 전체 대신 WEAPONS.zone (레인 폭 LW 단위, 사거리 % 로 커짐, stats 의 s.zone)
+//   hw: 무기 중심에서 가로 반폭 (h 가 있으면 기지에서 세로 h 까지, 없으면 위 끝까지), r: 무기(기지 가운데)를 중심으로 한 원의 반지름
+function inZone(e, wx, z) {
+  if (e.dead || e.y + e.r <= 0) return false;
+  if (z.r) return within(e.x - wx, H - e.y, z.r + e.r * 0.5);
+  return Math.abs(e.x - wx) <= z.hw + e.r * 0.4 && (!z.h || H - e.y <= z.h + e.r);
+}
 function inReach(e, wx, st) {
+  if (st.zone) return inZone(e, wx, st.zone);
   return !e.dead && e.y + e.r > 0 &&
     Math.abs(e.x - wx) <= (st.lanes + 0.5) * LW + e.r * 0.4 &&
     (H - e.y) <= st.range * H + e.r;
@@ -2661,8 +2662,7 @@ function fire(w, slot, st) {
       return true;
     }
     case 'mortar': {
-      let t = null;
-      for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && (!t || e.y > t.y)) t = e;
+      const t = nearest(wx, st);   // 사거리(원) 안에서 기지에 가장 가까운 적 (T42)
       if (!t) return false;
       w.n++;
       fx({ k: 'smoke', d: 0.7, x: wx, y: wy - 14, r: 20 });   // 발사 연기. 핵탄두는 액티브라 따로 (nukeCast, 사용자 2026-12-10)
@@ -2671,7 +2671,7 @@ function fire(w, slot, st) {
         missile(wx, wy, t, st, 1, false, two ? -1 : w.n % 2 ? 1 : -1);
         if (two) {
           let t2 = null;
-          for (const e of S.enemies) if (!e.dead && e !== t && e.y + e.r > 0 && (!t2 || e.y > t2.y)) t2 = e;
+          for (const e of S.enemies) if (e !== t && inReach(e, wx, st) && (!t2 || e.y > t2.y)) t2 = e;
           missile(wx, wy, t2 || t, st, st.mslTwin, false, 1);
         }
         return true;
@@ -2729,14 +2729,14 @@ function fire(w, slot, st) {
       return true;
     }
     case 'rail': {                             // 저격포: 체력이 가장 많은 적을 고르고, 0.25초 조준선을 보인 뒤 발사
-      const pool = S.enemies.filter(e => !e.dead && e.y + e.r > 0).sort((a, b) => b.hp - a.hp);
+      const pool = S.enemies.filter(e => inReach(e, wx, st)).sort((a, b) => b.hp - a.hp);   // 사거리 안 (T42)
       if (!pool.length) return false;
       w.n++;
       setAim(w, railTarget(w, pool, st), wx, wy, st);
       return true;
     }
-    case 'acid': {                             // 산성 분사기: 전장의 무작위 적 위치에 산성 웅덩이를 던진다
-      const live = S.enemies.filter(e => !e.dead && e.y + e.r > 0);
+    case 'acid': {                             // 산성 분사기: 사거리 안 무작위 적 위치에 산성 웅덩이를 던진다
+      const live = S.enemies.filter(e => inReach(e, wx, st));   // 사거리(정사각형) 안의 무작위 적 (T42)
       if (!live.length) return false;
       w.n++;
       for (let k = 0, n = 1 + st.aMulti; k < n && live.length; k++) {
@@ -3068,9 +3068,10 @@ function setAim(w, t, wx, wy, st) {
 //   이중 저격이 노릴 적 (그다음으로 체력이 많은 적)은 건너뛴다
 function maFill(w, st) {
   const L = w.maT;
-  for (let i = L.length - 1; i >= 0; i--) if (L[i].e.dead || L[i].e.y + L[i].e.r <= 0) L.splice(i, 1);
+  const wx = (S.slots.indexOf(w) + 0.5) * LW;   // 사거리 안의 적만 (T42)
+  for (let i = L.length - 1; i >= 0; i--) if (!inReach(L[i].e, wx, st)) L.splice(i, 1);
   if (L.length >= RL.maK) return;
-  const pool = S.enemies.filter(e => !e.dead && e.y + e.r > 0 && !L.some(m => m.e === e)).sort((a, b) => b.hp - a.hp);
+  const pool = S.enemies.filter(e => inReach(e, wx, st) && !L.some(m => m.e === e)).sort((a, b) => b.hp - a.hp);
   const main = w.aimT > 0 && w.aim && !w.aim.dead ? w.aim : pool.length ? railTarget(w, pool, st) : null;
   let skip = st.twin ? 1 : 0, t0 = S.t;
   for (const m of L) t0 = Math.max(t0, m.t0 + RL.maG);
@@ -3108,7 +3109,7 @@ function snipe(w, wx, wy, t, mul, main, st, pool, used, bu, ma, tw) {
 }
 // 저격 표적: 체력이 가장 많은 적 (pool 은 체력 내림차순). 조준 레이저: 고정한 적. 연속 사냥: 한 발(치명타 빼고)에 잡을 수 있는 적이 있으면 그중 체력이 가장 많은 적
 function railTarget(w, pool, st) {
-  if (st.mkD) { const m = w.mk; if (m && !m.dead && m.y + m.r > 0) return m; }   // 조준 레이저: 고정한 적이 살아 있으면 계속 노린다
+  if (st.mkD) { const m = w.mk; if (m && !m.dead && m.y + m.r > 0 && (!st.zone || inReach(m, (S.slots.indexOf(w) + 0.5) * LW, st))) return m; }   // 조준 레이저: 고정한 적이 살아 있고 사거리 안이면 계속 노린다
   if (st.stk) for (const e of pool) if (e.hp <= st.dmg * markMul(w, e, st)) return e;
   return pool[0];
 }
@@ -3124,10 +3125,10 @@ function snipeEnd(w, st, last) {
 }
 function railShoot(w, slot, st) {
   const wx = (slot + 0.5) * LW, wy = H - 2;
-  const pool = S.enemies.filter(e => !e.dead && e.y + e.r > 0).sort((a, b) => b.hp - a.hp);
-  if (!pool.length) return;
+  const pool = S.enemies.filter(e => inReach(e, wx, st)).sort((a, b) => b.hp - a.hp);   // 사거리 안 (T42)
   const aim = w.aim;
-  const first = aim && !aim.dead && aim.y + aim.r > 0 ? aim : railTarget(w, pool, st);   // 표적이 죽었으면 다시 고른다
+  const first = aim && !aim.dead && aim.y + aim.r > 0 ? aim : pool.length ? railTarget(w, pool, st) : null;   // 표적이 죽었으면 다시 고른다 (조준한 적은 조준 중에 사거리를 나가도 쏜다)
+  if (!first) return;
   w.aim = null; w.aimFx = null;
   if (st.mkD) {                              // 조준 레이저: 고정한 적을 쏠 때마다 겹이 쌓인다 (새로 고정하면 처음부터)
     if (w.mk === first) w.mkN = Math.min(MARK_MAX, (w.mkN || 0) + 1);
@@ -3154,10 +3155,10 @@ function railShoot(w, slot, st) {
 // 이중 저격의 한 발 (주 저격 TWIN_GAP 초 뒤): 고른 적 (죽었으면 주 표적이 아닌 체력이 가장 많은 적)
 function twinShot(w, slot, st) {
   w.tq = 0;
-  const pool = S.enemies.filter(e => !e.dead && e.y + e.r > 0).sort((a, b) => b.hp - a.hp);
+  const pool = S.enemies.filter(e => inReach(e, (slot + 0.5) * LW, st)).sort((a, b) => b.hp - a.hp);   // 사거리 안 (T42)
   const [tt, m0] = w.twT || []; let t = tt; hide(w, 'twT', null);
   if (!st.twin) return;
-  if (!t || t.dead || t.y + t.r <= 0) t = pool.find(e => e !== m0);
+  if (!t || !pool.includes(t)) t = pool.find(e => e !== m0);
   snipeW = w; snipeN = 0;
   if (t) snipe(w, (slot + 0.5) * LW, H - 2, t, st.twin, false, st, pool, [t], st.bst ? 1 : 0, 0, 1);
   snipeEnd(w, st, !(w.bq > 0));
@@ -3166,9 +3167,9 @@ function twinShot(w, slot, st) {
 // 점사의 뒤 발: 같은 표적 (죽었으면 고정한 적, 없으면 체력이 가장 많은 적). 피해 bstD, 표식 대상이면 겹수 보너스도 받는다
 function burstShot(w, slot, st) {
   if (!st.bst) { w.bq = 0; return; }
-  const pool = S.enemies.filter(e => !e.dead && e.y + e.r > 0).sort((a, b) => b.hp - a.hp);
+  const wx = (slot + 0.5) * LW, pool = S.enemies.filter(e => inReach(e, wx, st)).sort((a, b) => b.hp - a.hp);   // 사거리 안 (T42)
   let t = w.bTg;
-  if (!t || t.dead || t.y + t.r <= 0) t = w.mk && !w.mk.dead && w.mk.y + w.mk.r > 0 ? w.mk : pool[0];   // 조준 레이저: 고정한 적 (표식 이전으로 옮겨 간 적)
+  if (!t || t.dead || t.y + t.r <= 0) t = w.mk && inReach(w.mk, wx, st) ? w.mk : pool[0];   // 조준 레이저: 고정한 적 (표식 이전으로 옮겨 간 적)
   snipeW = w; snipeN = 0;
   if (!t) { w.bq = 0; snipeEnd(w, st, true); return; }
   hide(w, 'bTg', t);
@@ -3669,7 +3670,7 @@ function skillStep(w, i, st, dt) {
       if (!st.bcC) break;
       w.bcW = (w.bcW == null ? 1 : w.bcW) - dt;
       if (w.bcW > 0) break;
-      let t = null; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && (!t || e.hp > t.hp)) t = e;
+      let t = null; for (const e of S.enemies) if (inReach(e, wx, st) && (!t || e.hp > t.hp)) t = e;   // 사거리 안 (T42)
       if (!t) { w.bcW = 0.2; break; }
       w.bcW = RL.bcCd; beaconGo(w, i, st, t);
       break;
@@ -4455,7 +4456,7 @@ function step(dt) {
     }
     if (!idle && w.cd <= 0 && !(w.bq > 0) && !(w.tq > 0) && !(w.aimT > 0)) {   // 조준과 점사·이중 저격이 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
       const st = stats(w);
-      if (st.crowd) w.crN = crowdN(i, st);   // 난전 (T33c)
+      if (st.crowd || st.lone) w.crN = crowdN(i, st);   // 난전·각개 격파 (T33c, T42)
       const c3 = st.third && (w.n + 1) % 3 === 0;   // 과충전 (T33c): 이번이 3번째 공격이면 공격력을 올린 사본으로 쏜다 (fire 가 성공하면 w.n 이 1 오름)
       if (c3 && w.type === 'rail') w.a3 = 1;
       if (fire(w, i, c3 ? th3St(st) : st)) {
@@ -5393,7 +5394,7 @@ const Core = {
   WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
