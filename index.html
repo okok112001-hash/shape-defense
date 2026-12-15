@@ -2845,7 +2845,7 @@ Object.defineProperty(ENEMIES, 'ghost', { enumerable: false, value: { hp: 340, s
 Object.defineProperty(ENEMIES.jammer, 'pipeHint', { enumerable: false, value: '봉쇄 블록을 만듭니다. 이어진 무기는 쏘지 못합니다' });
 for (const [k, t] of [['corrode', '부식 블록을 만듭니다. 이어진 무기는 약해지고 부식이 번집니다'], ['shield', '많이 때린 무기를 방패로 막습니다'], ['split', '죽으면 둘로, 또 둘로 갈라집니다'], ['giant', '아주 크고 단단합니다'], ['charge', '가장 적게 때린 무기 쪽으로 옮겨 갑니다']])
   Object.defineProperty(ENEMIES[k], 'pipeHint', { enumerable: false, value: t });
-// 보스는 처음부터 무작위 (같은 보스가 연달아 나오지 않음). 10번째마다는 천칭
+// 보스는 처음부터 무작위 (같은 보스가 연달아 나오지 않음). 7번째마다는 천칭
 const BOSS_IDS = ['giant', 'split', 'summon', 'jammer', 'shield', 'jumble', 'corrode', 'charge', 'stone', 'ghost', 'gold'];
 let AB_FIRST = 1.5;   // 보스 능력을 처음 쓰기까지(초). 나타나자마자 곧 쓴다
 let CHG_WAIT = 10, CHG_FIRST = AB_FIRST, CHG_WARN = 4, CHG_DASH = 0.9, CHG_SPD = 9, CHG_SIDE = 600;   // 돌격체: 걷는 시간, 첫 돌진까지, 예고(멈춤), 돌진 시간, 돌진 속도 배수, 옆으로 옮기는 속도(px/초)
@@ -2911,7 +2911,7 @@ const WAVES = {
 const WAVE_IDS = Object.keys(WAVES);
 const ELITE_HP = 3, ELITE_R = 1.15, ELITE_LEAK = 2;            // 정예: 체력(과 재화) x3, 크기, 기지 피해 배수
 const SWARM_GRP = 4;                                           // 보통 무리 크기
-// 천칭: 10번째 보스마다 일반 선택 대신 나온다. 체력은 같은 시점 거대체의 2.2배, 속도는 거대체와 같다.
+// 천칭: 7번째 보스마다 일반 선택 대신 나온다 (사용자 2026-12-16: 10 -> 7. 사냥철의 둘째 보스는 세지 않는다: 웨이브마다 기본 보스 하나만 센다). 체력은 같은 시점 거대체의 2.2배, 속도는 거대체와 같다.
 // 열거되지 않는 속성으로 둔다 (벤치가 ENEMIES 전체를 해시해 보정 캐시를 만들기 때문, 그리고 도움말의 일반 보스 목록에서 빼기 위해)
 // 황금체 (T11②, 사용자 수정 2026-11-19): 보스 중 하나. 보스 웨이브에 다른 보스처럼 나오고 (일반 적도 함께), 황금 티켓을 쓰면 다음 보스가 황금체가 된다.
 // 나타난 뒤 T초 동안 한 레인에서 꾸준히 내려와 기지에 닿는다 (거대체만큼 기지 피해).
@@ -2931,7 +2931,7 @@ Object.defineProperty(ENEMIES, 'gold', { enumerable: false, value: { hp: ENEMIES
 const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 0.3, r: 24, waves: 0.5, old: 3, gens: 3, partN: 2,
   yc0: 0.3, yc1: 0.62, ay: 0.16, per0: 2.6, per1: 3.6 };
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
-const SCALE_EVERY = 10;
+const SCALE_EVERY = 7;
 let SCALE_HP = 2.2, SCALE_T = 8;   // 교대 간격 8초 (사용자 2026-12-06, 4 -> 8)
 const SCALE_HV = [0, 0.5], SCALE_LT = [2, 2];   // [받는 피해 배수, 이동 속도 배수]: 단단함 = 일식(무적, 느림) / 연약함 = 해(2배 피해, 2배 빠름. 3배는 거대체보다 화력이 약 1.37배 더 들어 2로 되돌림, 사용자 2026-12-06)
 Object.defineProperty(ENEMIES, 'scale', { enumerable: false, value: { hp: ENEMIES.giant.hp * SCALE_HP, speed: ENEMIES.giant.speed, r: 56, leak: 25, gold: 60, boss: true, name: '천칭',
@@ -4014,9 +4014,9 @@ function waveStep(dt) {
   while (S.spawnAcc >= 1) { S.spawnAcc -= 1; waveSpawn(wv); }
   if (S.wTick > 0 && S.wEnd - S.wt <= S.wTick) { S.wTick--; if (S.spawnAcc > -1e6) snd('tick'); }   // 다음 웨이브 3초 전부터 초읽기
 }
-function spawnBoss(force) {
+function spawnBoss(force, extra) {
   // 처음부터 무작위 (같은 보스가 연달아 나오지 않음). S.bossOnly 가 있으면 그 보스만 (벤치의 보스 시나리오는 거대체). force: 테스트 모드에서 고른 보스
-  const nat = (S.bossN + 1) % SCALE_EVERY === 0, isScale = !force && (nat || S.dT > 0);   // 10번째, 20번째... 보스는 천칭. 거래 티켓(S.dT): 이번 보스도 천칭
+  const nat = !extra && (S.bossN + 1) % SCALE_EVERY === 0, isScale = !force && !extra && (nat || S.dT > 0);   // 7번째, 14번째... 보스는 천칭. extra: 사냥철의 둘째 보스(세지 않고 천칭도 되지 않음). 거래 티켓(S.dT): 이번 보스도 천칭
   if (isScale && !nat) S.dT = 0;
   const wd = !force && !isScale && !S.bossOnly && S.wd ? S.wd : null;      // 보스 수배서: 고른 보스 (천칭 차례는 건너뛴다)
   const tk = !force && !isScale && !wd && !S.bossOnly && S.gT > 0;         // 황금 티켓: 이번 보스는 황금체
@@ -4028,7 +4028,7 @@ function spawnBoss(force) {
   // 예고(WARN_T초) 동안 등장 자리가 고정된다. 예고가 끝나면 그 자리에 나타난다 (위에서 걸어 들어오지 않는다)
   S.pendingBoss = { type, lane, t: WARN_T, x: (lane + 0.5) * LW, y: BAL.bossY };
   if (wd) S.pendingBoss.wd = 1;
-  S.bossN++;
+  if (!extra) S.bossN++;
   fx({ k: 'warn', d: 3.2, text: ENEMIES[type].name, hint: (S.m3 && ENEMIES[type].pipeHint) || ENEMIES[type].hint, ty: type });
   snd(type === 'gold' ? 'goldboss' : 'warn');
 }
@@ -7148,7 +7148,7 @@ function prepStep(dt) {
   if (el < sT) S.spawnAcc += (wv.tide && el >= wv.tide.at ? wv.tide.rate : wv.rate) * dt;   // 밀물: 마지막 몇 초는 따로 몰려 나온다
   while (S.spawnAcc >= 1) { S.spawnAcc -= 1; waveSpawn(wv); }
   if (wv.bq.length && !S.pendingBoss && S.wt - wv.t0 >= wv.bq[0] - WARN_T) {   // 보스: 예고(WARN_T초)가 끝나는 때가 bq 의 시각
-    const i = (wv.bt ? wv.bt.length : 1) - wv.bq.length; wv.bq.shift(); spawnBoss();
+    const i = (wv.bt ? wv.bt.length : 1) - wv.bq.length; wv.bq.shift(); spawnBoss(null, i > 0);
     S.pendingBoss.wb = wv.n * 10 + i;      // 웨이브 막대의 몇 번째 보스인지 (화면용. 나타나면 적에게 옮긴다)
   }
   if (el >= sT && !wv.bq.length && !S.pendingBoss && !S.enemies.some(e => !e.dead && !e.cr)) {   // 웨이브를 막았다: 정비 시간
@@ -7173,8 +7173,8 @@ function chalAfter(dn, was) {
   if (bstats().clean) bdirty();                       // 무결점 훈장: 이어진 수가 바뀌었다
   S.chLast = off;                                       // 제안이 뜬 바로 다음 정비에는 굴리지 않는다 (받았든 넘겼든)
 }
-// 다음 웨이브에 천칭이 나올 차례인가 (사냥철이면 그 웨이브의 두 보스 중 하나라도. 천칭은 보스 수로 센다)
-function chalScaleNext() { if (S.dT) return true; const k = hasPact('hunt') ? PACT.huntAt.length : 1; for (let i = 1; i <= k; i++) if ((S.bossN + i) % SCALE_EVERY === 0) return true; return false; }
+// 다음 웨이브에 천칭이 나올 차례인가 (천칭은 웨이브의 기본 보스 하나만 센다. 사냥철의 둘째 보스는 세지 않는다)
+function chalScaleNext() { return !!S.dT || (S.bossN + 1) % SCALE_EVERY === 0; }
 // 조건 2개를 고른다 (r: 난수열, pre: 미리 정한 것). 같은 묶음(시간)은 둘이 함께 걸리지 않는다
 function chalConds(r, pre) {
   const out = []; for (const id of pre || []) if (CHAL_C[id] && out.indexOf(id) < 0 && !out.some((o) => CHAL_C[o].g && CHAL_C[o].g === CHAL_C[id].g)) out.push(id);
@@ -9972,7 +9972,7 @@ const BOSS_HELP = {
   stone: [`블록 하나를 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않습니다. 돌이 생길 때 망치 블록이 하나 함께 생기고, 망치 블록을 돌 쪽으로 밀면 돌이 깨져 둘 다 원래 블록으로 돌아옵니다. 망치 블록은 원래 블록처럼 이어집니다.`, '예고된 칸의 블록은 빼 두세요. 망치는 아무 돌이나 깰 수 있습니다.'],
   ghost: [`블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
   gold: ['맞힐 때마다 깎은 만큼 재화가 나옵니다. 쓰러뜨리면 전설 파츠. 있는 동안 블록판에 황금 블록이 생깁니다. 황금 블록은 어느 무기에나 이어집니다.', `황금 블록을 무기에 이을수록 황금체에게 주는 피해가 커집니다(하나마다 +${Math.round(C.GOLD.blkDmg * 100)}%).`],
-  scale: [`${C.SCALE_T}초마다 해와 일식이 바뀝니다. 일식일 때는 피해를 입지 않고 느리게 움직이고, 해일 때는 피해가 크게 들어가지만 아주 빠르게 움직입니다. 10번째 보스마다 나타나고, 쓰러뜨리면 거래를 제안합니다.`, '해일 때 화력을 몰아 주세요. 달이 오른쪽 아래에서 다가와 해를 덮으면 일식이 시작되고, 빛 테가 다 차면 끝납니다.'],
+  scale: [`${C.SCALE_T}초마다 해와 일식이 바뀝니다. 일식일 때는 피해를 입지 않고 느리게 움직이고, 해일 때는 피해가 크게 들어가지만 아주 빠르게 움직입니다. 7번째 보스마다 나타나고, 쓰러뜨리면 거래를 제안합니다.`, '해일 때 화력을 몰아 주세요. 달이 오른쪽 아래에서 다가와 해를 덮으면 일식이 시작되고, 빛 테가 다 차면 끝납니다.'],
 };
 function bossCard(t) {
   const d = C.ENEMIES[t], h = BOSS_HELP[t] || [d.hint, (d.tip || [])[1] || ''];

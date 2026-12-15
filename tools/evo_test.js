@@ -1225,7 +1225,7 @@ function scene(type, lines, secs, opt) {
 {
   const DT = 1 / 30, WT = CFG.waveT;
   const run = (S, T, each, stop) => { while (stop ? !stop() : S.t < T) { Core.step(DT); S.hp = S.maxHp; if (S.pendingAug) Core.skipAug(true); if (S.pendingPact) Core.skipPact(); if (each) each(); } };
-  // (a) 20초마다 웨이브, 1웨이브는 평소, 같은 종류가 연달아 오지 않음, 3웨이브마다 보스 웨이브, 10번째 보스는 천칭, 첫 보스는 무작위
+  // (a) 20초마다 웨이브, 1웨이브는 평소, 같은 종류가 연달아 오지 않음, 3웨이브마다 보스 웨이브, 7번째 보스는 천칭, 첫 보스는 무작위
   const firsts = new Set();
   for (let sd = 1; sd <= 12; sd++) {
     const S = game(sd); S.hp = S.maxHp = 1e9;
@@ -1240,8 +1240,9 @@ function scene(type, lines, secs, opt) {
     }
     const nb = log.filter((w) => !w.boss);
     for (let i = 1; i < nb.length; i++) if (nb[i].v !== 'gold') assert.notStrictEqual(nb[i].v, nb[i - 1].v, '같은 종류 연속');   // 황금 웨이브는 티켓이나 미룬 것이 이어지면 연달아 올 수 있다
-    assert.strictEqual(bosses.length, 10); assert.strictEqual(bosses[9], 'scale', '10번째는 천칭');
-    for (let i = 1; i < 9; i++) assert.notStrictEqual(bosses[i], bosses[i - 1], '같은 보스 연속');
+    assert.strictEqual(bosses.length, 10); assert.strictEqual(bosses[6], 'scale', '7번째는 천칭'); assert.strictEqual(bosses.filter((x) => x === 'scale').length, 1);
+    for (let i = 1; i < 6; i++) assert.notStrictEqual(bosses[i], bosses[i - 1], '같은 보스 연속');
+    for (let i = 8; i < 10; i++) assert.notStrictEqual(bosses[i], bosses[i - 1], '같은 보스 연속');
     for (const b of bosses) assert(b === 'scale' || Core.BOSS_IDS.includes(b));
     firsts.add(bosses[0]);
   }
@@ -1382,7 +1383,7 @@ function scene(type, lines, secs, opt) {
     const ps = S.inv.filter(Boolean); assert(e.dead && ps.length === 2 && ps.every((p) => p.g === 3), '사냥철: 전설 둘'); }
   // (d) 사용자 2026-12-16: 다음 보스를 정하는 것은 연속으로 못 쓰고(티켓 두 장도), 다음 보스가 천칭이면 못 쓴다
   {
-    const S = game(26); S.spawnAcc = -1e9; S.hp = S.maxHp = 1e9; S.slots[2] = null; S.bossN = 9; S.cheat = {};
+    const S = game(26); S.spawnAcc = -1e9; S.hp = S.maxHp = 1e9; S.slots[2] = null; S.bossN = 6; S.cheat = {};
     run(S, 5);
     let r = Core.useTicket(Core.test.ticket()); assert(!r.ok && r.reason === 'scale' && !S.gT, '천칭 차례에는 못 씀');
     S.bossN = 4; r = Core.useTicket(Core.test.ticket()); assert(r.ok && S.gT === 1, '보통 차례에는 씀');
@@ -2336,10 +2337,10 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     for (let i = 0; i < N; i++) { const before = S1.chLast; const o = cycle(S1, 0); if (!before && S1.chS >= C.streak) rolls++; if (o) off++; next(); }
     assert(Math.abs(off / rolls - 0.3) < 0.04 && off / N < 0.3 / 1.3 + 0.04, '제안 확률 30% (굴린 정비 ' + rolls + ' 중 ' + off + ')');
     C.p = 1;
-    // 천칭 차례(다음 보스가 10번째)면 제안하지 않는다. 사냥철이면 그 웨이브의 보스 둘 중 하나라도
+    // 천칭 차례(다음 보스가 7번째)면 제안하지 않는다. 사냥철이면 그 웨이브의 보스 둘 중 하나라도
     const sc = (bossN, pacts) => { const X = pipe(104); X.pacts = pacts; X.chS = 5; X.chLast = false; X.bossN = bossN; return !!cycle(X, 0); };
-    assert(sc(8, []) && !sc(9, []) && sc(10, []) && sc(18, []) && !sc(19, []), '천칭 차례 제외');
-    assert(sc(7, ['hunt']) && !sc(8, ['hunt']) && !sc(9, ['hunt']) && sc(10, ['hunt']), '사냥철: 두 보스 중 하나라도 천칭이면 제외');
+    assert(sc(5, []) && !sc(6, []) && sc(7, []) && sc(12, []) && !sc(13, []), '천칭 차례 제외');
+    assert(sc(5, ['hunt']) && !sc(6, ['hunt']) && sc(7, ['hunt']), '사냥철도 기본 보스 하나만 센다');
     // 테스트 모드: 조건을 줄 수 있다, 시간 묶음 규칙, 7개 모두 나온다
     const X = pipe(105); assert.strictEqual(T.chal(), null, '웨이브 중엔 안 됨'); toRest(X);
     const seen = new Set();
@@ -2716,7 +2717,7 @@ Core.seed(null);
   const go = (S) => { assert(Core.prepGo(), '다음 웨이브'); S.prep.rdy = 0; };
   const boss = (S) => { for (let i = 0; i < 30 * 60 && !S.pendingBoss; i++) { for (const e of S.enemies) if (!e.cr) e.dead = true; Core.step(1 / 30); } return S.pendingBoss; };
   // 거래 티켓: 다음 웨이브 보스가 천칭, 원래 천칭 차례에는 못 쓰고 도전 제안은 접는다. 다음 것은 보통 보스
-  { const S = pipe(201); rest(S); S.inv[0] = Core.mkItem('deal'); S.inv[1] = Core.mkItem('deal'); S.bossN = 9; assert.strictEqual(Core.itemBlock(0), 'scale', '원래 천칭 차례');
+  { const S = pipe(201); rest(S); S.inv[0] = Core.mkItem('deal'); S.inv[1] = Core.mkItem('deal'); S.bossN = 6; assert.strictEqual(Core.itemBlock(0), 'scale', '원래 천칭 차례');
     S.bossN = 4; S.chOff = { c: ['regen', 'guard'], t: 0 }; assert(Core.useItem(0).ok && !S.inv[0] && !S.chOff); assert.strictEqual(Core.useItem(1).reason, 'set', '한 번에 하나');
     S.gT = 1; go(S); assert.strictEqual(boss(S).type, 'scale'); assert(S.gT === 1 && !S.dT, '황금 티켓은 그다음'); rest(S); go(S); assert.strictEqual(boss(S).type, 'gold'); }
   // 보스 수배서: 고른 보스가 나오고 처치하면 그 보스 파츠
