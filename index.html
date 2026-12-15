@@ -3421,7 +3421,7 @@ function useItem(i, arg) {
   }
   if (it.id === 'pouch' && it.n > pn) it.n -= pn; else S.inv[i] = null;
   S.invDirty = true;
-  if (it.id === 'deal') { S.dT = 1; if (S.chOff) { S.chOff = null; S.chLast = false; } }   // 천칭이 나오는 웨이브에는 도전 제안이 없다
+  if (it.id === 'deal') S.dT = 1;
   else if (it.id === 'flare') S.flr = 1;
   else if (it.id === 'pouch') S.pch = (S.pch || 0) + pn;
   else if (it.id === 'wanted') S.wd = arg;
@@ -7168,12 +7168,12 @@ function chalAfter(dn, was) {
   if (was) chalReward();
   S.chS = S.wr && S.wr.d > 0 ? 0 : (S.chS || 0) + 1;   // 피해 없이 막은 웨이브가 이어진 수 (도전 웨이브도 한 웨이브)
   let off = false;
-  if (!S.chLast && S.chS >= CHAL.streak && !chalScaleNext() && rndG() < Math.max(CHAL.p, bstats().chalP)) {   // 도전자의 인장: 확률이 오른다
+  if (!S.chLast && S.chS >= CHAL.streak && rndG() < Math.max(CHAL.p, bstats().chalP)) {   // 도전자의 인장: 확률이 오른다
     S.chOff = { c: chalConds(subG()), t: 0 }; off = true; }   // t: 묻는 중 남은 시간 (다음 웨이브를 누르면 CHAL.wait)
   if (bstats().clean) bdirty();                       // 무결점 훈장: 이어진 수가 바뀌었다
   S.chLast = off;                                       // 제안이 뜬 바로 다음 정비에는 굴리지 않는다 (받았든 넘겼든)
 }
-// 다음 웨이브에 천칭이 나올 차례인가 (천칭은 웨이브의 기본 보스 하나만 센다. 사냥철의 둘째 보스는 세지 않는다)
+// 다음 웨이브에 천칭이 나올 차례인가 (보스를 정하는 아이템이 못 쓰는 때. 도전 제안과는 상관없다, 사용자 2026-12-16. 천칭은 웨이브의 기본 보스 하나만 센다. 사냥철의 둘째 보스는 세지 않는다)
 function chalScaleNext() { return !!S.dT || (S.bossN + 1) % SCALE_EVERY === 0; }
 // 조건 2개를 고른다 (r: 난수열, pre: 미리 정한 것). 같은 묶음(시간)은 둘이 함께 걸리지 않는다
 function chalConds(r, pre) {
@@ -7436,7 +7436,7 @@ const test = {
     if (!testIdle()) return false;
     return !!spawnCrate();
   },
-  // 도전 제안 띄우기: 정비 때 바로 묻는다 (연속 수·간격·천칭 조건은 보지 않는다). ids: 넣을 조건 (모자라면 무작위로 채움). 반환: 제안 또는 null
+  // 도전 제안 띄우기: 정비 때 바로 묻는다 (연속 수·간격 조건은 보지 않는다). ids: 넣을 조건 (모자라면 무작위로 채움). 반환: 제안 또는 null
   chal(ids) {
     const P = S && S.prep;
     if (!testIdle() || !P || P.phase !== 'rest' || !S.m3 || S.augQ || (S.chRw && !S.chRw.done)) return null;

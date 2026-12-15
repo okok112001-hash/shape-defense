@@ -2312,7 +2312,7 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
   S.base.parts = [null, null, null, null]; S.base.augs = [{ id: 'h_shield', g: 3 }, { id: 'h_shield', g: 3 }, { id: 'h_shield', g: 3 }]; Core.bdirty(); assert(Core.bstats().shield === 0.6, '방패 상한 60%');
 }
 ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 더함, 기절·얼림 출처마다 시간 더함, 냉각탄 얼림·발화 장치 화상, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
-/* 17. 도전 웨이브 (T11④ ①): 제안 규칙(연속 수·간격·천칭·30%), 난이도 n+2 와 웨이브 번호 n+3, 장기전·이자, 카드 10장, 조건 7개, 수치 조절 */
+/* 17. 도전 웨이브 (T11④ ①): 제안 규칙(연속 수·간격·30%), 난이도 n+2 와 웨이브 번호 n+3, 장기전·이자, 카드 10장, 조건 7개, 수치 조절 */
 {
   const DT = 1 / 30, P = Core.PREP, C = Core.CHAL, T = Core.test, BAL_ = Core.BAL; P.ready = P.ready0 = 0;
   const pipe = (sd) => { Core.seed(sd); T.newGame({ god: true }, 520, 'pipe'); const S = Core.S; S.bossOnly = 'giant'; return S; };
@@ -2337,10 +2337,9 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     for (let i = 0; i < N; i++) { const before = S1.chLast; const o = cycle(S1, 0); if (!before && S1.chS >= C.streak) rolls++; if (o) off++; next(); }
     assert(Math.abs(off / rolls - 0.3) < 0.04 && off / N < 0.3 / 1.3 + 0.04, '제안 확률 30% (굴린 정비 ' + rolls + ' 중 ' + off + ')');
     C.p = 1;
-    // 천칭 차례(다음 보스가 7번째)면 제안하지 않는다. 사냥철이면 그 웨이브의 보스 둘 중 하나라도
+    // 천칭 차례(다음 보스가 7번째)에도 제안은 온다
     const sc = (bossN, pacts) => { const X = pipe(104); X.pacts = pacts; X.chS = 5; X.chLast = false; X.bossN = bossN; return !!cycle(X, 0); };
-    assert(sc(5, []) && !sc(6, []) && sc(7, []) && sc(12, []) && !sc(13, []), '천칭 차례 제외');
-    assert(sc(5, ['hunt']) && !sc(6, ['hunt']) && sc(7, ['hunt']), '사냥철도 기본 보스 하나만 센다');
+    assert(sc(5, []) && sc(6, []) && sc(7, []), '천칭 차례에도 제안이 온다 (사용자 2026-12-16)');
     // 테스트 모드: 조건을 줄 수 있다, 시간 묶음 규칙, 7개 모두 나온다
     const X = pipe(105); assert.strictEqual(T.chal(), null, '웨이브 중엔 안 됨'); toRest(X);
     const seen = new Set();
@@ -2520,7 +2519,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   }
   C.p = 0.3;
 }
-ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난이도 n+2·번호 n+3, 장기전 +3·이자 3번, 카드 10장(4/4/2)·고른 3장, 급습·밀물·선봉·재생·저항·호위대·잡석, 수치 조절');
+ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n+2·번호 n+3, 장기전 +3·이자 3번, 카드 10장(4/4/2)·고른 3장, 급습·밀물·선봉·재생·저항·호위대·잡석, 수치 조절');
 /* T18. 특별 파츠: 보스 전리품·도전 훈장 */
 {
   const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
@@ -2716,9 +2715,9 @@ Core.seed(null);
   const rest = (S) => { S.prep.phase = 'rest'; S.prep.rdy = 0; S.enemies = []; S.pendingBoss = null; S.wave.bq = []; S.inv.fill(null); S.chOff = null; S.drops = []; };
   const go = (S) => { assert(Core.prepGo(), '다음 웨이브'); S.prep.rdy = 0; };
   const boss = (S) => { for (let i = 0; i < 30 * 60 && !S.pendingBoss; i++) { for (const e of S.enemies) if (!e.cr) e.dead = true; Core.step(1 / 30); } return S.pendingBoss; };
-  // 거래 티켓: 다음 웨이브 보스가 천칭, 원래 천칭 차례에는 못 쓰고 도전 제안은 접는다. 다음 것은 보통 보스
+  // 거래 티켓: 다음 웨이브 보스가 천칭, 원래 천칭 차례에는 못 쓴다 (도전 제안은 그대로). 다음 것은 보통 보스
   { const S = pipe(201); rest(S); S.inv[0] = Core.mkItem('deal'); S.inv[1] = Core.mkItem('deal'); S.bossN = 6; assert.strictEqual(Core.itemBlock(0), 'scale', '원래 천칭 차례');
-    S.bossN = 4; S.chOff = { c: ['regen', 'guard'], t: 0 }; assert(Core.useItem(0).ok && !S.inv[0] && !S.chOff); assert.strictEqual(Core.useItem(1).reason, 'set', '한 번에 하나');
+    S.bossN = 4; S.chOff = { c: ['regen', 'guard'], t: 0 }; assert(Core.useItem(0).ok && !S.inv[0] && S.chOff); assert.strictEqual(Core.useItem(1).reason, 'set', '한 번에 하나');
     S.gT = 1; go(S); assert.strictEqual(boss(S).type, 'scale'); assert(S.gT === 1 && !S.dT, '황금 티켓은 그다음'); rest(S); go(S); assert.strictEqual(boss(S).type, 'gold'); }
   // 보스 수배서: 고른 보스가 나오고 처치하면 그 보스 파츠
   for (const t of Core.WANTED) { const S = pipe(202); rest(S); S.inv[0] = Core.mkItem('wanted'); assert.strictEqual(Core.useItem(0).reason, 'target'); assert(!Core.useItem(0, 'gold').ok && Core.useItem(0, t).ok);
