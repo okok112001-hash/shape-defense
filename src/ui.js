@@ -10810,6 +10810,10 @@ function m3Engr(t, col) {                        // 한 가지 색으로만 그�
   if (!(k in m3ic)) { m3ic[k] = null; loadSvgImg(icon(t, 64).split(C.WEAPONS[t].color).join(col)).then(im => { m3ic[k] = im; }); }
   return m3ic[k];
 }
+function m3SlabDots(g, x, y, h, t) {   // 석판이 이음 몇 개로 세는지 (점 SLAB_N 개, 석판 그림과 같은 자리)
+  const col = C.WEAPONS[t].color, light = theme.scheme === 'light';
+  for (let n = C.SLAB_N, i = 0; i < n; i++) { const k = (i - (n - 1) / 2) * 1.4; g.fillStyle = `rgba(255,255,255,${light ? 0.8 : 0.22})`; g.beginPath(); g.arc(x + k * h * 0.2 + 0.5, y + h * 0.73 + 0.7, 1.7, 0, 6.3); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x + k * h * 0.2, y + h * 0.73, 1.7, 0, 6.3); g.fill(); }
+}
 function m3Slab(g, x, y, R, o, u, lit, now) {
   const h = R * 1.08, id = o.id, t = o.s, col = C.WEAPONS[t].color, light = theme.scheme === 'light', a0 = g.globalAlpha;
   const c = (k) => h * (0.2 + 0.26 * hash(id * 2.7 + k * 3.1)), j = (k) => h * 0.07 * hash(id * 4.9 + k * 1.7);   // 깎인 모서리, 조금 들쭉날쭉한 변
@@ -10831,7 +10835,7 @@ function m3Slab(g, x, y, R, o, u, lit, now) {
     g.globalAlpha = a0 * (light ? 0.5 : 0.8); g.drawImage(dk, -s - 0.5, oy - s - 0.9, s * 2, s * 2);
     g.globalAlpha = a0; g.drawImage(im, -s, oy - s, s * 2, s * 2);
   }
-  for (const k of [-1.4, 0, 1.4]) { g.fillStyle = `rgba(255,255,255,${light ? 0.8 : 0.22})`; g.beginPath(); g.arc(k * h * 0.2 + 0.5, h * 0.73 + 0.7, 1.7, 0, 6.3); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(k * h * 0.2, h * 0.73, 1.7, 0, 6.3); g.fill(); }
+  m3SlabDots(g, 0, 0, h, t);
   g.restore();
   poly(1, 0, 0); g.lineWidth = 2; if (e < 1) { g.strokeStyle = TC.stone; g.stroke(); } g.strokeStyle = rgba(col, e); g.stroke();
   if (e < 1 && !RM.matches) {                    // 끌 끝의 불티와 떨어지는 돌가루
@@ -11148,7 +11152,7 @@ function m3Draw(dt) {
   if (b.ev.length) m3Ev(b, now);
   if (pa > 0) { g.globalAlpha = pa * pa * (3 - 2 * pa); m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt); g.globalAlpha = 1; }   // 무기와 이어진 블록 아래에 물길
   const pts = [], glw = [];                      // 망치로 깰 돌의 칸 (망치 표식이 가까운 돌 쪽으로 두드린다), 빛나는 돌
-  b.g.forEach((o, i) => { if (o && o.pt && o.st) pts.push(i); });
+  b.g.forEach((o, i) => { if (o && o.st && (o.pt || o.sv)) pts.push(i); });   // 석판 각인기의 돌도 깬다
   const ht = m3t && !m3t.done && b.g[m3t.i], held = ht && ht.hm && !ht.st ? m3t.i : -1;   // 집어 든 망치 블록
   const bl = abBlink(now), wr = [], gwr = [];   // gwr: 망령 예고 (블록을 따라 움직인다)               // 예고 칸 (교란: 줄, 석화: 칸) [x, y, 너비, 높이, 색, 나타난 정도, 그림, 남은 시간]
   if (jw) for (const r of jw.rows) wr.push([3, M3TOP + r * ch + 1, rc.width - 6, ch - 2, ECOL.jumble, Math.min(1, (AW - jw.t) / 0.2), G_MIX, jw.t]);
@@ -11228,6 +11232,7 @@ function m3Draw(dt) {
       if (o.sl > 0) v.lr = o.sl;                  // 일찍 풀려도 남은 시간의 붉은 기운이 한 번에 사라지지 않게
       if (f > 0) m3Seal(g, x, y, R, o.s, rm ? 1 : Math.min(1, (now - v.lt) / 650), f, v.lr || 0);
       else { v.lt = v.lx = 0; m3Block(g, x, y, R, o.s); }
+      if (o.sv) m3SlabDots(g, x, y, R * 1.08, o.s);   // 깬 석판 (임시 그림: 석판의 점만 남긴 보통 블록)
     }
     const cq = creep && creep.get(i);
     if (cq) { v.cd = cq; v.ca = 1; } else if (v.ca > 0) v.ca = Math.max(0, v.ca - dt * 2.5);   // 떼어 놓거나 번지면 옅어진다
@@ -11258,7 +11263,7 @@ function m3Draw(dt) {
       if (f <= 0) v.ht = v.hx = 0;
       else m3Ghost(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.ht) / 1000), f, o.gh || 0, now);
     } else if (v.wt && !o.st && o.s !== 'gold') m3Ghost(g, x, y, R, o.id, GW_U * Math.max(0, 1 - (o.ghw || 0) / C.GHOST.warn), 1, 0, now);   // 예고 동안 안개가 아래에서 조금씩 스민다
-    if (o.pt && o.st && !o.sv) {                 // 망치를 집으면 돌이 빛난다 (바로 옆 돌은 더)
+    if (o.st && (o.pt || o.sv)) {                // 망치를 집으면 돌이 빛난다 (바로 옆 돌은 더)
       const f = held < 0 ? 0 : Math.abs(held % N - tx) + Math.abs(Math.floor(held / N) - ty) === 1 ? 1 : 0.55;
       v.hg = (v.hg || 0) + (f - (v.hg || 0)) * Math.min(1, dt * (f > (v.hg || 0) ? 16 : 6));
       if (v.hg > 0.01) glw.push([x, y, R, o.id, v.hg * al * pa]);

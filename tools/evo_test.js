@@ -2566,7 +2566,22 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·천칭·확률), 난
     // 0행부터 이어 붙여 센다: 무기 2 칸 바로 아래부터 돌까지 같은 종류로 칠한다
     for (let i = 0; i < b.g.length; i++) if (!b.g[i].st) b.g[i].s = 'x';
     const r = Math.floor(st[0] / b.C), c = st[0] % b.C; for (let y = 0; y < r; y++) b.g[y * b.C + 2].s = w.type; for (let x = Math.min(2, c); x <= Math.max(2, c); x++) if (!b.g[r * b.C + x].st) b.g[r * b.C + x].s = w.type;
-    const pl = Core.pipeLinks()[2], ns = pl[1].filter((i) => b.g[i].sv).length; assert(ns >= 1 && pl[0] === pl[1].length + 2 * ns, `돌은 3개로: ${pl[0]} ${pl[1].length} ${ns}`);
+    const pl = Core.pipeLinks()[2], ns = pl[1].filter((i) => b.g[i].sv).length; assert(ns >= 1 && pl[0] === pl[1].length + (Core.SLAB_N - 1) * ns, `돌은 SLAB_N 개로: ${pl[0]} ${pl[1].length} ${ns}`);
+    // 망치: 돌마다 하나, 돌 둘레 8칸 밖. 망치를 돌 쪽으로 밀면 옮길 수 있는 석판 블록(sv 남음, 여전히 SLAB_N 개로 셈)
+    {
+      const S2 = pipe(185), w2 = S2.slots[2]; w2.parts[0] = { id: 'slab', g: 3 }; Core.dirty(w2); toRest(S2); assert(Core.prepGo());
+      const b2 = S2.m3, N = b2.C, sv = [], hm = []; for (let i = 0; i < b2.g.length; i++) { if (b2.g[i].sv) sv.push(i); if (b2.g[i].hm) hm.push(i); }
+      assert(sv.length === 3 && hm.length === 3, `돌 3 망치 3: ${sv} ${hm}`);
+      const s0 = sv[0], h0 = hm[0], r0 = Math.floor(s0 / N), c0 = s0 % N, nb = [s0 - N, s0 + N, c0 > 0 ? s0 - 1 : -1, c0 < N - 1 ? s0 + 1 : -1].filter((i) => i >= 0 && i < b2.g.length && !b2.g[i].st)[0];
+      assert(nb != null, '돌 옆 빈 칸');
+      const hb = b2.g[h0], ob = b2.g[nb]; b2.g[nb] = hb; b2.g[h0] = ob;   // 망치를 돌 옆으로 옮겨 놓고
+      const r = Core.m3Swap(nb, s0); assert(r.smash && !b2.g[s0].st && b2.g[s0].sv === w2.type && !b2.g[nb].hm, '석판이 깨짐');
+      const m = c0 > 0 ? s0 - 1 : s0 + 1; assert(Core.m3Swap(s0, m).ok, '깬 석판은 옮길 수 있음');
+      for (let i = 0; i < b2.g.length; i++) if (!b2.g[i].sv) { b2.g[i].s = 'x'; delete b2.g[i].st; delete b2.g[i].hm; }
+      for (let i = 0; i < b2.g.length; i++) if (b2.g[i].sv) { b2.g[i] = { s: 'x', id: 900 + i }; }
+      b2.g[2].s = w2.type; b2.g[2 + N] = { s: w2.type, sv: w2.type, id: 999 };   // 무기 바로 아래 + 깬 석판
+      near(Core.pipeLinks()[2][0], 1 + Core.SLAB_N, '깬 석판도 SLAB_N 개로');
+    }
     S.slots[2] = Core.newWeapon(w.type === 'blaster' ? 'laser' : 'blaster'); assert(Core.pipeLinks()[2][1].every((i) => !b.g[i].sv), '다른 종류에는 안 이어짐');
   }
   // 충전 코일: 끊긴 시간 x2 를 모았다가 다시 쏠 때 공속 x2. 순발 회로: 물길 모양이 바뀌면 4초

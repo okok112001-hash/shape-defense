@@ -199,7 +199,7 @@ const PARTS = {
   soul:   { sp: 'boss', boss: 'ghost', one: 1, name: '흡혼 장치', min: 3, v: [0.2, 0.2, 0.2, 0.2], ap: (s, v) => { s.soul = Math.max(s.soul || 0, v / 100); s.noGhost = 1; },
     d: v => `이 무기로 처치할 때마다 기지 체력을 최대 체력의 ${v}% 회복 · 망령 블록과 이어져도 적을 회복시키지 않음` },
   slab:   { sp: 'boss', boss: 'stone', one: 1, board: 1, name: '석판 각인기', min: 3, v: [3, 3, 3, 3], ap: (s, v) => { s.slab = Math.max(s.slab || 0, v); },
-    d: v => `웨이브마다 블록 ${v}개가 이 무기 종류의 돌이 됨. 돌은 옮길 수 없지만 이 무기 종류에만 이어지고 하나를 ${SLAB_N}개로 셈` },
+    d: v => `웨이브마다 블록 ${v}개가 이 무기 종류의 석판이 됨(망치로 깨면 옮길 수 있음). 석판은 이 무기 종류에만 이어지고 하나를 ${SLAB_N}개로 셈` },
   reso:   { sp: 'chal', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; },   // T32a: 부식체 보스 파츠 → 도전 파츠 (부식 무시는 뺌). 같은 단계면 조각 (사용자)
     d: () => `이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로). 이 무기가 가장 높은 단계와 같으면(혼자 가장 높을 때는 빼고) 처치할 때 ${Math.round(RESO.p * 100)}% 확률로 강화 조각` },
   // T32a (사용자 2026-12-07): 부식체·분열체·소환체 보스 파츠
@@ -236,7 +236,7 @@ const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 
 const CLUTCH = { t: 4, m: 5.44 };     // 사신의 서약(예전 이름 사형 선고, 결전 스위치, 임계 폭주기): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
-const SLAB_N = 3;                     // 석판 각인기: 돌 하나를 이음 몇 개로 세나
+const SLAB_N = 2;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15)
 const CRYST = { d: 0.2 };             // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +20% (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
 const BUGLE = { sp: 102, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
@@ -766,9 +766,10 @@ const JUMBLE = { first: AB_FIRST, every: 14, rows: 1 };   // T30: 가로줄(0행
 // 예고는 칸에 건다 (예고 중에 블록을 빼면 그 자리에 들어온 블록이 굳는다). 굳은 칸은 옮길 수 없고 연결에 들지 않는다.
 // 돌(o.st, 석화체 돌 표시 o.pt)이 생길 때 망치 블록(o.hm)도 하나 생긴다: 돌과 그 둘레 8칸을 뺀 아무 블록(0행 포함, 황금·잡석·돌·망치는 빼고).
 // 굳을 칸은 보통 블록부터 고른다(없으면 망치 블록도. 예고 칸으로 옮겨 온 망치는 굳는다). 망치 블록은 원래 무기 블록 그대로 이어지고, 돌 쪽으로 밀면 돌이 깨져 원래 블록이 되고 망치도 원래 블록이 된다 (사용자 2026-12-10).
-// 석화체가 쓰러져도, 교란으로 한쪽이 없어져도 남은 돌·망치는 그대로 둔다. 거래(병주고 약주고)의 돌과 석판 각인기의 돌은 깨지지 않는다
+// 석화체가 쓰러져도, 교란으로 한쪽이 없어져도 남은 돌·망치는 그대로 둔다. 거래(병주고 약주고)의 돌은 깨지지 않는다.
+// 석판 각인기의 돌(o.sv)도 망치로 깨진다: 깨면 옮길 수 있는 그 종류 블록이 되고 o.sv 는 남아 여전히 SLAB_N 개로 센다 (사용자 2026-12-15)
 const STONE = { first: AB_FIRST, every: 11, n: 1 };   // every 8 -> 11 (사용자 2026-12-01, T17d)
-function hammerPut(b, si) {   // 돌(si) 하나에 망치 하나 (rndS: 보스 능력)
+function hammerPut(b, si, rng) {   // 돌(si) 하나에 망치 하나 (rndS: 보스 능력, 석판 각인기는 rndG)
   const N = b.C, sr = Math.floor(si / N), sc = si % N, c = [];
   for (let i = 0; i < b.g.length; i++) {
     const o = b.g[i]; if (!o || o.st || o.rb || o.hm || o.s === 'gold') continue;
@@ -776,7 +777,7 @@ function hammerPut(b, si) {   // 돌(si) 하나에 망치 하나 (rndS: 보스 �
     c.push(i);
   }
   if (!c.length) return;
-  const i = pick(c, rndS); b.g[i].hm = 1; b.ev.push({ k: 'hammer', i, from: si });
+  const i = pick(c, rng || rndS); b.g[i].hm = 1; b.ev.push({ k: 'hammer', i, from: si });
 }
 // 부식체(연결 판, T30): every 초마다 무기와 이어진 블록 하나(0행, 굳은 칸, 황금 블록은 빼고. 지금 부식된 종류와 다른 종류부터)에 예고(warn 초) 뒤 부식을 묻힌다.
 // 부식 블록과 이어진 무기는 이어져 있는 동안 공격력 -cut (부식 블록이 여럿이어도 같다). 부식은 spread 초마다 상하좌우로 닿은 같은 종류 블록으로 번지고
@@ -1835,7 +1836,7 @@ function goldBlk(e, dt) {
   const b = S.m3, g = e.gd;
   if (!b || !S.prep || S.prep.phase !== 'wave' || (g.bt -= dt) > 0) return;
   g.bt += GOLD.blk;
-  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && !o.hm && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석, 망치 블록은 황금이 되지 않는다
+  const c = []; for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && !o.hm && !o.sv && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw) c.push(i); }   // 부식·봉쇄·망령 블록(과 망령 예고)과 잡석, 망치 블록, 깬 석판은 황금이 되지 않는다
   if (!c.length) return;
   const i = pick(c, rndS); b.g[i].s = 'gold'; b.ev.push({ k: 'gold', i }); snd('goldblk');
 }
@@ -4312,7 +4313,7 @@ function bossStep(dt) {
     if (!alive.stone) b.sw = null;
     else {
       let hit = false;
-      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; o.pt = 1; delete o.hm; b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸으로 옮겨 온 망치 블록도 굳고, 그 망치는 없어진다
+      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; o.pt = 1; delete o.hm; if (o.sv) { o.svx = o.sv; delete o.sv; } b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸으로 옮겨 온 망치 블록도 굳고, 그 망치는 없어진다. 깬 석판이 굳으면 석화체 돌이 되고(svx), 다시 깨면 석판 블록으로 돌아온다
       b.sw = b.sw.filter(w => w.t > 0); if (!b.sw.length) b.sw = null;
       if (hit) snd('hitstone');
     }
@@ -4781,8 +4782,8 @@ function m3Swap(i, j) {
   if (!b.g[i] || !b.g[j]) return { ok: false };
   if (gateLock()) return { ok: false, gate: true };   // 고집 불통
   const p = b.g[i], q = b.g[j];
-  if (p.hm && q.pt && q.st) {   // 망치를 석화체 돌 쪽으로: 둘 다 제자리에서 원래 블록이 된다
-    delete p.hm; delete q.st; delete q.pt; b.ev.push({ k: 'smash', i: j, from: i });
+  if (p.hm && q.st && (q.pt || q.sv)) {   // 망치를 석화체 돌·석판 쪽으로: 둘 다 제자리에서 원래 블록이 된다 (석판은 옮길 수 있는 석판 블록)
+    delete p.hm; delete q.st; delete q.pt; if (q.svx) { q.sv = q.svx; delete q.svx; } b.ev.push({ k: 'smash', i: j, from: i });
     return { ok: false, smash: true };
   }
   if (p.st || q.st) return { ok: false, stone: true };
@@ -4851,13 +4852,16 @@ function pipeRate(n) {
 // 병주고 약주고: 새 판에 만능(황금) 블록과 돌을 놓는다. 황금은 아무 칸, 돌은 0행과 황금 칸을 뺀 칸 (판을 깔 때라 부식·봉쇄·망령 블록은 아직 없지만 빼고 고른다)
 function mixedPut(b) { boardPut(b, PACT.mixGold, PACT.mixStone); }
 // 석판 각인기 (T18): 새 판에서 다른 종류 블록 몇 개를 무작위로 골라 그 무기 종류의 돌(o.st, o.sv = 종류)로 바꾼다(그 종류 블록이 늘어남). 0행·황금·돌은 뺀다 (사용자 2026-12-08: 예전엔 그 종류 블록부터 골라 이음이 늘지 않았음)
+// 돌마다 석화체처럼 망치 블록이 하나 생긴다(돌을 다 놓은 뒤에. 사용자 2026-12-15: 멀리 생긴 돌을 깨서 옮겨 잇게)
 function slabPut(b) {
+  const put = [];
   for (const w of S.slots) {
     const n = w ? stats(w).slab : 0; if (!n) continue;
     const c = [];
-    for (let i = b.C; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && o.s !== 'gold' && o.s !== w.type) c.push(i); }
-    for (let k = 0; k < n && c.length; k++) { const o = b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]; o.st = 1; o.sv = w.type; o.s = w.type; }
+    for (let i = b.C; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && !o.hm && o.s !== 'gold' && o.s !== w.type) c.push(i); }
+    for (let k = 0; k < n && c.length; k++) { const i = c.splice(Math.floor(rndG() * c.length), 1)[0], o = b.g[i]; o.st = 1; o.sv = w.type; o.s = w.type; put.push(i); }
   }
+  for (const i of put) hammerPut(b, i, rndG);
 }
 // 정렬 장치 (기지 증강, T33m, 사용자 2026-12-13): 새 판의 옮길 수 있는 블록(돌은 빼고)을 다시 놓아 무기들의 연결이 가장 좋게 한다.
 // 점수 = 무기마다 공격 속도 배수(pipeRate)의 합 (같으면 이음 수가 많은 쪽). 두 칸 맞바꾸기로 가장 크게 오르는 쪽을 고르기를 더 오르지 않을 때까지,
@@ -4908,7 +4912,7 @@ function boardAlign(b) {
   b.g = best;
 }
 function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)도 이것으로 황금 블록을 놓는다. 잡석(도전 웨이브)도 0행과 황금·돌 자리는 피해 놓는다
-  const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw; };
+  const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && !o.hm && !o.sv && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw; };
   const take = (from, n, f) => { const c = []; for (let i = from; i < b.g.length; i++) if (free(i)) c.push(i); for (let k = 0; k < n && c.length; k++) f(b.g[c.splice(Math.floor(rndG() * c.length), 1)[0]]); };
   take(0, nGold, (o) => { o.s = 'gold'; });
   take(b.C, nStone, (o) => { o.st = 1; });
@@ -5386,7 +5390,7 @@ const Core = {
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, acidPool, fightT, playT, tD: () => tD(),
