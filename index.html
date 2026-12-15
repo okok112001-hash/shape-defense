@@ -3059,7 +3059,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   if (S.gT == null) S.gT = 0;
   { let pk = -1;   // 예전 저장의 황금 블록 주머니(칸마다 3개·5개짜리)는 한 칸에 황금 블록 개수로 합친다
     for (let i = 0; i < S.inv.length; i++) { const it = S.inv[i]; if (!it || it.kind !== 'i' || it.id !== 'pouch') continue;
-      if (!it.blk) { it.n = ITEM.pouch[Math.max(1, Math.min(2, it.g))] * (it.n || 1); it.blk = 1; }   // blk: 개수가 황금 블록 수인 새 방식 표시
+      if (!it.blk) { it.n = [0, 3, 5][Math.max(1, Math.min(2, it.g))] * (it.n || 1); it.blk = 1; }   // blk: 개수가 황금 블록 수인 새 방식 표시
       it.g = 1; if (pk < 0) pk = i; else { S.inv[pk].n += it.n; S.inv[i] = null; } } }
   syncMaxHp(); }
 function setH(h) {
@@ -3366,21 +3366,21 @@ const ITEMS = {
 };
 const ITEM = {
   need: [1, 2, 6],            // 승급석: 파츠 등급마다 필요한 수 (오르는 가치의 비. 등급 배수 0.25/0.5/1/2.5 의 차이, 용해로 게이지 차이도 거의 같다)
-  stone: [1, 2, 4],           // 보상 등급마다 주는 승급석 (카드 값 0.7/1.5/3 웨이브치. 하나 약 0.7개치는 보급 상자 파츠가 0.7개치이던 때(2026-12-04) 기준 — 지금 상자는 0.5개치)
-  pouch: [0, 3, 5],           // 황금 블록 주머니: 보상 등급마다 받는 황금 블록 수 (한 칸에 쌓이고 n = 황금 블록 개수)
+  stone: [2, 4, 8, 16],       // 보상 등급(일반~전설)마다 주는 승급석. 하나 ≈ 웨이브 재화 0.19개치 (등급 값 0.4/0.8/1.6/3.2, 2026-12-16 도전 보상 다시 맞춤, docs/tasks.md T43)
+  pouch: [4, 8, 16, 32],      // 황금 블록 주머니: 보상 등급마다 받는 황금 블록 수 (한 칸에 쌓이고 n = 황금 블록 개수). 하나 ≈ 0.1개치
   board: 25,                  // 블록판 칸 수 (5x5)
   flare: 2,                   // 보급 신호탄: 그 웨이브의 보급 상자 수 (보통 확률은 굴리지 않는다)
-  safeW: [60, 30, 10],        // 보급형 꾸러미 금고: 희귀·영웅·전설 확률
+  safeW: [92, 6, 2],          // 보급형 꾸러미 금고: 희귀·영웅·전설 확률 (기대값 약 0.9개치 = 희귀 카드쯤)
 };
 // 보급형 꾸러미 금고에서 나오는 것 (등급마다). 새 아이템은 뽑기로 나와도 어색하지 않으면 여기에 더한다. 'gold' = 황금 티켓
-const SAFE_POOL = { 1: ['pouch', 'stone'], 2: ['flare', 'reaug', 'pouch', 'stone'], 3: ['gold', 'deal', 'wanted'] };
+const SAFE_POOL = { 1: ['pouch', 'stone'], 2: ['stone', 'reaug', 'deal', 'wanted'], 3: ['gold', 'vault', 'stone'] };
 const bossPart = (t) => SP_IDS.find((id) => PARTS[id].sp === 'boss' && PARTS[id].boss === t);
 const WANTED = SP_IDS.filter((id) => PARTS[id].sp === 'boss').map((id) => PARTS[id].boss);   // 보스 파츠가 있는 보스
 function mkItem(id, q) {   // q: 보상 등급 (1 희귀, 2 영웅, 3 전설). 수나 세기가 등급을 따라가는 것만 쓴다
   if (id === 'gold') return { kind: 't' };
   const D = ITEMS[id]; if (!D) return null;
-  if (id === 'stone') return { kind: 'i', id, g: 0, n: ITEM.stone[Math.min(2, q || 0)] };
-  if (id === 'pouch') return { kind: 'i', id, g: 1, blk: 1, n: ITEM.pouch[Math.max(1, Math.min(2, q || 1))] };
+  if (id === 'stone') return { kind: 'i', id, g: 0, n: ITEM.stone[Math.min(3, q || 0)] };
+  if (id === 'pouch') return { kind: 'i', id, g: 1, blk: 1, n: ITEM.pouch[Math.min(3, q || 0)] };
   return { kind: 'i', id, g: D.g, n: 1 };
 }
 const stackOf = (it) => (it && it.kind === 'i' && ITEMS[it.id] && ITEMS[it.id].stack ? S.inv.find((o) => o && o !== it && o.kind === 'i' && o.id === it.id) : null);   // 이미 있는 같은 물건 무더기
@@ -7038,7 +7038,7 @@ const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready0: 12, ready: 5, 
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // 조건: rush 급습(적이 rush 초 동안), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
-const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.7, card1: 1.5, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
+const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.4, card1: 0.8, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
   rush: 60, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 4 };
 const CHAL_C = {
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },
@@ -7188,7 +7188,9 @@ function chalConds(r, pre) {
 // 도전 웨이브를 막은 보상: 뒷면 카드 10장 (T25). 카드 등급 q: 일반 4 · 희귀 3 · 영웅 2 · 전설 1, 섞은 순서.
 // 재화·조각 카드의 값은 웨이브 CHAL.card0(일반)·card1(희귀) 개치. 지금 정한다 (웨이브를 넘긴 뒤라 n+2 수준, waveGold). 조각은 생성 k 번 분량(생성 횟수·비용은 오르지 않는다).
 // 전설은 CHAL.spP 확률로 도전 파츠, 아니면 전설 아이템. 파츠와 아이템은 보스 보상처럼 S.drops 로
-const CARD_POOL = [['g', 's', 'stone'], ['g', 's', 'stone', 'pouch', 'safe'], ['flare', 'reaug', 'pouch', 'stone'], ['vault', 'gold', 'deal', 'wanted']];
+// 등급 값(웨이브 재화 몇 개치) 0.4 / 0.8 / 1.6 / 3.2, 3장 기대 약 3.2 (2026-12-16 사용자와 다시 맞춤, docs/tasks.md T43). 아이템 값: 승급석 0.19 · 황금 블록 0.1 · 신호탄 1.0 · 꾸러미 금고 0.9
+//   · 재선택권 2.0 · 거래 티켓 1.8 · 수배서 2.3 · 파츠 금고·도전 파츠 2.8 · 황금 티켓 3.3 (파츠 하나 = 생성 약 5.5번, 전설 ≈ 1.9, 보스·도전 파츠는 그 1.5배)
+const CARD_POOL = [['g', 's', 'stone', 'pouch'], ['g', 's', 'stone', 'pouch', 'flare', 'safe'], ['stone', 'reaug', 'deal', 'wanted'], ['vault', 'gold', 'stone']];
 function chalReward() {
   const rg = subG(), gc = genCost(), cards = [];
   const make = (id, q) => {
