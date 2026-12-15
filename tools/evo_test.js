@@ -1167,6 +1167,11 @@ function scene(type, lines, secs, opt) {
   }
   assert(Math.abs(Core.stats(w).dmg / base - (1 - Core.PARTS.nolimit.v[3] / 100)) < 1e-9, '제한 해제기 공격력 -v%');
   assert(Core.stats(w).cap >= Core.CAP_NONE && Core.beamStop(2, Core.stats(w)) === null);
+  // 측면 포신 레이저 (사용자 2026-12-16): 노린 레인 하나만. 가운데에 적이 있으면 옆 레인은 안 맞고, 옆에만 있으면 그 레인만
+  { w = fresh('laser', 50); w.parts[0] = { id: 'lanes', g: 3 }; Core.dirty(w); const mid = lane(250, 2, 300, 30), sl = lane(150, 2, 300, 30), sr = lane(350, 2, 300, 30); w.cd = 0; Core.step(1 / 60);
+    assert(hitN(mid) === 2 && hitN(sl) + hitN(sr) === 0, '측면 포신: 가운데만');
+    w = fresh('laser', 50); w.parts[0] = { id: 'lanes', g: 3 }; Core.dirty(w); const l2 = lane(150, 2, 300, 30), r2 = lane(350, 2, 250, 30); w.cd = 0; Core.step(1 / 60);
+    assert(hitN(l2) === 2 && hitN(r2) === 0, '측면 포신: 기지에 가까운 적의 옆 레인 하나만'); }
   const bw = Core.newWeapon('blaster'); bw.parts[0] = { id: 'spread', g: 3 }; assert.strictEqual(Core.stats(bw).cap, Core.CAP_NONE, '블래스터는 제한 없음 (다중 타격기 쓸모없음)');
   // 펄스 파동, 박격포 폭발: 8명
   w = fresh('pulse', 50); foes = clump(250, 470, 20); w.cd = 0; Core.step(1 / 60); assert.strictEqual(hitN(foes), 8, '펄스 8명');

@@ -4375,8 +4375,8 @@ const capTop = (list) => { const e = list[list.length - 1]; return e.y - e.r * 0
 function beamStop(k, st, cap) {
   cap = cap || st.cap;
   if (!(cap < CAP_NONE)) return null;
-  const wx = (k + 0.5) * LW, list = [];
-  for (const e of S.enemies) if (inReach(e, wx, st)) list.push(e);
+  const wx = (k + 0.5) * LW, list = [], rc = oneLane(st);   // k: 빔이 나가는 레인 (측면 포신이면 노린 레인)
+  for (const e of S.enemies) if (inReach(e, wx, rc)) list.push(e);
   return capPick(list, cap) ? capTop(list) : null;
 }
 // n: 최대 타격 수 (박격포 폭발. 지뢰는 제한 없음)
@@ -4624,6 +4624,15 @@ function heatCol(c, n) {   // 달아오른 탄 색: 무기 색에서 하얀색�
   return (HC[key] = '#' + ch(0) + ch(1) + ch(2));
 }
 function oneLane(st) { return st.one || (st.one = { lanes: 0, range: st.range }); }   // 한 레인만 보는 조준 범위 (캐시)
+// 레이저의 측면 포신 (사용자 2026-12-16): 넓어진 레인을 한꺼번에 때리지 않고, 노린 적이 있는 레인 하나만 빔으로 때린다.
+// 기본 레인에 적이 있으면 기본 레인, 없을 때만 옆 레인 (가장 기지에 가까운 적의 레인)
+function laserLane(slot, st) {
+  if (!(st.lanes > 0)) return slot;
+  const wx = (slot + 0.5) * LW;
+  if (nearest(wx, oneLane(st))) return slot;
+  const t = nearest(wx, st); if (!t) return slot;
+  return Math.max(slot - st.lanes, Math.min(slot + st.lanes, Math.max(0, Math.min(LANES - 1, Math.floor(t.x / LW)))));
+}
 // 작은 폭발: 쌍포탑 (맞은 적은 이미 맞았으므로 빼고)
 function miniBoom(x, y, R, dmg, st, skip) {
   fx({ k: 'boom', d: 0.18, x, y, r: R, c: st.color });
@@ -4714,18 +4723,19 @@ function fire(w, slot, st) {
       return true;
     }
     case 'laser': {
+      const lj = laserLane(slot, st), lx = (lj + 0.5) * LW, rc = oneLane(st);   // 측면 포신: 노린 레인 하나만
       const list = []; let first = null;
-      for (const e of S.enemies) if (inReach(e, wx, st)) { list.push(e); if (!first || e.y > first.y) first = e; }
+      for (const e of S.enemies) if (inReach(e, lx, rc)) { list.push(e); if (!first || e.y > first.y) first = e; }
       if (!list.length) return false;
       w.n++;
       const cut = capPick(list, st.cap);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
       for (const e of list) { hit(e, st.dmg * lensM(e, st), st); beamOn(e, st); }
       frostSpread(list, st);
-      fx({ k: 'beam', d: 0.16, x: wx, y0: cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H, y1: H, w: (st.lanes * 2 + 1) * (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0 });   // h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
-      if (st.prism && first) prismSplit(w, slot, st, first, 1);
-      if (st.mir) mirrorBeam(slot, st);
-      if (st.melt) keepPool('melt', w, 0, (p) => { p.x = wx; p.y = H - st.range * H; p.r = 0; p.t = st.meltT; p.dps = st.dmg * st.melt; p.st = st; p.c = st.color; p.slow = st.meltSlow; });   // 용융선
-      if (st.holdT && !st.always) S.beams.push({ k: slot, t: st.holdT, tick: 0.1, st });   // 지속 빔 (상시 빔이면 따로 켜져 있다)
+      fx({ k: 'beam', d: 0.16, x: lx, y0: cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H, y1: H, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0 });   // h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
+      if (st.prism && first) prismSplit(w, lj, st, first, 1);
+      if (st.mir) mirrorBeam(lj, st);
+      if (st.melt) keepPool('melt', w, 0, (p) => { p.x = lx; p.y = H - st.range * H; p.r = 0; p.t = st.meltT; p.dps = st.dmg * st.melt; p.st = st; p.c = st.color; p.slow = st.meltSlow; });   // 용융선
+      if (st.holdT && !st.always) S.beams.push({ k: lj, t: st.holdT, tick: 0.1, st });   // 지속 빔 (상시 빔이면 따로 켜져 있다)
       return true;
     }
     case 'pulse': {
@@ -4975,11 +4985,11 @@ const PR_RISE = 50, PR_GAP = 40;
 function prismSplit(w, slot, st, first, m) {
   const one = oneLane(st), top = H - st.range * H, base = st.dmg * m * (st.prism + st.prismUp), wx = (slot + 0.5) * LW;
   for (let side = -1; side <= 1; side += 2) {
-    const n = Math.max(1, st.rainbow ? (side < 0 ? slot - st.lanes : LANES - 1 - slot - st.lanes) : 1);   // 이 쪽에 덮을 레인 수
+    const n = Math.max(1, st.rainbow ? (side < 0 ? slot : LANES - 1 - slot) : 1);   // 이 쪽에 덮을 레인 수 (slot: 빔이 나간 레인)
     const step = Math.min(PR_RISE + PR_GAP, Math.max(16, (first.y - top - 16) / (n + 0.2))), rise = step * PR_RISE / (PR_RISE + PR_GAP);
-    let px = wx + side * st.lanes * LW, py = first.y;
+    let px = wx, py = first.y;
     for (let d = 1; d <= n; d++) {
-      const j = slot + side * (st.lanes + d); if (j < 0 || j >= LANES) break;
+      const j = slot + side * d; if (j < 0 || j >= LANES) break;
       const cx = (j + 0.5) * LW, bend = Math.max(top + 4, py - rise), mul = d === 1 ? 1 : 0.6;
       const pl = [];
       for (const e of S.enemies) if (!e.dead && e.y < first.y && e.y < bend + 20 && inReach(e, cx, one)) pl.push(e);
@@ -4994,7 +5004,7 @@ function prismSplit(w, slot, st, first, m) {
 // 궤도 거울 (T33g): 하늘의 거울이 빔을 받아 적이 가장 많은 다른 레인(이 무기가 쏘는 레인 밖)에 위에서 내리꽂는다. 먼 적(위쪽)부터 최대 타격 수까지
 function mirrorBeam(slot, st) {
   const cnt = [0, 0, 0, 0, 0];
-  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0) continue; const j = Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW))); if (Math.abs(j - slot) > st.lanes) cnt[j]++; }
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0) continue; const j = Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW))); if (j !== slot) cnt[j]++; }
   let best = -1; for (let j = 0; j < LANES; j++) if (cnt[j] && (best < 0 || cnt[j] > cnt[best])) best = j;
   if (best < 0) return;
   const cx = (best + 0.5) * LW, ol = [];
@@ -5814,7 +5824,8 @@ function skillStep(w, i, st, dt) {
       if (w.bt > 1e-9) break;
       w.bt += 0.1; w.bk = (w.bk || 0) + 1;
       const on = odOn(w, st), full = w.bk % 5 === 0, mul = st.dmg * st.alwaysM * 0.1 / st.cd * (on ? st.od : 1), list = [];
-      for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (inReach(e, wx, st)) list.push(e); }
+      w.lj = laserLane(i, st); const lx = (w.lj + 0.5) * LW, rc = oneLane(st);   // 측면 포신: 노린 레인 하나만 (화면도 w.lj)
+      for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (inReach(e, lx, rc)) list.push(e); }
       capPick(list, on ? st.capBig : st.cap);
       for (const e of list) { hit(e, mul * lensM(e, st), st, !full, false, !full); if (full) beamOn(e, st); }
       if (full) frostSpread(list, st);
@@ -6575,7 +6586,8 @@ function step(dt) {
       b.tick += 0.1;
       const wx = (b.k + 0.5) * LW;
       const bs_ = b.st, list = [];
-      for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (inReach(e, wx, bs_)) list.push(e); }
+      const rc = oneLane(bs_);   // 지속 빔: 쏜 레인 하나만 (측면 포신이면 노린 레인)
+      for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (inReach(e, wx, rc)) list.push(e); }
       capPick(list, bs_.cap);
       for (const e of list) hit(e, bs_.dmg * bs_.holdD * lensM(e, bs_), bs_);
     }
@@ -17181,7 +17193,7 @@ function drawAll() {
     const st = C.stats(w), x = (k + 0.5) * C.LW;
     if (w.type === 'blaster' && st.hw) drawHeatCone(w, x, H, st, !w.off && w.rl && w.cd > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0)));   // 열파: 재장전 내내 (T33e-그림2)
     if (w.off && S.prep && S.prep.phase === 'wave' && w.type !== 'rail') continue;   // 꺼진 무기(봉쇄·연결 모자람·예열)는 상시 공격이 실제로 멈추므로 그리지 않는다
-    if (w.type === 'laser' && st.always) { drawHoldBeam(k, st, w, 1, k * 7.3 + 1, odLvl(w, st)); const ch = odCharge(w, st); if (ch > 0) drawOdCharge(x, ch, st.color, k * 7.3); }   // 상시 빔: 꺼지지 않는 빔. 과부하 중에는 굵게, 직전에는 빛이 모여듦 (T33g-그림)
+    if (w.type === 'laser' && st.always) { drawHoldBeam(w.lj != null ? w.lj : k, st, w, 1, k * 7.3 + 1, odLvl(w, st)); const ch = odCharge(w, st); if (ch > 0) drawOdCharge(x, ch, st.color, k * 7.3); }   // 상시 빔: 꺼지지 않는 빔. 과부하 중에는 굵게, 직전에는 빛이 모여듦 (T33g-그림)
     if (w.type === 'tesla' && st.cloud) drawCloud(k, st);   // 먹구름
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
     if (w.type === 'rail' && st.ma) drawMaLock(k, w);          // 다중 조준: 붙어 있는 꺾쇠
