@@ -9407,8 +9407,13 @@ function drawBeacon(p) {
 function drawRange(w, rk) {
   const H = C.H, W = C.W, st = C.stats(w), wx = (rk + 0.5) * C.LW;
   ctx.fillStyle = rgba(st.color, 0.08); ctx.strokeStyle = rgba(st.color, 0.55); ctx.lineWidth = 1.5;
+  const z = st.zone;   // 사거리 모양 (T42): 박격포 원, 저격포 세로 띠, 산성 정사각형 (core inZone 과 같은 크기)
   if (w.type === 'pulse') { ctx.beginPath(); ctx.arc(wx, H, st.radius, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-  else {
+  else if (z && z.r) { ctx.beginPath(); ctx.arc(wx, H, z.r, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  else if (z) {
+    const x0 = Math.max(0, wx - z.hw), x1 = Math.min(W, wx + z.hw), y0 = z.h ? Math.max(0, H - z.h) : 0;
+    ctx.fillRect(x0, y0, x1 - x0, H - y0); ctx.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, H - y0 + 4);
+  } else {
     const x0 = Math.max(0, wx - (st.lanes + 0.5) * C.LW), x1 = Math.min(W, wx + (st.lanes + 0.5) * C.LW), y0 = H - st.range * H;
     ctx.fillRect(x0, y0, x1 - x0, H - y0); ctx.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, H - y0 + 4);
   }
