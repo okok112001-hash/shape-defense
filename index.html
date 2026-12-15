@@ -3340,13 +3340,13 @@ function spSwap(p, rg, f, q) {
   const ids = SP_IDS.filter(f); if (!ids.length || (q < 1 && rg() >= q)) return p;
   return { kind: 'p', id: pick(ids, rg), g: 3 };
 }
-// 다음 보스를 정하는 것(거래 티켓 S.dT · 보스 수배서 S.wd · 황금 티켓 S.gT)은 서로 겹쳐 쓰지 못한다 (사용자 2026-12-15: 겹치면 하나만 적용됨). 같은 것끼리는 황금 티켓만 여러 장(차례로)
-const bossSetBy = (id) => (id !== 'deal' && S.dT) || (id !== 'wanted' && S.wd) || (id !== 'gold' && S.gT > 0);
+// 다음 보스를 정하는 것(거래 티켓 S.dT · 보스 수배서 S.wd · 황금 티켓 S.gT)은 연속으로 쓰지 못하고(같은 것끼리도), 다음 보스가 천칭이면 쓰지 못한다 (사용자 2026-12-15·16: 겹치면 하나만 적용됨). 이유: 'set' 이미 정해짐, 'scale' 천칭 차례
+const bossSetBy = () => (S.dT || S.wd || S.gT > 0 ? 'set' : chalScaleNext() ? 'scale' : '');
 // 황금 티켓 사용: 다음 보스가 황금체가 된다 (여러 장이면 차례로. 천칭 차례는 건너뛴다)
 function useTicket(i) {
   const it = S.inv[i];
   if (!it || it.kind !== 't' || S.over) return { ok: false };
-  if (bossSetBy('gold')) return { ok: false, reason: 'set' };
+  { const why = bossSetBy(); if (why) return { ok: false, reason: why }; }
   S.inv[i] = null; S.gT = (S.gT || 0) + 1; S.invDirty = true;
   return { ok: true, n: S.gT };
 }
@@ -3394,10 +3394,10 @@ function itemBlock(i, arg) {
   if (!it || it.kind !== 'i' || !ITEMS[it.id]) return 'none';
   if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
-  if (it.id === 'deal') return S.dT ? 'dup' : bossSetBy('deal') ? 'set' : chalScaleNext() ? 'scale' : PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none';
+  if (it.id === 'deal') return bossSetBy() || (PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none');
   if (it.id === 'flare') return S.flr ? 'dup' : '';
   if (it.id === 'pouch') return pouchMax(i) < 1 ? 'full' : '';
-  if (it.id === 'wanted') return S.wd ? 'dup' : bossSetBy('wanted') ? 'set' : arg == null || WANTED.indexOf(arg) >= 0 ? '' : 'none';
+  if (it.id === 'wanted') return bossSetBy() || (arg == null || WANTED.indexOf(arg) >= 0 ? '' : 'none');
   if (it.id === 'reaug') {
     if (arg == null) return '';
     const w = S.slots[arg]; if (!w) return 'none';
@@ -11047,9 +11047,9 @@ function tapInv(i) {                      // 누르면 고르기만 한다. 다�
 // 황금 티켓 사용 (고른 뒤 사용 버튼): 다음 보스가 황금체 (천칭 차례면 그다음)
 function useTicketAt(i) {
   const S = C.S, r = C.useTicket(i);
-  if (!r.ok) { if (r.reason === 'set') say(ITEM_NO.set, true); return; }
+  if (!r.ok) { const m = ITEM_NO[r.reason]; if (m) say(m, true); return; }
   sel = null; Snd.play('ticket');
-  say(r.n > 1 ? `<b>황금체</b> ${r.n}번 예약` : C.chalScaleNext() ? '천칭 다음 보스가 <b>황금체</b>입니다.' : '다음 보스는 <b>황금체</b>입니다.');
+  say('다음 보스는 <b>황금체</b>입니다.');
   renderWeapons(); renderBottom();
 }
 // 아이템 사용 (T25). arg: 고른 무기 칸이나 보스
@@ -11075,7 +11075,7 @@ function useItemAt(i, arg) {
   if (r.id === 'deal') say('다음 보스는 <b>천칭</b>입니다.');
   else if (r.id === 'flare') say(`다음 웨이브에 보급 상자가 ${C.ITEM.flare}번 날아옵니다.`);
   else if (r.id === 'pouch') say(`다음 웨이브에 황금 블록 ${S.pch}개가 놓입니다.`);
-  else if (r.id === 'wanted') say(`${C.chalScaleNext() ? '천칭 다음 보스는' : '다음 보스는'} <b>${C.ENEMIES[arg].name}</b>입니다.`);
+  else if (r.id === 'wanted') say(`다음 보스는 <b>${C.ENEMIES[arg].name}</b>입니다.`);
   return true;
 }
 /* ---------- 금고 열기 (T25c): 칸에서 금고가 떠오르고, 다이얼이 딸깍딸깍 돌며 나올 수 있는 것들이 창을 지나가다 멈추면 문이 열려 튀어나온다 ----------

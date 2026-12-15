@@ -3541,9 +3541,9 @@ function tapInv(i) {                      // 누르면 고르기만 한다. 다�
 // 황금 티켓 사용 (고른 뒤 사용 버튼): 다음 보스가 황금체 (천칭 차례면 그다음)
 function useTicketAt(i) {
   const S = C.S, r = C.useTicket(i);
-  if (!r.ok) { if (r.reason === 'set') say(ITEM_NO.set, true); return; }
+  if (!r.ok) { const m = ITEM_NO[r.reason]; if (m) say(m, true); return; }
   sel = null; Snd.play('ticket');
-  say(r.n > 1 ? `<b>황금체</b> ${r.n}번 예약` : C.chalScaleNext() ? '천칭 다음 보스가 <b>황금체</b>입니다.' : '다음 보스는 <b>황금체</b>입니다.');
+  say('다음 보스는 <b>황금체</b>입니다.');
   renderWeapons(); renderBottom();
 }
 // 아이템 사용 (T25). arg: 고른 무기 칸이나 보스
@@ -3569,7 +3569,7 @@ function useItemAt(i, arg) {
   if (r.id === 'deal') say('다음 보스는 <b>천칭</b>입니다.');
   else if (r.id === 'flare') say(`다음 웨이브에 보급 상자가 ${C.ITEM.flare}번 날아옵니다.`);
   else if (r.id === 'pouch') say(`다음 웨이브에 황금 블록 ${S.pch}개가 놓입니다.`);
-  else if (r.id === 'wanted') say(`${C.chalScaleNext() ? '천칭 다음 보스는' : '다음 보스는'} <b>${C.ENEMIES[arg].name}</b>입니다.`);
+  else if (r.id === 'wanted') say(`다음 보스는 <b>${C.ENEMIES[arg].name}</b>입니다.`);
   return true;
 }
 /* ---------- 금고 열기 (T25c): 칸에서 금고가 떠오르고, 다이얼이 딸깍딸깍 돌며 나올 수 있는 것들이 창을 지나가다 멈추면 문이 열려 튀어나온다 ----------

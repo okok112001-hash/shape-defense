@@ -1380,13 +1380,15 @@ function scene(type, lines, secs, opt) {
   }
   { const S = prep(25, ['hunt']), e = gold(S); for (let k = 0; k < 5; k++) put('rail', k, 100); run(S, e.born + 6);
     const ps = S.inv.filter(Boolean); assert(e.dead && ps.length === 2 && ps.every((p) => p.g === 3), '사냥철: 전설 둘'); }
-  // (d) 티켓 여러 장은 차례로, 천칭 차례는 건너뛴다
+  // (d) 사용자 2026-12-16: 다음 보스를 정하는 것은 연속으로 못 쓰고(티켓 두 장도), 다음 보스가 천칭이면 못 쓴다
   {
-    const S = game(26); S.spawnAcc = -1e9; S.hp = S.maxHp = 1e9; S.slots[2] = null; S.bossN = 8; S.cheat = {};
-    run(S, 5); Core.useTicket(Core.test.ticket()); Core.useTicket(Core.test.ticket()); delete S.cheat;
+    const S = game(26); S.spawnAcc = -1e9; S.hp = S.maxHp = 1e9; S.slots[2] = null; S.bossN = 9; S.cheat = {};
+    run(S, 5);
+    let r = Core.useTicket(Core.test.ticket()); assert(!r.ok && r.reason === 'scale' && !S.gT, '천칭 차례에는 못 씀');
+    S.bossN = 4; r = Core.useTicket(Core.test.ticket()); assert(r.ok && S.gT === 1, '보통 차례에는 씀');
+    r = Core.useTicket(Core.test.ticket()); assert(!r.ok && r.reason === 'set' && S.gT === 1, '연속은 못 씀'); delete S.cheat;
     const seq = []; let last = null; run(S, 5 * 3 * WT, () => { const p = S.pendingBoss; if (p && p !== last) { last = p; seq.push(p.type); } });
-    assert.deepStrictEqual(seq.slice(0, 4), ['gold', 'scale', 'gold', seq[3]], '차례 ' + seq);
-    assert(seq[3] !== 'gold' && S.gT === 0);
+    assert(seq[0] === 'gold' && seq[1] !== 'gold' && S.gT === 0, '차례 ' + seq);
   }
   ok('황금체 (보스 중 하나, 티켓, 체력 거대체 x1.5, 레인 고정, 15초, 맞힌 만큼 재화와 동전, 처치하면 전설 파츠)');
 }
@@ -2715,7 +2717,7 @@ Core.seed(null);
   const boss = (S) => { for (let i = 0; i < 30 * 60 && !S.pendingBoss; i++) { for (const e of S.enemies) if (!e.cr) e.dead = true; Core.step(1 / 30); } return S.pendingBoss; };
   // 거래 티켓: 다음 웨이브 보스가 천칭, 원래 천칭 차례에는 못 쓰고 도전 제안은 접는다. 다음 것은 보통 보스
   { const S = pipe(201); rest(S); S.inv[0] = Core.mkItem('deal'); S.inv[1] = Core.mkItem('deal'); S.bossN = 9; assert.strictEqual(Core.itemBlock(0), 'scale', '원래 천칭 차례');
-    S.bossN = 4; S.chOff = { c: ['regen', 'guard'], t: 0 }; assert(Core.useItem(0).ok && !S.inv[0] && !S.chOff); assert.strictEqual(Core.useItem(1).reason, 'dup', '한 번에 하나');
+    S.bossN = 4; S.chOff = { c: ['regen', 'guard'], t: 0 }; assert(Core.useItem(0).ok && !S.inv[0] && !S.chOff); assert.strictEqual(Core.useItem(1).reason, 'set', '한 번에 하나');
     S.gT = 1; go(S); assert.strictEqual(boss(S).type, 'scale'); assert(S.gT === 1 && !S.dT, '황금 티켓은 그다음'); rest(S); go(S); assert.strictEqual(boss(S).type, 'gold'); }
   // 보스 수배서: 고른 보스가 나오고 처치하면 그 보스 파츠
   for (const t of Core.WANTED) { const S = pipe(202); rest(S); S.inv[0] = Core.mkItem('wanted'); assert.strictEqual(Core.useItem(0).reason, 'target'); assert(!Core.useItem(0, 'gold').ok && Core.useItem(0, t).ok);
