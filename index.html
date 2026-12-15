@@ -6835,6 +6835,13 @@ function m3Fill(b, fy) {   // 판을 새로 채운다 (아무렇게나 깐다)
   m3Pool(b);
   b.g = new Array(b.R * b.C).fill(null);
   for (let i = 0; i < b.g.length; i++) b.g[i] = { s: m3Rand(b), id: ++b.id, fy };
+  // 무기 종류마다 최소 1개는 나오게: 무작위 서로 다른 칸 하나씩을 그 종류로 정한다
+  const idx = b.g.map((_, i) => i);
+  for (let k = 0; k < b.pool.length && k < idx.length; k++) {
+    const j = k + Math.floor(rndG() * (idx.length - k));
+    [idx[k], idx[j]] = [idx[j], idx[k]];
+    b.g[idx[k]].s = b.pool[k];
+  }
   b.jw = null; b.sw = null;   // 판에 걸린 보스 능력 예고도 새 판과 함께 사라진다 (굳은 칸, 황금 블록도)
 }
 function m3New() {

@@ -2323,7 +2323,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     assert.deepStrictEqual(seq, [[1, false], [2, false], [3, true], [4, false], [0, false], [1, false], [2, false], [3, true], [4, false], [5, true]], '연속 수와 제안: ' + JSON.stringify(seq));
     assert(!S.chOff && !S.ch, '받지 않은 제안은 다음 웨이브에서 사라진다');
     C.p = 0; const S0 = pipe(102); for (let i = 0; i < 8; i++) { assert(!cycle(S0, 0)); next(); } assert(S0.chS === 8, '확률 0 이면 제안 없음');
-    C.p = 0.3; const S1 = pipe(103); let off = 0, rolls = 0; const N = 1500;
+    C.p = 0.3; const S1 = pipe(104); let off = 0, rolls = 0; const N = 1500;
     for (let i = 0; i < N; i++) { const before = S1.chLast; const o = cycle(S1, 0); if (!before && S1.chS >= C.streak) rolls++; if (o) off++; next(); }
     assert(Math.abs(off / rolls - 0.3) < 0.04 && off / N < 0.3 / 1.3 + 0.04, '제안 확률 30% (굴린 정비 ' + rolls + ' 중 ' + off + ')');
     C.p = 1;
