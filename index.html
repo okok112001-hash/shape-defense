@@ -2896,16 +2896,16 @@ const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력
 
 /* ---------- 웨이브 (T11) ---------- */
 // 웨이브마다 세기(적 체력의 합)는 예전 연속 등장으로 같은 시간 동안 나왔을 양과 같다. 종류는 구성과 자리만 바꾼다.
-// w: 등장 가중치 [basic, runner, swarm, heavy] (없으면 그 시각의 기본 가중치), grp: 무리 하나의 크기, k: 세기 배수, p: 뽑힐 가중치
+// w: 등장 가중치 [basic, runner, swarm, heavy] (없으면 그 시각의 기본 가중치), grp: 무리 하나의 크기, k: 속도 보정(waveK) 뒤에 남는 세기 배수, p: 뽑힐 가중치
 const EV_T = ['basic', 'runner', 'swarm', 'heavy'];
 const WAVES = {
   mix:   { name: '',     p: 2, desc: '여러 적이 섞여 나옵니다' },                                // 평소
   heavy: { name: '대형', w: [1, 0, 0, 4], p: 1, desc: '크고 단단한 적이 많이 나옵니다' },
-  fast:  { name: '질주', w: [1, 6, 0, 0], k: 0.6, p: 1, desc: '빠른 적이 많이 나옵니다' },      // 질주와 무리는 같은 체력이어도 가장 어려워(봇 측정 T11, 사용자 체감 2026-12-13) 세기를 낮춘다. 0.8 -> 질주 0.6·무리 0.65
-  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, k: 0.65, p: 1, desc: '작은 적이 떼 지어 나옵니다' },
-  focus: { name: '몰림', k: 0.7, p: 1, desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (막을 무기가 적으니 세기를 낮춘다)
+  fast:  { name: '질주', w: [1, 6, 0, 0], p: 1, desc: '빠른 적이 많이 나옵니다' },      // 빠른 적이 많은 웨이브의 세기는 waveK 의 속도 보정이 맞춘다 (T40. 예전 k 0.8 -> 0.6)
+  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, p: 1, desc: '작은 적이 떼 지어 나옵니다' },   // (T40. 예전 k 0.65)
+  focus: { name: '몰림', p: 1, desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (T40: 예전 k 0.7. wave_eq.js 에서 같은 세기면 평소보다 쉬워 1로)
   line:  { name: '일렬', p: 1, desc: '다섯 레인에 가로 한 줄씩 나옵니다' },                               // 다섯 레인에 같은 적이 가로 한 줄로
-  elite: { name: '정예', k: 0.9, p: 1, desc: '수는 적지만 단단한 적이 나옵니다' },                       // 수는 적고 단단하다
+  elite: { name: '정예', p: 1, desc: '수는 적지만 단단한 적이 나옵니다' },                       // 수는 적고 단단하다 (T40: 예전 k 0.9 -> 1)
 };   // desc: 연결 모드의 준비 시간(PREP.ready)에 뜨는 한 줄 (T17e). 그림은 ui WVIC
 const WAVE_IDS = Object.keys(WAVES);
 const ELITE_HP = 3, ELITE_R = 1.15, ELITE_LEAK = 2;            // 정예: 체력(과 재화) x3, 크기, 기지 피해 배수
@@ -3852,6 +3852,19 @@ function evHp(ws, grp, key) {
   return b > 0 ? a / b : ENEMIES.basic[key || 'hp'];
 }
 const noSwarm = (ws) => [ws[0], ws[1], 0, ws[3]];
+// 웨이브 세기 배수 (T40, 사용자 2026-12-15: 웨이브 종류마다 난이도가 비슷하게). 체력의 합이 아니라 '체력 x 이동 속도'의 합(기지 쪽으로 밀려오는 체력의 흐름)을 평소 웨이브와 같게 맞춘다:
+// 배수 = (평소 웨이브의 체력 비중 평균 속도 / 이 웨이브의 것)^WAVE_SPD x 종류 배수 k. 빠른 적이 많으면 줄고 느린 적이 많으면 늘며, 시각마다 평소 구성이 바뀌는 것도 따라간다.
+// WAVE_SPD 1: tools/wave_eq.js 에서 무기가 가끔 끊기는 조건(판 연결·보스 능력)으로 질주·무리·대형이 평소 웨이브와 같은 기지 피해가 되는 지수 (끊기지 않으면 약 0.6)
+const WAVE_SPD = 1;
+function evSpd(ws, grp) {   // 등장 한 번의 체력 비중 평균 이동 속도
+  let a = 0, b = 0;
+  for (let i = 0; i < 4; i++) { const d = ENEMIES[EV_T[i]], h = ws[i] * d.hp * (i === 2 ? grp : 1); a += h * d.speed; b += h; }
+  return b > 0 ? a / b : ENEMIES.basic.speed;
+}
+function waveK(v, tm) {
+  const D = WAVES[v], base = BAL.spawnWeights(tm), ws = v === 'line' ? noSwarm(base) : D.w || base;
+  return (D.k || 1) * Math.pow(evSpd(base, SWARM_GRP) / evSpd(ws, D.grp || SWARM_GRP), WAVE_SPD);
+}
 // 새 웨이브: 종류를 고르고, 세기(체력 합)가 예전 연속 등장과 같도록 등장 수를 정한다. 보스 웨이브면 보스를 예고한다
 function startWave() {
   const t0 = S.wEnd; S.wn++; S.wEnd = t0 + CFG.waveT; S.wTick = 3;
@@ -3874,7 +3887,7 @@ function startWave() {
   const ws = v === 'line' ? noSwarm(base) : D.w || base;
   const hp0 = BAL.spawnRate(tm) * span * evHp(base, SWARM_GRP);   // 예전 방식이면 이 웨이브 동안 나왔을 체력의 합
   const per = v === 'line' ? LANES : v === 'elite' ? ELITE_HP : 1, hpv = per * evHp(ws, grp);
-  const n = hp0 * (D.k || 1) * (S.prep ? PREP.fill : CFG.waveFill) * (boss ? CFG.bossFill : 1) / hpv;
+  const n = hp0 * waveK(v, tm) * (S.prep ? PREP.fill : CFG.waveFill) * (boss ? CFG.bossFill : 1) / hpv;
   // 재화는 종류와 세기에 상관없이 예전 연속 등장과 같게 맞춘다 (적 수를 줄여도 수입이 줄지 않아, 세기와 성장이 따로 논다)
   const gk = BAL.spawnRate(tm) * span * evHp(base, SWARM_GRP, 'gold') / Math.max(1e-9, n * per * evHp(ws, grp, 'gold'));
   let lanes = null;
@@ -7462,7 +7475,7 @@ const Core = {
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
-  WAVES, WAVE_IDS, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
+  WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, RUST, SEAL, GHOST, GIANT, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, LONE, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, acidPool, fightT, playT, tD: () => tD(),
