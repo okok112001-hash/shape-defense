@@ -4796,7 +4796,7 @@ function m3Swap(i, j) {
   if (gateLock()) return { ok: false, gate: true };   // 고집 불통
   const p = b.g[i], q = b.g[j];
   if (p.hm && q.st && (q.pt || q.sv)) {   // 망치를 석화체 돌·석판 쪽으로: 둘 다 제자리에서 원래 블록이 된다 (석판은 옮길 수 있는 석판 블록)
-    delete p.hm; delete q.st; delete q.pt; if (q.svx) { q.sv = q.svx; delete q.svx; } b.ev.push({ k: 'smash', i: j, from: i });
+    const sl = q.sv && !q.svx ? 1 : 0; delete p.hm; delete q.st; delete q.pt; if (q.svx) { q.sv = q.svx; delete q.svx; } b.ev.push({ k: 'smash', i: j, from: i, sl });   // sl: 석판을 깸 (굳은 깬 석판은 석화체 돌로 보이니 0)
     return { ok: false, smash: true };
   }
   if (p.st || q.st) return { ok: false, stone: true };

@@ -10864,6 +10864,11 @@ function m3SlabBroken(g, x, y, R, o, lit, now) {
   g.fillStyle = rgba(col, 0.22 * I); for (let n = C.SLAB_N, i = 0; i < n; i++) { const k = (i - (n - 1) / 2) * 1.4; g.beginPath(); g.arc(x + k * h * 0.2 * 1.03, y + h * 1.03 * 0.73, 3.6, 0, 6.3); g.fill(); }   // 점(이음 몇 개로 세는지)도 은은히 빛난다
   m3SlabDots(g, x, y, h * 1.03, o.s);
 }
+// 망치로 깨지는 돌 연출의 돌: 석판 각인기의 석판(f.sl)이면 다 새겨진 석판, 아니면 석화체 돌. 이어짐 빛은 그 블록의 지금 빛을 따른다
+function m3Rock(g, f, R, now, x, y) {
+  if (!f.sl) { m3Stone(g, x, y, R, 0, 1); return; }
+  const v = m3vis.get(f.id); m3Slab(g, x, y, R, { id: f.id, s: f.s }, 1, v ? v.li || 0 : 0, now);
+}
 function m3Slab(g, x, y, R, o, u, lit, now) {
   const h = R * 1.08, id = o.id, t = o.s, col = C.WEAPONS[t].color, light = theme.scheme === 'light', a0 = g.globalAlpha;
   const c = (k) => h * (0.2 + 0.26 * hash(id * 2.7 + k * 3.1)), j = (k) => h * 0.07 * hash(id * 4.9 + k * 1.7);   // 깎인 모서리, 조금 들쭉날쭉한 변
@@ -11107,12 +11112,14 @@ function m3Ev(b, now) {
       }
     }
     else if (ev.k === 'smash') {   // 돌이 깨짐: 망치 표식의 망치가 커지며 들렸다 돌을 내리치고, 맞은 자리에서 금이 퍼져 조각이 망치 반대쪽으로 튄다
-      const N = b.C, dx = ev.i % N - ev.from % N, dy = Math.floor(ev.i / N) - Math.floor(ev.from / N), ho = b.g[ev.from];
-      if (RM.matches) m3fx.push({ k: 'slab', i: ev.i, t0: now, d: 220 });
+      const N = b.C, dx = ev.i % N - ev.from % N, dy = Math.floor(ev.i / N) - Math.floor(ev.from / N), ho = b.g[ev.from], so = b.g[ev.i];
+      const sl = ev.sl && so && C.WEAPONS[so.s] ? { sl: 1, id: so.id, s: so.s } : {};   // 석판 각인기의 석판: 돌 대신 석판이 깨지고 틈에서 무기 색 빛이 샌다
+      if (RM.matches) m3fx.push({ k: 'slab', i: ev.i, t0: now, d: 220, ...sl });
       else {
         const sd = hash(ev.i * 4.3 + (now % 61)), ti = now + SMASH_HIT, hv = ho && m3vis.get(ho.id);
         m3fx.push({ k: 'swing', i: ev.i, from: ev.from, dx, dy, r: hamRest(hv), t0: now, d: SMASH_HIT + 280 });
-        m3fx.push({ k: 'brk', i: ev.i, dx, dy, sd, t0: now, d: SMASH_HIT + 700 });
+        m3fx.push({ k: 'brk', i: ev.i, dx, dy, sd, t0: now, d: SMASH_HIT + 700, ...sl });
+        if (sl.sl) for (let k = 0; k < 4; k++) m3fx.push({ k: 'glint', i: ev.i, c: C.WEAPONS[sl.s].color, sd: hash(ev.i * 5.1 + k * 2.7 + (now % 59)), t0: ti + 60 + k * 70, d: 520 });   // 깨진 틈에서 빛 알갱이
         m3fx.push({ k: 'spk', i: ev.i, ox: -dx * 0.55, oy: -dy * 0.55, sd, n: 6, t0: ti, d: 260 });
         for (let k = 0; k < 6; k++) m3fx.push({ k: 'chip', i: ev.i, c: TC.stone, sd: hash(ev.i * 4.3 + k * 2.9 + (now % 61)), t0: ti + 40 + k * 12, d: 480 + 160 * hash(k * 3.7 + ev.i) });
         for (let k = 0; k < 7; k++) m3fx.push({ k: 'dust', i: ev.i, sd: hash(ev.i * 6.7 + k * 1.9 + (now % 71)), t0: ti + k * 18, d: 540 });
@@ -11374,7 +11381,7 @@ function m3Draw(dt) {
       const x = cx(f.i % N) + (f.sd - 0.5) * Rb * 2, y = cy(Math.floor(f.i / N)) + (hash(f.sd * 7) - 0.5) * Rb * 2 - u * Rb * 0.4;
       m3Star(g, x, y, (2.5 + 3 * hash(f.sd * 11)) * Math.sin(Math.PI * u), f.c ? (theme.scheme === 'light' ? VX.mix(f.c, -0.2) : VX.mix(f.c, 0.5)) : theme.scheme === 'light' ? TC.gold : TC.goldA, 0.9 * Math.sin(Math.PI * u));
     } else if (f.k === 'slab') {                  // 깨지는 돌 (움직임 줄이기: 옅어지기만)
-      g.globalAlpha = pa * (1 - u); m3Stone(g, cx(f.i % N), cy(Math.floor(f.i / N)), Rb, 0, 1); g.globalAlpha = pa;
+      g.globalAlpha = pa * (1 - u); m3Rock(g, f, Rb, now, cx(f.i % N), cy(Math.floor(f.i / N))); g.globalAlpha = pa;
     } else if (f.k === 'hfly') {                  // 돌에서 튀어나와 돌며 포물선을 그려 망치 블록 귀에 박히는 망치. 지나간 길이 옅게 남는다
       const h = Rb * 1.05, v = m3vis.get(f.id), x0 = cx(f.from % N), y0 = cy(Math.floor(f.from / N)), x1 = (v ? cx(v.x) : cx(f.i % N)) + h * 0.55, y1 = (v ? cy(v.y) : cy(Math.floor(f.i / N))) - h * 0.55;
       const H = Rb * (1.1 + 0.45 * f.dist), S1 = h * 0.47 * 1.6, r1 = hamRest(v), spin = (x1 >= x0 ? 1 : -1) * Math.PI * 2 * (1 + Math.floor(f.dist * 0.6));
@@ -11408,24 +11415,25 @@ function m3Draw(dt) {
       else { const p = (el - SMASH_HIT) / (f.d - SMASH_HIT); rot = r0 - sg * 0.4 * Math.sin(Math.PI / 2 * Math.min(1, p * 2)); y += p * p * Rb * 0.5; a = 1 - p; s *= 1 - 0.15 * p; }   // 튀어 오르며 옅어짐
       g.globalAlpha = pa * a; m3HamDraw(g, x, y, s, rot, true); g.globalAlpha = pa;
     } else if (f.k === 'brk') {                   // 깨지는 돌: 내리칠 때까지 그대로, 맞은 자리에서 금이 퍼지고 조각이 망치 반대쪽으로 튀어 떨어지며 옅어진다
-      const el = now - f.t0, h = Rb * 1.05, sx = cx(f.i % N), sy = cy(Math.floor(f.i / N));
-      if (el < SMASH_HIT) { m3Stone(g, sx, sy, Rb, 0, 1); continue; }
+      const el = now - f.t0, h = Rb * 1.05, hc = f.sl ? Rb * 1.12 : h, sx = cx(f.i % N), sy = cy(Math.floor(f.i / N));   // hc: 조각을 자르는 테 (석판은 블록보다 조금 큼)
+      if (el < SMASH_HIT) { m3Rock(g, f, Rb, now, sx, sy); continue; }
       const L = Math.hypot(f.dx, f.dy) || 1, ux = f.dx / L, uy = f.dy / L, ox = sx - ux * h * 0.55, oy = sy - uy * h * 0.55, K = 5, CR = 70, q = el - SMASH_HIT;
       const A = []; for (let k = 0; k <= K; k++) A.push(f.sd * 6.283 + (k + (k < K ? 0.55 * (hash(f.sd * 9 + k * 2.3) - 0.5) : 0)) / K * 6.283);
       const wedge = (k, rr) => { const a0 = A[k], a1 = A[k + 1], am = (a0 + a1) / 2; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + Math.cos(a0) * rr, oy + Math.sin(a0) * rr); g.lineTo(ox + Math.cos(am) * rr, oy + Math.sin(am) * rr); g.lineTo(ox + Math.cos(a1) * rr, oy + Math.sin(a1) * rr); g.closePath(); };
       const ink = theme.scheme === 'light' ? VX.mix(TC.stone, -0.45) : VX.mix(TC.stone, 0.2);
       if (q < CR) {                               // 금이 맞은 자리에서 가장자리로 뻗는다
-        m3Stone(g, sx, sy, Rb, 0, 1);
-        g.save(); m3RR(g, sx - h, sy - h, h * 2, h * 2, 6); g.clip(); g.strokeStyle = ink; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath();
+        m3Rock(g, f, Rb, now, sx, sy);
+        g.save(); m3RR(g, sx - hc, sy - hc, hc * 2, hc * 2, 6); g.clip(); g.lineCap = 'round'; g.beginPath();
         for (let k = 0; k < K; k++) { const d = h * 2.4 * (q / CR) * (0.8 + 0.4 * hash(f.sd * 5 + k)); g.moveTo(ox, oy); g.lineTo(ox + Math.cos(A[k]) * d, oy + Math.sin(A[k]) * d); }
-        g.stroke(); g.restore(); continue;
+        if (f.sl) { g.strokeStyle = rgba(C.WEAPONS[f.s].color, 0.35); g.lineWidth = 5; g.stroke(); }   // 석판: 금에서 무기 색 빛이 샌다
+        g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke(); g.restore(); continue;
       }
       const p = (q - CR) / (f.d - SMASH_HIT - CR), fa = Math.pow(1 - p, 1.3);
       for (let k = 0; k < K; k++) {
         const am = (A[k] + A[k + 1]) / 2, mx = Math.cos(am), my = Math.sin(am), sp = Rb * (1.1 + 0.6 * hash(f.sd * 11 + k));
         const dx = (mx * 0.9 + ux * 0.8) * sp * p, dy = (my * 0.9 + uy * 0.8) * sp * p - Rb * 1.1 * p + Rb * 3 * p * p, cxk = ox + mx * h * 0.6, cyk = oy + my * h * 0.6;
         g.save(); g.globalAlpha = pa * fa; g.translate(cxk + dx, cyk + dy); g.rotate((hash(f.sd * 13 + k) - 0.5) * 3.2 * p); g.scale(1 - 0.3 * p, 1 - 0.3 * p); g.translate(-cxk, -cyk);
-        wedge(k, h * 3); g.clip(); m3RR(g, sx - h, sy - h, h * 2, h * 2, 6); g.clip(); m3Stone(g, sx, sy, Rb, 0, 1);
+        wedge(k, h * 3); g.clip(); m3RR(g, sx - hc, sy - hc, hc * 2, hc * 2, 6); g.clip(); m3Rock(g, f, Rb, now, sx, sy);
         g.beginPath(); for (const a of [A[k], A[k + 1]]) { g.moveTo(ox, oy); g.lineTo(ox + Math.cos(a) * h * 3, oy + Math.sin(a) * h * 3); }   // 깨진 면
         g.strokeStyle = ink; g.lineWidth = 2.6; g.stroke(); g.restore();
       }
