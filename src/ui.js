@@ -3535,7 +3535,8 @@ function tapInv(i) {                      // 누르면 고르기만 한다. 다�
 }
 // 황금 티켓 사용 (고른 뒤 사용 버튼): 다음 보스가 황금체 (천칭 차례면 그다음)
 function useTicketAt(i) {
-  const S = C.S, r = C.useTicket(i); if (!r.ok) return;
+  const S = C.S, r = C.useTicket(i);
+  if (!r.ok) { if (r.reason === 'set') say(ITEM_NO.set, true); return; }
   sel = null; Snd.play('ticket');
   say(r.n > 1 ? `<b>황금체</b> ${r.n}번 예약` : C.chalScaleNext() ? '천칭 다음 보스가 <b>황금체</b>입니다.' : '다음 보스는 <b>황금체</b>입니다.');
   renderWeapons(); renderBottom();
@@ -3544,7 +3545,7 @@ function useTicketAt(i) {
 let pouchI = -1, pouchN = 1;               // 황금 블록 주머니: 몇 개 쓸지 묻는 창이 열린 인벤토리 칸과 고른 개수
 let wantT = C.WANTED[0];                    // 수배서 창에서 보고 있는 보스
 let wantI = -1;                             // 보스 수배서: 보스를 고르는 창이 열린 인벤토리 칸
-const ITEM_NO = { dup: '이미 예약되어 있습니다.', scale: '다음 웨이브에는 이미 천칭이 나옵니다.', lv: () => `${C.CFG.augEvery}강부터 쓸 수 있습니다.`, none: '지금은 쓸 수 없습니다.', busy: '' };
+const ITEM_NO = { dup: '이미 예약되어 있습니다.', set: '다음 보스가 이미 정해져 있습니다.', scale: '다음 웨이브에는 이미 천칭이 나옵니다.', lv: () => `${C.CFG.augEvery}강부터 쓸 수 있습니다.`, none: '지금은 쓸 수 없습니다.', busy: '' };
 function useItemAt(i, arg) {
   const S = C.S, it = S.inv[i], cell = elB.querySelector(`[data-inv="${i}"]`), from = cell && cell.getBoundingClientRect(), r = C.useItem(i, arg);
   if (!r.ok) {

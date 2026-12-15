@@ -1249,10 +1249,13 @@ function spSwap(p, rg, f, q) {
   const ids = SP_IDS.filter(f); if (!ids.length || (q < 1 && rg() >= q)) return p;
   return { kind: 'p', id: pick(ids, rg), g: 3 };
 }
+// 다음 보스를 정하는 것(거래 티켓 S.dT · 보스 수배서 S.wd · 황금 티켓 S.gT)은 서로 겹쳐 쓰지 못한다 (사용자 2026-12-15: 겹치면 하나만 적용됨). 같은 것끼리는 황금 티켓만 여러 장(차례로)
+const bossSetBy = (id) => (id !== 'deal' && S.dT) || (id !== 'wanted' && S.wd) || (id !== 'gold' && S.gT > 0);
 // 황금 티켓 사용: 다음 보스가 황금체가 된다 (여러 장이면 차례로. 천칭 차례는 건너뛴다)
 function useTicket(i) {
   const it = S.inv[i];
   if (!it || it.kind !== 't' || S.over) return { ok: false };
+  if (bossSetBy('gold')) return { ok: false, reason: 'set' };
   S.inv[i] = null; S.gT = (S.gT || 0) + 1; S.invDirty = true;
   return { ok: true, n: S.gT };
 }
@@ -1300,10 +1303,10 @@ function itemBlock(i, arg) {
   if (!it || it.kind !== 'i' || !ITEMS[it.id]) return 'none';
   if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
-  if (it.id === 'deal') return S.dT ? 'dup' : chalScaleNext() ? 'scale' : PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none';
+  if (it.id === 'deal') return S.dT ? 'dup' : bossSetBy('deal') ? 'set' : chalScaleNext() ? 'scale' : PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none';
   if (it.id === 'flare') return S.flr ? 'dup' : '';
   if (it.id === 'pouch') return pouchMax(i) < 1 ? 'full' : '';
-  if (it.id === 'wanted') return S.wd ? 'dup' : arg == null || WANTED.indexOf(arg) >= 0 ? '' : 'none';
+  if (it.id === 'wanted') return S.wd ? 'dup' : bossSetBy('wanted') ? 'set' : arg == null || WANTED.indexOf(arg) >= 0 ? '' : 'none';
   if (it.id === 'reaug') {
     if (arg == null) return '';
     const w = S.slots[arg]; if (!w) return 'none';
