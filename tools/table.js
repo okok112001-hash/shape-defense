@@ -38,8 +38,8 @@ function rules(D, base) {
     if (Math.abs(d2 - 2 * d1) < 1e-9) r = 'add';
     else if (Math.abs(d2 - d1) < 1e-9) r = hl[k] !== lh[k] ? 'last' : lo === hi ? 'max' : Math.abs(hl[k] - one[k]) < 1e-9 ? 'max' : 'min';
     else r = 'mul';
-    if (D === PARTS.bfreeze && k === 'wave') r = 'min';
-    if (D === PARTS.bbomb) r = k === 'bombCd' ? 'min' : 'max';
+    if (D === PARTS.bfreeze && k === 'wave') r = 'freq';   // 간격: 빈도(1/간격)를 더함 (2026-12-16)
+    if (D === PARTS.bbomb) r = k === 'bombCd' ? 'freq' : 'fix';   // 발동 체력은 모든 등급 같은 값
     if (D === PARTS.filter) r = 'mul';     // 1 - (1-a)(1-b): 첫 판별은 전설 100% 에서 포화라 큰 값으로 보인다
     if (D.one) r = 'one';                  // 한 무기에 하나만 달 수 있음 (T17q: 도박사의 주사위, 제한 해제기)
     if (D === PARTS.barrier) r = 'each';   // 비상 방벽은 여러 개면 하나씩 따로 쓰인다 (막을 때마다 하나 사라짐)
@@ -47,7 +47,7 @@ function rules(D, base) {
   }
   return out;
 }
-const RULE_KO = { add: '더함', max: '큰 값 하나', min: '작은 값 하나', last: '나중 것', mul: '남는 몫끼리 곱', each: '하나씩 따로', one: '무기마다 하나' };
+const RULE_KO = { add: '더함', max: '큰 값 하나', min: '작은 값 하나', last: '나중 것', mul: '남는 몫끼리 곱', each: '하나씩 따로', one: '무기마다 하나', freq: '빈도 더함(간격 줄어듦)', fix: '같은 값' };
 const KEY_KO = {
   dmgM: '공격력 깎임(따로 곱)', rateM: '공격 속도 깎임(따로 곱)', rangeM: '사거리·범위 깎임(따로 곱)', bossM: '보스 피해 배수(따로 곱)', mobM: '일반 적 피해 배수(따로 곱)', jam: '보스 능력 간격',
   dmgPct: '공격력', ratePct: '공격 속도', crit: '치명타 확률', critDmg: '치명타 피해', rangePct: '사거리·범위', bossPct: '보스 피해', mobPct: '일반 적 피해', goldPct: '처치 재화',
@@ -193,7 +193,7 @@ function capSec() {
   // 큰 값 하나만 남는 수치: 한 무기에 함께 달 수 있는 항목
   h += '<h3>한 무기 안에서 큰 값 하나만 남는 수치</h3><p class="mut">같은 파츠를 여러 칸에 달거나, 아래 항목끼리 함께 달면 가장 큰 값 하나만 듭니다. 나머지는 버려집니다.</p><table class="rule"><tr><th>수치</th><th>항목 (같이 달 수 있는 무기)</th></tr>';
   const keys = {};
-  for (const it of ITEMS) for (const [k, x] of Object.entries(it.rules)) if (!['add', 'mul', 'each', 'one'].includes(x.r) && k !== 'vulnT') (keys[k] = keys[k] || []).push(it);
+  for (const it of ITEMS) for (const [k, x] of Object.entries(it.rules)) if (!['add', 'mul', 'each', 'one', 'freq', 'fix'].includes(x.r) && k !== 'vulnT') (keys[k] = keys[k] || []).push(it);
   const lone = []; let nMeet = 0;
   // 같은 무기에 함께 달 수 있는가: 파츠(같은 것 여러 칸), 공용 증강, 같은 무기의 증강 둘, 기지 파츠
   const meet = (L) => L.some((it) => it.kind === 'p' && !it.D.one) || L.length > 1 && L.some((it) => it.D.for === 'all') || new Set(L.map((it) => it.D.for)).size < L.length;

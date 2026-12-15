@@ -165,7 +165,7 @@ const PARTS = {
   knock:  { name: '충격탄', abbr: '밀침', ws: ['shotgun', 'pulse'], min: 0, v: [1.65, 3.3, 7.9, 14], w: [0, 0, 0, 20], ap: (s, v, w) => { s.knock += v; s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞은 적을 뒤로 밀어냄 (세기 ${v}, 보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 누적 제어 내성으로 꺾여 전설은 둘째 옵션
   frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [3.6, 7, 12, 23], w: [70, 95, 130, 180], x: [0, 0, 0, 40], ap: (s, v, w, x) => { s.freeze = 1 - (1 - s.freeze) * (1 - v / 100); s.frzAmp += w / 100; s.onIce += (x || 0) / 100; }, d: (v, w, x) => `맞힐 때 ${v}% 확률로 ${FRZ_T}초 얼림 (보스는 절반. 산성 분사기는 웅덩이 안의 적), 이 무기의 얼림 시간 +${w}%` + (x ? `, 얼린 적에게 주는 피해 +${x}%` : '') },   // T39: 둔화 대신 얼림을 약하게 걸고 키우기. 내성으로 꺾여 전설은 셋째 옵션 얼린 적 추가 피해(onIce, 사용자: 공격력 대신)
   stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [6.7, 13.3, 30, 58], w: [0, 0, 0, 16], ap: (s, v, w) => { s.stun = 1 - (1 - s.stun) * (1 - v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
-  kboom:  { name: '연쇄 폭발', abbr: '연폭', min: 2, v: [0, 0, 17, 50], ap: mx('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
+  kboom:  { name: '연쇄 폭발', abbr: '연폭', min: 2, v: [0, 0, 17, 50], ap: pct('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
   // 새 파츠 (T33b): 무엇에 반응하는 기능
   hunt:   { name: '사냥 본능', abbr: '사냥', min: 0, v: [1.7, 3.35, 6.4, 14], ap: pct('hunt'), d: v => `처치하면 ${HUNT.t}초 동안 공격 속도 +${v}% (최대 ${HUNT.n}번 겹침)` },
   link:   { name: '연결 증폭', abbr: '연결', board: 1, min: 0, v: [1.3, 2.6, 5.2, 13], ap: pct('linkD'), d: v => `이 무기에 이은 블록 하나마다 공격력 +${v}%` },
@@ -178,11 +178,11 @@ const PARTS = {
   wire:    { base: true, name: '감속 철조망', min: 0, v: [6, 11.5, 21, 42],    ap: (s, v) => { s.nearSlow = 1 - (1 - s.nearSlow) * (1 - v / 100); },  d: v => `기지 가까이 온 적(전장 아래 4분의 1)을 ${v}% 둔화` },
   barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 30, 75],      ap: mx('revive'),    d: v => `기지가 파괴될 피해를 한 번 막고 체력을 ${v}% 회복. 발동하면 이 파츠는 사라짐` },
   // T33m: 기지 증강에서 옮긴 기능 (수치는 파츠 예산으로)
-  bturret: { base: true, name: '방어 포탑',   min: 2, v: [0, 0, 6.9, 17.5],  ap: mx('turret'),   d: v => `기지 중앙의 포탑이 가장 가까운 적을 자동 공격 (가장 강한 무기 화력의 ${v}%)` },
+  bturret: { base: true, name: '방어 포탑',   min: 2, v: [0, 0, 6.9, 17.5],  ap: pct('turret'),   d: v => `기지 중앙의 포탑이 가장 가까운 적을 자동 공격 (가장 강한 무기 화력의 ${v}%)` },
   bshock:  { base: true, name: '충격 방벽',   min: 2, v: [0, 0, 7.1, 17.5],  ap: add('shock'),   d: v => `적이 기지에 닿으면 충격파가 퍼져 근처 적을 밀어내고 가장 강한 무기 화력의 ${v}% 피해` },
-  bfence:  { base: true, name: '전기 울타리', min: 2, v: [0, 0, 2.9, 9.6],   ap: mx('fence'),    d: v => `기지 바로 앞의 적에게 지속 피해 (가장 강한 무기 화력의 ${v}%)` },
-  bfreeze: { base: true, name: '빙결 파동',   min: 2, v: [0, 0, 9.8, 6.5], ap: (s, v) => { s.wave = s.wave ? Math.min(s.wave, v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초간 얼림 (보스는 절반)` },
-  bbomb:   { base: true, name: '비상 폭격',   min: 3, v: [0, 0, 0, 30], w: [0, 0, 0, 60], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? Math.min(s.bombCd, w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
+  bfence:  { base: true, name: '전기 울타리', min: 2, v: [0, 0, 2.9, 9.6],   ap: pct('fence'),    d: v => `기지 바로 앞의 적에게 지속 피해 (가장 강한 무기 화력의 ${v}%)` },
+  bfreeze: { base: true, name: '빙결 파동',   min: 2, v: [0, 0, 9.8, 6.5], ap: (s, v) => { s.wave = s.wave ? 1 / (1 / s.wave + 1 / v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초간 얼림 (보스는 절반)` },
+  bbomb:   { base: true, name: '비상 폭격',   min: 3, v: [0, 0, 0, 30], w: [0, 0, 0, 60], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? 1 / (1 / s.bombCd + 1 / w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
   // T33m 새 기능
   alarm:   { base: true, name: '반격 경보',   min: 0, v: [9, 17, 34, 85],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
   loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 2.7, 11.5], w: [0, 0, 1, 2], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만 (더 뽑기가 정수라)
