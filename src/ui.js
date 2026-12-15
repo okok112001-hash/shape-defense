@@ -1918,7 +1918,7 @@ const SK_BRD = {
   'pulse:공전': '무기 둘레를 도는 구체가 닿는 적을 때립니다. 파동마다 구체도 작게 울리고, 때로는 날아가 강한 적에게 부딪힙니다.',
   'pulse:특이점': '무기 둘레의 역장이 적을 앞으로 끌어 모읍니다. 모인 적을 한 점으로 짓눌러 터뜨리거나, 직접 튕겨 날려 보냅니다.',
   'pulse:파문': '파동이 멈추지 않고 전장 위로 멀리 퍼져 나갑니다. 전장 끝에 닿은 물결은 튕겨 내려오며 한 번 더 때립니다.',
-  'pulse:보루': '펄스 범위에 막을 쳐 기지를 지킵니다. 막이 피해를 막아 주고, 시간 물결로 다른 무기를 빠르게 합니다.',
+  'pulse:보루': '파동 범위에 막을 쳐 기지를 지킵니다. 막이 피해를 막아 주고, 시간 물결로 다른 무기를 빠르게 합니다.',
   'mortar:초토화': '무기 칸을 두 번 눌러 핵탄두를 쏩니다. 충격파로 적을 밀어내고, 더 자주 쏘거나 낙진 구름을 남깁니다.',
   'mortar:항공 지원': '포탄이 레인을 따라 여러 발로 나뉘어 떨어집니다. 때때로 폭격기가 날아와 레인마다 폭탄을 떨굽니다.',
   'mortar:미사일': '포탄이 빗나가지 않는 미사일로 바뀝니다. 작은 탄두로 갈라지고, 두 발씩 쏘아 여러 적을 노립니다.',
@@ -2476,7 +2476,7 @@ function bossCard(t) {
 // 도움말 (T16a): 목차(묶음 버튼 5개) → 누르면 그 묶음 페이지. 시작 화면이나 일시정지 화면에서 연다
 const HELP_PG = [
   { name: '기본', sub: '블록판 · 조작 · 웨이브 · 보급 상자' },
-  { name: '무기', sub: '8종 · 공격 범위 · 잘 맞는 파츠' },
+  { name: '무기', sub: '8종 · 공격 사거리 · 잘 맞는 파츠' },
   { name: '성장', sub: '생성 · 등급 · 파츠 · 강화 · 진화 · 용해로' },
   { name: '적', sub: '상태 이상 · 보스 11종' },
   { name: '천칭', sub: '거래' },
@@ -2509,7 +2509,7 @@ function helpBoardSvg(cs) {
   const w = X(N - 1) + cs, h = Y(R - 1) + cs;
   return `<svg class="hboard" viewBox="-1 -1 ${w + 2} ${h + 2}" width="${w + 2}" height="${h + 2}" aria-hidden="true">${s}</svg>`;
 }
-// 무기의 공격 범위 그림: 전장 5레인과 무기 칸, 이 무기(가운데 칸)가 닿는 곳과 공격 모양
+// 무기의 공격 사거리 그림: 전장 5레인과 무기 칸, 이 무기(가운데 칸)가 닿는 곳과 공격 모양
 function wRangeSvg(t) {
   const d = C.WEAPONS[t], c = d.color, FH = 104, B = FH - 1;
   const en = (x, y, sz, k) => { sz = sz || 7; k = ECOL[k || 'basic']; return `<rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" fill="${k}" fill-opacity=".24" stroke="${k}" stroke-width="1.4"/>`; };
@@ -2627,7 +2627,7 @@ function helpHtml() {
     <button type="button" class="btn primary" data-act="helpBack">닫기</button></div>`;
 }
 /* ---------- 시작 무기 고르기 (새 게임마다) ---------- */
-// 8종 중 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 범위와 설명
+// 8종 중 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 사거리와 설명
 const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '가까운 적에게 3레인 산탄', laser: '한 줄의 적을 꿰뚫음', pulse: '둘레의 적을 한꺼번에', mortar: '넓은 둘레에 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게' };
 let pick = null;                            // { test: 테스트 게임, ws: 고른 무기(순서), f: 설명을 보는 무기 }
 function loadPick() {
@@ -9607,7 +9607,7 @@ function drawAll() {
   VX.begin(S);
   if (!S) return;
 
-  // 고른 무기의 공격 범위. 끌고 있는 무기가 무기 칸 위에 있으면 그 칸에서의 범위를 미리 보여 준다
+  // 고른 무기의 공격 사거리. 끌고 있는 무기가 무기 칸 위에 있으면 그 칸에서의 범위를 미리 보여 준다
   const rk = sel && sel.from === 'slot' ? sel.k : -1;
   if (rk >= 0 && S.slots[rk]) drawRange(S.slots[rk], rk);
   else if (drag && drag.active && drag.over && drag.over.dataset.slot != null) {

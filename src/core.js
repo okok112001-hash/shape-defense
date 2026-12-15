@@ -149,8 +149,8 @@ const PARTS = {
   // 여러 수치를 함께 바꾸거나 독특한 효과가 있는 파츠
   heavy:  { name: '중화기 개조',     min: 2, v: [44, 44, 44, 104], ap: (s, v) => { s.dmgPct += v / 100; s.rateM *= 0.85; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
   light:  { name: '경량 프레임',     min: 1, v: [20, 20, 36, 62],  ap: (s, v) => { s.ratePct += v / 100; s.bossM *= 0.7; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
-  glass:  { name: '유리 대포',       min: 1, v: [0, 13.4, 26, 59],  ap: (s, v) => { s.dmgPct += v / 100; s.rangeM *= 0.85; }, d: v => `공격력 +${v}%, 사거리와 범위 -15%` },
-  big:    { name: '대구경 포신',     min: 1, v: [0, 8, 17, 27],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 범위 +${v}%, 공격력 +${v / 2}%` },
+  glass:  { name: '유리 대포',       min: 1, v: [0, 13.4, 26, 59],  ap: (s, v) => { s.dmgPct += v / 100; s.rangeM *= 0.85; }, d: v => `공격력 +${v}%, 사거리와 피해 범위 -15%` },
+  big:    { name: '대구경 포신',     min: 1, v: [0, 8, 17, 27],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 피해 범위 +${v}%, 공격력 +${v / 2}%` },
   ember:  { name: '발화 장치',       min: 0, v: [1.6, 3, 4.5, 13], w: [15, 25, 40, 60], ap: (s, v, w) => { s.ign += v / 100; s.burnAmp += w / 100; }, d: (v, w) => `맞은 적에게 3초 화상 (초당 공격력의 ${v}%), 이 무기의 화상 피해·시간 +${w}%` },   // T39: 약하게 걸고 키우기 (냉각수 탱크는 지움)
   gamble: { name: '도박사의 주사위', one: 1, min: 1, v: [0, 150, 190, 259], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정 (무기마다 하나)` },
   ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 16, 35],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
@@ -160,8 +160,8 @@ const PARTS = {
   multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 18.5, 26], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
   pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail'], min: 1, v: [0, 1, 1, 2], w: [0, 88, 77, 57], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
   boom:   { name: '폭발탄', abbr: '폭발', ws: ['blaster', 'shotgun', 'tesla', 'rail'], min: 2, v: [0, 0, 15, 38], ap: pct('splash'), d: v => `적중 시 주변 적에게 피해의 ${v}% 폭발` },
-  lanes:  { name: '측면 포신', abbr: '측면', ws: ['blaster', 'shotgun', 'laser', 'tesla'], min: 3, v: [0, 0, 0, 1], w: [0, 0, 0, 16], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => `공격 범위가 양옆 ${v}레인씩 넓어짐` + (w ? `, 공격력 +${w}%` : '') },
-  area:   { name: '범위 증폭기', abbr: '증폭', ws: ['pulse', 'mortar', 'acid'], min: 0, v: [3.5, 7, 14, 35], ap: pct('areaPct'), d: v => `파동·폭발·웅덩이 범위 +${v}%` },
+  lanes:  { name: '측면 포신', abbr: '측면', ws: ['blaster', 'shotgun', 'laser', 'tesla'], min: 3, v: [0, 0, 0, 1], w: [0, 0, 0, 16], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => `공격 사거리가 양옆 ${v}레인씩 넓어짐` + (w ? `, 공격력 +${w}%` : '') },
+  area:   { name: '범위 증폭기', abbr: '증폭', ws: ['pulse', 'mortar', 'acid'], min: 0, v: [3.5, 7, 14, 35], ap: pct('areaPct'), d: v => `파동·폭발·웅덩이의 피해 범위 +${v}%` },
   knock:  { name: '충격탄', abbr: '밀침', ws: ['shotgun', 'pulse'], min: 0, v: [1.65, 3.3, 7.9, 14], w: [0, 0, 0, 20], ap: (s, v, w) => { s.knock += v; s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞은 적을 뒤로 밀어냄 (세기 ${v}, 보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 누적 제어 내성으로 꺾여 전설은 둘째 옵션
   frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [3.6, 7, 12, 23], w: [70, 95, 130, 180], x: [0, 0, 0, 40], ap: (s, v, w, x) => { s.freeze = 1 - (1 - s.freeze) * (1 - v / 100); s.frzAmp += w / 100; s.onIce += (x || 0) / 100; }, d: (v, w, x) => `맞힐 때 ${v}% 확률로 ${FRZ_T}초 얼림 (보스는 절반. 산성 분사기는 웅덩이 안의 적), 이 무기의 얼림 시간 +${w}%` + (x ? `, 얼린 적에게 주는 피해 +${x}%` : '') },   // T39: 둔화 대신 얼림을 약하게 걸고 키우기. 내성으로 꺾여 전설은 셋째 옵션 얼린 적 추가 피해(onIce, 사용자: 공격력 대신)
   stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [6.7, 13.3, 30, 58], w: [0, 0, 0, 16], ap: (s, v, w) => { s.stun = 1 - (1 - s.stun) * (1 - v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
@@ -309,11 +309,11 @@ const AUGS = {
   a_first: { name: '선제 타격', abbr: '선제', min: 0, for: 'all', v: [25, 50, 107, 257], ap: pct('firstPct'), d: v => `체력 70% 이상인 적에게 피해 +${v}%` },
   a_far:   { name: '저격 조준', abbr: '저격', min: 0, for: 'all', v: [14, 28.5, 55, 133], ap: pct('farPct'), d: v => `전장 위쪽 70%에 있는 적에게 피해 +${v}%` },
   a_gold:  { name: '채굴', abbr: '채굴', min: 0, for: 'all', v: [43, 83, 167, 428], ap: pct('goldPct'), d: v => `이 무기로 처치 시 재화 +${v}%` },
-  a_range: { name: '사거리 확장', abbr: '사거', min: 0, for: 'all', v: [16, 27, 39, 59], ap: pct('rangePct'), d: v => `사거리와 공격 범위 +${v}%` },
+  a_range: { name: '사거리 확장', abbr: '사거', min: 0, for: 'all', v: [16, 27, 39, 59], ap: pct('rangePct'), d: v => `사거리와 피해 범위 +${v}%` },
   a_third: { name: '과충전', abbr: '충전', min: 0, for: 'all', v: [40, 80, 160, 400], ap: pct('third'), d: v => `3번째 공격마다 피해 +${v}%` },
   a_dbl:   { name: '이중 장전', abbr: '연사', min: 0, max: 2, for: 'all', v: [9.5, 17.5, 32, 32], ap: pct('dbl'), d: v => `공격 시 ${v}% 확률로 즉시 한 번 더 공격` },
   a_bal:   { name: '균형 조율', abbr: '균형', min: 0, for: 'all', v: [4.9, 9.8, 16, 30], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct += v * BALK.rate / 100; s.crit += v * BALK.crit / 100; s.rangePct += v * BALK.range / 100; },
-    d: v => `공격력 +${v}%, 공격 속도 +${r1(v * BALK.rate)}%, 치명타 확률 +${r1(v * BALK.crit)}%, 사거리와 범위 +${r1(v * BALK.range)}%` },
+    d: v => `공격력 +${v}%, 공격 속도 +${r1(v * BALK.rate)}%, 치명타 확률 +${r1(v * BALK.crit)}%, 사거리와 피해 범위 +${r1(v * BALK.range)}%` },
   // 기지 증강 (기지 강화 5단계마다). T33m (사용자 2026-12-13): 범용 수치 하나에 항목 하나. 기능은 기지 파츠로
   h_armor:  { name: '강화 장갑',   min: 0, for: 'base', v: [10, 20, 40, 100], ap: pct('hpPct'), d: v => `기지 최대 체력 +${v}%` },
   h_shield: { name: '방패 발생기', min: 0, for: 'base', v: [9, 16.5, 28, 35], w: [0, 0, 0, 30], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // 곱으로 겹침 (T17q), 전설은 상한 때문에 최대 체력을 둘째로
@@ -324,7 +324,7 @@ const AUGS = {
   h_save:   { name: '절약 회로',   min: 0, for: 'base', v: [2.3, 4.4, 8.5, 19],  ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
   h_magnet: { name: '자석 코어',   min: 0, for: 'base', v: [0.43, 0.85, 1.7, 4.3], ap: pct('magnet'), d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
   h_command: { name: '지휘 통신기', min: 0, for: 'base', v: [2.6, 5.2, 10.3, 26], ap: pct('dmgAll'),  d: v => `모든 무기의 공격력 +${v}%` },
-  h_radar:  { name: '레이더',     min: 0, for: 'base', v: [4.5, 9.3, 20, 60],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 범위 +${v}%` },
+  h_radar:  { name: '레이더',     min: 0, for: 'base', v: [4.5, 9.3, 20, 60],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 피해 범위 +${v}%` },
   h_rate:   { name: '급탄 장치',   min: 0, for: 'base', v: [2.15, 4.3, 8.5, 21.5], ap: pct('rateAll'),  d: v => `모든 무기의 공격 속도 +${v}%` },
   h_gen:    { name: '설계 도면',   min: 0, for: 'base', v: [1.8, 3.6, 6.8, 15.5], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `생성 비용 -${v}%` },
   h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [11, 11, 22, 22], w: [11, 11, 22, 22], x: [0, 0, 0, 25],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
@@ -510,18 +510,18 @@ const NEWSK = {
   frostsp:  { name: '서리 번짐', d: (k) => `냉기 겹이 있거나 언 적이 빔에 맞으면 둘레 ${LS.spR} 안의 적에게 냉기 1겹. 겹이 있던 적을 거쳐 ${k}번까지 번짐`, ap: (s, k) => { s.chSp = k; } },
   shatter:  { name: '얼음 파편', d: () => `얼어붙은 적이 빔에 맞으면 피해 +${pc(LS.shD)}%, 둘레 ${LS.shR} 안의 적에게 얼음 파편 (공격력의 ${pc(LS.shA)}%). 얼림은 그대로`, ap: (s) => { s.shat = 1; } },
   // 펄스 (T33h, 사용자와 정함 2026-12-09): 대폭발 / 공전 / 중력 / 물결. 수치는 PL 한곳
-  novab:    { name: '초신성', d: (k) => `${NOVA_N}번째 파동마다 거대 파동: 범위 x${r1(1.4 + PL.nvR * k)}, 피해 x${r1(1 + PL.nv * k)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k) => { s.nova = 1 + PL.nv * k; s.novaR = 1.4 + PL.nvR * k; s.novaEvery = NOVA_N; } },
+  novab:    { name: '초신성', d: (k) => `${NOVA_N}번째 파동마다 거대 파동: 파동 범위 x${r1(1.4 + PL.nvR * k)}, 피해 x${r1(1 + PL.nv * k)}, 최대 ${BIG_CAP}배 많은 적을 때림`, ap: (s, k) => { s.nova = 1 + PL.nv * k; s.novaR = 1.4 + PL.nvR * k; s.novaEvery = NOVA_N; } },
   echo:     { name: '이중 파동', d: (k) => `파동이 ${pc(PL.echo * k)}% 확률로 한 번 더 나감`, ap: (s, k) => { s.echo = PL.echo * k; } },
   twinstar: { name: '쌍성', d: () => `${TWIN_N}번째 파동마다 초신성이 터지고, 곧바로 한 번 더 터짐 (두 번째 피해 ${pc(PL.twM)}%)`, ap: (s) => { s.twinStar = PL.twM; s.novaEvery = TWIN_N; } },
-  afterg:   { name: '잔광', d: () => `초신성이 지나간 범위에 ${PL.haloT}초간 빛의 고리가 남아 초당 공격력의 ${pc(PL.halo)}% 피해 (최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.halo = PL.halo; } },
-  orbb:     { name: '위성 구체', d: (k) => `구체 ${k}개가 범위 가장자리를 돌며 닿는 적에게 초당 공격력의 ${pc(PL.orb)}% 피해`, ap: (s, k) => { s.orbs = k; s.orbDps = PL.orb; } },
+  afterg:   { name: '잔광', d: () => `초신성의 파동 범위에 ${PL.haloT}초간 빛의 고리가 남아 초당 공격력의 ${pc(PL.halo)}% 피해 (최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.halo = PL.halo; } },
+  orbb:     { name: '위성 구체', d: (k) => `구체 ${k}개가 파동 범위 가장자리를 돌며 닿는 적에게 초당 공격력의 ${pc(PL.orb)}% 피해`, ap: (s, k) => { s.orbs = k; s.orbDps = PL.orb; } },
   reson:    { name: '공명', d: (k) => `파동이 나갈 때 구체마다 작은 파동 (반경 ${PL.rsR}, 공격력의 ${pc(PL.rs * k)}%)`, ap: (s, k) => { s.orbRs = PL.rs * k; } },
   meteor:   { name: '유성', d: () => `${PL.mtCd}초마다 구체 하나가 궤도를 벗어나 체력이 가장 많은 적에게 부딪혀 터진 뒤 돌아옴 (반경 ${PL.mtR}, 공격력의 ${pc(PL.mt)}%, 최대 ${BIG_CAP}배 많은 적)`, ap: (s) => { s.mt = PL.mt; } },
   fieldb:   { name: '역장', d: (k) => `무기 주변에 항상 켜진 넓은 역장 (파동 범위의 150%). 안의 적을 무기 앞으로 천천히 끌어 모으며 (초당 레인 폭의 ${PL.fldP * k}%, 보스는 절반) 초당 공격력의 ${pc(PL.fldD * k)}% 압착 피해`, ap: (s, k) => { s.fld = PL.fldP * k; s.fldDps = PL.fldD * k; } },
   well:     { name: '중력 우물', d: (k) => `역장 가운데에 모인 적은 파동·압착의 최대 타격 수와 따로 ${PL.wlN * k}명 더 맞음${PL.wlV ? ` (그 적이 받는 펄스 피해 +${pc(PL.wlV * k)}%)` : ''}`, ap: (s, k) => { s.wlN = PL.wlN * k; s.wlV = PL.wlV * k; } },
   collapse: { name: '붕괴', d: () => `${PL.clCd}초마다 역장이 한 점으로 오그라들어 안의 적을 모았다가 터뜨림 (반경 ${PL.clR}, 공격력의 ${pc(PL.cl)}%, 최대 ${BIG_CAP}배 많은 적. 보스는 절반 빠르기로 끌림)`, ap: (s) => { s.cl = PL.cl; } },
-  antigrav: { name: '반중력', d: () => `웨이브 중 무기 칸을 두 번 누르면 (${PL.agCd}초마다) 펄스 범위가 튀어 나감: 범위 안의 적에게 공격력의 ${pc(PL.ag)}% 피해, 당구공처럼 날려 보냄 (보스는 무거움, 최대 ${BIG_CAP}배 많은 적). 서로 부딪힐 때마다 둘 다 최대 ${pc(PL.bk * PL.bkMax)}% 피해`, ap: (s) => { s.agCd = PL.agCd; } },
-  buffer:   { name: '완충막', d: (k) => `펄스 범위에 막. 막 안의 적이 기지에 닿으면 피해 -${pc(PL.bfR * k)}% (막이 겹쳐도 하나). 막을 뚫고 들어온 적은 ${pc(PL.bfS * k)}% 느려졌다가 ${PL.bfT}초에 걸쳐 ${pc(PL.bfI * k)}%로 풀림 (보스는 절반)`, ap: (s, k) => { s.bf = PL.bfR * k; s.bfS = PL.bfS * k; s.bfI = PL.bfI * k; } },
+  antigrav: { name: '반중력', d: () => `웨이브 중 무기 칸을 두 번 누르면 (${PL.agCd}초마다) 파동 범위가 튀어 나감: 그 안의 적에게 공격력의 ${pc(PL.ag)}% 피해, 당구공처럼 날려 보냄 (보스는 무거움, 최대 ${BIG_CAP}배 많은 적). 서로 부딪힐 때마다 둘 다 최대 ${pc(PL.bk * PL.bkMax)}% 피해`, ap: (s) => { s.agCd = PL.agCd; } },
+  buffer:   { name: '완충막', d: (k) => `파동 범위에 막. 막 안의 적이 기지에 닿으면 피해 -${pc(PL.bfR * k)}% (막이 겹쳐도 하나). 막을 뚫고 들어온 적은 ${pc(PL.bfS * k)}% 느려졌다가 ${PL.bfT}초에 걸쳐 ${pc(PL.bfI * k)}%로 풀림 (보스는 절반)`, ap: (s, k) => { s.bf = PL.bfR * k; s.bfS = PL.bfS * k; s.bfI = PL.bfI * k; } },
   guard:    { name: '방호막', d: (k) => `막 안의 적이 기지에 주는 피해를 보통 적 ${PL.gdN * k}마리만큼 막아 줌. 다 막으면 깨지며 막 안의 적에게 공격력의 ${pc(PL.gdD)}% 피해, ${PL.gdT}초 동안 다시 참`, ap: (s, k) => { s.gd = PL.gdN * k; } },
   timewarp: { name: '시간 왜곡', d: () => `${PL.twN}번째 파동마다 시간 물결 (역장 크기). 닿은 무기는 ${PL.twT}초 동안 공속 +${pc(PL.twA)}%, 액티브 쿨타임 ${pc(PL.twC)}% 빨리. 닿은 적은 ${pc(PL.twS)}% 느려지고 (보스는 절반) 보스는 능력 시계가 ${pc(PL.twB)}% 느리게`, ap: (s) => { s.tw = 1; } },
   ripple:   { name: '물결', d: (k) => `${PL.rwN}번째 파동마다 고리가 멈추지 않고 전장 위로 퍼져 나가며 지나가는 적에게 공격력의 ${pc(PL.rw * k)}% 피해 (멀어질수록 약해져 끝에서 ${pc(PL.rwEnd)}%, 최대 ${BIG_CAP}배 많은 적)`, ap: (s, k) => { s.rw = PL.rw * k; s.rwK = 1; } },
