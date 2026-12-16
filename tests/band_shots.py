@@ -1,5 +1,6 @@
 """기지 띠 (T44) 검사와 캡처: 웨이브 중 전장 바닥의 성벽(금·흔들림), 웨이브를 막으면 띠가 자라고 무기 칸이 내려옴, 정비 카드의 지난 웨이브 기록, 전장 카드(고른 물건 설명),
-   기지 파츠를 고르면 띠가 빛나고 무기 칸이 옅어짐, 무기 칸을 눌러도 기지로 날아가 장착, 다음 웨이브에 띠가 줄어듦. 전장 크기는 그대로인지도 본다.
+   기지 파츠를 고르면 띠가 빛나고 무기 칸이 옅어짐, 띠의 칸을 누르거나 끌어 놓으면 그 칸에 장착(무기 칸은 거절), 무기 파츠 + 띠는 거절,
+   승급석 + 띠의 방패는 승급, 다음 웨이브에 띠가 줄어듦. 전장 크기는 그대로인지도 본다.
    실행 (저장소 루트, 먼저 python build.py): python tests/band_shots.py [테마,…] [가로 세로]
    결과: dist/band/<테마>_<장면>.png 와 sheet_<가로>x<세로>.png"""
 import asyncio, os, sys, pathlib
@@ -57,20 +58,46 @@ async def run(p, TH):
     ov2 = await ev("(()=>{const a=document.querySelector('#fInfo').getBoundingClientRect(),b=document.querySelector('#prepBar').getBoundingClientRect();return [Math.round(a.bottom),Math.round(b.top)];})()")
     check(ov2[0] <= ov2[1], f'{TH}: 설명 카드와 정비 카드 안 겹침 {ov2}')
     await shot('5_sel')
-    await pg.tap('[data-slot="2"]'); await pg.wait_for_timeout(170); await shot('6_fly')
+    toast = lambda: ev("document.querySelector('#toast').textContent")
+    await tap('[data-slot="2"]', 300)
+    check(await ev("Core.S.base.parts.filter(Boolean).length === 1 && !!Core.S.inv[0]") and '기지에만' in await toast(), f'{TH}: 기지 파츠 + 무기 칸은 거절')
+    await pg.tap('#band [data-bp="2"]'); await pg.wait_for_timeout(170); await shot('6_fly')
     await pg.wait_for_timeout(500); await shot('7_landed')
-    check(await ev("Core.S.base.parts.filter(Boolean).length === 2 && !Core.S.inv[0]"), f'{TH}: 무기 칸을 눌러도 기지에 장착')
-    # 끌어서 무기 칸에 놓기
-    a = await ev("(()=>{const r=document.querySelector('[data-inv=\"1\"]').getBoundingClientRect(),q=document.querySelector('[data-slot=\"4\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,q.x+q.width/2,q.y+q.height/2];})()")
+    check(await ev("!!Core.S.base.parts[2] && !Core.S.inv[0]"), f'{TH}: 띠의 빈 칸을 누르면 그 칸에 장착')
+    # 끌어서 놓기: 무기 칸은 거절, 띠의 칸에는 그 칸에
     cdp = await c.new_cdp_session(pg)
     async def touch(t, x, y):
         await cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': y}]})
-    await touch('touchStart', a[0], a[1]); await pg.wait_for_timeout(60)
-    for i in range(1, 11): await touch('touchMove', a[0] + (a[2] - a[0]) * i / 10, a[1] + (a[3] - a[1]) * i / 10); await pg.wait_for_timeout(25)
-    await shot('8_drag'); await touch('touchEnd', 0, 0); await pg.wait_for_timeout(700)
-    check(await ev("Core.S.base.parts.filter(Boolean).length === 3"), f'{TH}: 끌어서 무기 칸에 놓아도 기지에 장착')
+    async def dragTo(src, dst, sh=None):
+        a = await ev(f"(()=>{{const r=document.querySelector('{src}').getBoundingClientRect(),q=document.querySelector('{dst}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,q.x+q.width/2,q.y+q.height/2];}})()")
+        await touch('touchStart', a[0], a[1]); await pg.wait_for_timeout(60)
+        for i in range(1, 11): await touch('touchMove', a[0] + (a[2] - a[0]) * i / 10, a[1] + (a[3] - a[1]) * i / 10); await pg.wait_for_timeout(25)
+        if sh: await shot(sh)
+        await touch('touchEnd', 0, 0); await pg.wait_for_timeout(700)
+    await dragTo('[data-inv="1"]', '[data-slot="4"]')
+    check(await ev("Core.S.base.parts.filter(Boolean).length === 2 && !!Core.S.inv[1]"), f'{TH}: 끌어서 무기 칸에 놓으면 거절')
+    await dragTo('[data-inv="1"]', '#band [data-bp="3"]', '8_drag')
+    check(await ev("!!Core.S.base.parts[3] && !Core.S.inv[1]"), f'{TH}: 끌어서 띠의 칸에 놓으면 그 칸에 장착')
+    # 무기 파츠 + 띠: 거절, 대장간 안 열림
+    await tap('[data-inv="2"]'); await tap('#band', 400)
+    check(await ev("!document.querySelector('.modal')") and '무기 칸에만' in await toast(), f'{TH}: 무기 파츠 + 띠는 거절')
+    await tap('[data-inv="2"]')   # 고르기 취소
+    # 차 있는 칸: 그 파츠와 견주는 교체 창
+    await ev("(()=>{const S=Core.S;S.inv[3]={kind:'p',id:Core.BASE_PART_IDS[3],g:2};S.inv[4]={kind:'i',id:'stone',n:20};})()")
+    await tap('[data-inv="5"]'); await tap('[data-inv="5"]')
+    await tap('[data-inv="3"]'); await tap('#band [data-bp="0"]', 400)
+    check(await ev("!!document.querySelector('[data-act=pswapOk]:not([disabled])')"), f'{TH}: 차 있는 칸을 누르면 그 칸 교체 창')
+    await shot('8b_swap'); await tap('[data-act=pswapCancel]', 300)
+    # 승급석 + 띠: 승급할 수 있는 방패가 빛나고 누르면 그 파츠 승급 창
+    await tap('[data-inv="4"]', 400)
+    check(await ev("document.querySelector('#band').classList.contains('tgp') && !!document.querySelector('#band .bb-k.prc')"), f'{TH}: 승급석을 고르면 띠와 방패가 빛남')
+    await shot('8c_stone')
+    await tap('#band [data-bp="0"]', 400)
+    check(await ev("!!document.querySelector('.modal.prm [data-act=promOk]')"), f'{TH}: 승급석 + 방패는 승급 창')
+    await shot('8d_prom'); await tap('[data-act=promNo]', 300)
+    await tap('[data-inv="4"]')   # 고르기 취소
     await tap('#band', 500)
-    check(await ev("!!document.querySelector('.modal.bm')"), f'{TH}: 띠를 누르면 대장간 기지 탭')
+    check(await ev("!!document.querySelector('.modal.bm')"), f'{TH}: 아무것도 안 고르고 띠를 누르면 대장간 기지 탭')
     await shot('9_forge')
     await tap('[data-act=fClose]', 400) if await ev("!!document.querySelector('[data-act=fClose]')") else await pg.keyboard.press('Escape')
     await ev("Core.S.prep.up=1"); await ev("(()=>{if(document.querySelector('.modal'))document.querySelector('#overlay').hidden=true;})()")

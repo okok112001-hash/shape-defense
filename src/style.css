@@ -2092,11 +2092,15 @@ b { font-weight: 600; }
 #band.tg { animation: bandtg .8s linear infinite; }
 #band.tg .bb-k.em .bb-ki svg > path { stroke-opacity: 1; fill: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
 #band.over { box-shadow: inset 0 0 0 2px var(--accent); }
+#band.tgp { animation: bandtg .8s linear infinite; }      /* 승급석을 고름: 승급할 수 있는 기지 파츠 방패가 깜빡임 */
+#band .bb-k.prc .bb-ki svg { animation: bandpc .8s linear infinite; }
+@keyframes bandpc { 50% { opacity: .45; } }
+#band .bb-k.prc .bb-ki svg > path:first-child { stroke: var(--ok); stroke-width: 2; stroke-dasharray: 2.4 1.6; }
 @keyframes bandtg { 50% { background-color: color-mix(in srgb, var(--ok) 20%, var(--bg)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ok) 70%, transparent); } }
 #weapons.dimb .slot { opacity: .42; }
 @media (max-height: 759px) { #band .bb-r { --sh: 28px; } #band .bb-ki svg { width: 24px; height: 24px; } #band .bb-k.em .bb-ki svg { width: 28px; height: 28px; }
   #band .bb-k small { margin-top: 0; padding: 0 5px 1px; font-size: 9.5px; line-height: 10px; } #band .bb-ico svg { width: 20px; height: 20px; } #band .bb-hd b { font-size: 13px; } #band .bb-ag svg { width: 28px; height: 28px; } }
-@media (prefers-reduced-motion: reduce) { #band, #app.bandon #band { transition: none; } #band.tg { animation: none; box-shadow: inset 0 0 0 2px var(--ok); } }
+@media (prefers-reduced-motion: reduce) { #band, #app.bandon #band { transition: none; } #band.tg, #band.tgp { animation: none; box-shadow: inset 0 0 0 2px var(--ok); } #band .bb-k.prc .bb-ki svg { animation: none; } }
 /* 기지 파츠가 무기 칸이나 인벤토리에서 기지 띠의 칸으로 날아간다 */
 .bfly { position: absolute; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center; }
 .bfly svg > path:first-child { fill: color-mix(in srgb, currentColor 14%, var(--panel)); fill-opacity: 1; }
