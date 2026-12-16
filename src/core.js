@@ -4154,8 +4154,10 @@ function rustAb(e, dt, b) {
   e.abT = RUST.every;
   const had = new Set(); for (const o of b.g) if (o && o.ru > 0) had.add(o.s);
   const i = boardPick(b, had); if (i < 0) return;
-  b.g[i].ruw = RUST.warn; snd('alert');
+  b.g[i].ruw = RUST.warn; castEv(b, e, i, 'ru'); snd('alert');
 }
+// 보스가 판의 블록에 능력을 건 순간 (화면: 보스에서 그 블록으로 빛줄기, T45). c: 능력 키 (ru 부식, sl 봉쇄, gh 망령, st 석화)
+function castEv(b, e, i, c) { const o = b.g[i]; b.ev.push({ k: 'cast', c, i, id: o ? o.id : 0, x: e.x, y: e.y }); }
 function rustOn(b, i) { const o = b.g[i], re = o.ru != null; o.ru = RUST.dur * (1 - bstats().blkCut); o.rs = RUST.spread; if (!re) b.ev.push({ k: 'rust', i }); }
 const RUST_E = 0.1;   // 남은 시간이 이보다 적은 부식은 사라진 것으로 치고 다시 번진다 (같은 순간에 사라지고 번질 때 끊기지 않게)
 function rustTo(b, i) {   // 판 칸 i 의 부식이 번질 수 있는 이웃 칸들 (화면의 번짐 예고도 이것을 쓴다)
@@ -4260,7 +4262,7 @@ function bossStep(dt) {
           const w = b.sw || (b.sw = []), c = [];
           for (let i = b.C; i < b.g.length; i++) if (b.g[i] && !b.g[i].st && !b.g[i].hm && !w.some(q => q.i === i)) c.push(i);   // 무기 바로 아래 칸(0행)과 망치 블록은 빼고
           if (!c.length) for (let i = b.C; i < b.g.length; i++) if (b.g[i] && !b.g[i].st && !w.some(q => q.i === i)) c.push(i);   // 보통 블록이 없으면 망치 블록도 굳는다
-          for (let k = 0; k < STONE.n && c.length; k++) w.push({ i: c.splice(Math.floor(rndS() * c.length), 1)[0], t: AB_WARN });
+          for (let k = 0; k < STONE.n && c.length; k++) { const i = c.splice(Math.floor(rndS() * c.length), 1)[0]; w.push({ i, t: AB_WARN }); castEv(b, e, i, 'st'); }
           if (w.length) snd('alert');
         }
         break;
@@ -4832,6 +4834,7 @@ function boardAb(e, dt, b, k, P, sound) {
   if (e.abT > 0) return;
   e.abT = P.gap;
   const i = boardPick(b); if (i < 0) return;
+  castEv(b, e, i, k);
   if (P.warn) { b.g[i][k + 'w'] = P.warn; snd('alert'); return; }
   b.g[i][k] = P.dur * (1 - bstats().blkCut); b.ev.push({ k: BOARD_EV[k], i }); snd(sound);   // 정화 필터: 지속 감소
 }
