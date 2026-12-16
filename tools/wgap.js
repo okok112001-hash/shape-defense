@@ -17,6 +17,7 @@ const PERMS = []; { const pm = (a, r) => { if (!a.length) { PERMS.push(r); retur
 const tk = (t) => t.slice().sort().join(',');
 const GUESS = (wn) => (wn <= 4 ? 25 : wn <= 15 ? 13 : 12);
 const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성' };
+const RULE3 = { avg: 0.95, spread: 1.4 };   // ③ 은 전체가 avg 아래거나 최고/최저가 spread 넘는 무기만 본다 (사용자 2026-12-17: 모든 무기가 1위일 필요는 없음. 값은 메인 제안)
 const SUPPORT = ['acid'];   // 서포트 무기: 만능(②)이어도 괜찮다 (사용자 2026-12-17: 피해를 주는 무기가 만능이면 조정을 생각한다)
 const VN = { mix: '평소', heavy: '대형', fast: '질주', swarm: '무리', focus: '몰림', line: '일렬', elite: '정예' };
 
@@ -78,10 +79,10 @@ function report(J) {
     const bad = [];
     if (g < 0.9 || g > 1.1) bad.push(`① 전체 ${g > 1 ? '+' : ''}${((g - 1) * 100).toFixed(0)}%`);
     if (r.top2 > done.length * 2 / 3) bad.push(SUPPORT.indexOf(w) >= 0 ? '② 만능(서포트라 괜찮음)' : '② 만능');
-    if (!r.top1) bad.push('③ 1위 없음');
+    if (!r.top1 && (g < RULE3.avg || hi / lo > RULE3.spread)) bad.push('③ 1위 없음');   // 평균이 낮거나 편차가 큰 무기만 (특색이 있다는 증거로 1위 상황이 하나는 있어야)
     L.push(pad(NAME[w] || w, 9) + lpad(g.toFixed(2), 7) + lpad(lo.toFixed(2), 7) + lpad(hi.toFixed(2), 7) + lpad(r.top1, 6) + lpad(r.top2, 7) + '  ' + (bad.join(', ') || '안'));
   }
-  L.push('규칙(사용자 확정 2026-12-17): ① 전체(상황 기하 평균) 0.9~1.1 ② 상황의 2/3 넘게 2위 안이면 만능(서포트 무기 산성은 괜찮음) ③ 1위인 상황 하나 이상');
+  L.push('규칙(사용자 확정 2026-12-17): ① 전체(상황 기하 평균) 0.9~1.1 ② 상황의 2/3 넘게 2위 안이면 만능(서포트 무기 산성은 괜찮음) ③ 전체 0.95 아래거나 최고/최저 1.4 넘는 무기는 1위인 상황 하나 이상');
   return L.join('\n');
 }
 
