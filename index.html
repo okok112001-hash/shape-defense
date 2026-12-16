@@ -19195,7 +19195,7 @@ function m3Draw(dt) {
       const q = 1 - jw.t / AW; x += Math.sin(now / 52 + o.id * 1.3) * 1.8 * q; y += Math.cos(now / 67 + o.id * 2.1) * 1.3 * q;
     }
     if (v.sh) { const u = (now - v.sh) / 260; if (u >= 1) v.sh = 0; else if (u >= 0) x += Math.sin(u * 22) * 2.6 * (1 - u); }
-    let tq = v.tl ? m3Tilt(v, now) : null;
+    let tq = null;
     if (dm && o.id === m3dm.id) { x += m3dm.dx * cw * dm[0]; y += m3dm.dy * ch * dm[0]; if (!rm && dm[0] > 0.01) tq = [0, 0, (m3dm.dx || m3dm.dy * 0.5) * 0.06 * Math.sin(Math.PI * dm[0])]; }
     if (tq) { x += tq[0] * cw; y += tq[1] * ch; }
     if (v.bp) { const u = (now - v.bp) / 280; if (u >= 1) v.bp = 0; else if (u >= 0) { const q = Math.sin(Math.PI * u) * (1 - u); R *= 1 - 0.12 * q; y += 2.2 * q; } }   // 망치가 박힐 때 살짝 눌림
@@ -19394,13 +19394,13 @@ function m3Draw(dt) {
 /* ---------- 대처가 필요한 보스 블록 알리기 (T45) ----------
    ① 보스가 판의 블록에 능력을 걸면(core 'cast') 보스 몸에서 그 색 빛줄기가 무기 칸 사이로 내려와 그 블록에 꽂힌다 (전장 밖까지 가므로 겹 캔버스 aimCv 에 화면 좌표로)
    ② 무기와 이어진 부식·봉쇄·망령 블록에서 무기까지 물길을 따라 그 색 빛이 무기 쪽으로 맥박친다(m3Pulse). 블록을 옮겨 줄에서 떼면 "탁" 풀리는 작은 연출(m3Hook, fx 'unh')
-   ③ 그냥 두면 BTIP.tilt 초 뒤 그 블록이 옮길 쪽으로 살짝 기울었다 돌아오고, BTIP.demo 초 뒤 손가락 시범(꾹 누르기 시범과 같은 손가락)이 그 블록을 민다.
+   ③ 그냥 두면 BTIP.demo 초 뒤 손가락 시범(꾹 누르기 시범과 같은 손가락)이 그 블록을 민다 (블록만 기울이는 예고는 '왜 움직이지?'로 읽혀 뺌, 사용자 2026-12-16).
       석화체 돌은 줄을 막고 있고 망치 블록이 있을 때만, 손가락은 망치를 돌 쪽으로. 설정 `블록 대처 시범`(opts.blkTip)으로 끈다 */
-const BTIP = { tilt: 4, demo: 8, again: 12, idle: 15, T: 1.6, n: 2, beam: 340, beamD: 640 };   // 초 / 시범 한 번 길이(초)와 횟수 / 빛줄기 날아가는 ms, 전체 ms
+const BTIP = { demo: 4, again: 12, idle: 15, T: 1.6, n: 2, beam: 340, beamD: 640 };   // 초 / 시범 한 번 길이(초)와 횟수 / 빛줄기 날아가는 ms, 전체 ms
 const castFx = [];                                 // 빛줄기 {c, id, i, x, y, t0, sd}
 const m3hk = new Map();                            // 걸린 블록 id -> 지난 프레임에 무기와 이어져 있었는지
 const m3nd = new Map();                            // 대처할 일 key -> 처음 본 때 (점검용)
-const m3ep = { t: 0, tl: 0, dn: 0, idle: 0 };      // 그냥 둔 시간(초)·기울였음·다음 시범 때(초)·대처할 일이 없던 시간(초). 블록이 사라져도 이어지고(봉쇄·망령은 시범 전에 끝남),
+const m3ep = { t: 0, dn: 0, idle: 0 };             // 그냥 둔 시간(초)·다음 시범 때(초)·대처할 일이 없던 시간(초). 블록이 사라져도 이어지고(봉쇄·망령은 시범 전에 끝남),
                                                    // 사람이 풀거나(풀림·돌 깸) BTIP.idle 초 동안 대처할 일이 없으면 처음부터
 let m3sw = 0, m3ndAt = 0, m3ndL = [], m3dm = null; // 마지막으로 블록을 옮긴 때 / 대처할 일 목록을 다시 센 때, 목록 / 손가락 시범 {key, id, dx, dy, t0, kill}
 function abCol(c) {                                // 능력 색 (판 그림과 같은 색)
@@ -19600,25 +19600,14 @@ function m3Help(b, dt, now, pa) {
   if (m3t) { if (m3dm && !m3dm.kill) m3dm.kill = now; return; }       // 손가락이 판에 닿아 있는 동안은 시계도 멈춘다
   if (!m3ndL.length) { if ((E.idle += dt) > BTIP.idle) E.t = 0; return; }
   E.idle = 0;
-  if (!E.t) { E.tl = 0; E.dn = BTIP.demo; }
+  if (!E.t) E.dn = BTIP.demo;
   E.t += dt;
   if (m3dm) return;
   const top = m3ndL.find(p => p.c !== 'st') || m3ndL[0];   // 걸린 블록이 먼저, 없으면 돌
-  if (E.t >= BTIP.tilt && !E.tl) {
-    E.tl = 1; const mv = m3Fix(b, top), o = mv && b.g[mv.from], v = o && m3vis.get(o.id);
-    if (v && !RM.matches) { v.tl = now; v.tdx = mv.dx; v.tdy = mv.dy; }
-  }
   if (E.t >= E.dn) {
     E.dn = E.t + BTIP.again; const mv = m3Fix(b, top), o = mv && b.g[mv.from];
     if (o) m3dm = { key: top.key, id: o.id, dx: mv.dx, dy: mv.dy, t0: now, kill: 0 };
   }
-}
-// 기울기(③ 앞): 옮길 쪽으로 살짝 쏠렸다가 한 번 되튀며 돌아온다. [x 밀림, y 밀림, 돌림] (칸 비율, 라디안)
-function m3Tilt(v, now) {
-  if (!v.tl) return null;
-  const u = (now - v.tl) / 760; if (u >= 1) { v.tl = 0; return null; }
-  const q = u < 0.35 ? Math.sin(Math.PI / 2 * u / 0.35) : Math.cos(Math.PI * (u - 0.35) / 0.65 * 1.5) * Math.pow(1 - (u - 0.35) / 0.65, 1.5);
-  return [v.tdx * 0.13 * q, v.tdy * 0.13 * q, (v.tdx || v.tdy * 0.5) * 0.11 * q];
 }
 // 손가락 시범: 한 번에 손가락이 내려와 블록을 누르고 옮길 쪽으로 반 칸 끌었다가 놓는다(블록은 제자리로 돌아온다). BTIP.n 번
 function m3Demo(now) {                           // 지금 시범의 [블록 밀림(칸), 손가락 진하기, 눌림, 손가락 높이(px), 끈 거리(칸)], 없으면 null

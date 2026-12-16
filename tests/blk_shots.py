@@ -1,5 +1,5 @@
 """대처가 필요한 보스 블록 알림 (T45): 보스마다(부식체·봉쇄체·망령체·석화체)
-   ① 보스 → 블록 빛줄기 (시간을 SLOW 배로 늦춰 화면 전체), ② 물길 맥박과 블록을 떼면 풀리는 연출, ③ 그냥 두면 기울기 → 손가락 시범 (판만).
+   ① 보스 → 블록 빛줄기 (시간을 SLOW 배로 늦춰 화면 전체), ② 물길 맥박과 블록을 떼면 풀리는 연출, ③ 그냥 두면 손가락 시범 (판만).
    실행: python tests/blk_shots.py [테마=paper] [rm] [보스,…]   -> dist/blk/<테마>[_rm]_<보스>_*.png, 판 장면 모음 <테마>[_rm]_<보스>_sheet.png"""
 import asyncio, os, pathlib, sys
 from playwright.async_api import async_playwright
@@ -67,9 +67,7 @@ async def main():
             # ② 물길 맥박
             await pg.wait_for_timeout(1300); await shot('2_pulse0')
             await pg.wait_for_timeout(350); await shot('2_pulse1')
-            # ③ 그냥 두면: 기울기, 손가락 시범
-            await pg.wait_for_function("__blk.ep.tl === 1", polling=20, timeout=15000)
-            for k in range(3): await pg.wait_for_timeout(150); await shot(f'3_tilt{k}')
+            # ③ 그냥 두면: 손가락 시범
             try: await pg.wait_for_function("!!__blk.dm", polling=20, timeout=25000)
             except Exception:
                 print(B, 'no demo', await ev("() => JSON.stringify({ ep: __blk.ep, list: __blk.list, opt: 1, g: Core.S.m3.g.map(o => o.s[0] + (o.sl > 0 ? 'L' : '') + (o.gh > 0 ? 'G' : '')).join(' '), e: Core.S.enemies.filter(e => e.boss).map(e => [e.type, e.abT]) })")); raise
