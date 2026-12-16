@@ -17,6 +17,7 @@ const PERMS = []; { const pm = (a, r) => { if (!a.length) { PERMS.push(r); retur
 const tk = (t) => t.slice().sort().join(',');
 const GUESS = (wn) => (wn <= 4 ? 25 : wn <= 15 ? 13 : 12);
 const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성' };
+const SUPPORT = ['acid'];   // 서포트 무기: 만능(②)이어도 괜찮다 (사용자 2026-12-17: 피해를 주는 무기가 만능이면 조정을 생각한다)
 const VN = { mix: '평소', heavy: '대형', fast: '질주', swarm: '무리', focus: '몰림', line: '일렬', elite: '정예' };
 
 // 56팀 (8종 중 5종)
@@ -76,11 +77,11 @@ function report(J) {
     const g = Math.exp(r.ln.reduce((a, b) => a + b, 0) / r.ln.length), lo = Math.exp(Math.min(...r.ln)), hi = Math.exp(Math.max(...r.ln));
     const bad = [];
     if (g < 0.9 || g > 1.1) bad.push(`① 전체 ${g > 1 ? '+' : ''}${((g - 1) * 100).toFixed(0)}%`);
-    if (r.top2 > done.length * 2 / 3) bad.push('② 만능');
+    if (r.top2 > done.length * 2 / 3) bad.push(SUPPORT.indexOf(w) >= 0 ? '② 만능(서포트라 괜찮음)' : '② 만능');
     if (!r.top1) bad.push('③ 1위 없음');
     L.push(pad(NAME[w] || w, 9) + lpad(g.toFixed(2), 7) + lpad(lo.toFixed(2), 7) + lpad(hi.toFixed(2), 7) + lpad(r.top1, 6) + lpad(r.top2, 7) + '  ' + (bad.join(', ') || '안'));
   }
-  L.push('규칙(처음 안): ① 전체(상황 기하 평균) 0.9~1.1 ② 상황의 2/3 넘게 2위 안이면 만능 ③ 1위인 상황 하나 이상');
+  L.push('규칙(처음 안): ① 전체(상황 기하 평균) 0.9~1.1 ② 상황의 2/3 넘게 2위 안이면 만능(서포트 무기 산성은 괜찮음) ③ 1위인 상황 하나 이상');
   return L.join('\n');
 }
 
