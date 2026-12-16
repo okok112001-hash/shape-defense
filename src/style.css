@@ -2052,35 +2052,47 @@ b { font-weight: 600; }
 .v-t { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 18px/1 var(--font-display); color: color-mix(in srgb, var(--tc, #fff) 45%, #fff); opacity: 0; will-change: transform; }
 .skbih .skhx { width: 100%; height: 100%; }
 /* ---- 기지 띠 (T44, ui renderBand·bandSync) ----
-   전장 바닥의 성벽(캔버스 drawWall)이 정비 때 두꺼워진 모습: 옅은 기지색 면과 빗금. 문장·강화 단계 | 기지 파츠 4칸 (기지 파츠 그림과 같은 방패꼴 칸) */
+   전장 바닥의 성벽(캔버스 drawWall) 아래 돌벽. 기지 그림과 강화 단계 | 증강 문장 | 한 줄에 걸린 기지 파츠 방패 4개와 알약 이름표 (사용자 2026-12-16 안 I) */
 #band {
   flex: none; position: relative; z-index: 1; height: 0; overflow: hidden; visibility: hidden; width: 100%; padding: 0 10px 0 12px; margin: 0;
   display: flex; align-items: center; gap: 8px; text-align: left; border-radius: 0; color: var(--ok);
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ok) 9%, transparent) 0 2px, transparent 2px 7px), color-mix(in srgb, var(--ok) 10%, var(--bg));
-  box-shadow: inset 0 1.5px 0 color-mix(in srgb, var(--ok) 55%, transparent);
+  background: color-mix(in srgb, var(--ink) 8%, var(--bg));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ok) 60%, transparent);
   transition: height .56s cubic-bezier(.45, 0, .2, 1), visibility 0s linear .56s;
 }
 #app.bandon #band { height: var(--band-h); visibility: visible; transition: height .56s cubic-bezier(.45, 0, .2, 1), visibility 0s; }
-#band .bb-em { flex: none; display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%;
-  border: 1.5px solid currentColor; background: color-mix(in srgb, var(--ok) 14%, var(--panel)); }
-#band .bb-nm { flex: none; display: flex; flex-direction: column; line-height: 1.05; }
-#band .bb-nm small { font-size: 10.5px; color: var(--dim); }
-#band .bb-nm b { font: 18px var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
-#band .bb-ps { flex: 1; display: flex; justify-content: flex-end; gap: 6px; min-width: 0; }
-#band .bb-p { --s: calc(var(--band-h) - 12px); width: var(--s); height: var(--s); border-radius: 5px 5px 13px 13px; }
-#band .bb-p.em { border: 1.5px dashed color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--panel) 55%, transparent); }
-#band .bb-p.inc > * { visibility: hidden; }        /* 날아오는 중인 파츠의 칸 */
+#band::before { content: ''; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--ink) 16%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='24'%3E%3Cpath d='M0 .5H36M0 12.5H36M.5 0V12M18.5 12V24' stroke='%23000' fill='none'/%3E%3C/svg%3E") 0 2px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='24'%3E%3Cpath d='M0 .5H36M0 12.5H36M.5 0V12M18.5 12V24' stroke='%23000' fill='none'/%3E%3C/svg%3E") 0 2px; }
+#band .bb-hd { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 36px; }
+#band .bb-ico { display: flex; color: var(--ok); }
+#band .bb-ico svg > path:first-child { fill: var(--panel); }   /* 벽돌에 묻히지 않게 안을 판 색으로 */
+#band .bb-hd b { font: 15px/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+#band .bb-ag { flex: none; display: flex; color: var(--ok); margin-left: 2px; }
+#band .bb-r { --sh: 36px; flex: 1; align-self: stretch; position: relative; display: flex; min-width: 0; margin-left: 2px;
+  background: linear-gradient(color-mix(in srgb, var(--ok) 40%, transparent), color-mix(in srgb, var(--ok) 40%, transparent)) no-repeat 0 calc((var(--band-h) - var(--sh) - 12px) / 2 + var(--sh) / 2 - 1px) / 100% 2px; }
+#band .bb-k { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+#band .bb-k.em { color: var(--ok); }
+#band .bb-ki { position: relative; display: flex; align-items: center; justify-content: center; height: var(--sh); font-style: normal; }
+#band .bb-ki svg > path:first-child { fill: color-mix(in srgb, currentColor 14%, var(--panel)); fill-opacity: 1; }
+#band .bb-k.em .bb-ki svg > path { fill: color-mix(in srgb, var(--ok) 7%, var(--panel)); }
+#band .bb-ki .spm { right: -5px; top: 0; width: 14px; height: 14px; padding: 1.5px; border-radius: 50%; }
+#band .bb-ki .spm svg { width: 11px; height: 11px; }
+#band .bb-ki .spm svg > path { fill: currentColor; }
+#band .bb-k small { margin-top: 1px; padding: 1px 6px 2px; border-radius: 8px; font-size: 10.5px; line-height: 11px; font-weight: 600; color: var(--ink); white-space: nowrap;
+  background: var(--panel); box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent); }
+#band .bb-k.em small { color: var(--dim); font-weight: 500; background: color-mix(in srgb, var(--panel) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 30%, transparent); }
+#band .bb-k.inc .bb-ki > * { visibility: hidden; }        /* 날아오는 중인 파츠의 칸 */
 #band:active { transform: none; filter: brightness(.97); }
 #band.tg { animation: bandtg .8s linear infinite; }
-#band.tg .bb-p.em { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--panel)); }
+#band.tg .bb-k.em .bb-ki svg > path { stroke-opacity: 1; fill: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
 #band.over { box-shadow: inset 0 0 0 2px var(--accent); }
-@keyframes bandtg { 50% { background-color: color-mix(in srgb, var(--ok) 26%, var(--bg)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ok) 70%, transparent); } }
+@keyframes bandtg { 50% { background-color: color-mix(in srgb, var(--ok) 20%, var(--bg)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ok) 70%, transparent); } }
 #weapons.dimb .slot { opacity: .42; }
-@media (min-height: 760px) { #band .bb-em { width: 42px; height: 42px; } #band .bb-em svg { width: 26px; height: 26px; } #band .bb-nm b { font-size: 21px; } #band .bb-nm small { font-size: 11.5px; } #band { gap: 10px; } }
+@media (max-height: 759px) { #band .bb-r { --sh: 28px; } #band .bb-ki svg { width: 24px; height: 24px; } #band .bb-k.em .bb-ki svg { width: 28px; height: 28px; }
+  #band .bb-k small { margin-top: 0; padding: 0 5px 1px; font-size: 9.5px; line-height: 10px; } #band .bb-ico svg { width: 20px; height: 20px; } #band .bb-hd b { font-size: 13px; } #band .bb-ag svg { width: 28px; height: 28px; } }
 @media (prefers-reduced-motion: reduce) { #band, #app.bandon #band { transition: none; } #band.tg { animation: none; box-shadow: inset 0 0 0 2px var(--ok); } }
 /* 기지 파츠가 무기 칸이나 인벤토리에서 기지 띠의 칸으로 날아간다 */
-.bfly { position: absolute; z-index: 6; pointer-events: none; }
-.bfly .pic { width: 100%; height: 100%; border-radius: 5px 5px 13px 13px; background-color: var(--panel); box-shadow: 0 3px 10px rgba(0, 0, 0, .22); }
+.bfly { position: absolute; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.bfly svg > path:first-child { fill: color-mix(in srgb, currentColor 14%, var(--panel)); fill-opacity: 1; }
 /* 정비 때 전장의 카드 (T44): 고른 물건 설명, 아무것도 안 골랐으면 지난 웨이브 기록 ('웨이브 N 막음' 글자 아래) */
 #fInfo { position: absolute; left: 10px; right: 10px; top: calc(22% + 48px); z-index: 2; pointer-events: none;
   padding: 7px 11px; border-radius: 7px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, .1);

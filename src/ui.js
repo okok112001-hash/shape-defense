@@ -685,10 +685,15 @@ function renderWeapons() {
    정비 때 전장과 무기 칸 사이. 기지 문장과 강화 단계, 기지 파츠 4칸. 누르면 대장간 기지 탭. 웨이브를 막으면 판이 가라앉는 동안 띠가 자라며
    무기 칸이 띠 높이만큼 내려오고, 다음 웨이브가 되면 거꾸로 (CSS #app.bandon). 띠 높이 = 예전 설명 줄 자리 */
 let bandOnNow = false, bandH = '';
+// 기지 그림(무기 칸처럼 아래에 강화 단계) | 증강 문장 | 한 줄에 걸린 파츠 방패 4개와 알약 이름표
+const BAND_SH = 'M12 1.2l9.6 3.4v6.6c0 5.700-4 9.700-9.600 11.600C6.400 20.900 2.400 16.900 2.400 11.200V4.600z';
+const BAND_EMPTY = `<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="${BAND_SH}" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="2 1.6" stroke-linejoin="round"/></svg>`;
 function bandHtml() {
   const b = C.S.base;
-  return `<span class="bb-em">${BASEICON(22)}</span><span class="bb-nm"><small>기지</small><b>+${b.lv}</b></span><span class="bb-ps">`
-    + b.parts.map((p, j) => p ? `<span class="pic bp g${p.g} bb-p${bandInc && bandInc.j === j ? ' inc' : ''}" data-bp="${j}">${partIcon(p.id, 24)}${spMark(p.id)}</span>` : `<span class="pic bp bb-p em" data-bp="${j}"></span>`).join('') + '</span>';
+  return `<span class="bb-hd"><span class="bb-ico">${BASEICON(26)}</span><b>+${b.lv}</b></span><span class="bb-ag">${augEmblem(b.augs, 34)}</span><span class="bb-r">`
+    + b.parts.map((p, j) => p
+      ? `<span class="bb-k g${p.g}${bandInc && bandInc.j === j ? ' inc' : ''}" data-bp="${j}"><i class="bb-ki">${partIcon(p.id, 30)}${spMark(p.id)}</i><small>${C.PARTS[p.id].name}</small></span>`
+      : `<span class="bb-k em" data-bp="${j}"><i class="bb-ki">${BAND_EMPTY}</i><small>빈 파츠</small></span>`).join('') + '</span>';
 }
 function renderBand() {
   const S = C.S; if (!S || !S.pipe || !bandOnNow) return;   // 웨이브 중에는 띠가 접혀 있어 그대로 둔다 (펼 때 bandSync 가 다시 그린다)
@@ -882,7 +887,7 @@ function snapFx(el, g, host) {
 }
 // 무기 칸 또는 대장간 버튼(기지 파츠) 위에 나온다
 function equipFx(k, g, j) {   // j: 기지 파츠 칸 (기지 띠가 보이면 그 칸 위에, T44)
-  snapFx(k === 'base' ? (bandOnNow && bandEl.querySelector(`[data-bp="${j >= 0 ? j : -1}"]`)) || $('#forgeBtn') : elW.querySelector(`[data-slot="${k}"]`), g);
+  snapFx(k === 'base' ? (bandOnNow && bandEl.querySelector(`[data-bp="${j >= 0 ? j : -1}"] .bb-ki`)) || $('#forgeBtn') : elW.querySelector(`[data-slot="${k}"]`), g);
 }
 // 전설 파츠가 새로 생기면 그 칸에서 금빛이 터진다 (생성, 제조, 보스 보상)
 const legSeen = new WeakSet();
@@ -3505,11 +3510,11 @@ function baseFly(i, from) {
   if (fly) bandInc = { j, t: performance.now() };
   if (!drag) { renderWeapons(); renderBottom(); }
   if (!fly) { equipFx('base', g, j); return true; }
-  const dst = bandEl.querySelector(`[data-bp="${j}"]`), r1 = dst && dst.getBoundingClientRect(), a = $('#app').getBoundingClientRect();
+  const dst = bandEl.querySelector(`[data-bp="${j}"] .bb-ki`), r1 = dst && dst.getBoundingClientRect(), a = $('#app').getBoundingClientRect();
   if (!r1) { bandInc = null; renderBand(); equipFx('base', g, j); return true; }
   const d = document.createElement('div'), sz = r1.width;
   d.className = 'bfly'; d.style.color = GHEX[g];
-  d.innerHTML = `<span class="pic bp g${g}">${partIcon(it.id, Math.round(sz * 0.62))}</span>`;
+  d.innerHTML = partIcon(it.id, Math.round(sz));
   Object.assign(d.style, { left: (r1.left - a.left) + 'px', top: (r1.top - a.top) + 'px', width: sz + 'px', height: r1.height + 'px' });
   fxLayer.appendChild(d);
   const dx = r0.left + r0.width / 2 - (r1.left + r1.width / 2), dy = r0.top + r0.height / 2 - (r1.top + r1.height / 2), s0 = Math.min(1.25, Math.max(0.7, r0.height / r1.height));
