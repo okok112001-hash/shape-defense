@@ -45,16 +45,35 @@ const width = (s) => [...String(s)].reduce((a, c) => a + (c.charCodeAt(0) > 0x2e
 const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - width(s)));
 const lpad = (s, n) => ' '.repeat(Math.max(0, n - width(s))) + String(s);
 
-function report(J) {
-  const W = J.W, L = [];
-  const sits = []; for (const wn of J.wn) for (const v of J.types) sits.push({ wn, v, key: wn + '|' + v });
+// 상황마다 맞춘 무기 값과 규칙 검사 (report 와 예산표 tools/budget.js 가 같이 씀)
+function wstats(J) {
+  const W = J.W, sits = []; for (const wn of J.wn) for (const v of J.types) sits.push({ wn, v, key: wn + '|' + v });
   const F = {};
   for (const s of sits) { const rows = J.res.filter((r) => r.key === s.key && r.lnM != null); if (rows.length >= W.length + 2) F[s.key] = fit(W, rows); }
   const done = sits.filter((s) => F[s.key]);
-  L.push(`무기 격차 표 (T47a 시험장). 값 = 평균 무기 하나를 그 무기로 바꿀 때 팀 M* 배수. 팀 56개, 시드 ${J.seeds}개, 강화 ${J.lv}, 보스 거대체, 판 4개 이음 고정`);
-  L.push(`측정 ${J.res.length}개 / ${sits.length * J.nTeam}, 걸린 시간 ${(J.ms / 60000).toFixed(1)}분 (CPU ${J.cpu}개)`);
-  L.push('');
   const rank = {}; for (const w of W) rank[w] = { top1: 0, top2: 0, ln: [] };
+  for (const s of done) {
+    const o = W.slice().sort((x, y) => F[s.key].a[y] - F[s.key].a[x]);
+    rank[o[0]].top1++; rank[o[0]].top2++; rank[o[1]].top2++;
+    for (const w of W) rank[w].ln.push(F[s.key].a[w]);
+  }
+  const out = {};
+  for (const w of W) {
+    const r = rank[w]; if (!r.ln.length) continue;
+    const g = Math.exp(r.ln.reduce((a, b) => a + b, 0) / r.ln.length), lo = Math.exp(Math.min(...r.ln)), hi = Math.exp(Math.max(...r.ln));
+    const bad = [];
+    if (g < 0.9 || g > 1.1) bad.push(`① 전체 ${g > 1 ? '+' : ''}${((g - 1) * 100).toFixed(0)}%`);
+    if (r.top2 > done.length * 2 / 3) bad.push(SUPPORT.indexOf(w) >= 0 ? '② 만능(서포트라 괜찮음)' : '② 만능');
+    if (!r.top1 && (g < RULE3.avg || hi / lo > RULE3.spread)) bad.push('③ 1위 없음');   // 평균이 낮거나 편차가 큰 무기만 (특색이 있다는 증거로 1위 상황이 하나는 있어야)
+    out[w] = { g, lo, hi, top1: r.top1, top2: r.top2, n: done.length, bad };
+  }
+  return { F, done, out };
+}
+function report(J) {
+  const W = J.W, L = [], { F, done, out } = wstats(J);
+  L.push(`무기 격차 표 (T47a 시험장). 값 = 평균 무기 하나를 그 무기로 바꿀 때 팀 M* 배수. 팀 56개, 시드 ${J.seeds}개, 강화 ${J.lv}, 보스 거대체, 판 4개 이음 고정`);
+  L.push(`측정 ${J.res.length}개 / ${J.wn.length * J.types.length * J.nTeam}, 걸린 시간 ${(J.ms / 60000).toFixed(1)}분 (CPU ${J.cpu}개)`);
+  L.push('');
   for (const wn of J.wn) {
     L.push(`-- 웨이브 ${wn} --`);
     L.push(pad('', 9) + J.types.map((v) => lpad(VN[v] || v, 7)).join('') + lpad('평균', 7));
@@ -66,21 +85,11 @@ function report(J) {
     L.push(pad('맞춤 오차', 9) + J.types.map((v) => lpad(F[wn + '|' + v] ? (F[wn + '|' + v].rmse * 100).toFixed(1) + '%' : '-', 7)).join(''));
     L.push('');
   }
-  for (const s of done) {
-    const o = W.slice().sort((x, y) => F[s.key].a[y] - F[s.key].a[x]);
-    rank[o[0]].top1++; rank[o[0]].top2++; rank[o[1]].top2++;
-    for (const w of W) rank[w].ln.push(F[s.key].a[w]);
-  }
   L.push(`-- 규칙 검사 (상황 ${done.length}개) --`);
   L.push(pad('무기', 9) + lpad('전체', 7) + lpad('최저', 7) + lpad('최고', 7) + lpad('1위', 6) + lpad('2위안', 7) + '  판정');
   for (const w of W) {
-    const r = rank[w]; if (!r.ln.length) continue;
-    const g = Math.exp(r.ln.reduce((a, b) => a + b, 0) / r.ln.length), lo = Math.exp(Math.min(...r.ln)), hi = Math.exp(Math.max(...r.ln));
-    const bad = [];
-    if (g < 0.9 || g > 1.1) bad.push(`① 전체 ${g > 1 ? '+' : ''}${((g - 1) * 100).toFixed(0)}%`);
-    if (r.top2 > done.length * 2 / 3) bad.push(SUPPORT.indexOf(w) >= 0 ? '② 만능(서포트라 괜찮음)' : '② 만능');
-    if (!r.top1 && (g < RULE3.avg || hi / lo > RULE3.spread)) bad.push('③ 1위 없음');   // 평균이 낮거나 편차가 큰 무기만 (특색이 있다는 증거로 1위 상황이 하나는 있어야)
-    L.push(pad(NAME[w] || w, 9) + lpad(g.toFixed(2), 7) + lpad(lo.toFixed(2), 7) + lpad(hi.toFixed(2), 7) + lpad(r.top1, 6) + lpad(r.top2, 7) + '  ' + (bad.join(', ') || '안'));
+    const o = out[w]; if (!o) continue;
+    L.push(pad(NAME[w] || w, 9) + lpad(o.g.toFixed(2), 7) + lpad(o.lo.toFixed(2), 7) + lpad(o.hi.toFixed(2), 7) + lpad(o.top1, 6) + lpad(o.top2, 7) + '  ' + (o.bad.join(', ') || '안'));
   }
   L.push('규칙(사용자 확정 2026-12-17): ① 전체(상황 기하 평균) 0.9~1.1 ② 상황의 2/3 넘게 2위 안이면 만능(서포트 무기 산성은 괜찮음) ③ 전체 0.95 아래거나 최고/최저 1.4 넘는 무기는 1위인 상황 하나 이상');
   return L.join('\n');
@@ -113,7 +122,7 @@ if (!isMainThread && require.main === module) {
   if (process.argv.includes('--show')) { const f = process.argv[process.argv.indexOf('--show') + 1]; const J = JSON.parse(fs.readFileSync(f && !f.startsWith('--') ? f : outF, 'utf8')); console.log(report(J)); process.exit(0); }
   const Core = A.init();
   const W = Core.WEAPON_IDS.slice(), T = teams(W);
-  const J = { W, wn: arg('wn', '3,10').split(',').map(Number), types: arg('types', Core.WAVE_IDS.join(',')).split(','), seeds: +arg('seeds', 4), lv: +arg('lv', 40), nTeam: T.length, cpu: os.cpus().length, res: [], ms: 0 };
+  const J = { W, wn: arg('wn', '3,10').split(',').map(Number), types: arg('types', Core.WAVE_IDS.join(',')).split(','), seeds: +arg('seeds', 4), lv: arg('lv', '40') === 'ref' ? 'ref' : +arg('lv', 40), nTeam: T.length, cpu: os.cpus().length, res: [], ms: 0 };
   if (process.argv.includes('--resume') && fs.existsSync(outF)) { const o = JSON.parse(fs.readFileSync(outF, 'utf8')); J.res = o.res; J.arr = o.arr || {}; J.ms = o.ms || 0; }
   J.arr = J.arr || {};
   const t0 = Date.now(), ms0 = J.ms, save = () => { J.ms = ms0 + Date.now() - t0; fs.writeFileSync(outF, JSON.stringify(J)); };
@@ -139,4 +148,4 @@ if (!isMainThread && require.main === module) {
     save(); const txt = report(J); fs.writeFileSync(repF, txt + '\n'); console.log(txt);
   })();
 }
-module.exports = { teams, fit, NAME, VN, GUESS, tk };
+module.exports = { teams, fit, wstats, report, NAME, VN, GUESS, tk };

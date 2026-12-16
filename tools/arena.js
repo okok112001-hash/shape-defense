@@ -8,17 +8,23 @@
    기준 피해 = 같은 웨이브 번호의 평소 웨이브·거대체에서 무기 없을 때 기지 피해 (T47b: 웨이브 종류·보스와 상관없이 같은 절대 피해. 예전엔 그 상황의 무기 없을 때 피해라
    무기 없을 때 덜 새는 정예 같은 상황이 어렵게 나왔다). opt.self 면 예전처럼 그 상황의 것.
    강화 단계는 모든 무기에 같은 배수(1.05^L)라 무기끼리의 비에는 거의 상관없다(M* 만 같이 움직임).
+   spec.lv 를 안 주거나 'ref' 면 보상 환산식(tools/econ.js)의 그 웨이브 기준 강화 단계(100 까지, T47c).
    모듈로 쓴다: const A = require('./arena.js'); A.init(); A.findM(spec, seeds). spec = { team, lv, wn, v, boss, mv, add } */
 const path = require('path');
+const E = require('./econ.js');
 let Core = null;
 const DT = 1 / 30, CAP = 320;
 const TARGET = 0.05;                              // T47b: 0.15 -> 0.05. 0.15 는 웨이브 10 에서 기지 체력 약 2개어치(이미 진 판). 0.05 = 웨이브 3 에서 기지 체력 약 1/4, 웨이브 10 에서 약 2/3 (버티기 끝자락)
 
 function init(corePath) {
   Core = require(path.resolve(corePath || path.join(__dirname, '..', 'src', 'core.js')));
+  E.init(Core);
+  lvOf({ wn: 10 });                                  // 환산식을 미리 굴려 둔다 (CRATE.p 를 끄기 전에: 들어오는 재화에 보급 상자 몫이 든다)
   Core.CRATE.p = 0;
   return Core;
 }
+// 강화 단계: 주면 그대로, 안 주거나 'ref' 면 환산식의 기준 (진화 무기는 안 재므로 100 까지)
+function lvOf(spec) { return spec.lv == null || spec.lv === 'ref' ? Math.min(Core.CFG.maxLv, Math.round(E.refLv(spec.wn))) : spec.lv; }
 // 고정 판: 열 k 의 0~3행 = 무기 k 종류, 4행 = 무기 (k+1)%5 종류
 function fixBoard(types) {
   const b = Core.S.m3;
@@ -100,7 +106,7 @@ function boardMove(S) {
 }
 // 한 웨이브: 기지 피해 (기지 피해 배수는 같은 웨이브끼리 같아 그대로 둠)
 function runWave(spec, M, seed) {
-  const team = spec.team, v = spec.v || 'mix';
+  const team = spec.team, v = spec.v || 'mix', lv = lvOf(spec);
   for (const k of Core.WAVE_IDS) Core.WAVES[k].p = k === v ? 1 : 0;
   Core.seed(seed);
   const pick = team && team.every(Boolean) ? team : Core.WEAPON_IDS.slice(0, 5);
@@ -109,7 +115,7 @@ function runWave(spec, M, seed) {
   S.cheat = { god: true };
   S.wn = Math.max(2, spec.wn) - 1; S.wLast = null; S.bossN = 0;   // startWave 가 S.wn++ (웨이브 1 은 늘 평소라 2 부터)
   S.bossOnly = spec.boss && spec.boss !== 'none' ? spec.boss : 'giant';
-  if (team) for (let k = 0; k < 5; k++) { const w = S.slots[k]; if (!team[k]) { S.slots[k] = null; continue; } w.lv = spec.lv || 40; w.hi = w.lv; Core.dirty(w); }
+  if (team) for (let k = 0; k < 5; k++) { const w = S.slots[k]; if (!team[k]) { S.slots[k] = null; continue; } w.lv = lv; w.hi = w.lv; Core.dirty(w); }
   else S.slots = [null, null, null, null, null];
   fixBoard(pick);
   Core.BAL.hpMul = () => M;
@@ -144,7 +150,8 @@ function findM(spec, seeds, opt) {
     let l = 0; for (const s of seeds) l += runWave(spec, Math.exp(x), s);
     sims += seeds.length; const r = l / nl; memo.set(key, r); return r;
   };
-  let x = Math.log(opt.guess || 3), st = Math.log(1.6), lo, hi;
+  let x = Math.log((opt.guess || 3) * Math.pow(1.05, lvOf(spec) - 40)),   // 어림값은 강화 40 기준
+     st = Math.log(1.6), lo, hi;
   if (f(x) > T) { hi = x; lo = x - st; while (f(lo) > T) { hi = lo; st *= 1.5; lo -= st; if (lo < -8) return { fail: 'low', sims }; } }
   else { lo = x; hi = x + st; while (f(hi) <= T) { lo = hi; st *= 1.5; hi += st; if (hi > 20) return { fail: 'high', sims }; } }
   while (hi - lo > (opt.prec || 0.04)) { const m = (lo + hi) / 2; if (f(m) > T) hi = m; else lo = m; }
@@ -157,4 +164,4 @@ function findM(spec, seeds, opt) {
   const b = sxy / sxx, dx = b > 1e-6 ? Math.max(-K * D, Math.min(K * D, (T - my) / b)) : 0;
   return { lnM: x0 + dx, sims };
 }
-module.exports = { init, runWave, findM, noneLeak, fixBoard, boardMove, boardOk, TARGET, DT, core: () => Core };
+module.exports = { init, runWave, findM, noneLeak, fixBoard, boardMove, boardOk, lvOf, TARGET, DT, core: () => Core };

@@ -88,13 +88,17 @@ if (!isMainThread) {
   if (process.argv.includes('--show')) { const f = process.argv[process.argv.indexOf('--show') + 1]; const J = JSON.parse(fs.readFileSync(f && !f.startsWith('--') ? f : outF, 'utf8')); console.log(report(J).txt); process.exit(0); }
   const Core = A.init();
   const Wj = JSON.parse(fs.readFileSync(path.join(__dirname, 'wgap.json'), 'utf8'));
-  const J = { wn: arg('wn', '3,10').split(',').map(Number), seeds: +arg('seeds', 6), lv: +arg('lv', 40), cpu: os.cpus().length, pool: Core.BOSS_IDS.slice(),
+  const J = { wn: arg('wn', '3,10').split(',').map(Number), seeds: +arg('seeds', 6), lv: arg('lv', '40') === 'ref' ? 'ref' : +arg('lv', 40), cpu: os.cpus().length, pool: Core.BOSS_IDS.slice(),
     bosses: Core.BOSS_IDS.concat(['scale', 'none']), types: Core.WAVE_IDS.slice(), res: [], ms: 0 };
   const only = arg('only', '') ? arg('only', '').split(',') : null;
   const fromF = arg('from', outF), ev = arg('eval', '');
-  if ((process.argv.includes('--resume') || only) && fs.existsSync(fromF)) { const o = JSON.parse(fs.readFileSync(fromF, 'utf8')); J.res = o.res; J.ms = o.ms || 0; }
+  if ((process.argv.includes('--resume') || only) && fs.existsSync(fromF)) { const o = JSON.parse(fs.readFileSync(fromF, 'utf8')); J.res = o.res; J.ms = o.ms || 0; if (o.defs) J.defs = o.defs; if (o.ev) J.ev = o.ev; }
   if (only) J.res = J.res.filter((r) => !(r.v === 'mix' && only.indexOf(r.boss) >= 0) && !(r.boss === 'giant' && r.v !== 'mix' && only.indexOf(r.v) >= 0));
   if (ev) J.ev = (J.ev ? J.ev + '; ' : '') + ev;
+  else {   // 정의 사본 (T47c 예산표 tools/budget.js 가 '다시 잴 것'을 가린다): 이번에 재는 항목만 지금 core 것으로
+    const BD = require('./budget.js'); J.defs = J.defs || {};
+    for (const id of only || J.bosses.concat(J.types)) for (const k of ['boss.' + id, 'wave.' + id]) { const d = BD.defOf(Core, k); if (d) J.defs[k] = d; }
+  }
   const arr = TEAMS.map((t) => Wj.arr && Wj.arr[G.tk(t)] || t);   // 무기 격차 표가 고른 칸 배치
   const t0 = Date.now(), ms0 = J.ms, save = () => { J.ms = ms0 + Date.now() - t0; fs.writeFileSync(outF, JSON.stringify(J)); };
   const have = new Set(J.res.map(key));
