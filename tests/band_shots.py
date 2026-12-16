@@ -1,4 +1,4 @@
-"""기지 띠 (T44) 검사와 캡처: 웨이브 중 전장 바닥의 성벽(금·흔들림), 웨이브를 막으면 띠가 자라고 무기 칸이 내려옴, 전장 카드(지난 웨이브 기록, 고른 물건 설명),
+"""기지 띠 (T44) 검사와 캡처: 웨이브 중 전장 바닥의 성벽(금·흔들림), 웨이브를 막으면 띠가 자라고 무기 칸이 내려옴, 정비 카드의 지난 웨이브 기록, 전장 카드(고른 물건 설명),
    기지 파츠를 고르면 띠가 빛나고 무기 칸이 옅어짐, 무기 칸을 눌러도 기지로 날아가 장착, 다음 웨이브에 띠가 줄어듦. 전장 크기는 그대로인지도 본다.
    실행 (저장소 루트, 먼저 python build.py): python tests/band_shots.py [테마,…] [가로 세로]
    결과: dist/band/<테마>_<장면>.png 와 sheet_<가로>x<세로>.png"""
@@ -45,7 +45,7 @@ async def run(p, TH):
     f1 = await rect('#field'); w1 = await rect('#weapons'); bd = await rect('#band')
     check(f1 == f0, f'{TH}: 전장 크기 그대로 {f0} {f1}')
     check(w1[0] - w0[0] == bd[1] and bd[1] in (48, 64), f'{TH}: 무기 칸이 띠 높이만큼 내려옴 {w0} {w1} 띠 {bd}')
-    check(await ev("!document.querySelector('#fInfo').hidden && !!document.querySelector('#fInfo .wrec')"), f'{TH}: 전장 카드에 지난 웨이브 기록')
+    check(await ev("!document.querySelector('#prepBar').hidden && !!document.querySelector('#prepBar.wr .wrec') && document.querySelector('#fInfo').hidden"), f'{TH}: 정비 카드에 지난 웨이브 기록')
     ov = await ev("(()=>{const b=document.querySelector('#bottom');return [b.scrollHeight-b.clientHeight, b.querySelector('.acts').getBoundingClientRect().bottom - innerHeight];})()")
     check(ov[0] <= 0 and ov[1] <= 0, f'{TH}: 인벤토리·버튼 넘침 없음 {ov}')
     # 기지 파츠 둘을 인벤토리에, 하나는 미리 장착
@@ -54,6 +54,8 @@ async def run(p, TH):
     await tap('[data-inv="0"]', 400)
     check(await ev("document.querySelector('#band').classList.contains('tg') && document.querySelector('#weapons').classList.contains('dimb')"), f'{TH}: 기지 파츠를 고르면 띠가 빛나고 무기 칸 옅게')
     check(await ev("!!document.querySelector('#fInfo .btag')"), f'{TH}: 전장 카드에 파츠 설명')
+    ov2 = await ev("(()=>{const a=document.querySelector('#fInfo').getBoundingClientRect(),b=document.querySelector('#prepBar').getBoundingClientRect();return [Math.round(a.bottom),Math.round(b.top)];})()")
+    check(ov2[0] <= ov2[1], f'{TH}: 설명 카드와 정비 카드 안 겹침 {ov2}')
     await shot('5_sel')
     await pg.tap('[data-slot="2"]'); await pg.wait_for_timeout(170); await shot('6_fly')
     await pg.wait_for_timeout(500); await shot('7_landed')

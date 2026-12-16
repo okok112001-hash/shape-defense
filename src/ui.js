@@ -9,9 +9,9 @@ const elW = $('#weapons'), elB = $('#bottom'), elO = $('#overlay');
 const fxLayer = document.createElement('div'); fxLayer.id = 'fxLayer'; $('#app').appendChild(fxLayer);
 const fxTop = document.createElement('div'); fxTop.id = 'fxTop'; $('#app').appendChild(fxTop);   // 창(대장간 용해로) 위에도 보이는 연출
 const toastEl = document.createElement('div'); toastEl.id = 'toast'; wrap.appendChild(toastEl);   // 알림은 전장 아래쪽에 잠깐 뜬다
-const prepEl = document.createElement('div'); prepEl.id = 'prepBar'; prepEl.hidden = true;   // 정비 시간 (시간 제한 없음): 다음 웨이브 버튼
-prepEl.innerHTML = '<span class="prt">정비 시간</span><button type="button" class="btn primary" data-act="prepGo">다음 웨이브</button>'; wrap.appendChild(prepEl);
-const fInfoEl = document.createElement('div'); fInfoEl.id = 'fInfo'; fInfoEl.hidden = true; wrap.appendChild(fInfoEl);   // 정비 때 전장의 카드: 고른 물건 설명 또는 지난 웨이브 기록 (T44, ui updateInfo)
+const prepEl = document.createElement('div'); prepEl.id = 'prepBar'; prepEl.hidden = true;   // 정비 시간 (시간 제한 없음): 지난 웨이브 기록(있으면 카드 위쪽, ui waveRecHtml)과 다음 웨이브 버튼
+prepEl.innerHTML = '<div class="prr"></div><span class="prt">정비 시간</span><button type="button" class="btn primary" data-act="prepGo">다음 웨이브</button>'; wrap.appendChild(prepEl);
+const fInfoEl = document.createElement('div'); fInfoEl.id = 'fInfo'; fInfoEl.hidden = true; wrap.appendChild(fInfoEl);   // 정비 때 전장의 카드: 고른 물건 설명 (T44, ui updateInfo. 지난 웨이브 기록은 정비 카드 #prepBar 에)
 const bandEl = $('#band');                 // 정비 때 무기 칸 위의 기지 띠 (T44, ui renderBand·bandSync)
 const readyEl = document.createElement('div'); readyEl.id = 'readyCard'; readyEl.hidden = true; wrap.appendChild(readyEl);   // 웨이브 앞 준비 시간의 설명 (T17e, ui readySync)
 const rewLayer = document.createElement('div'); rewLayer.id = 'rewLayer'; $('#app').appendChild(rewLayer);   // 보스 보상 연출 (거래 창 위에도 보인다, 입력을 막지 않는다)
@@ -1184,9 +1184,9 @@ function infoHtml() {
     const w = S.slots[sel.k], d = C.WEAPONS[w.type];
     return `<b style="color:${d.color}">${d.name} ${lvTxt(w)}</b> 한 번 더 누르면 대장간이 열립니다. 자리를 옮기려면 끌어다 놓으세요.`;
   }
-  return waveRecHtml();
+  return S.pipe ? '' : waveRecHtml();
 }
-/* 정비 때 아무것도 고르지 않으면: 지난 웨이브 기록 (T16c 안 A, 도면의 표제란). 걸린 시간·처치·받은 재화·받은 피해 (core waveRec) */
+/* 정비 카드 위쪽의 지난 웨이브 기록: '웨이브 N 막음' 글자(막을 때 전장에 뜨는 글자의 말투)와 걸린 시간·처치·받은 재화·받은 피해 (core waveRec, 사용자 2026-12-16 안 A + B 글자) */
 const WR_SVG = (d) => `<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const WR_CLOCK = WR_SVG('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>');
 const WR_KILL = WR_SVG('<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>');
@@ -1196,7 +1196,7 @@ function waveRecHtml() {
   if (!r || !r.done || !S.prep || S.prep.phase !== 'rest') return '';
   const t = Math.max(0, Math.round(r.t)), d = Math.ceil(r.d - 1e-9);
   const cell = (v, ic, l, c) => `<div class="wr-c"><b${c ? ` class="${c}"` : ''}>${v}</b><small>${ic}${l}</small></div>`;
-  return `<div class="wrec" aria-label="웨이브 ${r.n} 기록"><div class="wr-h"><small>웨이브</small><b>${r.n}</b></div>`
+  return `<div class="wr-h">웨이브 ${r.n} <em>막음</em></div><div class="wrec" aria-label="웨이브 ${r.n} 기록">`
     + cell(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, WR_CLOCK, '시간')
     + cell(fmtInt(r.k), WR_KILL, '처치')
     + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
@@ -1206,7 +1206,7 @@ function updateInfo() {
   const S = C.S;
   if (S && S.pipe) {                        // 연결 모드 (T44): 설명 줄 자리는 기지 띠가 쓰고, 설명과 기록은 정비 때 비어 있는 전장의 카드로
     const h = mode === 'play' && fInfoOk() ? infoHtml() : '';
-    if (h !== fInfoH) { fInfoH = h; fInfoEl.innerHTML = h; fInfoEl.classList.toggle('rec', h.startsWith('<div class="wrec"')); }
+    if (h !== fInfoH) { fInfoH = h; fInfoEl.innerHTML = h; prepEl.classList.toggle('isel', !!h); }   // 물건을 고른 동안은 정비 카드의 기록을 접는다 (설명 카드와 겹치지 않게, 버튼 자리는 그대로)
     if (fInfoEl.hidden !== !h) fInfoEl.hidden = !h;
     return;
   }
@@ -2863,7 +2863,7 @@ const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase =
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
 const PREP_LOCK = new Set(['gen', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
 const PREP_MSG = '웨이브 중에는 무기를 옮기는 것만 할 수 있습니다. 적을 모두 막으면 정비 시간이 됩니다.';
-let prepPh = '', prepOutAt = 0;
+let prepPh = '', prepOutAt = 0, prepRec = '';
 function prepSync() {                     // 정비 막대와 단계가 바뀔 때의 정리 (가볍게 자주 부른다)
   const S = C.S, P = S && S.prep, now = performance.now(), T = outT();
   if (pOut) {
@@ -2878,6 +2878,7 @@ function prepSync() {                     // 정비 막대와 단계가 바뀔 �
   if (on && !vis) { prepOutAt = 0; prepEl.classList.remove('out'); prepEl.hidden = false; }   // 나타날 때는 위에서 살짝 내려온다 (CSS)
   else if (!on && vis) { if (P && P.phase === 'wave' && mode === 'play') { prepOutAt = now; prepEl.classList.add('out'); } else prepEl.hidden = true; }   // 다음 웨이브: 위로 흐려지며 사라진다
   if (prepOutAt && now - prepOutAt > 240) { prepOutAt = 0; prepEl.classList.remove('out'); prepEl.hidden = true; }
+  if (on && !prepOutAt) { const h = S.pipe ? waveRecHtml() : ''; if (h !== prepRec) { prepRec = h; prepEl.querySelector('.prr').innerHTML = h; prepEl.classList.toggle('wr', !!h); } }   // 사라지는 동안은 그대로
   const ph = P ? P.phase : '';
   if (ph === prepPh) return;
   const was = prepPh; prepPh = ph;
