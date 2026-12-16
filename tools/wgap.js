@@ -5,7 +5,7 @@
    배치는 상황마다 다시 고르지 않는다(모든 상황에 같은 배치).
    상황마다 ln M*(팀) = c + Σ a_w 를 최소제곱으로 맞추고(Σ a_w = 0), 무기 값 = exp(a_w)
    = 평균 무기 하나를 그 무기로 바꾸면 팀 M* 가 몇 배가 되나 (1.10 = +10%).
-   사용: node tools/wgap.js [--wn 3,10,25] [--types mix,heavy,...] [--seeds 4] [--out tools/wgap.json] [--report tools/wgap_report.txt] [--resume]
+   사용: node tools/wgap.js [--wn 3,10] [--types mix,heavy,...] [--seeds 4] [--out tools/wgap.json] [--report tools/wgap_report.txt] [--resume]
          node tools/wgap.js --show [json]   (측정 없이 표만 다시) */
 const { Worker, isMainThread, parentPort } = require('worker_threads');
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -111,7 +111,7 @@ if (!isMainThread) {
   if (process.argv.includes('--show')) { const f = process.argv[process.argv.indexOf('--show') + 1]; const J = JSON.parse(fs.readFileSync(f && !f.startsWith('--') ? f : outF, 'utf8')); console.log(report(J)); process.exit(0); }
   const Core = A.init();
   const W = Core.WEAPON_IDS.slice(), T = teams(W);
-  const J = { W, wn: arg('wn', '3,10,25').split(',').map(Number), types: arg('types', Core.WAVE_IDS.join(',')).split(','), seeds: +arg('seeds', 4), lv: +arg('lv', 40), nTeam: T.length, cpu: os.cpus().length, res: [], ms: 0 };
+  const J = { W, wn: arg('wn', '3,10').split(',').map(Number), types: arg('types', Core.WAVE_IDS.join(',')).split(','), seeds: +arg('seeds', 4), lv: +arg('lv', 40), nTeam: T.length, cpu: os.cpus().length, res: [], ms: 0 };
   if (process.argv.includes('--resume') && fs.existsSync(outF)) { const o = JSON.parse(fs.readFileSync(outF, 'utf8')); J.res = o.res; J.arr = o.arr || {}; J.ms = o.ms || 0; }
   J.arr = J.arr || {};
   const t0 = Date.now(), ms0 = J.ms, save = () => { J.ms = ms0 + Date.now() - t0; fs.writeFileSync(outF, JSON.stringify(J)); };
