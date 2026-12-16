@@ -91,6 +91,8 @@ function cardW(C, IW, id, q) {
   return IW[id];
 }
 const outTxt = (v, lo, hi) => { const c = (lo + hi) / 2, d = (v / c - 1) * 100; return `밖 ${d > 0 ? '+' : ''}${d.toFixed(0)}% (목표 ±${((hi - lo) / 2 / c * 100).toFixed(0)}%)`; };   // 목표 가운데 대비
+// 웨이브 n 에서 팀 공격력 a 를 조각으로 살 때 드는 W (이분법)
+function atkW(E, n, a) { let lo = 0, hi = 50; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (E.wVal(n, m).atk < a) lo = m; else hi = m; } return (lo + hi) / 2; }
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 function rewards(C, IW) {
   const E = require('./econ.js'); E.init(C);
@@ -98,14 +100,17 @@ function rewards(C, IW) {
   g[3] = C.CHAL.spP * IW.chalPart + (1 - C.CHAL.spP) * g[3];
   const tot = C.CHAL.pick * C.CHAL.cards.reduce((a, n, q) => a + n * g[q], 0) / C.CHAL.cards.reduce((a, b) => a + b, 0);
   const sw = C.ITEM.safeW, safe = [1, 2, 3].reduce((a, q, i) => a + sw[i] / (sw[0] + sw[1] + sw[2]) * mean(C.SAFE_POOL[q].map((id) => cardW(C, IW, id, q))), 0);
-  const pw = mean([10, 12, 14].map((n) => E.partW(n).gross));
+  // 파츠 값은 읽는 법이 셋 (T47c): 표 = T43 판단(희소성 포함), 비용 = 생성 1/0.18 번(조각은 덤), 화력 = 같은 팀 화력을 조각으로 살 때의 W (영웅 파츠 = 한 무기 공격력 +21%, value.js HERO_BUDGET).
+  // 표는 둘 사이에 둔다(사용자 승인 T43: 칸이 셋뿐이고 전설은 돈으로 사기 어려움). 그래서 검사하지 않고 보여만 준다
+  const avgG = 0.66 * 0.25 + 0.25 * 0.5 + 0.075 * 1 + 0.015 * 2.5, fire = (n, g) => atkW(E, n, Math.pow(1 + 0.21 * g, 1 / 5) - 1);
+  const rd = (n) => `웨이브 ${n}: 평균 파츠 화력 ${fire(n, avgG).toFixed(2)} · 비용 ${E.partW(n).gross.toFixed(2)}, 전설 화력 ${fire(n, 2.5).toFixed(2)} · 비용 ${(E.partW(n).gross * 2.5 / avgG).toFixed(2)}`;
   const at10 = (w) => E.wVal(10, w).atk;
   return [
     { key: 'reward.cards', name: '도전 보상 3장 (W)', lo: 3.0, hi: 3.5, val: tot, src: 'CARD_POOL·CHAL·ITEM x 아이템 값 (T43 목표 3.0~3.5)',
       info: `등급 평균 일반 ${g[0].toFixed(2)} · 희귀 ${g[1].toFixed(2)} · 영웅 ${g[2].toFixed(2)} · 전설 ${g[3].toFixed(2)} (T43 등급 값 0.4/0.8/1.6/3.2). 웨이브 10 에서 3장 = 팀 공격력 +${(at10(tot) * 100).toFixed(0)}% (조각으로 바꿨을 때)` },
     { key: 'reward.safe', name: '꾸러미 금고 (W)', lo: IW.safe * 0.9, hi: IW.safe * 1.1, val: safe, src: `SAFE_POOL·ITEM.safeW 로 계산 / 아이템 값 ${IW.safe}` },
-    { key: 'reward.part', name: '파츠 하나 (W)', lo: IW.part * 0.9, hi: IW.part * 1.1, val: pw, src: `환산식 웨이브 10~14 (생성 1/0.18 번 비용) / T43 가정 ${IW.part}`,
-      info: `웨이브 5: ${E.partW(5).gross.toFixed(2)}, 20: ${E.partW(20).gross.toFixed(2)}. 이 값이 아이템 값(전설 파츠 1.9 → 금고·도전 파츠 2.8 등)의 바탕` },
+    { key: 'reward.part', name: '파츠 하나 (W)', lo: null, hi: null, val: IW.part, src: '표 = T43 판단 (희소성 포함, 전설 파츠 1.9 · 금고·도전 파츠 2.8 · 승급석 0.19 의 바탕)',
+      info: [5, 10, 20].map(rd).join(' / ') + '. 표 값은 화력과 비용 사이에 둔 판단 (검사 안 함)' },
   ];
 }
 
@@ -177,6 +182,7 @@ function check(C, all) {
   }
   const rw = rewards(C, Object.assign({}, ITEM_W0, B.itemW || {}));
   for (const r of rw) {
+    if (r.lo == null) { rows.push([r.key, r.name, `${fmt(r.val)} (판단)`, '참고', r.info || '']); continue; }
     const st = r.val < r.lo - 1e-9 || r.val > r.hi + 1e-9 ? outTxt(r.val, r.lo, r.hi) : '안';
     if (st !== '안') bad.out.push(r.key); else ok.reward = (ok.reward || 0) + 1;
     rows.push([r.key, r.name, `${fmt(r.val)} (목표 ${fmt(r.lo)}~${fmt(r.hi)}) 계산`, st, r.info || '']);
@@ -190,7 +196,7 @@ function check(C, all) {
   if (bad.rule.length) { L.push('규칙 (무기 격차 ②③):'); for (const k of bad.rule.filter((k) => bad.out.indexOf(k) < 0 && bad.stale.indexOf(k) < 0)) L.push(show(k)); }
   if (bad.none.length) { L.push('안 잼:'); for (const k of bad.none) L.push(show(k)); }
   const cnt = (k) => Object.keys(B.items).filter((x) => x.startsWith(k + '.')).length;
-  L.push('안: ' + Object.keys(KIND).filter((k) => ok[k]).map((k) => `${KIND[k]} ${ok[k]}/${k === 'reward' ? rw.length : cnt(k)}`).join(', '));
+  L.push('안: ' + Object.keys(KIND).filter((k) => ok[k]).map((k) => `${KIND[k]} ${ok[k]}/${k === 'reward' ? rw.filter((r) => r.lo != null).length : cnt(k)}`).join(', '));
   if (Object.keys(pend).length) L.push('목표·측정 없음(아직 도구 없음): ' + Object.keys(pend).map((k) => `${KIND[k]} ${pend[k]}개`).join(', '));
   L.push('파츠·증강은 이 표 밖: node tools/ntable.js');
   if (all) { L.push(''); L.push('== 모든 줄 =='); for (const r of rows) L.push(`  ${r[0]} ${r[1]}: ${r[2]} - ${r[3]}${r[4] ? ' (' + r[4] + ')' : ''}`); }
