@@ -99,7 +99,7 @@ function arrange(j) {
   }
   return { kind: 'arr', key: tk(t0), team: best };
 }
-if (!isMainThread) {
+if (!isMainThread && require.main === module) {
   A.init();
   parentPort.on('message', (j) => {
     if (!j) process.exit(0);
@@ -108,7 +108,7 @@ if (!isMainThread) {
     const r = A.findM({ team: j.team, wn: j.wn, v: j.v, lv: j.lv }, seeds, { guess: GUESS(j.wn) });
     parentPort.postMessage({ key: j.key, team: j.team, lnM: r.fail ? null : r.lnM, fail: r.fail || null, sims: r.sims });
   });
-} else {
+} else if (require.main === module) {
   const outF = arg('out', path.join(__dirname, 'wgap.json')), repF = arg('report', path.join(__dirname, 'wgap_report.txt'));
   if (process.argv.includes('--show')) { const f = process.argv[process.argv.indexOf('--show') + 1]; const J = JSON.parse(fs.readFileSync(f && !f.startsWith('--') ? f : outF, 'utf8')); console.log(report(J)); process.exit(0); }
   const Core = A.init();
@@ -139,3 +139,4 @@ if (!isMainThread) {
     save(); const txt = report(J); fs.writeFileSync(repF, txt + '\n'); console.log(txt);
   })();
 }
+module.exports = { teams, fit, NAME, VN, GUESS, tk };
