@@ -4155,7 +4155,7 @@ function appearBoss() {
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
   if (p.type === 'scale') { e.sc = { heavy: true, t: AB_FIRST + 0.5 }; e.dmgMul = SCALE_HV[0]; e.spdMul = SCALE_HV[1]; }
   if (p.type === 'gold') goldInit(e);
-  { const bs = bstats(); if (bs.rally) { S.rlT = S.t + bs.rallyT; fx({ k: 'rally', d: bs.rallyT, x: e.x, y: e.y }); } }   // 결전의 북 (T33m): 보스가 나타나면 몇 초 동안 모든 무기 공격력 + (연출은 T33m-그림)
+  { const bs = bstats(); if (bs.rally) { S.rlT = S.t + bs.rallyT; fx({ k: 'rally', d: bs.rallyT, x: e.x, y: e.y }); snd('rally'); } }   // 결전의 북 (T33m): 보스가 나타나면 몇 초 동안 모든 무기 공격력 + (연출 ui drawRally·spRally, T33n)
   if (p.type === 'charge' && S.pipe) e.speed *= CHASE.spd * ENEMIES.summon.speed / ENEMIES.charge.speed;
   if (p.type === 'giant' && S.pipe) { e.r = GIANT.r; e.hp *= GIANT.hp; e.maxHp *= GIANT.hp; }
   fx({ k: 'appear', d: 0.3, x: e.x, y: e.y, r: e.r, type: p.type });
@@ -7892,6 +7892,7 @@ const Snd = (function () {
     hitjumble: [250, () => { for (let i = 0; i < 6; i++) hiss(0.035, 0.09, 1400 + 380 * ((i * 5) % 6), 2.2, 'bandpass', i * 0.045); tone('triangle', 520, 300, 0.2, 0.04, 0.02); }],   // 교란: 패를 섞는 사르륵
     hitstone: [200, () => { tone('sine', 110, 52, 0.28, 0.16); hiss(0.3, 0.12, 700, 0.9, 'bandpass', 0.01); hiss(0.12, 0.06, 3200, 1.5, 'highpass', 0.05); }],   // 석화: 묵직하게 굳고 돌가루
     smash: [100, () => { tone('triangle', 260, 80, 0.12, 0.14); hiss(0.22, 0.14, 1800, 1.1, 'bandpass', 0.005); hiss(0.1, 0.06, 4200, 1.5, 'highpass', 0.03); }],   // 망치로 돌을 깸: 딱 하고 부서지는 소리
+    rally: [300, () => { for (const d of [0, 0.32]) { tone('sine', 150, 48, 0.34, 0.42, d); tone('triangle', 92, 50, 0.2, 0.16, d); hiss(0.09, 0.16, 520, 0.8, 'lowpass', d); } }],   // 결전의 북: 둥 둥 (T33n)
     unhook: [150, () => { hiss(0.03, 0.12, 2900, 2, 'bandpass'); tone('triangle', 784, 1175, 0.09, 0.05, 0.015); }],   // 걸린 블록을 줄에서 뗌: 탁 (T45)
     stonetap: [120, () => { tone('triangle', 180, 120, 0.07, 0.07); hiss(0.04, 0.05, 1600, 2, 'bandpass'); }],                                       // 굳은 칸은 안 움직임: 딱
     hitghost: [250, () => { tone('sine', 620, 880, 0.5, 0.06); tone('sine', 932, 660, 0.55, 0.04, 0.08); hiss(0.6, 0.05, 1200, 0.6, 'bandpass', 0.02); }],              // 망령: 서늘하게 오르내리는 두 음과 바람 소리
@@ -8167,9 +8168,8 @@ Object.assign(PICON, {
   alarm: `<path d="M6.500 17v-4.500a5.500 5.500 0 0 1 11 0V17z" ${SPF}/><path d="M4 17h16v4.500H4z"/><path d="M9.600 12.500a2.400 2.400 0 0 1 2.400-2.400" stroke-opacity=".6"/><path d="M12 1.500V4M2.300 9.500l2.300.8M4 4.300l1.700 1.600M21.700 9.500l-2.300.8M20 4.300l-1.700 1.600"/>`,   // 경광등과 빛살
   loot: `<path d="M3 2l8 9.300" stroke-width="2.400"/><ellipse ${SPF} cx="13" cy="12.300" rx="5.800" ry="2"/><path d="M2 16.300h20" stroke-opacity=".45" stroke-dasharray="3 2.600"/><path d="M12 17.400l2.700 2.700-2.700 2.700-2.700-2.700z" ${FILL}/><path d="M17.600 18.300a5 5 0 0 1 0 3.600M6.400 18.300a5 5 0 0 0 0 3.600" stroke-opacity=".6"/>`,   // 탐지 막대와 땅속 보석, 신호
   jam: `<circle ${SPF} cx="14.500" cy="12" r="7.300"/><path d="M14.500 12V7.400M14.500 12l2.600 1.300q1.300.7.6 2.100"/><path d="M1 12l1.700-2.600 1.800 5.200 1.800-5.200 1.700 2.600" stroke-width="1.700"/>`,   // 지그재그 전파가 꽂혀 바늘이 비틀린 시계
+  rally: `<path fill="currentColor" fill-opacity=".22" d="M4.500 11.500v7.200c0 1.600 3.400 2.900 7.500 2.900s7.500-1.300 7.500-2.900v-7.200"/><ellipse fill="currentColor" fill-opacity=".1" cx="12" cy="11.500" rx="7.500" ry="2.700"/><path d="M4.500 11.500v7.200c0 1.600 3.400 2.900 7.500 2.900s7.500-1.300 7.500-2.900v-7.200"/><path d="M7 14.300l2.500 6.800 2.500-6.800 2.500 6.800 2.500-6.800" stroke-opacity=".55" stroke-width="1.400"/><path d="M4.200 8.300 17.300 2.600M19.800 8.300 6.700 2.600" stroke-width="2"/><circle cx="17.600" cy="2.500" r="1.500" fill="currentColor"/><circle cx="6.400" cy="2.500" r="1.500" fill="currentColor"/><path d="M1.200 9.500q-.9 3 .6 5.800M22.800 9.500q.9 3-.6 5.800" stroke-opacity=".6" stroke-width="1.500"/>`,   // 결전의 북 (T33n): 옆에서 본 북통과 엇갈린 북채, 양옆 울림
 });
-// 결전의 북은 T33n 에서 이름과 함께 새로 그린다 (그때까지 빌린 그림)
-if (!PICON.rally) PICON.rally = PICON.luck;
 const SVG_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 // 무기 파츠는 그림 그대로, 기지 파츠는 방패 모양 테두리 안에 그려 구분한다
 function partIcon(id, size) {
@@ -16871,6 +16871,64 @@ function drawShardFx(f, p) {
   const tw = Math.max(0, 1 - Math.abs(T - 0.3) / 0.14); if (tw > 0) m3Star(ctx, f.x + z * 0.45 * Math.abs(sx), y - z * 0.55, 7 * tw, L ? SHD_S : '#fff6d0', tw * al);
   shdText(txt, f.x, y + z + 10, 15, al);
 }
+// 결전의 북 (T33n): 보스가 나타나면 성벽 가운데에 북이 솟아 두 번 울리고, 울릴 때마다 붉은 물결 띠가 전장 아래에서 위로 올라간다 (북 쪽이 앞선 활 모양, 뒤로 불티).
+// 무기 칸의 차례 맥박과 켜진 동안 줄어드는 띠는 spRally. 값: 울리는 때 b, 띠가 다 오르는 시간 up
+const RALLY = { col: '#e5413b', b: [0.12, 0.44], up: 0.95, end: 1.7 };
+function rallyFront(u, top, W, x, i, T) {   // 띠 앞머리의 높이: 가운데가 앞서고 양옆이 처지며 살짝 일렁인다
+  const k = (x - W / 2) / (W / 2);
+  return top - (top + 40) * VX.ease(u, 2) + (18 + 22 * u) * k * k + 3 * Math.sin(x * 0.045 + i * 2.1 + T * 5);
+}
+function drawRally(f, H) {
+  const T = f.d - f.t; if (T > RALLY.end) return;
+  const W = C.W, L = theme.scheme === 'light', rm = RM.matches, col = L ? '#d0302a' : RALLY.col, top = H - WALL.h - WALL.mh, cx = W / 2, N = 16;
+  ctx.save();
+  const edge = (u, i, dy, wob) => { for (let j = 0; j <= N; j++) { const x = W * j / N, y = rallyFront(u, top, W, x, i, T) + dy + (wob ? 2.5 * Math.sin(x * 0.06 - T * 7 + dy) : 0); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); } };
+  RALLY.b.forEach((b, i) => {                // 물결 띠 둘
+    const u = (T - b) / RALLY.up; if (u <= 0 || u >= 1) return;
+    const a = (i ? 0.75 : 1) * (L ? 0.32 : 0.5) * Math.pow(1 - u, 1.2), th = 24 + 28 * u, Y = rallyFront(u, top, W, cx, i, T);
+    const gr = ctx.createLinearGradient(0, Y, 0, Y + th); gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0));
+    ctx.beginPath(); edge(u, i, 0);
+    for (let j = N; j >= 0; j--) { const x = W * j / N; ctx.lineTo(x, rallyFront(u, top, W, x, i, T) + th); }
+    ctx.closePath(); ctx.fillStyle = gr; ctx.fill();   // 보통 합성 (가산 합성은 넓은 면에서 비쌈)
+    ctx.beginPath(); edge(u, i, 0); ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(L ? col : '#ff9a8a', a * 1.6); ctx.stroke();
+    ctx.beginPath(); edge(u, i, 10 + 10 * u, 1); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, a * 0.7); ctx.stroke();   // 뒤따르는 잔물결 (조금 다르게 일렁임)
+    if (rm) return;
+    ctx.beginPath();                         // 앞머리를 따라 오르다 처지는 불티 (한 번에 칠함)
+    for (let j = 0; j < 12; j++) {
+      const lg = 0.05 + 0.22 * hash(j * 3.1 + i), v = (T - b - lg) / RALLY.up; if (v <= 0 || v >= 1) continue;
+      const x = W * (0.04 + 0.92 * hash(j * 7.3 + i * 1.7)), y = rallyFront(v, top, W, x, i, T) + 6 + 10 * hash(j * 1.9), z = (1 + 1.4 * hash(j * 5.7 + i)) * (1 - 0.5 * v);
+      ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, TAU);
+    }
+    ctx.fillStyle = rgba(L ? col : '#ffb199', 0.8 * Math.pow(1 - u, 1.2)); ctx.fill();
+  });
+  const ap = Math.min(1, T / 0.1) * Math.min(1, (RALLY.end - 0.35 - T) / 0.4); if (ap > 0) {   // 북: 성벽 가운데에 솟아 두 번 울리고 가라앉는다
+    let hit = 0, sw = 0;
+    for (const b of RALLY.b) { if (T >= b) hit = Math.max(hit, Math.exp(-(T - b) / 0.07)); else sw = Math.max(sw, 1 - (b - T) / 0.12); }
+    const s = 0.85 + 0.15 * Math.min(1, T / 0.1), R = 21 * s, sq = 1 - 0.13 * hit, y0 = top - 34 + 6 * (1 - ap), hy = 15 * s * sq, ink = L ? '#5a1d1a' : '#ffd3c9';
+    ctx.globalAlpha = ap;
+    if (hit > 0.05) { VX.add(); VX.glow(cx, y0 - hy * 0.6, 30 + 14 * hit, col, (L ? 0.3 : 0.45) * hit); VX.norm(); }   // 울리는 순간만 번지는 빛
+    ctx.translate(cx, y0); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-R, -hy); ctx.lineTo(-R, -2); ctx.ellipse(0, -2, R, 4.6, 0, Math.PI, 0, true); ctx.lineTo(R, -hy); ctx.ellipse(0, -hy, R, 4.6, 0, 0, Math.PI); ctx.closePath();
+    ctx.fillStyle = rgba(col, L ? 0.32 : 0.4); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ink; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -hy, R, 4.6, 0, 0, TAU); ctx.fillStyle = rgba(L ? '#fff3ee' : '#ffe5dc', 0.55 + 0.4 * hit); ctx.fill(); ctx.stroke();   // 북면 (울릴 때 밝게)
+    ctx.beginPath(); for (let j = 0; j <= 4; j++) { const x = -R * 0.72 + R * 1.44 * j / 4; ctx.lineTo(x, j % 2 ? -4 : -hy + 3.5); }   // 북통을 감은 끈
+    ctx.lineWidth = 1.1; ctx.strokeStyle = rgba(ink, 0.6); ctx.stroke();
+    const lift = 1 - Math.max(sw, hit);
+    ctx.beginPath();
+    for (const sd of [-1, 1]) {              // 북채: 바깥 손잡이를 축으로 들었다가 울리는 때에 끝이 북면을 내리친다
+      const hx = sd * (R + 7), hy0 = -hy - 11, tx = sd * R * 0.3, ty = -hy - 0.5, len = Math.hypot(tx - hx, ty - hy0), a = Math.atan2(ty - hy0, tx - hx) + sd * 0.85 * lift;
+      const ex = hx + Math.cos(a) * len, ey = hy0 + Math.sin(a) * len;
+      ctx.moveTo(hx, hy0); ctx.lineTo(ex, ey); ctx.moveTo(ex + 2.2, ey); ctx.arc(ex, ey, 2.2, 0, TAU);
+    }
+    ctx.lineWidth = 2.2; ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.stroke(); ctx.fill();
+    if (hit > 0.02) {                        // 울림: 북면 양옆으로 퍼지는 옅은 활
+      const q = 1 - hit; ctx.beginPath();
+      for (const sd of [-1, 1]) { const ox = sd * (R + 2 + 10 * q), a0 = sd > 0 ? -0.9 : Math.PI - 0.9; ctx.moveTo(ox + (6 + 6 * q) * Math.cos(a0), -hy * 0.6 + (6 + 6 * q) * Math.sin(a0)); ctx.arc(ox, -hy * 0.6, 6 + 6 * q, a0, a0 + 1.8); }
+      ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(col, 0.8 * hit); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 const BOLT_N = C.WEAPONS.tesla.chain + 1, BOLT_THK = 0.42;   // 번개: 기본 연쇄의 적 수, 그보다 남은 적 하나마다 굵어지는 비 (T33j). 하얀 속심은 거의 그대로 (밝은 테마에서 넓으면 속이 빈 관처럼 보임)
 function drawFx(f, H) {
   const p = Math.max(0, f.t / f.d);
@@ -16908,6 +16966,7 @@ function drawFx(f, H) {
     case 'hkx': drawHuntX(f, p); break;     // 연속 사냥: 처치한 자리의 ✕ 자국
     case 'smx': drawSplitFx(f, p); break;   // 분열 탄창: 갈라지는 순간
     case 'als': drawAllySummon(f, p); break;   // 사령 나팔: 소환
+    case 'rally': drawRally(f, H); break;   // 결전의 북: 보스가 나타나 북이 두 번 울림 (T33n)
     case 'alx': drawAllyExit(f, p); break;     // 사령 나팔: 아군이 체력을 다 써 승천 (T32g)
     case 'shd': drawShardFx(f, p); break;   // 처치로 강화 조각을 얻음
     case 'chip': drawChip(f, p); break;         // 균열: 떨어져 나가는 조각
@@ -17801,7 +17860,7 @@ const spCv = document.createElement('canvas'); spCv.id = 'spCv'; spCv.hidden = t
 const spG = spCv.getContext('2d'), SPUP = 54, spV = new WeakMap();   // 무기마다 화면 상태
 const spHas = (w) => { const s = C.stats(w); return s.coil || s.quick || s.clutchOn || s.roam || s.ws || s.nkCd || s.agCd || w.twU > C.S.t; };
 function spSync(dt) {
-  const S = C.S, on = S && S.pipe && S.m3 && mode !== 'start' && (prepWave() || outBoard()) && S.slots.some(w => w && spHas(w));
+  const S = C.S, rl = S && rallyK(S), on = S && S.pipe && S.m3 && mode !== 'start' && (prepWave() || outBoard()) && (rl || S.slots.some(w => w && spHas(w)));
   if (!on) { if (!spCv.hidden) spCv.hidden = true; return; }
   const a = $('#app').getBoundingClientRect(), r = elW.getBoundingClientRect(); if (r.width < 10) return;
   const d = Math.min(2.5, window.devicePixelRatio || 1), W = r.width, H = r.height + SPUP, pw = Math.round(W * d), ph = Math.round(H * d);
@@ -17827,7 +17886,33 @@ function spSync(dt) {
     if (st.agCd) spAg(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0, st.agCd);   // 반중력 (펄스 액티브)
     if (w.twU > C.S.t) spTw(g, x, y, q.width, q.height, w, now, k);   // 시간 왜곡을 받은 무기
   }
+  if (rl) for (let k = 0; k < C.LANES; k++) {   // 결전의 북 (T33n): 모든 무기 칸
+    const w = S.slots[k], el = elW.children[k]; if (!w || !el || C.isClosed(k) || (drag && drag.active && drag.src && drag.src.from === 'slot' && drag.src.k === k)) continue;
+    const q = el.getBoundingClientRect(); g.globalAlpha = pa; spRally(g, q.left - r.left, q.top - r.top + SPUP, q.width, q.height, k, rl);
+  }
   g.globalAlpha = 1;
+}
+// 결전의 북 (T33n): 켜진 뒤 흐른 시간 e 와 남은 몫 f (게임 시간이라 배속·멈춤을 따른다). 꺼지고 0.4초까지 [e, 0]
+function rallyK(S) {
+  if (!(S.rlT > 0)) return null; const D = C.bstats().rallyT; if (!D) return null;
+  const e = S.t - (S.rlT - D); if (e < 0 || e > D + 0.4) return null; return [e, Math.max(0, (S.rlT - S.t) / D)];
+}
+function spRally(g, x, y, w, h, k, rl) {   // 북이 울릴 때 칸이 왼쪽부터 차례로 붉게 맥박치고, 켜진 동안 칸 아래에 붉은 띠가 가운데로 줄어든다
+  const [e, f] = rl, L = theme.scheme === 'light', col = L ? '#d0302a' : RALLY.col, rm = RM.matches;
+  g.save(); g.translate(x, y);
+  const u = (e - RALLY.b[0] - 0.05 - k * 0.07) / 0.6;
+  if (u > 0 && u < 1 && !rm) {
+    const a = Math.pow(1 - u, 1.5), o = 1 + 5 * VX.ease(u, 2);
+    g.beginPath(); g.roundRect(-o, -o, w + 2 * o, h + 2 * o, 6 + o); g.lineWidth = 2 + 4 * (1 - u); g.strokeStyle = rgba(col, 0.55 * a); g.stroke();
+    g.beginPath(); g.roundRect(1, 1, w - 2, h - 2, 5); g.fillStyle = rgba(col, (L ? 0.16 : 0.22) * a); g.fill();
+  }
+  const fa = Math.min(1, e / 0.3) * (f > 0 ? 1 : Math.max(0, 1 - (e - C.bstats().rallyT) / 0.4));
+  if (fa > 0) {                               // 남은 시간 띠: 칸 바로 아래 틈에, 끝 2초는 깜빡이며
+    const bw = w - 10, by = h + 1.6, bl = f < 0.2 && !rm ? 0.55 + 0.45 * Math.cos(e * 14) : 1;
+    g.fillStyle = rgba(col, 0.18 * fa); g.beginPath(); g.roundRect(5, by, bw, 2.6, 1.3); g.fill();
+    if (f > 0) { g.fillStyle = rgba(col, 0.95 * fa * bl); g.beginPath(); g.roundRect(5 + bw * (1 - f) / 2, by, bw * f, 2.6, 1.3); g.fill(); }
+  }
+  g.restore();
 }
 // 칸 테두리 위의 점: 아래 가운데에서 한쪽(sd = 1 오른쪽, -1 왼쪽)으로 올라가 위 가운데까지. 거리 s 의 자리와 바깥 방향
 function spEdge(w, h, R, s, sd) {

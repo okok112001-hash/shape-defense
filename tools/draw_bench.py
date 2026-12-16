@@ -17,6 +17,7 @@
      DRAW_BOSS=giant,summon,corrode python tools/draw_bench.py paper index.html none none none   # 고른 보스를 늘어놓는다 (T31, 보스 그림 비교)
      DRAW_T32=1 python tools/draw_bench.py paper index.html none none none     # 사령 나팔 아군·분열 탄창 탄과 갈라짐·처치 조각 (T32b. 기준 html 이 모르는 연출은 빠진다)
      DRAW_REGEN=1 python tools/draw_bench.py paper index.html none none none    # 일반 적이 모두 재생 중 (도전 웨이브, T11④. 기준 html 은 그리지 않아 그 비용이 빠진다)
+     DRAW_RALLY=1 python tools/draw_bench.py paper index.html none none none    # 결전의 북 발동(북과 붉은 물결 띠, T33n): 끝나자마자 다시 울린다(1.7초마다) (기준 html 은 그리지 않아 그 비용이 빠진다)
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
 import asyncio, os, pathlib, sys
@@ -127,6 +128,8 @@ window.__game = {'''
                 while (a2 >= 0.15) { a2 -= 0.15; j++; S.fx.push({ k: 'shd', d: 0.85, t: 0.85, x: 60 + (j * 71) % 280, y: H * (0.2 + 0.4 * ((j * 0.53) % 1)), r: 12, n: 8, sd: (j * 0.31) % 1 }); }
                 while (a3 >= 0.25) { a3 -= 0.25; j++; const x = ((j % 5) + 0.5) * 100; S.fx.push({ k: 'als', d: 1.05, t: 1.05, w: 0.45, x, y: H - 40, ex: x + 20, ey: H * (0.2 + 0.4 * ((j * 0.43) % 1)), r: 13, c: st.color, big: j % 4 ? 0 : 1, sd: (j * 0.37) % 1 }); }
                 while (a4 >= 0.15) { a4 -= 0.15; j++; const bg = j % 4 ? 0 : 1, d = bg ? 0.8 : 0.62; S.fx.push({ k: 'alx', d, t: d, x: 40 + (j * 89) % 320, y: H * (0.3 + 0.5 * ((j * 0.47) % 1)), r: bg ? 18 : 13, ty: T[j % 4], c: st.color, big: bg, sp: 102, f: 0.35 + 0.65 * ((j * 0.61) % 1) }); } }; }''')
+        if os.environ.get('DRAW_RALLY'):        # T33n: 결전의 북 발동 연출을 끝나자마자 새로 (1.7초마다) (기준 html 은 그리지 않음)
+            await pg.evaluate('''() => { const o = Core.step, S = Core.S; let a = 0; Core.step = (dt) => { o(dt); a += dt; while (a >= 1.7) { a -= 1.7; S.fx.push({ k: 'rally', d: 10, t: 10, x: 250, y: 80 }); } }; }''')
         if os.environ.get('DRAW_DARE'):         # T26: 도전 웨이브의 어두운 전장
             await pg.evaluate('(() => { const S = Core.S; S.ch = { c: [], n: S.wn }; S.prep.phase = "wave"; S.prep.rdy = 0; })()')
         if os.environ.get('DRAW_REGEN'):        # T11④: 일반 적이 모두 재생 빛 (예전 html 은 그리지 않는다)
