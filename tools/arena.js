@@ -9,10 +9,10 @@
    무기 없을 때 덜 새는 정예 같은 상황이 어렵게 나왔다). opt.self 면 예전처럼 그 상황의 것.
    강화 단계는 모든 무기에 같은 배수(1.05^L)라 무기끼리의 비에는 거의 상관없다(M* 만 같이 움직임).
    spec.lv 를 안 주거나 'ref' 면 보상 환산식(tools/econ.js)의 그 웨이브 기준 강화 단계(100 까지, T47c).
-   모듈로 쓴다: const A = require('./arena.js'); A.init(); A.findM(spec, seeds). spec = { team, lv, wn, v, boss, mv, add } */
+   모듈로 쓴다: const A = require('./arena.js'); A.init(); A.findM(spec, seeds). spec = { team, lv, wn, v, boss, mv, add, post } (add(Core, S): 웨이브 앞에 상태를 바꿈, post(Core, S, d, 시작 처치 수): 기지 피해를 바꿔 셈) */
 const path = require('path');
 const E = require('./econ.js');
-let Core = null;
+let Core = null, crateP = null;
 const DT = 1 / 30, CAP = 320;
 const TARGET = 0.05;                              // T47b: 0.15 -> 0.05. 0.15 는 웨이브 10 에서 기지 체력 약 2개어치(이미 진 판). 0.05 = 웨이브 3 에서 기지 체력 약 1/4, 웨이브 10 에서 약 2/3 (버티기 끝자락)
 
@@ -20,7 +20,7 @@ function init(corePath) {
   Core = require(path.resolve(corePath || path.join(__dirname, '..', 'src', 'core.js')));
   E.init(Core);
   lvOf({ wn: 10 });                                  // 환산식을 미리 굴려 둔다 (CRATE.p 를 끄기 전에: 들어오는 재화에 보급 상자 몫이 든다)
-  Core.CRATE.p = 0;
+  crateP = Core.CRATE.p; Core.CRATE.p = 0;   // 원래 값은 crateP() (환산식을 다시 쓰는 도구용, T47d)
   return Core;
 }
 // 강화 단계: 주면 그대로, 안 주거나 'ref' 면 환산식의 기준 (진화 무기는 안 재므로 100 까지)
@@ -120,6 +120,7 @@ function runWave(spec, M, seed) {
   fixBoard(pick);
   Core.BAL.hpMul = () => M;
   if (spec.add) spec.add(Core, S);
+  const k0 = S.kills;
   let started = false, t = 0, mt = 0;
   const MV = spec.mv == null ? 1 : spec.mv;
   for (; t < CAP; t += DT) {
@@ -130,7 +131,8 @@ function runWave(spec, M, seed) {
     if (spec.boss === 'none') for (const e of S.enemies) if (e.boss && !e.cr && !e.dead) e.dead = true;
     if (S.prep.phase === 'rest') break;
   }
-  const d = S.wr ? S.wr.d : 0;
+  let d = S.wr ? S.wr.d : 0;
+  if (spec.post) d = spec.post(Core, S, d, k0);   // T47d: 기지 피해를 바꿔 셈 (배수진 = 최대 체력이 줄어든 몫, 피의 계약 = 처치 회복을 뺌)
   Core.seed(null);
   return d;
 }
@@ -164,4 +166,4 @@ function findM(spec, seeds, opt) {
   const b = sxy / sxx, dx = b > 1e-6 ? Math.max(-K * D, Math.min(K * D, (T - my) / b)) : 0;
   return { lnM: x0 + dx, sims };
 }
-module.exports = { init, runWave, findM, noneLeak, fixBoard, boardMove, boardOk, lvOf, TARGET, DT, core: () => Core };
+module.exports = { crateP: () => crateP, init, runWave, findM, noneLeak, fixBoard, boardMove, boardOk, lvOf, TARGET, DT, core: () => Core };

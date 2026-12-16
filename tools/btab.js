@@ -74,7 +74,7 @@ function report(J) {
   return { txt: L.join('\n'), bo, vo };
 }
 
-if (!isMainThread) {
+if (!isMainThread && require.main === module) {   // 다른 도구가 이 파일을 불러올 때는 일꾼을 열지 않는다 (T47d: ctab.js 가 불렀더니 일을 두 번 하고 일감을 버림)
   const Core = A.init();
   if (workerData && workerData.ev) new Function('Core', workerData.ev)(Core);
   parentPort.on('message', (j) => {

@@ -13,7 +13,7 @@
    사용: node tools/budget.js              검사 (문제만)
          node tools/budget.js --all        모든 줄
          node tools/budget.js --sync       wgap.json·btab.json 의 측정을 표로 옮기고 새 항목 줄을 만듦 (잰 뒤 한 번)
-         node tools/budget.js --measure boss.giant,wave.fast    그 항목만 다시 재고 --sync (보스·웨이브 종류: btab.js --only, 무기: wgap.js 전체 약 25분)
+         node tools/budget.js --measure boss.giant,wave.fast    그 항목만 다시 재고 --sync (보스·웨이브 종류: btab.js --only, 무기: wgap.js 전체 약 25분, 도전 조건·거래: ctab.js 묶음 전체)
    모듈: require('./budget.js').defOf(Core, 'boss.giant') -> 정의 사본 글 */
 const path = require('path'), fs = require('fs');
 const FILE = path.join(__dirname, 'budget.json');
@@ -27,8 +27,15 @@ const TARGET = {
   weapon: [0.9, 1.1],            // 무기 격차 규칙 ① (사용자 2026-12-17)
   boss: [0.9, 1.1],              // 보스 = 황금체를 뺀 10종 평균 ±10% (사용자 2026-12-17)
   wave: [0.9, 1.1],              // 평소 웨이브 ±10% (메인, 사용자가 맡김 2026-12-17)
-  chal: null, pact: null,        // 아직 목표·측정 도구 없음
+  chal: [0.9, 1.1],              // 조건 7개 평균 ±10% (메인 안, 사용자 승인 2026-12-17. tools/ctab.js)
+  pact: [1.2, 1.4],              // 어림 목표 (사용자 2026-12-17): 아무 생각 없이 고르면 1.2~1.4배. 크게 벗어날 때만 알림 (PACT_WARN)
 };
+// 거래 알림 (메인): 값 < lo 면 손해·거의 없음, 값 > hi 면 너무 셈, 잘 맞으면(best) > best 면 너무 셈. 운용 난이도가 있으면 이익 몫(값 - 1)에 OP 배수
+const PACT_WARN = { lo: 1.05, hi: 1.6, best: 1.8 };
+// 정의 사본에 드는 수치 (도전 조건 = CHAL 의 키, 거래 = PACT 의 키 앞머리)
+const CHAL_K = { raid: ['rush'], tide: ['tide', 'tideShare'], van: ['van', 'vanMin'], regen: ['regenDelay', 'regenRate'], resist: ['resist'], guard: ['guard'], rubble: ['rubble'] };
+const PACT_K = { glass: 'glass', overheat: 'heat', greed: 'greed', rush: 'rush', hunt: 'hunt', forge: 'forge', focus: 'focus', gamble: 'gamble', relic: 'relic', blood: 'blood', smuggle: 'smuggle',
+  long: 'long', giant: 'giant', sweep: 'sweep', brink: 'brink', path: 'path', fat: 'fat', grit: 'grit', warm: 'warm', interest: 'intr', loan: 'loan', coin: 'coin', mixed: 'mix', rapid: 'rapid', gate: 'gate' };
 const EASY = { gold: '쉬운 보스로 둠 (사용자 2026-12-17)' };
 const BOSS_K = { giant: 'GIANT', split: 'SPLIT', summon: 'SUMN', shield: 'SHLD', charge: 'CHASE', jumble: 'JUMBLE', stone: 'STONE', corrode: 'RUST', jammer: 'SEAL', ghost: 'GHOST', gold: 'GOLD' };
 
@@ -47,8 +54,13 @@ function defOf(C, key) {
   if (k === 'weapon') d = plain(C.WEAPONS[id], ['name', 'color', 'desc']);
   else if (k === 'boss') d = { e: plain(C.ENEMIES[id], ['name', 'hint', 'tip']), hpp: C.BOSS_HPP[id] || 1, ab: BOSS_K[id] ? plain(C[BOSS_K[id]], ['col', 'coin', 'ticket', 'old']) : null, t: id === 'scale' ? C.SCALE_T : undefined };
   else if (k === 'wave') d = { w: plain(C.WAVES[id], ['name', 'desc', 'p']), elite: id === 'elite' ? C.ELITE_HP : undefined };
-  else if (k === 'chal') d = { desc: C.CHAL_C[id].desc, up: C.CHAL.up };
-  else if (k === 'pact') d = { up: C.PACTS[id].up, dn: C.PACTS[id].dn };
+  else if (k === 'chal') { d = { up: C.CHAL.up }; for (const x of CHAL_K[id] || []) d[x] = C.CHAL[x]; }
+  else if (k === 'pact') {
+    d = { up: C.PACTS[id].up, dn: C.PACTS[id].dn, v: {} };
+    for (const x of Object.keys(C.PACT)) if (PACT_K[id] && x.startsWith(PACT_K[id])) d.v[x] = C.PACT[x];
+    if (id === 'overheat' || id === 'gamble') d.v.minSucc = C.PACT.minSucc;
+    if (id === 'thick') d.v.pipe = C.PIPE_THICK;
+  }
   return d == null ? null : JSON.stringify(d);
 }
 // core 에 있는 항목 전부
@@ -134,6 +146,10 @@ function sync(C) {
     B.items[key] = { name: nameOf(C, key), lo: t ? t[0] : null, hi: t ? t[1] : null, val: null, at: null, src: null, def: null, op: null, note: EASY[id] || '' };
     msg.push('새 줄 ' + key);
   }
+  for (const key of Object.keys(B.items)) {   // 목표가 뒤에 정해진 묶음 (T47d 도전 조건·거래): 빈 목표를 채움
+    const [k, id] = key.split('.'), t = EASY[id] ? null : TARGET[k], it = B.items[key];
+    if (t && it.lo == null) { it.lo = t[0]; it.hi = t[1]; msg.push('목표 ' + key); }
+  }
   const put = (key, val, src, at, def, extra) => {
     const it = B.items[key]; if (!it) return;
     Object.assign(it, { val: +val.toFixed(3), src, at, def }, extra || {});
@@ -156,6 +172,15 @@ function sync(C) {
     for (const b of Object.keys(r.bo)) if (r.bo[b] != null && b !== 'none') put('boss.' + b, r.bo[b], `btab.json 웨이브 ${J.wn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('boss.' + b));
     for (const v of Object.keys(r.vo)) if (r.vo[v] != null && v !== 'mix') put('wave.' + v, r.vo[v], `btab.json 웨이브 ${J.wn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('wave.' + v));
   });
+  take(path.join(__dirname, 'ctab.json'), 'chal', (J, dof, at) => {
+    const T = require('./ctab.js'), st = T.stats(J, C);
+    for (const id of Object.keys(st.chal)) { const x = st.chal[id]; if (T.NOMEAS.indexOf(id) >= 0) { Object.assign(B.items['chal.' + id], { lo: null, hi: null, val: null, def: dof('chal.' + id), at, src: 'ctab.json', note: '시험장은 기본 무기만이라 상태이상이 없어 못 잼 (판단)' }); continue; } put('chal.' + id, x.rel, `ctab.json 도전 웨이브 ${J.chWn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('chal.' + id), { raw: +x.g.toFixed(3), span: [+x.lo.toFixed(2), +x.hi.toFixed(2)] }); }
+    for (const id of Object.keys(st.pact)) {
+      const x = st.pact[id];
+      put('pact.' + id, x.val, `ctab.json ${x.measured ? '전투 웨이브 ' + J.paWn + ' x ' : ''}성장(환산식)${id === 'sage' ? ', 판단' : ''}`, at, dof('pact.' + id),
+        { op: x.op, best: +x.best.toFixed(3), fight: +x.fight.toFixed(3), econ: +x.econ.toFixed(3), fire: +x.valF.toFixed(3), note: T.NOTE[id] || '' });
+    }
+  });
   save(B);
   return msg;
 }
@@ -173,7 +198,11 @@ function check(C, all) {
     if (it.val == null) { if (it.lo != null) { bad.none.push(key); st.push('안 잼'); } else { pend[k] = (pend[k] || 0) + 1; st.push('목표·측정 없음'); } }
     else {
       if (it.def !== now) { bad.stale.push(key); st.push('다시 잼: ' + diff(it.def, now).join(', ')); }
-      if (it.lo != null && (it.val < it.lo - 1e-9 || it.val > it.hi + 1e-9)) { bad.out.push(key); st.push(outTxt(it.val, it.lo, it.hi)); }
+      if (k === 'pact') {   // 어림 목표: 크게 벗어날 때만 문제로
+        const m = OP[it.op || 0], up = (x) => 1 + (x - 1) * m, lo = up(it.lo), hi = up(it.hi);
+        const w = it.val < PACT_WARN.lo ? '손해·거의 없음' : it.val > up(PACT_WARN.hi) ? '너무 셈' : it.best > up(PACT_WARN.best) ? `잘 맞으면 너무 셈 (${it.best.toFixed(2)})` : '';
+        if (w) { bad.out.push(key); st.push(w); } else if (it.val < lo - 1e-9 || it.val > hi + 1e-9) st.push(`어림 목표 밖 (${lo.toFixed(2)}~${hi.toFixed(2)}, 알림 안 함)`);
+      } else if (it.lo != null && (it.val < it.lo - 1e-9 || it.val > it.hi + 1e-9)) { bad.out.push(key); st.push(outTxt(it.val, it.lo, it.hi)); }
       const fl = (it.flags || []).filter((f) => !f.includes('괜찮음'));
       if (fl.length) { bad.rule.push(key); st.push('규칙 ' + fl.join(', ')); }
       if (!st.length) { ok[k] = (ok[k] || 0) + 1; st.push(it.lo == null ? '(목표 없음)' : '안'); }
@@ -197,20 +226,22 @@ function check(C, all) {
   if (bad.none.length) { L.push('안 잼:'); for (const k of bad.none) L.push(show(k)); }
   const cnt = (k) => Object.keys(B.items).filter((x) => x.startsWith(k + '.')).length;
   L.push('안: ' + Object.keys(KIND).filter((k) => ok[k]).map((k) => `${KIND[k]} ${ok[k]}/${k === 'reward' ? rw.filter((r) => r.lo != null).length : cnt(k)}`).join(', '));
-  if (Object.keys(pend).length) L.push('목표·측정 없음(아직 도구 없음): ' + Object.keys(pend).map((k) => `${KIND[k]} ${pend[k]}개`).join(', '));
+  if (Object.keys(pend).length) L.push('목표·측정 없음(도구 없음·못 잼): ' + Object.keys(pend).map((k) => `${KIND[k]} ${pend[k]}개`).join(', '));
   L.push('파츠·증강은 이 표 밖: node tools/ntable.js');
   if (all) { L.push(''); L.push('== 모든 줄 =='); for (const r of rows) L.push(`  ${r[0]} ${r[1]}: ${r[2]} - ${r[3]}${r[4] ? ' (' + r[4] + ')' : ''}`); }
   return { txt: L.join('\n'), nBad };
 }
 function measure(C, ids) {
   const cp = require('child_process'), run = (a) => { console.log('> node ' + a.join(' ')); const r = cp.spawnSync(process.execPath, a, { stdio: 'inherit', cwd: path.join(__dirname, '..') }); if (r.status) process.exit(r.status); };
-  const bw = [], wp = [], no = [];
-  for (const key of ids) { const [k, id] = key.split('.'); if (k === 'boss' || k === 'wave') bw.push(id); else if (k === 'weapon') wp.push(id); else no.push(key); }
-  if (no.length) console.log('측정 도구 없음: ' + no.join(', ') + ' (도전 조건·거래는 아직)');
+  const bw = [], wp = [], no = [], ct = new Set();
+  for (const key of ids) { const [k, id] = key.split('.'); if (k === 'boss' || k === 'wave') bw.push(id); else if (k === 'weapon') wp.push(id); else if (k === 'chal' || k === 'pact') ct.add(k); else no.push(key); }
+  if (no.length) console.log('측정 도구 없음: ' + no.join(', '));
+  for (const k of ct) run([path.join(__dirname, 'ctab.js'), '--only', k, '--resume']);   // 도전 조건·거래는 묶음 전체를 다시 잰다 (조건 = 7개 평균 대비, 거래 = 같은 '안 맺음' 기준. 약 10분)
   if (bw.length) run([path.join(__dirname, 'btab.js'), '--only', bw.join(',')]);
   if (wp.length) run([path.join(__dirname, 'wgap.js')]);   // 무기는 팀 56개를 다 다시 잰다 (값이 무기 8종 평균 대비라 하나만 잴 수 없음)
 }
 
+module.exports = { defOf, universe, check, sync, OP, RARE };   // 먼저 내보낸다 (ctab.js 가 이 파일을 되불러 OP 를 씀)
 if (require.main === module) {
   const C = require(path.resolve(__dirname, '..', 'src', 'core.js'));
   if (process.argv.includes('--measure')) { measure(C, arg('measure', '').split(',').filter(Boolean)); for (const m of sync(C)) console.log(m); }
@@ -219,4 +250,3 @@ if (require.main === module) {
   console.log(r.txt);
   process.exitCode = r.nBad ? 1 : 0;
 }
-module.exports = { defOf, universe, check, sync, OP, RARE };
