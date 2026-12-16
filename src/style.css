@@ -38,6 +38,7 @@
   --font-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   --slot-h: 76px;
   --cell-h: 40px;
+  --band-h: calc(2 * var(--cell-h) - 32px);   /* 기지 띠 (T44) = 예전 설명 줄 자리 (작은 화면 48, 큰 화면 64) */
 }
 @media (min-height: 760px) { :root { --slot-h: 88px; --cell-h: 48px; } }
 
@@ -56,7 +57,7 @@ b { font-weight: 600; }
 
 #app {
   position: relative; height: 100%; max-width: 480px; margin: 0 auto;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--bg);
 }
 
@@ -147,8 +148,11 @@ b { font-weight: 600; }
 #bottom { padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; background: var(--bg); }
 /* 연결 판: 판의 열이 무기 칸과 딱 맞도록 좌우 여백 없이 */
 #bottom.m3on { padding: 2px 0 8px; }
-/* 정비 때(인벤토리)도 판 때와 같은 높이로 두어 무기 칸이 움직이지 않는다 (T16c). 남는 높이는 설명 줄(.info)이 받는다: 판 2+(5칸+30)+8 = 6+설명+6+(3칸+10)+6+버튼 42+8 */
-#bottom:not(.m3on) { height: calc(5 * var(--cell-h) + 40px); }
+/* 아래 묶음(기지 띠 + 무기 칸 + 하단)의 높이는 늘 같다: 무기 칸 (칸 + 8 + 테두리 3) + 판 2+(5칸+30)+8. 그래서 전장 크기는 바뀌지 않는다.
+   정비 때(연결 모드)는 기지 띠가 예전 설명 줄 자리만큼 자라 무기 칸이 내려오고 하단(인벤토리)이 그만큼 준다 (T44). 예전 방식은 설명 줄(.info)이 남는 높이를 받는다 */
+#lower { display: flex; flex-direction: column; min-height: 0; height: calc(var(--slot-h) + 11px + 5 * var(--cell-h) + 40px); }
+#lower > #weapons { flex: none; }
+#lower > #bottom { flex: 1 1 0; min-height: 0; }
 #bottom:not(.m3on) > .info { flex: 1 0 34px; height: auto; }
 /* 지난 웨이브 기록 (T16c 안 A): 설명 줄 자리를 채우는 도면의 표제란. 왼쪽 칸은 빗금, 칸마다 숫자 + 작은 그림과 이름 */
 .wrec { height: 100%; box-sizing: border-box; display: grid; grid-template-columns: 40px repeat(4, 1fr); border: 1px solid var(--line); border-radius: 5px; background: var(--panel); overflow: hidden; color: var(--dim); }
@@ -515,7 +519,7 @@ b { font-weight: 600; }
 .bbtn.up.off { opacity: .5; }
 .bbtn:active { transform: translateY(1px); }
 .bcol, .info .bcol { color: var(--ok); }
-.btag, .info b.btag, #toast b.btag { color: var(--ok); border: 1px solid currentColor; border-radius: 3px 3px 7px 7px; padding: 0 4px; font-size: 10.5px; }
+.btag, .info b.btag, #toast b.btag, #fInfo b.btag { color: var(--ok); border: 1px solid currentColor; border-radius: 3px 3px 7px 7px; padding: 0 4px; font-size: 10.5px; }
 .acts.three { grid-template-columns: 1.25fr 1.1fr .7fr; }
 .btn.gen { justify-content: space-between; padding: 0 14px; }
 .btn.gen > span:first-child { font-size: 16px; }
@@ -1600,7 +1604,7 @@ b { font-weight: 600; }
 /* 아이템 (T25b): 칸은 무늬 없이, 그림이 주인공. 파츠 칸은 등급 색 테두리와 네 귀의 볼트로 구분한다 */
 .cell.ki svg { display: block; }
 .iti { color: var(--ink); }
-.itag, .info b.itag, #toast b.itag { color: var(--ink); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
+.itag, .info b.itag, #toast b.itag, #fInfo b.itag { color: var(--ink); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
 .itn { position: relative; display: block; line-height: 0; }
 .itn > b, .chrw .cf .itn > b { position: absolute; z-index: 1; isolation: isolate; left: calc(100% - 8px); bottom: -4px; font: 16px/1 var(--font-display); color: var(--ink); white-space: nowrap; }
 .itn > b::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: var(--panel); -webkit-text-stroke: 4px var(--panel); }
@@ -2047,3 +2051,47 @@ b { font-weight: 600; }
 .v-n { position: absolute; left: 50%; top: 0; white-space: nowrap; font: 400 25px/1 var(--font-display); color: #fff; opacity: 0; }
 .v-t { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 18px/1 var(--font-display); color: color-mix(in srgb, var(--tc, #fff) 45%, #fff); opacity: 0; will-change: transform; }
 .skbih .skhx { width: 100%; height: 100%; }
+/* ---- 기지 띠 (T44, ui renderBand·bandSync) ----
+   전장 바닥의 성벽(캔버스 drawWall)이 정비 때 두꺼워진 모습: 옅은 기지색 면과 빗금. 문장·강화 단계 | 기지 파츠 4칸 (기지 파츠 그림과 같은 방패꼴 칸) */
+#band {
+  flex: none; position: relative; z-index: 1; height: 0; overflow: hidden; visibility: hidden; width: 100%; padding: 0 10px 0 12px; margin: 0;
+  display: flex; align-items: center; gap: 8px; text-align: left; border-radius: 0; color: var(--ok);
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ok) 9%, transparent) 0 2px, transparent 2px 7px), color-mix(in srgb, var(--ok) 10%, var(--bg));
+  box-shadow: inset 0 1.5px 0 color-mix(in srgb, var(--ok) 55%, transparent);
+  transition: height .56s cubic-bezier(.45, 0, .2, 1), visibility 0s linear .56s;
+}
+#app.bandon #band { height: var(--band-h); visibility: visible; transition: height .56s cubic-bezier(.45, 0, .2, 1), visibility 0s; }
+#band .bb-em { flex: none; display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%;
+  border: 1.5px solid currentColor; background: color-mix(in srgb, var(--ok) 14%, var(--panel)); }
+#band .bb-nm { flex: none; display: flex; flex-direction: column; line-height: 1.05; }
+#band .bb-nm small { font-size: 10.5px; color: var(--dim); }
+#band .bb-nm b { font: 18px var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+#band .bb-ps { flex: 1; display: flex; justify-content: flex-end; gap: 6px; min-width: 0; }
+#band .bb-p { --s: calc(var(--band-h) - 12px); width: var(--s); height: var(--s); border-radius: 5px 5px 13px 13px; }
+#band .bb-p.em { border: 1.5px dashed color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--panel) 55%, transparent); }
+#band .bb-p.inc > * { visibility: hidden; }        /* 날아오는 중인 파츠의 칸 */
+#band:active { transform: none; filter: brightness(.97); }
+#band.tg { animation: bandtg .8s linear infinite; }
+#band.tg .bb-p.em { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--panel)); }
+#band.over { box-shadow: inset 0 0 0 2px var(--accent); }
+@keyframes bandtg { 50% { background-color: color-mix(in srgb, var(--ok) 26%, var(--bg)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ok) 70%, transparent); } }
+#weapons.dimb .slot { opacity: .42; }
+@media (min-height: 760px) { #band .bb-em { width: 42px; height: 42px; } #band .bb-em svg { width: 26px; height: 26px; } #band .bb-nm b { font-size: 21px; } #band .bb-nm small { font-size: 11.5px; } #band { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { #band, #app.bandon #band { transition: none; } #band.tg { animation: none; box-shadow: inset 0 0 0 2px var(--ok); } }
+/* 기지 파츠가 무기 칸이나 인벤토리에서 기지 띠의 칸으로 날아간다 */
+.bfly { position: absolute; z-index: 6; pointer-events: none; }
+.bfly .pic { width: 100%; height: 100%; border-radius: 5px 5px 13px 13px; background-color: var(--panel); box-shadow: 0 3px 10px rgba(0, 0, 0, .22); }
+/* 정비 때 전장의 카드 (T44): 고른 물건 설명, 아무것도 안 골랐으면 지난 웨이브 기록 ('웨이브 N 막음' 글자 아래) */
+#fInfo { position: absolute; left: 10px; right: 10px; top: calc(22% + 48px); z-index: 2; pointer-events: none;
+  padding: 7px 11px; border-radius: 7px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+  font-size: 12.5px; line-height: 18px; color: var(--dim); animation: finfo .32s cubic-bezier(.2, .75, .3, 1) backwards; }
+#fInfo[hidden] { display: none; }
+#fInfo b { color: var(--ink); }
+#fInfo .g0 { color: var(--g0); } #fInfo .g1 { color: var(--g1); } #fInfo .g2 { color: var(--g2); } #fInfo .g3 { color: var(--g3); }
+#fInfo .bcol { color: var(--ok); }
+#fInfo.rec { padding: 0; border: 0; background: none; box-shadow: none; height: 50px; }
+#fInfo.rec .wrec { box-shadow: 0 2px 10px rgba(0, 0, 0, .1); }
+#fInfo .wr-h small { white-space: nowrap; }
+@media (min-height: 760px) { #fInfo.rec { height: 58px; } #fInfo { font-size: 13px; line-height: 19px; } }
+@keyframes finfo { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { #fInfo { animation: invfade .24s ease-out backwards; } }

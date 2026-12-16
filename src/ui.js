@@ -11,6 +11,8 @@ const fxTop = document.createElement('div'); fxTop.id = 'fxTop'; $('#app').appen
 const toastEl = document.createElement('div'); toastEl.id = 'toast'; wrap.appendChild(toastEl);   // 알림은 전장 아래쪽에 잠깐 뜬다
 const prepEl = document.createElement('div'); prepEl.id = 'prepBar'; prepEl.hidden = true;   // 정비 시간 (시간 제한 없음): 다음 웨이브 버튼
 prepEl.innerHTML = '<span class="prt">정비 시간</span><button type="button" class="btn primary" data-act="prepGo">다음 웨이브</button>'; wrap.appendChild(prepEl);
+const fInfoEl = document.createElement('div'); fInfoEl.id = 'fInfo'; fInfoEl.hidden = true; wrap.appendChild(fInfoEl);   // 정비 때 전장의 카드: 고른 물건 설명 또는 지난 웨이브 기록 (T44, ui updateInfo)
+const bandEl = $('#band');                 // 정비 때 무기 칸 위의 기지 띠 (T44, ui renderBand·bandSync)
 const readyEl = document.createElement('div'); readyEl.id = 'readyCard'; readyEl.hidden = true; wrap.appendChild(readyEl);   // 웨이브 앞 준비 시간의 설명 (T17e, ui readySync)
 const rewLayer = document.createElement('div'); rewLayer.id = 'rewLayer'; $('#app').appendChild(rewLayer);   // 보스 보상 연출 (거래 창 위에도 보인다, 입력을 막지 않는다)
 const aimCv = document.createElement('canvas'); aimCv.id = 'aimLayer'; aimCv.hidden = true; $('#app').appendChild(aimCv);   // 전장 밖(무기 칸, 인벤토리 위)까지 이어지는 예고선 (입력을 막지 않는다)
@@ -677,6 +679,29 @@ function renderWeapons() {
     h += '</button>';
   }
   elW.innerHTML = h;
+  renderBand();
+}
+/* ---------- 기지 띠 (T44) ----------
+   정비 때 전장과 무기 칸 사이. 기지 문장과 강화 단계, 기지 파츠 4칸. 누르면 대장간 기지 탭. 웨이브를 막으면 판이 가라앉는 동안 띠가 자라며
+   무기 칸이 띠 높이만큼 내려오고, 다음 웨이브가 되면 거꾸로 (CSS #app.bandon). 띠 높이 = 예전 설명 줄 자리 */
+let bandOnNow = false, bandH = '';
+function bandHtml() {
+  const b = C.S.base;
+  return `<span class="bb-em">${BASEICON(22)}</span><span class="bb-nm"><small>기지</small><b>+${b.lv}</b></span><span class="bb-ps">`
+    + b.parts.map((p, j) => p ? `<span class="pic bp g${p.g} bb-p${bandInc && bandInc.j === j ? ' inc' : ''}" data-bp="${j}">${partIcon(p.id, 24)}${spMark(p.id)}</span>` : `<span class="pic bp bb-p em" data-bp="${j}"></span>`).join('') + '</span>';
+}
+function renderBand() {
+  const S = C.S; if (!S || !S.pipe || !bandOnNow) return;   // 웨이브 중에는 띠가 접혀 있어 그대로 둔다 (펼 때 bandSync 가 다시 그린다)
+  const h = bandHtml(); if (h !== bandH) { bandH = h; bandEl.innerHTML = h; }
+}
+function bandSync() {
+  const S = C.S, on = !!S && !!S.pipe && (mode === 'play' || mode === 'pause') && !!S.prep && S.prep.phase === 'rest' && !S.over && !(pOut && !pOut.sw && m3t);
+  const it = !on ? null : sel && sel.from === 'inv' ? S.inv[sel.i] : drag && drag.active && drag.src.from === 'inv' ? S.inv[drag.src.i] : null, tg = !!it && isBasePart(it);
+  if (tg !== bandEl.classList.contains('tg')) { bandEl.classList.toggle('tg', tg); elW.classList.toggle('dimb', tg); }   // 기지 파츠를 고르거나 끄는 중: 띠가 빛나고 무기 칸은 옅게
+  if (on === bandOnNow) return;
+  bandOnNow = on; $('#app').classList.toggle('bandon', on); bandEl.tabIndex = on ? 0 : -1;
+  if (!on) bandInc = null;
+  renderBand();
 }
 // 보스 능력 예고: 칸 표시에 쓰는 도우미
 const AB_COL = { lock: '#ff3d5a', corr: '#c04bff', ghost: '#1fa9bb' };
@@ -856,8 +881,8 @@ function snapFx(el, g, host) {
   setTimeout(() => d.remove(), 576);
 }
 // 무기 칸 또는 대장간 버튼(기지 파츠) 위에 나온다
-function equipFx(k, g) {
-  snapFx(k === 'base' ? $('#forgeBtn') : elW.querySelector(`[data-slot="${k}"]`), g);
+function equipFx(k, g, j) {   // j: 기지 파츠 칸 (기지 띠가 보이면 그 칸 위에, T44)
+  snapFx(k === 'base' ? (bandOnNow && bandEl.querySelector(`[data-bp="${j >= 0 ? j : -1}"]`)) || $('#forgeBtn') : elW.querySelector(`[data-slot="${k}"]`), g);
 }
 // 전설 파츠가 새로 생기면 그 칸에서 금빛이 터진다 (생성, 제조, 보스 보상)
 const legSeen = new WeakSet();
@@ -1173,9 +1198,18 @@ function waveRecHtml() {
     + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>';
 }
 function updateInfo() {
+  const S = C.S;
+  if (S && S.pipe) {                        // 연결 모드 (T44): 설명 줄 자리는 기지 띠가 쓰고, 설명과 기록은 정비 때 비어 있는 전장의 카드로
+    const h = mode === 'play' && fInfoOk() ? infoHtml() : '';
+    if (h !== fInfoH) { fInfoH = h; fInfoEl.innerHTML = h; fInfoEl.classList.toggle('rec', h.startsWith('<div class="wrec"')); }
+    if (fInfoEl.hidden !== !h) fInfoEl.hidden = !h;
+    return;
+  }
   const el = elB.querySelector('.info'); if (!el) return;
   el.innerHTML = infoHtml();
 }
+let fInfoH = '';
+const fInfoOk = () => { const S = C.S; return !!S.prep && S.prep.phase === 'rest' && !S.over && !(pOut && !pOut.sw) && !chHold(); };
 // 용해로 탭이 열려 있으면 인벤토리 칸은 대장간 창 안에 있다
 const invRoot = () => meltMode && !elO.hidden ? elO : elB;
 function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르기)
@@ -1231,7 +1265,7 @@ function invHtml() {
   } else {
     acts = '<button type="button" class="btn" data-act="wopen">대장간 열기</button>';
   }
-  return `<div class="info"></div>
+  return `${S.pipe ? '' : '<div class="info"></div>'}
     <div class="inv">${S.inv.map((it, i) => cellHtml(it, i)).join('')}</div>
     <div class="acts${cols}">${acts}</div>`;
 }
@@ -1242,7 +1276,7 @@ function upText(t) {
 function renderBottom() {
   const S = C.S; if (!S) return;
   if (drag) { needRender = true; return; }
-  if (m3Shown()) { m3Mount(); return; }      // 웨이브 중: 인벤토리 대신 연결 판 (한 번 만든 캔버스는 다시 만들지 않는다)
+  if (m3Shown()) { m3Mount(); updateInfo(); return; }      // 웨이브 중: 인벤토리 대신 연결 판 (한 번 만든 캔버스는 다시 만들지 않는다)
   if (sel && sel.from === 'slot' && !S.slots[sel.k]) sel = null;
   if (sel && sel.from === 'inv' && !S.inv[sel.i]) sel = null;
   if (!sel) confirmDrop = false;
@@ -1283,6 +1317,7 @@ function renderAll() { abKey = ''; syncTest(); renderWeapons(); renderBottom(); 
 // 자주 바뀌는 숫자만 가볍게 갱신 (버튼을 새로 만들지 않아 누르는 도중에 끊기지 않는다)
 function lightUpdate() {
   const S = C.S; if (!S) return;
+  if (S.pipe) updateInfo();                 // 전장 카드 (T44): 도전 막이 걷히는 때 등
   updateChips(); updateMark();
   const pl = S.pipe && S.m3 ? C.pipeLinks() : null;
   for (let k = 0; k < C.LANES; k++) {       // 예열: 무기 칸이 붉게 빛난다
@@ -2821,7 +2856,7 @@ const outBoard = () => !!pOut && !pOut.sw;  // 판이 가라앉는 중
 const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / (RM.matches ? 200 : 260)) : 1;   // 물길과 연결 표시가 꺼진다
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
-const PREP_LOCK = new Set(['gen', 'forge', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
+const PREP_LOCK = new Set(['gen', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
 const PREP_MSG = '웨이브 중에는 무기를 옮기는 것만 할 수 있습니다. 적을 모두 막으면 정비 시간이 됩니다.';
 let prepPh = '', prepOutAt = 0;
 function prepSync() {                     // 정비 막대와 단계가 바뀔 때의 정리 (가볍게 자주 부른다)
@@ -3456,13 +3491,35 @@ function demoFrame(now) {
 const LOCKED = '잠긴 칸입니다. 잠금이 풀릴 때까지 옮길 수 없습니다.';
 const CLOSED = '집중 거래로 폐쇄된 칸입니다. 무기를 넣을 수 없습니다.';
 const NO_WEAPON = '무기가 없는 칸입니다. 무기가 있는 칸을 누르세요.';
-const BASE_ONLY = '기지 파츠는 무기에 달 수 없습니다. <b>기지에 장착</b>을 누르세요.';
-function equipBasePart(i) {
-  const g = C.S.inv[i].g, r = C.basePut(i);
-  if (r.ok) { sel = null; Snd.play('equip'); renderWeapons(); renderBottom(); equipFx('base', g); return true; }
-  if (r.reason === 'full') askPartSwap(i, 'base');
-  else if (r.reason === 'one') say(ONE_BASE, true);
-  return false;
+function equipBasePart(i) { return baseFly(i, elB.querySelector(`[data-inv="${i}"]`)); }
+/* 기지 파츠 장착 (T44): from(누른 무기 칸, 인벤토리 칸)에서 기지 띠의 칸으로 파츠가 날아가 딱 맞물린다. from 이 없으면 그 칸에서 바로.
+   빈 칸이 없으면 지금처럼 바꿀 파츠 고르기 */
+let bandInc = null;                          // 날아오는 중인 기지 파츠 칸 { j, t } (다시 그려도 그 칸은 빈 채로)
+function baseFly(i, from) {
+  const S = C.S, it = S.inv[i]; if (!it) return false;
+  const g = it.g, before = S.base.parts.slice(), r0 = from && from.getBoundingClientRect(), r = C.basePut(i);
+  if (!r.ok) { if (r.reason === 'full') askPartSwap(i, 'base'); else if (r.reason === 'one') say(ONE_BASE, true); return false; }
+  const j = S.base.parts.findIndex((p, q) => p && p !== before[q]);
+  sel = null; confirmDrop = false; Snd.play('equip');
+  const fly = !!r0 && r0.width > 0 && j >= 0 && !RM.matches && bandOnNow;
+  if (fly) bandInc = { j, t: performance.now() };
+  if (!drag) { renderWeapons(); renderBottom(); }
+  if (!fly) { equipFx('base', g, j); return true; }
+  const dst = bandEl.querySelector(`[data-bp="${j}"]`), r1 = dst && dst.getBoundingClientRect(), a = $('#app').getBoundingClientRect();
+  if (!r1) { bandInc = null; renderBand(); equipFx('base', g, j); return true; }
+  const d = document.createElement('div'), sz = r1.width;
+  d.className = 'bfly'; d.style.color = GHEX[g];
+  d.innerHTML = `<span class="pic bp g${g}">${partIcon(it.id, Math.round(sz * 0.62))}</span>`;
+  Object.assign(d.style, { left: (r1.left - a.left) + 'px', top: (r1.top - a.top) + 'px', width: sz + 'px', height: r1.height + 'px' });
+  fxLayer.appendChild(d);
+  const dx = r0.left + r0.width / 2 - (r1.left + r1.width / 2), dy = r0.top + r0.height / 2 - (r1.top + r1.height / 2), s0 = Math.min(1.25, Math.max(0.7, r0.height / r1.height));
+  const an = d.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(${s0})`, opacity: 0.85 },
+    { transform: `translate(${dx * 0.42}px, ${dy * 0.42 - 26}px) scale(1.12)`, opacity: 1, offset: 0.5 },
+    { transform: 'translate(0, 0) scale(1)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.4, 0, .25, 1)' });
+  const done = () => { d.remove(); if (bandInc && bandInc.j === j) { bandInc = null; renderBand(); } equipFx('base', g, j); };
+  an.onfinish = done; an.oncancel = done;
+  return true;
 }
 /* ---------- 승급 창 (승급석, 사용자 2026-12-05) ----------
    승급석을 고르고 파츠나 무기 칸을 누르거나, 파츠의 '승급' 버튼으로 연다. 지금과 승급 뒤를 견주고, 승급하면 두 카드가 하나로 합쳐진다.
@@ -3762,14 +3819,14 @@ function wantHtml() {
 function tapSlot(k) {
   const S = C.S, w = S.slots[k];
   confirmDrop = false; msg = '';
-  if (C.isClosed(k)) { sel = null; renderWeapons(); renderBottom(); return say(CLOSED, true); }
   const it = sel && sel.from === 'inv' ? S.inv[sel.i] : null;
+  if (it && isBasePart(it)) { if (prepWave()) return say(PREP_MSG, true); baseFly(sel.i, elW.querySelector(`[data-slot="${k}"]`)); return; }   // 기지 파츠: 무기 칸을 눌러도 기지로 날아가 장착 (T44)
+  if (C.isClosed(k)) { sel = null; renderWeapons(); renderBottom(); return say(CLOSED, true); }
   if (it) {                                // 인벤토리에서 고른 물건을 이 칸에 바로 적용
     if (it.kind === 'w') { if (C.isLocked(k)) return say(LOCKED, true); C.equipWeapon(sel.i, k); sel = null; Snd.play('equip'); }
     else if (it.kind === 'i' && it.id === 'reaug') { if (prepWave()) return say(PREP_MSG, true); useItemAt(sel.i, k); return; }
     else if (stoneSel() && !prepWave() && promPick(k)) return;
     else if (it.kind === 'i' || it.kind === 't') { sel = null; return tapSlot(k); }   // 무기에 쓰는 것이 아니면 무기를 고른 것으로
-    else if (isBasePart(it)) return say(BASE_ONLY, true);
     else if (!w) return say(NO_WEAPON, true);
     else if (it.kind === 'p') {
       if (prepWave()) return say(PREP_MSG, true);
@@ -3806,18 +3863,19 @@ function dragSource(el) {
 const DROP_NEAR = 0.35;                    // 칸 밖에 놓아도 받아 주는 거리: 칸 크기(가로, 세로의 기하 평균)의 35%
 function dropTarget(x, y, src) {
   const el = document.elementFromPoint(x, y);
-  let b = el && el.closest && el.closest('[data-inv],[data-slot],.bbtn');
+  let b = el && el.closest && el.closest('[data-inv],[data-slot],.bbtn,.bband');
   if (!b) {                                // 칸 밖: 가장 가까운 칸 하나만 보고, 그 칸의 테두리에서 가까우면 그 칸으로 친다
     const it = src && src.from === 'inv' ? C.S.inv[src.i] : null;
     let bd = Infinity, br = null;
-    for (const c of document.querySelectorAll('#weapons [data-slot], #bottom [data-inv]' + (it && isBasePart(it) ? ', #bottom .bbtn' : ''))) {
+    for (const c of document.querySelectorAll('#weapons [data-slot], #bottom [data-inv]' + (it && isBasePart(it) ? ', #bottom .bbtn' + (bandOnNow ? ', #band' : '') : ''))) {
       const r = c.getBoundingClientRect(); if (!r.width) continue;
       const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
       if (d < bd) { bd = d; b = c; br = r; }
     }
     if (!b || bd > DROP_NEAR * Math.sqrt(br.width * br.height)) return null;
   }
-  if (b.classList.contains('bbtn')) return { from: 'base', el: b };
+  if (b.classList.contains('bband') && !bandOnNow) return null;
+  if (b.classList.contains('bbtn') || b.classList.contains('bband')) return { from: 'base', el: b };
   if (src && src.from === 'slot' && C.S.pipe && b.dataset.inv != null) return null;   // 연결 모드: 무기는 인벤토리에 넣을 수 없다
   return b.dataset.inv != null ? { from: 'inv', i: +b.dataset.inv, el: b } : { from: 'slot', k: +b.dataset.slot, el: b };
 }
@@ -3828,14 +3886,14 @@ function applyDrop(src, t) {               // 반환값: 실제로 옮겼는지
     const it = S.inv[src.i]; if (!it) return false;
     if (t.from === 'base') {                // 기지 버튼 위에 놓기
       if (prepWave()) { say(PREP_MSG, true); return false; }
-      if (isBasePart(it)) { const g = it.g, r = C.basePut(src.i); if (r.ok) { eqFx = { k: 'base', g }; return true; } if (r.reason === 'full') askPartSwap(src.i, 'base'); else if (r.reason === 'one') say(ONE_BASE, true); return false; }
+      if (isBasePart(it)) { baseFly(src.i, null); return false; }   // 기지 띠에 놓음: 그 자리에서 칸으로 (T44)
       say('기지에는 기지 파츠만 달 수 있습니다.', true); return false;
     }
     if (t.from === 'inv') return C.moveInv(src.i, t.i);
     const w = S.slots[t.k];
     if (it.kind === 'w') { if (C.isClosed(t.k)) { say(CLOSED, true); return false; } if (C.isLocked(t.k)) { say(LOCKED, true); return false; } return C.equipWeapon(src.i, t.k); }
+    if (isBasePart(it)) { if (prepWave()) { say(PREP_MSG, true); return false; } baseFly(src.i, t.el); return false; }   // 기지 파츠를 무기 칸에 놓음: 기지로 날아가 장착 (T44)
     if (C.isClosed(t.k)) { say(CLOSED, true); return false; }
-    if (isBasePart(it)) { say(BASE_ONLY, true); return false; }
     if (!w) { say(NO_WEAPON, true); return false; }
     if (prepWave()) { say(PREP_MSG, true); return false; }
     if (it.kind !== 'p') { if (it.kind === 'i' && it.id === 'reaug') useItemAt(src.i, t.k); return false; }   // 아이템 (T25)
@@ -4091,6 +4149,7 @@ function act(name) {
     case 'useTicket': if (sel && sel.from === 'inv') useTicketAt(sel.i); return;
     case 'bequip': if (sel && sel.from === 'inv') equipBasePart(sel.i); return;
     case 'bopen': openB(); return;
+    case 'bandOpen': if (!bandOnNow) return; Snd.play('tap'); openB(); return;   // 기지 띠: 대장간 기지 탭 (T44)
     case 'evoOpen': if (wmodal >= 0) { evoK = wmodal; Snd.play('tap'); renderOverlay(); } return;
     case 'evoClose': evoK = -1; Snd.play('tap'); renderOverlay(); return;
     case 'swOpen': if (wmodal >= 0 && S.slots[wmodal]) { swK = wmodal; swT = null; Snd.play('tap'); renderOverlay(); } return;   // 무기 교체 창 (T13f)
@@ -4139,11 +4198,11 @@ function act(name) {
     }
     case 'pswapOk': {
       if (!partSwap || partSwap.sel < 0 || performance.now() - pswapAt < 400) return;
-      const pk = partSwap.k, pg = S.inv[partSwap.i].g;
+      const pk = partSwap.k, pg = S.inv[partSwap.i].g, pj = partSwap.sel;
       const dup = pk !== 'base' && oneDup(partSwap.i, pk, partSwap.sel);
       const ok = pk === 'base' ? C.basePut(partSwap.i, partSwap.sel).ok : C.replacePart(partSwap.i, pk, partSwap.sel);
       if (ok) Snd.play('equip'); else if (dup) say(ONE_MSG, true);
-      partSwap = null; renderAll(); if (ok) equipFx(pk, pg); return;
+      partSwap = null; renderAll(); if (ok) equipFx(pk, pg, pj); return;
     }
     case 'wputBack': wpickNew = -1; renderOverlay(); return;
     case 'wputOk': {
@@ -9760,9 +9819,8 @@ function drawAll() {
     ctx.fillStyle = gd ? TC.gold : TC.bossTxt; ctx.font = '17px "Do Hyeon", sans-serif'; ctx.textAlign = 'left';
     ctx.fillText('보스 · ' + C.ENEMIES[boss.type].name + (gd ? ' · ◆ ' + fmtInt(Math.floor(gd.got)) : ''), 12, 38);   // 황금체: 지금까지 받은 재화
   }
-  // 기지와 포구
-  ctx.fillStyle = S.hitFlash > 0 ? '#ff5d5d' : TC.base;
-  ctx.fillRect(0, H - 4, W, 4);
+  // 기지(성벽)와 포구
+  drawWall(S, H, W);
   if (bs.turret) { ctx.fillStyle = TC.turret; ctx.fillRect(W / 2 - 10, H - 17, 20, 13); ctx.fillRect(W / 2 - 3, H - 26, 6, 11); }
   drawCasings(H);                            // 난사와 점사의 탄피
   for (let k = 0; k < C.LANES; k++) {
@@ -9791,6 +9849,38 @@ function drawAll() {
   }
   if (S.pipe && S.m3 && (prepWave() || outBoard())) drawPipeTags(S, H);
   if (pOut && !(pOut.ch && chHold())) drawWaveEnd(H, performance.now() - pOut.t0);   // 도전을 막았으면 어두운 막 위에 (chDimSync)
+}
+// 기지 성벽 (T44): 전장 바닥의 얇은 성벽. 여장 사이 레인 가운데로 포구가 나온다. 맞으면 잠깐 붉고 흔들리며(S.hitFlash),
+// 남은 체력이 줄수록 금이 늘고 여장이 떨어져 나간다(체력이 차면 되돌아온다). 붉은 빛 번짐은 leak fx·hurtSync 몫
+const WALL = { h: 8, mh: 6, mw: 11, crk: 9 };
+function drawWall(S, H, W) {
+  const LW = C.LW, hurt = Math.max(0, Math.min(1, 1 - S.hp / Math.max(1, S.maxHp))), fl = Math.max(0, S.hitFlash) / 0.3;
+  const col = fl > 0 ? '#ff5d5d' : TC.turret, top = H - WALL.h, mt = top - WALL.mh, hw = WALL.mw / 2;
+  ctx.save();
+  if (fl > 0 && !RM.matches) ctx.translate(Math.sin(S.t * 97) * 2.2 * fl, Math.abs(Math.cos(S.t * 71)) * 1.4 * fl);
+  ctx.beginPath(); ctx.moveTo(-4, top);
+  for (let i = 0; i <= C.LANES * 4; i++) {
+    if (i % 4 === 2) continue;                     // 레인 가운데: 포구 자리
+    const x = i * LW / 4, gone = hash(i * 3.71 + 0.37) < hurt * 0.8;   // 무너진 여장: 낮은 그루터기만
+    const y = gone ? top - 1.2 : mt;
+    ctx.lineTo(x - hw, top); ctx.lineTo(x - hw + (gone ? 1.5 : 0), y); ctx.lineTo(x + hw - (gone ? 2.5 : 0), y); ctx.lineTo(x + hw, top);
+  }
+  ctx.lineTo(W + 4, top);
+  ctx.lineTo(W + 4, H + 4); ctx.lineTo(-4, H + 4); ctx.closePath();
+  ctx.fillStyle = rgba(col, fl > 0 ? 0.45 : 0.24); ctx.fill();
+  ctx.lineJoin = 'round'; ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); ctx.lineJoin = 'miter';
+  const n = Math.round(hurt * WALL.crk);           // 금: 체력이 줄수록 하나씩 (자리는 정해져 있다)
+  if (n > 0) {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      let x = ((i * 0.618034 + 0.21) % 1) * W; const lc = (Math.floor(x / LW) + 0.5) * LW; if (Math.abs(x - lc) < 12) x = lc + (x < lc ? -12 : 12);
+      const s = hash(i * 5.3 + 1.7) < 0.5 ? -1 : 1, d = 2.2 + 1.8 * hash(i * 2.9);
+      ctx.moveTo(x, top - 0.5); ctx.lineTo(x + s * d, top + 2.4); ctx.lineTo(x - s * d * 0.5, top + 4.6); ctx.lineTo(x + s * d * 0.9, H + 1);
+      if (hash(i * 7.7) < 0.5) { ctx.moveTo(x - s * d * 0.5, top + 4.6); ctx.lineTo(x - s * (d + 4), top + 6); }   // 곁가지
+    }
+    ctx.lineCap = 'round'; ctx.lineWidth = 1.7; ctx.strokeStyle = theme.scheme === 'light' ? 'rgba(28,39,64,.55)' : rgba(TC.bg, 0.95); ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  ctx.restore();
 }
 // 웨이브를 막음: 웨이브 시작 글자와 같은 자리에 아래에서 살짝 떠오르며 나타났다 서서히 사라진다 (실제 시간). 양옆 가는 선이 천천히 퍼진다
 function drawWaveEnd(H, e) {
@@ -11534,6 +11624,7 @@ function frame(ts) {
   draw(); hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
+  bandSync();
   vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);

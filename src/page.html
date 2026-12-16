@@ -25,8 +25,11 @@
     <button id="pauseBtn" type="button" aria-label="일시정지">II</button>
   </header>
   <div id="fieldWrap"><canvas id="field"></canvas></div>
-  <div id="weapons"></div>
-  <div id="bottom"></div>
+  <div id="lower">
+    <button id="band" type="button" class="bband" data-act="bandOpen" aria-label="기지" tabindex="-1"></button>
+    <div id="weapons"></div>
+    <div id="bottom"></div>
+  </div>
   <div id="overlay" hidden></div>
 </div>
 <script>

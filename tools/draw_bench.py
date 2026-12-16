@@ -53,6 +53,8 @@ window.__game = {'''
         await pg.evaluate('(t) => { localStorage.setItem("shape-defense-theme", t); localStorage.removeItem("shape-defense-test"); }', theme)
         await pg.reload(); await pg.wait_for_timeout(500)
         await pg.locator('[data-act="testStart"]').first.tap(); await pg.wait_for_timeout(300)
+        if await pg.locator('[data-act="pickRnd"]').count():   # 시작 무기 고르기 (2026-12-13 뒤): 무작위로 고르고 시작
+            await pg.locator('[data-act="pickRnd"]').first.tap(); await pg.locator('[data-act="pickGo"]').first.tap(); await pg.wait_for_timeout(300)
         await pg.evaluate('window.__tick(3)')
         await pg.evaluate('''(team) => { const S = Core.S; S.cheat.god = true;
           const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster', 'shotgun', 'laser'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
