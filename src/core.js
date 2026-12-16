@@ -186,7 +186,7 @@ const PARTS = {
   // T33m 새 기능
   alarm:   { base: true, name: '반격 경보',   min: 0, v: [9, 17, 34, 85],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
   loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 2.7, 11.5], w: [0, 0, 1, 2], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만 (더 뽑기가 정수라)
-    d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 보스 처치 보상의 파츠를 ${w}번 더 뽑아 가장 좋은 것을 받음` },
+    d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 보스 처치 보상 파츠가 보스 파츠일 확률 ${lgP(3)}% → ${lgP(3 + w)}% (다른 등급도 높아짐)` },   // 보상 파츠는 n번 뽑아 가장 좋은 것, 전설 = 그 보스의 보스 파츠
   jam:     { base: true, name: '교란 전파',   min: 0, v: [4, 8, 17, 50],    ap: pct('jam'), d: v => `보스가 능력을 쓰는 간격 +${v}%` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
   ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.8, 1.6, 3.3, 8.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
@@ -1196,7 +1196,8 @@ function ownedTypes() {
 /* ---------- 생성 ---------- */
 function genCost() { const c = BAL.genCost(S.gen); return hasPact('smuggle') ? Math.max(1, Math.round(c * PACT.smuggleCost)) : c; }
 function genPay() { const c = genCost(), k = S.base ? bstats().genCut : 0; return k ? Math.max(1, Math.round(c * (1 - k))) : c; }   // 실제로 내는 생성 비용: 설계 도면(기지 증강, T33m)이 깎는다. 조각 묶음 크기는 genCost 그대로
-const PART_W = [66, 25, 7.5, 1.5];   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
+const PART_W = [66, 25, 7.5, 1.5];
+const lgP = n => (100 * (1 - Math.pow(1 - PART_W[3] / 100, n))).toFixed(1);   // n번 뽑아 가장 좋은 파츠가 전설일 확률 % (보물 탐지기 설명)   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
 function rollPartGrade(boost, r) {
   const ws = PART_W;   // 시간과 무관한 고정 확률
   let g = wpick(ws, r);
