@@ -81,7 +81,7 @@ function report(J) {
     if (!r.top1) bad.push('③ 1위 없음');
     L.push(pad(NAME[w] || w, 9) + lpad(g.toFixed(2), 7) + lpad(lo.toFixed(2), 7) + lpad(hi.toFixed(2), 7) + lpad(r.top1, 6) + lpad(r.top2, 7) + '  ' + (bad.join(', ') || '안'));
   }
-  L.push('규칙(처음 안): ① 전체(상황 기하 평균) 0.9~1.1 ② 상황의 2/3 넘게 2위 안이면 만능(서포트 무기 산성은 괜찮음) ③ 1위인 상황 하나 이상');
+  L.push('규칙(사용자 확정 2026-12-17): ① 전체(상황 기하 평균) 0.9~1.1 ② 상황의 2/3 넘게 2위 안이면 만능(서포트 무기 산성은 괜찮음) ③ 1위인 상황 하나 이상');
   return L.join('\n');
 }
 
