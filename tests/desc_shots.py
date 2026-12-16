@@ -36,7 +36,7 @@ async def main():
             if await ev("!!document.querySelector('[data-act=pickGo]')"): await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]', 600)
             await ev("Core.S.cheat.god=true"); await ev(END); await pg.wait_for_timeout(2600)
             await ev("""(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);
-              S.inv[0]={kind:'p',id:'light',g:1};S.inv[1]={kind:'p',id:'clutch',g:3};S.inv[2]={kind:'p',id:'mold',g:2};S.inv[3]={kind:'i',id:'deal',g:0,n:1};S.inv[4]={kind:'p',id:'hunt',g:1};S.inv[5]={kind:'i',id:'stone',g:0,n:9};S.inv[6]={kind:'p',id:'core',g:3};
+              S.inv[0]={kind:'p',id:'light',g:1};S.inv[1]={kind:'p',id:'clutch',g:3};S.inv[2]={kind:'p',id:'mold',g:2};S.inv[3]={kind:'i',id:'deal',g:0,n:1};S.inv[4]={kind:'p',id:'frost',g:2};S.inv[5]={kind:'i',id:'stone',g:0,n:9};S.inv[6]={kind:'p',id:'core',g:3};
               const w=S.slots[0];w.lv=20;w.hi=20;w.augs=[{id:'a_crit',g:1},null,null];w.parts=[{id:'hunt',g:0},null,null];S.slots.forEach(w=>Core.dirty(w));S.invDirty=true;S.slotDirty=true})()""")
             await pg.wait_for_timeout(300)
             # 1. 무기 증강 고르기: 바뀐 값 (조건부 증강은 없음)

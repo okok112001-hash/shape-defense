@@ -634,8 +634,8 @@ const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".28" d="M3 10.6h3.6v10H3z"/><path fill="currentColor" fill-opacity=".28" d="M6.6 11.2 9.9 4.6c.5-1 1.4-1.4 2.3-1.1 1.2.4 1.7 1.6 1.4 2.8l-.8 3.3h5.5c1.3 0 2.3 1.2 2 2.5l-1.5 7c-.2 1-1.1 1.7-2.1 1.7H6.6z"/></svg>`;   // 따봉 (손목 띠 + 엄지 든 주먹)
 // 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 칸 모서리의 그림은 spMark
-function pDesc(p, prev = null) { const tg = C.partTag(p.id); return (tg ? tg + ' · ' : '') + fxHtml(C.partDesc(p), 'line', prev ? C.partDesc(prev) : null); }   // T46: 핵심 수치 강조 (fxHtml)
-function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p)}`; }
+function pDesc(p, prev = null, mode = 'block') { const tg = C.partTag(p.id); return (tg ? `<span class="ptg">${tg}</span> ` : '') + fxHtml(C.partDesc(p), mode, prev ? C.partDesc(prev) : null); }   // T46: 핵심 수치 강조 (fxHtml)
+function partLine(p, mode = 'line') { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p, null, mode)}`; }   // 알림·전장 설명 카드는 한 줄 글 (높이)
 /* ---------- 설명 강조 (T46, 사용자 2026-12-16): 글은 그대로 두고 '무엇을 얼마나'만 눈에 띄게 ----------
    설명 글(core 의 d 그대로)에서 문구 사전 FXW 의 '수치 이름 + 부호 있는 값'을 찾아 수치 아이콘을 붙이고 값만 굵게 한다. 사전은 여기 한곳.
    글 순서·크기·색은 그대로 (사용자: 조건을 따로 떼거나 값을 키우고 숫자를 다 굵게 하니 과함). 나쁜 쪽 값(깎는 수치)만 붉게.
@@ -664,39 +664,53 @@ const FXW = [
   ['적 체력', 'hp', -1], ['적 이동 속도', 'rate', -1],
   ['줄 피해', 'dmg', 1], ['피해', 'dmg', 1],
 ];
-const FXK = ['다음 웨이브의 보스', '다음 보스', '황금체', '천칭', '보스 파츠', '보급 상자', '황금 블록', '증강', '아이템 하나', '다음 등급'];   // 아이템의 핵심 낱말
+// 상태이상 낱말: 글자 색만 (전장에서 걸린 적의 색과 같은 계열. 등급 색과 겹치지 않게 부식은 산성 초록)
+const FXS = [['화상', 'burn'], ['얼어붙', 'ice'], ['얼림', 'ice'], ['얼려', 'ice'], ['냉기', 'ice'], ['둔화', 'ice'], ['느려', 'ice'], ['기절', 'stun'], ['부식', 'acid']];
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fxAlt = (a) => a.map((x) => reEsc(x)).sort((p, q) => q.length - p.length).join('|');
 const FX_VAL = '[+\\-−]\\s?\\d+(?:\\.\\d+)?(?:%p|%|초|마리|명|개|발)?|[x×]\\s?\\d+(?:\\.\\d+)?';
 const FX_NUM = '[+\\-−x×]?\\d+(?:\\.\\d+)?(?:%p|%)?';
-const FXW_BY = new Map(FXW.map((r) => [r[0], r]));
-const FX_RE = {
-  line: new RegExp(`(${fxAlt(FXW.map((r) => r[0]))})(\\s?)(${FX_VAL})|(${FX_NUM})`, 'g'),
-  item: new RegExp(`(${fxAlt(FXW.map((r) => r[0]))})(\\s?)(${FX_VAL})|(${FX_NUM})|(${fxAlt(FXK)})`, 'g'),
-};
+const FXW_BY = new Map(FXW.map((r) => [r[0], r])), FXS_BY = new Map(FXS);
+const FX_RE = new RegExp(`(${fxAlt(FXW.map((r) => r[0]))})(\\s?)(${FX_VAL})|(${fxAlt(FXS.map((r) => r[0]))})|(${FX_NUM})`, 'g');
+const FX_HAS = new RegExp(`(?:${fxAlt(FXW.map((r) => r[0]))})\\s?(?:${FX_VAL})`);
 const escH = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function fxChg(t, o) { const k = o.n++; o.t.push(t); return !!(o.pt && o.pt[k] != null && o.pt[k] !== t); }
 function fxRun(s, o) {
-  const re = o.mode === 'item' ? FX_RE.item : FX_RE.line;
-  let out = '', i = 0, m; re.lastIndex = 0;
-  while ((m = re.exec(s))) {
-    out += escH(s.slice(i, m.index)); i = re.lastIndex;
-    if (m[1]) {   // 수치 이름 + 값: 아이콘을 붙이고 값만 굵게
+  let out = '', i = 0, m; FX_RE.lastIndex = 0;
+  while ((m = FX_RE.exec(s))) {
+    out += escH(s.slice(i, m.index)); i = FX_RE.lastIndex;
+    if (m[1]) {   // 수치 이름 + 값: '공격력 (아이콘)+30%' 처럼 아이콘을 값 바로 앞에
       const r = FXW_BY.get(m[1]), t = m[3].replace(/\s/g, ''), up = t[0] === '+' || ((t[0] === 'x' || t[0] === '×') && parseFloat(t.slice(1)) >= 1);
       const bad = o.tone && r[2] && (up ? r[2] < 0 : r[2] > 0);
-      out += `<span class="fx${bad ? ' bad' : ''}">${fxIc(r[1])}${escH(m[1])}${m[2]}<b class="fxv${fxChg(t, o) ? ' chg' : ''}">${escH(m[3])}</b></span>`;
-    } else if (m[4]) out += fxChg(m[4], o) ? `<b class="fxn chg">${escH(m[4])}</b>` : escH(m[4]);   // 다른 숫자는 그대로 (바뀐 것만)
-    else if (m[5]) out += `<b class="fxk">${escH(m[5])}</b>`;
+      out += `<span class="fx${bad ? ' bad' : o.tone && r[2] ? ' good' : ''}">${escH(m[1])} <span class="fxv${fxChg(t, o) ? ' chg' : ''}">${fxIc(r[1])}${escH(m[3])}</span></span>`;
+    } else if (m[4]) out += `<span class="fxs ${FXS_BY.get(m[4])}">${escH(m[4])}</span>`;
+    else if (m[5]) out += fxChg(m[5], o) ? `<span class="fxn chg">${escH(m[5])}</span>` : escH(m[5]);   // 다른 숫자는 그대로 (바뀐 것만)
   }
   return out + escH(s.slice(i));
 }
-function fxHtml(s, mode = 'line', prev = null, tone = true) {
+// 효과마다 한 줄 (괄호 밖의 '. ', ' · ', 그리고 뒤에 수치 문구가 오는 ', ' 에서 나눔)
+function fxSplit(s) {
+  const out = []; let d = 0, cur = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '(') d++; else if (ch === ')') d = Math.max(0, d - 1);
+    if (!d && s[i + 1] === ' ' && (ch === '.' || ch === '·' && s[i - 1] === ' ' || ch === ',' && FX_HAS.test(s.slice(i + 2).split(/, |\. | · /)[0]))) {
+      out.push(cur.replace(/\s+$/, '')); cur = ''; i++; continue;
+    }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+// mode block: 효과마다 줄을 나눔 (카드·창), line: 한 줄 글 그대로 (알림 등 좁은 곳). prev: 견줄 앞 글, tone: 좋은·나쁜 값 색
+function fxHtml(s, mode = 'block', prev = null, tone = true) {
   if (!s) return '';
-  const mk = () => ({ mode, n: 0, t: [], pt: null, tone });
+  const mk = () => ({ n: 0, t: [], pt: null, tone });
+  const L = mode === 'block' ? fxSplit(s) : [s], P = prev && mode === 'block' ? fxSplit(prev) : prev ? [prev] : null;
   let pt = null;
-  if (prev) { const q = mk(); fxRun(prev, q); pt = q.t; }
+  if (P) { const q = mk(); P.forEach((x) => fxRun(x, q)); pt = q.t; }
   const o = mk(); o.pt = pt;
-  return fxRun(s, o);
+  return mode === 'block' ? L.map((x) => `<span class="fxl">${fxRun(x, o)}</span>`).join('') : fxRun(s, o);
 }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}${spMark(p.id)}</span>`; }
 function partRow(p, attr, selected, fit) {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천)
@@ -1231,8 +1245,8 @@ function drainEvq(quiet) {
 function itemInfo(it) {
   if (it.kind === 'w') { const d = C.WEAPONS[it.type]; return `<b style="color:${d.color}">${d.name} ${lvTxt(it)}</b> ${d.desc}`; }
   if (it.kind === 'p') return (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);   // 전장 카드는 줄글 그대로 (높이가 늘면 정비 카드의 버튼과 겹침)
-  if (it.kind === 't') return `<b class="itag">황금 티켓</b> ${fxHtml('쓰면 다음 보스가 황금체가 됩니다.', 'item')}`;
-  if (it.kind === 'i') return `<b class="itag">${itemName(it)}</b> ${fxHtml(C.ITEMS[it.id].d(it), 'item')}`;
+  if (it.kind === 't') return `<b class="itag">황금 티켓</b> ${'쓰면 다음 보스가 황금체가 됩니다.'}`;
+  if (it.kind === 'i') return `<b class="itag">${itemName(it)}</b> ${fxHtml(C.ITEMS[it.id].d(it), 'line')}`;
   return '';
 }
 // 제조 확률을 정수 %로 (합이 정확히 100이 되도록 가장 큰 나머지부터 올린다)
@@ -1242,9 +1256,17 @@ function oddsPct() {
   return fl;
 }
 // 설명 줄: 고른 물건이나 무기의 설명 (아무것도 고르지 않았으면 비어 있다)
+// 전장 설명 카드 (T46, 사용자 2026-12-16): [고른 물건 그림 | 이름] 아래에 효과마다 한 줄. 카드가 길어 정비 카드 버튼에 가려져도 줄은 나눈다 (사용자)
+function fInfoItem(it) {
+  let pic, nm, ds;
+  if (it.kind === 'p') { pic = picHtml(it); nm = (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + `<b class="g${it.g}">[${GR[it.g]}] ${C.PARTS[it.id].name}</b>`; ds = pDesc(it); }
+  else if (it.kind === 'i' || it.kind === 't') { pic = `<span class="pic ip">${itemPicN(it, 26)}</span>`; nm = `<b class="itag">${itemName(it)}</b>`; ds = it.kind === 't' ? '쓰면 다음 보스가 황금체가 됩니다.' : fxHtml(C.ITEMS[it.id].d(it)); }
+  else return itemInfo(it);
+  return `<div class="fi-h">${pic}<span class="fi-n">${nm}</span></div><div class="fi-d">${ds}</div>`;
+}
 function infoHtml() {
   const S = C.S;
-  if (sel && sel.from === 'inv' && S.inv[sel.i]) return itemInfo(S.inv[sel.i]);
+  if (sel && sel.from === 'inv' && S.inv[sel.i]) return S.pipe ? fInfoItem(S.inv[sel.i]) : itemInfo(S.inv[sel.i]);
   if (sel && sel.from === 'slot' && S.slots[sel.k]) {
     const w = S.slots[sel.k], d = C.WEAPONS[w.type];
     return `<b style="color:${d.color}">${d.name} ${lvTxt(w)}</b> 한 번 더 누르면 대장간이 열립니다. 자리를 옮기려면 끌어다 놓으세요.`;
@@ -2245,7 +2267,7 @@ function wpickHtml(k) {
       <button type="button" class="x" data-act="wpickBack">뒤로</button>
     </div>
     ${cur ? `<div class="wm-sec">지금 장착한 파츠</div>
-      <div class="curpart g${cur.g}">${picHtml(cur)}<span class="tx">${partLine(cur)}</span><span class="cpb">${pr && pr.have ? '<button type="button" class="btn sm" data-act="promPart">승급</button>' : ''}<button type="button" class="btn sm" data-act="wdetach">해제</button></span></div>` : ''}
+      <div class="curpart g${cur.g}">${picHtml(cur)}<span class="tx">${partLine(cur, 'block')}</span><span class="cpb">${pr && pr.have ? '<button type="button" class="btn sm" data-act="promPart">승급</button>' : ''}<button type="button" class="btn sm" data-act="wdetach">해제</button></span></div>` : ''}
     ${msg ? `<p class="warn">${msg}</p>` : ''}
     <div class="wm-sec">인벤토리의 ${bmodal ? '기지 ' : ''}파츠 (누르면 ${cur ? '비교 후 교체' : '장착'})</div>
     <div class="plist">${rows || `<p>인벤토리에 ${bmodal ? '기지 ' : '무기 '}파츠가 없습니다.</p>`}</div></div>`;
@@ -3989,7 +4011,7 @@ function wantHtml() {
   return `<div class="want${theme.scheme === 'light' ? '' : ' dk'}"><div class="wpo" style="--c:${ECOL[t]}"><div class="in">
       <svg class="wsg" viewBox="3.1 3.5 17.8 4.6" role="img" aria-label="보스 수배서"><path d="${WANTD}"/></svg>
       <div class="mug">${bossSvg(t)}</div><b class="nm">${nm(t)}</b><p>${WDESC[t]}</p>
-      <div class="wpay"><span class="lb">현상금</span>${picHtml(p)}<span class="tx"><b>${C.PARTS[p.id].name}</b><small>${fxHtml(C.partDesc(p))}</small></span></div></div>${WTEAR}</div>
+      <div class="wpay"><span class="lb">현상금</span>${picHtml(p)}<span class="tx"><b>${C.PARTS[p.id].name}</b><small>${fxHtml(C.partDesc(p), 'line')}</small></span></div></div>${WTEAR}</div>
     <div class="wft"><div class="wfs">${C.WANTED.map(x => `<button type="button" class="wantb${x === t ? ' on' : ''}" data-wsel="${x}" aria-label="${nm(x)}">${bossSvg(x)}</button>`).join('')}</div>
       <div class="d-acts two"><button type="button" class="btn primary" data-want="${t}">수배</button><button type="button" class="btn" data-act="wantNo">닫기</button></div></div></div>`;
 }

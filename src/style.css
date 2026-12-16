@@ -2123,10 +2123,16 @@ b { font-weight: 600; }
 .bfly { position: absolute; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center; }
 .bfly svg > path:first-child { fill: color-mix(in srgb, currentColor 14%, var(--panel)); fill-opacity: 1; }
 /* 정비 때 전장의 카드 (T44): 고른 물건 설명 (지난 웨이브 기록은 정비 카드 #prepBar 에) */
-#fInfo { position: absolute; left: 10px; right: 10px; top: calc(22% + 48px); z-index: 2; pointer-events: none;
+#fInfo { position: absolute; left: 10px; right: 10px; top: 12px; z-index: 2;   /* T46: 정비 때 전장 위쪽은 비어 있어 위로 올림 (길면 정비 카드 버튼에 가려져도 됨, 사용자) */
+  pointer-events: none;
   padding: 7px 11px; border-radius: 7px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
   font-size: 12.5px; line-height: 18px; color: var(--dim); animation: finfo .32s cubic-bezier(.2, .75, .3, 1) backwards; }
 #fInfo[hidden] { display: none; }
+#fInfo .fi-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+#fInfo .fi-h .pic { width: 32px; height: 32px; }
+#fInfo .fi-h .pic svg { width: 24px; height: 24px; }
+#fInfo .pic.ip { border-color: var(--line); }
+#fInfo .fi-d { color: var(--ink); }
 #fInfo b { color: var(--ink); }
 #fInfo .g0 { color: var(--g0); } #fInfo .g1 { color: var(--g1); } #fInfo .g2 { color: var(--g2); } #fInfo .g3 { color: var(--g3); }
 #fInfo .bcol { color: var(--ok); }
@@ -2134,11 +2140,16 @@ b { font-weight: 600; }
 @keyframes finfo { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { #fInfo { animation: invfade .24s ease-out backwards; } }
 
-/* 설명 강조 (T46, ui fxHtml): 글은 그대로, 수치 아이콘 + 값만 굵게. 깎는 값만 붉게 */
-.fx { white-space: nowrap; }
-.fxi { width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 2px; stroke-width: 2.1; }
-.fx b.fxv, .pdone .fx b.fxv, b.fxn, b.fxk, .pdone b.fxn { font: inherit; font-weight: 700; color: inherit; }
-.fx.bad, .fx.bad b.fxv, #fInfo .fx.bad b, #toast .fx.bad b { color: var(--danger); }
+/* 설명 강조 (T46, ui fxHtml): 효과마다 한 줄, 수치는 '공격력 (아이콘)+30%' (아이콘이 값 바로 앞), 깎는 값은 붉게, 상태이상 낱말은 글자 색 */
+.fxl { display: block; }
+.fx, .fxv { white-space: nowrap; }
+.fxi { width: 1.05em; height: 1.05em; vertical-align: -.17em; margin-right: 1px; stroke-width: 2.1; }
+.fx.bad .fxv { color: var(--danger); }
+.fxs.burn { color: color-mix(in srgb, #f0582a 78%, var(--ink)); }
+.fxs.ice { color: color-mix(in srgb, #22a9dc 78%, var(--ink)); }
+.fxs.stun { color: color-mix(in srgb, #d9a800 78%, var(--ink)); }
+.fxs.acid { color: color-mix(in srgb, #6aa814 78%, var(--ink)); }
 .fxv.chg, .fxn.chg { padding: 0 2px; border-radius: 3px; background: color-mix(in srgb, var(--ok) 22%, transparent); }
+.ptg { display: block; color: var(--dim); }
 .augpv { display: flex; flex-wrap: wrap; gap: 0 10px; font-variant-numeric: tabular-nums; }
 .sd b { font-weight: 700; color: inherit; }
