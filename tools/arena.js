@@ -4,13 +4,15 @@
    판은 고정: 무기마다 자기 열 0~3행 = 4개 이음(공속 x1.25), 4행은 옆 열 종류라 아무 데도 안 이어진다.
    보스는 기본 거대체. 판 보스(부식·봉쇄·망령·교란·석화·황금)는 가상 플레이어가 mv 초(기본 1)마다 블록 하나를 옮겨 고정 판(4개 이음)으로 되돌린다
    (T47b, boss_sim.js 의 빔 탐색 + 망치를 가까운 돌로 끌고 가 깸. 판이 고정 판 그대로면 아무것도 안 함). 보급 상자 없음, 기지 무적.
-   M*: 기지 피해 / 무기 없을 때 기지 피해 = TARGET 이 되는 적 체력 배수 (eq_lib.findM 과 같은 방식: 구간 잡기 + 이분법 + 직선 맞춤).
+   M*: 기지 피해 = 기준 피해 x TARGET 이 되는 적 체력 배수 (eq_lib.findM 과 같은 방식: 구간 잡기 + 이분법 + 직선 맞춤).
+   기준 피해 = 같은 웨이브 번호의 평소 웨이브·거대체에서 무기 없을 때 기지 피해 (T47b: 웨이브 종류·보스와 상관없이 같은 절대 피해. 예전엔 그 상황의 무기 없을 때 피해라
+   무기 없을 때 덜 새는 정예 같은 상황이 어렵게 나왔다). opt.self 면 예전처럼 그 상황의 것.
    강화 단계는 모든 무기에 같은 배수(1.05^L)라 무기끼리의 비에는 거의 상관없다(M* 만 같이 움직임).
    모듈로 쓴다: const A = require('./arena.js'); A.init(); A.findM(spec, seeds). spec = { team, lv, wn, v, boss, mv, add } */
 const path = require('path');
 let Core = null;
 const DT = 1 / 30, CAP = 320;
-const TARGET = 0.15;                              // 무기 없을 때 기지 피해의 15% 만 새는 세기 (실제 플레이는 거의 안 샘. 낮을수록 흔들림이 커서 이 값)
+const TARGET = 0.05;                              // T47b: 0.15 -> 0.05. 0.15 는 웨이브 10 에서 기지 체력 약 2개어치(이미 진 판). 0.05 = 웨이브 3 에서 기지 체력 약 1/4, 웨이브 10 에서 약 2/3 (버티기 끝자락)
 
 function init(corePath) {
   Core = require(path.resolve(corePath || path.join(__dirname, '..', 'src', 'core.js')));
@@ -135,7 +137,7 @@ function noneLeak(spec, seeds) {
 // M* 찾기 (eq_lib.findM 과 같은 순서). 돌려주는 lnM, 쓴 판 수 sims
 function findM(spec, seeds, opt) {
   opt = opt || {};
-  const T = opt.target || TARGET, nl = noneLeak(spec, seeds), memo = new Map();
+  const T = opt.target || TARGET, nl = noneLeak(opt.self ? spec : { wn: spec.wn, v: 'mix', boss: 'giant' }, seeds), memo = new Map();
   let sims = 0;
   const f = (x) => {
     const key = x.toFixed(9); if (memo.has(key)) return memo.get(key);
