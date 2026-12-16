@@ -875,7 +875,7 @@ const PACTS = {
   interest: { name: '이자',          up: '웨이브를 막을 때마다 가진 재화의 10%를 이자로 받음 (한 웨이브 벌이의 절반까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
   loan:     { name: '대출',          up: '생성 50번 비용만큼 재화를 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
   supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 나옴',          dn: '보스 보상이 파츠 대신 강화 조각' },
-  coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 15%',   dn: '보스 보상이 보스 파츠일 확률 4.4% → 1.5% (영웅 20% → 7.5%)' },
+  coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 15%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
   thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +40%', dn: '블록을 3개 이상 이어야 공격함' },
   mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 2개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 2개' },
@@ -1197,14 +1197,13 @@ function ownedTypes() {
 function genCost() { const c = BAL.genCost(S.gen); return hasPact('smuggle') ? Math.max(1, Math.round(c * PACT.smuggleCost)) : c; }
 function genPay() { const c = genCost(), k = S.base ? bstats().genCut : 0; return k ? Math.max(1, Math.round(c * (1 - k))) : c; }   // 실제로 내는 생성 비용: 설계 도면(기지 증강, T33m)이 깎는다. 조각 묶음 크기는 genCost 그대로
 const PART_W = [66, 25, 7.5, 1.5];   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
+// 등급 굴림. boost 숫자 n(보급 상자 = 생성 n번어치, true = 3)이면 확률 식 P(등급 <= g) = F(g)^n 으로 한 번만 굴리고 일반은 희귀로
+// (2026-12-16 사용자: 여러 번 뽑기 대신 식. 용해로와 같은 식이고 값은 예전 n번 뽑아 최고·최소 희귀와 같음)
 function rollPartGrade(boost, r) {
-  const ws = PART_W;   // 시간과 무관한 고정 확률
-  let g = wpick(ws, r);
-  if (boost) {                               // 숫자(또는 true = 3)면 그만큼 굴려 가장 좋은 것, 최소 희귀 (보급 상자. 보스 보상은 BOSS_PG 표)
-    for (let k = 1, n = boost === true ? 3 : boost; k < n; k++) g = Math.max(g, wpick(ws, r));
-    g = Math.max(1, g);
-  }
-  return g;
+  if (!boost) return wpick(PART_W, r);   // 시간과 무관한 고정 확률
+  const n = boost === true ? 3 : boost, tot = PART_W.reduce((a, b) => a + b, 0), u = r();
+  const F1 = (PART_W[0] + PART_W[1]) / tot, F2 = (tot - PART_W[3]) / tot;   // 희귀 이하, 영웅 이하
+  return u < Math.pow(F1, n) ? 1 : u < Math.pow(F2, n) ? 2 : 3;
 }
 // 보스 보상 파츠 등급 확률 % (일반, 희귀, 영웅, 전설). 2026-12-16 사용자: 여러 번 뽑아 최고 대신 정해 둔 확률로 (값은 예전 세 번 뽑아 최고·최소 희귀와 같음).
 // coin: 행운의 동전 (예전 한 번 뽑기 + 최소 희귀). 보물 탐지기(loot)는 전설 +%p 를 희귀 몫에서 (합, 희귀 몫이 상한)
