@@ -304,6 +304,24 @@ b { font-weight: 600; }
 .modal h2 { margin: 0; font: 24px/1.1 var(--font-display); }
 .modal p { margin: 0; color: var(--dim); }
 .modal p.ask-msg { color: var(--ink); font: 700 18px/1.4 var(--font-display, inherit); }
+/* 다음 웨이브 확인 창: 아직 할 수 있는 것 (ui askHtml) */
+.pask { gap: 12px; }
+.pask .ask-msg { text-align: center; }
+.pa-rows { display: flex; flex-direction: column; gap: 6px; }
+.pa-row { display: grid; grid-template-columns: 48px 1fr 12px; align-items: center; gap: 12px; width: 100%; padding: 7px 10px 7px 7px; border: 1.5px solid var(--line); border-radius: 7px; background: var(--panel-2); color: var(--ink); text-align: left; }
+.pa-row:active { transform: scale(.98); }
+.pa-row .cell { width: 48px; height: 48px; pointer-events: none; }
+.pa-row .cell.kg { color: var(--ink); }
+.pa-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pa-tx b { font: 700 16px/1.2 var(--font-display, inherit); }
+.pa-tx > span { display: flex; align-items: center; gap: 3px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.pa-tx > span small { margin-left: 4px; font-size: 12px; }
+.pa-go { width: 8px; height: 8px; border-top: 2px solid var(--dim); border-right: 2px solid var(--dim); transform: rotate(45deg); justify-self: start; }
+.pa-mute { display: flex; align-items: center; gap: 8px; padding: 4px 2px; color: var(--dim); font-size: 13px; text-align: left; }
+.pa-chk { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--panel); color: transparent; }
+.pa-mute.on { color: var(--ink); }
+.pa-mute.on .pa-chk { border-color: var(--accent); background: var(--accent); color: var(--panel); }
+.pa-acts { grid-template-columns: 1fr 1fr; }
 .modal ol { margin: 0; padding-left: 18px; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
 .rec { display: grid; gap: 6px; }
 .rec div { border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }

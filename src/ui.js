@@ -33,7 +33,7 @@ const TEST_KEY = 'shape-defense-test';     // 테스트 모드의 마지막 체�
 const TUNE_KEY = 'shape-defense-tune';     // 테스트 모드의 수치 조절: 기본값과 다른 값만 { 코드 이름: 값 } (T17d)
 const PICK_KEY = 'shape-defense-pick';     // 새 게임에서 마지막으로 고른 시작 무기 5종 (고른 순서)
 const OPTS_KEY = 'shape-defense-opts';     // 설정 창의 켬/끔 (JSON, 없는 값은 켬)
-const OPTS = [{ k: 'spdTip', name: '배속 추천' }, { k: 'partTip', name: '파츠·증강 추천' }];   // 설정 창의 줄 (T13d 배속 추천, T13g 파츠 추천, 증강 추천도 이 줄 2026-12-13)
+const OPTS = [{ k: 'spdTip', name: '배속 추천' }, { k: 'partTip', name: '파츠·증강 추천' }, { k: 'askUp', name: '강화 알림' }, { k: 'askPart', name: '파츠 장착 알림' }, { k: 'askGen', name: '생성 알림' }];   // 알림 셋: 다음 웨이브 확인 창의 조건 (사용자 2026-12-16)   // 설정 창의 줄 (T13d 배속 추천, T13g 파츠 추천, 증강 추천도 이 줄 2026-12-13)
 
 /* ---------- 테마 ---------- */
 // v: :root의 CSS 변수, cv: 전장(canvas)에서 쓰는 색, wc: 무기 색 (없으면 원래 색)
@@ -134,7 +134,7 @@ const meltSet = new Set();   // 용해로 모드에서 고른 인벤토리 칸 (
 let augSel = -1, augRep = -1, augSkip = false, augIntro = false;   // 증강 비교 창: 고른 선택지, 교체할 칸, 건너뛰기 확인, 처음 뜨는 연출
 let lastUp = null;             // 무기 창 안의 강화 결과 표시
 let augOpen = false;           // 대장간 카드의 증강 목록이 펼쳐짐 (T16d)
-let prepAsk = false;   // 다음 웨이브 확인 창 (정비 때 강화를 안 했을 때)
+let prepAsk = false, askMute = false;   // 다음 웨이브 확인 창 (아직 할 수 있는 것이 있을 때, askList), 창 안의 '알림창 띄우지 않기' 표시
 let confirmDrop = false, dropArmI = -1, dropArmAt = 0, armWhat = 'melt';   // armWhat: 무장한 버튼 (melt)
 let downOnBtn = true;                       // 마지막 누름이 버튼 위에서 시작했는가 (아니면 그 뒤에 생긴 버튼이 받는 click은 무시한다)
 const incoming = new WeakSet();             // 보스 보상이 날아오는 중인 물건: 도착할 때까지 칸 안을 숨긴다   // 분해: 첫 번째 누름으로 무장하고 두 번째에 실행한다. 3초가 지나면 풀린다
@@ -1234,6 +1234,45 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   if (i === newCell) cls += ' new';
   if (it && incoming.has(it)) cls += ' incoming';
   return `<button type="button" class="${cls}" data-inv="${i}" aria-label="인벤토리 ${i + 1}번 칸${meltable && meltSet.has(i) ? ' 선택됨' : ''}">${inner}</button>`;
+}
+// 다음 웨이브 확인 창 (사용자 2026-12-16): 아직 할 수 있는 것. 조건마다 설정에서 끌 수 있다 (opts.askUp·askPart·askGen)
+// up: 강화 단계가 가장 높은 무기를 지금 조각으로 강화할 수 있음 (100강은 진화 차례라 뺌. 낮은 무기는 일부러 안 할 수 있어 보지 않는다)
+// part: 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음 (무기·기지). gen: 생성할 재화가 있음
+function askList() {
+  const S = C.S, out = []; if (!S) return out;
+  if (opts.askUp) {
+    let k = -1; S.slots.forEach((w, i) => { if (w && (k < 0 || C.effLv(w) > C.effLv(S.slots[k]))) k = i; });
+    const w = k >= 0 && S.slots[k], u = w && C.upgradeInfo(w);
+    if (u && !u.max && u.have >= u.cost) out.push({ id: 'up', k, w, u });
+  }
+  if (opts.askPart) {
+    const fits = (it) => {
+      if (C.PARTS[it.id].base) { const b = S.base; return !!b && b.parts.some((p, j) => !p && !C.partDup(b, it.id, j)); }
+      return S.slots.some(w => w && C.partOn(it.id, w.type) && w.parts.some((p, j) => !p && !C.partDup(w, it.id, j)));
+    };
+    let i0 = -1, n = 0;
+    S.inv.forEach((it, i) => { if (it && it.kind === 'p' && fits(it)) { n++; if (i0 < 0 || it.g > S.inv[i0].g) i0 = i; } });
+    if (n) out.push({ id: 'part', i: i0, n });
+  }
+  if (opts.askGen && C.goldCount() >= C.genPay() && C.freeSlot() >= 0) out.push({ id: 'gen', n: C.goldCount(), c: C.genPay() });
+  return out;
+}
+function askEnd() {   // 창을 닫는다. '띄우지 않기'를 표시했으면 지금 뜬 조건을 끈다
+  if (askMute) { for (const r of askList()) opts[{ up: 'askUp', part: 'askPart', gen: 'askGen' }[r.id]] = false; saveOpts(); }
+  prepAsk = false; askMute = false;
+}
+const GOLD_IC = `<svg viewBox="0 0 24 24" width="26" height="26" ${SVG_ATTR}><path d="M12 2.5l8.500 9.500-8.500 9.500L3.500 12z" fill="currentColor" fill-opacity=".14"/><path d="M12 2.500v19M3.500 12h17" stroke-opacity=".35" stroke-width="1.2"/></svg>`;
+function askHtml(L) {
+  const S = C.S, rows = L.map(r => {
+    let ic, t, d;
+    if (r.id === 'up') { ic = `<span class="cell kw${r.w.evo ? ' evo' : ''}">${icon(r.w.type, 20, r.w.evo)}<b>${lvTxt(r.w)}</b></span>`; t = '강화'; d = `${SHARD}${fmtInt(r.u.have)} <small>필요 ${fmtInt(r.u.cost)}</small>`; }
+    else if (r.id === 'part') { const it = S.inv[r.i]; ic = `<span class="cell kp g${it.g}${isBasePart(it) ? ' kb' : ''}">${partIcon(it.id, 26)}${spMark(it.id)}</span>`; t = '파츠 장착'; d = `빈 칸에 달 수 있는 파츠 ${r.n}개`; }
+    else { ic = `<span class="cell kg">${GOLD_IC}</span>`; t = '생성'; d = `◆ ${fmtInt(r.n)} <small>비용 ${fmtInt(r.c)}</small>`; }
+    return `<button type="button" class="pa-row" data-ar="${r.id}">${ic}<span class="pa-tx"><b>${t}</b><span>${d}</span></span><i class="pa-go"></i></button>`;
+  }).join('');
+  return `<div class="modal pask"><p class="ask-msg">아직 할 수 있는 것이 있습니다</p><div class="pa-rows">${rows}</div>
+    <button type="button" class="pa-mute${askMute ? ' on' : ''}" data-act="prepAskMute" role="checkbox" aria-checked="${askMute}"><i class="pa-chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i><span>위 조건일 때 알림창 띄우지 않기</span></button>
+    <div class="acts pa-acts"><button type="button" class="btn primary" data-act="prepAskNo">뒤로가기</button><button type="button" class="btn" data-act="prepAskGo">다음 웨이브로</button></div></div>`;
 }
 // 지금 가진 조각으로 강화할 수 있는 무기나 기지가 있는가
 function canUp() {
@@ -2796,11 +2835,9 @@ function renderOverlay() {
     if (prm.go && elO.querySelector('.prm.go')) return;   // 연출 중에는 다시 만들지 않는다
     if (prepWave() || prm.go || (prm.at == null ? !promAts(prm.k).length : !C.promoteInfo(prm.at))) prm = null; else h = promHtml();
   }
-  if (!h && mode === 'play' && S && prepAsk) {         // 다음 웨이브 확인: 이번 정비에 강화를 안 했을 때
-    if (!S.prep || S.prep.phase !== 'rest' || S.prep.up) prepAsk = false;
-    else h = `<div class="modal"><p class="ask-msg">이번 정비 때 강화를 한 번도 안 했습니다. 그대로 다음 웨이브로 넘어갈까요?</p>
-      <button type="button" class="btn primary" data-act="prepAskNo">더 정비하기</button>
-      <button type="button" class="btn" data-act="prepAskGo">넘어가기</button></div>`;
+  if (!h && mode === 'play' && S && prepAsk) {         // 다음 웨이브 확인: 아직 할 수 있는 것이 있을 때
+    const L = S.prep && S.prep.phase === 'rest' ? askList() : [];
+    if (!L.length) prepAsk = false; else h = askHtml(L);
   }
   if (!h && mode === 'play' && S && meltMode) h = fmHtml();   // 대장간의 용해로 탭
   if (!h && mode === 'play' && S && (wmodal >= 0 || bmodal)) {
@@ -2837,7 +2874,7 @@ function resetUi() {
   vltEnd(false); cxEnd();
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
-  pick = null; wantI = -1; pouchI = -1; prm = null; prepAsk = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
+  pick = null; wantI = -1; pouchI = -1; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise');
@@ -4026,10 +4063,11 @@ function act(name) {
     case 'pickBack': if (pick) { pick = null; Snd.play('tap'); renderOverlay(); } return;
     case 'prepGo':
       if (mode !== 'play') return;
-      if (S && S.prep && S.prep.phase === 'rest' && !S.prep.up && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done)) { prepAsk = true; Snd.play('tap'); renderOverlay(); return; }   // 이번 정비에 강화를 한 번도 안 했으면 한 번 묻는다
+      if (S && S.prep && S.prep.phase === 'rest' && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done) && askList().length) { prepAsk = true; askMute = false; Snd.play('tap'); renderOverlay(); return; }   // 아직 할 수 있는 것이 있으면 한 번 묻는다
       if (C.prepGo()) { Snd.play('pick'); prepSync(); } return;
-    case 'prepAskGo': prepAsk = false; renderOverlay(); if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
-    case 'prepAskNo': prepAsk = false; Snd.play('tap'); renderOverlay(); return;
+    case 'prepAskGo': askEnd(); renderOverlay(); if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
+    case 'prepAskNo': askEnd(); Snd.play('tap'); renderOverlay(); return;
+    case 'prepAskMute': askMute = !askMute; Snd.play('tap'); renderOverlay(); return;
     case 'chYes': dareAns(true); return;
     case 'chNo': dareAns(false); return;
     case 'chTag': if (mode === 'play' && S && S.ch) say(S.ch.c.map(id => `<b>${C.CHAL_C[id].name}</b> ${C.CHAL_C[id].desc}`).join('<br>')); return;
@@ -4272,6 +4310,14 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
   if (ds.skc != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skc; if (j === skOv) { skBr = j; skSel = null; skAnim = 1; } else skOv = j; Snd.play('tap'); renderOverlay(); return; }   // 첫 화면의 가지 칸: 누르면 아래에 소개, 한 번 더 누르면 그 가지로 (T37)
   if (ds.skb != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skb; if (j === skBr) return; if (j < 0) skOv = skBr; skBr = j; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return; }   // 스킬 창 가지 (T37)
+  if (ds.ar) {   // 다음 웨이브 확인 창의 줄: 그 일을 하는 곳으로
+    const L = prepAsk ? askList() : [], r = L.find(o => o.id === ds.ar); if (!r) return;
+    askEnd(); Snd.play('tap');
+    if (r.id === 'up') openW(r.k);
+    else if (r.id === 'part') { sel = { from: 'inv', i: r.i }; renderAll(); }
+    else renderOverlay();
+    return;
+  }
   if (ds.opt) { if (!optsFrom || !OPTS.some(r => r.k === ds.opt)) return; opts[ds.opt] = !opts[ds.opt]; saveOpts(); Snd.play('tap'); renderOverlay(); if (ds.opt === 'partTip') renderWeapons(); return; }   // 설정 창의 켬/끔
   if (ds.hp != null) { if (!helpFrom) return; const k = +ds.hp; if (k < -1 || k >= HELP_PG.length) return; helpPg = k; Snd.play('tap'); renderOverlay(); return; }   // 도움말 목차와 묶음 페이지 (T16a)
   if (ds.pw) { if (pick && C.WEAPONS[ds.pw]) { pickTap(ds.pw); Snd.play('tap'); } return; }   // 시작 무기 고르기
