@@ -185,8 +185,8 @@ const PARTS = {
   bbomb:   { base: true, name: '비상 폭격',   min: 3, v: [0, 0, 0, 30], w: [0, 0, 0, 60], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? 1 / (1 / s.bombCd + 1 / w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
   // T33m 새 기능
   alarm:   { base: true, name: '반격 경보',   min: 0, v: [9, 17, 34, 85],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
-  loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 2.7, 11.5], w: [0, 0, 1, 2], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만 (더 뽑기가 정수라)
-    d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 보스 처치 보상 파츠가 보스 파츠일 확률 ${lgP(3)}% → ${lgP(3 + w)}% (다른 등급도 높아짐)` },   // 보상 파츠는 n번 뽑아 가장 좋은 것, 전설 = 그 보스의 보스 파츠
+  loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 2.7, 11.5], w: [0, 0, 2.8, 5.4], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만. w: 보스 보상의 전설(보스 파츠) +%p, 희귀 몫에서 (2026-12-16 더 뽑기 1·2번과 같은 가치)
+    d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 보스 처치 보상이 보스 파츠일 확률 +${w}%p` },   // 보스 보상의 전설 = 그 보스의 보스 파츠
   jam:     { base: true, name: '교란 전파',   min: 0, v: [4, 8, 17, 50],    ap: pct('jam'), d: v => `보스가 능력을 쓰는 간격 +${v}%` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
   ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.8, 1.6, 3.3, 8.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
@@ -875,7 +875,7 @@ const PACTS = {
   interest: { name: '이자',          up: '웨이브를 막을 때마다 가진 재화의 10%를 이자로 받음 (한 웨이브 벌이의 절반까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
   loan:     { name: '대출',          up: '생성 50번 비용만큼 재화를 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
   supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 나옴',          dn: '보스 보상이 파츠 대신 강화 조각' },
-  coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 15%',   dn: '보스 보상 파츠를 한 번만 뽑음 (원래 세 번 중 가장 좋은 것)' },
+  coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 15%',   dn: '보스 보상이 보스 파츠일 확률 4.4% → 1.5% (영웅 20% → 7.5%)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
   thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +40%', dn: '블록을 3개 이상 이어야 공격함' },
   mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 2개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 2개' },
@@ -1196,16 +1196,23 @@ function ownedTypes() {
 /* ---------- 생성 ---------- */
 function genCost() { const c = BAL.genCost(S.gen); return hasPact('smuggle') ? Math.max(1, Math.round(c * PACT.smuggleCost)) : c; }
 function genPay() { const c = genCost(), k = S.base ? bstats().genCut : 0; return k ? Math.max(1, Math.round(c * (1 - k))) : c; }   // 실제로 내는 생성 비용: 설계 도면(기지 증강, T33m)이 깎는다. 조각 묶음 크기는 genCost 그대로
-const PART_W = [66, 25, 7.5, 1.5];
-const lgP = n => (100 * (1 - Math.pow(1 - PART_W[3] / 100, n))).toFixed(1);   // n번 뽑아 가장 좋은 파츠가 전설일 확률 % (보물 탐지기 설명)   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
+const PART_W = [66, 25, 7.5, 1.5];   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
 function rollPartGrade(boost, r) {
   const ws = PART_W;   // 시간과 무관한 고정 확률
   let g = wpick(ws, r);
-  if (boost) {                               // 보스 보상: 세 번 굴려 가장 좋은 것, 최소 희귀 (숫자면 그만큼 굴린다: 황금 적 절반은 다섯 번)
+  if (boost) {                               // 숫자(또는 true = 3)면 그만큼 굴려 가장 좋은 것, 최소 희귀 (보급 상자. 보스 보상은 BOSS_PG 표)
     for (let k = 1, n = boost === true ? 3 : boost; k < n; k++) g = Math.max(g, wpick(ws, r));
     g = Math.max(1, g);
   }
   return g;
+}
+// 보스 보상 파츠 등급 확률 % (일반, 희귀, 영웅, 전설). 2026-12-16 사용자: 여러 번 뽑아 최고 대신 정해 둔 확률로 (값은 예전 세 번 뽑아 최고·최소 희귀와 같음).
+// coin: 행운의 동전 (예전 한 번 뽑기 + 최소 희귀). 보물 탐지기(loot)는 전설 +%p 를 희귀 몫에서 (합, 희귀 몫이 상한)
+const BOSS_PG = { base: [0, 75.4, 20.2, 4.4], coin: [0, 91, 7.5, 1.5] };
+function bossGrade(r) {
+  const t = BOSS_PG[hasPact('coin') ? 'coin' : 'base'].slice(), up = Math.min(t[1], S.base ? bstats().loot : 0);
+  t[1] -= up; t[3] += up;
+  return wpick(t, r);
 }
 function newPart(boost, r, g0) {   // g0: 등급을 정해 둔다 (황금 적을 다 깎은 전설 파츠)
   r = r || subG();
@@ -1243,7 +1250,7 @@ function bossDrop(type) {   // type: 처치한 보스 종류 (전설 파츠가 �
   if (!S.pipe && rg() < (nW < 5 ? 0.6 : 0.12)) return randomWeapon(true, rg);   // 연결 모드는 무기 없음 (교체로만): 황금 티켓 4% · 파츠 96%
   if (CFG.waves && rg() < (hasPact('coin') ? PACT.coinTicket : GOLD.ticket)) return { kind: 't' };   // 파츠 대신 황금 티켓 (웨이브가 없는 측정 도구에서는 나오지 않는다). 행운의 동전: 15%
   if (hasPact('supply')) { let n = 0; for (let i = 0; i < CRATE.gens; i++) n += BAL.bundle(genCost(), rg); return { kind: 's', n }; }   // 보급 독점: 파츠 대신 조각 (보급 상자 조각과 같은 양)
-  const p = newPart((hasPact('coin') ? 1 : 3) + bstats().loot, rg);   // 행운의 동전: 한 번만 뽑음 (최소 희귀는 그대로). 전리품 감정기(T33m): 더 뽑음
+  const p = newPart(false, rg, bossGrade(rg));   // 등급은 BOSS_PG 표 (행운의 동전·보물 탐지기 포함)
   return spSwap(p, rg, (id) => PARTS[id].sp === 'boss' && PARTS[id].boss === type, SP_LEGEND.boss);
 }
 // 특별 파츠 (T18): 전설 파츠를 SP_LEGEND 확률로 고른 특별 파츠(f 에 맞는 것 중 하나)로 바꾼다. 연결 모드만 (도구의 예전 방식과 난수는 그대로)

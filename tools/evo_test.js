@@ -2826,13 +2826,13 @@ Core.seed(null);
       if (r.item2) { X++; assert(r.item2.g === r.item.g && r.item2.id !== r.item.id && S.inv[r.i2] === r.item2, '같은 등급 다른 종류'); } }
     const F = Core.CFG.craftW, p3 = F[3] / F.reduce((a, b) => a + b, 0);
     near(L / N, p3 + A.h_melt.x[3] / 100, '전설 확률 +%p', 0.15); near(X / N, A.h_melt.w[3] / 100, '하나 더 확률', 0.15); }
-  // 보물 탐지기: 보스 보상 파츠를 더 뽑음 (전설 비율이 오름)
-  { const S = pipe(303), leg = () => { let l = 0, n = 0; for (let k = 0; k < 4000; k++) { const p = Core.bossDrop('giant'); if (p.kind === 'p') { n++; if (p.g === 3) l++; } } return l / n; };
+  // 보물 탐지기: 보스 보상의 전설(보스 파츠) 확률 +%p (표 BOSS_PG)
+  { const S = pipe(303), leg = () => { let l = 0, n = 0; for (let k = 0; k < 6000; k++) { const p = Core.bossDrop('giant'); if (p.kind === 'p') { n++; assert(p.g >= 1, '최소 희귀'); if (p.g === 3) l++; } } return l / n; };
     const l0 = leg(); setB(S, [{ id: 'loot', g: 3 }], []); const l1 = leg();
-    near(l0, 1 - Math.pow(0.985, 3), '보통 3번', 0.25); near(l1, 1 - Math.pow(0.985, 3 + P.loot.w[3]), '전설 더 뽑기', 0.2); }
+    near(l0, 0.044, '보통 4.4%', 0.25); near(l1, 0.044 + P.loot.w[3] / 100, '전설 +%p', 0.2); }
   // 보물 탐지기·반격 경보·교란 전파·급탄 장치 수치
   { const S = pipe(304); setB(S, [{ id: 'loot', g: 2 }, { id: 'alarm', g: 2 }, { id: 'jam', g: 3 }], [{ id: 'h_rate', g: 2 }]); const bs = Core.bstats();
-    near(bs.lure, P.loot.v[2] / 100, '상자 확률'); near(bs.loot, P.loot.w[2], '더 뽑기'); near(bs.jam, 0.5, '능력 간격 +50%');
+    near(bs.lure, P.loot.v[2] / 100, '상자 확률'); near(bs.loot, P.loot.w[2], '보스 파츠 +%p'); near(bs.jam, 0.5, '능력 간격 +50%');
     const w = S.slots[0], r0 = Core.stats(w).cd; setB(S, [], []); near(r0 * (1 + A.h_rate.v[2] / 100), Core.stats(w).cd, '급탄 장치: 모든 무기 공격 속도'); }
   // 반격 경보: 기지가 맞으면 ALARM.t 초 동안 공격 속도 배수
   { const S = pipe(305); setB(S, [{ id: 'alarm', g: 3 }], []); for (let i = 0; i < 400 && S.prep.rdy > 0; i++) Core.step(1 / 30);
