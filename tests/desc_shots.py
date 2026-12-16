@@ -1,4 +1,4 @@
-"""설명 강조(T46): 증강 고르기(지금 → 바뀐 값), 파츠 설명 카드, 파츠 고르기, 승급 비교, 아이템, 스킬, 거래를 찍는다.
+"""설명 강조(T46): 증강 고르기와 적용 창(지금 → 바뀐 값), 파츠 설명 카드, 파츠 고르기, 승급 비교, 아이템, 스킬, 거래를 찍는다.
    실행 (먼저 python build.py): python tests/desc_shots.py [테마,…=paper] [가로 세로=360 640]
    결과: dist/desc/<테마>_sheet.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, pathlib, sys
@@ -42,7 +42,7 @@ async def main():
             # 1. 무기 증강 고르기: 바뀐 값 (조건부 증강은 없음)
             await aug("Core.S.pendingAug={slot:0,lv:20,options:[{id:'a_rate',g:2},{id:'a_first',g:3},{id:'a_bal',g:3}]}"); await pg.wait_for_timeout(700); await shot('aug_pick')
             pv = await ev("[...document.querySelectorAll('.aug')].map(e=>!!e.querySelector('.augpv'))")
-            check(pv == [True, False, True], f'{th}: 바뀐 값은 능력치가 바뀌는 증강에만 {pv}')
+            check(pv == [False, False, False], f'{th}: 고르는 카드에는 바뀐 값 없음 {pv}')
             check(await ev("[...document.querySelectorAll('.aug .fx')].length>=6"), f'{th}: 증강 카드에 칩')
             await tap('[data-aug="0"]'); await shot('aug_ok'); check(await ev("!!document.querySelector('.sdelta .augpv')"), f'{th}: 적용 창에 바뀐 값')
             await tap('[data-act=augBack]')
@@ -50,12 +50,12 @@ async def main():
             await ev("(()=>{const w=Core.S.slots[0];w.augs=[{id:'a_crit',g:1},{id:'a_dmg',g:0},{id:'a_range',g:0}];Core.dirty(w)})()")
             await aug("Core.S.pendingAug={slot:0,lv:20,options:[{id:'a_crit',g:3},{id:'a_rate',g:3},{id:'a_mob',g:2}]}"); await pg.wait_for_timeout(700); await shot('aug_full')
             pv = await ev("[...document.querySelectorAll('[data-aug]')].map(e=>!!e.querySelector('.augpv'))")
-            check(pv == [True, False, False], f'{th}: 가득 찼을 때 같은 증강만 {pv}')
+            check(not any(pv), f'{th}: 가득 찼을 때도 카드에는 없음 {pv}')
             await tap('[data-aug="1"]'); await tap('[data-rep="1"]'); await shot('aug_rep'); check(await ev("!!document.querySelector('.sdelta .augpv')"), f'{th}: 교체 칸을 고르면 바뀐 값')
             await tap('[data-act=augBack]'); await ev("Core.S.pendingAug=null"); await pg.wait_for_timeout(300)
             # 2. 기지 증강
             await aug("Core.S.pendingAug={base:true,slot:-1,lv:20,options:[{id:'h_shield',g:3},{id:'h_command',g:2},{id:'h_melt',g:3}]}"); await pg.wait_for_timeout(700); await shot('base_aug')
-            check(await ev("[...document.querySelectorAll('.aug')].filter(e=>e.querySelector('.augpv')).length===3"), f'{th}: 기지 증강 바뀐 값')
+            await tap('[data-aug="0"]'); await shot('base_ok'); check(await ev("!!document.querySelector('.sdelta .augpv')"), f'{th}: 기지 증강 적용 창에 바뀐 값'); await tap('[data-act=augBack]')
             hp0 = await ev("Core.S.hp"); await aug("0")
             check(await ev(f"Core.S.hp==={hp0}&&Core.S.base.augs.every(a=>!a)"), f'{th}: 미리 보기가 기지 상태를 안 바꿈')
             # 3. 인벤토리 설명 카드

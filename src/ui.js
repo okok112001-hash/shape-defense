@@ -634,15 +634,12 @@ const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".28" d="M3 10.6h3.6v10H3z"/><path fill="currentColor" fill-opacity=".28" d="M6.6 11.2 9.9 4.6c.5-1 1.4-1.4 2.3-1.1 1.2.4 1.7 1.6 1.4 2.8l-.8 3.3h5.5c1.3 0 2.3 1.2 2 2.5l-1.5 7c-.2 1-1.1 1.7-2.1 1.7H6.6z"/></svg>`;   // 따봉 (손목 띠 + 엄지 든 주먹)
 // 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 칸 모서리의 그림은 spMark
-function pDesc(p, mode = 'card', prev = null) { const tg = C.partTag(p.id); return (tg ? `<small class="ptg">${tg}</small> ` : '') + fxHtml(C.partDesc(p), mode, prev ? C.partDesc(prev) : null); }   // T46: 핵심 수치 강조 (fxHtml)
-function partLine(p, mode = 'line') { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p, mode)}`; }
-/* ---------- 설명 강조 (T46, 사용자 2026-12-16): 글을 읽기 싫어하는 사람도 '무엇을 얼마나'가 먼저 보이게 ----------
-   설명 글(core 의 d 그대로)에서 문구 사전 FXW 의 '수치 이름 + 부호 있는 값'을 찾아 아이콘 + 굵은 값(칩)으로 바꾼다. 사전은 여기 한곳.
-   mode card: 구절(쉼표·가운뎃점·마침표)마다 한 줄, 칩 앞의 글(조건)은 작게 아래로, 괄호는 작고 옅게 (증강·파츠 카드)
-        line: 글 순서 그대로 칩만 (스킬·알림), item: line + 핵심 낱말 굵게 (아이템)
-   좋은 쪽 값은 글자색 굵게, 나쁜 쪽(깎는 수치)은 붉게. 강조색은 전설 등급 색과 비슷해 쓰지 않는다.
-   상태이상 낱말(화상·얼림·기절·둔화·부식·밀어냄)은 처음 나올 때만 앞에 작은 아이콘. 사전에 없는 글은 숫자만 굵게
-   prev: 견줄 앞 글 (스킬 다음 랭크·승급 후). 같은 차례의 값이 다르면 .chg */
+function pDesc(p, prev = null) { const tg = C.partTag(p.id); return (tg ? tg + ' · ' : '') + fxHtml(C.partDesc(p), 'line', prev ? C.partDesc(prev) : null); }   // T46: 핵심 수치 강조 (fxHtml)
+function partLine(p) { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p)}`; }
+/* ---------- 설명 강조 (T46, 사용자 2026-12-16): 글은 그대로 두고 '무엇을 얼마나'만 눈에 띄게 ----------
+   설명 글(core 의 d 그대로)에서 문구 사전 FXW 의 '수치 이름 + 부호 있는 값'을 찾아 수치 아이콘을 붙이고 값만 굵게 한다. 사전은 여기 한곳.
+   글 순서·크기·색은 그대로 (사용자: 조건을 따로 떼거나 값을 키우고 숫자를 다 굵게 하니 과함). 나쁜 쪽 값(깎는 수치)만 붉게.
+   mode item: 아이템의 핵심 낱말도 굵게 (FXK). prev: 견줄 앞 글 (스킬 다음 랭크·승급 후), 같은 차례의 숫자가 다르면 굵게 + .chg */
 const FXI = {
   rate: '<path d="M4.5 6l6 6-6 6M12.5 6l6 6-6 6"/>',
   critd: '<path d="M12 2.8l2 5.4 5.6-1.6-3.4 4.6 3.4 4.6-5.6-1.6-2 5.4-2-5.4-5.6 1.6 3.4-4.6L4.4 6.6l5.6 1.6z" fill="currentColor" fill-opacity=".16"/>',
@@ -652,14 +649,9 @@ const FXI = {
   shard: '<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" fill="currentColor" fill-opacity=".14"/><path d="M12 2.8v18.4M4 7.4l16 9.2" stroke-opacity=".4"/>',
   burn: '<path d="M12 2.5c1 4 6 6 6 11.8a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-5.8z" fill="currentColor" fill-opacity=".16"/>',
   freeze: '<path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="M9.6 3.9L12 6l2.4-2.1M9.6 20.1L12 18l2.4 2.1" stroke-opacity=".7"/>',
-  stun: '<path d="M12 3.2l1.4 2.9 3.2.4-2.3 2.2.6 3.1L12 10.3l-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z" fill="currentColor" fill-opacity=".2"/><path d="M3 16.3c0-2 4-3.5 9-3.5s9 1.5 9 3.5-4 3.5-9 3.5-9-1.5-9-3.5z" stroke-opacity=".7"/>',
-  slow: '<path d="M3 12h10M9.5 8l4 4-4 4"/><path d="M18 4.5v15" stroke-width="2.4"/>',
-  knock: '<path d="M12 21V7.5M6.5 13L12 7.5l5.5 5.5"/><path d="M5 3.2h14" stroke-opacity=".6"/>',
-  acid: '<path d="M12 3c3.2 4.6 6 8 6 11.2a6 6 0 0 1-12 0C6 11 8.8 7.6 12 3z" fill="currentColor" fill-opacity=".16"/>',
 };
 const fxIc = (k) => k ? `<svg class="fxi" viewBox="0 0 24 24" ${SVG_ATTR}>${FXI[k] || FW_STI[k] || ''}</svg>` : '';
-// [문구, 아이콘, 쪽, 제자리] 쪽 1: 오르면 좋음, -1: 내리면 좋음 (받는 피해·비용·적의 수치), 0: 색 없음.
-// 제자리 1: 앞 글과 붙어야 읽히는 문구라 card 에서도 조건을 아래로 내리지 않음 ('전설 파츠 확률', '한 번에 때리는 적')
+// [문구, 아이콘, 쪽] 쪽 1: 오르면 좋음, -1: 내리면 좋음 (받는 피해·비용·적의 수치), 0: 색 없음
 const FXW = [
   ['기지가 받는 피해', 'red', -1], ['기지에 닿으면 피해', 'red', -1], ['기지 최대 체력', 'hp', 1], ['최대 체력', 'hp', 1],
   ['공격력·공격 속도', 'dmg', 1], ['공격 속도 감소', 'rate', -1], ['공격 속도', 'rate', 1], ['공속', 'rate', 1], ['공격력', 'dmg', 1],
@@ -667,89 +659,44 @@ const FXW = [
   ['사거리와 피해 범위', 'range', 1], ['폭발 범위', 'area', 1], ['파동 범위', 'area', 1], ['피해 범위', 'area', 1], ['줄이 닿는 폭', 'area', 1], ['사거리', 'range', 1],
   ['화상 피해·시간', 'burn', 1], ['얼림 시간', 'freeze', 1],
   ['재화 획득', 'gold', 1], ['재화', 'gold', 1], ['생성 비용', 'gold', -1], ['용해로 게이지', 'shard', 1],
-  ['성공률', 'luck', 1], ['확률', 'luck', 1, 1], ['블록 지속', 'cd', -1], ['설치 간격', 'cd', -1], ['능력을 쓰는 간격', 'cd', 1, 1], ['줄 유지', 'cd', 1],
-  ['때리는 적', 'cap', 1, 1], ['처음 노리는 적', 'cap', 1, 1], ['연쇄', 'cap', 1],
+  ['성공률', 'luck', 1], ['확률', 'luck', 1], ['블록 지속', 'cd', -1], ['설치 간격', 'cd', -1], ['능력을 쓰는 간격', 'cd', 1], ['줄 유지', 'cd', 1],
+  ['때리는 적', 'cap', 1], ['처음 노리는 적', 'cap', 1], ['연쇄', 'cap', 1],
   ['적 체력', 'hp', -1], ['적 이동 속도', 'rate', -1],
   ['줄 피해', 'dmg', 1], ['피해', 'dmg', 1],
 ];
-const FXS = [['화상', 'burn'], ['얼어붙', 'freeze'], ['얼림', 'freeze'], ['냉기', 'freeze'], ['기절', 'stun'], ['둔화', 'slow'], ['느려', 'slow'], ['부식', 'acid'], ['밀어', 'knock']];
 const FXK = ['다음 웨이브의 보스', '다음 보스', '황금체', '천칭', '보스 파츠', '보급 상자', '황금 블록', '증강', '아이템 하나', '다음 등급'];   // 아이템의 핵심 낱말
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const fxAlt = (a) => a.map((x) => reEsc(x)).sort((p, q) => q.length - p.length).join('|');
 const FX_VAL = '[+\\-−]\\s?\\d+(?:\\.\\d+)?(?:%p|%|초|마리|명|개|발)?|[x×]\\s?\\d+(?:\\.\\d+)?';
 const FX_NUM = '[+\\-−x×]?\\d+(?:\\.\\d+)?(?:%p|%)?';
-const FXW_BY = new Map(FXW.map((r) => [r[0], r])), FXS_BY = new Map(FXS);
-const fxAlt = (a) => a.map((x) => reEsc(x)).sort((p, q) => q.length - p.length).join('|');
+const FXW_BY = new Map(FXW.map((r) => [r[0], r]));
 const FX_RE = {
-  all: new RegExp(`(${fxAlt(FXW.map((r) => r[0]))})\\s?(${FX_VAL})|(${fxAlt(FXS.map((r) => r[0]))})|(${FX_NUM})`, 'g'),
-  item: new RegExp(`(${fxAlt(FXW.map((r) => r[0]))})\\s?(${FX_VAL})|(${fxAlt(FXS.map((r) => r[0]))})|(${FX_NUM})|(${fxAlt(FXK)})`, 'g'),
-  plain: new RegExp(`(${fxAlt(FXS.map((r) => r[0]))})|(${FX_NUM})`, 'g'),
+  line: new RegExp(`(${fxAlt(FXW.map((r) => r[0]))})(\\s?)(${FX_VAL})|(${FX_NUM})`, 'g'),
+  item: new RegExp(`(${fxAlt(FXW.map((r) => r[0]))})(\\s?)(${FX_VAL})|(${FX_NUM})|(${fxAlt(FXK)})`, 'g'),
 };
 const escH = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-function fxChip(w, v, o) {
-  const r = FXW_BY.get(w), t = v.replace(/\s/g, ''), up = t[0] === '+' || ((t[0] === 'x' || t[0] === '×') && parseFloat(t.slice(1)) >= 1);
-  const bad = o.tone !== false && r[2] && (up ? r[2] < 0 : r[2] > 0);
-  return `<span class="fx${bad ? ' bad' : ''}">${fxIc(r[1])}<span class="fxw">${escH(w)}</span> <b class="fxv${fxChg(t, o)}">${escH(t)}</b></span>`;
-}
-function fxChg(t, o) { const k = o.n++; o.t.push(t); return o.pt && o.pt[k] != null && o.pt[k] !== t ? ' chg' : ''; }
-// 괄호 밖의 글 한 토막. chips: 칩을 만들지 (괄호 안은 만들지 않음)
-function fxRun(s, o, chips) {
-  const re = !chips ? FX_RE.plain : o.mode === 'item' ? FX_RE.item : FX_RE.all;
+function fxChg(t, o) { const k = o.n++; o.t.push(t); return !!(o.pt && o.pt[k] != null && o.pt[k] !== t); }
+function fxRun(s, o) {
+  const re = o.mode === 'item' ? FX_RE.item : FX_RE.line;
   let out = '', i = 0, m; re.lastIndex = 0;
   while ((m = re.exec(s))) {
     out += escH(s.slice(i, m.index)); i = re.lastIndex;
-    const g = chips ? m : [m[0], null, null, m[1], m[2]];
-    if (g[1]) out += fxChip(g[1], g[2], o);
-    else if (g[3]) { const k = FXS_BY.get(g[3]); out += o.st.has(k) ? escH(g[3]) : (o.st.add(k), `<span class="fxs">${fxIc(k)}${escH(g[3])}</span>`); }
-    else if (g[4]) out += `<b class="fxn${fxChg(g[4], o)}">${escH(g[4])}</b>`;
-    else if (g[5]) out += `<b class="fxk">${escH(g[5])}</b>`;
+    if (m[1]) {   // 수치 이름 + 값: 아이콘을 붙이고 값만 굵게
+      const r = FXW_BY.get(m[1]), t = m[3].replace(/\s/g, ''), up = t[0] === '+' || ((t[0] === 'x' || t[0] === '×') && parseFloat(t.slice(1)) >= 1);
+      const bad = o.tone && r[2] && (up ? r[2] < 0 : r[2] > 0);
+      out += `<span class="fx${bad ? ' bad' : ''}">${fxIc(r[1])}${escH(m[1])}${m[2]}<b class="fxv${fxChg(t, o) ? ' chg' : ''}">${escH(m[3])}</b></span>`;
+    } else if (m[4]) out += fxChg(m[4], o) ? `<b class="fxn chg">${escH(m[4])}</b>` : escH(m[4]);   // 다른 숫자는 그대로 (바뀐 것만)
+    else if (m[5]) out += `<b class="fxk">${escH(m[5])}</b>`;
   }
   return out + escH(s.slice(i));
 }
-// 괄호(깊이 1)를 나눈다: [{t, p}] p 가 참이면 괄호 안
-function fxParen(s) {
-  const out = []; let d = 0, cur = '';
-  for (const ch of s) {
-    if (ch === '(' && d++ === 0) { if (cur) out.push({ t: cur, p: false }); cur = ''; continue; }
-    if (ch === ')' && d > 0 && --d === 0) { out.push({ t: cur, p: true }); cur = ''; continue; }
-    cur += ch;
-  }
-  if (cur) out.push({ t: cur, p: d > 0 });
-  return out;
-}
-function fxLine(s, o) { return fxParen(s).map((x) => x.p ? `(${fxRun(x.t, o, false)})` : fxRun(x.t, o, true)).join(''); }
-// 구절로 나눈다 (괄호 안의 쉼표·마침표는 나누지 않음)
-function fxClauses(s) {
-  const out = []; let d = 0, cur = '';
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if (ch === '(') d++; else if (ch === ')') d = Math.max(0, d - 1);
-    if (!d && ((ch === ',' || ch === '.') && s[i + 1] === ' ' || ch === '·' && s[i - 1] === ' ' && s[i + 1] === ' ')) { out.push(cur); cur = ''; i++; continue; }
-    cur += ch;
-  }
-  out.push(cur);
-  return out.map((x) => x.trim().replace(/\.$/, '')).filter(Boolean);
-}
-const FX_ONE = new RegExp(`^(.*?)(${fxAlt(FXW.map((r) => r[0]))})\\s?(${FX_VAL})(.{0,2})$`);
-function fxCard(s, o) {
-  return fxClauses(s).map((c) => {
-    const parts = fxParen(c), main = parts.filter((x) => !x.p).map((x) => x.t).join('').replace(/\s+/g, ' ').trim();
-    const notes = parts.filter((x) => x.p).map((x) => `<small class="fxp">(${fxRun(x.t, o, false)})</small>`).join('');
-    const m = main.match(FX_ONE);
-    if (m && !FXW_BY.get(m[2])[3] && !FX_ONE.test(m[1]) && !/[+\-−x×]\d/.test(m[1])) {   // 칩이 하나이고 구절 끝: [칩] 아래에 조건
-      const cond = m[1].trim().replace(/(?:의| 주는)$/, '').trim(), tail = m[4].trim();
-      const chip = fxChip(m[2], m[3], o) + (tail ? ' ' + escH(tail) : '');
-      return cond ? `<span class="fxl c">${chip}<small class="fxc">${fxRun(cond, o, false)}${notes}</small></span>` : `<span class="fxl">${chip}${notes}</span>`;
-    }
-    return `<span class="fxl t">${fxLine(main, o)}${notes}</span>`;
-  }).join('');
-}
 function fxHtml(s, mode = 'line', prev = null, tone = true) {
   if (!s) return '';
-  const mk = () => ({ mode, n: 0, t: [], pt: null, st: new Set(), tone });
+  const mk = () => ({ mode, n: 0, t: [], pt: null, tone });
   let pt = null;
-  if (prev) { const q = mk(); mode === 'card' ? fxCard(prev, q) : fxLine(prev, q); pt = q.t; }
+  if (prev) { const q = mk(); fxRun(prev, q); pt = q.t; }
   const o = mk(); o.pt = pt;
-  return mode === 'card' ? `<span class="fxs-c">${fxCard(s, o)}</span>` : fxLine(s, o);
+  return fxRun(s, o);
 }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}${spMark(p.id)}</span>`; }
 function partRow(p, attr, selected, fit) {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천)
@@ -1636,7 +1583,7 @@ function fwAugBtn(augs) {
 function fwAugPop(augs) {
   if (!augOpen) return '';
   return `<button type="button" class="fw-pop" data-act="augView" aria-label="증강 닫기">${augs.map(a => a
-    ? `<span class="fw-pr g${a.g}"><span class="chip g${a.g}">${GR[a.g]}</span><b>${C.AUGS[a.id].name}</b><span class="ds">${fxHtml(C.augDesc(a), 'card')}</span></span>`
+    ? `<span class="fw-pr g${a.g}"><span class="chip g${a.g}">${GR[a.g]}</span><b>${C.AUGS[a.id].name}</b><span class="ds">${fxHtml(C.augDesc(a))}</span></span>`
     : '<span class="fw-pr empty">빈 증강 칸</span>').join('')}</button>`;
 }
 // 파츠 이름표 하나 (T16b 규칙 그대로: 비었고 달 수 있는 파츠가 인벤토리에 있으면 .can)
@@ -2203,8 +2150,8 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div>${skAsk ? skAskHtml(w) : ''}</div>`;
 }
 // 비교 창: 왼쪽은 지금 장착한 것(바뀌는 것), 오른쪽은 새로 넣을 것. 글이 길면 줄바꿈한다
-const partItem = (p, prev) => ({ g: p.g, pic: picHtml(p), nm: C.PARTS[p.id].name, ds: pDesc(p, 'card', prev) });   // prev: 견줄 앞 파츠 (승급, 바뀐 값 표시)
-const augItem = (a) => ({ g: a.g, nm: C.AUGS[a.id].name, ds: fxHtml(C.augDesc(a), 'card') });
+const partItem = (p, prev) => ({ g: p.g, pic: picHtml(p), nm: C.PARTS[p.id].name, ds: pDesc(p, prev) });   // prev: 견줄 앞 파츠 (승급, 바뀐 값 표시)
+const augItem = (a) => ({ g: a.g, nm: C.AUGS[a.id].name, ds: fxHtml(C.augDesc(a)) });
 function cmpSide(lab, x) {
   const body = x.txt ? `<span class="ct">${x.txt}</span>`
     : `<span class="ch">${x.pic || ''}<span class="chip g${x.g}">${GR[x.g]}</span></span><b class="nm">${x.nm}</b><span class="ds">${x.ds}</span>`;
@@ -2264,7 +2211,7 @@ function statDeltaHtml(w, k, np) {
   const [a, b] = statsWith(w, (c) => { c.parts[k] = np; });
   return `<div class="sdelta">${sdLines(SD_W, a, b, true)}</div>`;
 }
-// 증강 고르기의 '지금 → 바뀐 값' (T46, 사용자 2026-12-16): 들어갈 칸을 알 때만 (같은 증강 자리, 빈 칸, 고른 교체 칸). 조건부 증강처럼 바뀌는 능력치가 없으면 빈 글
+// 증강 적용 창의 '지금 → 바뀐 값' (T46, 사용자 2026-12-16: 고르는 카드에는 넣지 않음): 들어갈 칸을 알 때만 (같은 증강 자리, 빈 칸, 고른 교체 칸). 조건부 증강처럼 바뀌는 능력치가 없으면 빈 글
 function augSlotOf(t, o, rep) {
   let k = t.augs.findIndex((a) => a && a.id === o.id);
   if (k < 0) k = t.augs.indexOf(null);
@@ -2298,7 +2245,7 @@ function wpickHtml(k) {
       <button type="button" class="x" data-act="wpickBack">뒤로</button>
     </div>
     ${cur ? `<div class="wm-sec">지금 장착한 파츠</div>
-      <div class="curpart g${cur.g}">${picHtml(cur)}<span class="tx">${partLine(cur, 'card')}</span><span class="cpb">${pr && pr.have ? '<button type="button" class="btn sm" data-act="promPart">승급</button>' : ''}<button type="button" class="btn sm" data-act="wdetach">해제</button></span></div>` : ''}
+      <div class="curpart g${cur.g}">${picHtml(cur)}<span class="tx">${partLine(cur)}</span><span class="cpb">${pr && pr.have ? '<button type="button" class="btn sm" data-act="promPart">승급</button>' : ''}<button type="button" class="btn sm" data-act="wdetach">해제</button></span></div>` : ''}
     ${msg ? `<p class="warn">${msg}</p>` : ''}
     <div class="wm-sec">인벤토리의 ${bmodal ? '기지 ' : ''}파츠 (누르면 ${cur ? '비교 후 교체' : '장착'})</div>
     <div class="plist">${rows || `<p>인벤토리에 ${bmodal ? '기지 ' : '무기 '}파츠가 없습니다.</p>`}</div></div>`;
@@ -2405,9 +2352,9 @@ function pactListHtml() {
   const S = C.S; if (!S.pacts || !S.pacts.length) return '';
   return `<div class="wm-sec">거래</div><div class="plist">${S.pacts.map(id => `<div class="pdone"><b>${C.PACTS[id].name}</b>${pactLines(id)}</div>`).join('')}</div>`;
 }
-function augCard(a, key, i, tag, selected, fit, pv = '') {   // fit: 이 무기와 잘 맞는 증강 (증강 추천, core AUG_FIT). pv: 지금 → 바뀐 값 (augPvHtml)
+function augCard(a, key, i, tag, selected, fit) {   // fit: 이 무기와 잘 맞는 증강 (증강 추천, core AUG_FIT)
   const d = C.AUGS[a.id];
-  return `<button type="button" class="aug g${a.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" data-${key}="${i}" style="--i:${i}"${fit ? ` aria-label="${d.name} 잘 맞음"` : ''}><span class="chip g${a.g}">${GR[a.g]}</span><span class="nm">${d.name}</span><span class="ds">${fxHtml(C.augDesc(a), 'card')}</span>${pv}${tag ? `<span class="tag">${tag}</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
+  return `<button type="button" class="aug g${a.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" data-${key}="${i}" style="--i:${i}"${fit ? ` aria-label="${d.name} 잘 맞음"` : ''}><span class="chip g${a.g}">${GR[a.g]}</span><span class="nm">${d.name}</span><span class="ds">${fxHtml(C.augDesc(a))}</span>${tag ? `<span class="tag">${tag}</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
 }
 function augHtml() {
   const S = C.S, pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
@@ -2436,7 +2383,7 @@ function augHtml() {
     ${pa.options.map((o, i) => {
       const same = t.augs.find(a => a && a.id === o.id);
       const tag = same ? `장착 중인 같은 증강([${GR[same.g]}])을 대체합니다` : full ? '칸이 가득 차서 기존 증강 하나와 교체합니다' : '';
-      return augCard(o, 'aug', i, tag, false, !pa.base && !!opts.partTip && C.augFits(o.id, t.type), augPvHtml(pa, t, o));
+      return augCard(o, 'aug', i, tag, false, !pa.base && !!opts.partTip && C.augFits(o.id, t.type));
     }).join('')}
     <p class="cur">장착 중: ${cur || '없음'}</p>
     ${C.hasPact('sage') ? '<p class="cur">현자의 눈: 건너뛸 수 없습니다.</p>' : '<button type="button" class="btn" data-act="skipAug">건너뛰기</button>'}</div>`;

@@ -2134,22 +2134,11 @@ b { font-weight: 600; }
 @keyframes finfo { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { #fInfo { animation: invfade .24s ease-out backwards; } }
 
-/* 설명 강조 (T46, ui fxHtml): 무엇을 얼마나 = 아이콘 + 굵은 값, 조건은 작고 옅게 아래로 */
+/* 설명 강조 (T46, ui fxHtml): 글은 그대로, 수치 아이콘 + 값만 굵게. 깎는 값만 붉게 */
 .fx { white-space: nowrap; }
-.fxi { width: 1.15em; height: 1.15em; vertical-align: -.22em; margin-right: 2px; stroke-width: 2.1; flex: none; }
-.fxs .fxi { width: 1em; height: 1em; vertical-align: -.14em; margin-right: 1px; opacity: .8; }
-.fx b.fxv, .pdone .fx b.fxv { font: inherit; font-weight: 800; color: inherit; }
-b.fxn, b.fxk, .pdone b.fxn { font: inherit; font-weight: 700; color: inherit; }
+.fxi { width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 2px; stroke-width: 2.1; }
+.fx b.fxv, .pdone .fx b.fxv, b.fxn, b.fxk, .pdone b.fxn { font: inherit; font-weight: 700; color: inherit; }
 .fx.bad, .fx.bad b.fxv, #fInfo .fx.bad b, #toast .fx.bad b { color: var(--danger); }
 .fxv.chg, .fxn.chg { padding: 0 2px; border-radius: 3px; background: color-mix(in srgb, var(--ok) 22%, transparent); }
-.fxs-c { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 12px; }
-.fxl.c, .fxl.t { flex-basis: 100%; }
-.fxl.c { display: flex; flex-direction: column; align-items: flex-start; }
-.fxs-c .fx b.fxv { font-size: 1.14em; }
-.fxc, .fxp { font-size: .88em; line-height: 1.3; color: var(--dim); }
-.fxc .fxp { font-size: 1em; }
-.fxl > .fxp, .fxc .fxp { margin-left: .3em; }
-.ptg { color: var(--dim); }
 .augpv { display: flex; flex-wrap: wrap; gap: 0 10px; font-variant-numeric: tabular-nums; }
-.aug .augpv { grid-column: 1 / -1; font-size: 11px; }
 .sd b { font-weight: 700; color: inherit; }
