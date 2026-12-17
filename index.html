@@ -2171,6 +2171,8 @@ b { font-weight: 600; }
 .ptg { display: block; color: var(--dim); }
 .augpv { display: flex; flex-wrap: wrap; gap: 0 10px; font-variant-numeric: tabular-nums; }
 .sd b { font-weight: 700; color: inherit; }
+.wr-i { margin-top: 4px; text-align: center; font-size: 12px; color: var(--dim); }   /* 이자 미리 보기 (T47g) */
+.wr-i b { color: var(--ink); font-weight: 600; }
 
 </style>
 </head>
@@ -3059,14 +3061,14 @@ const PACTS = {
   forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −70%',          dn: '생성에서 파츠가 나오지 않음' },
   focus:    { name: '집중',          up: '남은 무기 피해 +55%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠·강화 조각은 돌려받음)' },
   gamble:   { name: '도박사',        up: '모든 강화 성공률 +15%p',            dn: '강화 실패 시 10% 확률로 1단계 하락' },
-  relic:    { name: '유물 거래',      up: '전설 무기 파츠 2개 즉시 획득',        dn: '다음 2웨이브 동안 생성할 수 없음', instant: true },
+  relic:    { name: '유물 거래',      up: '전설 무기 파츠 2개 즉시 획득',        dn: '다음 웨이브 동안 생성할 수 없음', instant: true },
   blood:    { name: '피의 계약',      up: '적 20마리 처치마다 기지 체력 최대치의 2% 회복', dn: '기지가 받는 피해 +50%' },
   sage:     { name: '현자의 눈',      up: '증강 선택지 등급 +1단계 (최대 전설)',   dn: '증강 선택지 2개, 건너뛸 수 없음' },
   smuggle:  { name: '밀수',          up: '생성 비용 -25%',                   dn: '생성의 8%는 아무것도 나오지 않음' },
   // T15c 전투 거래 8개
   long:     { name: '장기전',        up: '웨이브를 막을 때마다 모든 무기 피해 +7%씩 쌓임', dn: '모든 무기 피해 -15%' },
   giant:    { name: '거인 사냥꾼',    up: '보스와 대형 적에게 주는 피해 +50%',    dn: '일반 적에게 주는 피해 -15%' },
-  sweep:    { name: '소탕전',        up: '일반 적에게 주는 피해 +40%',          dn: '보스 체력 +30%' },
+  sweep:    { name: '소탕전',        up: '웨이브에 나오는 적 수 -30% (재화는 그대로)', dn: '보스 체력 +30%' },
   brink:    { name: '벼랑 끝',       up: '기지 체력이 30% 아래면 모든 무기 피해 +55%', dn: '기지 회복 효과 절반' },
   path:     { name: '외길',          up: '강화가 가장 높은 무기 피해 +100%',      dn: '나머지 무기 피해 -10%' },
   fat:      { name: '비만화',        up: '적 이동 속도 -50%',                  dn: '적 체력 +30%' },
@@ -3088,12 +3090,13 @@ const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
   glassDmg: 1.3, glassHp: 0.7, heatRate: 1.4, heatMiss: 0.15, minSucc: 0.03, greedGold: 0.6, greedHp: 1.15, rushHp: 0.8, rushSpd: 1.18,
   huntEvery: 45, huntWaves: 2, huntAt: [15, 45, 75], huntHp: 1,   // T47g 사냥철: 웨이브의 보스 시각 셋 (90초를 셋으로 나눈 가운데), 보스 체력 배수 (맞추는 손잡이)
-  forgeMul: 0.3, focusDmg: 1.55, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 2,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 생성 못 함 (도전 웨이브는 넘어간 웨이브만큼)
+  forgeMul: 0.3, focusDmg: 1.55, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 생성 못 함 (도전 웨이브는 넘어간 웨이브만큼)
  
   bloodEvery: 20, bloodHeal: 0.02, bloodDmg: 1.5, smuggleCost: 0.75, smuggleMiss: 0.08,
   // T15c (처음 안에서 surv.js --pact 로 맞춤: giantMob 0.8→0.85, brinkDmg 1.6→1.35, pathRest 0.85→0.9, gritCost 1.25→1.1. balance_log 의 T15c)
   // long: x(longBase + longStep·k), k = 받은 뒤 막은 웨이브 수 (예전 방식은 받은 뒤 PREP.span 초마다 1). brink: 기지 체력 brinkHp 아래
-  longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1.4, sweepHp: 1.3, brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
+  longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1, sweepHp: 1.3, sweepMobHp: 1, sweepN: 0.7,   // 소탕전 (T47g): 웨이브 적 수 x sweepN (시험장 1.03, 사용자: 정수로 딱 떨어지는 값). 일반 적 피해 sweepMob·체력 sweepMobHp 는 안 씀 (체력 -50% 도 0.91)
+  brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
   pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.3, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 15, warmOld: 1 / 6,
   // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (생성 loanN 번의 비용 합), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
   intrRate: 0.3, intrCap: 1, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
@@ -3428,6 +3431,13 @@ function randomWeapon(preferNew, r) {
   let ids = WEAPON_IDS;
   if (preferNew) { const o = ownedTypes(); const f = ids.filter(id => !o[id]); if (f.length) ids = f; }
   return newWeapon(pick(ids, r || subG()));
+}
+// 이자 미리 보기 (T47g, 화면용): 지금 재화로 받을 이자와 다음 웨이브를 막을 때의 상한 (막을 때 가진 재화로 셈하므로 지금 값은 아래쪽 값)
+function intrNext() {
+  if (!S || !hasPact('interest')) return null;
+  const k = S.wn; S.wn = k + 1; const g = waveGold(); S.wn = k;
+  const cap = Math.floor(g * PACT.intrCap);
+  return { v: Math.min(Math.floor(Math.max(0, S.gold) * PACT.intrRate), cap), cap, full: Math.ceil(cap / PACT.intrRate) };
 }
 function genBan() { return hasPact('relic') && S.rlB != null && S.wn < S.rlB; }   // 유물 거래: 생성 못 하는 동안
 function generate() {
@@ -3971,7 +3981,7 @@ let boomDepth = 0;
 function spawn(type, lane, x, y) {
   const d = ENEMIES[type];
   let m = BAL.hpMul(tD()) * (d.boss ? BAL.bossHp : 1);
-  if (S.pacts.length) { if (hasPact('greed')) m *= PACT.greedHp; if (hasPact('rush')) m *= PACT.rushHp; if (hasPact('fat')) m *= PACT.fatHp; if (d.boss && type !== 'crate' && hasPact('sweep')) m *= PACT.sweepHp; if (d.boss && type !== 'crate' && hasPact('hunt')) m *= PACT.huntHp; }   // 이후 등장하는 적부터 (소탕전: 보스, 보급 상자는 빼고)
+  if (S.pacts.length) { if (hasPact('greed')) m *= PACT.greedHp; if (hasPact('rush')) m *= PACT.rushHp; if (hasPact('fat')) m *= PACT.fatHp; if (d.boss && type !== 'crate' && hasPact('sweep')) m *= PACT.sweepHp; if (!d.boss && type !== 'heavy' && hasPact('sweep')) m *= PACT.sweepMobHp; if (d.boss && type !== 'crate' && hasPact('hunt')) m *= PACT.huntHp; }   // 이후 등장하는 적부터 (소탕전: 보스, 보급 상자는 빼고)
   const cx = (lane + 0.5) * LW;
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
@@ -4034,7 +4044,7 @@ function startWave() {
   const ws = v === 'line' ? noSwarm(base) : D.w || base;
   const hp0 = BAL.spawnRate(tm) * span * evHp(base, SWARM_GRP);   // 예전 방식이면 이 웨이브 동안 나왔을 체력의 합
   const per = v === 'line' ? LANES : v === 'elite' ? ELITE_HP : 1, hpv = per * evHp(ws, grp);
-  const n = hp0 * waveK(v, tm) * (S.prep ? PREP.fill : CFG.waveFill) * (boss ? CFG.bossFill : 1) / hpv;
+  const n = hp0 * waveK(v, tm) * (S.prep ? PREP.fill : CFG.waveFill) * (boss ? CFG.bossFill : 1) * (hasPact('sweep') ? PACT.sweepN : 1) / hpv;   // 소탕전 (T47g): 적 수 (재화는 아래 gk 가 맞춰 그대로)
   // 재화는 종류와 세기에 상관없이 예전 연속 등장과 같게 맞춘다 (적 수를 줄여도 수입이 줄지 않아, 세기와 성장이 따로 논다)
   const gk = BAL.spawnRate(tm) * span * evHp(base, SWARM_GRP, 'gold') / Math.max(1e-9, n * per * evHp(ws, grp, 'gold'));
   let lanes = null;
@@ -7314,10 +7324,10 @@ function prepStep(dt) {
     P.phase = 'rest'; P.up = 0; S.invDirty = true; S.slotDirty = true; snd('clear');
     if (S.m3 && S.m3.jw && S.m3.jw.rp) S.m3.jw = null;   // 급류 예고는 웨이브와 함께 끝난다
     if (S.wr && !S.wr.done) { const r = S.wr; r.done = true; r.t = playT() - r.t; r.k = S.kills - r.k; r.g = Math.max(0, S.gold - r.g); }   // 기록 마감 (이자는 빼고)
-    // 도전 웨이브였으면 웨이브가 넘어간다 (S.wn 이 CHAL.skip - 1 만큼 오른다. 번호 표시는 막은 웨이브 n = S.wr.n). 이자·장기전은 넘어간 웨이브 몫까지 센다. 난이도 수치는 넘기기 전과 같다(tD 는 n + up 것)
+    // 도전 웨이브였으면 웨이브가 넘어간다 (S.wn 이 CHAL.skip - 1 만큼 오른다. 번호 표시는 막은 웨이브 n = S.wr.n). 장기전은 넘어간 웨이브 몫까지 센다 (이자는 한 번, T47g). 난이도 수치는 넘기기 전과 같다(tD 는 n + up 것)
     const dn = S.wn, nw = S.ch ? CHAL.skip : 1;
     if (S.ch) { S.wn += nw - 1; S.ch = null; if (S.wr) S.wr.ch = 1; }
-    if (hasPact('interest')) { let v = 0; for (let j = 0; j < nw; j++) { const x = Math.floor(Math.min(Math.max(0, S.gold) * PACT.intrRate, waveGold() * PACT.intrCap)); S.gold += x; v += x; } S.intr = { n: dn, v }; }   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
+    if (hasPact('interest')) { const v = Math.floor(Math.min(Math.max(0, S.gold) * PACT.intrRate, waveGold() * PACT.intrCap)); S.gold += v; S.intr = { n: dn, v }; }   // 이자: 도전 웨이브도 한 번 (사용자 T47g: 재화를 이미 더 받음)   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
     if (hasPact('long')) { S.longK = (S.longK || 0) + nw; pactDirty(); }   // 장기전: 막은 웨이브 수   // 화면은 판이 가라앉은 뒤 인벤토리로 바뀐다 (ui prepSync)
     chalAfter(dn, nw > 1);
   }
@@ -7654,7 +7664,7 @@ const Core = {
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
-  crackShape, BOSS_PG, genBan, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
+  crackShape, BOSS_PG, genBan, intrNext, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,
@@ -8955,8 +8965,10 @@ function waveRecHtml() {
     + cell(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, WR_CLOCK, '시간')
     + cell(fmtInt(r.k), WR_KILL, '처치')
     + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
-    + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>';
+    + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>'
+    + (C.intrNext() ? `<div class="wr-i" id="intrNext">${intrTxt()}</div>` : '');   // 이자 거래 (T47g): 다음 이자 미리 보기
 }
+function intrTxt() { const q = C.intrNext(); return q ? `이자 지금 <b>◆ ${fmtInt(q.v)}</b> · 최대 <b>◆ ${fmtInt(q.cap)}</b>` : ''; }
 function updateInfo() {
   const S = C.S;
   if (S && S.pipe) {                        // 연결 모드 (T44): 설명 줄 자리는 기지 띠가 쓰고, 설명과 기록은 정비 때 비어 있는 전장의 카드로
@@ -9146,6 +9158,7 @@ function lightUpdate() {
     const h = $('#genHave'), ht = '◆ ' + fmtInt(C.goldCount()); if (h.textContent !== ht) h.textContent = ht;
     const c = $('#genCost'), t = '비용 ' + C.genPay(); if (c.textContent !== t) c.textContent = t;
   }
+  const ie = $('#intrNext'); if (ie) { const t = intrTxt(); if (ie.innerHTML !== t) ie.innerHTML = t; }
   const fb = $('#forgeBtn'); if (fb) fb.classList.toggle('hint', canUp());
   const fh = $('#forgeHave'); if (fh) { const t = fmtInt(C.shardCount()); if (fh.textContent !== t) { fh.textContent = t; fh.dataset.n = t.length; } }
 }

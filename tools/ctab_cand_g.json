@@ -1,0 +1,6 @@
+[
+ {"tag":"sweep hp-30","id":"sweep","ev":"Core.PACT.sweepMob=1;Core.PACT.sweepMobHp=0.7"},
+ {"tag":"sweep hp-50","id":"sweep","ev":"Core.PACT.sweepMob=1;Core.PACT.sweepMobHp=0.5"},
+ {"tag":"sweep n-30","id":"sweep","ev":"Core.PACT.sweepMob=1;Core.PACT.sweepN=0.7"},
+ {"tag":"sweep n-50","id":"sweep","ev":"Core.PACT.sweepMob=1;Core.PACT.sweepN=0.5"}
+]

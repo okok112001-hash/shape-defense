@@ -2153,3 +2153,5 @@ b { font-weight: 600; }
 .ptg { display: block; color: var(--dim); }
 .augpv { display: flex; flex-wrap: wrap; gap: 0 10px; font-variant-numeric: tabular-nums; }
 .sd b { font-weight: 700; color: inherit; }
+.wr-i { margin-top: 4px; text-align: center; font-size: 12px; color: var(--dim); }   /* 이자 미리 보기 (T47g) */
+.wr-i b { color: var(--ink); font-weight: 600; }

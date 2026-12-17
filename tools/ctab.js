@@ -172,7 +172,7 @@ function itemW() { const f = path.join(__dirname, 'budget.json'); const B = fs.e
 // 운용 난이도 (사용자 2026-12-17, T47e): 0 자동·상시(배치 한 번·원래 하던 일 포함) 1 가끔 행동하거나 득을 보기까지 오래 버팀 2 웨이브 중 자주 행동하거나 큰 위험을 늘 안고 감 3 웨이브 중 계속.
 // 근거는 docs/tasks.md T47e. 나머지는 0
 const OPS = { gate: 2, interest: 2, thick: 2, rapid: 2, brink: 2, hunt: 2, supply: 1, long: 1 };   // 사냥철 2 (사용자 T47g)
-const NOTE = { focus: '배치는 5자루 때 것 그대로, 5번 칸 무기가 사라짐. 사라질 무기를 고르면 전투 0.96 (ctab_cand, T47g)', brink: '켜졌을 때 값 (기지 체력 30% 아래일 때만)', long: `${H}웨이브 막은 뒤로 잼, 성장 칸 = 평생 동안 쌓인 수의 비`, sage: '증강 값으로 판단 (측정 아님)', forge: '맺은 뒤 받는 파츠는 모두 녹여 제조한다고 셈', interest: '판정은 재화를 쌓아 둠 (운용 2단계의 행동)', relic: '전설 파츠 둘, 다음 2웨이브 생성 금지', supply: '상자를 다 깸', hunt: '보스 셋(거대체), 마지막 보스만 보스 파츠. 보스 4종 평균 기준값 약 1.23 (ctab_cand)', gate: '거대체 웨이브. 판 보스(부식·망령·봉쇄) 웨이브는 1.26~1.31, 보스 평균 약 1.35 (ctab_cand)', path: '대상 = 왼쪽 칸(강화가 같아서). 가장 좋은 칸이면 1.00 (ctab_cand)', blood: '판단 값 (사용자 T47g: 회복으로는 시험장 값이 거의 안 오름)', sweep: '새 득을 정하는 중 (T47g)' };
+const NOTE = { focus: '배치는 5자루 때 것 그대로, 5번 칸 무기가 사라짐. 사라질 무기를 고르면 전투 0.96 (ctab_cand, T47g)', brink: '켜졌을 때 값 (기지 체력 30% 아래일 때만)', long: `${H}웨이브 막은 뒤로 잼, 성장 칸 = 평생 동안 쌓인 수의 비`, sage: '증강 값으로 판단 (측정 아님)', forge: '맺은 뒤 받는 파츠는 모두 녹여 제조한다고 셈', interest: '판정은 재화를 쌓아 둠 (운용 2단계의 행동)', relic: '전설 파츠 둘, 다음 웨이브 생성 금지', supply: '상자를 다 깸', hunt: '보스 셋(거대체), 마지막 보스만 보스 파츠. 보스 4종 평균 기준값 약 1.23 (ctab_cand)', gate: '거대체 웨이브. 판 보스(부식·망령·봉쇄) 웨이브는 1.26~1.31, 보스 평균 약 1.35 (ctab_cand)', path: '대상 = 왼쪽 칸(강화가 같아서). 가장 좋은 칸이면 1.00 (ctab_cand)', blood: '판단 값 (사용자 T47g: 회복으로는 시험장 값이 거의 안 오름)', sweep: '득 = 적 수 -30% (T47g)' };
 function stats(J, C) {
   const ln = new Map(); for (const r of J.res) if (r.lnM != null) ln.set(key(r), r.lnM);
   const out = { chal: {}, pact: {} };

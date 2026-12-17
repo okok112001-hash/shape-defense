@@ -1288,8 +1288,10 @@ function waveRecHtml() {
     + cell(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, WR_CLOCK, '시간')
     + cell(fmtInt(r.k), WR_KILL, '처치')
     + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
-    + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>';
+    + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>'
+    + (C.intrNext() ? `<div class="wr-i" id="intrNext">${intrTxt()}</div>` : '');   // 이자 거래 (T47g): 다음 이자 미리 보기
 }
+function intrTxt() { const q = C.intrNext(); return q ? `이자 지금 <b>◆ ${fmtInt(q.v)}</b> · 최대 <b>◆ ${fmtInt(q.cap)}</b>` : ''; }
 function updateInfo() {
   const S = C.S;
   if (S && S.pipe) {                        // 연결 모드 (T44): 설명 줄 자리는 기지 띠가 쓰고, 설명과 기록은 정비 때 비어 있는 전장의 카드로
@@ -1479,6 +1481,7 @@ function lightUpdate() {
     const h = $('#genHave'), ht = '◆ ' + fmtInt(C.goldCount()); if (h.textContent !== ht) h.textContent = ht;
     const c = $('#genCost'), t = '비용 ' + C.genPay(); if (c.textContent !== t) c.textContent = t;
   }
+  const ie = $('#intrNext'); if (ie) { const t = intrTxt(); if (ie.innerHTML !== t) ie.innerHTML = t; }
   const fb = $('#forgeBtn'); if (fb) fb.classList.toggle('hint', canUp());
   const fh = $('#forgeHave'); if (fh) { const t = fmtInt(C.shardCount()); if (fh.textContent !== t) { fh.textContent = t; fh.dataset.n = t.length; } }
 }

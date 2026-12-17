@@ -241,7 +241,7 @@ function maxNodes(w, l) { SKILLS[w.type].br[l].nodes.forEach((nd, t) => { w.sk[K
   S = game(13); w = put('laser', 1, 100, true); w.lv = 3; S.wn = 7; S.gold = 1e9;
   let r = Core.choosePact.call(null, (S.pendingPact = ['relic'], 0));
   assert(w.evo && w.lv === 3 && r.items.length === 2 && r.items.every((o) => o.item.g === 3), '유물: 전설 둘, 강화 그대로');
-  assert(Core.generate().reason === 'ban'); S.wn = 8; assert(Core.generate().reason === 'ban'); S.wn = 9; assert(Core.generate().ok, '유물: 웨이브 번호 +2 뒤 생성');
+  assert(Core.generate().reason === 'ban'); S.wn = 8; assert(Core.generate().ok, '유물: 웨이브 번호 +relicBan 뒤 생성');
   ok('진화 해제: 부식(3->100강 일반, 7->2), 도박사, 유물(생성 금지), 일반 무기 규칙 유지');
 }
 
@@ -2355,7 +2355,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     assert(T.chal(conds) && Core.chalAnswer(true), '도전 받기'); S.prep.rdy = 0;
     return S;
   };
-  // (b) 난이도 수치는 n+2, 번호는 n, 막으면 n+3, 장기전 +3, 이자 3번, 연속 수는 한 웨이브로
+  // (b) 난이도 수치는 n+2, 번호는 n, 막으면 n+3, 장기전 +3, 이자 한 번(T47g), 연속 수는 한 웨이브로
   {
     const S = chalGame(111, ['regen', 'guard'], ['long', 'interest']), n = S.wn;
     assert.strictEqual(n, 4); assert.deepStrictEqual(S.ch.c, ['regen', 'guard']); assert(S.ch.n === 4 && S.wave.n === 4 && S.chOff === null, '번호 표시는 그대로 n');
@@ -2367,7 +2367,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     toRest(S);
     assert.strictEqual(S.wn, n + 2, '막으면 S.wn += 2'); assert(S.ch === null && S.wr.n === n && S.wr.ch === 1, '표시 번호 n 기록'); assert(Math.abs(Core.waveGold() - wg) < 1e-6, '넘긴 뒤 waveGold 는 n+2 수준 그대로');
     assert.strictEqual(S.longK - lk0, 3, '장기전은 3웨이브');
-    const w3 = Math.floor(wg * Core.PACT.intrCap); assert(S.intr && S.intr.n === n && S.intr.v === 3 * w3, '이자 3번 ' + S.intr.v + ' ' + 3 * w3);
+    const w3 = Math.floor(wg * Core.PACT.intrCap); assert(S.intr && S.intr.n === n && S.intr.v === w3, '이자 한 번 (T47g) ' + S.intr.v + ' ' + w3);
     assert.strictEqual(S.chS, chS0 + 1, '도전 웨이브도 한 웨이브로 센다');
     assert(!S.chOff, '도전을 막은 정비에는 제안이 없다 (제안 바로 다음)');
     assert(!Core.prepGo() && S.prep.phase === 'rest', '카드를 고르기 전에는 시작할 수 없다'); assert(!T.nextWave());
@@ -2512,7 +2512,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   }
   C.p = 0.3;
 }
-ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n+2·번호 n+3, 장기전 +3·이자 3번, 카드 10장(4/4/2)·고른 3장, 급습·밀물·선봉·재생·저항·호위대·잡석, 수치 조절');
+ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n+2·번호 n+3, 장기전 +3·이자 한 번, 카드 10장(4/4/2)·고른 3장, 급습·밀물·선봉·재생·저항·호위대·잡석, 수치 조절');
 /* T18. 특별 파츠: 보스 전리품·도전 훈장 */
 {
   const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);

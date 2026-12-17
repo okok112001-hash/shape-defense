@@ -1,0 +1,9 @@
+거래 후보 (T47g, ctab_cand.js). 웨이브 10 시험장, 강화 40, 팀 8개. 기준값 = 값 / 1.2, 목표 = 운용 난이도 수치 ±5%
+
+후보                     전투  최저  최고   성장     값  기준값  목표  잘맞음  판정  바꾼 값
+sweep hp-30              1.04  0.98  1.10   1.00   1.04    0.86  1.00    0.91  약함  Core.PACT.sweepMob=1;Core.PACT.sweepMobHp=0.7
+sweep hp-50              1.09  1.03  1.15   1.00   1.09    0.91  1.00    0.96  약함  Core.PACT.sweepMob=1;Core.PACT.sweepMobHp=0.5
+sweep n-30               1.23  1.14  1.41   1.00   1.23    1.03  1.00    1.17  안    Core.PACT.sweepMob=1;Core.PACT.sweepN=0.7
+sweep n-50               1.50  1.35  1.75   1.00   1.50    1.25  1.00    1.46  셈    Core.PACT.sweepMob=1;Core.PACT.sweepN=0.5
+
+걸린 시간 합 2.1분
