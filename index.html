@@ -3059,7 +3059,7 @@ const PACTS = {
   rush:     { name: '속전속결',       up: '적 체력 -20%',                    dn: '적 이동 속도 +18%' },
   hunt:     { name: '사냥철',        up: '웨이브의 마지막 보스를 잡으면 그 웨이브 보스 중 하나의 보스 파츠', dn: '보스가 웨이브마다 2마리 더 나옴 · 앞의 두 보스는 보상 없음' },
   forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −70%',          dn: '생성에서 파츠가 나오지 않음' },
-  focus:    { name: '집중',          up: '남은 무기 피해 +55%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠·강화 조각은 돌려받음)' },
+  focus:    { name: '집중',          up: '남은 무기 피해 +35%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠·강화 조각은 돌려받음)' },
   gamble:   { name: '도박사',        up: '모든 강화 성공률 +15%p',            dn: '강화 실패 시 10% 확률로 1단계 하락' },
   relic:    { name: '유물 거래',      up: '전설 무기 파츠 2개 즉시 획득',        dn: '다음 웨이브 동안 생성할 수 없음', instant: true },
   blood:    { name: '피의 계약',      up: '적 20마리 처치마다 기지 체력 최대치의 2% 회복', dn: '기지가 받는 피해 +50%' },
@@ -3080,17 +3080,17 @@ const PACTS = {
   supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '생성 비용 +17%' },
   coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 20%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
-  thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +80%', dn: '블록을 3개 이상 이어야 공격함' },
-  mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 3개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 1개' },
+  thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +60%', dn: '블록을 3개 이상 이어야 공격함' },
+  mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 4개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 1개' },
   // T17l 판 거래 2개 (연결 모드만)
-  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +100%',               dn: '웨이브 중 10초마다 블록판의 한 줄이 새 블록으로 바뀜' },
+  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +150%',               dn: '웨이브 중 10초마다 블록판의 한 줄이 새 블록으로 바뀜' },
   gate:     { name: '고집 불통',      board: 1, up: '준비 시간 +30초 · 블록을 하나 더 이을 때마다 오르는 공격 속도 2배', dn: '준비 시간이 끝나면 블록을 옮길 수 없음' },
 };
 const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
   glassDmg: 1.3, glassHp: 0.7, heatRate: 1.4, heatMiss: 0.15, minSucc: 0.03, greedGold: 0.6, greedHp: 1.15, rushHp: 0.8, rushSpd: 1.18,
   huntEvery: 45, huntWaves: 2, huntAt: [15, 45, 75], huntHp: 1,   // T47g 사냥철: 웨이브의 보스 시각 셋 (90초를 셋으로 나눈 가운데), 보스 체력 배수 (맞추는 손잡이)
-  forgeMul: 0.3, focusDmg: 1.55, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 생성 못 함 (도전 웨이브는 넘어간 웨이브만큼)
+  forgeMul: 0.3, focusDmg: 1.35, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 생성 못 함 (도전 웨이브는 넘어간 웨이브만큼)
  
   bloodEvery: 20, bloodHeal: 0.02, bloodDmg: 1.5, smuggleCost: 0.75, smuggleMiss: 0.08,
   // T15c (처음 안에서 surv.js --pact 로 맞춤: giantMob 0.8→0.85, brinkDmg 1.6→1.35, pathRest 0.85→0.9, gritCost 1.25→1.1. balance_log 의 T15c)
@@ -3101,10 +3101,10 @@ const PACT = {   // 수치는 한곳에
   // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (생성 loanN 번의 비용 합), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
   intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
-  mixGold: 3, mixStone: 1,
+  mixGold: 4, mixStone: 1,
   // T17l: rapid 급류 (피해 x rapidDmg, 웨이브 중 rapidEvery 초마다 판의 한 줄을 예고(AB_WARN 초) 뒤 새 블록으로. 교란체의 b.jw 를 같이 쓴다),
   //   gate 고집 불통 (준비 시간 + gateReady 초, 이을 때마다 더하는 공격 속도 x gateStep, 준비 시간 뒤 블록을 못 옮김)
-  rapidDmg: 2, rapidEvery: 10, gateReady: 30, gateStep: 2,
+  rapidDmg: 2.5, rapidEvery: 10, gateReady: 30, gateStep: 2,
 };
 
 /* ---------- 상태 ---------- */
@@ -7089,7 +7089,7 @@ function boardAb(e, dt, b, k, P, sound) {
 // 연결: 칸마다 [연결 수, 연결된 판 칸 번호들, 그중 황금 블록 수]. 무기 바로 아래 칸(0행)이 그 무기 종류일 때 거기서 상하좌우로 이어진 같은 종류 블록.
 // 황금 블록(황금체)은 어느 무기 종류로도 친다. 굳은 칸(석화체)은 연결에 들지 않고 그 너머로 이어지지도 않는다
 const PIPE = { need: 1, base: 0.5, step: 0.25 };
-const PIPE_THICK = { need: 3, base: 1, step: 0.8 };   // 거래 굵은 물길: 3개부터 쏘고 3개면 보통, 하나 더 이을 때마다 +80% (T47g)
+const PIPE_THICK = { need: 3, base: 1, step: 0.6 };   // 거래 굵은 물길: 3개부터 쏘고 3개면 보통, 하나 더 이을 때마다 +60% (T47h: 판 5개 이음으로 재서 +80% -> +60%)
 // 지금 쓰는 연결 수치 (화면도 이것을 쓴다). 굵은 물길이면 PIPE_THICK, 고집 불통이면 더하는 몫 x2, 연장관(기지 파츠)은 그 위에 더한다.
 // low: 정화 필터가 줄이는 1·2개 이음의 공격 속도 감소 비율 (0~1)
 function pipeP() {
