@@ -1,0 +1,6 @@
+[
+ {"tag":"hunt h1.4 giant","id":"hunt","ev":"Core.PACT.huntHp=1.4"},
+ {"tag":"focus1.55 drop0","id":"focus","ev":"Core.PACT.focusDmg=1.55","o":{"perm":[1,2,3,4,0]}},
+ {"tag":"focus1.55 drop1","id":"focus","ev":"Core.PACT.focusDmg=1.55","o":{"perm":[0,2,3,4,1]}},
+ {"tag":"focus1.55 best01","id":"focusR","ev":"Core.PACT.focusDmg=1.55","pick":["focus1.55 drop0","focus1.55 drop1"],"note":"버릴 무기 0·1번 칸 중 고름, 성장은 조각 환급"}
+]

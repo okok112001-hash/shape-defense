@@ -1,0 +1,33 @@
+거래 후보 (T47g, ctab_cand.js). 웨이브 10 시험장, 강화 40, 팀 8개. 기준값 = 값 / 1.2, 목표 = 운용 난이도 수치 ±5%
+
+후보                     전투  최저  최고   성장     값  기준값  목표  잘맞음  판정  바꾼 값
+sweep m1.6               1.06  1.01  1.11   1.00   1.06    0.88  1.00    0.93  약함  Core.PACT.sweepMob=1.6
+sweep m1.7               1.07  1.02  1.13   1.00   1.07    0.89  1.00    0.94  약함  Core.PACT.sweepMob=1.7
+glass d1.3               1.22  1.17  1.25   1.00   1.22    1.01  1.00    1.04  안    Core.PACT.glassDmg=1.3
+glass d1.35              1.26  1.20  1.31   1.00   1.26    1.05  1.00    1.09  셈    Core.PACT.glassDmg=1.35
+brink 30% d1.55          1.55  1.50  1.57   1.00   1.55    1.29  1.30    1.31  안    Core.PACT.brinkHp=0.3;Core.PACT.brinkDmg=1.55
+brink 30% d1.6           1.60  1.57  1.61   1.00   1.60    1.33  1.30    1.34  안    Core.PACT.brinkHp=0.3;Core.PACT.brinkDmg=1.6
+blood d1.25              1.00  1.00  1.01   1.00   1.00    0.84  1.00    0.84  약함  Core.PACT.bloodDmg=1.25
+blood d1.2               1.01  1.00  1.02   1.00   1.01    0.84  1.00    0.85  약함  Core.PACT.bloodDmg=1.2
+fat s0.6 h1.35           0.98  0.82  1.07   1.00   0.98    0.82  1.00    0.89  약함  Core.PACT.fatSpd=0.6;Core.PACT.fatHp=1.35
+fat s0.6 h1.45           0.92  0.78  1.00   1.00   0.92    0.77  1.00    0.83  약함  Core.PACT.fatSpd=0.6;Core.PACT.fatHp=1.45
+fat s0.5 h1.6            0.92  0.75  1.02   1.00   0.92    0.77  1.00    0.85  약함  Core.PACT.fatSpd=0.5;Core.PACT.fatHp=1.6
+warm r1.35               1.27  1.12  1.37   1.00   1.27    1.06  1.00    1.14  셈    Core.PACT.warmRate=1.35
+long 0.85+0.075k         1.38  1.34  1.41   1.00   1.38    1.15  1.15    1.17  안    Core.PACT.longBase=0.85;Core.PACT.longStep=0.075
+rapid d1.6               1.21  1.07  1.39   1.00   1.21    1.01  1.30    1.16  약함  Core.PACT.rapidDmg=1.6
+rapid d2.0               1.53  1.35  1.74   1.00   1.53    1.27  1.30    1.45  안    Core.PACT.rapidDmg=2
+thick s0.8               1.53  1.36  1.63   1.00   1.53    1.27  1.30    1.35  안    Core.PIPE_THICK.step=0.8
+thick s1.0               1.72  1.58  1.86   1.00   1.72    1.43  1.30    1.55  셈    Core.PIPE_THICK.step=1
+mixed g3                 1.00  0.96  1.04   1.00   1.00    0.84  1.00    0.87  약함  Core.PACT.mixGold=3
+path2 @0                 0.95  0.91  1.03   1.00   0.95    0.79  1.00    0.86  약함  Core.PACT.pathTop=2
+path2 @1                 1.08  0.96  1.19   1.00   1.08    0.90  1.00    0.99  약함  Core.PACT.pathTop=2
+path2 @2                 1.18  1.04  1.30   1.00   1.18    0.98  1.00    1.08  안    Core.PACT.pathTop=2
+path2 @3                 1.06  0.95  1.15   1.00   1.06    0.88  1.00    0.96  약함  Core.PACT.pathTop=2
+path2 @4                 0.98  0.90  1.20   1.00   0.98    0.82  1.00    1.00  약함  Core.PACT.pathTop=2
+path2 best               1.20  1.10  1.30   1.00   1.20    1.00  1.00    1.08  안    Core.PACT.pathTop=2
+gate s1.5                1.34  1.22  1.40   1.00   1.34    1.12  1.30    1.17  약함  Core.PACT.gateStep=1.5
+gate s2 corrode          1.53  1.38  1.64   1.00   1.53    1.28  1.30    1.37  안    
+gate s2 ghost            1.51  1.29  1.66   1.00   1.51    1.26  1.30    1.38  안    
+gate s2 jammer           1.57  1.45  1.65   1.00   1.57    1.31  1.30    1.38  안    
+
+걸린 시간 합 47.9분

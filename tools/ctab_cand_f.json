@@ -1,0 +1,28 @@
+[
+ {
+  "tag": "hunt3 giant",
+  "id": "hunt",
+  "o": {}
+ },
+ {
+  "tag": "hunt3 summon",
+  "id": "hunt",
+  "o": {
+   "boss": "summon"
+  }
+ },
+ {
+  "tag": "hunt3 corrode",
+  "id": "hunt",
+  "o": {
+   "boss": "corrode"
+  }
+ },
+ {
+  "tag": "hunt3 jammer",
+  "id": "hunt",
+  "o": {
+   "boss": "jammer"
+  }
+ }
+]

@@ -705,7 +705,7 @@ function canEvolve(slot) {
   if (!w) o.reason = 'none';
   else if (w.evo) o.reason = 'evo';
   else if (w.lv < CFG.maxLv) o.reason = 'lv';
-  else if (S.over || S.pendingAug || S.pendingPact) o.reason = 'busy';
+  else if (S.over || S.pendingAug || S.pendingPact || S.fcP) o.reason = 'busy';
   else if (have < cost) o.reason = 'shards';
   else o.ok = true;
   return o;
@@ -853,55 +853,57 @@ Object.defineProperty(ENEMIES, 'scale', { enumerable: false, value: { hp: ENEMIE
 
 /* ---------- 천칭의 거래 (한 판 동안 영구, 한 번씩만) ---------- */
 const PACTS = {
-  glass:    { name: '배수진',        up: '모든 무기 피해 +15%',               dn: '기지 최대 체력 -30%' },
-  overheat: { name: '과열',          up: '모든 무기 공격 속도 +25%',           dn: '모든 강화 성공률 -8%p' },
-  greed:    { name: '탐욕',          up: '재화 획득 +40%',                   dn: '적 체력 +15%' },
+  glass:    { name: '배수진',        up: '모든 무기 피해 +30%',               dn: '기지 최대 체력 -30%' },
+  overheat: { name: '과열',          up: '모든 무기 공격 속도 +40%',           dn: '공격의 15%가 헛방 (나가지 않음)' },
+  greed:    { name: '탐욕',          up: '재화 획득 +60%',                   dn: '적 체력 +15%' },
   rush:     { name: '속전속결',       up: '적 체력 -20%',                    dn: '적 이동 속도 +18%' },
-  hunt:     { name: '사냥철',        up: '보스 처치 보상 2배',                dn: '보스가 웨이브마다 2번 등장' },
-  forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −40%',          dn: '생성에서 파츠가 나오지 않음' },
-  focus:    { name: '집중',          up: '남은 무기 피해 +45%',               dn: '5번 무기 칸 영구 폐쇄, 그 칸의 무기는 사라짐' },
+  hunt:     { name: '사냥철',        up: '웨이브의 마지막 보스를 잡으면 그 웨이브 보스 중 하나의 보스 파츠', dn: '보스가 웨이브마다 2마리 더 나옴 · 앞의 두 보스는 보상 없음' },
+  forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −70%',          dn: '생성에서 파츠가 나오지 않음' },
+  focus:    { name: '집중',          up: '남은 무기 피해 +55%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠·강화 조각은 돌려받음)' },
   gamble:   { name: '도박사',        up: '모든 강화 성공률 +15%p',            dn: '강화 실패 시 10% 확률로 1단계 하락' },
-  relic:    { name: '유물 거래',      up: '전설 무기 파츠 1개 즉시 획득',        dn: '강화가 가장 높은 무기 -10강', instant: true },
+  relic:    { name: '유물 거래',      up: '전설 무기 파츠 2개 즉시 획득',        dn: '다음 2웨이브 동안 생성할 수 없음', instant: true },
   blood:    { name: '피의 계약',      up: '적 20마리 처치마다 기지 체력 최대치의 2% 회복', dn: '기지가 받는 피해 +50%' },
   sage:     { name: '현자의 눈',      up: '증강 선택지 등급 +1단계 (최대 전설)',   dn: '증강 선택지 2개, 건너뛸 수 없음' },
   smuggle:  { name: '밀수',          up: '생성 비용 -25%',                   dn: '생성의 8%는 아무것도 나오지 않음' },
   // T15c 전투 거래 8개
-  long:     { name: '장기전',        up: '웨이브를 막을 때마다 모든 무기 피해 +3%씩 쌓임', dn: '모든 무기 피해 -25%' },
+  long:     { name: '장기전',        up: '웨이브를 막을 때마다 모든 무기 피해 +7%씩 쌓임', dn: '모든 무기 피해 -15%' },
   giant:    { name: '거인 사냥꾼',    up: '보스와 대형 적에게 주는 피해 +50%',    dn: '일반 적에게 주는 피해 -15%' },
   sweep:    { name: '소탕전',        up: '일반 적에게 주는 피해 +40%',          dn: '보스 체력 +30%' },
-  brink:    { name: '벼랑 끝',       up: '기지 체력이 40% 아래면 모든 무기 피해 +35%', dn: '기지 회복 효과 절반' },
-  path:     { name: '외길',          up: '강화가 가장 높은 무기 피해 +60%',      dn: '나머지 무기 피해 -10%' },
-  fat:      { name: '비만화',        up: '적 이동 속도 -20%',                  dn: '적 체력 +25%' },
-  grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +3%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
-  warm:     { name: '예열',          up: '모든 무기 공격 속도 +40%',            dn: '웨이브 시작 15초 동안 무기가 쏘지 않음' },
+  brink:    { name: '벼랑 끝',       up: '기지 체력이 30% 아래면 모든 무기 피해 +55%', dn: '기지 회복 효과 절반' },
+  path:     { name: '외길',          up: '강화가 가장 높은 무기 피해 +100%',      dn: '나머지 무기 피해 -10%' },
+  fat:      { name: '비만화',        up: '적 이동 속도 -50%',                  dn: '적 체력 +30%' },
+  grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +15%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
+  warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 15초 동안 무기가 쏘지 않음' },
   // T15d 재화·보상 거래 4개
-  interest: { name: '이자',          up: '웨이브를 막을 때마다 가진 재화의 10%를 이자로 받음 (한 웨이브 벌이의 절반까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
+  interest: { name: '이자',          up: '웨이브를 막을 때마다 가진 재화의 30%를 이자로 받음 (한 웨이브 벌이만큼까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
   loan:     { name: '대출',          up: '생성 50번 비용만큼 재화를 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
-  supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 나옴',          dn: '보스 보상이 파츠 대신 강화 조각' },
-  coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 15%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
+  supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '생성 비용 +17%' },
+  coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 20%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
-  thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +40%', dn: '블록을 3개 이상 이어야 공격함' },
-  mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 2개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 2개' },
+  thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +80%', dn: '블록을 3개 이상 이어야 공격함' },
+  mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 3개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 1개' },
   // T17l 판 거래 2개 (연결 모드만)
-  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +25%',                dn: '웨이브 중 10초마다 블록판의 한 줄이 새 블록으로 바뀜' },
+  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +100%',               dn: '웨이브 중 10초마다 블록판의 한 줄이 새 블록으로 바뀜' },
   gate:     { name: '고집 불통',      board: 1, up: '준비 시간 +30초 · 블록을 하나 더 이을 때마다 오르는 공격 속도 2배', dn: '준비 시간이 끝나면 블록을 옮길 수 없음' },
 };
 const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
-  glassDmg: 1.15, glassHp: 0.7, heatRate: 1.25, heatSucc: -0.08, minSucc: 0.03, greedGold: 0.4, greedHp: 1.15, rushHp: 0.8, rushSpd: 1.18,
-  huntEvery: 45, huntWaves: 2, huntAt: [30, 60], forgeMul: 0.6, focusDmg: 1.45, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicLoss: 10,
+  glassDmg: 1.3, glassHp: 0.7, heatRate: 1.4, heatMiss: 0.15, minSucc: 0.03, greedGold: 0.6, greedHp: 1.15, rushHp: 0.8, rushSpd: 1.18,
+  huntEvery: 45, huntWaves: 2, huntAt: [15, 45, 75], huntHp: 1,   // T47g 사냥철: 웨이브의 보스 시각 셋 (90초를 셋으로 나눈 가운데), 보스 체력 배수 (맞추는 손잡이)
+  forgeMul: 0.3, focusDmg: 1.55, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 2,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 생성 못 함 (도전 웨이브는 넘어간 웨이브만큼)
+ 
   bloodEvery: 20, bloodHeal: 0.02, bloodDmg: 1.5, smuggleCost: 0.75, smuggleMiss: 0.08,
   // T15c (처음 안에서 surv.js --pact 로 맞춤: giantMob 0.8→0.85, brinkDmg 1.6→1.35, pathRest 0.85→0.9, gritCost 1.25→1.1. balance_log 의 T15c)
   // long: x(longBase + longStep·k), k = 받은 뒤 막은 웨이브 수 (예전 방식은 받은 뒤 PREP.span 초마다 1). brink: 기지 체력 brinkHp 아래
-  longBase: 0.75, longStep: 0.03, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1.4, sweepHp: 1.3, brinkHp: 0.4, brinkDmg: 1.35, brinkHeal: 0.5,
-  pathTop: 1.6, pathRest: 0.9, fatSpd: 0.8, fatHp: 1.25, gritSucc: 0.03, gritCost: 1.1, warmRate: 1.4, warmT: 15, warmOld: 1 / 6,
+  longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1.4, sweepHp: 1.3, brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
+  pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.3, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 15, warmOld: 1 / 6,
   // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (생성 loanN 번의 비용 합), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
-  intrRate: 0.1, intrCap: 0.5, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.15,
+  intrRate: 0.3, intrCap: 1, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
-  mixGold: 2, mixStone: 2,
+  mixGold: 3, mixStone: 1,
   // T17l: rapid 급류 (피해 x rapidDmg, 웨이브 중 rapidEvery 초마다 판의 한 줄을 예고(AB_WARN 초) 뒤 새 블록으로. 교란체의 b.jw 를 같이 쓴다),
   //   gate 고집 불통 (준비 시간 + gateReady 초, 이을 때마다 더하는 공격 속도 x gateStep, 준비 시간 뒤 블록을 못 옮김)
-  rapidDmg: 1.25, rapidEvery: 10, gateReady: 30, gateStep: 2,
+  rapidDmg: 2, rapidEvery: 10, gateReady: 30, gateStep: 2,
 };
 
 /* ---------- 상태 ---------- */
@@ -1200,7 +1202,7 @@ function ownedTypes() {
 // 생성 한 번의 값(할인 전 비용): 조각 묶음 크기, 상자·카드·보급 독점의 조각 양은 이것으로 정한다 (T47d 사용자: 비용을 깎는 것은 내는 값만 깎고 조각은 그대로)
 function genCost() { return BAL.genCost(S.gen); }
 // 실제로 내는 생성 비용: 밀수(거래)와 설계 도면(기지 증강, T33m)이 깎는다 (둘 다 남는 몫을 곱함). 예전에는 밀수가 genCost 를 깎아 조각 묶음도 작아졌다(버그)
-function genPay() { const c = genCost(), k = (S.base ? bstats().genCut : 0), m = (hasPact('smuggle') ? PACT.smuggleCost : 1) * (1 - k); return m < 1 ? Math.max(1, Math.round(c * m)) : c; }
+function genPay() { const c = genCost(), k = (S.base ? bstats().genCut : 0), m = (hasPact('smuggle') ? PACT.smuggleCost : 1) * (hasPact('supply') ? PACT.supplyCost : 1) * (1 - k); return m !== 1 ? Math.max(1, Math.round(c * m)) : c; }
 const PART_W = [66, 25, 7.5, 1.5];   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
 // 등급 굴림. boost 숫자 n(보급 상자 = 생성 n번어치, true = 3)이면 확률 식 P(등급 <= g) = F(g)^n 으로 한 번만 굴리고 일반은 희귀로
 // (2026-12-16 사용자: 여러 번 뽑기 대신 식. 용해로와 같은 식이고 값은 예전 n번 뽑아 최고·최소 희귀와 같음)
@@ -1229,9 +1231,11 @@ function randomWeapon(preferNew, r) {
   if (preferNew) { const o = ownedTypes(); const f = ids.filter(id => !o[id]); if (f.length) ids = f; }
   return newWeapon(pick(ids, r || subG()));
 }
+function genBan() { return hasPact('relic') && S.rlB != null && S.wn < S.rlB; }   // 유물 거래: 생성 못 하는 동안
 function generate() {
-  if (!S || S.over || S.pendingAug || S.pendingPact) return { ok: false, reason: 'busy' };
+  if (!S || S.over || S.pendingAug || S.pendingPact || S.fcP) return { ok: false, reason: 'busy' };
   const c = genCost(), pay = genPay();
+  if (genBan()) return { ok: false, reason: 'ban', n: S.rlB - S.wn };
   if (goldCount() < pay) return { ok: false, reason: 'gold' };
   if (freeSlot() < 0) return { ok: false, reason: 'full' };
   if (!(S.cheat && S.cheat.gold)) S.gold -= pay;
@@ -1253,7 +1257,6 @@ function bossDrop(type) {   // type: 처치한 보스 종류 (전설 파츠가 �
   const rg = subG();
   if (!S.pipe && rg() < (nW < 5 ? 0.6 : 0.12)) return randomWeapon(true, rg);   // 연결 모드는 무기 없음 (교체로만): 황금 티켓 4% · 파츠 96%
   if (CFG.waves && rg() < (hasPact('coin') ? PACT.coinTicket : GOLD.ticket)) return { kind: 't' };   // 파츠 대신 황금 티켓 (웨이브가 없는 측정 도구에서는 나오지 않는다). 행운의 동전: 15%
-  if (hasPact('supply')) { let n = 0; for (let i = 0; i < CRATE.gens; i++) n += BAL.bundle(genCost(), rg); return { kind: 's', n }; }   // 보급 독점: 파츠 대신 조각 (보급 상자 조각과 같은 양)
   const p = newPart(false, rg, bossGrade(rg));   // 등급은 BOSS_PG 표 (행운의 동전·보물 탐지기 포함)
   return spSwap(p, rg, (id) => PARTS[id].sp === 'boss' && PARTS[id].boss === type, SP_LEGEND.boss);
 }
@@ -1315,7 +1318,7 @@ const stoneN = () => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id ===
 function itemBlock(i, arg) {
   const it = S && S.inv[i], P = S && S.prep;
   if (!it || it.kind !== 'i' || !ITEMS[it.id]) return 'none';
-  if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
+  if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
   if (it.id === 'deal') return bossSetBy() || (PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none');
   if (it.id === 'flare') return S.flr ? 'dup' : '';
@@ -1532,7 +1535,7 @@ function detachPart(slot, k) {
 }
 
 /* ---------- 강화와 증강 ---------- */
-function pactSucc() { return (hasPact('overheat') ? PACT.heatSucc : 0) + (hasPact('gamble') ? PACT.gambleSucc : 0); }
+function pactSucc() { return hasPact('gamble') ? PACT.gambleSucc : 0; }
 function upgradeInfo(t) { // t: 무기 또는 기지
   const next = t.lv + 1;
   let rate = Math.max(PACT.minSucc, Math.min(1, BAL.success(next) + bstats().luck + pactSucc()));   // 하한 3% (기존 곡선은 10% 이상이라 거래 없이는 그대로)
@@ -1567,7 +1570,7 @@ function tryUpgrade(t) {
 }
 function upgrade(slot) {
   const w = S.slots[slot];
-  if (!w || S.over || S.pendingAug || S.pendingPact) return { ok: false, reason: 'busy' };
+  if (!w || S.over || S.pendingAug || S.pendingPact || S.fcP) return { ok: false, reason: 'busy' };
   const r = tryUpgrade(w); if (!r.ok) return r;
   if (S.prep) S.prep.up = (S.prep.up || 0) + 1;   // 이번 정비에서 강화를 해 봤다 (다음 웨이브 확인용, ui)
   if (r.success) {
@@ -1582,7 +1585,7 @@ function upgrade(slot) {
 }
 function upgradeBase() {
   const b = S.base;
-  if (S.over || S.pendingAug || S.pendingPact) return { ok: false, reason: 'busy' };
+  if (S.over || S.pendingAug || S.pendingPact || S.fcP) return { ok: false, reason: 'busy' };
   const r = tryUpgrade(b); if (!r.ok) return r;
   if (S.prep) S.prep.up = (S.prep.up || 0) + 1;
   if (r.success) {
@@ -1643,7 +1646,7 @@ function canSwap(slot, type) {
   if (!w) o.reason = 'none';
   else if (w.evo) o.reason = 'evo';
   else if (w.lv < SWAP.lv) o.reason = 'lv';
-  else if (!S.prep || S.prep.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact) o.reason = 'busy';   // 정비 때만
+  else if (!S.prep || S.prep.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP) o.reason = 'busy';   // 정비 때만
   else if (type != null && (type === w.type || WEAPON_IDS.indexOf(type) < 0)) o.reason = 'type';
   else if (o.have < o.cost) o.reason = 'gold';
   else o.ok = true;
@@ -1691,7 +1694,9 @@ function choosePact(i) {
   S.pacts.push(id); S.pendingPact = null;
   if (id === 'long') { S.longK = 0; S.longT = S.t; }
   if (id === 'loan') { const v = Math.round(loanGold()); S.gold += v; S.loanG = v; res.gold = v; }   // 대출: 받는 순간
-  if (id === 'focus') {                       // 5번 칸의 무기는 인벤토리로, 가득 차면 녹인다
+  if (id === 'focus' && S.pipe) {             // 연결 모드 (T47g, 사용자): 거래 뒤 사라질 무기를 고른다 (focusPick). 5번 칸이 비어 있으면 고를 것 없음
+    if (S.slots[PACT.focusSlot]) { S.fcP = 1; res.pick = true; }
+  } else if (id === 'focus') {                // 예전 방식(도구): 5번 칸의 무기는 인벤토리로, 가득 차면 녹인다
     const k = PACT.focusSlot, w = S.slots[k];
     if (w) {
       const f = freeSlot(); unrust(w);
@@ -1707,26 +1712,44 @@ function choosePact(i) {
       S.slotDirty = true; S.invDirty = true;
     }
   }
-  if (id === 'relic') {                        // 전설 무기 파츠 1개 (가득 차면 게이지로), 강화가 가장 높은 무기 -10강
+  if (id === 'relic') {                        // 전설 무기 파츠 relicN 개 (가득 차면 게이지로), 다음 relicBan 웨이브 동안 생성 못 함 (T47g, 사용자: 강화 단계를 깎던 것 대신)
     const r = subG(), ids = WEAPON_PART_IDS.filter(pid => gradeOk(PARTS[pid], 3));
-    const item = { kind: 'p', id: pick(ids, r), g: 3 }, f = freeSlot();
-    if (f >= 0) { S.inv[f] = item; res.got = 'inv'; } else { const pts = CFG.meltPts[3]; S.melt = (S.melt || 0) + pts; res.got = 'melt'; res.pts = pts; }
-    res.item = item;
-    let bk = -1;
-    for (let k = 0; k < S.slots.length; k++) { const w = S.slots[k]; if (w && effLv(w) > 0 && (bk < 0 || effLv(w) > effLv(S.slots[bk]))) bk = k; }
-    if (bk >= 0) {
-      const w = S.slots[bk], from = effLv(w);
-      if (w.evo) res.devo = evoLose(w, PACT.relicLoss, bk).devo;   // 진화한 무기: 모자라면 진화가 풀려 100강 일반 무기
-      else { w.hi = Math.max(w.hi || 0, from); w.lv = Math.max(0, from - PACT.relicLoss); dirty(w); }
-      res.lost = { slot: bk, type: w.type, from, to: effLv(w), evo: !!w.evo };
-      S.slotDirty = true;
+    res.items = [];
+    for (let n = 0; n < PACT.relicN; n++) {
+      const item = { kind: 'p', id: pick(ids, r), g: 3 }, f = freeSlot(), o = { item };
+      if (f >= 0) { S.inv[f] = item; o.got = 'inv'; } else { const pts = CFG.meltPts[3]; S.melt = (S.melt || 0) + pts; o.got = 'melt'; o.pts = pts; }
+      res.items.push(o);
     }
+    S.rlB = S.wn + PACT.relicBan;               // 웨이브 번호가 여기 닿을 때까지 생성 못 함 (정비 때 S.wn = 막은 웨이브)
     S.invDirty = true;
   }
   pactDirty();
   return res;
 }
 function skipPact() { S.pendingPact = null; }
+// 집중 (T47g): 그 무기에 든 강화 조각의 기대값 (단계마다 비용 / 성공률, 진화했으면 진화 비용과 진화 뒤 단계까지)
+function upSpent(w) {
+  let v = 0; const top = w.evo ? CFG.maxLv : w.lv;
+  for (let L = 1; L <= top; L++) v += L / BAL.success(L);
+  if (w.evo) { v += CFG.evoCost; for (let L = 1; L <= w.lv; L++) v += (CFG.evoCostAdd + CFG.evoCostMul * L) / BAL.success(L); }
+  return Math.round(v);
+}
+// 집중: 고른 무기 칸 k 의 무기가 사라진다. 파츠는 인벤토리로(자리가 없으면 게이지), 강화 조각은 돌려받고, 오른쪽 무기들이 한 칸씩 당겨져 5번 칸이 빈다
+function focusPick(k) {
+  if (!S.fcP) return { ok: false };
+  const w = S.slots[k]; if (!w) return { ok: false };
+  unrust(w);
+  let pts = 0, np = 0;
+  for (const p of w.parts) if (p) { const i = freeSlot(); if (i >= 0) { S.inv[i] = { kind: 'p', id: p.id, g: p.g }; np++; } else pts += CFG.meltPts[p.g]; }
+  S.melt = (S.melt || 0) + pts;
+  const sh = upSpent(w); addShards(sh);
+  for (let j = k; j < S.slots.length - 1; j++) S.slots[j] = S.slots[j + 1];
+  S.slots[S.slots.length - 1] = null;
+  S.locks = {}; S.corr = null; S.fcP = 0;
+  for (const x of S.slots) if (x) dirty(x);
+  S.slotDirty = true; S.invDirty = true;
+  return { ok: true, type: w.type, lv: effLv(w), np, pts, sh };
+}
 
 /* ---------- 효과 표시용 ---------- */
 let WARN_T = 3;   // 보스 등장 예고(소환진) 시간(초)
@@ -1750,7 +1773,7 @@ let boomDepth = 0;
 function spawn(type, lane, x, y) {
   const d = ENEMIES[type];
   let m = BAL.hpMul(tD()) * (d.boss ? BAL.bossHp : 1);
-  if (S.pacts.length) { if (hasPact('greed')) m *= PACT.greedHp; if (hasPact('rush')) m *= PACT.rushHp; if (hasPact('fat')) m *= PACT.fatHp; if (d.boss && type !== 'crate' && hasPact('sweep')) m *= PACT.sweepHp; }   // 이후 등장하는 적부터 (소탕전: 보스, 보급 상자는 빼고)
+  if (S.pacts.length) { if (hasPact('greed')) m *= PACT.greedHp; if (hasPact('rush')) m *= PACT.rushHp; if (hasPact('fat')) m *= PACT.fatHp; if (d.boss && type !== 'crate' && hasPact('sweep')) m *= PACT.sweepHp; if (d.boss && type !== 'crate' && hasPact('hunt')) m *= PACT.huntHp; }   // 이후 등장하는 적부터 (소탕전: 보스, 보급 상자는 빼고)
   const cx = (lane + 0.5) * LW;
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
@@ -1804,9 +1827,10 @@ function startWave() {
   const sup = hasPact('supply');   // 보급 독점: 웨이브마다 (보스 웨이브도, 굴림 순서는 그대로)
   S.crQ = (S.prep || !boss || sup) && t0D >= CRATE.from && S.spawnAcc > -1e6 && (rndS() < CRATE.p + bstats().lure || sup) ? 0.5 + rndS() * (sT - CRATE.fly - 0.5) : 0;   // 보급 상자: 등장 시간 안에 날아와 사라진다
   S.crF = null;
-  if (S.prep && S.flr) {                                        // 보급 신호탄: 확정으로 ITEM.flare 번 (보통 확률 대신). 앞 상자가 남아 있으면 사라진 뒤에
+  if (S.prep && (S.flr || sup)) {                               // 보급 신호탄: 확정으로 ITEM.flare 번 (보통 확률 대신). 보급 독점(T47g): 웨이브마다 PACT.supplyN 번. 앞 상자가 남아 있으면 사라진 뒤에
+    const nF = (S.flr ? ITEM.flare : 0) + (sup ? PACT.supplyN : 0);
     S.flr = 0; S.crQ = 0; S.crF = []; const L = sT - CRATE.fly - 0.5;
-    for (let k = 0; k < ITEM.flare; k++) S.crF.push(0.5 + L * (k + 0.7 * rndS()) / ITEM.flare);
+    for (let k = 0; k < nF; k++) S.crF.push(0.5 + L * (k + 0.7 * rndS()) / nF);
   }
   const D = WAVES[v], tm = S.prep ? tD() : tD() + CFG.waveT / 2, base = BAL.spawnWeights(tm), grp = D.grp || SWARM_GRP;   // tm: 구간 가운데
   const ws = v === 'line' ? noSwarm(base) : D.w || base;
@@ -1960,6 +1984,7 @@ function appearBoss() {
   const e = spawn(p.type, p.lane, p.x, p.y * H);
   if (p.wb != null) e.wb = p.wb;
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
+  if (p.hn) { e.hn = p.hn; if (S.wave) (S.wave.hbT = S.wave.hbT || []).push(p.type); }   // 사냥철: 순서와 이 웨이브에 나온 보스 종류
   if (p.type === 'scale') { e.sc = { heavy: true, t: AB_FIRST + 0.5 }; e.dmgMul = SCALE_HV[0]; e.spdMul = SCALE_HV[1]; }
   if (p.type === 'gold') goldInit(e);
   { const bs = bstats(); if (bs.rally) { S.rlT = S.t + bs.rallyT; fx({ k: 'rally', d: bs.rallyT, x: e.x, y: e.y }); snd('rally'); } }   // 결전의 북 (T33m): 보스가 나타나면 몇 초 동안 모든 무기 공격력 + (연출 ui drawRally·spRally, T33n)
@@ -2041,7 +2066,7 @@ function kill(e, st) {
   if (st && st.hunt && st.w) { const w = st.w; w.hnN = Math.min(HUNT.n, (w.hnT > S.t ? w.hnN || 0 : 0) + 1); w.hnT = S.t + HUNT.t; }   // 사냥 본능 (T33c): 겹마다 시간은 함께 새로
   if (snipeW && st && st.w === snipeW) { snipeN++; if (st.stk) fx({ k: 'hkx', d: 0.9, x: e.x, y: e.y, r: e.r, c: st.color }); }   // 연속 사냥: 이 저격으로 처치 (✕ 자국)
   const bs = bstats();
-  S.gold += e.gold * (1 + (st ? st.goldPct : 0) + bs.goldAll) * (e.boss && hasPact('hunt') ? 2 : 1) * killGoldMul();
+  S.gold += e.gold * (1 + (st ? st.goldPct : 0) + bs.goldAll) * killGoldMul();
   if (hasPact('blood') && ++S.bloodN >= PACT.bloodEvery) { S.bloodN = 0; S.hp = Math.min(S.maxHp, S.hp + S.maxHp * PACT.bloodHeal * healMul()); }
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
   if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
@@ -2073,9 +2098,12 @@ function kill(e, st) {
   if (e.boss) {
     S.bossKills++;
     if (bs.bossHeal) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.bossHeal * healMul());   // 보스를 처치하면 체력 회복
-    const rn = hasPact('hunt') ? 2 : 1;   // 사냥철: 보스 보상 2배
+    // 사냥철 (T47g, 사용자 2026-12-17): 앞의 두 보스는 보상 없음, 마지막 보스는 이 웨이브에 나온 보스 중 하나의 보스 파츠. 황금체·수배·천칭은 원래 보상 그대로
+    const hn = e.hn && !e.gd && !e.wd && e.type !== 'scale' ? e.hn : 0, hL = PACT.huntAt.length;
+    const hT = hn === hL ? ((S.wave && S.wave.hbT) || [e.type]).filter((t) => WANTED.indexOf(t) >= 0) : null;
+    const rn = hn && hn < hL ? 0 : 1;
     for (let k = 0; k < rn; k++) {           // rewq: 화면에 보여 줄 보상 사건. 황금체는 보스 보상 대신 전설 파츠
-      const d = e.gd ? newPart(false, subG(), 3) : e.wd && !k ? { kind: 'p', id: bossPart(e.type), g: 3 } : bossDrop(e.type); if (d.kind === 's') addShards(d.n); else S.drops.push(d); S.rewq.push({ item: d, x: e.x, y: e.y, k, n: rn, gold: !!e.gd });
+      const d = e.gd ? newPart(false, subG(), 3) : e.wd && !k ? { kind: 'p', id: bossPart(e.type), g: 3 } : hT && hT.length ? { kind: 'p', id: bossPart(hT[Math.floor(subG()() * hT.length)]), g: 3 } : bossDrop(e.type); if (d.kind === 's') addShards(d.n); else S.drops.push(d); S.rewq.push({ item: d, x: e.x, y: e.y, k, n: rn, gold: !!e.gd });
     }
     if (e.type === 'scale') offerPact();
     if (e.type === 'split' && S.pipe) splitOff(e, 1);
@@ -4396,7 +4424,7 @@ function bossStep(dt) {
 
 /* ---------- 한 프레임 진행 ---------- */
 function step(dt) {
-  if (!S || S.over || S.pendingAug || S.pendingPact) return;
+  if (!S || S.over || S.pendingAug || S.pendingPact || S.fcP) return;
   S.t += dt;
   if (S.hitFlash > 0) S.hitFlash -= dt;
 
@@ -4483,6 +4511,9 @@ function step(dt) {
     if (!idle && w.cd <= 0 && !(w.bq > 0) && !(w.tq > 0) && !(w.aimT > 0)) {   // 조준과 점사·이중 저격이 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
       const st = stats(w);
       if (st.crowd || st.lone) w.crN = crowdN(i, st);   // 난전·각개 격파 (T33c, T42)
+      if (w.dud) {                           // 과열 헛방 (T47g): 공격 차례를 연기만 내고 넘긴다
+        w.dud = 0; w.cd = st.cd; fx({ k: 'smoke', d: 0.6, x: (i + 0.5) * LW, y: H - 16, r: 13 }); snd('fizz');
+      } else {
       const c3 = st.third && (w.n + 1) % 3 === 0;   // 과충전 (T33c): 이번이 3번째 공격이면 공격력을 올린 사본으로 쏜다 (fire 가 성공하면 w.n 이 1 오름)
       if (c3 && w.type === 'rail') w.a3 = 1;
       if (fire(w, i, c3 ? th3St(st) : st)) {
@@ -4499,7 +4530,9 @@ function step(dt) {
           else w.cd = Math.max(0, cd + Math.max(w.cd, -cd));
         } else w.cd = st.dbl && rnd() < st.dbl ? Math.min(0.1, cd) : cd;
         if (st.again) w.ag = Math.min(0.13, 0.6 * w.cd / spd);   // 다음 발사 전에 두 번째 발사가 나가게
+        if (hasPact('overheat') && rnd() < PACT.heatMiss / (1 - PACT.heatMiss)) w.dud = 1;   // 과열: 다음 공격 차례는 헛방 (공격 차례의 heatMiss 몫이 헛방이 되게)
       } else { w.cd = 0.05; if (w.rp) w.rp = Math.max(0, w.rp - 0.02); }
+      }
     }
     { const st = stats(w); if (st.evo && !idle) skillStep(w, i, st, dt); }
   }
@@ -4847,7 +4880,7 @@ function boardAb(e, dt, b, k, P, sound) {
 // 연결: 칸마다 [연결 수, 연결된 판 칸 번호들, 그중 황금 블록 수]. 무기 바로 아래 칸(0행)이 그 무기 종류일 때 거기서 상하좌우로 이어진 같은 종류 블록.
 // 황금 블록(황금체)은 어느 무기 종류로도 친다. 굳은 칸(석화체)은 연결에 들지 않고 그 너머로 이어지지도 않는다
 const PIPE = { need: 1, base: 0.5, step: 0.25 };
-const PIPE_THICK = { need: 3, base: 1, step: 0.4 };   // 거래 굵은 물길: 3개부터 쏘고 3개면 보통, 하나 더 이을 때마다 +40%
+const PIPE_THICK = { need: 3, base: 1, step: 0.8 };   // 거래 굵은 물길: 3개부터 쏘고 3개면 보통, 하나 더 이을 때마다 +80% (T47g)
 // 지금 쓰는 연결 수치 (화면도 이것을 쓴다). 굵은 물길이면 PIPE_THICK, 고집 불통이면 더하는 몫 x2, 연장관(기지 파츠)은 그 위에 더한다.
 // low: 정화 필터가 줄이는 1·2개 이음의 공격 속도 감소 비율 (0~1)
 function pipeP() {
@@ -5077,6 +5110,7 @@ function prepStep(dt) {
   if (wv.bq.length && !S.pendingBoss && S.wt - wv.t0 >= wv.bq[0] - WARN_T) {   // 보스: 예고(WARN_T초)가 끝나는 때가 bq 의 시각
     const i = (wv.bt ? wv.bt.length : 1) - wv.bq.length; wv.bq.shift(); spawnBoss(null, i > 0);
     S.pendingBoss.wb = wv.n * 10 + i;      // 웨이브 막대의 몇 번째 보스인지 (화면용. 나타나면 적에게 옮긴다)
+    if (hasPact('hunt')) S.pendingBoss.hn = i + 1;   // 사냥철 (T47g): 이 웨이브의 몇 번째 보스 (마지막만 보상)
   }
   if (el >= sT && !wv.bq.length && !S.pendingBoss && !S.enemies.some(e => !e.dead && !e.cr)) {   // 웨이브를 막았다: 정비 시간
     P.phase = 'rest'; P.up = 0; S.invDirty = true; S.slotDirty = true; snd('clear');
@@ -5253,7 +5287,7 @@ function tuneSet(id, v) {
 const CHEAT_KEYS = ['gold', 'shards', 'succ', 'god', 'melt'];   // 재화 무한, 조각 무한, 강화 100%, 기지 무적, 용해로 무한
 const SK_TOTAL = CFG.maxLv / CFG.augEvery;                      // 진화 100강까지 받는 스킬 포인트 (20)
 function testOn() { return !!S && !!S.cheat && !S.over; }
-function testIdle() { return testOn() && !S.pendingAug && !S.pendingPact; }
+function testIdle() { return testOn() && !S.pendingAug && !S.pendingPact && !S.fcP; }
 function testWeapons() { const a = []; if (testOn()) for (let k = 0; k < S.slots.length; k++) if (S.slots[k]) a.push(k); return a; }
 function nextBossTest() { if (!S.prep) S.nextBoss = (CFG.waves ? S.wt : S.t) + bossInterval(); }   // 부른 보스 다음 정기 보스는 한 주기 뒤
 function testTop(w) { w.lv = CFG.maxLv; w.hi = CFG.maxLv; dirty(w); if (effLv(w) > S.maxLv) S.maxLv = effLv(w); }   // hi 를 맞춰 건너뛴 증강은 다시 받지 못한다
@@ -5422,7 +5456,7 @@ const Core = {
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
-  crackShape, BOSS_PG, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
+  crackShape, BOSS_PG, genBan, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,

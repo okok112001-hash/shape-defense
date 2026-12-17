@@ -1,0 +1,19 @@
+거래 후보 (T47g, ctab_cand.js). 웨이브 10 시험장, 강화 40, 팀 8개. 기준값 = 값 / 1.2, 목표 = 운용 난이도 수치 ±5%
+
+후보                     전투  최저  최고   성장     값  기준값  목표  잘맞음  판정  바꾼 값
+sweep m1.6 h1.1          1.09  1.07  1.12   1.00   1.09    0.91  1.00    0.93  약함  Core.PACT.sweepMob=1.6;Core.PACT.sweepHp=1.1
+sweep m1.6 h1.15         1.08  1.06  1.11   1.00   1.08    0.90  1.00    0.93  약함  Core.PACT.sweepMob=1.6;Core.PACT.sweepHp=1.15
+blood d1.25 heal3        1.02  1.00  1.05   1.00   1.02    0.85  1.00    0.87  약함  Core.PACT.bloodDmg=1.25;Core.PACT.bloodHeal=0.03
+blood d1.25 heal4        1.04  1.02  1.06   1.00   1.04    0.86  1.00    0.89  약함  Core.PACT.bloodDmg=1.25;Core.PACT.bloodHeal=0.04
+fat s0.6 h1.2            1.10  0.93  1.21   1.00   1.10    0.92  1.00    1.01  약함  Core.PACT.fatSpd=0.6;Core.PACT.fatHp=1.2
+fat s0.5 h1.3            1.14  0.91  1.25   1.00   1.14    0.95  1.00    1.04  약함  Core.PACT.fatSpd=0.5;Core.PACT.fatHp=1.3
+warm r1.3                1.20  1.06  1.27   1.00   1.20    1.00  1.00    1.06  안    Core.PACT.warmRate=1.3
+mixed g3 s1              1.16  1.09  1.21   1.00   1.16    0.96  1.00    1.00  안    Core.PACT.mixGold=3;Core.PACT.mixStone=1
+focus1.55 d0             0.78  0.32  1.21   1.23   0.97    0.81  1.00    1.24  약함  Core.PACT.focusDmg=1.55
+focus1.55 d1             0.67  0.32  1.15   1.23   0.83    0.69  1.00    1.18  약함  Core.PACT.focusDmg=1.55
+focus1.55 d2             0.38  0.03  1.07   1.23   0.46    0.39  1.00    1.10  약함  Core.PACT.focusDmg=1.55
+focus1.55 d3             0.44  0.04  1.01   1.23   0.54    0.45  1.00    1.03  약함  Core.PACT.focusDmg=1.55
+focus1.55 d4             0.47  0.04  1.18   1.23   0.58    0.48  1.00    1.21  약함  Core.PACT.focusDmg=1.55
+focus1.55 best           0.96  0.40  1.21   1.29   1.23    1.03  1.00    1.30  안    Core.PACT.focusDmg=1.55  (버릴 무기를 고름, 성장은 조각 환급)
+
+걸린 시간 합 6.5분

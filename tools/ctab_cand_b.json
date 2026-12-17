@@ -1,0 +1,142 @@
+[
+ {
+  "tag": "overheat r1.4 q.15",
+  "id": "overheat",
+  "ev": "Core.PACT.heatRate=1.4;Core.PACT.heatMiss=0.15"
+ },
+ {
+  "tag": "overheat r1.5 q.2",
+  "id": "overheat",
+  "ev": "Core.PACT.heatRate=1.5;Core.PACT.heatMiss=0.2"
+ },
+ {
+  "tag": "hunt h1 giant",
+  "id": "hunt",
+  "ev": "Core.PACT.huntHp=1",
+  "o": {}
+ },
+ {
+  "tag": "hunt h1 summon",
+  "id": "hunt",
+  "ev": "Core.PACT.huntHp=1",
+  "o": {
+   "boss": "summon"
+  }
+ },
+ {
+  "tag": "hunt h1 shield",
+  "id": "hunt",
+  "ev": "Core.PACT.huntHp=1",
+  "o": {
+   "boss": "shield"
+  }
+ },
+ {
+  "tag": "hunt h1 charge",
+  "id": "hunt",
+  "ev": "Core.PACT.huntHp=1",
+  "o": {
+   "boss": "charge"
+  }
+ },
+ {
+  "tag": "hunt h1 corrode",
+  "id": "hunt",
+  "ev": "Core.PACT.huntHp=1",
+  "o": {
+   "boss": "corrode"
+  }
+ },
+ {
+  "tag": "hunt h1 jammer",
+  "id": "hunt",
+  "ev": "Core.PACT.huntHp=1",
+  "o": {
+   "boss": "jammer"
+  }
+ },
+ {
+  "tag": "hunt h1 ghost",
+  "id": "hunt",
+  "ev": "Core.PACT.huntHp=1",
+  "o": {
+   "boss": "ghost"
+  }
+ },
+ {
+  "tag": "focus drop0",
+  "id": "focus",
+  "o": {
+   "perm": [
+    1,
+    2,
+    3,
+    4,
+    0
+   ]
+  }
+ },
+ {
+  "tag": "focus drop1",
+  "id": "focus",
+  "o": {
+   "perm": [
+    0,
+    2,
+    3,
+    4,
+    1
+   ]
+  }
+ },
+ {
+  "tag": "focus drop2",
+  "id": "focus",
+  "o": {
+   "perm": [
+    0,
+    1,
+    3,
+    4,
+    2
+   ]
+  }
+ },
+ {
+  "tag": "focus drop3",
+  "id": "focus",
+  "o": {
+   "perm": [
+    0,
+    1,
+    2,
+    4,
+    3
+   ]
+  }
+ },
+ {
+  "tag": "focus drop4",
+  "id": "focus",
+  "o": {
+   "perm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  }
+ },
+ {
+  "tag": "focus best",
+  "id": "focus",
+  "pick": [
+   "focus drop0",
+   "focus drop1",
+   "focus drop2",
+   "focus drop3",
+   "focus drop4"
+  ]
+ }
+]

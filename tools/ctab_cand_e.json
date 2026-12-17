@@ -1,0 +1,142 @@
+[
+ {
+  "tag": "base +10@0",
+  "id": "",
+  "o": {
+   "lvUp": 0,
+   "lvN": 10
+  }
+ },
+ {
+  "tag": "path1.6 +10@0",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=1.6",
+  "o": {
+   "lvUp": 0,
+   "lvN": 10
+  },
+  "base": "base +10@0"
+ },
+ {
+  "tag": "path2 +10@0",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 0,
+   "lvN": 10
+  },
+  "base": "base +10@0"
+ },
+ {
+  "tag": "base +10@1",
+  "id": "",
+  "o": {
+   "lvUp": 1,
+   "lvN": 10
+  }
+ },
+ {
+  "tag": "path1.6 +10@1",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=1.6",
+  "o": {
+   "lvUp": 1,
+   "lvN": 10
+  },
+  "base": "base +10@1"
+ },
+ {
+  "tag": "path2 +10@1",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 1,
+   "lvN": 10
+  },
+  "base": "base +10@1"
+ },
+ {
+  "tag": "base +10@2",
+  "id": "",
+  "o": {
+   "lvUp": 2,
+   "lvN": 10
+  }
+ },
+ {
+  "tag": "path1.6 +10@2",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=1.6",
+  "o": {
+   "lvUp": 2,
+   "lvN": 10
+  },
+  "base": "base +10@2"
+ },
+ {
+  "tag": "path2 +10@2",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 2,
+   "lvN": 10
+  },
+  "base": "base +10@2"
+ },
+ {
+  "tag": "base +10@3",
+  "id": "",
+  "o": {
+   "lvUp": 3,
+   "lvN": 10
+  }
+ },
+ {
+  "tag": "path1.6 +10@3",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=1.6",
+  "o": {
+   "lvUp": 3,
+   "lvN": 10
+  },
+  "base": "base +10@3"
+ },
+ {
+  "tag": "path2 +10@3",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 3,
+   "lvN": 10
+  },
+  "base": "base +10@3"
+ },
+ {
+  "tag": "base +10@4",
+  "id": "",
+  "o": {
+   "lvUp": 4,
+   "lvN": 10
+  }
+ },
+ {
+  "tag": "path1.6 +10@4",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=1.6",
+  "o": {
+   "lvUp": 4,
+   "lvN": 10
+  },
+  "base": "base +10@4"
+ },
+ {
+  "tag": "path2 +10@4",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 4,
+   "lvN": 10
+  },
+  "base": "base +10@4"
+ }
+]

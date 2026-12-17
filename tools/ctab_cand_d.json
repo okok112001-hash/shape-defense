@@ -1,0 +1,125 @@
+[
+ {
+  "tag": "sweep m1.6 h1.1",
+  "id": "sweep",
+  "ev": "Core.PACT.sweepMob=1.6;Core.PACT.sweepHp=1.1"
+ },
+ {
+  "tag": "sweep m1.6 h1.15",
+  "id": "sweep",
+  "ev": "Core.PACT.sweepMob=1.6;Core.PACT.sweepHp=1.15"
+ },
+ {
+  "tag": "blood d1.25 heal3",
+  "id": "blood",
+  "ev": "Core.PACT.bloodDmg=1.25;Core.PACT.bloodHeal=0.03"
+ },
+ {
+  "tag": "blood d1.25 heal4",
+  "id": "blood",
+  "ev": "Core.PACT.bloodDmg=1.25;Core.PACT.bloodHeal=0.04"
+ },
+ {
+  "tag": "fat s0.6 h1.2",
+  "id": "fat",
+  "ev": "Core.PACT.fatSpd=0.6;Core.PACT.fatHp=1.2"
+ },
+ {
+  "tag": "fat s0.5 h1.3",
+  "id": "fat",
+  "ev": "Core.PACT.fatSpd=0.5;Core.PACT.fatHp=1.3"
+ },
+ {
+  "tag": "warm r1.3",
+  "id": "warm",
+  "ev": "Core.PACT.warmRate=1.3"
+ },
+ {
+  "tag": "mixed g3 s1",
+  "id": "mixed",
+  "ev": "Core.PACT.mixGold=3;Core.PACT.mixStone=1"
+ },
+ {
+  "tag": "focus1.55 d0",
+  "id": "focus",
+  "ev": "Core.PACT.focusDmg=1.55",
+  "o": {
+   "perm": [
+    1,
+    2,
+    3,
+    4,
+    0
+   ]
+  }
+ },
+ {
+  "tag": "focus1.55 d1",
+  "id": "focus",
+  "ev": "Core.PACT.focusDmg=1.55",
+  "o": {
+   "perm": [
+    0,
+    2,
+    3,
+    4,
+    1
+   ]
+  }
+ },
+ {
+  "tag": "focus1.55 d2",
+  "id": "focus",
+  "ev": "Core.PACT.focusDmg=1.55",
+  "o": {
+   "perm": [
+    0,
+    1,
+    3,
+    4,
+    2
+   ]
+  }
+ },
+ {
+  "tag": "focus1.55 d3",
+  "id": "focus",
+  "ev": "Core.PACT.focusDmg=1.55",
+  "o": {
+   "perm": [
+    0,
+    1,
+    2,
+    4,
+    3
+   ]
+  }
+ },
+ {
+  "tag": "focus1.55 d4",
+  "id": "focus",
+  "ev": "Core.PACT.focusDmg=1.55",
+  "o": {
+   "perm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  }
+ },
+ {
+  "tag": "focus1.55 best",
+  "id": "focusR",
+  "ev": "Core.PACT.focusDmg=1.55",
+  "pick": [
+   "focus1.55 d0",
+   "focus1.55 d1",
+   "focus1.55 d2",
+   "focus1.55 d3",
+   "focus1.55 d4"
+  ],
+  "note": "버릴 무기를 고름, 성장은 조각 환급"
+ }
+]

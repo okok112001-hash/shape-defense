@@ -1,0 +1,170 @@
+[
+ {
+  "tag": "sweep m1.6",
+  "id": "sweep",
+  "ev": "Core.PACT.sweepMob=1.6"
+ },
+ {
+  "tag": "sweep m1.7",
+  "id": "sweep",
+  "ev": "Core.PACT.sweepMob=1.7"
+ },
+ {
+  "tag": "glass d1.3",
+  "id": "glass",
+  "ev": "Core.PACT.glassDmg=1.3"
+ },
+ {
+  "tag": "glass d1.35",
+  "id": "glass",
+  "ev": "Core.PACT.glassDmg=1.35"
+ },
+ {
+  "tag": "brink 30% d1.55",
+  "id": "brink",
+  "ev": "Core.PACT.brinkHp=0.3;Core.PACT.brinkDmg=1.55"
+ },
+ {
+  "tag": "brink 30% d1.6",
+  "id": "brink",
+  "ev": "Core.PACT.brinkHp=0.3;Core.PACT.brinkDmg=1.6"
+ },
+ {
+  "tag": "blood d1.25",
+  "id": "blood",
+  "ev": "Core.PACT.bloodDmg=1.25"
+ },
+ {
+  "tag": "blood d1.2",
+  "id": "blood",
+  "ev": "Core.PACT.bloodDmg=1.2"
+ },
+ {
+  "tag": "fat s0.6 h1.35",
+  "id": "fat",
+  "ev": "Core.PACT.fatSpd=0.6;Core.PACT.fatHp=1.35"
+ },
+ {
+  "tag": "fat s0.6 h1.45",
+  "id": "fat",
+  "ev": "Core.PACT.fatSpd=0.6;Core.PACT.fatHp=1.45"
+ },
+ {
+  "tag": "fat s0.5 h1.6",
+  "id": "fat",
+  "ev": "Core.PACT.fatSpd=0.5;Core.PACT.fatHp=1.6"
+ },
+ {
+  "tag": "warm r1.35",
+  "id": "warm",
+  "ev": "Core.PACT.warmRate=1.35"
+ },
+ {
+  "tag": "long 0.85+0.075k",
+  "id": "long",
+  "ev": "Core.PACT.longBase=0.85;Core.PACT.longStep=0.075"
+ },
+ {
+  "tag": "rapid d1.6",
+  "id": "rapid",
+  "ev": "Core.PACT.rapidDmg=1.6"
+ },
+ {
+  "tag": "rapid d2.0",
+  "id": "rapid",
+  "ev": "Core.PACT.rapidDmg=2"
+ },
+ {
+  "tag": "thick s0.8",
+  "id": "thick",
+  "ev": "Core.PIPE_THICK.step=0.8"
+ },
+ {
+  "tag": "thick s1.0",
+  "id": "thick",
+  "ev": "Core.PIPE_THICK.step=1"
+ },
+ {
+  "tag": "mixed g3",
+  "id": "mixed",
+  "ev": "Core.PACT.mixGold=3"
+ },
+ {
+  "tag": "path2 @0",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 0
+  }
+ },
+ {
+  "tag": "path2 @1",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 1
+  }
+ },
+ {
+  "tag": "path2 @2",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 2
+  }
+ },
+ {
+  "tag": "path2 @3",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 3
+  }
+ },
+ {
+  "tag": "path2 @4",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "o": {
+   "lvUp": 4
+  }
+ },
+ {
+  "tag": "path2 best",
+  "id": "path",
+  "ev": "Core.PACT.pathTop=2",
+  "pick": [
+   "path2 @0",
+   "path2 @1",
+   "path2 @2",
+   "path2 @3",
+   "path2 @4"
+  ]
+ },
+ {
+  "tag": "gate s1.5",
+  "id": "gate",
+  "ev": "Core.PACT.gateStep=1.5"
+ },
+ {
+  "tag": "gate s2 corrode",
+  "id": "gate",
+  "o": {
+   "boss": "corrode"
+  }
+ },
+ {
+  "tag": "gate s2 ghost",
+  "id": "gate",
+  "o": {
+   "boss": "ghost"
+  }
+ },
+ {
+  "tag": "gate s2 jammer",
+  "id": "gate",
+  "o": {
+   "boss": "jammer"
+  }
+ }
+]

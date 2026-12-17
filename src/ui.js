@@ -228,6 +228,7 @@ const Snd = (function () {
     blaster: [70, () => tone('square', 880, 420, 0.06, 0.045)],
     spray: [45, () => { tone('square', 150, 62, 0.045, 0.05); hiss(0.035, 0.07, 1300, 0.9, 'lowpass'); }],                                   // 난사: 짧고 낮은 "두두두"
     rack: [200, () => { hiss(0.03, 0.13, 3200, 2.5, 'bandpass'); tone('square', 1900, 1100, 0.025, 0.03); hiss(0.045, 0.15, 2100, 2, 'bandpass', 0.085); tone('square', 1250, 680, 0.035, 0.04, 0.085); tone('triangle', 240, 140, 0.07, 0.07, 0.085); }],   // 재장전 끝: 철컥
+    fizz: [150, () => { hiss(0.14, 0.07, 1500, 1.2, 'bandpass'); tone('triangle', 420, 260, 0.06, 0.03); }],   // 과열 헛방 (T47g): 칙 하고 김 빠지는 소리
     shotgun: [110, () => { hiss(0.09, 0.13, 1800); tone('sine', 160, 70, 0.08, 0.1); }],
     laser: [120, () => tone('sawtooth', 1400, 300, 0.16, 0.045)],
     pulse: [140, () => tone('sine', 260, 70, 0.2, 0.13)],
@@ -1339,7 +1340,7 @@ function askList() {
     S.inv.forEach((it, i) => { if (it && it.kind === 'p' && fits(it)) { n++; if (i0 < 0 || it.g > S.inv[i0].g) i0 = i; } });
     if (n) out.push({ id: 'part', i: i0, n });
   }
-  if (opts.askGen && C.goldCount() >= C.genPay() && C.freeSlot() >= 0) out.push({ id: 'gen', n: C.goldCount(), c: C.genPay() });
+  if (opts.askGen && !C.genBan() && C.goldCount() >= C.genPay() && C.freeSlot() >= 0) out.push({ id: 'gen', n: C.goldCount(), c: C.genPay() });
   return out;
 }
 function askEnd() {   // 창을 닫는다. '띄우지 않기'를 표시했으면 지금 뜬 조건을 끈다
@@ -1713,6 +1714,15 @@ function evoHtml() {
     <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="evoOk"${ok ? '' : ' disabled'}>진화한다</button><button type="button" class="btn" data-act="evoClose">닫기</button></div></div>`;
 }
 // 무기 교체 창 (T13f): 바꿀 종류를 누르고 '교체한다'. 지금 종류는 같은 자리에 흐리게 (고를 수 없음)
+// 집중 (T47g): 거래 뒤 사라질 무기를 고르는 창. 고르고 한 번 더 눌러야 (버리기처럼 두 번)
+let fcSel = -1;
+function fcHtml() {
+  const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
+  return `<div class="modal evom swm"><h2>집중</h2><p class="dim">사라질 무기를 고르세요</p>
+    <div class="sw-grid fc-grid">${S.slots.map((x, k) => x ? `<button type="button" class="sw-t${k === fcSel ? ' on' : ''}" data-fcw="${k}" style="--wc:${C.WEAPONS[x.type].color}">${icon(x.type, 28)}<small>${C.WEAPONS[x.type].name} ${lvTxt(x)}</small></button>` : '').join('')}</div>
+    <ul class="evo-list"><li>파츠는 인벤토리로, 강화에 든 조각 ${w ? `<b>${fmtInt(C.upSpent(w))}</b>` : ''}은 돌려받습니다</li><li>오른쪽 무기가 한 칸씩 당겨집니다</li></ul>
+    <div class="d-acts"><button type="button" class="btn primary${w ? '' : ' off'}" data-act="fcOk"${w ? '' : ' disabled'}>${w ? C.WEAPONS[w.type].name + ' 보내기' : '무기를 고르세요'}</button></div></div>`;
+}
 function swHtml() {
   const w = C.S.slots[swK], d = C.WEAPONS[w.type], c = C.canSwap(swK, swT), nd = swT ? C.WEAPONS[swT] : null;
   const lv = w.lv - C.SWAP.loss, ok = !!nd && c.ok, short = c.reason === 'gold';
@@ -2359,9 +2369,9 @@ function pactToast(r) {
   const d = C.PACTS[r.id];
   let t = `<b>${d.name}</b> 거래 성사`;
   if (r.id === 'relic') {
-    const nm = C.PARTS[r.item.id].name;
-    t = r.got === 'melt' ? `<b>유물 거래</b> 인벤토리가 가득 차 전설 파츠(${nm})를 게이지 +${r.pts}로 바꿨습니다.` : `<b>유물 거래</b> 전설 파츠 <b class="g3">${nm}</b> 획득.`;
-    if (r.lost) t += ` ${C.WEAPONS[r.lost.type].name} ${r.lost.evo || r.devo ? `★+${r.lost.from - 100} → ${r.devo ? '진화가 풀려 +100' : '★+' + (r.lost.to - 100)}` : `+${r.lost.from} → +${r.lost.to}`}`;
+    const got = r.items.filter((o) => o.got === 'inv'), mt = r.items.filter((o) => o.got === 'melt');
+    t = `<b>유물 거래</b>` + (got.length ? ` 전설 파츠 ${got.map((o) => `<b class="g3">${C.PARTS[o.item.id].name}</b>`).join(', ')} 획득.` : '')
+      + (mt.length ? ` 인벤토리가 가득 차 ${mt.length}개는 게이지 +${mt.reduce((a, o) => a + o.pts, 0)}로 바꿨습니다.` : '') + ` 다음 ${C.PACT.relicBan}웨이브 동안 생성할 수 없습니다.`;
   } else if (r.id === 'loan') t += ` · 재화 ◆ +${fmtInt(r.gold)}`;
   else if (r.id === 'focus' && r.moved) {
     t += r.moved === 'gone' ? ` · 5번 칸 무기는 사라지고 파츠는 인벤토리로${r.pts ? ` (자리가 없는 파츠는 게이지 +${r.pts})` : ''}`
@@ -2937,6 +2947,9 @@ function renderOverlay() {
       Snd.play('aug'); pactIntro = true; setTimeout(() => { pactIntro = false; }, 1000);
     }
     h = pactHtml();
+  } else if (S && S.fcP) {
+    if (fcSel >= 0 && !S.slots[fcSel]) fcSel = -1;
+    h = fcHtml();
   }
   if (!h && mode === 'play' && S && partSwap) {
     const it = S.inv[partSwap.i], holder = partSwap.k === 'base' ? S.base : S.slots[partSwap.k];
@@ -3265,7 +3278,8 @@ function doGen(h) {
   const r = C.generate();
   if (!r.ok) {
     if (h || r.reason === 'busy') return r;
-    if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${C.genPay()}이 필요합니다.`, true);
+    if (r.reason === 'ban') say(`유물 거래: ${r.n}웨이브 뒤부터 생성할 수 있습니다.`, true);
+    else if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${C.genPay()}이 필요합니다.`, true);
     else if (r.reason === 'full') say('인벤토리가 가득 찼습니다. 장착하거나 버려서 칸을 비우세요.', true);
     return r;
   }
@@ -4269,7 +4283,15 @@ function act(name) {
       renderAll(); legendScan();
       banner(C.PACTS[r.id].name);
       if (r.id === 'relic' || (r.id === 'focus' && r.moved)) say(pactToast(r));
+      if (r.pick) fcSel = -1;   // 집중: 사라질 무기를 고르는 창이 이어서 뜬다
       drainEvq(r.devo);   // 부수 결과(인벤토리 변화)는 알림으로 따로 알린다
+      return;
+    }
+    case 'fcOk': {                           // 집중: 고른 무기를 보낸다
+      if (!S || !S.fcP || fcSel < 0) return;
+      const r = C.focusPick(fcSel); if (!r.ok) return;
+      fcSel = -1; Snd.play('tap'); renderAll();
+      say(`<b>집중</b> ${C.WEAPONS[r.type].name} 사라짐 · 강화 조각 +${fmtInt(r.sh)}${r.np ? ` · 파츠 ${r.np}개 인벤토리로` : ''}${r.pts ? ` · 자리가 없는 파츠는 게이지 +${r.pts}` : ''}`);
       return;
     }
     case 'home': goHome(); return;
@@ -4494,6 +4516,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.prm != null) { if (prm && prm.at == null) { prm.at = { k: prm.k, p: +ds.prm }; prm.t0 = performance.now(); Snd.play('tap'); renderOverlay(); } return; }   // 승급할 파츠 고르기
   if (ds.wsel) { wantT = ds.wsel; Snd.play('tap'); renderOverlay(); return; }
   if (ds.want) { if (wantI >= 0) useItemAt(wantI, ds.want); return; }   // 보스 수배서
+  if (ds.fcw != null) { if (!S.fcP) return; fcSel = +ds.fcw; Snd.play('tap'); renderOverlay(); return; }   // 집중: 사라질 무기 고르기
   if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
   if (swK >= 0) return;
   const open = fOpen() || skK >= 0 || evoK >= 0;
