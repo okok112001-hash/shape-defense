@@ -19,8 +19,8 @@ const path = require('path'), fs = require('fs');
 const FILE = path.join(__dirname, 'budget.json');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 
-// 운용 난이도 (사용자 2026-12-16, docs/tasks.md T47): 목표 예산 = 등급 예산 x 맞는 무기 웃돈 x OP[op] (x RARE: 보스·도전 파츠)
-const OP = [1, 1.1, 1.25, 1.45], RARE = 1.2;
+// 운용 난이도 (사용자 2026-12-16, 수치는 2026-12-17 T47e): 목표 예산 = 등급 예산 x 맞는 무기 웃돈 x OP[op] (x RARE: 보스·도전 파츠). 단계 기준은 docs/tasks.md T47e
+const OP = [1, 1.15, 1.3, 1.5], RARE = 1.2;
 const KIND = { weapon: '무기', boss: '보스', wave: '웨이브 종류', chal: '도전 조건', pact: '거래', reward: '보상' };
 // 처음 목표 (새 줄을 만들 때). null = 목표 안 정함
 const TARGET = {
@@ -28,10 +28,10 @@ const TARGET = {
   boss: [0.9, 1.1],              // 보스 = 황금체를 뺀 10종 평균 ±10% (사용자 2026-12-17)
   wave: [0.9, 1.1],              // 평소 웨이브 ±10% (메인, 사용자가 맡김 2026-12-17)
   chal: [0.9, 1.1],              // 조건 7개 평균 ±10% (메인 안, 사용자 승인 2026-12-17. tools/ctab.js)
-  pact: [1.2, 1.4],              // 어림 목표 (사용자 2026-12-17): 아무 생각 없이 고르면 1.2~1.4배. 크게 벗어날 때만 알림 (PACT_WARN)
+  pact: [0.95, 1.05],            // 기준값(값 / 1.2) = 운용 난이도 수치 OP[op] ±5% (사용자 2026-12-17 T47e). 검사에서 OP 를 곱함
 };
-// 거래 알림 (메인): 값 < lo 면 손해·거의 없음, 값 > hi 면 너무 셈, 잘 맞으면(best) > best 면 너무 셈. 운용 난이도가 있으면 이익 몫(값 - 1)에 OP 배수
-const PACT_WARN = { lo: 1.05, hi: 1.6, best: 1.8 };
+// 거래: 잘 맞으면(가장 좋은 팀) 기준값이 OP x PACT_BEST 를 넘으면 너무 셈 (예전 어림 목표 '잘 맞으면 1.8 까지' = 1.8 / 1.2)
+const PACT_BEST = 1.5;
 // 정의 사본에 드는 수치 (도전 조건 = CHAL 의 키, 거래 = PACT 의 키 앞머리)
 const CHAL_K = { raid: ['rush'], tide: ['tide', 'tideShare'], van: ['van', 'vanMin'], regen: ['regenDelay', 'regenRate'], resist: ['resist'], guard: ['guard'], rubble: ['rubble'] };
 const PACT_K = { glass: 'glass', overheat: 'heat', greed: 'greed', rush: 'rush', hunt: 'hunt', forge: 'forge', focus: 'focus', gamble: 'gamble', relic: 'relic', blood: 'blood', smuggle: 'smuggle',
@@ -177,8 +177,9 @@ function sync(C) {
     for (const id of Object.keys(st.chal)) { const x = st.chal[id]; if (T.NOMEAS.indexOf(id) >= 0) { Object.assign(B.items['chal.' + id], { lo: null, hi: null, val: null, def: dof('chal.' + id), at, src: 'ctab.json', note: '시험장은 기본 무기만이라 상태이상이 없어 못 잼 (판단)' }); continue; } put('chal.' + id, x.rel, `ctab.json 도전 웨이브 ${J.chWn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('chal.' + id), { raw: +x.g.toFixed(3), span: [+x.lo.toFixed(2), +x.hi.toFixed(2)] }); }
     for (const id of Object.keys(st.pact)) {
       const x = st.pact[id];
-      put('pact.' + id, x.val, `ctab.json ${x.measured ? '전투 웨이브 ' + J.paWn + ' x ' : ''}성장(환산식)${id === 'sage' ? ', 판단' : ''}`, at, dof('pact.' + id),
-        { op: x.op, best: +x.best.toFixed(3), fight: +x.fight.toFixed(3), econ: +x.econ.toFixed(3), fire: +x.valF.toFixed(3), note: T.NOTE[id] || '' });
+      put('pact.' + id, x.std, `ctab.json 기준값(값 / ${T.PT.base}) ${x.measured ? '전투 웨이브 ' + J.paWn + ' x ' : ''}성장(환산식)${id === 'sage' ? ', 판단' : ''}`, at, dof('pact.' + id),
+        { op: x.op, raw: +x.val.toFixed(3), best: +x.stdBest.toFixed(3), fight: +x.fight.toFixed(3), econ: +x.econ.toFixed(3), fire: +x.stdF.toFixed(3), note: T.NOTE[id] || '' });
+      Object.assign(B.items['pact.' + id], { lo: TARGET.pact[0], hi: TARGET.pact[1] });
     }
   });
   save(B);
@@ -198,16 +199,17 @@ function check(C, all) {
     if (it.val == null) { if (it.lo != null) { bad.none.push(key); st.push('안 잼'); } else { pend[k] = (pend[k] || 0) + 1; st.push('목표·측정 없음'); } }
     else {
       if (it.def !== now) { bad.stale.push(key); st.push('다시 잼: ' + diff(it.def, now).join(', ')); }
-      if (k === 'pact') {   // 어림 목표: 크게 벗어날 때만 문제로
-        const m = OP[it.op || 0], up = (x) => 1 + (x - 1) * m, lo = up(it.lo), hi = up(it.hi);
-        const w = it.val < PACT_WARN.lo ? '손해·거의 없음' : it.val > up(PACT_WARN.hi) ? '너무 셈' : it.best > up(PACT_WARN.best) ? `잘 맞으면 너무 셈 (${it.best.toFixed(2)})` : '';
-        if (w) { bad.out.push(key); st.push(w); } else if (it.val < lo - 1e-9 || it.val > hi + 1e-9) st.push(`어림 목표 밖 (${lo.toFixed(2)}~${hi.toFixed(2)}, 알림 안 함)`);
+      if (k === 'pact') {   // 기준값 = OP[op] ±5%
+        const m = OP[it.op || 0], lo = it.lo * m, hi = it.hi * m;
+        if (it.val < lo - 1e-9 || it.val > hi + 1e-9) { bad.out.push(key); st.push(outTxt(it.val, lo, hi) + ` (운용 ${it.op || 0}단계 ${m})`); }
+        else if (it.best > m * PACT_BEST) { bad.out.push(key); st.push(`잘 맞으면 너무 셈 (${it.best.toFixed(2)} > ${(m * PACT_BEST).toFixed(2)})`); }
       } else if (it.lo != null && (it.val < it.lo - 1e-9 || it.val > it.hi + 1e-9)) { bad.out.push(key); st.push(outTxt(it.val, it.lo, it.hi)); }
       const fl = (it.flags || []).filter((f) => !f.includes('괜찮음'));
       if (fl.length) { bad.rule.push(key); st.push('규칙 ' + fl.join(', ')); }
       if (!st.length) { ok[k] = (ok[k] || 0) + 1; st.push(it.lo == null ? '(목표 없음)' : '안'); }
     }
-    rows.push([key, it.name, `${fmt(it.val)} (목표 ${it.lo == null ? '-' : fmt(it.lo) + '~' + fmt(it.hi)})${it.at ? ' ' + it.at : ''}`, st.join(' / '), it.note]);
+    const om = k === 'pact' ? OP[it.op || 0] : 1;   // 거래 목표 = 운용 난이도 수치 x (0.95~1.05)
+    rows.push([key, it.name, `${fmt(it.val)} (목표 ${it.lo == null ? '-' : fmt(it.lo * om) + '~' + fmt(it.hi * om)})${it.at ? ' ' + it.at : ''}`, st.join(' / '), it.note]);
   }
   const rw = rewards(C, Object.assign({}, ITEM_W0, B.itemW || {}));
   for (const r of rw) {

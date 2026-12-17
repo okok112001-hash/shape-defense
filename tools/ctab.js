@@ -23,7 +23,9 @@ const CH_WN = [4, 10], PA_WN = 10, LV = 40;
 const N0 = 7, H = 7;                     // 거래: 첫 천칭(웨이브 7)에 맺고 다음 천칭(7웨이브 뒤)까지
 const TOL = 0.10;
 const NOMEAS = ['resist'];   // 시험장으로 못 재는 도전 조건 (기본 무기에 상태이상이 없음)
-const PT = { lo: 1.2, hi: 1.4, best: 1.8, warnLo: 1.05, warnHi: 1.6 };   // 거래 어림 목표 (사용자). warn: 크게 벗어난 것만 알림 (메인)
+// 거래 목표 (사용자 2026-12-17, T47e): 기준값 = 값 / base (거래는 안 맺을 때보다 20% 세야 '1'). 목표 = 운용 난이도 수치 OP[op] (1 / 1.15 / 1.3 / 1.5) ±tol.
+// 잘 맞으면(가장 좋은 팀) 기준값이 OP x best 를 넘으면 너무 셈 (예전 어림 목표 '잘 맞으면 1.8 까지' = 1.8/1.2)
+const PT = { base: 1.2, tol: 0.05, best: 1.5 };
 
 /* ---------- 시험장에 얹는 것 ---------- */
 // 도전 조건: S.ch 를 걸면 난이도가 n+2 (tD), 조건은 startWave·waveSpawn 이 읽는다. 잡석은 첫 웨이브라 waveGo 를 안 거쳐 여기서 놓는다
@@ -147,7 +149,9 @@ const lpad = (s, n) => ' '.repeat(Math.max(0, n - width(s))) + String(s);
 const gm = (xs) => Math.exp(xs.reduce((a, b) => a + b, 0) / xs.length);
 const key = (r) => r.k + '|' + r.id + '|' + r.wn + '|' + r.t;
 function itemW() { const f = path.join(__dirname, 'budget.json'); const B = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; return Object.assign({ part: 0.3, gold: 3.3 }, B.itemW || {}); }
-const OPS = { path: 1, focus: 1, gate: 1, interest: 1, thick: 2, rapid: 2, supply: 2 };   // 운용 난이도 (메인 판단): 1 정비 때 한 번, 2 웨이브 중 가끔, 3 계속
+// 운용 난이도 (사용자 2026-12-17, T47e): 0 자동·상시(배치 한 번·원래 하던 일 포함) 1 가끔 행동하거나 득을 보기까지 오래 버팀 2 웨이브 중 자주 행동하거나 큰 위험을 늘 안고 감 3 웨이브 중 계속.
+// 근거는 docs/tasks.md T47e. 나머지는 0
+const OPS = { gate: 2, interest: 2, thick: 2, rapid: 2, brink: 2, supply: 1, long: 1 };
 const NOTE = { focus: '5번 레인이 빔. 배치는 5자루 때 것 그대로 (넓은 무기를 5번 쪽으로 옮기면 덜 잃음, 못 잼)', brink: '켜졌을 때 값 (기지 체력 40% 아래일 때만)', long: `${H}웨이브 막은 뒤 (계속 커짐)`, sage: '증강 값으로 판단 (측정 아님)', forge: '용해로 할인은 안 셈 (기준 플레이어가 안 녹임)', interest: '잘 맞으면 = 재화를 쌓아 둠', relic: '-10강을 다시 올리는 조각과 전설 파츠', supply: '상자를 다 깸', hunt: '보스 둘, 보상·보스 재화 넷' };
 function stats(J, C) {
   const ln = new Map(); for (const r of J.res) if (r.lnM != null) ln.set(key(r), r.lnM);
@@ -171,6 +175,8 @@ function stats(J, C) {
     const e = econ(C, IW, id, N0, H, false), es = id === 'interest' ? econ(C, IW, id, N0, H, true) : e, ef = econ(C, IW, id, N0, H, false, true);
     const op = OPS[id] || 0, opm = require('./budget.js').OP[op];
     out.pact[id] = { fight: cb, fLo: cmn, fHi: cmx, econ: e.f, econS: es.f, econF: ef.f, valF: cb * ef.f, dLv: e.dLv, val: cb * e.f, best: cmx * es.f, op, opm, measured: !!PSET[id] };
+    const x = out.pact[id]; x.std = x.val / PT.base; x.stdBest = x.best / PT.base; x.stdF = x.valF / PT.base;   // 기준값 (1 = 안 맺을 때보다 20% 셈)
+    x.j = x.std < opm * (1 - PT.tol) - 1e-9 ? '약함' : x.std > opm * (1 + PT.tol) + 1e-9 ? '셈' : x.stdBest > opm * PT.best ? '잘 맞으면 셈' : '안';
   }
   C.CRATE.p = cp;
   return out;
@@ -193,16 +199,16 @@ function report(J, C) {
   L.push(`판정 = 평균 대비 1±${TOL}. 최저·최고는 팀·웨이브 사이.`);
   L.push('');
   L.push(`== 거래 (값 = 전투 x 성장. 전투 = 웨이브 ${J.paWn} 시험장 M* 비, 성장 = 웨이브 ${N0} 에 맺고 ${H}웨이브 뒤 팀 공격력 비) ==`);
-  L.push(pad('', 15) + lpad('전투', 7) + lpad('최저', 6) + lpad('최고', 6) + lpad('성장', 7) + lpad('값', 7) + lpad('잘 맞으면', 10) + lpad('화력값', 8) + lpad('운용', 5) + '  판정');
-  const rows = C.PACT_IDS.filter((id) => st.pact[id]).sort((a, b) => st.pact[b].val - st.pact[a].val);
+  L.push(pad('', 15) + lpad('전투', 7) + lpad('최저', 6) + lpad('최고', 6) + lpad('성장', 7) + lpad('값', 7) + lpad('기준값', 8) + lpad('목표', 6) + lpad('잘 맞으면', 10) + lpad('화력값', 8) + '  판정');
+  const rows = C.PACT_IDS.filter((id) => st.pact[id]).sort((a, b) => st.pact[b].std / st.pact[b].opm - st.pact[a].std / st.pact[a].opm);
   for (const id of rows) {
-    const x = st.pact[id], lo = 1 + (PT.lo - 1) * x.opm, hi = 1 + (PT.hi - 1) * x.opm;
-    const j = x.val < PT.warnLo ? '손해·거의 없음' : x.val > 1 + (PT.warnHi - 1) * x.opm ? '너무 셈' : x.best > 1 + (PT.best - 1) * x.opm ? '잘 맞으면 너무 셈' : x.val < lo || x.val > hi ? '(어림 목표 밖)' : '안';
-    L.push(pad(C.PACTS[id].name, 15) + (x.measured ? lpad(x.fight.toFixed(2), 7) + lpad(x.fLo.toFixed(2), 6) + lpad(x.fHi.toFixed(2), 6) : lpad('-', 7) + lpad('', 12)) + lpad(x.econ.toFixed(2), 7) + lpad(x.val.toFixed(2), 7) + lpad(x.best.toFixed(2), 10) + lpad(x.valF.toFixed(2), 8) + lpad(x.op ? 'x' + x.opm : '', 5)
-      + '  ' + j + (NOTE[id] ? '  (' + NOTE[id] + ')' : ''));
+    const x = st.pact[id], j = x.j === '안' ? '안' : x.j === '잘 맞으면 셈' ? '잘 맞으면 셈' : (x.j + ' ' + pct(x.std / x.opm));
+    L.push(pad(C.PACTS[id].name, 15) + (x.measured ? lpad(x.fight.toFixed(2), 7) + lpad(x.fLo.toFixed(2), 6) + lpad(x.fHi.toFixed(2), 6) : lpad('-', 7) + lpad('', 12)) + lpad(x.econ.toFixed(2), 7) + lpad(x.val.toFixed(2), 7)
+      + lpad(x.std.toFixed(2), 8) + lpad(x.opm.toFixed(2), 6) + lpad(x.stdBest.toFixed(2), 10) + lpad(x.stdF.toFixed(2), 8) + '  ' + j + (NOTE[id] ? '  (' + NOTE[id] + ')' : ''));
   }
-  L.push(`목표(사용자, 어림): 값 ${PT.lo}~${PT.hi}, 잘 맞으면 ${PT.best} 까지. 알림은 크게 벗어날 때만: 값 < ${PT.warnLo} 이면 손해, 값 > ${PT.warnHi} 면 너무 셈, 잘 맞으면 > ${PT.best} (운용 난이도가 있으면 이익 몫에 그 배수).`);
-  L.push('전투: 팀 8개 기하 평균, 최저·최고는 팀 사이. 잘 맞으면 = 가장 좋은 팀의 전투 x 성장(이자는 재화를 쌓아 둠). 성장 몫이 1 인 거래는 전투만, 전투가 - 인 거래는 성장만(시험장에 안 닿음).');
+  L.push(`값 = 안 맺은 것 대비. 기준값 = 값 / ${PT.base} (사용자 2026-12-17: 거래는 안 맺을 때보다 20% 세야 기준 1). 목표 = 운용 난이도 수치(0단계 1, 1단계 1.15, 2단계 1.3, 3단계 1.5) ±${PT.tol * 100}%, 맞추기 어려우면 사용자에게 물음.`);
+  L.push(`잘 맞으면 = 가장 좋은 팀의 전투 x 성장(이자는 재화를 쌓아 둠)의 기준값. 목표 x ${PT.best} 를 넘으면 '잘 맞으면 셈'. 화력값도 기준값.`);
+  L.push('전투: 팀 8개 기하 평균, 최저·최고는 팀 사이. 성장 몫이 1 인 거래는 전투만, 전투가 - 인 거래는 성장만(시험장에 안 닿음).');
   L.push(`성장: 재화 -> 생성 -> 조각 -> 다섯 자루 강화(econ.js). 파츠·아이템은 T43 값(평균 생성 파츠 ${itemW().part} W, 황금 티켓 ${itemW().gold} W)으로 쳐서 끝 웨이브의 공격력으로.`);
   L.push('화력값 = 파츠를 화력 값(영웅 파츠 = 한 무기 공격력 +21%)으로 친 값. T43 판단 값이 화력의 약 3배라 파츠를 많이 주고받는 거래(사냥철·용광로·보급 독점·행운의 동전·유물)는 이쪽이 작다. 파츠 칸은 15개뿐이라 많이 받은 파츠는 실제로는 녹인다(안 셈).');
   return { txt: L.join('\n'), st };
