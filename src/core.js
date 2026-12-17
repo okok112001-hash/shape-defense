@@ -871,7 +871,7 @@ const PACTS = {
   sweep:    { name: '소탕전',        up: '웨이브에 나오는 적 수 -30% (재화는 그대로)', dn: '보스 체력 +30%' },
   brink:    { name: '벼랑 끝',       up: '기지 체력이 30% 아래면 모든 무기 피해 +55%', dn: '기지 회복 효과 절반' },
   path:     { name: '외길',          up: '강화가 가장 높은 무기 피해 +100%',      dn: '나머지 무기 피해 -10%' },
-  fat:      { name: '비만화',        up: '적 이동 속도 -50%',                  dn: '적 체력 +30%' },
+  fat:      { name: '비만화',        up: '적 이동 속도 -50%',                  dn: '적 체력 +25%' },
   grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +15%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
   warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 15초 동안 무기가 쏘지 않음' },
   // T15d 재화·보상 거래 4개
@@ -897,7 +897,7 @@ const PACT = {   // 수치는 한곳에
   // long: x(longBase + longStep·k), k = 받은 뒤 막은 웨이브 수 (예전 방식은 받은 뒤 PREP.span 초마다 1). brink: 기지 체력 brinkHp 아래
   longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1, sweepHp: 1.3, sweepMobHp: 1, sweepN: 0.7,   // 소탕전 (T47g): 웨이브 적 수 x sweepN (시험장 1.03, 사용자: 정수로 딱 떨어지는 값). 일반 적 피해 sweepMob·체력 sweepMobHp 는 안 씀 (체력 -50% 도 0.91)
   brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
-  pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.3, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 15, warmOld: 1 / 6,
+  pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.25, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 15, warmOld: 1 / 6,
   // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (생성 loanN 번의 비용 합), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
   intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK

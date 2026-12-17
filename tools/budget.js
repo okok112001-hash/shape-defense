@@ -178,7 +178,7 @@ function sync(C) {
     for (const id of Object.keys(st.pact)) {
       const x = st.pact[id];
       put('pact.' + id, x.std, `ctab.json 기준값(값 / ${T.PT.base}) ${x.measured ? '전투 웨이브 ' + J.paWn + ' x ' : ''}성장(환산식)${id === 'sage' ? ', 판단' : ''}`, at, dof('pact.' + id),
-        { op: x.op, raw: +x.val.toFixed(3), best: +x.stdBest.toFixed(3), fight: +x.fight.toFixed(3), econ: +x.econ.toFixed(3), fire: +x.stdF.toFixed(3), note: T.NOTE[id] || '' });
+        { op: x.op, raw: +x.val.toFixed(3), best: +x.stdBest.toFixed(3), fight: +x.fight.toFixed(3), econ: +x.econ.toFixed(3), fire: +x.stdF.toFixed(3), note: T.NOTE[id] || '', judge: T.JUDGE.indexOf(id) >= 0 ? 1 : undefined });
       Object.assign(B.items['pact.' + id], { lo: TARGET.pact[0], hi: TARGET.pact[1] });
     }
   });
@@ -218,12 +218,15 @@ function check(C, all) {
     if (st !== '안') bad.out.push(r.key); else ok.reward = (ok.reward || 0) + 1;
     rows.push([r.key, r.name, `${fmt(r.val)} (목표 ${fmt(r.lo)}~${fmt(r.hi)}) 계산`, st, r.info || '']);
   }
+  // 판단 값인 항목(it.judge, T47h 사용자 2026-12-18)의 '밖' 은 따로 묶고 문제 수에 안 셈 (시험장이 못 재는 몫을 판단으로 둔 것)
+  const jOut = bad.out.filter((k) => B.items[k] && B.items[k].judge); bad.out = bad.out.filter((k) => jOut.indexOf(k) < 0);
   const nBad = bad.out.length + bad.stale.length + bad.miss.length + bad.none.length + bad.rule.length;
-  L.push(`예산표 검사 (tools/budget.json): 문제 ${nBad}개`);
+  L.push(`예산표 검사 (tools/budget.json): 문제 ${nBad}개` + (jOut.length ? ` (판단 값의 밖 ${jOut.length}개는 따로)` : ''));
   const show = (key) => { const r = rows.find((x) => x[0] === key); return r ? `  ${r[0]} ${r[1]}: ${r[2]} - ${r[3]}` : `  ${key}`; };
   if (bad.miss.length) { L.push('표에 없음 (--sync 로 줄을 만들고 잰다):'); for (const k of bad.miss) L.push('  ' + k + ' ' + nameOf(C, k)); }
   if (bad.stale.length) { L.push('다시 잼 (정의가 바뀜):'); for (const k of bad.stale) L.push(show(k)); }
   if (bad.out.length) { L.push('밖:'); for (const k of bad.out.filter((k) => bad.stale.indexOf(k) < 0)) L.push(show(k)); }
+  if (jOut.length) { L.push('밖 (판단 값, 시험장이 못 잼):'); for (const k of jOut.filter((k) => bad.stale.indexOf(k) < 0)) L.push(show(k) + (B.items[k].note ? ` (${B.items[k].note})` : '')); }
   if (bad.rule.length) { L.push('규칙 (무기 격차 ②③):'); for (const k of bad.rule.filter((k) => bad.out.indexOf(k) < 0 && bad.stale.indexOf(k) < 0)) L.push(show(k)); }
   if (bad.none.length) { L.push('안 잼:'); for (const k of bad.none) L.push(show(k)); }
   const cnt = (k) => Object.keys(B.items).filter((x) => x.startsWith(k + '.')).length;

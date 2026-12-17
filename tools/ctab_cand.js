@@ -22,7 +22,7 @@ const WN = 10, LV = 40;
 // PACT·PIPE_THICK 을 처음 값으로 (후보가 더한 키도 지움)
 function reset(C, P0, T0) { for (const [o, j] of [[C.PACT, P0], [C.PIPE_THICK, T0]]) { const v = JSON.parse(j); for (const k of Object.keys(o)) if (!(k in v)) delete o[k]; Object.assign(o, v); } }
 function jobSpec(Core, j) {
-  const s = CT.spec({ k: 'pact', id: j.id, team: j.team, wn: WN });
+  const s = CT.spec({ k: 'pact', id: j.id, team: j.team, wn: WN, x: j.x });
   const o = j.o || {}, add0 = s.add;
   if (o.boss) s.boss = o.boss;
   s.add = (C, S) => {
@@ -42,7 +42,7 @@ if (!isMainThread && require.main === module) {
     if (j.ev) new Function('Core', j.ev)(Core);
     const seeds = Array.from({ length: j.seeds }, (_, i) => 1 + i);
     const r = A.findM(jobSpec(Core, j), seeds, { guess: G.GUESS(WN) });
-    parentPort.postMessage({ tag: j.tag, t: j.t, lnM: r.fail ? null : r.lnM, fail: r.fail || null, sims: r.sims });
+    parentPort.postMessage({ tag: j.tag, t: j.t, x: j.x || undefined, lnM: r.fail ? null : r.lnM, fail: r.fail || null, sims: r.sims });
   });
 } else if (require.main === module) {
   const outF = arg('out', path.join(__dirname, 'ctab_cand.json')), repF = outF.replace(/\.json$/, '_report.txt');
@@ -61,11 +61,11 @@ if (!isMainThread && require.main === module) {
   const save = () => fs.writeFileSync(outF, JSON.stringify(J));
   const fin = () => { save(); const txt = report(J, C0); fs.writeFileSync(repF, txt + '\n'); console.log(txt); };
   if (show) { fin(); process.exit(0); }
-  const have = new Set(J.res.map((r) => r.tag + '|' + r.t)), jobs = [];
-  for (const c of Object.values(J.cands)) for (let t = 0; t < TEAMS.length; t++) {
-    if (c.pick || c.econOnly || have.has(c.tag + '|' + t)) continue;
-    const tm = c.o && c.o.perm ? c.o.perm.map((i) => arr[t][i]) : arr[t];
-    jobs.push({ tag: c.tag, id: c.id, ev: c.ev || '', o: c.o || {}, t, team: tm, seeds: seedsN });
+  const have = new Set(J.res.map((r) => r.tag + '|' + r.t + '|' + (r.x || ''))), jobs = [];
+  for (const c of Object.values(J.cands)) for (let t = 0; t < TEAMS.length; t++) for (const v of vx(C0, c)) {
+    if (c.pick || c.econOnly || have.has(c.tag + '|' + t + '|' + v.x)) continue;
+    const pm = c.o && c.o.perm || CT.perm(v.x), tm = pm ? pm.map((i) => arr[t][i]) : arr[t];
+    jobs.push({ tag: c.tag, id: c.id, ev: c.ev || '', o: c.o || {}, x: v.x || undefined, t, team: tm, seeds: seedsN });
   }
   jobs.sort((a, b) => (/rapid|mixed|gate/.test(b.id) || !!(b.o && b.o.boss)) - (/rapid|mixed|gate/.test(a.id) || !!(a.o && a.o.boss)));
   const t0 = Date.now(), ms0 = J.ms || 0, nW = Math.min(jobs.length, os.cpus().length);
@@ -81,8 +81,12 @@ if (!isMainThread && require.main === module) {
   }
 }
 
-// 기준 판의 lnM (팀 t)
-function baseLn(J, c, t) {
+// 재는 변형 (T47h): 후보에 o 가 없으면 ctab.js 와 같은 변형(vars: 판 거래 5개 이음, 고집 불통 보스 평균, 집중·외길 고르기), 있으면 예전처럼 하나
+function vx(C, c) { return (c.o && Object.keys(c.o).length) || c.base ? [{ x: '', b: null }] : CT.vars(C, c.id).v; }
+function vc(C, c) { return (c.o && Object.keys(c.o).length) || c.base ? 'max' : CT.vars(C, c.id).c; }
+// 기준 판의 lnM (팀 t). x: 변형이면 ctab.json 의 같은 변형 기준 (거래 없음)
+function baseLn(J, c, t, x) {
+  if (x != null) { const P = JSON.parse(fs.readFileSync(path.join(__dirname, 'ctab.json'), 'utf8')); const r = P.res.find((y) => y.k === 'pact' && y.id === '' && y.wn === WN && y.t === t && (y.x || '') === x); return r ? r.lnM : null; }
   if (c.base) { const r = J.res.find((x) => x.tag === c.base && x.t === t); return r ? r.lnM : null; }
   if (c.o && c.o.boss && c.o.boss !== 'giant') {
     const B = JSON.parse(fs.readFileSync(path.join(__dirname, 'btab.json'), 'utf8'));
@@ -98,14 +102,20 @@ function report(J, C) {
   const BD = require('./budget.js'), IW = (() => { const f = path.join(__dirname, 'budget.json'); const B = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; return Object.assign({ part: 0.3, gold: 3.3 }, B.itemW || {}); })();
   const L = [`거래 후보 (T47g, ctab_cand.js). 웨이브 ${WN} 시험장, 강화 ${LV}, 팀 ${TEAMS.length}개. 기준값 = 값 / ${CT.PT.base}, 목표 = 운용 난이도 수치 ±${CT.PT.tol * 100}%`, ''];
   L.push(pad('후보', 22) + lp('전투', 7) + lp('최저', 6) + lp('최고', 6) + lp('성장', 7) + lp('값', 7) + lp('기준값', 8) + lp('목표', 6) + lp('잘맞음', 8) + '  판정  바꾼 값');
-  const lnOf = (tag, t) => { const r = J.res.find((x) => x.tag === tag && x.t === t); return r ? r.lnM : null; };
+  const lnOf = (tag, t, vx0) => { const r = J.res.find((x) => x.tag === tag && x.t === t && (x.x || '') === (vx0 || '')); return r ? r.lnM : null; };
   const P0 = JSON.stringify(C.PACT), T0 = JSON.stringify(C.PIPE_THICK);
   for (const c of Object.values(J.cands)) {
     if (!c.id) continue;
     const d = [];
     for (let t = 0; t < TEAMS.length; t++) {
       const tags = c.pick || [c.tag]; let best = null;
-      for (const tg of tags) { const cc = J.cands[tg] || c, a = baseLn(J, cc, t), b = lnOf(tg, t); if (a != null && b != null && (best == null || b - a > best)) best = b - a; }
+      for (const tg of tags) {
+        const cc = J.cands[tg] || c, V = vx(C, cc), ds = [];
+        for (const v of V) { const a = baseLn(J, cc, t, v.b), b = lnOf(tg, t, v.x); if (a != null && b != null) ds.push(b - a); }
+        if (ds.length < V.length) continue;
+        const g = vc(C, cc) === 'mean' ? ds.reduce((p, q) => p + q, 0) / ds.length : Math.max(...ds);
+        if (best == null || g > best) best = g;
+      }
       if (best != null) d.push(best);
     }
     const nd = c.econOnly ? 0 : d.length;

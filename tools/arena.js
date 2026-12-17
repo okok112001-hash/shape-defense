@@ -2,6 +2,7 @@
 /* 시험장 (T47a): 연결 모드 웨이브 하나를 정해진 상태로 돌려 M*(팀이 버티는 적 체력 배수) 하나를 낸다.
    입력: 웨이브 번호 wn, 무기 5종(칸 순서)과 강화 단계 lv, 웨이브 종류 v, 보스, 더할 것(ev: Core 를 받는 함수 글).
    판은 고정: 무기마다 자기 열 0~3행 = 4개 이음(공속 x1.25), 4행은 옆 열 종류라 아무 데도 안 이어진다.
+   spec.links = 5 면 열 전체 = 5개 이음 (T47h, 사용자 2026-12-18: 판 거래는 실제 플레이의 평균 이음 5개 판으로, 거래 없는 기준도 같은 판으로 잰다).
    보스는 기본 거대체. 판 보스(부식·봉쇄·망령·교란·석화·황금)는 가상 플레이어가 mv 초(기본 1)마다 블록 하나를 옮겨 고정 판(4개 이음)으로 되돌린다
    (T47b, boss_sim.js 의 빔 탐색 + 망치를 가까운 돌로 끌고 가 깸. 판이 고정 판 그대로면 아무것도 안 함). 보급 상자 없음, 기지 무적.
    M*: 기지 피해 = 기준 피해 x TARGET 이 되는 적 체력 배수 (eq_lib.findM 과 같은 방식: 구간 잡기 + 이분법 + 직선 맞춤).
@@ -25,19 +26,20 @@ function init(corePath) {
 }
 // 강화 단계: 주면 그대로, 안 주거나 'ref' 면 환산식의 기준 (진화 무기는 안 재므로 100 까지)
 function lvOf(spec) { return spec.lv == null || spec.lv === 'ref' ? Math.min(Core.CFG.maxLv, Math.round(E.refLv(spec.wn))) : spec.lv; }
-// 고정 판: 열 k 의 0~3행 = 무기 k 종류, 4행 = 무기 (k+1)%5 종류
+// 고정 판: 열 k 의 0~(LK-1)행 = 무기 k 종류, 나머지 행 = 무기 (k+1)%5 종류 (LK = 무기마다 이음 수, 기본 4)
+let LK = 4;
 function fixBoard(types) {
   const b = Core.S.m3;
   for (let r = 0; r < b.R; r++) for (let c = 0; c < b.C; c++) {
     const o = b.g[r * b.C + c];
     for (const k of Object.keys(o)) if (k !== 'id') delete o[k];
-    o.s = types[r < 4 ? c : (c + 1) % b.C]; o.fy = 0;
+    o.s = types[r < LK ? c : (c + 1) % b.C]; o.fy = 0;
   }
   b.jw = null; b.sw = null;
 }
-// 가상 플레이어 (T47b): 판이 고정 판(무기마다 4개 이음, 능력 블록 없음)에서 벗어났을 때만 움직인다.
+// 가상 플레이어 (T47b): 판이 고정 판(무기마다 LK 개 이음, 능력 블록 없음)에서 벗어났을 때만 움직인다.
 // 값 = 무기마다 f x (0.5 + 0.25 x (min(이음, 4) − 1)) + 블록이 제 무기 열 가까이 있는 작은 값. f: 봉쇄 0, 부식 0.5, 망령 −1, 예고(부식 0.8, 망령 0.2)
-// 4개를 넘는 이음은 값에 안 쳐서, 보스가 없을 때와 같은 판을 목표로 한다 (보스끼리 비교하려고). 망치가 있으면(위험한 블록이 없을 때) 망치를 가까운 돌 쪽으로 한 칸씩.
+// LK 개를 넘는 이음은 값에 안 쳐서, 보스가 없을 때와 같은 판을 목표로 한다 (보스끼리 비교하려고). 망치가 있으면(위험한 블록이 없을 때) 망치를 가까운 돌 쪽으로 한 칸씩.
 const E25 = []; for (let i = 0; i < 25; i++) { if (i % 5 < 4) E25.push([i, i + 1]); if (i < 20) E25.push([i, i + 5]); }
 function boardVal(b, S) {
   let v = 0; const g = b.g, L = Core.pipeLinks(b);
@@ -47,13 +49,13 @@ function boardVal(b, S) {
     const [n, cells] = L[k]; if (!n) continue;
     let f = 1;
     for (const i of cells) { const o = g[i]; if (o.sl) f = 0; else if (o.gh) f = -1; else if (o.ru) f = Math.min(f, 0.5); else if (o.ruw) f = Math.min(f, 0.8); else if (o.ghw) f = Math.min(f, 0.2); }
-    v += f * (0.5 + 0.25 * (Math.min(n, 4) - 1));
+    v += f * (0.5 + 0.25 * (Math.min(n, LK) - 1));
   }
   return v;
 }
 function boardOk(b, S) {   // 고정 판 그대로인가 (움직일 일이 없나)
   const L = Core.pipeLinks(b);
-  for (let k = 0; k < 5; k++) if (S.slots[k] && L[k][0] < 4) return false;
+  for (let k = 0; k < 5; k++) if (S.slots[k] && L[k][0] < LK) return false;
   for (const o of b.g) if (o.sl || o.gh || o.ru || o.ruw || o.ghw || o.hm || o.pt) return false;
   return true;
 }
@@ -107,6 +109,7 @@ function boardMove(S) {
 // 한 웨이브: 기지 피해 (기지 피해 배수는 같은 웨이브끼리 같아 그대로 둠)
 function runWave(spec, M, seed) {
   const team = spec.team, v = spec.v || 'mix', lv = lvOf(spec);
+  LK = spec.links || 4;
   for (const k of Core.WAVE_IDS) Core.WAVES[k].p = k === v ? 1 : 0;
   Core.seed(seed);
   const pick = team && team.every(Boolean) ? team : Core.WEAPON_IDS.slice(0, 5);

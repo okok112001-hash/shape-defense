@@ -1,0 +1,10 @@
+[
+ {"tag":"thick+60","id":"thick","ev":"Core.PIPE_THICK.step=0.6"},
+ {"tag":"thick+50","id":"thick","ev":"Core.PIPE_THICK.step=0.5"},
+ {"tag":"focus+35","id":"focus","ev":"Core.PACT.focusDmg=1.35"},
+ {"tag":"focus+40","id":"focus","ev":"Core.PACT.focusDmg=1.4"},
+ {"tag":"rapid x2.5","id":"rapid","ev":"Core.PACT.rapidDmg=2.5"},
+ {"tag":"rapid x3","id":"rapid","ev":"Core.PACT.rapidDmg=3"},
+ {"tag":"mixed gold4","id":"mixed","ev":"Core.PACT.mixGold=4"},
+ {"tag":"thick now","id":"thick"}
+]

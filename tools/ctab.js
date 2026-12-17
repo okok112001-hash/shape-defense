@@ -25,7 +25,8 @@ const N0 = 7, H = 7;                     // 거래: 첫 천칭(웨이브 7)에 �
 //   맺은 다음 웨이브부터 END 까지 웨이브마다의 값(전투 x 그 웨이브까지의 성장)의 기하 평균, 그것을 맺는 시점끼리 기하 평균
 const N0S = [7, 14, 21], END = 30;
 const TOL = 0.10;
-const NOMEAS = ['resist'];   // 시험장으로 못 재는 도전 조건 (기본 무기에 상태이상이 없음)
+const NOMEAS = ['resist'];
+const JUDGE = ['blood', 'sage'];   // 판단 값인 거래 (T47h: 검사에서 '밖' 을 따로 묶음. 피의 계약 = 회복을 시험장이 못 잼, 현자의 눈 = 증강 값으로 셈)   // 시험장으로 못 재는 도전 조건 (기본 무기에 상태이상이 없음)
 // 거래 목표 (사용자 2026-12-17, T47e): 기준값 = 값 / base (거래는 안 맺을 때보다 20% 세야 '1'). 목표 = 운용 난이도 수치 OP[op] (1 / 1.15 / 1.3 / 1.5) ±tol.
 // 잘 맞으면(가장 좋은 팀) 기준값이 OP x best 를 넘으면 너무 셈 (예전 어림 목표 '잘 맞으면 1.8 까지' = 1.8/1.2)
 const PT = { base: 1.2, tol: 0.05, best: 1.5 };
@@ -44,10 +45,26 @@ const PSET = {
   mixed: { add: (C, S) => C.mixedPut(S.m3) },
 };
 const pactAdd = (id) => (C, S) => { if (!id) return; S.pacts.push(id); const f = PSET[id] && PSET[id].add; if (f) f(C, S); for (const w of S.slots) if (w) C.dirty(w); };
+/* 실제 조건에 가깝게 (T47h, 사용자 2026-12-18): 거래마다 재는 판 여럿(변형 x)과 그 기준 판(b, 거래 없음).
+   x 글: 'L5' = 판 5개 이음(판 거래), '@보스' = 그 보스 웨이브, 'u칸' = 그 칸 무기 +1강(외길의 대상, 기준도 같이), 'd칸' = 그 칸 무기를 5번 칸으로 옮김(집중이 버릴 무기).
+   합치기: max = 팀마다 가장 좋은 변형(플레이어가 고름), mean = 팀마다 변형의 평균(보스는 무작위). 나머지 거래는 x '' 하나 (판 4개 이음, 거대체). */
+const BOARD = ['thick', 'mixed', 'rapid', 'gate'];
+function vars(C, id) {
+  if (id === 'focus') return { c: 'max', v: [0, 1, 2, 3, 4].map((k) => ({ x: 'd' + k, b: '' })) };
+  if (id === 'path') return { c: 'max', v: [0, 1, 2, 3, 4].map((k) => ({ x: 'u' + k, b: 'u' + k })) };
+  if (id === 'gate') return { c: 'mean', v: C.BOSS_IDS.map((bo) => ({ x: 'L5' + (bo === 'giant' ? '' : '@' + bo), b: 'L5' + (bo === 'giant' ? '' : '@' + bo) })) };
+  if (BOARD.indexOf(id) >= 0) return { c: 'max', v: [{ x: 'L5', b: 'L5' }] };
+  return { c: 'max', v: [{ x: '', b: '' }] };
+}
+const perm = (x) => { const m = /^d(\d)$/.exec(x || ''); if (!m) return null; const k = +m[1], p = [0, 1, 2, 3, 4].filter((i) => i !== k); p.push(k); return p; };
 const spec = (j) => {
-  const s = { team: j.team, wn: j.wn, lv: LV, boss: 'giant', mv: 1 };
+  const x = j.x || '', s = { team: j.team, wn: j.wn, lv: LV, boss: 'giant', mv: 1 };
+  if (/L5/.test(x)) s.links = 5;
+  const bo = /@(\w+)/.exec(x); if (bo) s.boss = bo[1];
   if (j.k === 'chal') s.add = chalAdd(j.id);
   else { s.add = pactAdd(j.id); if (j.id && PSET[j.id].post) s.post = PSET[j.id].post; }
+  const up = /^u(\d)$/.exec(x);
+  if (up) { const a0 = s.add, k = +up[1]; s.add = (C, S) => { const w = S.slots[k]; if (w) { w.lv += 1; w.hi = w.lv; C.dirty(w); } a0(C, S); }; }
   return s;
 };
 
@@ -167,18 +184,18 @@ const width = (s) => [...String(s)].reduce((a, c) => a + (c.charCodeAt(0) > 0x2e
 const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - width(s)));
 const lpad = (s, n) => ' '.repeat(Math.max(0, n - width(s))) + String(s);
 const gm = (xs) => Math.exp(xs.reduce((a, b) => a + b, 0) / xs.length);
-const key = (r) => r.k + '|' + r.id + '|' + r.wn + '|' + r.t;
+const key = (r) => r.k + '|' + r.id + '|' + r.wn + '|' + r.t + '|' + (r.x || '');
 function itemW() { const f = path.join(__dirname, 'budget.json'); const B = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; return Object.assign({ part: 0.3, gold: 3.3 }, B.itemW || {}); }
 // 운용 난이도 (사용자 2026-12-17, T47e): 0 자동·상시(배치 한 번·원래 하던 일 포함) 1 가끔 행동하거나 득을 보기까지 오래 버팀 2 웨이브 중 자주 행동하거나 큰 위험을 늘 안고 감 3 웨이브 중 계속.
 // 근거는 docs/tasks.md T47e. 나머지는 0
 const OPS = { gate: 2, interest: 2, thick: 2, rapid: 2, brink: 2, hunt: 2, supply: 1, long: 1 };   // 사냥철 2 (사용자 T47g)
-const NOTE = { focus: '배치는 5자루 때 것 그대로, 5번 칸 무기가 사라짐. 사라질 무기를 고르면 전투 0.96 (ctab_cand, T47g)', brink: '켜졌을 때 값 (기지 체력 30% 아래일 때만)', long: `${H}웨이브 막은 뒤로 잼, 성장 칸 = 평생 동안 쌓인 수의 비`, sage: '증강 값으로 판단 (측정 아님)', forge: '맺은 뒤 받는 파츠는 모두 녹여 제조한다고 셈', interest: '판정은 재화를 쌓아 둠 (운용 2단계의 행동)', relic: '전설 파츠 둘, 다음 웨이브 생성 금지', supply: '상자를 다 깸', hunt: '보스 셋(거대체), 마지막 보스만 보스 파츠. 보스 4종 평균 기준값 약 1.23 (ctab_cand)', gate: '거대체 웨이브. 판 보스(부식·망령·봉쇄) 웨이브는 1.26~1.31, 보스 평균 약 1.35 (ctab_cand)', path: '대상 = 왼쪽 칸(강화가 같아서). 가장 좋은 칸이면 1.00 (ctab_cand)', blood: '판단 값 (사용자 T47g: 회복으로는 시험장 값이 거의 안 오름)', sweep: '득 = 적 수 -30% (T47g)' };
+const NOTE = { focus: '팀마다 사라질 무기를 골라 가장 좋은 것 (남은 넷은 왼쪽으로 당김), 조각 돌려받음', brink: '켜졌을 때 값 (기지 체력 30% 아래일 때만)', long: `${H}웨이브 막은 뒤로 잼, 성장 칸 = 평생 동안 쌓인 수의 비`, sage: '증강 값으로 판단 (측정 아님)', forge: '맺은 뒤 받는 파츠는 모두 녹여 제조한다고 셈', interest: '판정은 재화를 쌓아 둠 (운용 2단계의 행동)', relic: '전설 파츠 둘, 다음 웨이브 생성 금지', supply: '상자를 다 깸', hunt: '보스 셋(거대체), 마지막 보스만 보스 파츠. 보스 4종 평균 기준값 약 1.23 (ctab_cand)', gate: '판 5개 이음, 보스 11종 웨이브의 평균 (보스는 무작위)', path: '팀마다 대상 칸을 골라 가장 좋은 것 (그 칸 +1강, 기준도 같이)', thick: '판 5개 이음 (기준도)', mixed: '판 5개 이음 (기준도)', rapid: '판 5개 이음 (기준도)', blood: '판단 값 (사용자 T47g: 회복으로는 시험장 값이 거의 안 오름)', sweep: '득 = 적 수 -30% (T47g)' };
 function stats(J, C) {
   const ln = new Map(); for (const r of J.res) if (r.lnM != null) ln.set(key(r), r.lnM);
   const out = { chal: {}, pact: {} };
   for (const id of C.CHAL_IDS) {
     const d = [], per = {};
-    for (const wn of J.chWn) { per[wn] = []; for (let t = 0; t < TEAMS.length; t++) { const a = ln.get('chal||' + wn + '|' + t), b = ln.get('chal|' + id + '|' + wn + '|' + t); if (a != null && b != null) { d.push(a - b); per[wn].push(a - b); } } }
+    for (const wn of J.chWn) { per[wn] = []; for (let t = 0; t < TEAMS.length; t++) { const a = ln.get('chal||' + wn + '|' + t + '|'), b = ln.get('chal|' + id + '|' + wn + '|' + t + '|'); if (a != null && b != null) { d.push(a - b); per[wn].push(a - b); } } }
     if (d.length) out.chal[id] = { g: gm(d), lo: Math.exp(Math.min(...d)), hi: Math.exp(Math.max(...d)), wn: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, v.length ? gm(v) : null])) };
   }
   // 저항: 시험장은 기본 무기만(파츠·스킬 없음)이라 둔화·기절·밀치기가 없어 늘 1.00 -> 평균에서 빼고 판단으로 (STATUS_FREE)
@@ -189,7 +206,11 @@ function stats(J, C) {
   if (A.crateP() != null) C.CRATE.p = A.crateP();   // 시험장이 보급 상자를 꺼 둔 core 면 성장 몫은 원래 확률로
   for (const id of C.PACT_IDS) {
     const d = [];
-    if (PSET[id]) for (let t = 0; t < TEAMS.length; t++) { const a = ln.get('pact||' + J.paWn + '|' + t), b = ln.get('pact|' + id + '|' + J.paWn + '|' + t); if (a != null && b != null) d.push(b - a); }
+    const V = vars(C, id);
+    if (PSET[id]) for (let t = 0; t < TEAMS.length; t++) {
+      const ds = []; for (const v of V.v) { const a = ln.get('pact||' + J.paWn + '|' + t + '|' + v.b), b = ln.get('pact|' + id + '|' + J.paWn + '|' + t + '|' + v.x); if (a != null && b != null) ds.push(b - a); }
+      if (ds.length === V.v.length) d.push(V.c === 'mean' ? ds.reduce((p, q) => p + q, 0) / ds.length : Math.max(...ds));
+    }
     if (PSET[id] && !d.length) continue;
     const cb = d.length ? gm(d) : 1, cmx = d.length ? Math.exp(Math.max(...d)) : 1, cmn = d.length ? Math.exp(Math.min(...d)) : 1;
     const pk = id === 'long' ? longK(C) : null;
@@ -206,7 +227,7 @@ function stats(J, C) {
 const pct = (x) => (x >= 1 ? '+' : '') + ((x - 1) * 100).toFixed(0) + '%';
 function report(J, C) {
   const st = stats(J, C), L = [];
-  L.push(`도전 조건·거래 표 (T47d 시험장 + 환산식). 팀 ${TEAMS.length}개, 시드 ${J.seeds}개, 강화 ${LV}, 판 4개 이음 고정, 보스 거대체, 목표 = 평소 웨이브 무기 없을 때 피해의 ${A.TARGET}`);
+  L.push(`도전 조건·거래 표 (T47d 시험장 + 환산식). 팀 ${TEAMS.length}개, 시드 ${J.seeds}개, 강화 ${LV}, 판 4개 이음 고정(판 거래는 5개, T47h), 보스 거대체(고집 불통은 보스 11종 평균), 목표 = 평소 웨이브 무기 없을 때 피해의 ${A.TARGET}`);
   L.push(`측정 ${J.res.length}개, 걸린 시간 ${(J.ms / 60000).toFixed(1)}분 (CPU ${J.cpu}개)`);
   L.push('');
   L.push(`== 도전 조건 (도전 웨이브 = 난이도 n+${C.CHAL.up}, 세기 = M*(조건 없음) / M*(조건), 1.20 = 20% 셈) ==`);
@@ -242,7 +263,7 @@ if (!isMainThread && require.main === module) {   // 다른 도구가 이 파일
     if (!j) process.exit(0);
     const seeds = Array.from({ length: j.seeds }, (_, i) => 1 + i);
     const r = A.findM(spec(j), seeds, { guess: G.GUESS(j.wn) / (j.k === 'chal' ? 2 : 1) });
-    parentPort.postMessage({ k: j.k, id: j.id, wn: j.wn, t: j.t, lnM: r.fail ? null : r.lnM, fail: r.fail || null, sims: r.sims });
+    parentPort.postMessage({ k: j.k, id: j.id, wn: j.wn, t: j.t, x: j.x || undefined, lnM: r.fail ? null : r.lnM, fail: r.fail || null, sims: r.sims });
   });
 } else if (require.main === module) {
   const outF = arg('out', path.join(__dirname, 'ctab.json')), repF = arg('report', path.join(__dirname, 'ctab_report.txt'));
@@ -264,10 +285,15 @@ if (!isMainThread && require.main === module) {   // 다른 도구가 이 파일
   const arr = TEAMS.map((t) => Wj.arr && Wj.arr[G.tk(t)] || t);
   const t0 = Date.now(), ms0 = J.ms, save = () => { J.ms = ms0 + Date.now() - t0; fs.writeFileSync(outF, JSON.stringify(J)); };
   const have = new Set(J.res.map(key)), jobs = [];
-  const add = (k, id, wn) => { for (let t = 0; t < TEAMS.length; t++) { const j = { k, id, wn, t }; if (have.has(key(j))) continue; have.add(key(j)); jobs.push(Object.assign(j, { team: arr[t], seeds: J.seeds })); } };
+  const add = (k, id, wn, x) => { for (let t = 0; t < TEAMS.length; t++) { const j = { k, id, wn, t }; if (x) j.x = x; if (have.has(key(j))) continue; have.add(key(j)); const p = perm(x); jobs.push(Object.assign(j, { team: p ? p.map((i) => arr[t][i]) : arr[t], seeds: J.seeds })); } };
+  if (only !== 'chal') {   // 거래 측정 변형이 바뀐 옛 결과는 버림 (T47h: 판 거래·집중·외길·고집 불통)
+    const ok = new Set(); for (const id of Core.PACT_IDS.filter((x) => PSET[x])) for (const v of vars(Core, id).v) { ok.add(id + '|' + v.x); ok.add('|' + v.b); }
+    J.res = J.res.filter((r) => r.k !== 'pact' || ok.has(r.id + '|' + (r.x || ''))); have.clear(); for (const r of J.res) have.add(key(r));
+  }
   if (only !== 'pact') for (const wn of CH_WN) for (const id of [''].concat(Core.CHAL_IDS)) add('chal', id, wn);
-  if (only !== 'chal') for (const id of [''].concat(Core.PACT_IDS.filter((x) => PSET[x]))) add('pact', id, PA_WN);
-  jobs.sort((a, b) => (b.id === 'rubble' || b.id === 'mixed' || b.id === 'rapid') - (a.id === 'rubble' || a.id === 'mixed' || a.id === 'rapid') || b.wn - a.wn);
+  if (only !== 'chal') for (const id of Core.PACT_IDS.filter((x) => PSET[x])) for (const v of vars(Core, id).v) { add('pact', '', PA_WN, v.b); add('pact', id, PA_WN, v.x); }
+  const heavy = (j) => j.id === 'rubble' || j.id === 'mixed' || j.id === 'rapid' || /@/.test(j.x || '');
+  jobs.sort((a, b) => heavy(b) - heavy(a) || b.wn - a.wn);
   const nW = Math.min(jobs.length, J.cpu); let next = 0, done = 0, live = nW;
   const fin = () => { save(); const txt = report(J, Core).txt; fs.writeFileSync(repF, txt + '\n'); console.log(txt); };
   if (!jobs.length) fin();
@@ -280,4 +306,4 @@ if (!isMainThread && require.main === module) {   // 다른 도구가 이 파일
     feed();
   }
 }
-module.exports = { report, stats, econ, econH, longK, N0S, END, sageMul, spec, OPS, NOTE, PT, TOL, NOMEAS };
+module.exports = { report, stats, econ, econH, longK, N0S, END, sageMul, spec, vars, perm, OPS, NOTE, PT, TOL, NOMEAS, JUDGE };
