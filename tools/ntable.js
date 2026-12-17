@@ -6,7 +6,7 @@
       공격력이 안 듣는 자리에서 재면 다른 수치가 부풀고, 제대로 듣는 자리끼리는 팀이 바뀌어도 값이 거의 같다).
      X2 = [블래스터, 그 무기, 블래스터, 그 무기, 블래스터], 레이저는 레이저 다섯 자루(섞인 팀에서는 자기 레인을 다 막아 잴 수 없음),
      박격포는 [레이저, 산탄포, 박격포, 전격기, 펄스] 의 가운데 칸 (X2 에서는 공격력이 몫의 46% 만 들어 다른 수치가 2배쯤 부풂).
-   판정: 항목을 달 수 있는 무기 중 가장 잘 맞는 무기의 값. 예산 = 등급 비 x 영웅 기준 x 웃돈 (거래형 파츠는 x1.3).
+   판정: 항목을 달 수 있는 무기 중 가장 잘 맞는 무기의 값. 예산 = 등급 비 x 영웅 기준 x 웃돈 x 운용 난이도 (budget.js OP_ITEM, T47j).
      웃돈 = 1 + 0.45 d², d = 1 - (상위 3개 무기 평균 / 1등). 무기 전용 증강은 웃돈 없음.
    수치가 측정 때와 다르면: 같은 무기의 잰 두 등급(영웅·전설)으로 수치-값 거듭제곱 꼴(값 ∝ 수치^k)을 잡아 옮긴다. 잰 등급이 하나면 비례.
      둘째 수치(w)가 측정 때와 다르면 옮길 수 없어 "다시 잼" 표시 (첫째 수치 비로만 어림).
@@ -21,18 +21,18 @@ const { PARTS, AUGS, WEAPONS, WEAPON_IDS } = Core;
 
 const GR = ['일반', '희귀', '영웅', '전설'];
 const GRADE_RATIO = [0.25, 0.5, 1, 2.5];
-const HERO = { part: 21, aug: 50 };                 // 영웅 예산 (tools/value.js 의 HERO_BUDGET 과 같다)
-const TRADE = { glass: 1, heavy: 1, light: 1, nolimit: 1 };   // 거래형 파츠: 예산 x1.3 (T15a)
-const TRADE_X = 1.3;
+const HERO = { part: 30, aug: 40 };                 // 영웅 예산 (tools/value.js 의 HERO_BUDGET 과 같다. T47j 사용자 2026-12-18: 21 / 50 -> 30 / 40)
+const { opMul } = require('./budget.js');           // 운용 난이도 (T47j): 예산 x OP. 거래형 파츠의 1.3배 웃돈(T15a)은 지움
 const PREM_K = 0.45, TOP = 3;
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
 const ACID_HIT = ['a_far', 'a_close', 'a_exec', 'a_first', 'heat', 'crowd', 'lone', 'gamble'];   // 산성에서 웅덩이 적중 보정(condMul, T33c2)으로 값이 바뀐 항목
 const GONE = { core: 't33', frost: 't39', stun: 't39', ember: 't39', knock: ['t33_c', 't33_d'], crowd: 't42', lone: 't42' };   // T42: 난전·각개 격파가 사거리 안 적 수로 바뀌고 저격·박격·산성에 사거리 모양이 생김   // T39: 냉각탄(얼림)·발화 장치(직접 화상)로 바뀌고, 기절이 무기끼리 더해져 충격 장치도 그 뒤 측정만
-const gone = (id, f) => GONE[id] && ![].concat(GONE[id]).some((x) => f.includes(x));   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다.
+const NEWER = ['t47j'];   // 기구가 바뀐 뒤에 잰 파일 (GONE 의 모든 항목에 대해 최신)
+const gone = (id, f) => GONE[id] && ![].concat(GONE[id], NEWER).some((x) => f.includes(x));   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다.
 //   T33c2: 기절·얼림·밀치기에 누적 제어 내성이 생겨 냉각탄·충격 장치·충격탄은 그 뒤 측정(t33_c*)만, 냉각수 탱크는 냉각탄 영웅을 숙주로 단 측정(t33_cc, item_eq --with frost:2)만
 const NOISY = 0.25;                                  // 잡음 폭이 값의 25% 를 넘는 측정 칸은 다른 등급 측정을 옮겨 쓴다 (값이 작은 낮은 등급, 박격포처럼 피해 몫이 작은 팀)
 const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', gold: 'skip', a_gold: 'skip' };
-const LINK_N = 4;   // 연결 증폭(link): 판이 없는 벤치로 못 재서 판단값 = 수치 x 무기마다 이은 블록 수 가정 4개 (계산기 가정과 같음, T33c2)
+const LINK_N = 5;   // 연결 증폭(link): 판이 없는 벤치로 못 재서 판단값 = 수치 x 무기마다 이은 블록 수 가정 5개 (계산기 가정과 같음, T33c2. T47i·T47j 에서 4 -> 5)
 
 // 무기마다 측정 출처 (팀 이름, 파일). 뒤 파일이 앞 파일의 같은 (항목, 등급)을 덮어쓴다
 const MORTAR_TEAM = 'T:laser-shotgun-mortar-tesla-pulse:2';
@@ -41,8 +41,8 @@ const SRC = {};
 for (const t of WEAPON_IDS) SRC[t] = { team: (t === 'laser' ? 'I5:' : 'X2:') + t, files: [`item_eq_w_${t}.json`, `item_eq_w3_${t}.json`, 'item_eq_wx_parts.json', 'item_eq_wr_fix.json', 'item_eq_wl_low.json', 'item_eq_t17o.json', 'item_eq_t17o2.json', 'item_eq_t17o3.json', 'item_eq_t17o3b.json', 'item_eq_t17o4.json', 'item_eq_t17n_fix.json', 'item_eq_t17n_fix2.json', 'item_eq_t17n_fix3.json', 'item_eq_t17n_fix4.json'] };   // wl_low: 모든 항목의 일반·희귀, t17o*: 상태이상 걸린 적 추가 피해 (T17o)
 SRC.pulse.files = ['item_eq_pfoc.json', 'item_eq_pfoc2.json', 'item_eq_pfoc3.json', 'item_eq_pfoc4.json'];   // 펄스 집중(2026-12-08) 뒤 모든 항목·등급을 다시 잰 값만 쓴다 (예전 측정은 규칙이 달라 섞지 않음)
 SRC.rail.files.push('item_eq_rail_dbl.json');   // 이중 장전기가 저격포에서 안 듣던 오류를 고친 뒤 다시 잰 값 (2026-12-04, 아래에서 예전 값을 뺀다)
-for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json', 'item_eq_t39d.json', 'item_eq_t42.json', 'item_eq_t42b.json');   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
-SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json', 'item_eq_t39dm.json', 'item_eq_t42m.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
+for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json', 'item_eq_t39d.json', 'item_eq_t42.json', 'item_eq_t42b.json', 'item_eq_t47j_a.json', 'item_eq_t47j_b.json', 'item_eq_t47j_c.json', 'item_eq_t47j_d.json', 'item_eq_t47j_e.json');   // t47j: 예산 다시 잡기 뒤 잰 범위 밖 칸   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
+SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json', 'item_eq_t39dm.json', 'item_eq_t42m.json', 'item_eq_t47j_m.json', 'item_eq_t47j_m2.json', 'item_eq_t47j_dm.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
@@ -189,7 +189,7 @@ function judgeItem(id, g, over) {   // over: { v, w } 로 수치를 바꿔 볼 �
   const own = kind === 'aug' && D.for !== 'all';
   const d = own || !(bv > 0) ? 0 : 1 - Math.max(0, mean) / bv;
   const prem = 1 + PREM_K * d * d;
-  const budget = GRADE_RATIO[g] * HERO[kind] * prem * (TRADE[id] ? TRADE_X : 1);
+  const budget = GRADE_RATIO[g] * HERO[kind] * prem * opMul(id);
   const r = bv / budget;
   return { id, g, kind, per, best, bv, top: mean, d, prem, budget, r, flag: r > JUDGE_HI ? '강함' : r < JUDGE_LO ? '약함' : '', own, miss: ws.filter((t) => !per[t]) };
 }
@@ -220,8 +220,8 @@ function report() {
   out.push(`생성: ${new Date().toISOString()}`);
   out.push('');
   out.push('[단위] 그 무기의 공격력 +1% = 1. 칸 = 그 무기에 달았을 때 "공격력 +몇 %어치" (평소 웨이브 측정, 시드 8).');
-  out.push('  표시: (없음) 측정 그대로, ~ 지금 수치로 옮김(같은 무기의 잰 등급에서 값 ∝ 수치^k), ! 그 칸 측정은 잡음이 커서(값의 25% 넘게) 다른 등급 측정을 옮김, ? 둘째 수치가 측정 때와 달라 다시 잴 것, = 정의(공격력 그대로), c 예전 계산기, j 판단값(연결 증폭 = 수치 x 이은 블록 4개).');
-  out.push(`  판정 = 가장 잘 맞는 무기 값 / 예산. 예산 = 등급 비 [${GRADE_RATIO.join(', ')}] x 영웅(파츠 ${HERO.part}, 증강 ${HERO.aug}) x 웃돈 (거래형 x${TRADE_X}).`);
+  out.push('  표시: (없음) 측정 그대로, ~ 지금 수치로 옮김(같은 무기의 잰 등급에서 값 ∝ 수치^k), ! 그 칸 측정은 잡음이 커서(값의 25% 넘게) 다른 등급 측정을 옮김, ? 둘째 수치가 측정 때와 달라 다시 잴 것, = 정의(공격력 그대로), c 예전 계산기, j 판단값(연결 증폭 = 수치 x 이은 블록 5개).');
+  out.push(`  판정 = 가장 잘 맞는 무기 값 / 예산. 예산 = 등급 비 [${GRADE_RATIO.join(', ')}] x 영웅(파츠 ${HERO.part}, 증강 ${HERO.aug}) x 웃돈 x 운용 난이도.`);
   out.push(`  웃돈 = 1 + ${PREM_K} d², d = 1 - 상위 ${TOP}개 무기 평균 / 1등 (무기 전용 증강은 없음). ${JUDGE_LO}~${JUDGE_HI}배 밖이면 강함·약함. "1당" = 수치 1 당 공격력 %어치 (1등 무기).`);
   out.push('');
   out.push('[측정 자리] 무기마다 쓴 팀과 그 칸 공격력이 듣는 정도 c (가짜 +50% 의 팀 효과 / 그 칸 피해 몫, 1 = 제대로 들음)');

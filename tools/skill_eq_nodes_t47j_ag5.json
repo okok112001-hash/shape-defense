@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 4,
+  "from": 5,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "pulse",
+   "br": "pulse.2",
+   "node": "fieldb",
+   "name": "역장",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.27,
+   "T": 1.275,
+   "ratio": 0.995,
+   "own": 1.27,
+   "ownT": 1.275,
+   "perPt": 0.98
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.2",
+   "node": "well",
+   "name": "중력 우물",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.55,
+   "T": 1.556,
+   "ratio": 0.996,
+   "own": 1.221,
+   "ownT": 1.22,
+   "perPt": 1.01
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.2",
+   "node": "antigrav",
+   "name": "반중력",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 2.951,
+   "T": 2.577,
+   "ratio": 1.145,
+   "own": 1.904,
+   "ownT": 1.656,
+   "perPt": 1.28
+  }
+ ]
+}

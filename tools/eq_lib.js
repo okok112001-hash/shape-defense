@@ -104,13 +104,16 @@ function skJudge(ratio, perPt, pts) {
   if (pts >= SKV.ownMin && !isNaN(perPt)) { if (perPt < 1 - SKV.own) return '몫 약함'; if (perPt > 1 + SKV.own) return '몫 강함'; }
   return '안';
 }
+// 운용 난이도 (T47j, 사용자 2026-12-18): 액티브 노드(왕수·핵탄두·반중력)는 그 노드 몫의 목표 R 에 OP 수치를 곱한다(ln 에 ln OP 를 더함).
+//   그 아래 노드의 경로 목표에도 그대로 들어간다(키우는 하위 노드 자기 몫은 0단계). 표는 tools/budget.js 의 OP_ITEM
+const { opMul } = require('./budget.js');
 // 나무(Core.SKILLS[w])의 노드 id 까지 경로: { ids (뿌리 쪽부터), sk ({id: 최대 랭크}), pts (경로 점수), lnT (경로 목표 ln R), own (그 노드 점수), ownLn (그 노드 목표 ln R) }
 function skPath(tree, id) {
   const ids = []; for (let n = tree.by[id]; n; n = n.par != null ? tree.by[n.par] : null) ids.unshift(n.id);
   const sk = {}; let pts = 0, lnT = 0;
-  for (const i of ids) { const n = tree.by[i]; sk[i] = n.max; pts += n.max * n.cost; lnT += n.max * n.cost * skPerPt(n.dp); }
+  for (const i of ids) { const n = tree.by[i]; sk[i] = n.max; pts += n.max * n.cost; lnT += n.max * n.cost * skPerPt(n.dp) + Math.log(opMul(i)); }
   const n = tree.by[id];
-  return { ids, sk, pts, lnT, own: n.max * n.cost, ownLn: n.max * n.cost * skPerPt(n.dp) };
+  return { ids, sk, pts, lnT, own: n.max * n.cost, ownLn: n.max * n.cost * skPerPt(n.dp) + Math.log(opMul(id)) };
 }
 
 module.exports = { SKV, skPerPt, skPath, skJudge, T, PREC, D, K, STEP0, LNMIN, LNMAX, noneLeak, findM, runJobs, COST, gm, pad, lpad, fnvStr };

@@ -763,8 +763,8 @@ const lpad = (s, n) => ' '.repeat(Math.max(0, n - wid(s))) + String(s);
 const pct = (v) => (v == null || isNaN(v) ? '-' : v >= 99 ? '포화' : (v >= 0 ? '+' : '') + Math.round(v * 100));
 const gradesFrom = (min, max = 3) => [0, 1, 2, 3].filter((g) => g >= min && g <= max);
 const gMax = (D) => (D.max != null ? D.max : 3);
-// 예산 기준 영웅 가치 (T8 에서 고정): 무기 파츠 21, 증강 50 (T3 영웅 평균). 무기 파츠도 공용 증강처럼 가장 잘 맞는 무기로 판정하므로 평균을 쓰면 기준이 따라 움직인다
-const HERO_BUDGET = { part: 0.21, aug: 0.50, basepart: 0.086, baseaug: 0.103 };   // 기지 항목은 T17k 에서 그때 영웅 평균(8.6, 10.3)으로 고정 (평균을 쓰면 값을 고칠 때마다 기준이 따라 움직인다)
+// 예산 기준 영웅 가치 (T8 에서 고정, T47j 사용자 2026-12-18 에 다시 잡음): 무기 파츠 30, 증강 40 (예전 21 / 50 은 T3 영웅 평균). 무기 파츠도 공용 증강처럼 가장 잘 맞는 무기로 판정하므로 평균을 쓰면 기준이 따라 움직인다
+const HERO_BUDGET = { part: 0.30, aug: 0.40, basepart: 0.086, baseaug: 0.103 };   // 기지 항목은 T17k 에서 그때 영웅 평균(8.6, 10.3)으로 고정 (평균을 쓰면 값을 고칠 때마다 기준이 따라 움직인다)
 // 측정으로 판정한 항목은 tools/meas.js 의 측정 기록 표 (T17m. 예전 MEAS_NOTE 글을 숫자로 옮김)
 const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   // 범위 무기 (최대 타격 수가 있는 무기)
 const layFor = (t, PP) => Object.assign({}, t === 'laser' ? LAY.I5 : LAY.X2, { share: (PP || P).w[t].sh || (t === 'laser' ? 1 : 0.4) });
@@ -776,15 +776,14 @@ const hostOf = (id) => HOST[id] || {};
 function partVal(id, g, t, PP) { const h = hostOf(id); return eqAll(statsOf(t, { p: [[id, g], ...(h.p || [])], a: h.a }), statsOf(t, { p: h.p, a: h.a }), layFor(t, PP), PP); }
 function augVal(id, g, t, PP) { return eqAll(statsOf(t, { a: [[id, g]] }), statsOf(t, {}), layFor(t, PP), PP); }
 const heroEq = (vals, min) => (min >= 3 ? vals[3] / GRADE_RATIO[3] : vals[2]);   // 전설만 있는 항목은 전설 / 2.5 를 영웅 몫으로
-// 거래형 파츠 (T15a 규칙 ①): 한 수치를 깎고 다른 수치를 올린다. 비교할 같은 등급 단순 파츠. 잘 맞는 무기에서 그 파츠의 1.3배(검사 1.15~1.45), 안 맞는 무기에서는 손해.
-//   예산 판정도 영웅 기준의 TRADE_X 배로 한다. 거래형을 새로 넣으면 이 표에 더한다
+// 거래형 파츠: 한 수치를 깎고 다른 수치를 올린다. 예전 T15a 의 1.3배 웃돈·검사는 지움(T47j 사용자 2026-12-18: 운용 난이도 0, 목표 = 그냥 예산).
+//   이 표는 전설 전용 검사(다)에서 빼는 데만 쓴다
 const TRADE = { glass: 'dmg', heavy: 'dmg', light: 'rate', nolimit: 'spread' };
-const TRADE_X = 1.3, TRADE_LO = 1.15, TRADE_HI = 1.45;
 // 맞는 무기 웃돈 (T17k 사용자): 가장 잘 맞는 무기가 상한이지만, 다른 무기에 달 때를 생각해 치우친 항목일수록 예산을 올린다.
 //   웃돈 = 1 + FIT_PREM x (1 - 후보 무기 평균 / 가장 잘 맞는 무기). 어디에 달아도 같으면 0, 한 무기 전용에 가까우면 약 +20%
 const FIT_PREM = 0.3;
 const premOf = (best, mean) => (best > 0 ? 1 + FIT_PREM * (1 - Math.max(0, Math.min(best, mean)) / best) : 1);
-const partBudget = (r, g, T) => GRADE_RATIO[g] * T.partHero * (TRADE[r.id] ? TRADE_X : 1) * r.g[g].prem;
+const partBudget = (r, g, T) => GRADE_RATIO[g] * T.partHero * r.g[g].prem;
 const augBudget = (r, g, T) => GRADE_RATIO[g] * T.augHero * r.g[g].prem;
 // 판정 폭 (T17k, 사용자: 오차 범위를 줄여 맞추기). 예전 0.67~1.5 는 계산기와 측정이 0.65~1.8배 어긋나는 것을 봐 준 폭이었다
 const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
@@ -925,7 +924,7 @@ function buildTables(PP) {
 
 // 파츠 검사 셋 (T15a). 걸린 것만 문자열로 돌려준다
 //   가) 지배: 같은 등급에서 모든 무기(범위 무기 전용은 범위 무기)에서 다른 파츠 B 가 A 의 1.05배 넘고 0.5 넘게 큰 A (gold 는 뺌. B 에 전설 전용 특수 파츠는 넣지 않는다)
-//   나) 거래형 배율: TRADE 의 파츠가 가장 잘 맞는 무기에서 그 무기의 단순 파츠의 1.15배 이상이고 (웃돈 비만큼 넓힘) 예산(웃돈 포함)의 1.45배 이하인가, 손해 보는 무기가 있는가 (T17k)
+//   나) (T47j 에서 지움) 거래형 배율: TRADE 의 파츠가 가장 잘 맞는 무기에서 그 무기의 단순 파츠의 1.15배 이상이고 (웃돈 비만큼 넓힘) 예산(웃돈 포함)의 1.45배 이하인가, 손해 보는 무기가 있는가 (T17k)
 //   다) 전설 전용(min 3, 거래형 아님)이 전설 강화 탄두의 0.95배 이상인가
 //   라) 규칙 ③: 모든 무기에서 같은 값인 단순 파츠가 강화 탄두와 같은가 (0.95~1.05배)
 function partChecks(parts) {
@@ -938,19 +937,7 @@ function partChecks(parts) {
     const doms = L.filter((B) => B !== A && (A.area || !B.area) && !legOnly(B) && B.g[g] && ws.every((t) => big(B.g[g].per[t], A.g[g].per[t]))).map((B) => B.id);
     if (doms.length) ck.dom.push(`${A.id} ${A.name} ${GR[g]}: ${doms.join(', ')} 가 모든 무기에서 더 셈`);
   }
-  for (const id in TRADE) {
-    const A = by[id], Bp = by[TRADE[id]]; if (!A) { ck.trade.push(`${id}: 표의 파츠가 없음`); continue; } if (!Bp) continue;   // T33c: 강화 탄두·가속 장치는 증강으로 옮겨 기준 파츠가 없다
-    for (const g in A.g) {
-      if (!Bp.g[g]) { ck.trade.push(`${id} ${GR[g]}: 비교할 ${TRADE[id]} ${GR[g]} 없음`); continue; }
-      const ws = (A.area ? AREA_W : WEAPON_IDS).filter((t) => Bp.g[g].per[t] > 0.001);
-      // 규칙 ① 그대로 거래형 파츠가 가장 잘 맞는 무기에서 잰다 (T17k: 예전엔 비율이 가장 큰 무기라, 단순 파츠가 약한 무기 하나가 걸렸다). 폭은 맞는 무기 웃돈의 비만큼 넓힌다
-      const rs = ws.map((t) => [t, A.g[g].per[t] / Bp.g[g].per[t]]), lose = rs.filter((x) => x[1] < 1), bt = A.g[g].best, br = A.g[g].per[bt] / Bp.g[g].per[bt], pr = A.g[g].prem / Bp.g[g].prem;
-      const msg = `${id} ${A.name} ${GR[g]}: 최고 x${br.toFixed(2)} (${bt}, ${TRADE[id]} 대비), 손해 ${lose.length ? lose.map((x) => x[0]).join(',') : '없음'}`;
-      // 위쪽은 같은 무기의 단순 파츠가 아니라 예산(웃돈 포함)으로 본다: 단순 파츠가 그 무기에서 약하면(가속 장치는 박격포가 상한) 비가 부풀어 예산 판정과 부딪친다
-      const bu = A.g[g].avg / (GRADE_RATIO[g] * HERO_BUDGET.part * A.g[g].prem);
-      if (br < TRADE_LO * pr || bu > TRADE_HI || !lose.length) ck.trade.push(msg + ` (예산 대비 x${bu.toFixed(2)})`); else ck.tradeOk = (ck.tradeOk || []).concat(msg);
-    }
-  }
+  // 나) 거래형 배율 검사는 지움 (T47j: 거래형 웃돈 1.3배 삭제)
   const dl = by.dmg ? by.dmg.g[3].avg : 0;   // T33c: 강화 탄두가 증강으로 옮겨 다)·라) 검사는 기준이 없으면 건너뛴다
   if (dl) for (const A of L) if (A.min >= 3 && !TRADE[A.id] && A.g[3]) { const r = A.g[3].avg / dl; if (r < 0.95) ck.leg.push(`${A.id} ${A.name} 전설: ${(A.g[3].avg * 100).toFixed(1)} / 강화 탄두 ${(dl * 100).toFixed(1)} = x${r.toFixed(2)}`); }
   if (by.dmg) for (const A of L) if (A.id !== 'dmg' && !A.area) for (const g in A.g) {
@@ -964,8 +951,6 @@ function checkText(ck) {
   const o = ['=== 파츠 검사 (T15a. 걸린 것이 없으면 "없음") ==='];
   const sec = (h, L) => { o.push(`  [${h}] ${L.length ? '' : '없음'}`); for (const x of L) o.push('    ' + x); };
   sec('가) 다른 파츠가 모든 무기에서 더 센 파츠', ck.dom);
-  sec(`나) 거래형 배율이 ${TRADE_LO}~${TRADE_HI}배 밖이거나 손해 보는 무기가 없음`, ck.trade);
-  if (ck.tradeOk) for (const x of ck.tradeOk) o.push('    (통과) ' + x);
   sec('다) 전설 전용 파츠가 전설 강화 탄두의 0.95배 미만', ck.leg);
   sec('라) 모든 무기에 같은 값인 단순 파츠가 강화 탄두와 다름 (0.95~1.05배 밖)', ck.flat);
   return o;
@@ -1008,7 +993,7 @@ function reportText(T, PP, fitInfo) {
   o.push(`  등급 예산 = [${GRADE_RATIO.join(', ')}] x 영웅 기준(무기 파츠 ${Math.round(T.partHero * 100)}, 증강 ${Math.round(T.augHero * 100)}, 기지 파츠 ${(T.basepartHero * 100).toFixed(1)}, 기지 증강 ${(T.baseaugHero * 100).toFixed(1)} 고정). 예산의 ${JUDGE_HI}배 넘으면 "강함", ${JUDGE_LO}배 밑이면 "약함" (정수·상한에 막히면 어울리는 둘째 옵션을 더해 맞춘다).`);
   o.push('  [측정 x0.71, 계산 28] = 측정 기록(tools/meas.js)이 있는 항목. 판정 값 = 지금 수치의 계산 값 x 보정 배수(측정 / 지금 계산기로 그때 수치를 계산한 값). 표의 값은 보정 뒤, "계산" 은 보정 전. 측정 기록은 맨 아래 표 (T17m).');
   o.push('  무기 파츠와 공용 증강은 가장 잘 맞는 무기로 판정한다(강한 쪽이 상한. 맞지 않는 무기에서는 약해도 된다). 등급 범위(min~max) 밖은 나오지 않는다.');
-  o.push(`  거래형 파츠(${Object.keys(TRADE).join(', ')})의 예산은 x${TRADE_X} (T15a 규칙: 잘 맞는 무기에서 같은 등급 단순 파츠의 ${TRADE_X}배). 무기 파츠와 공용 증강의 예산에는 맞는 무기 웃돈 1 + ${FIT_PREM} x (1 - 후보 무기 평균 / 최고)를 곱한다 (T17k). 예산 칸 = 등급 예산 x 맞는 무기 웃돈 x 조건 웃돈, "웃돈" 칸 = 조건 웃돈.`);
+  o.push(`  거래형 파츠(${Object.keys(TRADE).join(', ')})도 예산 그대로 (T47j 에서 1.3배 웃돈 지움). 무기 파츠와 공용 증강의 예산에는 맞는 무기 웃돈 1 + ${FIT_PREM} x (1 - 후보 무기 평균 / 최고)를 곱한다 (T17k). 예산 칸 = 등급 예산 x 맞는 무기 웃돈 x 조건 웃돈, "웃돈" 칸 = 조건 웃돈.`);
   o.push('');
   o.push(`=== 무기 파츠 (무기 8종 각각에 달았을 때 종합 가치. 판정은 가장 잘 맞는 무기, 영웅 기준 ${(T.partHero * 100).toFixed(0)}, 참고: 8종 평균의 영웅 평균 ${(T.partHeroMean * 100).toFixed(1)}) ===`);
   o.push('  ' + pad('파츠', 22) + pad('등급', 6) + WEAPON_IDS.map((t) => lpad(t.slice(0, 6), 8)).join('') + lpad('최고', 8) + lpad('평소', 7) + lpad('웃돈', 6) + lpad('예산', 7) + lpad('비', 6) + '  판정');

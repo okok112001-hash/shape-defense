@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "team:blaster,shotgun,laser,rail:raw",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "acid",
+   "br": "acid.0",
+   "node": "strongac",
+   "name": "강한 산",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.078,
+   "T": 1.275,
+   "ratio": 0.845,
+   "own": 1.078,
+   "ownT": 1.275,
+   "perPt": 0.31
+  },
+  {
+   "W": "acid",
+   "br": "acid.0",
+   "node": "dsvb",
+   "name": "용해",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.168,
+   "T": 1.556,
+   "ratio": 0.751,
+   "own": 1.084,
+   "ownT": 1.22,
+   "perPt": 0.4
+  },
+  {
+   "W": "acid",
+   "br": "acid.0",
+   "node": "wangsu",
+   "name": "왕수",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 1.363,
+   "T": 2.577,
+   "ratio": 0.529,
+   "own": 1.167,
+   "ownT": 1.656,
+   "perPt": 0.31
+  }
+ ]
+}

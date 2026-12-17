@@ -21,6 +21,12 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 
 // 운용 난이도 (사용자 2026-12-16, 수치는 2026-12-17 T47e): 목표 예산 = 등급 예산 x 맞는 무기 웃돈 x OP[op] (x RARE: 보스·도전 파츠). 단계 기준은 docs/tasks.md T47e
 const OP = [1, 1.15, 1.3, 1.5], RARE = 1.2;
+// 파츠·특별 파츠·기지 파츠·진화 노드의 운용 난이도 (사용자 2026-12-18, T47j). 없으면 0. 거래는 tools/ctab.js 의 OPS.
+//   3: 웨이브 중 계속 신경 씀. 2: 순발 회로(사용자: 실제로는 1.5 쯤). 1: 액티브(사신의 서약·왕수·핵탄두·반중력: 원할 때 쓰려고 기다리는 손해),
+//   무결점 훈장(오래 버텨야 득), 석판 각인기(처음에 돌을 깨야, 사용자: 1.5 쯤), 결정 배양기(퍼지길 기다림 + 끊기면 사라짐).
+//   0: 나머지(증강 전부, 거래형 포함 일반 파츠, 기지 파츠, 모방 칩, 도전자의 인장, 액티브를 키우는 하위 노드, 택일 노드)
+const OP_ITEM = { roam: 3, coil: 3, quick: 2, clutch: 1, medal: 1, slab: 1, cryst: 1, wangsu: 1, nukeb: 1, antigrav: 1 };
+const opOf = (id) => OP_ITEM[id] || 0, opMul = (id) => OP[opOf(id)];
 const KIND = { weapon: '무기', boss: '보스', wave: '웨이브 종류', chal: '도전 조건', pact: '거래', reward: '보상' };
 // 처음 목표 (새 줄을 만들 때). null = 목표 안 정함
 const TARGET = {
@@ -112,9 +118,9 @@ function rewards(C, IW) {
   g[3] = C.CHAL.spP * IW.chalPart + (1 - C.CHAL.spP) * g[3];
   const tot = C.CHAL.pick * C.CHAL.cards.reduce((a, n, q) => a + n * g[q], 0) / C.CHAL.cards.reduce((a, b) => a + b, 0);
   const sw = C.ITEM.safeW, safe = [1, 2, 3].reduce((a, q, i) => a + sw[i] / (sw[0] + sw[1] + sw[2]) * mean(C.SAFE_POOL[q].map((id) => cardW(C, IW, id, q))), 0);
-  // 파츠 값은 읽는 법이 셋 (T47c): 표 = T43 판단(희소성 포함), 비용 = 생성 1/0.18 번(조각은 덤), 화력 = 같은 팀 화력을 조각으로 살 때의 W (영웅 파츠 = 한 무기 공격력 +21%, value.js HERO_BUDGET).
+  // 파츠 값은 읽는 법이 셋 (T47c): 표 = T43 판단(희소성 포함), 비용 = 생성 1/0.18 번(조각은 덤), 화력 = 같은 팀 화력을 조각으로 살 때의 W (영웅 파츠 = 한 무기 공격력 +30%, value.js HERO_BUDGET).
   // 표는 둘 사이에 둔다(사용자 승인 T43: 칸이 셋뿐이고 전설은 돈으로 사기 어려움). 그래서 검사하지 않고 보여만 준다
-  const avgG = 0.66 * 0.25 + 0.25 * 0.5 + 0.075 * 1 + 0.015 * 2.5, fire = (n, g) => atkW(E, n, Math.pow(1 + 0.21 * g, 1 / 5) - 1);
+  const avgG = 0.66 * 0.25 + 0.25 * 0.5 + 0.075 * 1 + 0.015 * 2.5, fire = (n, g) => atkW(E, n, Math.pow(1 + 0.30 * g, 1 / 5) - 1);
   const rd = (n) => `웨이브 ${n}: 평균 파츠 화력 ${fire(n, avgG).toFixed(2)} · 비용 ${E.partW(n).gross.toFixed(2)}, 전설 화력 ${fire(n, 2.5).toFixed(2)} · 비용 ${(E.partW(n).gross * 2.5 / avgG).toFixed(2)}`;
   const at10 = (w) => E.wVal(10, w).atk;
   return [
@@ -138,7 +144,7 @@ const day = (f) => fs.statSync(f).mtime.toLocaleDateString('sv');
 function sync(C) {
   const B = load(), msg = [];
   B.note = '예산표 (T47c). 검사 node tools/budget.js, 설명은 파일 머리(tools/budget.js)와 tools/README.md. lo~hi = 목표, val = 측정값, def = 잴 때의 core 수치 사본, op = 운용 난이도(0~3)';
-  B.op = { mul: OP, rare: RARE, note: '목표 예산 = 등급 예산 x 맞는 무기 웃돈 x mul[op] (보스·도전 파츠는 x rare 더). 파츠·증강은 아직 tools/ntable.js' };
+  B.op = { mul: OP, rare: RARE, note: '목표 예산 = 등급 예산 x 맞는 무기 웃돈 x mul[op] (보스·도전 파츠는 x rare 더). 파츠·특별 파츠·진화 노드의 단계는 budget.js OP_ITEM, 판정은 tools/ntable.js·eq_lib.js SKV' };
   if (!B.itemW) B.itemW = Object.assign({}, ITEM_W0);
   for (const key of universe(C)) {
     if (B.items[key]) continue;
@@ -246,7 +252,7 @@ function measure(C, ids) {
   if (wp.length) run([path.join(__dirname, 'wgap.js')]);   // 무기는 팀 56개를 다 다시 잰다 (값이 무기 8종 평균 대비라 하나만 잴 수 없음)
 }
 
-module.exports = { defOf, universe, check, sync, OP, RARE };   // 먼저 내보낸다 (ctab.js 가 이 파일을 되불러 OP 를 씀)
+module.exports = { defOf, universe, check, sync, OP, RARE, OP_ITEM, opOf, opMul };   // 먼저 내보낸다 (ctab.js 가 이 파일을 되불러 OP 를 씀)
 if (require.main === module) {
   const C = require(path.resolve(__dirname, '..', 'src', 'core.js'));
   if (process.argv.includes('--measure')) { measure(C, arg('measure', '').split(',').filter(Boolean)); for (const m of sync(C)) console.log(m); }
