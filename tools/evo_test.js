@@ -2077,10 +2077,10 @@ function scene(type, lines, secs, opt) {
   {
     const clear = (G, pact) => {
       const S = pipe(42); if (pact) take('interest'); Core.step(1 / 30);
-      S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; S.gold = G;
+      S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; S.gold = G + 999; S.intrB = G;   // 원금은 웨이브를 시작할 때 재화 (T47g): 웨이브 중에 번 999 는 안 셈
       const cap = Core.waveGold() * P.intrCap; Core.step(1 / 30);
       assert.strictEqual(S.prep.phase, 'rest');
-      return { got: S.gold - G, cap, S };
+      return { got: S.gold - G - 999, cap, S };
     };
     const iv = Math.floor(500 * P.intrRate);
     const a = clear(500, true); assert(a.cap > iv, '상한이 500의 이자보다 크다: ' + a.cap); near(a.got, iv, '이자'); assert(a.S.intr && a.S.intr.v === iv && a.S.intr.n === a.S.wn, '알림 값');
@@ -2363,7 +2363,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     const hm = BAL_.hpMul(P.span * (n + 2) - P.span / 2), wg = Core.waveGold();
     const e0 = Core.spawn('basic', 1); assert(Math.abs(e0.maxHp / (Core.ENEMIES.basic.hp * hm) - 1) < 1e-9, '적 체력은 n+2 웨이브 값'); e0.dead = true;
     assert(Math.abs(e0.gold / (Core.ENEMIES.basic.gold * BAL_.goldMul(P.span * (n + 2) - P.span / 2)) - 1) < 1e-9, '처치 재화도 n+2');
-    S.spawnAcc = -1e9; S.longK = 0; S.gold = 1e9; const lk0 = S.longK, chS0 = S.chS;
+    S.spawnAcc = -1e9; S.longK = 0; S.gold = S.intrB = 1e9; const lk0 = S.longK, chS0 = S.chS;
     toRest(S);
     assert.strictEqual(S.wn, n + 2, '막으면 S.wn += 2'); assert(S.ch === null && S.wr.n === n && S.wr.ch === 1, '표시 번호 n 기록'); assert(Math.abs(Core.waveGold() - wg) < 1e-6, '넘긴 뒤 waveGold 는 n+2 수준 그대로');
     assert.strictEqual(S.longK - lk0, 3, '장기전은 3웨이브');
@@ -2375,7 +2375,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     assert(Core.prepGo() && S.wn === n + 3 && S.chRw === null && S.ch === null, '다음 웨이브는 n+3');
     assert(Math.abs(Core.tD() - P.span * (n + 3 - 0.5)) < 1e-9, '다음 웨이브 난이도 n+3');
     // 보통 웨이브의 이자·장기전은 1번
-    const lk1 = S.longK; S.gold = 1e9; toRest(S); assert(S.longK - lk1 === 1 && S.intr.v === Math.floor(Core.waveGold() * Core.PACT.intrCap) && S.intr.n === n + 3, '보통 웨이브는 1번');
+    const lk1 = S.longK; S.gold = S.intrB = 1e9; toRest(S); assert(S.longK - lk1 === 1 && S.intr.v === Math.floor(Core.waveGold() * Core.PACT.intrCap) && S.intr.n === n + 3, '보통 웨이브는 1번');
     // 도전 웨이브에서 기지가 맞으면 연속 수 0
     const S2 = chalGame(112, ['resist', 'regen']); S2.spawnAcc = -1e9; toRest(S2, 3); assert.strictEqual(S2.chS, 0, '도전 웨이브에서 피해를 받으면 연속 0');
   }

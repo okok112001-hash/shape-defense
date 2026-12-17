@@ -875,7 +875,7 @@ const PACTS = {
   grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +15%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
   warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 15초 동안 무기가 쏘지 않음' },
   // T15d 재화·보상 거래 4개
-  interest: { name: '이자',          up: '웨이브를 막을 때마다 가진 재화의 30%를 이자로 받음 (한 웨이브 벌이만큼까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
+  interest: { name: '이자',          up: '웨이브를 시작할 때 가진 재화의 30%를 그 웨이브를 막으면 이자로 받음 (웨이브 재화의 1.2배까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
   loan:     { name: '대출',          up: '생성 50번 비용만큼 재화를 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
   supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '생성 비용 +17%' },
   coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 20%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
@@ -899,7 +899,7 @@ const PACT = {   // 수치는 한곳에
   brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
   pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.3, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 15, warmOld: 1 / 6,
   // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (생성 loanN 번의 비용 합), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
-  intrRate: 0.3, intrCap: 1, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
+  intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
   mixGold: 3, mixStone: 1,
   // T17l: rapid 급류 (피해 x rapidDmg, 웨이브 중 rapidEvery 초마다 판의 한 줄을 예고(AB_WARN 초) 뒤 새 블록으로. 교란체의 b.jw 를 같이 쓴다),
@@ -1232,7 +1232,7 @@ function randomWeapon(preferNew, r) {
   if (preferNew) { const o = ownedTypes(); const f = ids.filter(id => !o[id]); if (f.length) ids = f; }
   return newWeapon(pick(ids, r || subG()));
 }
-// 이자 미리 보기 (T47g, 화면용): 지금 재화로 받을 이자와 다음 웨이브를 막을 때의 상한 (막을 때 가진 재화로 셈하므로 지금 값은 아래쪽 값)
+// 이자 미리 보기 (T47g, 화면용): 지금 다음 웨이브를 시작하면 받을 이자와 상한 (원금은 웨이브를 시작할 때 가진 재화)
 function intrNext() {
   if (!S || !hasPact('interest')) return null;
   const k = S.wn; S.wn = k + 1; const g = waveGold(); S.wn = k;
@@ -5079,7 +5079,8 @@ function chalAnswer(yes) {
 }
 function waveGo() {
   const P = S.prep;
-  P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.invDirty = true; S.slotDirty = true; P.rdy = readyT(); S.rpT = PACT.rapidEvery;
+  P.phase = 'wave'; S.wEnd = S.wt; S.intrB = hasPact('interest') ? Math.max(0, S.gold) : 0; startWave();   // 이자의 원금 (T47g)
+  S.invDirty = true; S.slotDirty = true; P.rdy = readyT(); S.rpT = PACT.rapidEvery;
   waveRec();
   if (S.m3) {   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌, 만능 주형: 만능 블록
     const b = S.m3; m3Fill(b, -b.R - 0.5); if (hasPact('mixed')) mixedPut(b);
@@ -5127,7 +5128,7 @@ function prepStep(dt) {
     // 도전 웨이브였으면 웨이브가 넘어간다 (S.wn 이 CHAL.skip - 1 만큼 오른다. 번호 표시는 막은 웨이브 n = S.wr.n). 장기전은 넘어간 웨이브 몫까지 센다 (이자는 한 번, T47g). 난이도 수치는 넘기기 전과 같다(tD 는 n + up 것)
     const dn = S.wn, nw = S.ch ? CHAL.skip : 1;
     if (S.ch) { S.wn += nw - 1; S.ch = null; if (S.wr) S.wr.ch = 1; }
-    if (hasPact('interest')) { const v = Math.floor(Math.min(Math.max(0, S.gold) * PACT.intrRate, waveGold() * PACT.intrCap)); S.gold += v; S.intr = { n: dn, v }; }   // 이자: 도전 웨이브도 한 번 (사용자 T47g: 재화를 이미 더 받음)   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
+    if (hasPact('interest')) { const v = Math.floor(Math.min(Math.max(0, S.intrB || 0) * PACT.intrRate, waveGold() * PACT.intrCap)); S.gold += v; S.intr = { n: dn, v }; S.intrB = 0; }   // 이자 (T47g): 웨이브를 시작할 때 가진 재화(S.intrB)로, 막으면 받음. 도전 웨이브도 한 번   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
     if (hasPact('long')) { S.longK = (S.longK || 0) + nw; pactDirty(); }   // 장기전: 막은 웨이브 수   // 화면은 판이 가라앉은 뒤 인벤토리로 바뀐다 (ui prepSync)
     chalAfter(dn, nw > 1);
   }

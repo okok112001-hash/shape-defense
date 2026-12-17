@@ -1291,7 +1291,7 @@ function waveRecHtml() {
     + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>'
     + (C.intrNext() ? `<div class="wr-i" id="intrNext">${intrTxt()}</div>` : '');   // 이자 거래 (T47g): 다음 이자 미리 보기
 }
-function intrTxt() { const q = C.intrNext(); return q ? `이자 지금 <b>◆ ${fmtInt(q.v)}</b> · 최대 <b>◆ ${fmtInt(q.cap)}</b>` : ''; }
+function intrTxt() { const q = C.intrNext(); return q ? `다음 웨이브 이자 <b>◆ ${fmtInt(q.v)}</b> · 최대 <b>◆ ${fmtInt(q.cap)}</b>` : ''; }
 function updateInfo() {
   const S = C.S;
   if (S && S.pipe) {                        // 연결 모드 (T44): 설명 줄 자리는 기지 띠가 쓰고, 설명과 기록은 정비 때 비어 있는 전장의 카드로

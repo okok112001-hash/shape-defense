@@ -115,14 +115,14 @@ function econ(C, IW, id, n0, h, smart, fire) {
     if (q.refund) { let x = 0; for (let e = 0; e < Math.floor(st.E); e++) x += cost(e, q); st = lvUp(st, x * (P.focusBack == null ? 1 : P.focusBack) / q.nW, q); }   // 집중 후보 (T47g): 사라진 무기에 든 강화 조각을 돌려받아 남은 넷에
     // (T47d 의 유물 -10강 빚은 T47g 에서 생성 금지로 바뀜)
     for (let n = n0; n < n0 + h; n++) {
-      const inc = E.incomeW(n), Wn = E.W(n);
+      const inc = E.incomeW(n), Wn = E.W(n), g0 = gold;   // g0: 웨이브를 시작할 때 가진 재화 (이자의 원금, T47g)
       gold += (inc.kill * q.kill + inc.boss * q.boss + q.crate * C.CRATE.waves + inc.gold) * Wn;
       let sh = 0;
       if (q.rew === 'supply') { side += C.GOLD.ticket * IW.gold; for (let i = 0; i < C.CRATE.gens; i++) sh += (1 - C.GOLD.ticket) * bundle(C.BAL.genCost(gen)); }
       else if (q.melt) { side += C.GOLD.ticket * IW.gold; gauge += (1 - C.GOLD.ticket) * MG.boss; }
       else side += q.rew;
-      if (q.intr) gold += Math.min(P.intrRate * gold, P.intrCap * Wn);          // 웨이브를 막을 때 가진 재화 (이번 웨이브 처치 재화 포함)
-      const res = q.intr && smart && n < n0 + h - 1 ? (P.intrCap / P.intrRate - (inc.sum)) * E.W(n + 1) : 0;   // 잘 맞게: 다음 웨이브 이자 상한만큼 남겨 둠 (끝 웨이브엔 다 씀)
+      if (q.intr) gold += Math.min(P.intrRate * g0, P.intrCap * Wn);            // 이자: 웨이브를 시작할 때 가진 재화로, 막을 때 받음 (T47g)
+      const res = q.intr && smart && n < n0 + h - 1 ? P.intrCap / P.intrRate * E.W(n + 1) : 0;   // 잘 맞게: 다음 웨이브 이자 상한만큼 남겨 둠 (끝 웨이브엔 다 씀)
       for (;;) {
         if (q.ban && n < n0 + q.ban) break;
         const c0 = C.BAL.genCost(gen), c = q.gen !== 1 ? Math.max(1, Math.round(c0 * q.gen)) : c0;
