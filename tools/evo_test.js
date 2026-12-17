@@ -2176,10 +2176,10 @@ function scene(type, lines, secs, opt) {
     for (let k = 0; k < 400; k++) { S2.pacts = []; S2.pendingPact = null; Core.offerPact(); S2.pendingPact.forEach((id) => seen.add(id)); const it = Core.bossDrop(); if (it.kind === 'p') seen.add(it.id); }
     for (const id of ['rapid', 'gate', 'ext', 'mold', 'filter']) assert(seen.has(id), '연결 모드에는 나옴 ' + id);
   }
-  // 연장관·정화 필터: 연결 수치 (전설 연장관 +8.3%p, 영웅 정화 필터 감소 -40%)
+  // 연장관·정화 필터: 연결 수치 (전설 연장관 PARTS.ext.v[3] %p, 영웅 정화 필터 감소 -40%)
   {
     const S = pipe(63); setB(S, [{ id: 'ext', g: 3 }, { id: 'filter', g: 2 }], []);
-    const st = 0.25 + 0.083, r = [1, 2, 3, 4].map(Core.pipeRate);
+    const st = 0.25 + Core.PARTS.ext.v[3] / 100, r = [1, 2, 3, 4].map(Core.pipeRate);
     near(r[0], 1 - 0.5 * 0.6, '1개'); near(r[1], 1 - (1 - (0.5 + st)) * 0.6, '2개'); near(r[2], 0.5 + 2 * st, '3개'); near(r[3], 0.5 + 3 * st, '4개');
     setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []); near(Core.pipeRate(1), 1, '전설 필터: 1개도 보통'); near(Core.bstats().pipeLow, 1, '전설 둘도 100%');
     setB(S, [{ id: 'filter', g: 2 }, { id: 'filter', g: 2 }], []); near(Core.bstats().pipeLow, 1 - 0.6 * 0.6, '영웅 둘: 곱으로 64%'); near(Core.bstats().blkCut, 1 - 0.8 * 0.8, '영웅 둘: 지속 -36%');
