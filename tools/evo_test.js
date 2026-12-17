@@ -2818,6 +2818,14 @@ Core.seed(null);
   for (const id of ['armor', 'drone', 'luck', 'depot', 'shield', 'save', 'magnet', 'command', 'radar']) assert(!P[id], id + ' 기지 파츠 아님');
   // 설계 도면: 내는 비용만 깎임
   { const S = pipe(301); const c0 = Core.genCost(); setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.genCost(), c0); assert.strictEqual(Core.genPay(), Math.max(1, Math.round(c0 * (1 - A.h_gen.v[3] / 100))), '생성 비용'); }
+  // 밀수 (T47d 사용자: 비용만 싸지고 조각 묶음은 그대로): 밀수 + 설계 도면은 남는 몫을 곱함, 조각 묶음은 할인 전 비용으로
+  { const S = pipe(303); S.gen = 40; const c0 = Core.genCost(); S.pacts.push('smuggle'); assert.strictEqual(Core.genCost(), c0, '밀수: 값(묶음 기준)은 그대로');
+    assert.strictEqual(Core.genPay(), Math.max(1, Math.round(c0 * Core.PACT.smuggleCost)), '밀수: 내는 비용');
+    setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.genPay(), Math.max(1, Math.round(c0 * Core.PACT.smuggleCost * (1 - A.h_gen.v[3] / 100))), '밀수 + 설계 도면');
+    S.gold = 1e9; let got2 = null;
+    for (let i = 0; i < 400 && !got2; i++) { S.gen = 40; const r = Core.generate(); if (r.ok && r.item.kind === 's') got2 = r.item.n; }
+    const lo = Core.BAL.bundle(c0, () => 0), hi = Core.BAL.bundle(c0, () => 0.999999);
+    assert(got2 >= lo && got2 <= hi, `밀수 조각 묶음 ${got2} 이 할인 전 비용의 묶음 ${lo}~${hi} 안`); }
   // 재련 숙련: 게이지 +%, 제조 하나 더(같은 등급 다른 종류), 전설 +%p
   { const S = pipe(302); const raw = Core.meltValue({ kind: 'p', id: 'wire', g: 1 }); setB(S, [], [{ id: 'h_melt', g: 3 }]);
     assert.strictEqual(Core.meltValue({ kind: 'p', id: 'wire', g: 1 }), Math.round(raw * (1 + A.h_melt.v[3] / 100)), '게이지 +%');

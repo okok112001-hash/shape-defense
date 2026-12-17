@@ -38,7 +38,7 @@ function makeBot(Core, seed, o) {
     const cr = S.crate;                   // 보급 상자: 기지 쪽(화면 55% 아래)으로 내려왔을 때, 아니면 날아가기 직전에 떨군다
     if (cr && cr.ph === 'fly' && cr.x > 0 && cr.x < Core.W && (cr.y > Core.H * 0.55 || cr.t > Core.CRATE.fly - 0.6)) Core.dropCrate();
     for (let g = 0; g < G; g++) {
-      const c = Core.genCost();
+      const c = Core.genPay();
       if (S.gold >= c && Core.freeSlot() >= 0) {
         const r = Core.generate();
         if (r.ok) { acct.goldSpent += c; acct.gens++; const it = r.item; acct.log.push(it.kind + (it.type || it.id || '') + (it.g != null ? it.g : '') + (it.n != null ? it.n : '')); }

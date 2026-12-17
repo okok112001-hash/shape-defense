@@ -115,7 +115,7 @@ function econ(C, IW, id, n0, h, smart, fire) {
         const c0 = C.BAL.genCost(gen), c = q.gen < 1 ? Math.max(1, Math.round(c0 * q.gen)) : c0;
         if (gold - res < c) break;
         gold -= c; gen++;
-        sh += (1 - q.miss) * (1 - q.partP) * bundle(c);
+        sh += (1 - q.miss) * (1 - q.partP) * bundle(c0);   // 조각 묶음은 할인 전 비용으로 (T47d 고침)
         side += (1 - q.miss) * q.partP * IW.part;
       }
       const pay = Math.min(debt, sh); debt -= pay; sh -= pay;

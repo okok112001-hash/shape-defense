@@ -1197,8 +1197,10 @@ function ownedTypes() {
 }
 
 /* ---------- 생성 ---------- */
-function genCost() { const c = BAL.genCost(S.gen); return hasPact('smuggle') ? Math.max(1, Math.round(c * PACT.smuggleCost)) : c; }
-function genPay() { const c = genCost(), k = S.base ? bstats().genCut : 0; return k ? Math.max(1, Math.round(c * (1 - k))) : c; }   // 실제로 내는 생성 비용: 설계 도면(기지 증강, T33m)이 깎는다. 조각 묶음 크기는 genCost 그대로
+// 생성 한 번의 값(할인 전 비용): 조각 묶음 크기, 상자·카드·보급 독점의 조각 양은 이것으로 정한다 (T47d 사용자: 비용을 깎는 것은 내는 값만 깎고 조각은 그대로)
+function genCost() { return BAL.genCost(S.gen); }
+// 실제로 내는 생성 비용: 밀수(거래)와 설계 도면(기지 증강, T33m)이 깎는다 (둘 다 남는 몫을 곱함). 예전에는 밀수가 genCost 를 깎아 조각 묶음도 작아졌다(버그)
+function genPay() { const c = genCost(), k = (S.base ? bstats().genCut : 0), m = (hasPact('smuggle') ? PACT.smuggleCost : 1) * (1 - k); return m < 1 ? Math.max(1, Math.round(c * m)) : c; }
 const PART_W = [66, 25, 7.5, 1.5];   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
 // 등급 굴림. boost 숫자 n(보급 상자 = 생성 n번어치, true = 3)이면 확률 식 P(등급 <= g) = F(g)^n 으로 한 번만 굴리고 일반은 희귀로
 // (2026-12-16 사용자: 여러 번 뽑기 대신 식. 용해로와 같은 식이고 값은 예전 n번 뽑아 최고·최소 희귀와 같음)
