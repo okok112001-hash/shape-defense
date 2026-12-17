@@ -2426,16 +2426,20 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   {
     const A = chalGame(141, ['regen', 'guard']), wa = A.wave, tot = wa.rate * wa.sT;
     assert(wa.sT === 90 && wa.bt.length === 1 && wa.bt[0] === 45 && !wa.tide, '시간 조건이 없으면 보통 웨이브');
-    // 급습: 60초 동안 같은 양, 보스 30초(사냥철이면 20·40)
+    // 급습 (T47f): CHAL.rush 초 동안 같은 양, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율(45 x rush/90, 사냥철도)
+    const RS = Core.CHAL.rush, RB = 45 * RS / 90;
     const B = chalGame(141, ['raid', 'regen']), wb = B.wave;
-    assert(wb.v === wa.v && wb.sT === 60 && Math.abs(wb.rate * wb.sT - tot) < 1e-9 && wb.bt[0] === 30, '급습: 60초, 같은 양, 보스 30초 ' + wb.sT + ' ' + wb.bt);
-    const rb = sim(B, 64); const last = Math.max(...rb.rec.map((r) => r.el));
-    assert(last <= 60 + DT * 1.5 && last > 58, '적은 60초에 다 나온다 ' + last.toFixed(2)); assert(Math.abs(rb.rec.length - tot) <= 1.5, '양은 그대로 ' + rb.rec.length + ' / ' + tot.toFixed(2));
-    assert(rb.boss && Math.abs(rb.boss.el - 30) < DT * 2, '보스 30초 ' + (rb.boss && rb.boss.el));
-    assert.deepStrictEqual(chalGame(142, ['raid', 'guard'], ['hunt']).wave.bt.map((x) => +x.toFixed(6)), Core.PACT.huntAt.map((x) => +(x * 60 / 90).toFixed(6)), '급습 + 사냥철: 같은 비율로 당김');
-    // 선봉: 보스 -30초(최소 10), 사냥철이면 10·30
+    assert(wb.v === wa.v && wb.sT === RS && Math.abs(wb.rate * wb.sT - tot) < 1e-9 && Math.abs(wb.bt[0] - RB) < 1e-9, '급습: 시간, 같은 양, 보스 시각 ' + wb.sT + ' ' + wb.bt);
+    const rb = sim(B, RS + 4); const last = Math.max(...rb.rec.map((r) => r.el));
+    assert(last <= RS + DT * 1.5 && last > RS - 2, '적은 급습 시간에 다 나온다 ' + last.toFixed(2)); assert(Math.abs(rb.rec.length - tot) <= 1.5, '양은 그대로 ' + rb.rec.length + ' / ' + tot.toFixed(2));
+    assert(rb.boss && Math.abs(rb.boss.el - RB) < DT * 2, '급습 보스 시각 ' + (rb.boss && rb.boss.el));
+    { const C2 = chalGame(141, ['raid', 'regen']); sim(C2, 3, { keep: true }); const e = C2.enemies.find((x) => !x.boss), A2 = chalGame(141, ['regen', 'guard']); sim(A2, 3, { keep: true }); const f = A2.enemies.find((x) => !x.boss && x.type === e.type);
+      assert(e && f && Math.abs(e.speed / f.speed - Core.CHAL.rushSpd) < 1e-9, '급습: 일반 적 이동 속도 x rushSpd'); }
+    assert.deepStrictEqual(chalGame(142, ['raid', 'guard'], ['hunt']).wave.bt.map((x) => +x.toFixed(6)), Core.PACT.huntAt.map((x) => +(x * RS / 90).toFixed(6)), '급습 + 사냥철: 같은 비율로 당김');
+    // 선봉: 보스 -30초(최소 10), 사냥철이면 10·30. 보스 체력 x vanHp (T47f)
     const V = chalGame(143, ['van', 'regen']); assert(V.wave.bt[0] === 15 && V.wave.sT === 90, '선봉: 15초');
     const rv = sim(V, 18); assert(rv.boss && Math.abs(rv.boss.el - 15) < DT * 2, '선봉 보스 15초 ' + (rv.boss && rv.boss.el));
+    { const W = chalGame(143, ['regen', 'guard']), rw = sim(W, 48); assert(rw.boss && rv.boss && Math.abs(rv.boss.hp / rw.boss.hp - Core.CHAL.vanHp) < 1e-9, '선봉 보스 체력 x vanHp ' + (rv.boss.hp / rw.boss.hp)); }
     assert.deepStrictEqual(chalGame(144, ['van', 'guard'], ['hunt']).wave.bt, Core.PACT.huntAt.map((x) => Math.max(Core.CHAL.vanMin, x - Core.CHAL.van)), '선봉 + 사냥철 (최소 10)');
     // 밀물: 절반이 마지막 20초(70~90초), 나머지 절반이 앞 70초
     const D = chalGame(141, ['tide', 'regen']), wd = D.wave;
@@ -2484,7 +2488,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   // 잡석: 웨이브 시작 판에 4개(0행·황금·돌 자리 제외), 어느 무기와도 이어지지 않고 너머로도 안 이어진다, 옮길 수 있다, 새 줄이 되면 일반 블록, 다음 웨이브 판에는 없다
   {
     const S = chalGame(171, ['rubble', 'regen'], ['mixed']), b = S.m3, N = b.C;
-    assert.strictEqual(b.g.filter((o) => o.rb).length, 4, '잡석 4개'); assert(b.g.every((o, i) => !o.rb || (i >= N && !o.st && o.s !== 'gold')), '0행·돌·황금 자리 아님');
+    assert.strictEqual(b.g.filter((o) => o.rb).length, Core.CHAL.rubble, '잡석 CHAL.rubble 개'); assert(b.g.every((o, i) => !o.rb || (i >= N && !o.st && o.s !== 'gold')), '0행·돌·황금 자리 아님');
     assert(b.g.filter((o) => o.s === 'gold').length === Core.PACT.mixGold && b.g.filter((o) => o.st).length === Core.PACT.mixStone, '병주고 약주고의 황금 2·돌 2는 그대로');
     const t0 = S.slots[0].type; b.g.forEach((o) => { delete o.rb; delete o.st; if (o.s === 'gold') o.s = 'x'; });
     for (let r = 0; r < b.R; r++) { b.g[r * N] = { s: t0, id: 9000 + r }; for (let c = 1; c < N; c++) if (b.g[r * N + c].s === t0) b.g[r * N + c].s = S.slots[1].type === t0 ? S.slots[2].type : S.slots[1].type; }
@@ -2505,9 +2509,9 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   }
   // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
   {
-    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 16, '수치 조절 16개');
-    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 60 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
-    T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 60, '일반 게임은 기본값');
+    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 18, '수치 조절 18개 (T47f: 급습 속도·선봉 체력)');
+    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 30 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
+    T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 30, '일반 게임은 기본값');
     Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');
   }
   C.p = 0.3;

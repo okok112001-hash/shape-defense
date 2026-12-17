@@ -1,0 +1,10 @@
+[
+ {"tag":"none","id":"","ev":""},
+ {"tag":"급습70","id":"raid","ev":"Core.CHAL.rush = 70"},
+ {"tag":"급습75","id":"raid","ev":"Core.CHAL.rush = 75"},
+ {"tag":"잡석3","id":"rubble","ev":"Core.CHAL.rubble = 3"},
+ {"tag":"잡석2","id":"rubble","ev":"Core.CHAL.rubble = 2"},
+ {"tag":"선봉hp1.4","id":"van","ev":"Core.CHAL.vanHp = 1.4"},
+ {"tag":"선봉hp1.8","id":"van","ev":"Core.CHAL.vanHp = 1.8"},
+ {"tag":"선봉둘","id":"van","ev":"Core.CHAL.van2 = 1"}
+]

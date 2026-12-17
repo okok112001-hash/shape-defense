@@ -27,6 +27,7 @@ async def main():
             async def shot(n):
                 f = os.path.join(OUT, f'{pre}_{n}.png'); await pg.screenshot(path=f); fs.append(f)
             await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+            if await pg.query_selector('[data-act=pickRnd]'): await pg.tap('[data-act=pickRnd]'); await pg.tap('[data-act=pickGo]'); await pg.wait_for_timeout(600)   # 시작 무기 고르기 (T 2026-12-13)
             await pg.evaluate("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11})()")
             await pg.evaluate(END); await pg.wait_for_timeout(2600)
             await pg.evaluate(f"Core.test.chal({CONDS})"); await pg.wait_for_timeout(450); await shot('1in0'); await pg.wait_for_timeout(300); await shot('1in1'); await pg.wait_for_timeout(1500); await shot('1offer')

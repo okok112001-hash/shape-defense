@@ -1,0 +1,6 @@
+[
+ {"tag":"선봉hp1.5","id":"van","ev":"Core.CHAL.vanHp = 1.5"},
+ {"tag":"급습45·적0.7","id":"raid","ev":"Core.CHAL.rush = 45; Core.CHAL.rushN = 0.7"},
+ {"tag":"급습45·적0.6","id":"raid","ev":"Core.CHAL.rush = 45; Core.CHAL.rushN = 0.6"},
+ {"tag":"급습30·적0.5","id":"raid","ev":"Core.CHAL.rush = 30; Core.CHAL.rushN = 0.5"}
+]

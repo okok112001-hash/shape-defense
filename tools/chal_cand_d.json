@@ -1,0 +1,6 @@
+[
+ {"tag":"급습30·속0.7","id":"raid","ev":"Core.CHAL.rush = 30; Core.CHAL.rushSpd = 0.7"},
+ {"tag":"급습30·속0.6","id":"raid","ev":"Core.CHAL.rush = 30; Core.CHAL.rushSpd = 0.6"},
+ {"tag":"급습30·속0.5","id":"raid","ev":"Core.CHAL.rush = 30; Core.CHAL.rushSpd = 0.5"},
+ {"tag":"급습45·속0.8","id":"raid","ev":"Core.CHAL.rush = 45; Core.CHAL.rushSpd = 0.8"}
+]

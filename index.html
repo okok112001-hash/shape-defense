@@ -3985,7 +3985,7 @@ function spawn(type, lane, x, y) {
   const cx = (lane + 0.5) * LW;
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
-    r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1), leak: d.leak, gold: d.gold * BAL.goldMul(tD()),
+    r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * BAL.goldMul(tD()),
     boss: !!d.boss, born: S.t, f0: -1, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
     fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9,   // 스킬: 화염 화상, 초점 누적, 전기 사슬 기절
   };
@@ -4059,7 +4059,7 @@ function startWave() {
     S.wave.sT = sT;                                                     // 이 웨이브에서 적이 나오는 시간 (급습이면 짧다)
     if (S.ch) {                                                         // 도전 웨이브의 시간 조건 (같은 묶음이라 하나만 걸린다)
       if (chHas('raid')) bt = bt.map((x) => x * sT / PREP.spawnT);      // 급습: 보스 시각도 같은 비율로 당긴다
-      else if (chHas('van')) bt = bt.map((x) => Math.max(CHAL.vanMin, x - CHAL.van));   // 선봉
+      else if (chHas('van')) bt = bt.map((x) => Math.max(CHAL.vanMin, x - CHAL.van));   // 선봉 (보스 체력은 appearBoss 의 vanHp)
       else if (chHas('tide')) { const T = Math.min(CHAL.tide, sT - 1), a = sT - T; S.wave.rate = n * (1 - CHAL.tideShare) / a; S.wave.tide = { at: a, rate: n * CHAL.tideShare / T }; }   // 밀물: 마지막 T 초에 몫만큼, 나머지는 앞에
     }
     S.wave.bt = bt; S.wave.bq = bt.slice();
@@ -4199,6 +4199,7 @@ function appearBoss() {
   if (p.type === 'charge' && S.pipe) e.speed *= CHASE.spd * ENEMIES.summon.speed / ENEMIES.charge.speed;
   if (p.type === 'giant' && S.pipe) { e.r = GIANT.r; e.hp *= GIANT.hp; e.maxHp *= GIANT.hp; }
   if (S.pipe && BOSS_HPP[p.type]) { e.hp *= BOSS_HPP[p.type]; e.maxHp *= BOSS_HPP[p.type]; }
+  if (chHas('van')) { e.hp *= CHAL.vanHp; e.maxHp *= CHAL.vanHp; }   // 선봉: 일찍 나오는 보스의 체력 배수 (T47f)
   fx({ k: 'appear', d: 0.3, x: e.x, y: e.y, r: e.r, type: p.type });
   if (chHas('guard')) chalGuard(p);   // 호위대 (도전 웨이브)
   return e;
@@ -7204,14 +7205,15 @@ const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready0: 12, ready: 5, 
 // 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 다음 웨이브를 시작할 때 제안(조건 2개 중 하나만 보임, wait 초 안에 안 고르면 보통 웨이브, 2026-12-03). 받으면 그 웨이브 n 이 도전(준비 시간이 연출만큼 rdyUp 초 길고, 그동안 조건을 다 보임):
 // 난이도 수치가 웨이브 n+up 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
-// 조건: rush 급습(적이 rush 초 동안), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
+// T47f(사용자 2026-12-17): 조건마다 세기가 조건 평균 ±10% (시험장 tools/chal_cand.js·ctab.js). 급습 60초 → 30초 + 일반 적 속도 x0.5(적 수는 그대로: 몰려오는 컨셉), 선봉 보스 체력 x1.5(일찍 나오기만 하면 조건 없을 때보다 쉬움), 잡석 4 → 3
+// 조건: rush 급습(적이 rush 초 동안, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율로 당김), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin, 보스 체력 x vanHp), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
 const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.4, card1: 0.8, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
-  rush: 60, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 4 };
-const CHAL_C = {
-  raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 몰려 나옵니다`; } },
+  rush: 30, rushSpd: 0.5, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, vanHp: 1.5, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 3 };
+const CHAL_C = {   // desc 는 화면에서 HTML 로 넣는다 (효과 둘이면 <br> 로 줄을 나눔)
+  raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 떼 지어 나옵니다<br>적 이동 속도 ${Math.round((CHAL.rushSpd - 1) * 100)}%`; } },
   tide:   { name: '밀물', g: 'time', get desc() { return `적의 ${Math.round(CHAL.tideShare * 100)}%가 마지막 ${CHAL.tide}초에 나옵니다`; } },
-  van:    { name: '선봉', g: 'time', get desc() { return `보스가 ${CHAL.van}초 일찍 나옵니다`; } },
+  van:    { name: '선봉', g: 'time', get desc() { return `보스가 ${CHAL.van}초 일찍 나옵니다<br>보스 체력 +${Math.round((CHAL.vanHp - 1) * 100)}%`; } },
   regen:  { name: '재생', get desc() { return `적이 ${CHAL.regenDelay}초 맞지 않으면 체력을 되찾습니다`; } },
   resist: { name: '저항', get desc() { return `적이 둔화·얼림·기절·밀치기를 ${Math.round((1 - CHAL.resist) * 100)}% 덜 받습니다`; } },
   guard:  { name: '호위대', get desc() { return `보스와 함께 대형 적 ${CHAL.guard}마리가 나옵니다`; } },
@@ -7468,7 +7470,9 @@ const TUNE = [
   ['CHAL.rush', '도전', '급습: 적이 나오는 시간', 20, 85, 5, '초', () => CHAL.rush, (v) => { CHAL.rush = v; }],
   ['CHAL.tide', '도전', '밀물: 몰려 나오는 마지막 시간', 5, 60, 5, '초', () => CHAL.tide, (v) => { CHAL.tide = v; }],
   ['CHAL.tideShare', '도전', '밀물: 그때 나오는 적의 몫', 0.1, 0.9, 0.05, '%', () => CHAL.tideShare, (v) => { CHAL.tideShare = v; }],
+  ['CHAL.rushSpd', '도전', '급습: 일반 적 이동 속도 배수', 0.2, 1.5, 0.05, '배', () => CHAL.rushSpd, (v) => { CHAL.rushSpd = v; }],
   ['CHAL.van', '도전', '선봉: 보스를 당기는 시간', 0, 40, 5, '초', () => CHAL.van, (v) => { CHAL.van = v; }],
+  ['CHAL.vanHp', '도전', '선봉: 보스 체력 배수', 0.5, 3, 0.1, '배', () => CHAL.vanHp, (v) => { CHAL.vanHp = v; }],
   ['CHAL.regenDelay', '도전', '재생: 안 맞고 기다리는 시간', 0, 10, 0.5, '초', () => CHAL.regenDelay, (v) => { CHAL.regenDelay = v; }],
   ['CHAL.regenRate', '도전', '재생: 초당 회복 (최대 체력의)', 0.01, 0.3, 0.01, '%', () => CHAL.regenRate, (v) => { CHAL.regenRate = v; }],
   ['CHAL.resist', '도전', '저항: 적이 받는 효과 (둔화·얼림·기절·밀치기)', 0.1, 1, 0.05, '%', () => CHAL.resist, (v) => { CHAL.resist = v; }],
