@@ -208,7 +208,7 @@ const PARTS = {
   smag:   { sp: 'boss', boss: 'split', one: 1, name: '분열 탄창', min: 3, v: [22, 22, 22, 22], w: [11, 11, 11, 11], ap: (s, v, w) => { s.smag = Math.max(s.smag || 0, v / 100); s.smag2 = Math.max(s.smag2 || 0, w / 100); },
     d: (v, w) => `공격마다 처음 맞은 적에게서 탄 2발이 가장 가까운 적 둘에게 날아감(피해 ${v}%). 그 탄이 맞으면 또 2발씩(피해 ${w}%)` },
   bugle:  { sp: 'boss', boss: 'summon', one: 1, name: '사령 나팔', min: 3, v: [44, 44, 44, 44], ap: (s, v) => { s.bugle = Math.max(s.bugle || 0, v / 100); },
-    d: v => `이 무기로 쓰러뜨린 적이 ${v}% 확률로 (보스는 ${r1(v * BOSS_PCT)}%) 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력만큼). 아군의 ${Math.round(BUGLE.bigP * 100)}%는 체력 ${BUGLE.bigHp}배인 강한 아군` },
+    d: v => `이 무기로 쓰러뜨린 적이 ${v}% 확률로 (보스는 ${r1(v * BOSS_PCT)}%) 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력의 ${Math.round(BUGLE.hpM * 100)}%만큼)` + (BUGLE.bigP ? `. 아군의 ${Math.round(BUGLE.bigP * 100)}%는 체력 ${BUGLE.bigHp}배인 강한 아군` : '') },
   coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [100, 100, 100, 100], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
     d: (v, w) => `공격하지 않은 시간 동안 충전합니다. 충전한 뒤 공격하면 공격 속도 +${v}%. 공격력 +${w}%` },   // T46: 값에 부호 (설명 강조가 칩으로 잡게). 공격력은 늘 (ap 의 dmgPct), 예전 글은 충전 뒤에만인 것처럼 읽혔음
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
@@ -239,7 +239,7 @@ const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸
 const SLAB_N = 3;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15. 2 -> 3, 5개 이음 기준 예산 사용자 2026-12-18)
 const CRYST = { d: 0.23 };            // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +23% (T47j 다음, 5개 이음 기준 예산) (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
-const BUGLE = { chain: 0, sp: 102, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
+const BUGLE = { chain: 0, hpM: 1.8, sp: 102, bigP: 0, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): hpM 아군 체력 배수(2026-12-18 사용자: 강한 아군 4% 를 빼고 1.8배, 예산 0.99배. chain 은 연쇄 소환 후보 스위치, 꺼 둠), 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
 const ALARM = { t: 5 };               // 반격 경보 (T33m): 기지가 맞은 뒤 빨라지는 시간(초)
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
@@ -2049,7 +2049,7 @@ function smagGo(e, st, gen, ch) {
 // 그만큼 줄어든다. 0 이 되거나 화면 위로 나가면 사라짐. 같은 적은 두 번 맞히지 않는다. 피해 기록은 이 무기
 // T32e: 쓰러진 자리가 아니라 그 적이 쓰러진 레인의 맨 아래(기지 쪽)에서 나와 레인 전체를 올라간다
 function allyGo(e, st) {
-  const big = rnd() < BUGLE.bigP, hp = e.maxHp * (big ? BUGLE.bigHp : 1), r = e.r * (big ? BUGLE.bigR : 1);   // 강한 아군: 체력 x4, 조금 큼
+  const big = rnd() < BUGLE.bigP, hp = e.maxHp * BUGLE.hpM * (big ? BUGLE.bigHp : 1), r = e.r * (big ? BUGLE.bigR : 1);   // 강한 아군: 체력 x4, 조금 큼
   const k = Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW)));
   const x = (k + 0.5) * LW, y = H - BUGLE.y0;
   const sw = BUGLE.soul * Math.min(1, Math.hypot(x - e.x, y - e.y) / BUGLE.soulD);   // 넋이 내려오는 시간: 이 동안 아군은 기다린다(멀면 soul 초, 가까우면 짧게)
