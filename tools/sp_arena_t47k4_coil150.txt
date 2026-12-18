@@ -1,0 +1,7 @@
+특별 파츠 시험장 (tools/sp_arena.js) 웨이브 10 mix, 보스 giant, 시드 12, 판 5개 이음, ev Core.PARTS.coil.v=[150,150,150,150], 2.1분
+단위: 무기 파츠 = 그 무기 공격력 +%어치, 기지 = 모든 무기 공격력 +%어치
+무기          coilA
+mortar      238.5
+rail        196.4
+tesla       105.8
+shotgun      92.6

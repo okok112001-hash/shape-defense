@@ -1,0 +1,4 @@
+특별 파츠 시험장 (tools/sp_arena.js) 웨이브 10 mix, 보스 giant, 시드 12, 판 5개 이음, 1.3분
+단위: 무기 파츠 = 그 무기 공격력 +%어치, 기지 = 모든 무기 공격력 +%어치
+무기          roamA   coilA  quickB    slab   cryst   roamB  quickA
+blaster  1.4884676661870596e+41    68.3   -15.5   -97.4    92.3    29.1    90.9

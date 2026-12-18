@@ -1,0 +1,4 @@
+특별 파츠 시험장 (tools/sp_arena.js) 웨이브 10 mix, 보스 giant, 시드 12, 판 5개 이음, ev Core.PARTS.rally.v=[300,300,300,300];Core.PARTS.rally.w=[20,20,20,20];Core.PARTS.wall.w=[30,30,30,30], 0.8분
+단위: 무기 파츠 = 그 무기 공격력 +%어치, 기지 = 모든 무기 공격력 +%어치
+무기          rally    wall
+base         41.2    19.5

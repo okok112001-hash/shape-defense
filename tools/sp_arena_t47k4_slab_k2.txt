@@ -1,0 +1,8 @@
+특별 파츠 시험장 (tools/sp_arena.js) 웨이브 10 mix, 보스 giant, 시드 12, 판 5개 이음, 2.7분
+단위: 무기 파츠 = 그 무기 공격력 +%어치, 기지 = 모든 무기 공격력 +%어치
+무기           slab
+mortar      121.3
+rail         68.7
+pulse        47.4
+shotgun      66.8
+tesla        77.0

@@ -1,0 +1,7 @@
+특별 파츠 시험장 (tools/sp_arena.js) 웨이브 10 mix, 보스 giant, 시드 12, 판 5개 이음, ev Core.CRYST.d=0.18, 2.1분
+단위: 무기 파츠 = 그 무기 공격력 +%어치, 기지 = 모든 무기 공격력 +%어치
+무기          cryst
+mortar       87.8
+shotgun      88.9
+pulse        90.4
+tesla        87.4

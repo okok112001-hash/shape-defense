@@ -10,7 +10,7 @@
    무기 없을 때 덜 새는 정예 같은 상황이 어렵게 나왔다). opt.self 면 예전처럼 그 상황의 것.
    강화 단계는 모든 무기에 같은 배수(1.05^L)라 무기끼리의 비에는 거의 상관없다(M* 만 같이 움직임).
    spec.lv 를 안 주거나 'ref' 면 보상 환산식(tools/econ.js)의 그 웨이브 기준 강화 단계(100 까지, T47c).
-   모듈로 쓴다: const A = require('./arena.js'); A.init(); A.findM(spec, seeds). spec = { team, lv, wn, v, boss, mv, add, post } (add(Core, S): 웨이브 앞에 상태를 바꿈, post(Core, S, d, 시작 처치 수): 기지 피해를 바꿔 셈) */
+   모듈로 쓴다: const A = require('./arena.js'); A.init(); A.findM(spec, seeds). spec = { team, lv, wn, v, boss, mv, add, tick, post } (add(Core, S): 웨이브 앞에 상태를 바꿈, tick(Core, S, t): 한 걸음마다, post(Core, S, d, 시작 처치 수): 기지 피해를 바꿔 셈) */
 const path = require('path');
 const E = require('./econ.js');
 let Core = null, crateP = null;
@@ -130,6 +130,7 @@ function runWave(spec, M, seed) {
     Core.step(DT);
     if (MV > 0 && (mt -= DT) <= 0) { mt = MV; boardMove(S); }
     if (!started) { started = true; S.prep.rdy = 0; }
+    if (spec.tick) spec.tick(Core, S, t);   // 가상 플레이어의 행동 (T47k: 판 특별 파츠, tools/sp_arena.js)
     if (S.pendingAug || S.pendingPact) { S.pendingAug = null; S.pendingPact = null; }
     if (spec.boss === 'none') for (const e of S.enemies) if (e.boss && !e.cr && !e.dead) e.dead = true;
     if (S.prep.phase === 'rest') break;
