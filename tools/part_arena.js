@@ -17,7 +17,7 @@ function spec(Core, j) {
     for (const k of carry) { const w = S.slots[k]; if (j.p) w.parts[0] = { id: j.p[0], g: j.p[1] }; C.dirty(w); } } };
 }
 if (!isMainThread) {
-  const Core = A.init();
+  const Core = A.init(process.env.BENCH_CORE);
   for (const d of FAKE_D) Core.PARTS['_pa' + d] = { name: 'fake', min: 0, v: [d, d, d, d], ap: (s, v) => { s.dmgPct += v; } };
   parentPort.on('message', (j) => {
     if (!j) process.exit(0);
@@ -28,7 +28,7 @@ if (!isMainThread) {
 } else {
   const args = process.argv.slice(2), val = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
   const W = args[0], items = (args[1] || '').split(',').filter(Boolean).map((x) => { const [id, g] = x.split(':'); return [id, +g]; });
-  const Core = require(path.join(__dirname, '..', 'src', 'core.js'));
+  const Core = require(process.env.BENCH_CORE ? path.resolve(process.env.BENCH_CORE) : path.join(__dirname, '..', 'src', 'core.js'));
   const EV = val('--ev', ''), N = +val('--seeds', 4), WN = +val('--wn', 10), TAG = val('--tag', W);
   const WV = val('--waves') ? val('--waves').split(',') : Core.WAVE_IDS.slice();   // mix = 평소
   const i5 = W === 'laser', seeds = Array.from({ length: N }, (_, i) => i + 1);

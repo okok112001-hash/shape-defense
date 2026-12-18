@@ -1,0 +1,5 @@
+[5/49] [10/49] [15/49] [20/49] [25/49] [30/49] [35/49] [40/49] [45/49] 파츠 시험장 (tools/part_arena.js) 무기 laser I5, 웨이브 10, 시드 6, ev Core.PARTS.spread.v=[0,1,3,6];Core.PARTS.spread.x=[0,0,2,5], 5.8분
+항목                 mix   heavy    fast   swarm   focus    line   elite   평균
+spread:1          11.7    11.9    13.1    18.2    15.0    10.9     0.2    11.5
+spread:2          51.2    52.8    56.5    72.2    71.8    29.0     5.2    47.1
+spread:3          72.9    77.6    99.8   167.1   182.9    43.0    10.9    83.2
