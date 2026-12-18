@@ -4945,52 +4945,80 @@ function slabPut(b) {
   for (const i of put) hammerPut(b, i, rndG);
 }
 // 정렬 장치 (기지 증강, T33m, 사용자 2026-12-13): 새 판의 옮길 수 있는 블록(돌은 빼고)을 다시 놓아 무기들의 연결이 가장 좋게 한다.
-// 점수 = 무기마다 공격 속도 배수(pipeRate)의 합 (같으면 이음 수가 많은 쪽). 두 칸 맞바꾸기로 가장 크게 오르는 쪽을 고르기를 더 오르지 않을 때까지,
-// 섞어서 다시 하기를 ALIGN.tries 번 해서 가장 좋은 판 (rndG)
-const ALIGN = { tries: 3 };   // 3 번이면 5 번과 같은 결과 (시드 60개, 판이 다 이어지지 못하는 것은 오래 담금질해도 같음)
-function alignScore(b) {   // 빠진 블록은 자기 무기 덩어리(없으면 무기 바로 아래 칸)까지의 거리만큼 깎아, 멀리 떨어진 블록도 한 칸씩 다가오게 한다
-  const N = b.C, pl = pipeLinks(b), near = {};
-  let r = 0, n = 0;
-  for (let k = 0; k < pl.length; k++) {
-    const q = pl[k], w = S.slots[k]; if (!w || q[3]) continue;
-    r += pipeRate(q[0]); n += q[0];
-    (near[w.type] || (near[w.type] = { in: new Set(), at: [] })); const z = near[w.type];
-    for (const i of q[1]) z.in.add(i); z.at.push(...(q[1].length ? q[1] : [k]));
-  }
-  let d = 0;
-  for (let i = 0; i < b.g.length; i++) {
-    const o = b.g[i], z = o && !o.st && !o.rb && near[o.s]; if (!z || z.in.has(i)) continue;
-    let m = 99; for (const j of z.at) m = Math.min(m, Math.abs(Math.floor(i / N) - Math.floor(j / N)) + Math.abs(i % N - j % N));
-    d += m;
-  }
-  return r * 1e6 + n * 1e3 - d;
-}
-function alignFull(b) {
-  const own = new Set(), got = new Set(); for (let k = 0; k < S.slots.length; k++) { const w = S.slots[k]; if (w) own.add(w.type); }
-  for (const q of pipeLinks(b)) for (const i of q[1]) got.add(i);
-  for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && !o.st && !o.rb && (own.has(o.s) || o.s === 'gold') && !got.has(i)) return false; }
-  return true;
-}
+// 점수 = 무기마다 공격 속도 배수(pipeRate)의 합, 그다음 이음 수 합, 그다음 빠진 블록이 제 덩어리(이음이 없는 무기는 그 무기 바로 아래 칸)에 가까운 쪽.
+// 담금질 (2026-12-19): 두 칸 맞바꾸기를 iters 번, 처음에는 나빠지는 것도 받아(온도 t0 -> t1) 고개를 넘고 점점 좋아지는 것만 받는다. 섞어서 다시 하기를 rounds 번,
+// 넘을 수 없는 점수(무기마다 제 종류와 황금 블록을 모두 이음)에 닿으면 멈추고, 마지막에 더 오르지 않을 때까지 맞바꾸기. 난수는 rndG 로 한 번 심은 자기 난수.
+// 예전 언덕 오르기는 한 번 내려갔다 올라야 하는 판(빠진 블록을 덩어리 옆으로 옮기면 그 칸 블록이 끊김, 황금 블록을 여러 덩어리 사이에 두어 함께 세기)에서 멈췄다.
+// 오래 담금질한 결과보다 모자란 판 (판 60개, 예전 -> 지금): 보통 7% -> 0, 황금 블록 2개 48% -> 0, 석판 17% -> 0, 굵은 물길 3% -> 2%, 병주고 약주고 52% -> 7% (이음 1개 차).
+// 채점은 pipeLinks 와 같은 규칙을 칸 배열로 센다. PC 에서 보통 판 약 8ms, 황금 블록 판 약 30ms
+const ALIGN = { iters: 3000, rounds: 10, t0: 40, t1: 0.3 };
 function boardAlign(b) {
-  const mv = []; for (let i = 0; i < b.g.length; i++) if (b.g[i] && !b.g[i].st) mv.push(i);
-  const key = (o) => o.rb ? '#' : o.s, sw = (i, j) => { const x = b.g[i]; b.g[i] = b.g[j]; b.g[j] = x; };
-  let best = null, bestS = -1;
-  for (let t = 0; t < ALIGN.tries; t++) {
-    if (t) for (let k = mv.length - 1; k > 0; k--) sw(mv[k], mv[Math.floor(rndG() * (k + 1))]);
-    let cur = alignScore(b);
-    for (let up = true; up;) {
-      up = false; let bi = -1, bj = -1, top = cur;
-      for (let x = 0; x < mv.length; x++) for (let y = x + 1; y < mv.length; y++) {
-        const i = mv[x], j = mv[y]; if (key(b.g[i]) === key(b.g[j])) continue;
-        sw(i, j); const sc = alignScore(b); sw(i, j);
-        if (sc > top) { top = sc; bi = i; bj = j; }
-      }
-      if (bi >= 0) { sw(bi, bj); cur = top; up = true; }
-    }
-    if (cur > bestS) { bestS = cur; best = b.g.slice(); }
-    if (alignFull(b)) break;   // 쓸 수 있는 블록이 모두 이어졌으면 더 볼 것이 없다
+  const N = b.C, R = b.R, L = b.g.length, P = pipeP(), G = 98, X = -1, tid = {}, ws = [];
+  for (let k = 0; k < LANES; k++) { const w = S.slots[k]; if (w && !stats(w).roam) ws.push(k, tid[w.type] != null ? tid[w.type] : (tid[w.type] = Object.keys(tid).length)); }
+  if (!ws.length) return;
+  const T = Object.keys(tid).length, ty = new Int8Array(L), wt = new Int8Array(L), ob = b.g.slice(), mv = [];
+  for (let i = 0; i < L; i++) {   // 칸마다 종류 번호(황금 G, 이어지지 않음 X)와 이음 수(석판 SLAB_N)
+    const o = b.g[i]; wt[i] = o && o.sv ? SLAB_N : 1;
+    ty[i] = !o || o.rb ? X : o.st ? (o.sv && tid[o.sv] != null ? tid[o.sv] : X) : o.s === 'gold' ? G : tid[o.s] != null ? tid[o.s] : X;
+    if (o && !o.st) mv.push(i);
   }
-  b.g = best;
+  const rate = (n) => { if (n < P.need) return 0; const r = P.base + P.step * (n - P.need); return r < 1 && n < 3 ? 1 - (1 - r) * (1 - P.low) : r; };
+  const nb = new Int8Array(L * 4).fill(-1), dm = new Int8Array(L * L);   // 이웃 칸, 칸 사이 거리
+  for (let i = 0; i < L; i++) {
+    const r = (i / N) | 0, c = i % N; if (r > 0) nb[i * 4] = i - N; if (r < R - 1) nb[i * 4 + 1] = i + N; if (c > 0) nb[i * 4 + 2] = i - 1; if (c < N - 1) nb[i * 4 + 3] = i + 1;
+    for (let j = 0; j < L; j++) dm[i * L + j] = Math.abs(r - ((j / N) | 0)) + Math.abs(c - j % N);
+  }
+  const mark = new Int32Array(L), inA = new Int32Array(L), stk = new Int8Array(L), AC = L * LANES, anc = new Int8Array(T * AC), an = new Int32Array(T); let stamp = 0, aSt = 0;
+  const score = () => {   // 덩어리 칸은 anc (종류마다), 이음이 없는 무기는 그 바로 아래 칸
+    let r = 0, n = 0; aSt++; an.fill(0);
+    for (let q = 0; q < ws.length; q += 2) {
+      const k = ws[q], t = ws[q + 1], o = t * AC;
+      if (ty[k] !== t && ty[k] !== G) { anc[o + an[t]++] = k; continue; }
+      const s0 = ++stamp; let top = 0, c = 0; mark[k] = s0; stk[top++] = k;
+      while (top) {
+        const i = stk[--top]; c += wt[i]; inA[i] = aSt; anc[o + an[t]++] = i;
+        for (let z = i * 4, z1 = z + 4; z < z1; z++) { const j = nb[z]; if (j >= 0 && mark[j] !== s0 && (ty[j] === t || ty[j] === G)) { mark[j] = s0; stk[top++] = j; } }
+      }
+      r += rate(c); n += c;
+    }
+    let d = 0;
+    for (let i = 0; i < L; i++) {   // 빠진 블록은 제 덩어리까지의 거리만큼 깎아, 멀리 떨어진 블록도 한 칸씩 다가오게 한다
+      const y = ty[i]; if (y === X || inA[i] === aSt) continue;
+      let m = 99; const di = i * L;
+      for (let t = y === G ? 0 : y, t1 = y === G ? T : y + 1; t < t1; t++) for (let z = t * AC, z1 = z + an[t]; z < z1; z++) { const v = dm[di + anc[z]]; if (v < m) m = v; }
+      d += m;
+    }
+    return r * 100 + n * 10 - d;
+  };
+  const sw = (i, j) => { let x = ty[i]; ty[i] = ty[j]; ty[j] = x; x = wt[i]; wt[i] = wt[j]; wt[j] = x; const o = ob[i]; ob[i] = ob[j]; ob[j] = o; };
+  const same = (i, j) => ty[i] === ty[j] && wt[i] === wt[j];
+  let sd = (rndG() * 4294967296) >>> 0;
+  const rnd = () => { sd = (sd + 0x6D2B79F5) >>> 0; let z = sd; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+  let ub = 0;   // 넘을 수 없는 점수: 무기마다 제 종류와 황금 블록을 모두 이었을 때. 닿으면 더 볼 것이 없다 (황금 블록이 없는 판은 대개 여기서 끝남)
+  for (let q = 0; q < ws.length; q += 2) { let c = 0; for (let i = 0; i < L; i++) if (ty[i] === ws[q + 1] || ty[i] === G) c += wt[i]; ub += rate(c) * 100 + c * 10; }
+  let cur = score(), best = cur, bo = ob.slice(), bt = ty.slice(), bw = wt.slice();
+  const M = mv.length, A = ALIGN, k1 = Math.log(A.t1 / A.t0) / A.iters;
+  for (let rd = 0; rd < A.rounds && best < ub - 1e-9; rd++) {
+    if (rd) { for (let k = M - 1; k > 0; k--) sw(mv[k], mv[(rnd() * (k + 1)) | 0]); cur = score(); }   // 판마다 섞어서 처음부터
+    for (let it = 0; it < A.iters && M > 1 && best < ub - 1e-9; it++) {
+      const i = mv[(rnd() * M) | 0], j = mv[(rnd() * M) | 0]; if (i === j || same(i, j)) continue;
+      sw(i, j); const sc = score();
+      if (sc >= cur || rnd() < Math.exp((sc - cur) / (A.t0 * Math.exp(k1 * it)))) { cur = sc; if (sc > best) { best = sc; bo = ob.slice(); bt = ty.slice(); bw = wt.slice(); } }
+      else sw(i, j);
+    }
+  }
+  for (let i = 0; i < L; i++) { ob[i] = bo[i]; ty[i] = bt[i]; wt[i] = bw[i]; }
+  cur = best;
+  for (let up = true; up;) {   // 마무리: 가장 크게 오르는 맞바꾸기를 더 오르지 않을 때까지
+    up = false; let bi = -1, bj = -1, top = cur;
+    for (let x = 0; x < M; x++) for (let y = x + 1; y < M; y++) {
+      const i = mv[x], j = mv[y]; if (same(i, j)) continue;
+      sw(i, j); const sc = score(); sw(i, j);
+      if (sc > top) { top = sc; bi = i; bj = j; }
+    }
+    if (bi >= 0) { sw(bi, bj); cur = top; up = true; }
+  }
+  b.g = ob;
 }
 function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)도 이것으로 황금 블록을 놓는다. 잡석(도전 웨이브)도 0행과 황금·돌 자리는 피해 놓는다
   const free = (i) => { const o = b.g[i]; return !!o && !o.st && !o.rb && !o.hm && !o.sv && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw; };
