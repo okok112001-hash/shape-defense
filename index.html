@@ -2414,7 +2414,7 @@ const PARTS = {
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
     d: v => `이 무기에 이어진 블록이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
   clutch: { sp: 'chal', one: 1, name: '사신의 서약', min: 3, v: [-44, -44, -44, -44], ap: (s, v) => { s.clutchOn = 1; s.clutch = v / 100; },
-    d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력·공격 속도 ${v}%` },
+    d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력 ${v}%` },
   roam:   { sp: 'boss', boss: 'charge', one: 1, board: 1, name: '유격 동력기', min: 3, v: [77, 77, 77, 77], ap: (s, v) => { s.roam = v / 100; },
     d: v => `블록판과 상관없이 늘 공격(공격 속도 보통). 무기 칸을 옮기면 ${ROAM.t}초 동안 공격 속도 +${v}%` },
   mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
@@ -2433,13 +2433,13 @@ const PARTS = {
 // 특별 파츠 수치 (T18)
 const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
 const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 뒤 빨라지는 시간
-const CLUTCH = { t: 4, m: 5.44 };     // 사신의 서약(예전 이름 사형 선고, 결전 스위치, 임계 폭주기): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
+const CLUTCH = { t: 4.4, m: 5.44 };     // 사신의 서약(예전 이름 사형 선고, 결전 스위치, 임계 폭주기): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
-const SLAB_N = 2;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15)
+const SLAB_N = 3;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15. 2 -> 3, 5개 이음 기준 예산 사용자 2026-12-18)
 const CRYST = { d: 0.23 };            // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +23% (T47j 다음, 5개 이음 기준 예산) (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
-const BUGLE = { sp: 102, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
+const BUGLE = { chain: 0, sp: 102, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
 const ALARM = { t: 5 };               // 반격 경보 (T33m): 기지가 맞은 뒤 빨라지는 시간(초)
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
@@ -2529,7 +2529,7 @@ const AUGS = {
   h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [8.6, 8.6, 17, 17], w: [8.6, 8.6, 17, 17], x: [0, 0, 0, 19.5],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
     ap: (s, v, w, x) => { s.meltUp += v / 100; s.craftX += w / 100; s.craftLg += (x || 0) / 100; },
     d: (v, w, x) => `분해할 때 용해로 게이지 +${v}% · 제조할 때 ${w}% 확률로 같은 등급의 다른 파츠 하나 더` + (x ? ` · 제조할 때 전설 파츠 확률 +${x}%p` : '') },
-  h_align:  { name: '정렬 장치',   min: 2, for: 'base', board: 1, v: [1, 1, 1, 1], w: [0, 0, 0, 3], ap: (s, v, w) => { s.align = 1; s.pipeStep += (w || 0) / 100; },   // 영웅·전설만 (사용자)
+  h_align:  { name: '정렬 장치',   min: 2, for: 'base', board: 1, v: [1, 1, 1, 1], w: [0, 0, 0, 4], ap: (s, v, w) => { s.align = 1; s.pipeStep += (w || 0) / 100; },   // 영웅·전설만 (사용자)
     d: (v, w) => '웨이브마다 새 블록판이 가장 잘 이어진 배치로 나옴' + (w ? ` · 블록을 하나 더 이을 때마다 공격 속도 +${w}%p 더` : '') },
 };
 const AUG_POOL = {};
@@ -3317,7 +3317,7 @@ function stats(w) {
   if (hasPact('glass')) s.dmg *= PACT.glassDmg;
   if (hasPact('focus')) s.dmg *= PACT.focusDmg;
   if (hasPact('overheat')) s.cd /= PACT.heatRate;
-  if (s.clutchOn) { const m = w.cbT > 0 ? CLUTCH.m : Math.max(0.05, 1 + s.clutch); s.dmg *= m; s.cd /= m; }   // 사신의 서약 (T18): 켜진 동안 x5.44, 나머지 x(1+v) (곱)
+  if (s.clutchOn) { if (w.cbT > 0) { s.dmg *= CLUTCH.m; s.cd /= CLUTCH.m; } else s.dmg *= Math.max(0.05, 1 + s.clutch); }   // 사신의 서약 (T18): 켜진 동안 공격력·공속 x5.44, 나머지는 공격력만 x(1+v) (곱. 2026-12-18 사용자: 공속은 그대로)
   if (S.pacts.length) pactStats(w, s);
   s.evo = !!w.evo;
   s.range = Math.min(1, d.range * rg);
@@ -4278,7 +4278,7 @@ function kill(e, st) {
   if (hasPact('blood') && ++S.bloodN >= PACT.bloodEvery) { S.bloodN = 0; S.hp = Math.min(S.maxHp, S.hp + S.maxHp * PACT.bloodHeal * healMul()); }
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
   if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
-  if (st && st.bugle && !alIn && rnd() < st.bugle * (e.boss ? BOSS_PCT : 1)) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다
+  if (st && st.bugle && (!alIn || BUGLE.chain) && rnd() < st.bugle * (e.boss ? BOSS_PCT : 1)) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다 (BUGLE.chain 이면 다시 소환, 연쇄 소환 후보 2026-12-18)
   if (HRK) { fx({ k: 'homer', d: 1.5, x: e.x, y: e.y, r: e.r, ty: e.type, sd: (e.x * 0.137 + e.y * 0.071) % 1, s: e.x < W / 2 ? -1 : 1 }); snd('homer'); }   // 홈런 (T33f)
   else if (BIGK && !e.boss) flingFx(e);      // 큰 한 방으로 쓰러짐 (T10c)
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });

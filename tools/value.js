@@ -638,7 +638,7 @@ const PIPE_N = 5, VEIN_N = 25, GOLD_N = 1.5;
 //   보물 탐지기(상자 확률): 상자 하나 = 웨이브 재화 CRATE.waves 개치, 웨이브 하나의 수입을 1 로 본다
 //   보물 탐지기(보스 파츠 +%p): 보스 보상 파츠 하나 = 웨이브 재화 LOOT_W 개치 (생성 파츠의 약 1.7배, 생성 파츠 = 생성 약 5.5번 = 웨이브 재화 0.3개치)
 //   정렬 장치: 배치 기능 자체는 영웅 기지 증강 예산 그대로(ALIGN_F), 전설의 둘째 옵션은 연장관과 같은 계산
-const ALARM_UP = 0.25, JAM_K = 0.573, CRAFT_SH = 0.15, LOOT_W = 0.52, ALIGN_F = 10.3;
+const ALARM_UP = 0.25, JAM_K = 0.573, CRAFT_SH = 0.15, LOOT_W = 0.52, ALIGN_F = 8;   // ALIGN_F = 영웅 기지 증강 예산 (T47j 다음 10.3 -> 8)
 const gradeEV = (n) => { const F = [0.66, 0.91, 0.985, 1], V = [0.25, 0.5, 1, 2.5]; let e = 0, prev = 0; for (let g = 1; g < 4; g++) { const c = Math.pow(F[g], n); e += (c - (g === 1 ? 0 : prev)) * V[g]; prev = c; } return e; };   // 보스 보상: n 번 뽑아 가장 좋은 것, 최소 희귀
 function withVal(D, g, v, w, fn) {   // 항목의 등급 g 수치를 잠시 바꿔 fn 실행
   const ov = D.v[g], ow = D.w ? D.w[g] : undefined;

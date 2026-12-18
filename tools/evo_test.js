@@ -2614,9 +2614,9 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
   // 사신의 서약: 평소 -44% (공격력·공속 곱), 웨이브 중 한 번 4초 x5.44, 다시는 안 켜짐, 다음 웨이브에 다시
   {
     const S = pipe(92), w = S.slots[0]; w.parts = [null, null, null]; Core.dirty(w); const a = Core.stats(w), d0 = a.dmg, c0 = a.cd;
-    w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 0.56, '평소 공격력'); near(c0 / Core.stats(w).cd, 0.56, '평소 공속');
+    w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 0.56, '평소 공격력'); near(c0 / Core.stats(w).cd, 1, '평소 공속은 그대로 (2026-12-18)');
     assert(Core.clutchReady(0) && Core.clutch(0)); near(Core.stats(w).dmg / d0, 5.44, '켜짐 공격력'); near(c0 / Core.stats(w).cd, 5.44, '켜짐 공속');
-    assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < 4 * 30 + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 0.56, '4초 뒤');
+    assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < Math.ceil(Core.CLUTCH.t * 30) + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 0.56, 'CLUTCH.t 초 뒤');
     toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
   }
   // 사신의 서약·이중 장전기 + 저격포: 발사 간격이 조준 시간보다 짧아도 조준한 만큼 쏜다 (다시 조준하느라 사라지지 않음), 켜면 남은 대기 시간도 줄어 바로 쏜다
