@@ -1,0 +1,771 @@
+{
+ "W": "laser",
+ "WN": 10,
+ "N": 6,
+ "EV": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+ "waves": [
+  "mix",
+  "heavy",
+  "fast",
+  "swarm",
+  "focus",
+  "line",
+  "elite"
+ ],
+ "R": {
+  "mix": {
+   "nolimit:3": {
+    "lnR": 0.48433591075309224,
+    "eq": 62.34437821519296
+   }
+  },
+  "heavy": {
+   "nolimit:3": {
+    "lnR": 0.5188735877667536,
+    "eq": 67.29021634727145
+   }
+  },
+  "fast": {
+   "nolimit:3": {
+    "lnR": 0.6011265996852346,
+    "eq": 79.83334058742149
+   }
+  },
+  "swarm": {
+   "nolimit:3": {
+    "lnR": 0.8925184196976419,
+    "eq": 141.26096848584
+   }
+  },
+  "focus": {
+   "nolimit:3": {
+    "lnR": 1.2684283306333466,
+    "eq": 256.5698394236578
+   }
+  },
+  "line": {
+   "nolimit:3": {
+    "lnR": 0.29087688709790527,
+    "eq": 33.7310952029815
+   }
+  },
+  "elite": {
+   "nolimit:3": {
+    "lnR": 0.13079899925228933,
+    "eq": 13.978907607724956
+   }
+  },
+  "avg": {
+   "nolimit:3": 78.69523762579111
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.214455393119184
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.437523521843236
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.605031803538342
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.90727839832518
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.178339443564249
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.401407572288298
+  },
+  {
+   "key": "nolimit:3",
+   "p": [
+    "nolimit",
+    3
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.698791303872277
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.87849000283025
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.570374111873897
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.800666548637067
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.0237346773611185
+  },
+  {
+   "key": "nolimit:3",
+   "p": [
+    "nolimit",
+    3
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.697213031331002
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.512270961292269
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 7.182628342435378
+  },
+  {
+   "key": "nolimit:3",
+   "p": [
+    "nolimit",
+    3
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.401793148322302
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.657316788192701
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.880384916916753
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.364222467847417
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 7.050166628461624
+  },
+  {
+   "key": "nolimit:3",
+   "p": [
+    "nolimit",
+    3
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.549835207890343
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 4.435004533187492
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 4.658072661911543
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.133166884928499
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.816787663894804
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.409963619085208
+  },
+  {
+   "key": "nolimit:3",
+   "p": [
+    "nolimit",
+    3
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.703432863820838
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.6344495186785215
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.096612664326806
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 6.799231372707546
+  },
+  {
+   "key": "nolimit:3",
+   "p": [
+    "nolimit",
+    3
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.7008405061831136
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 4.49175555505962
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 4.71482368378367
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.185745288867776
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 5.883350590354166
+  },
+  {
+   "key": "nolimit:3",
+   "p": [
+    "nolimit",
+    3
+   ],
+   "w": "laser",
+   "i5": true,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "ev": "Core.PARTS.nolimit.ap=(s,v)=>{s.nolimit=1;s.dmgPct+=0.14}",
+   "lnM": 4.622554554311909
+  }
+ ]
+}

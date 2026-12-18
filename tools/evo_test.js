@@ -1152,14 +1152,14 @@ function scene(type, lines, secs, opt) {
   const bf = Core.S.fx.filter((f) => f.k === 'beam').pop();
   assert(bf.ab === 1 && Math.abs(bf.y0 - (380 - 19 * 0.3)) < 1e-9, '빔이 6번째 적에서 멈춤');
   assert(Math.abs(Core.beamStop(2, Core.stats(w)) - bf.y0) < 1e-9, '화면용 멈춤 높이 (beamStop)');
-  // 다중 타격기 +1 / +5, 제한 해제기 (공격력 -v%), 범위 무기가 아니면 쓸모없음
+  // 다중 타격기 +1 / +5, 제한 해제기 (공격력 +v%), 범위 무기가 아니면 쓸모없음
   const base = Core.stats(w).dmg;
   const SV = Core.PARTS.spread.v;   // 수치는 정의에서 읽는다
   for (const [id, g, want] of [['spread', 0, 6 + SV[0]], ['spread', 3, Math.min(20, 6 + SV[3])], ['nolimit', 3, 20]]) {
     w = fresh('laser', 50); w.parts[0] = { id, g }; Core.dirty(w); foes = lane(250, 20, 100, 20); w.cd = 0; Core.step(1 / 60);
     assert.strictEqual(hitN(foes), want, `${id} ${g}: ${want}명`);
   }
-  assert(Math.abs(Core.stats(w).dmg / base - (1 - Core.PARTS.nolimit.v[3] / 100)) < 1e-9, '제한 해제기 공격력 -v%');
+  assert(Math.abs(Core.stats(w).dmg / base - (1 + Core.PARTS.nolimit.v[3] / 100)) < 1e-9, '제한 해제기 공격력 +v% (T47j 다음, 거래형 그만둠)');
   assert(Core.stats(w).cap >= Core.CAP_NONE && Core.beamStop(2, Core.stats(w)) === null);
   // 측면 포신 레이저 (사용자 2026-12-16): 노린 레인 하나만. 가운데에 적이 있으면 옆 레인은 안 맞고, 옆에만 있으면 그 레인만
   { w = fresh('laser', 50); w.parts[0] = { id: 'lanes', g: 3 }; Core.dirty(w); const mid = lane(250, 2, 300, 30), sl = lane(150, 2, 300, 30), sr = lane(350, 2, 300, 30); w.cd = 0; Core.step(1 / 60);
@@ -2301,7 +2301,8 @@ ok('웨이브 앞 준비 시간 (T17e): 3초 실제 시간, 적·웨이브 시�
   b.parts = [null, null, null]; Core.dirty(b);
   assert(Core.attachPart(0, 1).ok && Core.attachPart(1, 1).reason === 'one' && !Core.putPart(1, 1, 2) && Core.putPart(1, 1, 0) && b.parts[0].g === 3, '주사위: 한 무기에 하나 (같은 칸 맞바꿈은 됨)');
   S.base.parts = [{ id: 'wire', g: 3 }, { id: 'wire', g: 3 }, null, null]; S.base.augs = [{ id: 'h_shield', g: 3 }, { id: 'h_shield', g: 3 }, null]; Core.bdirty(); const bs = Core.bstats();   // T33m: 방패 발생기는 기지 증강
-  assert(Math.abs(bs.shield - (1 - 0.65 * 0.65)) < 1e-9 && Math.abs(bs.nearSlow - (1 - 0.58 * 0.58)) < 1e-9 && Math.abs(bs.hpPct - 0.6) < 1e-9, '방패 발생기·감속 철조망: 곱으로 겹침');
+  { const HS = Core.AUGS.h_shield, WR = Core.PARTS.wire, a1 = 1 - HS.v[3] / 100, w1 = 1 - WR.v[3] / 100;   // 수치는 정의에서 (T47j 다음)
+    assert(Math.abs(bs.shield - Math.min(0.6, 1 - a1 * a1)) < 1e-9 && Math.abs(bs.nearSlow - (1 - w1 * w1)) < 1e-9 && Math.abs(bs.hpPct - 2 * HS.w[3] / 100) < 1e-9, '방패 발생기·감속 철조망: 곱으로 겹침'); }
   S.base.parts = [null, null, null, null]; S.base.augs = [{ id: 'h_shield', g: 3 }, { id: 'h_shield', g: 3 }, { id: 'h_shield', g: 3 }]; Core.bdirty(); assert(Core.bstats().shield === 0.6, '방패 상한 60%');
 }
 ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 더함, 기절·얼림 출처마다 시간 더함, 냉각탄 얼림·발화 장치 화상, 과열 엔진 합, 주사위 하나, 방패·철조망 곱');
@@ -2666,7 +2667,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     const sep = 18; b.g[sep].s = T; b.g[sep].cy = 5; b.g[sep].cs = 1; for (const j of [13, 17, 19, 23]) if (b.g[j].s === T && j !== 13) b.g[j].s = O; b.g[13].s = O; delete b.g[13].cy;
     run(6.5); assert(!(b.g[sep].cy > 0), '떼면 사라짐');
     // 효과: 결정 하나마다 +20%
-    const st0 = Core.stats(w).dmg, cz = w.cz; w.cz = 0; Core.dirty(w); near(st0 / Core.stats(w).dmg, 1 + 0.2 * cz, '결정마다 +20%'); w.cz = cz; Core.dirty(w);
+    const st0 = Core.stats(w).dmg, cz = w.cz; w.cz = 0; Core.dirty(w); near(st0 / Core.stats(w).dmg, 1 + Core.CRYST.d * cz, '결정마다 +CRYST.d'); w.cz = cz; Core.dirty(w);
     // 파츠를 떼면 모두 사라짐
     w.parts = [null, null, null]; Core.dirty(w); run(0.5); assert(!b.g.some((o) => o.cy > 0), '파츠가 없으면 사라짐');
   }
@@ -2837,7 +2838,7 @@ Core.seed(null);
     near(l0, 0.044, '보통 4.4%', 0.25); near(l1, 0.044 + P.loot.w[3] / 100, '전설 +%p', 0.2); }
   // 보물 탐지기·반격 경보·교란 전파·급탄 장치 수치
   { const S = pipe(304); setB(S, [{ id: 'loot', g: 2 }, { id: 'alarm', g: 2 }, { id: 'jam', g: 3 }], [{ id: 'h_rate', g: 2 }]); const bs = Core.bstats();
-    near(bs.lure, P.loot.v[2] / 100, '상자 확률'); near(bs.loot, P.loot.w[2], '보스 파츠 +%p'); near(bs.jam, 0.5, '능력 간격 +50%');
+    near(bs.lure, P.loot.v[2] / 100, '상자 확률'); near(bs.loot, P.loot.w[2], '보스 파츠 +%p'); near(bs.jam, P.jam.v[3] / 100, '능력 간격 +v%');
     const w = S.slots[0], r0 = Core.stats(w).cd; setB(S, [], []); near(r0 * (1 + A.h_rate.v[2] / 100), Core.stats(w).cd, '급탄 장치: 모든 무기 공격 속도'); }
   // 반격 경보: 기지가 맞으면 ALARM.t 초 동안 공격 속도 배수
   { const S = pipe(305); setB(S, [{ id: 'alarm', g: 3 }], []); for (let i = 0; i < 400 && S.prep.rdy > 0; i++) Core.step(1 / 30);
@@ -2847,7 +2848,7 @@ Core.seed(null);
   { const S = pipe(306); for (let i = 0; i < 400 && S.prep.rdy > 0; i++) Core.step(1 / 30);
     const run = (jam) => { setB(S, jam ? [{ id: 'jam', g: 3 }] : [], []); S.enemies = []; S.pendingBoss = null; assert(Core.test.boss('summon')); S.pendingBoss.t = 0; Core.step(1 / 60);
       const e = S.enemies.find((q) => q.boss); e.speed = 0; e.y = 100; e.abT = 5; Core.step(1 / 60); return 5 - e.abT; };
-    const d0 = run(false), d1 = run(true); near(d1 / d0, 1 / 1.5, '능력 시계', 1e-6); }
+    const d0 = run(false), d1 = run(true); near(d1 / d0, 1 / (1 + Core.PARTS.jam.v[3] / 100), '능력 시계', 1e-6); }
   // 결전의 북: 보스가 나타나면 rallyT 초 동안 모든 무기 공격력 +v
   { const S = pipe(307); for (let i = 0; i < 400 && S.prep.rdy > 0; i++) Core.step(1 / 30); S.spawnAcc = -1e9;
     setB(S, [{ id: 'rally', g: 3 }], []); const w = S.slots[0], d0 = Core.stats(w).dmg; S.pendingBoss = null; assert(Core.test.boss('giant')); S.pendingBoss.t = 0; Core.step(1 / 60); Core.step(1 / 60);

@@ -764,7 +764,7 @@ const pct = (v) => (v == null || isNaN(v) ? '-' : v >= 99 ? '포화' : (v >= 0 ?
 const gradesFrom = (min, max = 3) => [0, 1, 2, 3].filter((g) => g >= min && g <= max);
 const gMax = (D) => (D.max != null ? D.max : 3);
 // 예산 기준 영웅 가치 (T8 에서 고정, T47j 사용자 2026-12-18 에 다시 잡음): 무기 파츠 30, 증강 40 (예전 21 / 50 은 T3 영웅 평균). 무기 파츠도 공용 증강처럼 가장 잘 맞는 무기로 판정하므로 평균을 쓰면 기준이 따라 움직인다
-const HERO_BUDGET = { part: 0.30, aug: 0.40, basepart: 0.086, baseaug: 0.103 };   // 기지 항목은 T17k 에서 그때 영웅 평균(8.6, 10.3)으로 고정 (평균을 쓰면 값을 고칠 때마다 기준이 따라 움직인다)
+const HERO_BUDGET = { part: 0.30, aug: 0.40, basepart: 0.12, baseaug: 0.08 };   // 기지 항목은 T17k 에서 그때 영웅 평균(8.6, 10.3)으로 고정 (평균을 쓰면 값을 고칠 때마다 기준이 따라 움직인다)
 // 측정으로 판정한 항목은 tools/meas.js 의 측정 기록 표 (T17m. 예전 MEAS_NOTE 글을 숫자로 옮김)
 const AREA_W = WEAPON_IDS.filter((t) => WEAPONS[t].cap && !WEAPONS[t].capSk);   // 범위 무기 (최대 타격 수가 있는 무기)
 const layFor = (t, PP) => Object.assign({}, t === 'laser' ? LAY.I5 : LAY.X2, { share: (PP || P).w[t].sh || (t === 'laser' ? 1 : 0.4) });
@@ -778,7 +778,7 @@ function augVal(id, g, t, PP) { return eqAll(statsOf(t, { a: [[id, g]] }), stats
 const heroEq = (vals, min) => (min >= 3 ? vals[3] / GRADE_RATIO[3] : vals[2]);   // 전설만 있는 항목은 전설 / 2.5 를 영웅 몫으로
 // 거래형 파츠: 한 수치를 깎고 다른 수치를 올린다. 예전 T15a 의 1.3배 웃돈·검사는 지움(T47j 사용자 2026-12-18: 운용 난이도 0, 목표 = 그냥 예산).
 //   이 표는 전설 전용 검사(다)에서 빼는 데만 쓴다
-const TRADE = { glass: 'dmg', heavy: 'dmg', light: 'rate', nolimit: 'spread' };
+const TRADE = { glass: 'dmg', heavy: 'dmg', light: 'rate' };   // 제한 해제기는 T47j 다음에 거래형을 그만둠 (공격력 +)
 // 맞는 무기 웃돈 (T17k 사용자): 가장 잘 맞는 무기가 상한이지만, 다른 무기에 달 때를 생각해 치우친 항목일수록 예산을 올린다.
 //   웃돈 = 1 + FIT_PREM x (1 - 후보 무기 평균 / 가장 잘 맞는 무기). 어디에 달아도 같으면 0, 한 무기 전용에 가까우면 약 +20%
 const FIT_PREM = 0.3;

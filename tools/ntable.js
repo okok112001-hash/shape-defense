@@ -32,6 +32,15 @@ const gone = (id, f) => GONE[id] && ![].concat(GONE[id], NEWER).some((x) => f.in
 //   T33c2: 기절·얼림·밀치기에 누적 제어 내성이 생겨 냉각탄·충격 장치·충격탄은 그 뒤 측정(t33_c*)만, 냉각수 탱크는 냉각탄 영웅을 숙주로 단 측정(t33_cc, item_eq --with frost:2)만
 const NOISY = 0.25;                                  // 잡음 폭이 값의 25% 를 넘는 측정 칸은 다른 등급 측정을 옮겨 쓴다 (값이 작은 낮은 등급, 박격포처럼 피해 몫이 작은 팀)
 const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', gold: 'skip', a_gold: 'skip' };
+// 시험장 판정 (T47j 다음, 사용자 2026-12-18): 최대 타격 수 파츠는 적이 몰리는 웨이브에서 값이 나와 평소 웨이브 측정(item_eq)이 못 잡는다.
+//   tools/part_arena.js(연결 모드 웨이브, 종류마다, 뽑기 무게 평균)의 값을 쓴다. 레이저 I5, 다른 범위 무기는 X2(값이 거의 0, 레이저 말고는 개수만 잰 t47k_*_A·B·nl 에서 옮김).
+//   잴 때의 수치(v, w, x)와 지금 core 수치가 다르면 '다시 잼'
+const ARENA = {
+  spread: { 1: { v: 1, w: 0, x: 0.75, val: { laser: 17.7, pulse: 0.7, mortar: 0, acid: 0.2 }, f: 'part_arena_t47k_fin' },
+            2: { v: 4, w: 0, x: 0, val: { laser: 36.4, pulse: 1.5, mortar: 0, acid: 0.1 }, f: 'part_arena_t47k_fin' },
+            3: { v: 6, w: 0, x: 5.5, val: { laser: 86.8, pulse: 5.4, mortar: 0, acid: 1.2 }, f: 'part_arena_t47k_fin' } },
+  nolimit: { 3: { v: 22, w: 0, x: 0, val: { laser: 91.6, pulse: -2.2, mortar: -6, acid: -8.4 }, f: 'part_arena_t47k_fin (다른 무기는 -8% 때 값)' } },
+};
 const LINK_N = 5;   // 연결 증폭(link): 판이 없는 벤치로 못 재서 판단값 = 수치 x 무기마다 이은 블록 수 가정 5개 (계산기 가정과 같음, T33c2. T47i·T47j 에서 4 -> 5)
 
 // 무기마다 측정 출처 (팀 이름, 파일). 뒤 파일이 앞 파일의 같은 (항목, 등급)을 덮어쓴다
@@ -151,6 +160,11 @@ function valueAt(id, g, t, v, w) {
   const D = defOf(id);
   if (v == null) v = D.v[g];
   if (w == null && D.w) w = D.w[g];
+  if (ARENA[id] && ARENA[id][g]) {
+    const q = ARENA[id][g], x = D.x ? D.x[g] || 0 : 0;
+    if (q.val[t] == null) return null;
+    return { val: q.val[t], how: same(q.v, v) && same(q.w, w) && same(q.x, x) ? '시험장' : '다시 잼' };
+  }
   if (NOMEAS[id] === 'def') return { val: v, how: '정의' };
   if (NOMEAS[id] === 'link') return { val: v * LINK_N, how: '판단' };
   if (NOMEAS[id] === 'calc') { const o = oldPer(id, g); return o && o[t] != null ? { val: o[t] * (D.v[g] ? v / D.v[g] : 1), how: '계산기' } : null; }
@@ -211,7 +225,7 @@ const wid = (s) => [...String(s)].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e
 const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - wid(s)));
 const lpad = (s, n) => ' '.repeat(Math.max(0, n - wid(s))) + String(s);
 const f1 = (x) => (x == null || isNaN(x) ? '-' : Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2));
-const HOW = { 측정: '', 옮김: '~', 잡음: '!', '다시 잼': '?', 정의: '=', 계산기: 'c', 판단: 'j' };
+const HOW = { 측정: '', 옮김: '~', 잡음: '!', '다시 잼': '?', 정의: '=', 계산기: 'c', 판단: 'j', 시험장: 'a' };
 const ABBR = { blaster: '블래', shotgun: '산탄', laser: '레이', pulse: '펄스', mortar: '박격', tesla: '전격', rail: '저격', acid: '산성' };
 
 function report() {

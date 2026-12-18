@@ -154,8 +154,8 @@ const PARTS = {
   ember:  { name: '발화 장치',       min: 0, v: [2.1,4.1,6.6,16], w: [15, 25, 40, 60], ap: (s, v, w) => { s.ign += v / 100; s.burnAmp += w / 100; }, d: (v, w) => `맞은 적에게 3초 화상 (초당 공격력의 ${v}%), 이 무기의 화상 피해·시간 +${w}%` },   // T39: 약하게 걸고 키우기 (냉각수 탱크는 지움)
   gamble: { name: '도박사의 주사위', one: 1, min: 1, v: [0,150,215,300], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정 (무기마다 하나)` },
   ramp:   { name: '과열 엔진',       min: 2, v: [0,0,22,66],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
-  spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 2, 8], w: [0, 8, 18, 45], ap: (s, v, w) => { s.spread += v; s.dmgPct += w / 100; }, d: (v, w) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (w ? `, 공격력 +${w}%` : '') + ' (범위 무기 전용)' },
-  nolimit: { name: '제한 해제기',  one: 1, min: 3, area: 1, v: [0, 0, 0, 8], ap: (s, v) => { s.nolimit = 1; s.dmgM *= 1 - v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 -${v}% (범위 무기 전용, 무기마다 하나)` },
+  spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 4, 6], w: [0, 0, 0, 0], x: [0, 0.75, 0, 5.5], ap: (s, v, w, x) => { s.spread += v; s.dmgPct += (w || 0) / 100; s.crowd += (x || 0) / 100; }, d: (v, w, x) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (w ? `, 공격력 +${w}%` : '') + (x ? `, 사거리 안의 적 하나마다 공격력 +${x}% (최대 ${CROWD.n}명)` : '') + ' (범위 무기 전용)' },   // T47j 다음 (사용자 2026-12-18): 개수 중심, 전설은 6개에서 멈추고 난전과 같은 옵션(x, crowd 에 더함)
+  nolimit: { name: '제한 해제기',  one: 1, min: 3, area: 1, v: [0, 0, 0, 22], ap: (s, v) => { s.nolimit = 1; s.dmgPct += v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 +${v}% (범위 무기 전용, 무기마다 하나)` },   // T47j 다음 (2026-12-18): 시험장 웨이브 종류 평균으로 재니 -8% 로는 예산의 0.56배라 거래형을 그만두고 공격력 + (레이저 전용 웃돈 포함 +22%)
   // 무기 묶음의 기능 (T33c, 예전 무기 전용 증강에서)
   multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 27, 34], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
   pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail'], min: 1, v: [0, 1, 1, 2], w: [0,83,66,45], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
@@ -174,26 +174,26 @@ const PARTS = {
   lone:   { name: '각개 격파', abbr: '각개', min: 0, v: [1.7, 3.5, 6.8, 18.4], ap: pct('lone'), d: v => `사거리 안의 적이 ${CROWD.n}명보다 하나 적을 때마다 공격력 +${v}%` },
   // 기지 파츠 (기지 파츠 칸에만 장착, 효과는 전체에 적용). T33m (사용자 2026-12-13): 기지 파츠 = 특징 있는 기능, 범용 수치는 기지 증강
   // 두 가지 능력을 가진 항목: v = 첫째 수치, w = 둘째 수치 (등급별 배열). ap(s, v, w), d(v, w)
-  heal:    { base: true, name: '수리 장치',   min: 0, v: [1.2, 2.4, 4.7, 12], w: [1.8, 3.5, 7, 18], ap: (s, v, w) => { s.heal += v / 100; s.bossHeal += w / 100; }, d: (v, w) => `적을 처치할 때 ${v}% 확률로 최대 체력의 1% 회복 · 보스를 처치하면 체력 ${w}% 회복` },
-  wire:    { base: true, name: '감속 철조망', min: 0, v: [6, 11.5, 21, 42],    ap: (s, v) => { s.nearSlow = 1 - (1 - s.nearSlow) * (1 - v / 100); },  d: v => `기지 가까이 온 적(전장 아래 4분의 1)을 ${v}% 둔화` },
-  barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 30, 75],      ap: mx('revive'),    d: v => `기지가 파괴될 피해를 한 번 막고 체력을 ${v}% 회복. 발동하면 이 파츠는 사라짐` },
+  heal:    { base: true, name: '수리 장치',   min: 0, v: [1.6, 3.2, 6.3, 16], w: [2.4, 4.7, 9.3, 24], ap: (s, v, w) => { s.heal += v / 100; s.bossHeal += w / 100; }, d: (v, w) => `적을 처치할 때 ${v}% 확률로 최대 체력의 1% 회복 · 보스를 처치하면 체력 ${w}% 회복` },
+  wire:    { base: true, name: '감속 철조망', min: 0, v: [8, 15.5, 28, 48],    ap: (s, v) => { s.nearSlow = 1 - (1 - s.nearSlow) * (1 - v / 100); },  d: v => `기지 가까이 온 적(전장 아래 4분의 1)을 ${v}% 둔화` },
+  barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 40, 100],      ap: mx('revive'),    d: v => `기지가 파괴될 피해를 한 번 막고 체력을 ${v}% 회복. 발동하면 이 파츠는 사라짐` },
   // T33m: 기지 증강에서 옮긴 기능 (수치는 파츠 예산으로)
-  bturret: { base: true, name: '방어 포탑',   min: 2, v: [0, 0, 6.9, 17.5],  ap: pct('turret'),   d: v => `기지 중앙의 포탑이 가장 가까운 적을 자동 공격 (가장 강한 무기 화력의 ${v}%)` },
-  bshock:  { base: true, name: '충격 방벽',   min: 2, v: [0, 0, 7.1, 17.5],  ap: add('shock'),   d: v => `적이 기지에 닿으면 충격파가 퍼져 근처 적을 밀어내고 가장 강한 무기 화력의 ${v}% 피해` },
-  bfence:  { base: true, name: '전기 울타리', min: 2, v: [0, 0, 2.9, 9.6],   ap: pct('fence'),    d: v => `기지 바로 앞의 적에게 지속 피해 (가장 강한 무기 화력의 ${v}%)` },
-  bfreeze: { base: true, name: '빙결 파동',   min: 2, v: [0, 0, 9.8, 6.5], ap: (s, v) => { s.wave = s.wave ? 1 / (1 / s.wave + 1 / v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초간 얼림 (보스는 절반)` },
-  bbomb:   { base: true, name: '비상 폭격',   min: 3, v: [0, 0, 0, 30], w: [0, 0, 0, 60], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? 1 / (1 / s.bombCd + 1 / w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
+  bturret: { base: true, name: '방어 포탑',   min: 2, v: [0, 0, 9.3, 23.5],  ap: pct('turret'),   d: v => `기지 중앙의 포탑이 가장 가까운 적을 자동 공격 (가장 강한 무기 화력의 ${v}%)` },
+  bshock:  { base: true, name: '충격 방벽',   min: 2, v: [0, 0, 9.7, 24],  ap: add('shock'),   d: v => `적이 기지에 닿으면 충격파가 퍼져 근처 적을 밀어내고 가장 강한 무기 화력의 ${v}% 피해` },
+  bfence:  { base: true, name: '전기 울타리', min: 2, v: [0, 0, 3.9, 13],   ap: pct('fence'),    d: v => `기지 바로 앞의 적에게 지속 피해 (가장 강한 무기 화력의 ${v}%)` },
+  bfreeze: { base: true, name: '빙결 파동',   min: 2, v: [0, 0, 8.5, 5.2], ap: (s, v) => { s.wave = s.wave ? 1 / (1 / s.wave + 1 / v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초간 얼림 (보스는 절반)` },
+  bbomb:   { base: true, name: '비상 폭격',   min: 3, v: [0, 0, 0, 30], w: [0, 0, 0, 42], ap: (s, v, w) => { s.bomb = Math.max(s.bomb, v); s.bombCd = s.bombCd ? 1 / (1 / s.bombCd + 1 / w) : w; }, d: (v, w) => `기지 체력이 ${v}% 아래로 떨어지면 전장 전체를 폭격 (${w}초마다 1회)` },
   // T33m 새 기능
-  alarm:   { base: true, name: '반격 경보',   min: 0, v: [9, 17, 34, 85],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
-  loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 2.7, 11.5], w: [0, 0, 2.8, 5.4], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만. w: 보스 보상의 전설(보스 파츠) +%p, 희귀 몫에서 (2026-12-16 더 뽑기 1·2번과 같은 가치)
+  alarm:   { base: true, name: '반격 경보',   min: 0, v: [12.5, 24, 48, 120],     ap: pct('alarm'),    d: v => `기지가 피해를 받으면 ${ALARM.t}초 동안 모든 무기의 공격 속도 +${v}%` },
+  loot:    { base: true, name: '보물 탐지기', min: 2, v: [0, 0, 3.8, 16], w: [0, 0, 3.9, 7.5], ap: (s, v, w) => { s.lure += v / 100; s.loot += w; },   // 상자 유도등 + 전리품 감정기 (사용자 2026-12-13). 영웅·전설만. w: 보스 보상의 전설(보스 파츠) +%p, 희귀 몫에서 (2026-12-16 더 뽑기 1·2번과 같은 가치)
     d: (v, w) => `보급 상자가 나올 확률 +${v}%p · 보스 처치 보상이 보스 파츠일 확률 +${w}%p` },   // 보스 보상의 전설 = 그 보스의 보스 파츠
-  jam:     { base: true, name: '교란 전파',   min: 0, v: [4, 8, 17, 50],    ap: pct('jam'), d: v => `보스가 능력을 쓰는 간격 +${v}%` },
+  jam:     { base: true, name: '교란 전파',   min: 0, v: [5.7, 11.8, 25, 100],    ap: pct('jam'), d: v => `보스가 능력을 쓰는 간격 +${v}%` },
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
-  ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [0.7, 1.3, 2.7, 6.7], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
-  mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 9, 14], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
+  ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [1, 1.9, 3.8, 9.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
+  mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 22, 24], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
   filter:  { base: true, board: 1, name: '정화 필터', min: 0, v: [10, 20, 40, 100], w: [5, 10, 20, 50], ap: (s, v, w) => { s.pipeLow = 1 - (1 - s.pipeLow) * (1 - v / 100); s.blkCut = 1 - (1 - s.blkCut) * (1 - w / 100); },   // 여러 개면 곱으로 겹친다 (남는 몫끼리 곱함)
     d: (v, w) => `블록 1~2개 이음의 공격 속도 감소 -${v}% · 부식·봉쇄·망령 블록 지속 -${w}%` },
-  bvein:   { base: true, board: 1, name: '수맥',     min: 0, v: [0.09, 0.17, 0.34, 0.85], ap: pct('vein'), d: v => `무기에 이은 블록 하나마다 모든 무기 공격력 +${v}%` },   // T17l: 연결 수 합 S.veinN (T33m 증강 → 파츠)
+  bvein:   { base: true, board: 1, name: '수맥',     min: 0, v: [0.13, 0.24, 0.48, 1.2], ap: pct('vein'), d: v => `무기에 이은 블록 하나마다 모든 무기 공격력 +${v}%` },   // T17l: 연결 수 합 S.veinN (T33m 증강 → 파츠)
   // 특별 파츠 (T18, 사용자 기획 2026-12-03): 전설만. sp 'boss' = 보스 전리품(그 보스를 처치한 보상에서만, boss = 보스 종류), 'chal' = 도전 훈장(도전 웨이브 보상에서만).
   // 생성·용해로·상자·보상의 보통 뽑기에는 나오지 않는다(아래 PART_IDS 목록에서 빠짐). 하나만 달 수 있다(one). 예산은 전설 예산 x1.2 x 운용 난이도 (T47j, 예전 '1~2배 판단'을 대신함)
   soul:   { sp: 'boss', boss: 'ghost', one: 1, name: '흡혼 장치', min: 3, v: [0.2, 0.2, 0.2, 0.2], ap: (s, v) => { s.soul = Math.max(s.soul || 0, v / 100); s.noGhost = 1; },
@@ -203,9 +203,9 @@ const PARTS = {
   reso:   { sp: 'chal', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; },   // T32a: 부식체 보스 파츠 → 도전 파츠 (부식 무시는 뺌). 같은 단계면 조각 (사용자)
     d: () => `이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로). 이 무기가 가장 높은 단계와 같으면(혼자 가장 높을 때는 빼고) 처치할 때 ${Math.round(RESO.p * 100)}% 확률로 강화 조각` },
   // T32a (사용자 2026-12-07): 부식체·분열체·소환체 보스 파츠
-  cryst:  { sp: 'boss', boss: 'corrode', one: 1, board: 1, name: '결정 배양기', min: 3, v: [20, 20, 20, 20], ap: (s) => { s.cryst = 1; },
+  cryst:  { sp: 'boss', boss: 'corrode', one: 1, board: 1, name: '결정 배양기', min: 3, v: [23, 23, 23, 23], ap: (s) => { s.cryst = 1; },
     d: v => `웨이브 중 이 무기 바로 아래 블록에서 결정이 돋아 ${RUST.spread}초마다 닿은 같은 종류 블록으로 번짐. 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +${v}%` },
-  smag:   { sp: 'boss', boss: 'split', one: 1, name: '분열 탄창', min: 3, v: [13, 13, 13, 13], w: [6.5, 6.5, 6.5, 6.5], ap: (s, v, w) => { s.smag = Math.max(s.smag || 0, v / 100); s.smag2 = Math.max(s.smag2 || 0, w / 100); },
+  smag:   { sp: 'boss', boss: 'split', one: 1, name: '분열 탄창', min: 3, v: [22, 22, 22, 22], w: [11, 11, 11, 11], ap: (s, v, w) => { s.smag = Math.max(s.smag || 0, v / 100); s.smag2 = Math.max(s.smag2 || 0, w / 100); },
     d: (v, w) => `공격마다 처음 맞은 적에게서 탄 2발이 가장 가까운 적 둘에게 날아감(피해 ${v}%). 그 탄이 맞으면 또 2발씩(피해 ${w}%)` },
   bugle:  { sp: 'boss', boss: 'summon', one: 1, name: '사령 나팔', min: 3, v: [44, 44, 44, 44], ap: (s, v) => { s.bugle = Math.max(s.bugle || 0, v / 100); },
     d: v => `이 무기로 쓰러뜨린 적이 ${v}% 확률로 (보스는 ${r1(v * BOSS_PCT)}%) 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력만큼). 아군의 ${Math.round(BUGLE.bigP * 100)}%는 체력 ${BUGLE.bigHp}배인 강한 아군` },
@@ -237,7 +237,7 @@ const CLUTCH = { t: 4, m: 5.44 };     // 사신의 서약(예전 이름 사형 �
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
 const SLAB_N = 2;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15)
-const CRYST = { d: 0.2 };             // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +20% (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
+const CRYST = { d: 0.23 };            // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +23% (T47j 다음, 5개 이음 기준 예산) (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
 const BUGLE = { sp: 102, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
 const ALARM = { t: 5 };               // 반격 경보 (T33m): 기지가 맞은 뒤 빨라지는 시간(초)
@@ -266,6 +266,7 @@ const PART_FIT = {
   glass: ['blaster', 'tesla', 'rail', 'acid'],
   big: ['pulse', 'mortar'],
   ember: ['rail'],
+  spread: ['laser'],
   nolimit: ['laser'],
   boom: ['blaster', 'shotgun'],
   lanes: ['shotgun'],
@@ -313,22 +314,22 @@ const AUGS = {
   a_bal:   { name: '균형 조율', abbr: '균형', min: 0, for: 'all', v: [3.8, 7.7, 14, 25.5], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct += v * BALK.rate / 100; s.crit += v * BALK.crit / 100; s.rangePct += v * BALK.range / 100; },
     d: v => `공격력 +${v}%, 공격 속도 +${r1(v * BALK.rate)}%, 치명타 확률 +${r1(v * BALK.crit)}%, 사거리와 피해 범위 +${r1(v * BALK.range)}%` },
   // 기지 증강 (기지 강화 5단계마다). T33m (사용자 2026-12-13): 범용 수치 하나에 항목 하나. 기능은 기지 파츠로
-  h_armor:  { name: '강화 장갑',   min: 0, for: 'base', v: [10, 20, 40, 100], ap: pct('hpPct'), d: v => `기지 최대 체력 +${v}%` },
-  h_shield: { name: '방패 발생기', min: 0, for: 'base', v: [9, 16.5, 28, 35], w: [0, 0, 0, 30], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // 곱으로 겹침 (T17q), 전설은 상한 때문에 최대 체력을 둘째로
+  h_armor:  { name: '강화 장갑',   min: 0, for: 'base', v: [7.5, 15, 30, 76], ap: pct('hpPct'), d: v => `기지 최대 체력 +${v}%` },
+  h_shield: { name: '방패 발생기', min: 0, for: 'base', v: [7, 12.8, 22, 28], w: [0, 0, 0, 25], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // 곱으로 겹침 (T17q), 전설은 상한 때문에 최대 체력을 둘째로
     d: (v, w) => `기지가 받는 피해 -${v}% (곱으로 겹침, 최대 60%)` + (w ? ` · 기지 최대 체력 +${w}%` : '') },
-  h_repair: { name: '정비반',     min: 0, for: 'base', v: [0.05, 0.1, 0.2, 0.5], ap: pct('regenPct'), d: v => `1초마다 최대 체력의 ${v}% 회복` },
-  h_supply: { name: '보급선',     min: 0, for: 'base', v: [1.8, 3.5, 7, 18],   ap: pct('goldAll'), d: v => `재화 획득 +${v}%` },
-  h_drill:  { name: '숙련 공병',   min: 0, for: 'base', v: [0.8, 1.6, 3.2, 8],      ap: pct('luck'),    d: v => `모든 강화의 성공률 +${v}%p` },
-  h_save:   { name: '절약 회로',   min: 0, for: 'base', v: [2.3, 4.4, 8.5, 19],  ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
-  h_magnet: { name: '자석 코어',   min: 0, for: 'base', v: [0.43, 0.85, 1.7, 4.3], ap: pct('magnet'), d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
-  h_command: { name: '지휘 통신기', min: 0, for: 'base', v: [2.6, 5.2, 10.3, 26], ap: pct('dmgAll'),  d: v => `모든 무기의 공격력 +${v}%` },
-  h_radar:  { name: '레이더',     min: 0, for: 'base', v: [4.5, 9.3, 20, 60],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 피해 범위 +${v}%` },
-  h_rate:   { name: '급탄 장치',   min: 0, for: 'base', v: [2.15, 4.3, 8.5, 21.5], ap: pct('rateAll'),  d: v => `모든 무기의 공격 속도 +${v}%` },
-  h_gen:    { name: '설계 도면',   min: 0, for: 'base', v: [1.8, 3.6, 6.8, 15.5], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `생성 비용 -${v}%` },
-  h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [11, 11, 22, 22], w: [11, 11, 22, 22], x: [0, 0, 0, 25],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
+  h_repair: { name: '정비반',     min: 0, for: 'base', v: [0.04, 0.08, 0.15, 0.38], ap: pct('regenPct'), d: v => `1초마다 최대 체력의 ${v}% 회복` },
+  h_supply: { name: '보급선',     min: 0, for: 'base', v: [1.3, 2.6, 5.1, 13],   ap: pct('goldAll'), d: v => `재화 획득 +${v}%` },
+  h_drill:  { name: '숙련 공병',   min: 0, for: 'base', v: [0.63, 1.27, 2.5, 6.3],      ap: pct('luck'),    d: v => `모든 강화의 성공률 +${v}%p` },
+  h_save:   { name: '절약 회로',   min: 0, for: 'base', v: [1.8, 3.4, 6.6, 14.6],  ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
+  h_magnet: { name: '자석 코어',   min: 0, for: 'base', v: [0.33, 0.66, 1.3, 3.3], ap: pct('magnet'), d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
+  h_command: { name: '지휘 통신기', min: 0, for: 'base', v: [2, 4, 8, 20], ap: pct('dmgAll'),  d: v => `모든 무기의 공격력 +${v}%` },
+  h_radar:  { name: '레이더',     min: 0, for: 'base', v: [3.5, 7.2, 15, 45],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 피해 범위 +${v}%` },
+  h_rate:   { name: '급탄 장치',   min: 0, for: 'base', v: [1.7, 3.35, 6.7, 16.7], ap: pct('rateAll'),  d: v => `모든 무기의 공격 속도 +${v}%` },
+  h_gen:    { name: '설계 도면',   min: 0, for: 'base', v: [1.4, 2.8, 5.3, 12], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `생성 비용 -${v}%` },
+  h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [8.6, 8.6, 17, 17], w: [8.6, 8.6, 17, 17], x: [0, 0, 0, 19.5],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
     ap: (s, v, w, x) => { s.meltUp += v / 100; s.craftX += w / 100; s.craftLg += (x || 0) / 100; },
     d: (v, w, x) => `분해할 때 용해로 게이지 +${v}% · 제조할 때 ${w}% 확률로 같은 등급의 다른 파츠 하나 더` + (x ? ` · 제조할 때 전설 파츠 확률 +${x}%p` : '') },
-  h_align:  { name: '정렬 장치',   min: 2, for: 'base', board: 1, v: [1, 1, 1, 1], w: [0, 0, 0, 4.8], ap: (s, v, w) => { s.align = 1; s.pipeStep += (w || 0) / 100; },   // 영웅·전설만 (사용자)
+  h_align:  { name: '정렬 장치',   min: 2, for: 'base', board: 1, v: [1, 1, 1, 1], w: [0, 0, 0, 3], ap: (s, v, w) => { s.align = 1; s.pipeStep += (w || 0) / 100; },   // 영웅·전설만 (사용자)
     d: (v, w) => '웨이브마다 새 블록판이 가장 잘 이어진 배치로 나옴' + (w ? ` · 블록을 하나 더 이을 때마다 공격 속도 +${w}%p 더` : '') },
 };
 const AUG_POOL = {};

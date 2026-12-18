@@ -1,0 +1,385 @@
+{
+ "meta": {
+  "created": "2026-12-18T04:34:58.255Z",
+  "runs": 4,
+  "from": 1,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 0.48,
+  "workers": 4,
+  "hash": "a2ed6f54",
+  "sims": 624,
+  "errors": 0,
+  "only": [
+   "blaster",
+   "rail",
+   "smag"
+  ],
+  "grades": [
+   3
+  ],
+  "nofake": true,
+  "with": null,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6
+  },
+  "teams": {
+   "X2:blaster": {
+    "weapons": [
+     "blaster",
+     "blaster",
+     "blaster",
+     "blaster",
+     "blaster"
+    ],
+    "carry": [
+     1,
+     3
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        2.8667664794896988
+       ],
+       [
+        0.25,
+        2.9697830465372115
+       ],
+       [
+        1,
+        3.2299776355877623
+       ],
+       [
+        3,
+        3.392419227644134
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   },
+   "X2:rail": {
+    "weapons": [
+     "blaster",
+     "rail",
+     "blaster",
+     "rail",
+     "blaster"
+    ],
+    "carry": [
+     1,
+     3
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        2.9909533208456813
+       ],
+       [
+        0.25,
+        3.1286570461117917
+       ],
+       [
+        1,
+        3.3688011269820897
+       ],
+       [
+        3,
+        3.795752865682746
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "X2:blaster",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 2.8667664794896988,
+     "se": 0.0011273994983217813,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.4035229744513108,
+     "kills": 342,
+     "dealt": 193062.4071259888,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 5429,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 2.9697830465372115,
+     "se": 0.0012746574688214973,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.45344260239461076,
+     "kills": 342,
+     "dealt": 214058.5439412116,
+     "R": 1.1085097736579719,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 9354,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.2299776355877623,
+     "se": 0.004117339988441547,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.5476282254253163,
+     "kills": 352.25,
+     "dealt": 272252.3357324356,
+     "R": 1.4379394568718007,
+     "eq": 1,
+     "cap": 3,
+     "sat": false,
+     "ms": 9881,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.392419227644134,
+     "se": 0.001853967486698405,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.6297608468536462,
+     "kills": 349,
+     "dealt": 335614.809358632,
+     "R": 1.691562652486374,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 10848,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:blaster",
+   "kind": "part",
+   "id": "smag",
+   "g": 3,
+   "name": "분열 탄창",
+   "v": [
+    19,
+    19,
+    19,
+    19
+   ],
+   "w": [
+    9.5,
+    9.5,
+    9.5,
+    9.5
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.1415190807121913,
+     "se": 0.002134311818524191,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.5466900746426913,
+     "kills": 368.75,
+     "dealt": 262519.66195043596,
+     "R": 1.3162050070746762,
+     "eq": 0.7046497845257087,
+     "cap": 3,
+     "sat": false,
+     "ms": 13484,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:rail",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 2.9909533208456813,
+     "se": 0.004551263627314401,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.6182569419493966,
+     "kills": 292,
+     "dealt": 273918.5365138153,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 6972,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:rail",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.1286570461117917,
+     "se": 0.0029566226985319466,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.6564581676704696,
+     "kills": 283.75,
+     "dealt": 315996.97651299887,
+     "R": 1.147635484502445,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 9200,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:rail",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.3688011269820897,
+     "se": 0.006433471895690627,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.7273895391883467,
+     "kills": 278,
+     "dealt": 413607.79348380433,
+     "R": 1.459140853691872,
+     "eq": 1,
+     "cap": 3,
+     "sat": false,
+     "ms": 8902,
+     "sims": 60
+    }
+   }
+  },
+  {
+   "team": "X2:rail",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.795752865682746,
+     "se": 0.0021027301210378726,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.8237028140123169,
+     "kills": 252.75,
+     "dealt": 654714.1242123902,
+     "R": 2.236248186393651,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 8852,
+     "sims": 68
+    }
+   }
+  },
+  {
+   "team": "X2:rail",
+   "kind": "part",
+   "id": "smag",
+   "g": 3,
+   "name": "분열 탄창",
+   "v": [
+    19,
+    19,
+    19,
+    19
+   ],
+   "w": [
+    9.5,
+    9.5,
+    9.5,
+    9.5
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3161453282449775,
+     "se": 0.001302895225183842,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.7368970811416747,
+     "kills": 334.75,
+     "dealt": 406252.4664132773,
+     "R": 1.3842964156196844,
+     "eq": 0.8041519491140043,
+     "cap": 3,
+     "sat": false,
+     "ms": 7964,
+     "sims": 60
+    }
+   }
+  }
+ ]
+}
