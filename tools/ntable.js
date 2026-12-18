@@ -36,10 +36,9 @@ const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', gold: 'skip', a_gold: '
 //   tools/part_arena.js(연결 모드 웨이브, 종류마다, 뽑기 무게 평균)의 값을 쓴다. 레이저 I5, 다른 범위 무기는 X2(값이 거의 0, 레이저 말고는 개수만 잰 t47k_*_A·B·nl 에서 옮김).
 //   잴 때의 수치(v, w, x)와 지금 core 수치가 다르면 '다시 잼'
 const ARENA = {
-  spread: { 1: { v: 1, w: 0, x: 0.75, val: { laser: 17.7, pulse: 0.7, mortar: 0, acid: 0.2 }, f: 'part_arena_t47k_fin' },
-            2: { v: 4, w: 0, x: 0, val: { laser: 36.4, pulse: 1.5, mortar: 0, acid: 0.1 }, f: 'part_arena_t47k_fin' },
-            3: { v: 6, w: 0, x: 5.5, val: { laser: 86.8, pulse: 5.4, mortar: 0, acid: 1.2 }, f: 'part_arena_t47k_fin' } },
-  nolimit: { 3: { v: 22, w: 0, x: 0, val: { laser: 91.6, pulse: -2.2, mortar: -6, acid: -8.4 }, f: 'part_arena_t47k_fin (다른 무기는 -8% 때 값)' } },
+  spread: { 1: { v: 1, x: 0, val: { laser: 11.5, pulse: 0.7, mortar: 0, acid: 0.2 }, f: 'part_arena_t47k_*_A (개수만)' },
+            2: { v: 3, x: 1, val: { laser: 38.5, pulse: 6.4, mortar: 0, acid: 5.5 }, f: 'part_arena_t47k_*_fin2 (T47k 맞힌 적 수 옵션, 박격포는 X2 라 0)' },
+            3: { v: 6, x: 6, val: { laser: 90.4, pulse: 30.7, mortar: 0, acid: 23.4 }, f: 'part_arena_t47k_*_fin2' } },
 };
 const LINK_N = 5;   // 연결 증폭(link): 판이 없는 벤치로 못 재서 판단값 = 수치 x 무기마다 이은 블록 수 가정 5개 (계산기 가정과 같음, T33c2. T47i·T47j 에서 4 -> 5)
 

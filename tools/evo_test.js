@@ -1136,7 +1136,7 @@ function scene(type, lines, secs, opt) {
   ok('증강 정리: 빠진 증강 9개, 예전 저장 정리');
 }
 
-/* 6d. 최대 타격 수 (T4): 범위 공격은 한 번에 cap 명까지, 기지에 가까운 적부터. 다중 타격기 +v명, 제한 해제기는 제한 없음 */
+/* 6d. 최대 타격 수 (T4): 범위 공격은 한 번에 cap 명까지, 기지에 가까운 적부터. 다중 타격기 +v명 (T47k: 제한 해제기는 지움) */
 {
   const hitN = (foes) => foes.filter((e) => e.hp < e.maxHp).length;
   const nearest = (foes, k) => foes.slice().sort((a, b) => b.y - a.y).slice(0, k);
@@ -1152,15 +1152,18 @@ function scene(type, lines, secs, opt) {
   const bf = Core.S.fx.filter((f) => f.k === 'beam').pop();
   assert(bf.ab === 1 && Math.abs(bf.y0 - (380 - 19 * 0.3)) < 1e-9, '빔이 6번째 적에서 멈춤');
   assert(Math.abs(Core.beamStop(2, Core.stats(w)) - bf.y0) < 1e-9, '화면용 멈춤 높이 (beamStop)');
-  // 다중 타격기 +1 / +5, 제한 해제기 (공격력 +v%), 범위 무기가 아니면 쓸모없음
+  // 다중 타격기 +v명, 범위 무기가 아니면 쓸모없음
   const base = Core.stats(w).dmg;
   const SV = Core.PARTS.spread.v;   // 수치는 정의에서 읽는다
-  for (const [id, g, want] of [['spread', 0, 6 + SV[0]], ['spread', 3, Math.min(20, 6 + SV[3])], ['nolimit', 3, 20]]) {
+  for (const [id, g, want] of [['spread', 0, 6 + SV[0]], ['spread', 3, Math.min(20, 6 + SV[3])]]) {
     w = fresh('laser', 50); w.parts[0] = { id, g }; Core.dirty(w); foes = lane(250, 20, 100, 20); w.cd = 0; Core.step(1 / 60);
     assert.strictEqual(hitN(foes), want, `${id} ${g}: ${want}명`);
   }
-  assert(Math.abs(Core.stats(w).dmg / base - (1 + Core.PARTS.nolimit.v[3] / 100)) < 1e-9, '제한 해제기 공격력 +v% (T47j 다음, 거래형 그만둠)');
-  assert(Core.stats(w).cap >= Core.CAP_NONE && Core.beamStop(2, Core.stats(w)) === null);
+  assert(!Core.PARTS.nolimit, '제한 해제기는 지움 (T47k)');
+  // 다중 타격기 (T47k): 한 번에 맞힌 적 하나마다 피해 +x% (GRP.n 명까지). 같은 판을 옵션 없이 돌린 것과 피해 비교
+  { const X = Core.PARTS.spread.x, x3 = X[3], run = () => { w = fresh('laser', 50); w.parts[0] = { id: 'spread', g: 3 }; Core.dirty(w); const fs_ = lane(250, 20, 100, 20); w.cd = 0; Core.step(1 / 60); const e = nearest(fs_, 1)[0]; return [e.maxHp - e.hp, hitN(fs_)]; };
+    const [d1, n1] = run(); X[3] = 0; const [d0] = run(); X[3] = x3;
+    assert(Math.abs(d1 / d0 - (1 + x3 / 100 * Math.min(n1, Core.GRP.n))) < 1e-6, `다중 타격기 옵션: ${n1}명 맞힘, 피해 x${(d1 / d0).toFixed(3)}`); }
   // 측면 포신 레이저 (사용자 2026-12-16): 노린 레인 하나만. 가운데에 적이 있으면 옆 레인은 안 맞고, 옆에만 있으면 그 레인만
   { w = fresh('laser', 50); w.parts[0] = { id: 'lanes', g: 3 }; Core.dirty(w); const mid = lane(250, 2, 300, 30), sl = lane(150, 2, 300, 30), sr = lane(350, 2, 300, 30); w.cd = 0; Core.step(1 / 60);
     assert(hitN(mid) === 2 && hitN(sl) + hitN(sr) === 0, '측면 포신: 가운데만');
@@ -1212,7 +1215,7 @@ function scene(type, lines, secs, opt) {
   assert.strictEqual(hitN(side), 12, '프리즘 갈래마다 6명');
   w = fresh('laser', 100, true); w.sk = { prismb: 3, mirror: 2 }; Core.dirty(w); foe2(250, 480); foes = lane(50, 20, 100, 20); w.cd = 0; Core.step(1 / 60);
   assert.strictEqual(hitN(foes), 6, '궤도 거울 6명');
-  ok('최대 타격 수: 레이저 6, 펄스 8, 박격포 8, 산성 6, 전격기 스킬 6, 바닥 효과, 다중 타격기, 제한 해제기, 진화 스킬. 큰 한 방 x3 (초신성·잔광, 핵탄두, 공습, 쌍구전 터짐, 산성비)과 쓰러지는 연출');
+  ok('최대 타격 수: 레이저 6, 펄스 8, 박격포 8, 산성 6, 전격기 스킬 6, 바닥 효과, 다중 타격기(맞힌 적 수 옵션), 진화 스킬. 큰 한 방 x3 (초신성·잔광, 핵탄두, 공습, 쌍구전 터짐, 산성비)과 쓰러지는 연출');
 }
 
 /* 12. 웨이브와 보스 (T11) */
@@ -2687,17 +2690,21 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
   {
     Core.seed(99); Core.test.newGame({ god: true }, 520); const S = Core.S;
     for (let k = 0; k < 5; k++) S.slots[k] = null; const w = S.slots[2] = Core.newWeapon('blaster'); w.parts[0] = { id: 'bugle', g: 3 }; Core.dirty(w);
-    S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemies = []; w.cd = 1e9; const st = Object.assign({}, Core.stats(w), { bugle: 1 }); const bp = Core.BUGLE.bigP; Core.BUGLE.bigP = 0;
+    S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemies = []; w.cd = 1e9; const st = Object.assign({}, Core.stats(w), { bugle: 1 }); w.alN = 0;
     const d = Core.spawn('basic', 2); d.x = 210; d.y = 150; d.maxHp = 100; d.hp = 1; d.speed = 0; Core.kill(d, st);
-    const al = S.bullets.filter((b) => b.al); assert(al.length === 1 && Math.abs(al[0].al.hp - 100 * Core.BUGLE.hpM) < 1e-9, '아군 하나, 체력 100 x hpM');
+    const al = S.bullets.filter((b) => b.al); assert(al.length === 1 && Math.abs(al[0].al.hp - 100) < 1e-9 && !al[0].al.big, '아군 하나, 체력 100');
     assert(al[0].x === 250 && al[0].y === Core.H - Core.BUGLE.y0, '쓰러진 레인의 맨 아래에서 나옴 (T32e): ' + al[0].x + ',' + al[0].y); assert(S.fx.some((f) => f.k === 'als' && f.ex === 210), '소환 연출');
     const a = Core.spawn('basic', 2); a.x = 250; a.y = 420; a.hp = a.maxHp = 30; a.speed = 0;
     const c = Core.spawn('basic', 2); c.x = 250; c.y = 340; c.hp = c.maxHp = 500; c.speed = 0;
     S.bullets = al.map((b) => Object.assign(b, { st })); for (let i = 0; i < 120; i++) Core.step(1 / 60);
-    assert(a.dead, '첫 적 쓰러짐'); assert(Math.abs(c.maxHp - c.hp - (100 * Core.BUGLE.hpM - 30)) < 1e-6, '남은 체력만큼: ' + (c.maxHp - c.hp));
+    assert(a.dead, '첫 적 쓰러짐'); assert(Math.abs(c.maxHp - c.hp - (100 - 30)) < 1e-6, '남은 체력만큼: ' + (c.maxHp - c.hp));
     assert(!S.bullets.some((b) => b.al), '체력이 다하면 사라짐 (쓰러뜨린 적은 다시 안 나옴)');
-    Core.BUGLE.bigP = 1; const d2 = Core.spawn('basic', 2); d2.maxHp = 100; d2.hp = 1; Core.kill(d2, st); const g = S.bullets.find((b) => b.al);
-    assert(g && g.al.big && Math.abs(g.al.hp - 100 * Core.BUGLE.hpM * Core.BUGLE.bigHp) < 1e-9, '강한 아군 체력 x bigHp'); Core.BUGLE.bigP = bp; assert.strictEqual(Core.PARTS.bugle.v[3], 44);
+    w.alN = Core.BUGLE.bigN - 1; const d2 = Core.spawn('basic', 2); d2.maxHp = 100; d2.hp = 1; Core.kill(d2, st); const g = S.bullets.find((b) => b.al);
+    assert(g && g.al.big && Math.abs(g.al.hp - 100 * Core.BUGLE.bigHp) < 1e-9, '4번째 소환은 강한 아군, 체력 x bigHp'); assert.strictEqual(Core.PARTS.bugle.v[3], 44);
+    // T47k: 강한 아군이 쓰러뜨린 적은 다시 아군이 될 수 있다 (보통 아군은 안 됨)
+    S.enemies = []; S.bullets = [g]; g.wt = 0; g.x = 250; g.y = 500; const e3 = Core.spawn('basic', 2); e3.x = 250; e3.y = 470; e3.maxHp = e3.hp = 20; e3.speed = 0;
+    const st1 = Object.assign({}, st); g.st = st1; for (let i = 0; i < 60 && !e3.dead; i++) Core.step(1 / 60);
+    assert(e3.dead && S.bullets.filter((b) => b.al && b !== g).length === 1, '강한 아군의 처치로 다시 소환');
   }
   // 도전자의 인장: 카드 한 장 더
   {

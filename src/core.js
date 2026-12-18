@@ -132,7 +132,7 @@ const CAP_NONE = 1e9;   // 최대 타격 수 제한 없음 (능력치를 유한�
 // cap: 범위 공격(빔, 파동, 폭발, 웅덩이, 바닥 효과)이 한 번에 피해를 주는 최대 적 수. 기지에 가까운 적부터 고른다.
 //   연쇄, 관통처럼 개수가 정해진 공격과 폭발탄, 처치 폭발, 지뢰는 제한하지 않는다. capSk: 스킬의 바닥 효과(산탄포 불바다, 전격기 전기장·전기 줄·구전)에만 쓴다
 // 펄스 집중 (2026-12-08 사용자 결정): 파동 한 번에 맞은 적이 n 명이면 한 명당 피해 x (n0/n)^k, n0 명 이상이면 그대로.
-//   적이 드문 초반에 약하던 것을 메운다. n0 은 기본 최대 타격 수 8 로 고정(다중 타격기·제한 해제기로 늘어난 cap 을 쓰면 배율이 끝없이 커진다).
+//   적이 드문 초반에 약하던 것을 메운다. n0 은 기본 최대 타격 수 8 로 고정(다중 타격기로 늘어난 cap 을 쓰면 배율이 끝없이 커진다).
 //   기본 파동·이중 파동·초신성(쌍성의 둘째 포함)에 쓴다. 잔광·위성 구체·역장 같은 지속 피해와 공명·유성·붕괴·반중력·물결(T33h)에는 쓰지 않는다
 const PULSE_FOC = { n0: 8, k: 0.5 };
 const pulseFoc = (n) => n > 0 && n < PULSE_FOC.n0 ? Math.pow(PULSE_FOC.n0 / n, PULSE_FOC.k) : 1;
@@ -155,7 +155,6 @@ const PARTS = {
   gamble: { name: '도박사의 주사위', one: 1, min: 1, v: [0,150,215,300], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정 (무기마다 하나)` },
   ramp:   { name: '과열 엔진',       min: 2, v: [0,0,22,66],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
   spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [1, 1, 3, 6], x: [0, 0, 1, 6], ap: (s, v, w, x) => { s.spread += v; s.grp += (x || 0) / 100; }, d: (v, w, x) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (x ? `, 한 번에 맞힌 적 하나마다 피해 +${x}% (최대 ${GRP.n}명)` : '') + ' (범위 무기 전용)' },   // T47k (사용자 2026-12-18): 희귀 개수만, 영웅·전설은 개수 + 한 번에 맞힌 적 수 옵션 (grpM)
-  nolimit: { name: '제한 해제기',  one: 1, min: 3, area: 1, v: [0, 0, 0, 22], ap: (s, v) => { s.nolimit = 1; s.dmgPct += v / 100; }, d: v => `범위 공격이 때리는 적 수 제한 없음, 공격력 +${v}% (범위 무기 전용, 무기마다 하나)` },   // T47j 다음 (2026-12-18): 시험장 웨이브 종류 평균으로 재니 -8% 로는 예산의 0.56배라 거래형을 그만두고 공격력 + (레이저 전용 웃돈 포함 +22%)
   // 무기 묶음의 기능 (T33c, 예전 무기 전용 증강에서)
   multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 27, 34], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
   pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail'], min: 1, v: [0, 1, 1, 2], w: [0,83,66,45], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
@@ -208,7 +207,7 @@ const PARTS = {
   smag:   { sp: 'boss', boss: 'split', one: 1, name: '분열 탄창', min: 3, v: [22, 22, 22, 22], w: [11, 11, 11, 11], ap: (s, v, w) => { s.smag = Math.max(s.smag || 0, v / 100); s.smag2 = Math.max(s.smag2 || 0, w / 100); },
     d: (v, w) => `공격마다 처음 맞은 적에게서 탄 2발이 가장 가까운 적 둘에게 날아감(피해 ${v}%). 그 탄이 맞으면 또 2발씩(피해 ${w}%)` },
   bugle:  { sp: 'boss', boss: 'summon', one: 1, name: '사령 나팔', min: 3, v: [44, 44, 44, 44], ap: (s, v) => { s.bugle = Math.max(s.bugle || 0, v / 100); },
-    d: v => `이 무기로 쓰러뜨린 적이 ${v}% 확률로 (보스는 ${r1(v * BOSS_PCT)}%) 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력${BUGLE.hpM === 1 ? '' : `의 ${Math.round(BUGLE.hpM * 100)}%`}만큼)` + (BUGLE.bigP ? `. 아군의 ${Math.round(BUGLE.bigP * 100)}%는 체력 ${BUGLE.bigHp}배인 강한 아군` : '') },
+    d: v => `이 무기로 쓰러뜨린 적이 ${v}% 확률로 (보스는 ${r1(v * BOSS_PCT)}%) 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력만큼). ${BUGLE.bigN}번째 아군마다 체력 ${BUGLE.bigHp}배인 강한 아군. 강한 아군이 쓰러뜨린 적도 아군이 될 수 있음` },
   coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [100, 100, 100, 100], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
     d: (v, w) => `공격하지 않은 시간 동안 충전합니다. 충전한 뒤 공격하면 공격 속도 +${v}%. 공격력 +${w}%` },   // T46: 값에 부호 (설명 강조가 칩으로 잡게). 공격력은 늘 (ap 의 dmgPct), 예전 글은 충전 뒤에만인 것처럼 읽혔음
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
@@ -239,7 +238,7 @@ const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸
 const SLAB_N = 3;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15. 2 -> 3, 5개 이음 기준 예산 사용자 2026-12-18)
 const CRYST = { d: 0.23 };            // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +23% (T47j 다음, 5개 이음 기준 예산) (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
-const BUGLE = { chain: 0, hpM: 1, sp: 102, bigP: 0.04, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): hpM 아군 체력 배수·chain 연쇄 소환: 2026-12-18 측정용 후보 스위치 (되돌림, 사용자: 강한 아군은 빼지 않음), 둘 다 꺼 둠, 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07): 소환의 bigP 확률, 체력 x bigHp, 크기 x bigR
+const BUGLE = { sp: 102, bigN: 4, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07, T47k 2026-12-18): 그 무기의 bigN 번째 소환마다, 체력 x bigHp, 크기 x bigR, 강한 아군이 쓰러뜨린 적은 다시 소환될 수 있음
 const ALARM = { t: 5 };               // 반격 경보 (T33m): 기지가 맞은 뒤 빨라지는 시간(초)
 const HEART_FULL = 0.9;               // 거인의 심장: 이 비율 이상이면 '체력이 가득'
 const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파츠가 특별 파츠로 바뀔 확률 (연결 모드만). 보스 보상의 전설은 늘 그 보스의 전리품, 도전 카드의 파츠는 늘 도전 훈장 1개 (사용자 2026-12-03)
@@ -268,7 +267,6 @@ const PART_FIT = {
   big: ['pulse', 'mortar'],
   ember: ['rail'],
   spread: ['laser'],
-  nolimit: ['laser'],
   boom: ['blaster', 'shotgun'],
   lanes: ['shotgun'],
   area: ['acid'],
@@ -1048,7 +1046,7 @@ function blankStats(lanes, chain) {
     shrap: 0, multi: 0, multiD: 0,
     vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0, poolAcid: 0,
     aVuln: 0, aRange: 0, aSlow: 0, aMulti: 0,   // 산성 웅덩이
-    spread: 0, nolimit: 0,             // 범위 공격의 최대 타격 수 (다중 타격기, 제한 해제기)
+    spread: 0,                         // 범위 공격의 최대 타격 수 (다중 타격기)
     hunt: 0, linkD: 0, heat: 0, crowd: 0, lone: 0, grp: 0,   // T33c 새 파츠: 사냥 본능, 연결 증폭, 전투 열기, 난전, 각개 격파
     // 블래스터 스킬 (T33e): 개틀링, 난사, 열파, 끝없는 탄띠 / 보조 포탑, 쌍포탑, 추적 드론, 일제 포화 / 점착탄, 파편 확산, 유폭, 파편 이동
     gat: 0, spray: 0, beltM: 0, rlM: 0, hw: 0, hwB: 0, endT: 0, pk: 0.55, tur: 0, turD: 0, turTwin: 0, drone: 0, vol: 0, pf: 0, pfSp: 0, pfCh: 0, pfMv: 0,
@@ -1127,7 +1125,7 @@ function stats(w) {
   s.radius = (d.radius || 0) * (rg + s.areaPct);
   s.blast = (d.blast || 0) * (rg + s.areaPct);
   s.capOn = !!d.cap && (!d.capSk || s.sea > 0 || s.efD > 0 || s.arc > 0 || s.ball > 0);   // 화면용: 이 무기에 제한이 걸리는 범위 공격이 있다
-  s.cap = d.cap && !s.nolimit ? d.cap + s.spread : CAP_NONE;
+  s.cap = d.cap ? d.cap + s.spread : CAP_NONE;
   s.capBig = s.cap < CAP_NONE ? s.cap * BIG_CAP : CAP_NONE;   // 간격 스킬의 큰 한 방 (T10c)
   s.jump = 140 * rg;
   s.crit = Math.min(1, s.crit);
@@ -1432,7 +1430,7 @@ function swapSlots(a, b) {
   for (const w of [S.slots[a], S.slots[b]]) if (w) { w.cd = Math.max(w.cd, 0.2); if (a !== b && stats(w).roam) w.mvT = ROAM.t; }   // 유격 동력기 (T18)
   return true;
 }
-// 한 무기에 하나만 다는 파츠(one: 도박사의 주사위, 제한 해제기. 여럿 달아도 겹치지 않아서, T17q): k 칸 말고 다른 칸에 같은 파츠가 있나
+// 한 무기에 하나만 다는 파츠(one: 도박사의 주사위. 여럿 달아도 겹치지 않아서, T17q): k 칸 말고 다른 칸에 같은 파츠가 있나
 function partDup(w, id, k) { return !!PARTS[id].one && w.parts.some((p, i) => p && p.id === id && i !== k); }
 function attachPart(invIdx, slot) {
   const it = S.inv[invIdx], w = S.slots[slot];
@@ -2050,7 +2048,7 @@ function smagGo(e, st, gen, ch) {
 // 그만큼 줄어든다. 0 이 되거나 화면 위로 나가면 사라짐. 같은 적은 두 번 맞히지 않는다. 피해 기록은 이 무기
 // T32e: 쓰러진 자리가 아니라 그 적이 쓰러진 레인의 맨 아래(기지 쪽)에서 나와 레인 전체를 올라간다
 function allyGo(e, st) {
-  const big = rnd() < BUGLE.bigP, hp = e.maxHp * BUGLE.hpM * (big ? BUGLE.bigHp : 1), r = e.r * (big ? BUGLE.bigR : 1);   // 강한 아군: 체력 x4, 조금 큼
+  const w = st.w, big = !!w && (w.alN = (w.alN || 0) + 1) % BUGLE.bigN === 0, hp = e.maxHp * (big ? BUGLE.bigHp : 1), r = e.r * (big ? BUGLE.bigR : 1);   // 강한 아군 (T47k): 그 무기의 4번째 소환마다, 체력 x4, 조금 큼
   const k = Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW)));
   const x = (k + 0.5) * LW, y = H - BUGLE.y0;
   const sw = BUGLE.soul * Math.min(1, Math.hypot(x - e.x, y - e.y) / BUGLE.soulD);   // 넋이 내려오는 시간: 이 동안 아군은 기다린다(멀면 soul 초, 가까우면 짧게)
@@ -2079,7 +2077,7 @@ function kill(e, st) {
   if (hasPact('blood') && ++S.bloodN >= PACT.bloodEvery) { S.bloodN = 0; S.hp = Math.min(S.maxHp, S.hp + S.maxHp * PACT.bloodHeal * healMul()); }
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
   if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
-  if (st && st.bugle && (!alIn || BUGLE.chain) && rnd() < st.bugle * (e.boss ? BOSS_PCT : 1)) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다 (BUGLE.chain 이면 다시 소환, 연쇄 소환 후보 2026-12-18)
+  if (st && st.bugle && (!alIn || alIn === 2) && rnd() < st.bugle * (e.boss ? BOSS_PCT : 1)) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다 (강한 아군이 쓰러뜨린 적은 된다, alIn 2. T47k)
   if (HRK) { fx({ k: 'homer', d: 1.5, x: e.x, y: e.y, r: e.r, ty: e.type, sd: (e.x * 0.137 + e.y * 0.071) % 1, s: e.x < W / 2 ? -1 : 1 }); snd('homer'); }   // 홈런 (T33f)
   else if (BIGK && !e.boss) flingFx(e);      // 큰 한 방으로 쓰러짐 (T10c)
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
@@ -4593,7 +4591,7 @@ function step(dt) {
         const o = S.enemies[i];
         if (o.dead || b.hit.indexOf(o) >= 0 || Math.hypot(o.x - b.x, o.y - b.y) > o.r + b.r * 0.8) continue;
         b.hit.push(o);
-        const a = Math.min(b.al.hp, o.hp); smIn = alIn = true; hit(o, a, b.st, true, true, true); smIn = alIn = false;
+        const a = Math.min(b.al.hp, o.hp); smIn = true; alIn = b.al.big ? 2 : true; hit(o, a, b.st, true, true, true); smIn = alIn = false;
         if ((b.al.hp -= a) <= 1e-9) {          // 체력을 다 씀: 승천 연출 (T32g, 화면 위로 나가는 것은 연출 없음)
           b.dead = true;
           fx({ k: 'alx', d: b.al.big ? 0.8 : 0.62, x: b.x, y: b.y, r: b.al.r, ty: b.al.ty, c: b.c, big: b.al.big, sp: b.sp, f: Math.max(0.35, Math.min(1, (b.al.hp + a) / b.al.h0)), b });
@@ -5483,7 +5481,7 @@ const Core = {
   WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, BOSS_PG, genBan, intrNext, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;

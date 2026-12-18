@@ -41,7 +41,7 @@ function rules(D, base) {
     if (D === PARTS.bfreeze && k === 'wave') r = 'freq';   // 간격: 빈도(1/간격)를 더함 (2026-12-16)
     if (D === PARTS.bbomb) r = k === 'bombCd' ? 'freq' : 'fix';   // 발동 체력은 모든 등급 같은 값
     if (D === PARTS.filter) r = 'mul';     // 1 - (1-a)(1-b): 첫 판별은 전설 100% 에서 포화라 큰 값으로 보인다
-    if (D.one) r = 'one';                  // 한 무기에 하나만 달 수 있음 (T17q: 도박사의 주사위, 제한 해제기)
+    if (D.one) r = 'one';                  // 한 무기에 하나만 달 수 있음 (T17q: 도박사의 주사위)
     if (D === PARTS.barrier) r = 'each';   // 비상 방벽은 여러 개면 하나씩 따로 쓰인다 (막을 때마다 하나 사라짐)
     out[k] = { r, d: d1 };
   }

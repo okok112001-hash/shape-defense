@@ -21,7 +21,7 @@ const FAKE = {};
 for (const [id, d] of Object.entries(FAKE_D)) FAKE[id] = { name: `가짜: 공격력 +${d * 100}%`, min: 0, v: [d, d, d, d], ap: (s, v) => { s.dmgPct += v; } };
 const KNOTS = ['_eq_d25', '_eq_d100', '_eq_d300'];   // 환산 꺾은선의 마디 (기준 d=0 과 함께). d50 은 검증용
 const X2_PARTS = ['core', 'multi', 'pierce', 'boom', 'lanes', 'area', 'knock', 'frost', 'stun', 'kboom', 'hunt', 'heat', 'crowd', 'lone', 'ember'];   // X2 팀에서 재는 무기 파츠 (T33c: 새로 생기거나 옮긴 것. 그 무기에 듣는 것만)
-const CAP_PARTS = ['spread', 'nolimit'];   // 범위 무기(WEAPONS 의 cap) 팀에서만 재는 무기 파츠 (최대 타격 수)
+const CAP_PARTS = ['spread'];   // 제한 해제기는 T47k 에서 지움   // 범위 무기(WEAPONS 의 cap) 팀에서만 재는 무기 파츠 (최대 타격 수)
 const PART_TEAM = ['shotgun', 'blaster', 'laser', 'tesla', 'mortar'];             // bench.js 의 PART_TEAM 과 같다
 const P5_SKIP = ['dmg', 'gold', 'link'];    // P5 에서 빼는 파츠 (dmg 는 정의상 공격력, gold 는 leak 에 안 잡힘, link 는 판이 없는 벤치에서 0)
 
