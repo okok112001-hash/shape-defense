@@ -195,38 +195,38 @@ const PARTS = {
   bvein:   { base: true, board: 1, name: '수맥',     min: 0, v: [0.13, 0.24, 0.48, 1.2], ap: pct('vein'), d: v => `무기에 이은 블록 하나마다 모든 무기 공격력 +${v}%` },   // T17l: 연결 수 합 S.veinN (T33m 증강 → 파츠)
   // 특별 파츠 (T18, 사용자 기획 2026-12-03): 전설만. sp 'boss' = 보스 전리품(그 보스를 처치한 보상에서만, boss = 보스 종류), 'chal' = 도전 훈장(도전 웨이브 보상에서만).
   // 생성·용해로·상자·보상의 보통 뽑기에는 나오지 않는다(아래 PART_IDS 목록에서 빠짐). 하나만 달 수 있다(one). 예산은 전설 예산 x1.2 x 운용 난이도 (T47j, 예전 '1~2배 판단'을 대신함)
-  soul:   { sp: 'boss', boss: 'ghost', one: 1, name: '흡혼 장치', min: 3, v: [0.2, 0.2, 0.2, 0.2], ap: (s, v) => { s.soul = Math.max(s.soul || 0, v / 100); s.noGhost = 1; },
+  soul:   { sp: 'boss', boss: 'ghost', one: 1, name: '흡혼 장치', min: 3, v: [0.4, 0.4, 0.4, 0.4], ap: (s, v) => { s.soul = Math.max(s.soul || 0, v / 100); s.noGhost = 1; },
     d: v => `이 무기로 처치할 때마다 기지 체력을 최대 체력의 ${v}% 회복 · 망령 블록과 이어져도 적을 회복시키지 않음` },
   slab:   { sp: 'boss', boss: 'stone', one: 1, board: 1, name: '석판 각인기', min: 3, v: [3, 3, 3, 3], ap: (s, v) => { s.slab = Math.max(s.slab || 0, v); },
     d: v => `웨이브마다 블록 ${v}개가 이 무기 종류의 석판이 됨(망치로 깨면 옮길 수 있음). 석판은 이 무기 종류에만 이어지고 하나를 ${SLAB_N}개로 셈` },
   reso:   { sp: 'chal', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; },   // T32a: 부식체 보스 파츠 → 도전 파츠 (부식 무시는 뺌). 같은 단계면 조각 (사용자)
     d: () => `이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로). 이 무기가 가장 높은 단계와 같으면(혼자 가장 높을 때는 빼고) 처치할 때 ${Math.round(RESO.p * 100)}% 확률로 강화 조각` },
   // T32a (사용자 2026-12-07): 부식체·분열체·소환체 보스 파츠
-  cryst:  { sp: 'boss', boss: 'corrode', one: 1, board: 1, name: '결정 배양기', min: 3, v: [23, 23, 23, 23], ap: (s) => { s.cryst = 1; },
+  cryst:  { sp: 'boss', boss: 'corrode', one: 1, board: 1, name: '결정 배양기', min: 3, v: [20, 20, 20, 20], ap: (s) => { s.cryst = 1; },
     d: v => `웨이브 중 이 무기 바로 아래 블록에서 결정이 돋아 ${RUST.spread}초마다 닿은 같은 종류 블록으로 번짐. 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +${v}%` },
   smag:   { sp: 'boss', boss: 'split', one: 1, name: '분열 탄창', min: 3, v: [22, 22, 22, 22], w: [11, 11, 11, 11], ap: (s, v, w) => { s.smag = Math.max(s.smag || 0, v / 100); s.smag2 = Math.max(s.smag2 || 0, w / 100); },
     d: (v, w) => `공격마다 처음 맞은 적에게서 탄 2발이 가장 가까운 적 둘에게 날아감(피해 ${v}%). 그 탄이 맞으면 또 2발씩(피해 ${w}%)` },
   bugle:  { sp: 'boss', boss: 'summon', one: 1, name: '사령 나팔', min: 3, v: [44, 44, 44, 44], ap: (s, v) => { s.bugle = Math.max(s.bugle || 0, v / 100); },
     d: v => `이 무기로 쓰러뜨린 적이 ${v}% 확률로 (보스는 ${r1(v * BOSS_PCT)}%) 아군이 되어 위로 날아가며 부딪친 적에게 피해 (그 적의 최대 체력만큼). ${BUGLE.bigN}번째 아군마다 체력 ${BUGLE.bigHp}배인 강한 아군. 강한 아군이 쓰러뜨린 적도 아군이 될 수 있음` },
-  coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [100, 100, 100, 100], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
+  coil:   { sp: 'boss', boss: 'jammer', one: 1, board: 1, name: '충전 코일', min: 3, v: [120, 120, 120, 120], w: [35, 35, 35, 35], ap: (s, v, w) => { s.coil = Math.max(s.coil || 0, v / 100); s.dmgPct += w / 100; },
     d: (v, w) => `공격하지 않은 시간 동안 충전합니다. 충전한 뒤 공격하면 공격 속도 +${v}%. 공격력 +${w}%` },   // T46: 값에 부호 (설명 강조가 칩으로 잡게). 공격력은 늘 (ap 의 dmgPct), 예전 글은 충전 뒤에만인 것처럼 읽혔음
   quick:  { sp: 'boss', boss: 'jumble', one: 1, board: 1, name: '순발 회로', min: 3, v: [80, 80, 80, 80], ap: (s, v) => { s.quick = Math.max(s.quick || 0, v / 100); },
     d: v => `이 무기에 이어진 블록이 바뀔 때마다 ${QUICK.t}초 동안 공격 속도 +${v}%` },
   clutch: { sp: 'chal', one: 1, name: '사신의 서약', min: 3, v: [-44, -44, -44, -44], ap: (s, v) => { s.clutchOn = 1; s.clutch = v / 100; },
     d: v => `웨이브마다 한 번, 웨이브 중 이 무기 칸을 두 번 누르면 ${CLUTCH.t}초 동안 공격력·공격 속도 +${Math.round((CLUTCH.m - 1) * 100)}%. 나머지 시간은 공격력 ${v}%` },
-  roam:   { sp: 'boss', boss: 'charge', one: 1, board: 1, name: '유격 동력기', min: 3, v: [77, 77, 77, 77], ap: (s, v) => { s.roam = v / 100; },
+  roam:   { sp: 'boss', boss: 'charge', one: 1, board: 1, name: '유격 동력기', min: 3, v: [140, 140, 140, 140], ap: (s, v) => { s.roam = v / 100; },
     d: v => `블록판과 상관없이 늘 공격(공격 속도 보통). 무기 칸을 옮기면 ${ROAM.t}초 동안 공격 속도 +${v}%` },
-  mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [20, 20, 20, 20], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
+  mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [30, 30, 30, 30], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
     d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
-  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [5, 5, 5, 5], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
+  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [20, 20, 20, 20], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
     d: (v, w) => `웨이브마다 기지에 처음 닿는 적 ${v}마리의 피해를 막음 (보스는 ${pc(BOSS_PCT)}% 확률) · 기지가 받는 피해 -${w}% (곱으로 겹침)` },
-  heart:  { sp: 'boss', boss: 'giant', one: 1, base: true, name: '거인의 심장', min: 3, v: [40, 40, 40, 40], w: [20, 20, 20, 20], ap: (s, v, w) => { s.hpPct += v / 100; s.fullDmg += w / 100; },
+  heart:  { sp: 'boss', boss: 'giant', one: 1, base: true, name: '거인의 심장', min: 3, v: [40, 40, 40, 40], w: [30, 30, 30, 30], ap: (s, v, w) => { s.hpPct += v / 100; s.fullDmg += w / 100; },
     d: (v, w) => `기지 최대 체력 +${v}% · 기지 체력이 ${Math.round(HEART_FULL * 100)}% 이상이면 모든 무기의 공격력 +${w}%` },
-  medal:  { sp: 'chal', one: 1, base: true, name: '무결점 훈장', min: 3, v: [4, 4, 4, 4], w: [40, 40, 40, 40], ap: (s, v, w) => { s.clean += v / 100; s.cleanCap = Math.max(s.cleanCap, w / 100); },
+  medal:  { sp: 'chal', one: 1, base: true, name: '무결점 훈장', min: 3, v: [8, 8, 8, 8], w: [80, 80, 80, 80], ap: (s, v, w) => { s.clean += v / 100; s.cleanCap = Math.max(s.cleanCap, w / 100); },
     d: (v, w) => `피해 없이 막은 웨이브가 이어질 때마다 모든 무기의 공격력 +${v}% (최대 +${w}%). 기지가 피해를 받으면 처음부터` },
   sigil:  { sp: 'chal', one: 1, base: true, board: 1, name: '도전자의 인장', min: 3, v: [100, 100, 100, 100], ap: (s, v) => { s.chalP = Math.max(s.chalP, v / 100); s.chalPick = 1; },
     d: v => `도전 웨이브 제안 확률 ${Math.round(CHAL.p * 100)}% → ${v}% · 도전 보상 카드 1장 더` },
-  rally:  { sp: 'chal', one: 1, base: true, name: '결전의 북', min: 3, v: [200, 200, 200, 200], w: [10, 10, 10, 10], ap: (s, v, w) => { s.rally = Math.max(s.rally, v / 100); s.rallyT = Math.max(s.rallyT, w); },   // T33m (사용자 2026-12-13, 처음 이름 총동원. 20초 +100% → 10초 +200%). 보스가 나타날 때마다(사냥철 둘째도) 시간이 처음부터, 겹쳐 세지지는 않음
+  rally:  { sp: 'chal', one: 1, base: true, name: '결전의 북', min: 3, v: [250, 250, 250, 250], w: [15, 15, 15, 15], ap: (s, v, w) => { s.rally = Math.max(s.rally, v / 100); s.rallyT = Math.max(s.rallyT, w); },   // T33m (사용자 2026-12-13, 처음 이름 총동원. 20초 +100% → 10초 +200%). 보스가 나타날 때마다(사냥철 둘째도) 시간이 처음부터, 겹쳐 세지지는 않음
     d: (v, w) => `보스가 나타나면 ${w}초 동안 모든 무기의 공격력 +${v}%` },
 };
 // 특별 파츠 수치 (T18)
@@ -235,8 +235,8 @@ const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 
 const CLUTCH = { t: 4.4, m: 5.44 };     // 사신의 서약(예전 이름 사형 선고, 결전 스위치, 임계 폭주기): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
-const SLAB_N = 3;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15. 2 -> 3, 5개 이음 기준 예산 사용자 2026-12-18)
-const CRYST = { d: 0.23 };            // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +23% (T47j 다음, 5개 이음 기준 예산) (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
+const SLAB_N = 2;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15. 2 -> 3, 5개 이음 기준 예산 사용자 2026-12-18. 3 -> 2, 시험장 측정 T47k 4: 3 은 예산 3.06배, 2 는 1.14배)
+const CRYST = { d: 0.20 };            // 결정 배양기 (T32a): 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +20% (T47k 4 시험장: +23% 1.31배, +18% 0.87배) (더함, 상한 없음). 번지는 간격·지속은 부식(RUST.spread·dur)을 따른다
 const SMAG = { n: 2, sp: 800 };       // 분열 탄창 (T32a): 한 번에 갈라지는 탄 수, 탄 속도. 피해 배수는 파츠 수치(1차 v, 2차 w)
 const BUGLE = { sp: 102, bigN: 4, bigHp: 4, bigR: 1.4, y0: 40, soul: 0.8, soulD: 260, fade: 1.5 };   // 사령 나팔 (T32a): 아군이 위로 날아가는 속도(2026-12-11 170 → 102, 사용자), 넋이 내려오는 시간 soul(soulD 보다 멀 때)·소환 연출이 남는 시간 fade(사용자 2026-12-11 느리게), 나오는 높이 y0(전장 아래 끝에서 위로, T32e), 강한 아군(사용자 2026-12-07, T47k 2026-12-18): 그 무기의 bigN 번째 소환마다, 체력 x bigHp, 크기 x bigR, 강한 아군이 쓰러뜨린 적은 다시 소환될 수 있음
 const ALARM = { t: 5 };               // 반격 경보 (T33m): 기지가 맞은 뒤 빨라지는 시간(초)
@@ -1073,7 +1073,7 @@ function mimSrc(w) { const k = S.slots.indexOf(w), L = k > 0 ? S.slots[k - 1] : 
 const KILL_SH = { k: 0.06, ref: 0.077 };
 function killShards() { return Math.max(1, Math.round(BAL.bundle(S.prep ? KILL_SH.ref * waveGold(S.t) : genCost(), rnd) * KILL_SH.k)); }
 // 강화 공명기: 자기 단계가 무기 칸의 가장 높은 단계보다 낮으면 그 단계를 따라가고(resoMul), 같으면(자기 혼자 가장 높을 때는 빼고) 처치마다 RESO.p 확률로 조각 (사용자 2026-12-07)
-const RESO = { p: 0.45 };
+const RESO = { p: 0.70 };
 const ownMul = (w) => (w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(w.lv) : BAL.lvMul(w.lv));
 const othMul = (w, o) => (o.evo ? (w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(o.lv) : BAL.lvMul(CFG.maxLv)) : BAL.lvMul(o.lv));   // 진화 전 무기에게 진화한 무기는 100강
 function resoTie(w) {

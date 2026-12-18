@@ -2540,7 +2540,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
   // 흡혼 장치: 처치마다 기지 회복, 망령 블록 영향 없음
   {
     const S = pipe(82), w = S.slots[0]; w.parts[0] = { id: 'soul', g: 3 }; Core.dirty(w); S.hp = S.maxHp * 0.5;
-    const e = Core.spawn('basic', 0); const h0 = S.hp; Core.kill(e, Core.stats(w)); near(S.hp - h0, S.maxHp * 0.002, '흡혼 회복');
+    const e = Core.spawn('basic', 0); const h0 = S.hp; Core.kill(e, Core.stats(w)); near(S.hp - h0, S.maxHp * P.soul.v[3] / 100, '흡혼 회복');
     assert(Core.stats(w).noGhost);
   }
   // 강화 공명기 (T32a 부터 도전 파츠): 무기 칸 중 가장 높은 강화로. 다른 무기 강화가 오르면 따라감. 부식은 그대로 받음
@@ -2550,7 +2550,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     near(Core.stats(a).dmg / d0, Math.pow(1.05, 30), '공명 30강'); b.lv = 40; near(Core.stats(a).dmg / d0, Math.pow(1.05, 40), '공명 따라감');
     a.rz = 1; Core.dirty(a); near(Core.stats(a).dmg / d0, Math.pow(1.05, 40) * (1 - Core.RUST.cut), '부식은 받음');
     assert(P.reso.sp === 'chal' && !P.reso.boss, '공명기는 도전 파츠');
-    // 같은 단계 공명 (사용자 2026-12-07): 가장 높은 단계와 같으면(혼자 가장 높으면 빼고) 처치마다 45% 조각
+    // 같은 단계 공명 (사용자 2026-12-07): 가장 높은 단계와 같으면(혼자 가장 높으면 빼고) 처치마다 RESO.p 확률로 조각
     a.lv = 40; assert(Core.resoTie(a), '같으면 공명'); a.lv = 41; assert(!Core.resoTie(a), '혼자 가장 높으면 없음'); a.lv = 39; assert(!Core.resoTie(a), '낮으면 없음 (단계를 따라감)');
     a.lv = 40; a.rz = 0; Core.dirty(a); const sa = Core.stats(a); let got = 0, n = 0; S.shards = 0;
     for (let i = 0; i < 2000; i++) { const e = Core.spawn('basic', 0); const s0 = S.shards; Core.kill(e, sa); if (S.shards > s0) got++; n++; }
@@ -2560,12 +2560,12 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     S.gen = 0; const g0 = am(); S.gen = 200; const g1 = am(); assert(Math.abs(g1 / g0 - 1) < 0.08, '생성 횟수와 무관 ' + g0 + ' ' + g1);
     const wn = S.wn; S.wn = wn + 20; const w1 = am(); S.wn = wn; assert(w1 > g0 * 2, '웨이브가 오르면 늘어남 ' + g0 + ' ' + w1);
   }
-  // 모방 칩: 왼쪽 칸의 첫째 파츠 + 공격력 20%. 왼쪽이 바뀌면 따라감
+  // 모방 칩: 왼쪽 칸의 첫째 파츠 + 공격력 (v). 왼쪽이 바뀌면 따라감
   {
     const S = pipe(84), L = S.slots[0], w = S.slots[1]; L.parts = [null, null, null]; w.parts = [null, null, null]; Core.dirty(w);
-    const d0 = Core.stats(w).dmg; w.parts[0] = { id: 'mimic', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 1.2, '모방 칩 공격력');
-    L.parts[0] = { id: 'dmg', g: 3 }; Core.dirty(L); near(Core.stats(w).dmg / d0, 1.2 + P.dmg.v[3] / 100, '왼쪽 파츠 따라함');
-    Core.swapSlots(0, 2); near(Core.stats(w).dmg / d0, 1.2, '왼쪽 칸이 바뀜');
+    const d0 = Core.stats(w).dmg; w.parts[0] = { id: 'mimic', g: 3 }; Core.dirty(w); const mm = 1 + P.mimic.v[3] / 100; near(Core.stats(w).dmg / d0, mm, '모방 칩 공격력');
+    L.parts[0] = { id: 'dmg', g: 3 }; Core.dirty(L); near(Core.stats(w).dmg / d0, mm + P.dmg.v[3] / 100, '왼쪽 파츠 따라함');
+    Core.swapSlots(0, 2); near(Core.stats(w).dmg / d0, mm, '왼쪽 칸이 바뀜');
   }
   // 석판 각인기: 새 판에 그 종류 돌 3개(0행 제외, 옮길 수 없음), 그 종류에만 이어지고 3개로 셈
   {
@@ -2604,15 +2604,15 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     b2.g[b2.C].s = 'zz'; Core.step(1 / 30); assert(q.qT > 3.9, '모양 바뀜 ' + q.qT);
     q.qT = 0; const x = b2.g[0]; b2.g[0] = Object.assign({}, x); Core.step(1 / 30); assert(!(q.qT > 0), '같은 블록끼리 바꿈은 없음');
   }
-  // 철벽 문장: 웨이브마다 처음 5마리 막음. 거인의 심장: 체력 90% 이상이면 공격력. 무결점 훈장: 연속 수 x4% (최대 40)
+  // 철벽 문장: 웨이브마다 처음 v 마리 막음. 거인의 심장: 체력 90% 이상이면 공격력. 무결점 훈장: 연속 수 x v% (최대 w)
   {
     const S = pipe(88); S.cheat.god = false; S.base.parts[0] = { id: 'wall', g: 3 }; Core.bdirty(); toRest(S); Core.prepGo(); Core.step(1 / 30);
-    assert.strictEqual(S.wallN, 5); const h0 = S.hp; for (let k = 0; k < 5; k++) { const e = Core.spawn('basic', 1); e.y = 1e6; Core.step(1 / 60); } assert(S.hp === h0 && S.wallN === 0, '5마리 막음');
+    const WN = P.wall.v[3]; assert.strictEqual(S.wallN, WN); const h0 = S.hp; for (let k = 0; k < WN; k++) { const e = Core.spawn('basic', 1); e.y = 1e6; Core.step(1 / 60); } assert(S.hp === h0 && S.wallN === 0, 'v 마리 막음');
     const e = Core.spawn('basic', 1); e.y = 1e6; Core.step(1 / 60); assert(S.hp < h0, '6번째는 맞음');
     const S2 = pipe(89); const w = S2.slots[0], d0 = Core.stats(w).dmg; S2.base.parts[0] = { id: 'heart', g: 3 }; Core.bdirty(); S2.hp = S2.maxHp; Core.step(1 / 60);
-    near(Core.stats(w).dmg / d0, 1.2, '심장: 가득'); S2.hp = S2.maxHp * 0.5; Core.step(1 / 60); near(Core.stats(w).dmg / d0, 1, '심장: 아님');
-    const S3 = pipe(90), w3 = S3.slots[0], e0 = Core.stats(w3).dmg; S3.base.parts[0] = { id: 'medal', g: 3 }; S3.chS = 3; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.12, '훈장 3연속');
-    S3.chS = 20; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1.4, '훈장 최대'); S3.wr.d = 5; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1, '맞으면 0');
+    near(Core.stats(w).dmg / d0, 1 + P.heart.w[3] / 100, '심장: 가득'); S2.hp = S2.maxHp * 0.5; Core.step(1 / 60); near(Core.stats(w).dmg / d0, 1, '심장: 아님');
+    const S3 = pipe(90), w3 = S3.slots[0], e0 = Core.stats(w3).dmg; S3.base.parts[0] = { id: 'medal', g: 3 }; S3.chS = 3; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1 + 3 * P.medal.v[3] / 100, '훈장 3연속');
+    S3.chS = 20; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1 + P.medal.w[3] / 100, '훈장 최대'); S3.wr.d = 5; Core.bdirty(); near(Core.stats(w3).dmg / e0, 1, '맞으면 0');
   }
   // 사신의 서약: 평소 -44% (공격력·공속 곱), 웨이브 중 한 번 4초 x5.44, 다시는 안 켜짐, 다음 웨이브에 다시
   {
@@ -2633,7 +2633,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     for (let i = 0; i < sec * 60; i++) { go(); if (w.sT !== seen) { seen = w.sT; sh++; if (ft == null) ft = i / 60; } }
     assert(sh > 8 && sh >= w.n - n0 - 1, `${id}: 조준 ${w.n - n0} 저격 ${sh}`); if (id === 'clutch') assert(ft < 1, '바로 쏨 ' + ft);
   }
-  // 유격 동력기: 물길이 없어도 공속 100%, 부식·봉쇄·망령과 무관, 칸을 옮기면 3초 +77% (제자리는 없음), 떼면 다시 꺼짐
+  // 유격 동력기: 물길이 없어도 공속 100%, 부식·봉쇄·망령과 무관, 칸을 옮기면 3초 +v% (제자리는 없음), 떼면 다시 꺼짐
   {
     const S = pipe(93), w = S.slots[0], b = S.m3; for (const o of b.g) o.s = S.slots[1].type === w.type ? 'zz' : S.slots[1].type;
     const used = (sec) => { w.cd = 100; for (let i = 0; i < sec * 60; i++) Core.step(1 / 60); return 100 - w.cd; };
@@ -2641,7 +2641,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     w.parts[0] = { id: 'roam', g: 3 }; Core.dirty(w); near(used(1), 1, '늘 공속 100%', 0.001); assert(Core.pipeLinks()[0][0] === 0 && Core.pipeLinks()[0][3] === 1);
     for (const o of b.g) { o.s = w.type; } b.g[b.C].ru = b.g[b.C].sl = b.g[b.C].gh = 99; near(used(1), 1, '블록을 이어도 그대로', 0.001); assert(!w.rz && !w.sz && !w.gz, '보스 블록 무관');
     Core.swapSlots(0, 0); assert(!(w.mvT > 0), '제자리 바꾸기는 없음');
-    Core.swapSlots(0, 3); assert(S.slots[3] === w); near(used(1), 1.77, '옮긴 뒤 +77%', 0.001); used(2.1); near(used(1), 1, '3초 뒤 보통', 0.001);
+    Core.swapSlots(0, 3); assert(S.slots[3] === w); near(used(1), 1 + P.roam.v[3] / 100, '옮긴 뒤 +v%', 0.001); used(2.1); near(used(1), 1, '3초 뒤 보통', 0.001);
     w.parts[0] = null; Core.dirty(w); for (const o of b.g) o.s = 'zz'; near(used(1), 0, '떼면 꺼짐', 1e-6);
   }
   // 결정 배양기 (T32a): 0행부터 3초마다 닿은 같은 종류로 모두 번짐 (부식과 같은 방식), 결정 하나마다 이어진 같은 종류 무기 +20%, 부식이 이김, 떼면 사라짐

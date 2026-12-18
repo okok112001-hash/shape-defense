@@ -25,7 +25,7 @@ const OP = [1, 1.15, 1.3, 1.5], RARE = 1.2;
 //   3: 웨이브 중 계속 신경 씀. 2: 순발 회로(사용자: 실제로는 1.5 쯤). 1: 액티브(사신의 서약·왕수·핵탄두·반중력: 원할 때 쓰려고 기다리는 손해),
 //   무결점 훈장(오래 버텨야 득), 석판 각인기(처음에 돌을 깨야, 사용자: 1.5 쯤), 결정 배양기(퍼지길 기다림 + 끊기면 사라짐).
 //   0: 나머지(증강 전부, 거래형 포함 일반 파츠, 기지 파츠, 모방 칩, 도전자의 인장, 액티브를 키우는 하위 노드, 택일 노드)
-const OP_ITEM = { roam: 3, coil: 3, quick: 2, clutch: 1, medal: 1, slab: 1, cryst: 1, wangsu: 1, nukeb: 1, antigrav: 1 };
+const OP_ITEM = { roam: 3, coil: 3, quick: 2, clutch: 1, medal: 1, slab: 1, cryst: 1, mimic: 1, wangsu: 1, nukeb: 1, antigrav: 1 };
 const opOf = (id) => OP_ITEM[id] || 0, opMul = (id) => OP[opOf(id)];
 const KIND = { weapon: '무기', boss: '보스', wave: '웨이브 종류', chal: '도전 조건', pact: '거래', reward: '보상' };
 // 처음 목표 (새 줄을 만들 때). null = 목표 안 정함
