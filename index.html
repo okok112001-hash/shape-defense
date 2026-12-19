@@ -2467,8 +2467,8 @@ const PARTS = {
   // 판 기지 파츠 (T17l, 연결 모드에서만 나온다 board: 1. 예전 방식(도구)에는 효과가 없다)
   ext:     { base: true, board: 1, name: '연장관',    min: 0, v: [1, 1.9, 3.8, 9.3], ap: pct('pipeStep'), d: v => `블록을 하나 더 이을 때마다 공격 속도 +${v}%p 더` },
   mold:    { base: true, board: 1, name: '만능 주형', min: 2, v: [0, 0, 1, 2], w: [0, 0, 22, 24], ap: (s, v, w) => { s.mold += v; s.moldD += w / 100; }, d: (v, w) => `웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 ${v}개` + (w ? ` · 이어진 황금 블록 하나마다 그 무기 공격력 +${w}%` : '') },
-  filter:  { base: true, board: 1, name: '정화 필터', min: 0, v: [10, 20, 40, 100], w: [5, 10, 20, 50], ap: (s, v, w) => { s.pipeLow = 1 - (1 - s.pipeLow) * (1 - v / 100); s.blkCut = 1 - (1 - s.blkCut) * (1 - w / 100); },   // 여러 개면 곱으로 겹친다 (남는 몫끼리 곱함)
-    d: (v, w) => `블록 1~2개 이음의 공격 속도 감소 -${v}% · 부식·봉쇄·망령 블록 지속 -${w}%` },
+  filter:  { base: true, board: 1, one: 1, name: '정화 필터', min: 2, v: [0, 0, 1, 2], w: [0, 0, 50, 100], ap: (s, v, w) => { s.pipeFree += v; s.blkCut = 1 - (1 - s.blkCut) * (1 - w / 100); },   // 사용자 2026-12-20: 영웅·전설만, 기지에 하나만. v = 블록 3−v 개 이상 이으면 v 개 더 이은 것으로 침 (pipeRate), w = 부식·봉쇄·망령 블록 지속 감소(100% 면 안 생김)
+    d: (v, w) => `블록 ${3 - v}개 이상 이으면 ${v}개 더 이은 것으로 침 · ` + (w >= 100 ? '부식·봉쇄·망령 블록이 생기지 않음' : `부식·봉쇄·망령 블록 지속 -${w}%`) },
   bvein:   { base: true, board: 1, name: '수맥',     min: 0, v: [0.13, 0.24, 0.48, 1.2], ap: pct('vein'), d: v => `무기에 이은 블록 하나마다 모든 무기 공격력 +${v}%` },   // T17l: 연결 수 합 S.veinN (T33m 증강 → 파츠)
   // 특별 파츠 (T18, 사용자 기획 2026-12-03): 전설만. sp 'boss' = 보스 전리품(그 보스를 처치한 보상에서만, boss = 보스 종류), 'chal' = 도전 훈장(도전 웨이브 보상에서만).
   // 생성·용해로·상자·보상의 보통 뽑기에는 나오지 않는다(아래 PART_IDS 목록에서 빠짐). 하나만 달 수 있다(one). 예산은 전설 예산 x1.2 x 운용 난이도 (T47j, 예전 '1~2배 판단'을 대신함)
@@ -3235,6 +3235,9 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   { const pg = (p) => p && !PARTS[p.id];   // T33c: 없어진 파츠(증강으로 옮긴 단순 수치 파츠)는 버린다
     for (const w of S.slots.concat(S.inv, [S.base])) if (w && w.parts && w.parts.some(pg)) { w.parts = w.parts.map(p => pg(p) ? null : p); if (w === S.base) w._s = null; else dirty(w); }
     for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 'p' && pg(S.inv[i])) S.inv[i] = null; }
+  { const lo = (p) => p && p.id === 'filter' && p.g < PARTS.filter.min;   // 2026-12-20: 정화 필터는 영웅·전설만. 예전 일반·희귀는 영웅으로, 기지에 둘 이상이면 하나만 남김(나머지는 버림)
+    for (const o of S.inv.concat(S.drops || [], S.base.parts)) if (lo(o)) o.g = PARTS.filter.min;
+    let f = 0; S.base.parts = S.base.parts.map(p => p && p.id === 'filter' && f++ ? null : p); S.base._s = null; }
   if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
   { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다
     const n = S.base.augs.filter(bg).length; if (n) { S.base.augs = S.base.augs.map(a => bg(a) ? null : a); S.base._s = null; S.bAugN = (S.bAugN || 0) + n; } }
@@ -3418,7 +3421,7 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, magnet: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeLow: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
@@ -6507,6 +6510,7 @@ function rustAb(e, dt, b) {
   e.abT = (e.abT == null ? RUST.first : e.abT) - dt;
   if (e.abT > 0 || rustWarnAt(b) >= 0) return;
   e.abT = RUST.every;
+  if (bstats().blkCut >= 1) return;   // 전설 정화 필터: 부식 블록이 생기지 않음
   const had = new Set(); for (const o of b.g) if (o && o.ru > 0) had.add(o.s);
   const i = boardPick(b, had); if (i < 0) return;
   b.g[i].ruw = RUST.warn; castEv(b, e, i, 'ru'); snd('alert');
@@ -7205,6 +7209,7 @@ function boardAb(e, dt, b, k, P, sound) {
   e.abT = (e.abT == null ? P.first : e.abT) - dt;
   if (e.abT > 0) return;
   e.abT = P.gap;
+  if (bstats().blkCut >= 1) return;   // 전설 정화 필터: 봉쇄·망령 블록이 생기지 않음
   const i = boardPick(b); if (i < 0) return;
   castEv(b, e, i, k);
   if (P.warn) { b.g[i][k + 'w'] = P.warn; snd('alert'); return; }
@@ -7215,10 +7220,17 @@ function boardAb(e, dt, b, k, P, sound) {
 const PIPE = { need: 1, base: 0.5, step: 0.25 };
 const PIPE_THICK = { need: 3, base: 1, step: 0.6 };   // 거래 굵은 물길: 3개부터 쏘고 3개면 보통, 하나 더 이을 때마다 +60% (T47h: 판 5개 이음으로 재서 +80% -> +60%)
 // 지금 쓰는 연결 수치 (화면도 이것을 쓴다). 굵은 물길이면 PIPE_THICK, 고집 불통이면 더하는 몫 x2, 연장관(기지 파츠)은 그 위에 더한다.
-// low: 정화 필터가 줄이는 1·2개 이음의 공격 속도 감소 비율 (0~1)
+// free: 정화 필터 (블록 3−free 개 이상 이으면 free 개 더 이은 것으로 침. 굵은 물길(need 3)에는 효과 없음)
 function pipeP() {
   const P = hasPact('thick') ? PIPE_THICK : PIPE, bs = S && S.base ? bstats() : null;
-  return { need: P.need, base: P.base, step: P.step * (hasPact('gate') ? PACT.gateStep : 1) + (bs ? bs.pipeStep : 0), low: bs ? bs.pipeLow : 0 };
+  return { need: P.need, base: P.base, step: P.step * (hasPact('gate') ? PACT.gateStep : 1) + (bs ? bs.pipeStep : 0), free: bs && P.need < 3 ? bs.pipeFree : 0 };
+}
+// 이음 수 n 의 공격 속도 배수. FILT.b 0 이면 측정용 안 A (정화 필터가 3−free~2 개 이음의 감소만 없앰, tools/filter_arena.js)
+const FILT = { b: 1 };
+function rateOf(n, P) {
+  if (n < P.need) return 0;
+  let m = n; if (P.free && n >= 3 - P.free) m = FILT.b ? n + P.free : Math.max(n, 3);
+  return P.base + P.step * (m - P.need);
 }
 function pipeLinks(b) {
   b = b || S.m3; const N = b.C, R = b.R, out = [];
@@ -7239,11 +7251,7 @@ function pipeLinks(b) {
   }
   return out;
 }
-function pipeRate(n) {
-  const P = pipeP(); if (n < P.need) return 0;
-  const r = P.base + P.step * (n - P.need);
-  return r < 1 && n < 3 ? 1 - (1 - r) * (1 - P.low) : r;   // 정화 필터: 1·2개 이음의 감소를 줄인다
-}
+function pipeRate(n) { return rateOf(n, pipeP()); }
 // 병주고 약주고: 새 판에 만능(황금) 블록과 돌을 놓는다. 황금은 아무 칸, 돌은 0행과 황금 칸을 뺀 칸 (판을 깔 때라 부식·봉쇄·망령 블록은 아직 없지만 빼고 고른다)
 function mixedPut(b) { boardPut(b, PACT.mixGold, PACT.mixStone); }
 // 석판 각인기 (T18): 새 판에서 다른 종류 블록 몇 개를 무작위로 골라 그 무기 종류의 돌(o.st, o.sv = 종류)로 바꾼다(그 종류 블록이 늘어남). 0행·황금·돌은 뺀다 (사용자 2026-12-08: 예전엔 그 종류 블록부터 골라 이음이 늘지 않았음)
@@ -7276,7 +7284,7 @@ function boardAlign(b) {
     ty[i] = !o || o.rb ? X : o.st ? (o.sv && tid[o.sv] != null ? tid[o.sv] : X) : o.s === 'gold' ? G : tid[o.s] != null ? tid[o.s] : X;
     if (o && !o.st) mv.push(i);
   }
-  const rate = (n) => { if (n < P.need) return 0; const r = P.base + P.step * (n - P.need); return r < 1 && n < 3 ? 1 - (1 - r) * (1 - P.low) : r; };
+  const rate = (n) => rateOf(n, P);
   const nb = new Int8Array(L * 4).fill(-1), dm = new Int8Array(L * L);   // 이웃 칸, 칸 사이 거리
   for (let i = 0; i < L; i++) {
     const r = (i / N) | 0, c = i % N; if (r > 0) nb[i * 4] = i - N; if (r < R - 1) nb[i * 4 + 1] = i + N; if (c > 0) nb[i * 4 + 2] = i - 1; if (c < N - 1) nb[i * 4 + 3] = i + 1;
@@ -7829,7 +7837,7 @@ const Core = {
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, BOSS_PG, genBan, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;

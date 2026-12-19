@@ -2189,21 +2189,23 @@ function scene(type, lines, secs, opt) {
     for (let k = 0; k < 400; k++) { S2.pacts = []; S2.pendingPact = null; Core.offerPact(); S2.pendingPact.forEach((id) => seen.add(id)); const it = Core.bossDrop(); if (it.kind === 'p') seen.add(it.id); }
     for (const id of ['rapid', 'gate', 'ext', 'mold', 'filter']) assert(seen.has(id), '연결 모드에는 나옴 ' + id);
   }
-  // 연장관·정화 필터: 연결 수치 (전설 연장관 PARTS.ext.v[3] %p, 영웅 정화 필터 감소 -40%)
+  // 연장관·정화 필터 (2026-12-20): 영웅은 2개부터 1개 더, 전설은 1개부터 2개 더 이은 것으로 침. 블록 지속 -50% / 안 생김
   {
     const S = pipe(63); setB(S, [{ id: 'ext', g: 3 }, { id: 'filter', g: 2 }], []);
     const st = 0.25 + Core.PARTS.ext.v[3] / 100, r = [1, 2, 3, 4].map(Core.pipeRate);
-    near(r[0], 1 - 0.5 * 0.6, '1개'); near(r[1], 1 - (1 - (0.5 + st)) * 0.6, '2개'); near(r[2], 0.5 + 2 * st, '3개'); near(r[3], 0.5 + 3 * st, '4개');
-    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []); near(Core.pipeRate(1), 1, '전설 필터: 1개도 보통'); near(Core.bstats().pipeLow, 1, '전설 둘도 100%');
-    setB(S, [{ id: 'filter', g: 2 }, { id: 'filter', g: 2 }], []); near(Core.bstats().pipeLow, 1 - 0.6 * 0.6, '영웅 둘: 곱으로 64%'); near(Core.bstats().blkCut, 1 - 0.8 * 0.8, '영웅 둘: 지속 -36%');
-    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []); near(Core.bstats().blkCut, 0.75, '전설 둘: 지속 -75%');
-    setB(S, [{ id: 'filter', g: 3 }, { id: 'filter', g: 3 }], []);
-    take('thick'); assert.strictEqual(Core.pipeRate(2), 0, '굵은 물길: 3개 미만은 그대로 안 쏨');
-    // 부식·봉쇄·망령 블록 지속 -20% (영웅)
+    near(r[0], 0.5, '1개'); near(r[1], 0.5 + 2 * st, '2개 = 3개'); near(r[2], 0.5 + 3 * st, '3개 = 4개'); near(r[3], 0.5 + 4 * st, '4개 = 5개');
+    setB(S, [{ id: 'filter', g: 3 }], []); near(Core.pipeRate(1), 1, '전설: 1개 = 3개'); near(Core.pipeRate(2), 1.25, '전설: 2개 = 4개'); near(Core.bstats().blkCut, 1, '전설 지속 -100%');
+    setB(S, [{ id: 'filter', g: 2 }], []); near(Core.bstats().blkCut, 0.5, '영웅 지속 -50%');
+    assert(Core.PARTS.filter.one && Core.PARTS.filter.min === 2, '영웅·전설만, 하나만');
+    setB(S, [{ id: 'filter', g: 3 }], []);
+    take('thick'); assert.strictEqual(Core.pipeRate(2), 0, '굵은 물길: 3개 미만은 그대로 안 쏨'); near(Core.pipeRate(3), 1, '굵은 물길: 효과 없음');
     const S2 = pipe(64); setB(S2, [{ id: 'filter', g: 2 }], []);
     Core.step(1 / 30); S2.prep.rdy = 0; S2.wave.bq = []; Core.test.boss('corrode'); let t = 0;
     while (Core.rustAt(S2.m3) < 0 && t < 20) { Core.step(1 / 30); t += 1 / 30; }
-    const i = Core.rustAt(S2.m3); assert(i >= 0, '부식 블록'); assert(Math.abs(S2.m3.g[i].ru - Core.RUST.dur * 0.8) < 0.05, '지속 x0.8 ' + S2.m3.g[i].ru);
+    const i = Core.rustAt(S2.m3); assert(i >= 0, '부식 블록'); assert(Math.abs(S2.m3.g[i].ru - Core.RUST.dur * 0.5) < 0.05, '지속 x0.5 ' + S2.m3.g[i].ru);
+    const S3 = pipe(66); setB(S3, [{ id: 'filter', g: 3 }], []);
+    Core.step(1 / 30); S3.prep.rdy = 0; S3.wave.bq = []; Core.test.boss('corrode'); t = 0;
+    while (t < 25) { Core.step(1 / 30); t += 1 / 30; assert(Core.rustAt(S3.m3) < 0 && Core.rustWarnAt(S3.m3) < 0, '전설: 부식 블록 안 생김'); }
   }
   // 만능 주형: 새 판에 황금 블록 (전설 3개), 병주고 약주고와 함께면 합
   {
