@@ -461,7 +461,7 @@ b { font-weight: 600; }
   text-shadow: 0 1px 0 var(--shadow), 0 0 5px var(--shadow), 0 0 10px var(--shadow); }
 @media (prefers-reduced-motion: reduce) { .shfx { display: none; } }
 /* 꾹 누르기 연속 (T14c): 생성·강화 버튼 안 아래에서 옅은 빛이 차오르고(글자 뒤), 반복 중에는 빛이 흐르며 왼쪽 위 귀퉁이에 횟수. 값은 ui.js 의 hkDraw 가 변수로 준다 */
-[data-hold] { position: relative; isolation: isolate; -webkit-touch-callout: none; }
+[data-hold] { position: relative; isolation: isolate; -webkit-touch-callout: none; touch-action: none; }   /* 꾹 누른 채 움직여도 스크롤로 끊기지 않게 */
 .hkfx { position: absolute; inset: 0; z-index: -1; pointer-events: none; font-style: normal; }
 .hkc { position: absolute; inset: 0; overflow: hidden; border-radius: 3.5px; opacity: var(--hka, 0); }
 .hkfl { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 9px); transform: translateY(var(--hky, 100px));
