@@ -4957,7 +4957,8 @@ function regenGlow(e, under) {   // under: 몸 아래에 깔리는 빛 (적의 �
 // 정예: 같은 모양의 바깥 윤곽을 한 겹 더
 function drawElite(e, col) { const r0 = e.r; e.r = r0 * 1.3; enemyPath(e); e.r = r0; ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(col, 0.6); ctx.stroke(); }
 // 돌격체 (T31): 황소 머리. 위로 솟았다가 옆으로 넓게 퍼지는 뿔, 옆으로 난 귀, 좁은 주둥이로 좁아지는 얼굴, 날카로운 눈 (사용자가 고름).
-// 가끔 콧김을 내뿜고, 레인을 옮기기 전(1.6초)에는 고개를 숙이며 떨고 콧김이 잦아지며 눈에 빛이 번진다. 옮기는 동안은 그쪽으로 기운다
+// 가끔 콧김을 내뿜고(고개가 들썩이며 김 덩이가 옆 아래로), 레인을 옮기기 전(1.6초)에는 갈 쪽으로 고개를 틀어 숙이며 떨고 발굽으로 땅을 긁어 흙먼지를 튀기며 콧김이 잦고 세지고 눈에 빛이 번진다.
+// 옮기는 동안은 뿔을 앞세워 그쪽으로 크게 고개를 틀고 앞으로 파고드는 호를 그리며(그림만) 흙먼지와 속도선을 남기고, 멈추면 몸이 눌리며 흙먼지가 튄다 (황소처럼, 게처럼 옆으로 미끄러지지 않게)
 // 모양은 반지름 1 기준 오른쪽 반 (왼쪽은 뒤집음). 얼굴은 가로 1.25배, 뿔과 귀는 그만큼 바깥으로. 전체를 BS 배로 줄이고 BY 만큼 내려 뿔 끝이 체력 막대에 닿지 않게
 const bmap = (L, f) => L.map(c => [c[0], ...c.slice(1).map((v, i) => i % 2 ? v : f(v))]);
 const BULL = {
@@ -4986,26 +4987,95 @@ function chgState(e) {
   const pre = w && to !== e.lane ? 1 - Math.max(0, c.t) / 1.6 : 0;
   return { pre, mv: !!(c && c.ph === 2), dir: pre > 0 ? Math.sign(to - e.lane) : c && c.ph === 2 ? Math.sign((c.to + 0.5) * C.LW - e.x) : 0 };
 }
-function chPose(e) {   // 몸을 그리기 전에 한 번: 떨림 e._cx, 숙임 e._cy, 기울기 e._ar
-  const s = chgState(e), t = RM.matches ? 0 : performance.now() / 1000, dt = VX.dt || 0.016; e._cs = s;
-  e._cx = s.pre > 0 && !RM.matches ? Math.sin(t * 46) * 1.4 * s.pre : 0; e._cy = s.pre * e.r * 0.06 * (0.6 + 0.4 * Math.abs(Math.sin(t * 6)));
-  const tg = s.mv ? -s.dir * 0.18 : 0; e._ar = e._ar == null || RM.matches ? tg : e._ar + (tg - e._ar) * Math.min(1, dt * 8);
+// 돌격체 입자 (화면용, e._pf. 게임 시간으로 움직여 멈추면 같이 멈춘다): k 0 김(몸 색), 1 흙먼지(옅은 글자색), 2 속도선(r0 길이, r1 방향)
+function chPuff(e, x, y, vx, vy, life, r0, r1, k) { const L = e._pf || (e._pf = []); if (L.length < 70) L.push({ x, y, vx, vy, life, r0, r1, k, a: 0, s: Math.random() * TAU }); }
+function chW(e, lx, ly) { const c = Math.cos(e._ar || 0), n = Math.sin(e._ar || 0); return [e.x + (e._cx || 0) + lx * c - ly * n, e.y + (e._cy || 0) + lx * n + ly * c]; }   // 머리 기준 자리 -> 전장 자리
+const rnd2 = (a, b) => a + (b - a) * Math.random();
+function bullSnort(e, pre) {   // 콧김 한 번: 0.2초 동안 콧구멍마다 김이 옆 아래로 세차게 뿜어져 부풀며 흩어진다 (예고 중엔 크고 세게)
+  e._sn = VX.t; e._snB = 1 + 0.6 * pre; e._sbT = 0.2;
 }
-function bullXf(e) { ctx.translate(e.x + (e._cx || 0), e.y + (e._cy || 0)); ctx.rotate(e._ar || 0); }
+function bullJet(e, dt) {   // 뿜는 동안 매 프레임: 처음일수록 세게
+  const r = e.r, big = e._snB || 1, f = Math.max(0, e._sbT / 0.2), c = Math.cos(e._ar || 0), n = Math.sin(e._ar || 0);
+  for (const k of [-1, 1]) for (let i = VX.rate(55 * big); i > 0; i--) {
+    const [px, py] = chW(e, ...bullP(r, k * 0.09, 0.8)), dx = k * rnd2(0.7, 1.5), dl = Math.hypot(dx, 1), sp = r * rnd2(2.6, 4.2) * big * (0.55 + 0.45 * f);
+    const lx = dx / dl * sp, ly = sp / dl;
+    chPuff(e, px, py, lx * c - ly * n, lx * n + ly * c, rnd2(0.65, 1), r * 0.08, r * rnd2(0.3, 0.5) * big * (0.7 + 0.3 * f), 0);
+  }
+  e._sbT -= dt;
+}
+function bullDust(e, x, y, vx, vy, n, sz) { const r = e.r; for (let i = 0; i < n; i++) chPuff(e, x + rnd2(-0.12, 0.12) * r, y + rnd2(-0.12, 0.12) * r, vx * rnd2(0.6, 1.3) + rnd2(-0.4, 0.4) * r, vy * rnd2(0.6, 1.3) + rnd2(-0.4, 0.4) * r, rnd2(0.45, 0.7), r * 0.05, r * rnd2(0.15, 0.24) * sz, 1); }
+function chPose(e) {   // 몸을 그리기 전에 한 번: 떨림·들썩임·파고듦 e._cx e._cy, 늘고 눌림 e._sx e._sy, 고개 틀기 e._ar (용수철), 입자
+  const s = chgState(e), rm = RM.matches, t = VX.t, dt = Math.min(0.05, VX.dt || 0), r = e.r; e._cs = s;
+  if (!rm && dt > 0) {
+    if (e._snT == null) e._snT = 0.6 + hash(e.born || 1) * 2;
+    if ((e._snT -= dt) <= 0) { e._snT = (2.6 - 1.7 * s.pre) * rnd2(0.85, 1.15); bullSnort(e, s.pre); }
+    if (e._sbT > 0) bullJet(e, dt);
+  }
+  const sa = t - (e._sn == null ? -9 : e._sn), rec = sa >= 0 && sa < 0.32 ? Math.sin(Math.PI * sa / 0.32) * (e._snB || 1) : 0;   // 뿜는 순간 고개가 들썩인다
+  if (s.mv && !e._mvOn) { e._mvOn = 1; e._mx0 = e.x; }
+  if (s.mv) e._mdir = s.dir;
+  if (!s.mv && e._mvOn) {   // 멈춤: 앞쪽(가던 쪽)으로 흙먼지가 튀며 미끄러져 선다
+    e._mvOn = 0; e._arr = t; const d = e._mdir || 1;
+    if (!rm) bullDust(e, e.x + d * r * 0.55, e.y + r * 0.45, d * r * 2.4, -r * 0.6, 7, 1.2);
+  }
+  const tx = e.ch && s.mv ? (e.ch.to + 0.5) * C.LW : e.x, span = Math.abs(tx - (e._mx0 == null ? e.x : e._mx0)), pr = s.mv && span > 1 ? Math.max(0, 1 - Math.abs(tx - e.x) / span) : 0;
+  const aa = t - (e._arr == null ? -9 : e._arr), sq = !rm && aa >= 0 && aa < 0.3 ? Math.sin(Math.PI * aa / 0.3) * (1 - aa / 0.3) : 0;   // 멈출 때 몸이 눌렸다 펴진다
+  e._cx = s.pre > 0 && !rm ? Math.sin(t * 46) * 1.4 * s.pre : 0;
+  e._cy = s.pre * r * 0.06 * (0.6 + 0.4 * Math.abs(Math.sin(t * 6))) - (rm ? 0 : rec * r * 0.07) + (rm ? 0 : Math.sin(Math.PI * pr) * r * 0.22);
+  e._sx = rm ? 1 : 1 + (s.mv ? 0.08 : 0) + sq * 0.12; e._sy = rm ? 1 : 1 - (s.mv ? 0.05 : 0) - sq * 0.1 + rec * 0.03;
+  const tg = s.mv ? -s.dir * (rm ? 0.18 : 0.62) : rm ? 0 : -s.dir * 0.32 * s.pre;   // 뿔을 앞세워 갈 쪽으로 고개를 튼다 (예고 때 조금, 달릴 때 크게)
+  if (rm || e._ar == null || !(dt > 0)) { if (rm || e._ar == null) { e._ar = tg; e._av = 0; } }
+  else { e._av = (e._av || 0) + ((tg - e._ar) * 300 - (e._av || 0) * 24) * dt; e._ar += e._av * dt; }
+  if (rm || !(dt > 0)) return;
+  if (s.pre > 0) {   // 발굽으로 땅 긁기: 세 번, 머리 뒤(위) 양쪽을 번갈아 흙먼지가 뒤로 튄다
+    e._pk = e._pk || 0;
+    if (e._pk < 3 && s.pre >= 0.12 + 0.3 * e._pk) {
+      const sd = e._pk % 2 ? -s.dir || 1 : s.dir || 1, [bx, by] = chW(e, sd * r * 0.42, -r * 0.62);
+      bullDust(e, bx, by, sd * r * 0.7, -r * 2.8, 6, 1.1); e._pk++;
+    }
+  } else e._pk = 0;
+  if (s.mv) {   // 달리는 동안: 뒤로 흙먼지, 몸 뒤로 속도선
+    const d = s.dir || 1;
+    for (let i = VX.rate(40); i > 0; i--) chPuff(e, e.x - d * r * rnd2(0.4, 0.7), e.y + r * rnd2(-0.2, 0.65), -d * r * rnd2(0.4, 1.4), -r * rnd2(0, 0.7), rnd2(0.4, 0.6), r * 0.05, r * rnd2(0.13, 0.22), 1);
+    for (let i = VX.rate(32); i > 0; i--) chPuff(e, e.x - d * r * rnd2(0.75, 1.05), e.y + r * rnd2(-0.65, 0.6), -d * r * 0.4, 0, rnd2(0.18, 0.28), r * rnd2(0.45, 0.9), d, 2);
+  }
+  const L = e._pf; if (L) for (let i = L.length - 1; i >= 0; i--) {
+    const p = L[i]; p.a += dt; if (p.a >= p.life) { L.splice(i, 1); continue; }
+    const f = Math.exp(-3.2 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+}
+function drawChPuffs(e, under, col) {   // under: 흙먼지와 속도선(몸 아래), 아니면 김(몸 위)
+  const L = e._pf; if (!L || !L.length) return;
+  const dim = theme.v.dim, lt = VX.light; ctx.lineCap = 'round';
+  for (const p of L) {
+    if ((p.k === 0) === under) continue;
+    const u = p.a / p.life;
+    if (p.k === 2) { const q = 1 - u; ctx.lineWidth = 2; ctx.strokeStyle = rgba(col, 0.5 * q); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.r1 * p.r0 * (0.5 + 0.5 * q), p.y); ctx.stroke(); continue; }
+    const rr = p.r0 + (p.r1 - p.r0) * VX.ease(u, 2), al = Math.pow(1 - u, 1.4), c = p.k ? dim : col;
+    const an = p.k ? p.s : Math.atan2(p.vy, p.vx), sq = p.k ? 0.82 : 0.62 + 0.3 * u;   // 김은 날아가는 쪽으로 길쭉하다가 둥글게 퍼진다
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rr, rr * sq, an, 0, TAU);
+    ctx.fillStyle = rgba(c, (p.k ? 0.28 : lt ? 0.24 : 0.3) * al); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rr, rr * sq, an, p.s, p.s + 3.6);   // 둘레는 한쪽만 (솜뭉치처럼 끊긴 결)
+    ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(c, (p.k ? 0.42 : 0.6) * al); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+function bullXf(e) { ctx.translate(e.x + (e._cx || 0), e.y + (e._cy || 0)); if (e._sx) ctx.scale(e._sx, e._sy); ctx.rotate(e._ar || 0); }
 function drawBullMark(e, col) {
-  const r = e.r, s = e._cs || chgState(e), t = RM.matches ? 0 : performance.now() / 1000, P = (x, y) => bullP(r, x, y);
+  const r = e.r, s = e._cs || chgState(e), P = (x, y) => bullP(r, x, y);
   ctx.save(); bullXf(e); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (s.pre > 0.05) for (const k of [-1, 1]) VX.glow(...P(k * 0.24, -0.03), r * 0.34, col, 0.45 * s.pre);
   ctx.fillStyle = col;
   for (const k of [-1, 1]) { ctx.beginPath(); BULL_EYE.forEach((p, i) => i ? ctx.lineTo(...P(k * p[0], p[1])) : ctx.moveTo(...P(k * p[0], p[1]))); ctx.closePath(); ctx.fill(); }   // 날카로운 눈: 바깥 위에서 안쪽 아래로 기운 쐐기
   ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); for (const k of [-1, 1]) { ctx.moveTo(...P(k * BULL_NOSE[0][0], BULL_NOSE[0][1])); ctx.lineTo(...P(k * BULL_NOSE[1][0], BULL_NOSE[1][1])); } ctx.stroke();
-  if (!RM.matches) {   // 콧김: 콧구멍에서 옆 아래로 가는 결 둘이 퍼지며 옅어진다
-    const per = 2.8 - 2.0 * s.pre, u = ((t + hash(e.born || 1) * 3) % per) / Math.min(0.7, per);
-    if (u < 1) { ctx.lineWidth = 2; for (const k of [-1, 1]) for (let j = 0; j < 2; j++) {
-      const [ox, oy] = P(k * (0.14 + 0.24 * u + j * 0.05), 0.84 + 0.1 * u + j * 0.09);
-      ctx.strokeStyle = rgba(col, 0.6 * (1 - u) * (j ? 0.6 : 1)); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox + k * r * 0.08, oy - r * 0.03, ox + k * r * 0.16, oy + r * 0.01); ctx.stroke(); } }
+  const u = e._sn == null || RM.matches ? 1 : (VX.t - e._sn) / 0.6, b = e._snB || 1;
+  if (u >= 0 && u < 1) {   // 콧김의 결: 콧구멍에서 옆 아래로 뻗는 굵은 결 둘이 퍼지며 옅어진다 (김 덩이는 drawChPuffs)
+    ctx.lineWidth = 2.6; for (const k of [-1, 1]) for (let j = 0; j < 2; j++) {
+      const [ox, oy] = P(k * (0.14 + 0.36 * u * b + j * 0.07), 0.86 + 0.16 * u * b + j * 0.11);
+      ctx.strokeStyle = rgba(col, 0.8 * (1 - u) * (j ? 0.6 : 1)); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox + k * r * 0.12 * b, oy - r * 0.05, ox + k * r * 0.26 * b, oy + r * 0.02); ctx.stroke(); }
   }
   ctx.restore();
+  drawChPuffs(e, false, col);
 }
 // SVG 경로를 캔버스 경로처럼 만든다 (같은 그림 함수로 도움말 아이콘을 그리려고)
 function svgRec() { let d = ''; const f = (v) => v.toFixed(1);
@@ -5065,6 +5135,7 @@ function drawCharge(e, H, now) {
     ctx.beginPath(); ctx.moveTo(e.x, e.y + e.r * 0.6); ctx.quadraticCurveTo((e.x + cx) / 2, e.y + e.r * 1.6, cx, e.y + e.r * 2.2); ctx.stroke();
     ctx.setLineDash([]); ctx.lineDashOffset = 0;
   }
+  drawChPuffs(e, true, col);   // 흙먼지·속도선 (몸 아래)
   const tr = e._tr || (e._tr = []);
   if (c && c.ph === 2) tr.push({ x: e.x, y: e.y, t: now });
   while (tr.length && now - tr[0].t > 380) tr.shift();
