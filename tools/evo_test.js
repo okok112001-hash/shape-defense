@@ -675,11 +675,12 @@ function scene(type, lines, secs, opt) {
   // 연결 모드: 핵탄두는 웨이브 중에 두 번 누르면 (actReady / act), 쓰면 쿨타임. 저절로는 안 쏨
   { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.shards = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; Core.dirty(w);
     assert(!Core.actReady(2), '정비 때는 못 씀'); Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60);
-    foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(!S.shells.some((q) => q.nuke), '저절로는 안 쏨');
+    foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); S.m3.g[2].s = 'cut'; Core.step(1 / 60); assert(w.off && !Core.actReady(2) && !Core.act(2), '꺼진 무기(연결 없음)는 못 씀');
+    S.m3.g[2].s = 'mortar'; for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(!S.shells.some((q) => q.nuke), '저절로는 안 쏨');
     assert(Core.actReady(2), '웨이브 중'); assert(Core.act(2) && !Core.actReady(2) && w.nkT === MT.nkCd && S.shells.some((q) => q.nuke), '쓰면 쿨타임'); }
   // 액티브 둘 (핵탄두 + 사신의 서약): actList 로 둘 다 보이고, act(k, id) 는 고른 것 하나만 켠다 (2026-12-11)
   { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.shards = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; w.parts[0] = { kind: 'p', id: 'clutch', g: 3 }; Core.dirty(w);
-    Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60); foe2(250, 300, { hp: 1e4, maxHp: 1e4 });
+    Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60); foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); S.m3.g[2].s = 'mortar'; Core.step(1 / 60);
     assert.deepStrictEqual(Core.actList(2), ['clutch', 'nk'], '둘 다 켤 수 있음'); assert.strictEqual(Core.actName('nk'), '핵탄두');
     assert(Core.act(2, 'nk') && w.nkT > 0 && !w.cb, '핵탄두만'); assert.deepStrictEqual(Core.actList(2), ['clutch'], '서약은 남음');
     assert(Core.act(2, 'clutch') && w.cb && Core.actList(2).length === 0, '서약'); }
@@ -2629,7 +2630,7 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     w.parts[0] = { id: 'clutch', g: 3 }; Core.dirty(w); near(Core.stats(w).dmg / d0, 0.56, '평소 공격력'); near(c0 / Core.stats(w).cd, 1, '평소 공속은 그대로 (2026-12-18)');
     assert(Core.clutchReady(0) && Core.clutch(0)); near(Core.stats(w).dmg / d0, 5.44, '켜짐 공격력'); near(c0 / Core.stats(w).cd, 5.44, '켜짐 공속');
     assert(!Core.clutch(0), '한 번만'); for (let i = 0; i < Math.ceil(Core.CLUTCH.t * 30) + 3; i++) Core.step(1 / 30); near(Core.stats(w).dmg / d0, 0.56, 'CLUTCH.t 초 뒤');
-    toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
+    toRest(S); assert(!Core.clutchReady(0), '정비 때 안 됨'); Core.prepGo(); S.m3.g[0].s = w.type; Core.step(1 / 30); assert(Core.clutchReady(0), '다음 웨이브');
   }
   // 사신의 서약·이중 장전기 + 저격포: 발사 간격이 조준 시간보다 짧아도 조준한 만큼 쏜다 (다시 조준하느라 사라지지 않음), 켜면 남은 대기 시간도 줄어 바로 쏜다
   for (const [id, sec] of [['clutch', 4], ['dbl', 40]]) {

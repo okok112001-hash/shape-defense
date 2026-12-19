@@ -3466,9 +3466,9 @@ function nukeCast(w, i, st) {
   else S.shells.push({ x0: wx, y0: wy, tx: Math.max(10, Math.min(W - 10, t.x)), ty: Math.min(H - 6, t.y + t.speed * H * (dur + (st.dl ? MT.dlT : 0))), p: 0, dur, st, dmg: st.dmg * st.nuke, R: st.blast * st.nukeR, nuke: 1 });
   return true;
 }
-function nkReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).nkCd && !(w.nkT > 0) && !!nukeAim(stats(w)); }
-// 액티브 스킬 (사신의 서약, 왕수, 핵탄두, 반중력): 웨이브 중(준비 시간 제외) 무기 칸을 두 번 누르면 켜진다. 여럿이면 화면이 고르게 한다 (아래 ACTS)
-function wsReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).ws && !(w.wsT > 0) && !!wsAim(k); }
+function nkReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !w.off && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).nkCd && !(w.nkT > 0) && !!nukeAim(stats(w)); }
+// 액티브 스킬 (사신의 서약, 왕수, 핵탄두, 반중력): 웨이브 중(준비 시간 제외) 무기 칸을 두 번 누르면 켜진다. 꺼진 무기(봉쇄·연결 모자람·예열·잠금, w.off)는 못 켠다 (사용자 2026-12-19). 여럿이면 화면이 고르게 한다 (아래 ACTS)
+function wsReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !w.off && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).ws && !(w.wsT > 0) && !!wsAim(k); }
 // 둘 이상 켤 수 있으면 화면이 고르게 한다 (actList, 2026-12-11 사용자). act(k, id) 는 그것 하나만, id 가 없으면 모두 (도구용)
 const ACTS = [['clutch', () => PARTS.clutch.name, clutchReady, (k) => clutch(k)], ['ws', () => NEWSK.wangsu.name, wsReady, (k) => wsCast(S.slots[k], k, stats(S.slots[k]))],
   ['nk', () => NEWSK.nukeb.name, nkReady, (k) => nukeCast(S.slots[k], k, stats(S.slots[k]))], ['ag', () => NEWSK.antigrav.name, agReady, (k) => agCast(S.slots[k], k, stats(S.slots[k]))]];
@@ -3955,7 +3955,7 @@ function agCast(w, i, st) {
   snd('boom');
   return true;
 }
-function agReady(k) { const w = S && S.slots[k], P = S && S.prep; if (!w || !P || P.phase !== 'wave' || P.rdy > 0 || S.over || w.gvT > 0) return false; const st = stats(w); return !!st.agCd && agIn(k, st).length > 0; }
+function agReady(k) { const w = S && S.slots[k], P = S && S.prep; if (!w || w.off || !P || P.phase !== 'wave' || P.rdy > 0 || S.over || w.gvT > 0) return false; const st = stats(w); return !!st.agCd && agIn(k, st).length > 0; }
 function agTick(w, slot, st, dt) {
   if (w.gvT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.gvT = Math.max(0, w.gvT - dt * twM(w));
   if (!S.pipe && !(w.gvT > 0)) { if (!agCast(w, slot, st)) w.gvT = 0.25; }   // 도구는 쿨타임이 차면 바로 쓴다
@@ -5233,7 +5233,7 @@ function chalReward() {
 }
 // 카드를 한 장 고른다 (CHAL.pick 장까지, 같은 카드는 한 번). 다 고르면 done. 파츠는 인벤토리에 빈 칸이 생길 때 들어온다 (보스 보상과 같다)
 // 사신의 서약 (T18): 웨이브 중(준비 시간 제외) 웨이브마다 한 번 켠다
-function clutchReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !w.cb && !!stats(w).clutchOn; }
+function clutchReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !w.off && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !w.cb && !!stats(w).clutchOn; }
 function clutch(k) { if (!clutchReady(k)) return false; const w = S.slots[k], c0 = stats(w).cd;
   w.cb = 1; w.cbT = CLUTCH.t; dirty(w); S.slotDirty = true;
   if (!w.rl && w.cd > 0) w.cd *= stats(w).cd / c0;   // 느릴 때 남은 대기 시간도 같은 비율로 줄여 바로 쏜다 (난사 재장전은 공속과 무관해 그대로)
