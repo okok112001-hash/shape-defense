@@ -803,7 +803,7 @@ const SUMN = { every: 7, n: 10, hp: 1, orb: 2.6, dash: 1.7 };
 // 방패체: open 초 동안 무방비, 그동안 가장 많이 피해를 준 무기를 up 초 동안 방패로 완전히 막는다. 되풀이
 const SHLD = { open: 4, up: 5 };
 // 돌격체: every 초마다 그동안 자기를 가장 적게 때린 무기의 레인으로 옮겨 간다 (지금 레인의 무기면 그대로). spd: 다른 보스(소환체 등 대부분 0.026) 대비 걷는 속도, side: 옆으로 옮기는 속도(px/초)
-const CHASE = { every: 3, spd: 1.2, side: 420 };
+const CHASE = { every: 5, spd: 1.2, side: 420 };
 const BOARD_EV = { ru: 'rust', sl: 'seal', gh: 'ghost' };   // 판 블록 능력의 키 -> 화면 사건 이름
 
 /* ---------- 웨이브 (T11) ---------- */
