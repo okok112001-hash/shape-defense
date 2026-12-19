@@ -4167,12 +4167,15 @@ function shStep(e, dt) {
   const w = shTop(e); if (!w) { q.t = 0.2; return; }   // 아직 아무도 맞히지 않았다
   q.up = 1; q.t = SHLD.up; hide(e, 'shW', w); S.slotDirty = true; snd('hitlock');
 }
-// 돌격체 (연결 모드): 지금 옮겨 갈 레인. 가장 적게 때린 무기의 칸이고, 같으면 지금 레인, 가까운 칸, 지금까지 피해가 적은 무기 순 (화면의 예고도 이것을 쓴다. 난수를 쓰지 않는다)
+// 돌격체 (연결 모드): 지금 옮겨 갈 레인. 가장 적게 때린 무기의 칸이고, 그런 무기가 여럿이면(아무도 안 때렸을 때 포함) 지금 레인은 빼고 가까운 칸, 지금까지 피해가 적은 무기 순 (사용자 2026-12-19. 화면의 예고도 이것을 쓴다. 난수를 쓰지 않는다)
 function chaseTo(e) {
+  const hit = (w) => e.shD ? e.shD.get(w) || 0 : 0;
+  let lo = Infinity, n = 0;
+  for (let k = 0; k < LANES; k++) { const w = S.slots[k]; if (!w) continue; const h = hit(w); if (h < lo) { lo = h; n = 1; } else if (h === lo) n++; }
   let b = -1, bv = null;
   for (let k = 0; k < LANES; k++) {
-    const w = S.slots[k]; if (!w) continue;
-    const v = [e.shD ? e.shD.get(w) || 0 : 0, Math.abs(k - e.lane), w.dealt || 0];
+    const w = S.slots[k]; if (!w || n > 1 && k === e.lane && hit(w) === lo) continue;
+    const v = [hit(w), Math.abs(k - e.lane), w.dealt || 0];
     if (!bv || (v[0] - bv[0] || v[1] - bv[1] || v[2] - bv[2]) < 0) { b = k; bv = v; }
   }
   return b < 0 ? e.lane : b;
