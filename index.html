@@ -1620,6 +1620,7 @@ b { font-weight: 600; }
 .tchk.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); }
 .tchk.on .tbox { background: var(--accent); border-color: var(--accent); }
 .twp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tpp { margin-top: 6px; } .tpp .btn { font-size: 12px; padding: 6px 4px; }   /* 테스트: 맺을 거래 고르기 */
 .tbp { margin-top: 6px; } .tbp svg { width: 28px; height: 28px; }   /* 테스트: 부를 보스 고르기 */
 .twb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 50px; min-width: 0; border: 1.5px solid var(--line); border-radius: 5px; background: var(--panel-2); }
 .twb small { font-size: 11px; line-height: 1.1; white-space: nowrap; }
@@ -7695,6 +7696,12 @@ const test = {
     S.chRw = null; S.chOff = { c: chalConds(subG(), Array.isArray(ids) ? ids : []), t: CHAL.wait }; S.chLast = true; snd('dare');
     return S.chOff;
   },
+  // 거래 고르기: 그 거래 하나만 든 천칭 제안을 띄운다 (받는 것은 보통 거래 창 그대로). 이미 맺었거나 이 모드에 없는 거래는 false
+  pact(id) {
+    if (!testIdle() || S.pendingPact || !PACTS[id] || S.pacts.indexOf(id) >= 0 || !boardOk(PACTS[id])) return false;
+    S.pendingPact = [id];
+    return true;
+  },
   // 황금 티켓 받기: 인벤토리에 넣는다 (가득 차면 -1)
   // 특별 파츠 받기 (T18): 보스 전리품·도전 훈장을 인벤토리 빈 칸만큼 차례로 (받은 수)
   spParts() {
@@ -7913,7 +7920,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');   // 움직임 줄이
 let drag = null, suppressClick = 0, needRender = false;   // 끌어서 옮기기
 let pauseView = '';              // 일시정지 화면의 하위 화면: '' | confirm
 let testTune = false, tuneArm = false, tuneOut = '';   // 테스트 창의 수치 조절 페이지, 기본값 되돌리기를 한 번 눌렀는가, 복사하지 못한 내보내기 글 (T17d)
-let testView = false, testMsg = '', testBossPick = false;   // 테스트 창 (열려 있는 동안 mode 는 pause), 방금 한 일, 보스 고르기 목록이 열렸는가
+let testView = false, testMsg = '', testBossPick = false, testPactPick = false;   // 테스트 창 (열려 있는 동안 mode 는 pause), 방금 한 일, 보스 고르기 목록이 열렸는가
 let helpFrom = '';               // 도움말을 연 화면: '' | start | pause (뒤로를 누르면 그 화면으로 돌아간다)
 let helpPg = -1, helpW = 'blaster', helpB = 'giant';   // 도움말 페이지(-1 목차, 0~4 묶음 HELP_PG), 무기·적 페이지에서 고른 무기와 보스 (T16a, 다시 열면 목차부터)
 let optsFrom = '';               // 설정 창을 연 화면 (도움말과 같다)
@@ -10375,12 +10382,14 @@ function testHtml() {
       <button type="button" class="btn${off(full)}" data-act="testSp">특별 파츠</button>
       <button type="button" class="btn${off(full)}" data-act="testItems">아이템</button>
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
+      <button type="button" class="btn${testPactPick ? ' on' : ''}" data-act="testPact" aria-expanded="${testPactPick}">거래 맺기</button>
       ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest')}" data-act="testChal">도전 제안</button>` : ''}
     </div>
+    ${testPactPick ? `<div class="tgrid tpp">${C.PACT_IDS.filter(id => !C.PACTS[id].board || S.m3).map(id => `<button type="button" class="btn${off(S.pacts.indexOf(id) >= 0)}" data-tpa="${id}">${C.PACTS[id].name}</button>`).join('')}</div>` : ''}
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
     <div class="d-acts two"><button type="button" class="btn tune-open" data-act="tuneOpen">수치 조절${tuneN() ? ` <small>${tuneN()}</small>` : ''}</button><button type="button" class="btn primary" data-act="testClose">닫기</button></div></div>`;
 }
-function testClose() { testView = false; testMsg = ''; testBossPick = false; testTune = false; tuneArm = false; tuneOut = ''; if (mode === 'pause') { mode = 'play'; last = 0; } }
+function testClose() { testView = false; testMsg = ''; testBossPick = false; testPactPick = false; testTune = false; tuneArm = false; tuneOut = ''; if (mode === 'pause') { mode = 'play'; last = 0; } }
 // 테스트 창의 바로 실행 버튼 (Core.test 가 실제 일을 한다)
 function testRun(name, arg) {
   const S = C.S, T = C.test;
@@ -10400,6 +10409,8 @@ function testRun(name, arg) {
     case 'testSkReset': ok = T.resetSkills() > 0; m = '스킬 초기화'; break;
     case 'testT1': case 'testT5': ok = T.addTime(name === 'testT1' ? 60 : 300); m = S.prep ? '웨이브 ' + S.wn : '시간 ' + fmtTime(S.t); break;   // 연결 모드는 웨이브 번호를 올린다
     case 'testBoss': if (S.pendingBoss) return; testBossPick = !testBossPick; Snd.play('tap'); renderOverlay(); return;   // 보스 고르기 목록을 열고 닫는다
+    case 'testPact': testPactPick = !testPactPick; Snd.play('tap'); renderOverlay(); return;   // 거래 고르기 목록을 열고 닫는다
+    case 'pact': if (!T.pact(arg)) return; testClose(); renderAll(); return;   // 그 거래 하나만 든 천칭 제안 창을 띄운다
     case 'boss': ok = T.boss(arg); m = (C.ENEMIES[arg] ? C.ENEMIES[arg].name : '보스') + ' 예고'; testBossPick = false; break;
     case 'testClear': T.clear(); m = '적 지움'; break;
     case 'testEnd': ok = T.endWave(); m = '웨이브 끝냄'; break;
@@ -12190,7 +12201,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;
@@ -12454,7 +12465,8 @@ $('#app').addEventListener('click', (ev) => {
     BK.gold = g0; BK.bank = b0; renderOverlay(); renderBottom(); bkMoveFx(g0, b0, v); if (RM.matches) Snd.play('coin'); return;
   }   // 통장 넣기(+)·빼기(−) (T48)
   if (ds.tw) { testRun('give', ds.tw); return; }     // 테스트 창의 무기 받기
-  if (ds.tb) { testRun('boss', ds.tb); return; }     // 테스트 창의 보스 고르기
+  if (ds.tb) { testRun('boss', ds.tb); return; }
+  if (ds.tpa) { testRun('pact', ds.tpa); return; }  // 테스트 창의 거래 고르기     // 테스트 창의 보스 고르기
   if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
   if (ds.act) {
     if ((ds.act === 'skUp' || ds.act === 'skClose' || ds.act === 'skGo') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)

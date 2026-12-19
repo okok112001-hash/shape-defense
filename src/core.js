@@ -5467,6 +5467,12 @@ const test = {
     S.chRw = null; S.chOff = { c: chalConds(subG(), Array.isArray(ids) ? ids : []), t: CHAL.wait }; S.chLast = true; snd('dare');
     return S.chOff;
   },
+  // 거래 고르기: 그 거래 하나만 든 천칭 제안을 띄운다 (받는 것은 보통 거래 창 그대로). 이미 맺었거나 이 모드에 없는 거래는 false
+  pact(id) {
+    if (!testIdle() || S.pendingPact || !PACTS[id] || S.pacts.indexOf(id) >= 0 || !boardOk(PACTS[id])) return false;
+    S.pendingPact = [id];
+    return true;
+  },
   // 황금 티켓 받기: 인벤토리에 넣는다 (가득 차면 -1)
   // 특별 파츠 받기 (T18): 보스 전리품·도전 훈장을 인벤토리 빈 칸만큼 차례로 (받은 수)
   spParts() {

@@ -1602,6 +1602,7 @@ b { font-weight: 600; }
 .tchk.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); }
 .tchk.on .tbox { background: var(--accent); border-color: var(--accent); }
 .twp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tpp { margin-top: 6px; } .tpp .btn { font-size: 12px; padding: 6px 4px; }   /* 테스트: 맺을 거래 고르기 */
 .tbp { margin-top: 6px; } .tbp svg { width: 28px; height: 28px; }   /* 테스트: 부를 보스 고르기 */
 .twb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 50px; min-width: 0; border: 1.5px solid var(--line); border-radius: 5px; background: var(--panel-2); }
 .twb small { font-size: 11px; line-height: 1.1; white-space: nowrap; }
