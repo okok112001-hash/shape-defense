@@ -22,6 +22,9 @@ async def run(b, TH, full):
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    if await pg.query_selector('[data-act=pickRnd]'):   # 시작 무기 고르기: 무작위로 채우고 시작, 준비 시간은 건너뜀
+        await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(600)
+        await pg.evaluate("Core.S.prep && (Core.S.prep.rdy = 0)")
     ev = pg.evaluate
     n = [0]
     async def shot(tag):
@@ -171,7 +174,9 @@ async def run(b, TH, full):
     await drag_to("document.querySelector('[data-slot=\"3\"]')", "[...document.querySelectorAll('#bottom [data-inv]')].find(e=>!Core.S.inv[+e.dataset.inv])")
     check(await ev("!!Core.S.slots[3] && !Core.S.inv.some(x=>x&&x.kind==='w')"), '무기 칸을 인벤토리로 끌어도 그대로')
     # 다음 웨이브: 대장간을 열어 둔 채 시작할 수 없게 창이 덮는다. 닫고 시작하면 대장간 버튼이 잠김
-    await pg.evaluate("Core.S.prep.up=1"); await tap('[data-act=prepGo]'); await pg.wait_for_timeout(500)
+    await pg.evaluate("Core.S.prep.up=1"); await tap('[data-act=prepGo]'); await pg.wait_for_timeout(300)
+    if await has('[data-act=prepAskGo]'): await tap('[data-act=prepAskGo]')   # 아직 할 수 있는 것이 있으면 묻는 창 (재화가 남음 등)
+    await pg.wait_for_timeout(500)
     check(await ev("Core.S.prep.phase") == 'wave' and not await has('#forgeBtn'), '웨이브 시작: 판이 나오고 대장간 버튼 없음')
     check(not errs, f'페이지 오류 없음 {errs[:2]}')
     await c.close()

@@ -35,6 +35,9 @@ async def setup(b, TH, rm, fresh=True):
 async def start(pg):
     await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    if await pg.query_selector('[data-act=pickRnd]'):   # 시작 무기 고르기: 무작위로 채우고 시작, 준비 시간은 건너뜀
+        await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(600)
+        await pg.evaluate("Core.S.prep && (Core.S.prep.rdy = 0)")
     # 정비로: 적을 다 나오게 하고 지운다. 재화·조각 넉넉히, 강화 100%
     await pg.evaluate("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.cheat.succ=true;S.cheat.gold=false;S.cheat.shards=false;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];
       S.gold=1e9;S.shards=1e6;})()""")
