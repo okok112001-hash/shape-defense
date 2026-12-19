@@ -11108,11 +11108,11 @@ function gameOver() {
   newRec = !test && beats(lastRec, best);
   if (newRec) saveBest(lastRec);
   shareReset(); shareDate = new Date();
-  mode = 'over'; resetUi(); renderAll(); Snd.play('over');
+  mode = 'over'; saveClear(); resetUi(); renderAll(); Snd.play('over');
   if (!test) prepareShare();     // 버튼을 누르기 전에 이미지를 미리 만들어 둔다 (누르는 순간 바로 공유 창을 띄우기 위해)
 }
 // 처음으로: 앱을 켰을 때 처음 보이는 화면
-function goHome() { shareReset(); C.newGame(undefined, 'pipe'); resetUi(); mode = 'start'; renderAll(); Snd.play('tap'); }
+function goHome() { saveClear(); shareReset(); C.newGame(undefined, 'pipe'); resetUi(); mode = 'start'; renderAll(); Snd.play('tap'); }
 
 /* ---------- 기록 공유 ---------- */
 const SHARE_NAME = '도형디펜스-기록.png';
@@ -12609,7 +12609,8 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.ap) { if (apK >= 0) apGo(apK, ds.ap); return; }   // 액티브 고르기 칸
   if (ds.slot != null) return tapSlot(+ds.slot);
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { ptrs.clear(); holdEnd(true); pause(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { ptrs.clear(); holdEnd(true); pause(); autoSave(true); } });
+window.addEventListener('pagehide', () => { pause(); autoSave(true); });
 
 /* ---------- 전장 그리기 ---------- */
 function resize() {
@@ -20582,24 +20583,51 @@ function frame(ts) {
   bandSync();
   vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
+  autoSave(false); backGuard();
   requestAnimationFrame(frame);
 }
 
-function snapshot() {
-  const S = C.S;
-  if (!S || (mode !== 'play' && mode !== 'pause') || S.over) return {};
-  const copy = Object.assign({}, S, {
+// 판을 글로 옮길 사본: 날아가는 탄·연출과 일부 상태이상 기록은 뺀다 (이어하면 사라짐)
+function packState(S) {
+  return Object.assign({}, S, {
     bullets: [], shells: [], pools: [], beams: [], mines: [], fx: [], snd: [], abfx: [], rewq: [], pendingAug: S.pendingAug,
     enemies: S.enemies.map(e => Object.assign({}, e, { burnSt: null, burnT: 0, burnDps: 0, fSt: null, fT: 0, fDps: 0, bn: null, fcB: null, slT: 0 })),
   });
-  return { S: JSON.parse(JSON.stringify(copy)) };
 }
+function snapshot() {
+  const S = C.S;
+  if (!S || (mode !== 'play' && mode !== 'pause') || S.over) return {};
+  return { S: JSON.parse(JSON.stringify(packState(S))) };
+}
+/* ---------- 이어하기 저장 (앱이 꺼져도 하던 판을 그 순간 그대로) ----------
+   진행 중인 판을 SAVE_KEY 에 계속 적는다: 웨이브·정비 중 SAVE_GAP 마다, 화면이 가려지거나 닫힐 때 바로.
+   행동 뒤 늦어도 SAVE_GAP 안에 적히고 가려질 때도 적으니, 강화 실패 뒤 앱을 다시 켜도 되돌려지지 않는다.
+   튜토리얼 중이면 맡겨 둔 게임을 적는다. 게임이 끝나거나 처음 화면으로 가면 지운다. 다시 열면 일시정지로 이어한다 */
+const SAVE_KEY = 'shape-defense-save';
+const SAVE_GAP = 2000;   // ms
+let saveAt = 0;
+function autoSave(force) {
+  if (mode !== 'play' && mode !== 'pause') return;
+  const now = performance.now(); if (!force && now - saveAt < SAVE_GAP) return; saveAt = now;
+  let S = C.S; if (S && S.tut) S = tutStash;
+  try { if (!S || S.over) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, JSON.stringify(packState(S))); } catch (e) { /* 저장소를 못 쓰는 환경, 가득 참 */ }
+}
+function saveClear() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 무시 */ } }
+function saveLoad() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s === 'object' ? s : null; } catch (e) { return null; } }
+// 뒤로 가기 한 번은 앱을 닫지 않고 일시정지: 게임 중이면 방문 기록에 한 칸을 넣어 두고, 뒤로 가기로 그 칸이 빠지면 멈춘다.
+// 일시정지 중에는 다시 넣지 않으므로 한 번 더 누르면 닫힌다 (닫혀도 이어하기 저장이 있다)
+let backOn = false;
+function backGuard() {
+  if (backOn || mode !== 'play' || !C.S || C.S.over) return;
+  try { history.pushState({ sdg: 1 }, ''); backOn = true; } catch (e) { /* 무시 */ }
+}
+window.addEventListener('popstate', () => { if (!backOn) return; backOn = false; if (mode === 'play') { ptrs.clear(); holdEnd(true); pause(); autoSave(true); } });
 function start(data) {
   applyTheme(loadTheme(), false);
   try {
-    const s = data && data.S;
-    if (s && s.v === 1 && Array.isArray(s.slots) && Array.isArray(s.inv) && !s.over) { C.setState(s); mode = 'pause'; if (isTest()) C.test.tuneLoad(loadTune()); }
-  } catch (e) { /* 이어하기 실패 시 새로 시작 */ }
+    const s = (data && data.S) || saveLoad();
+    if (s && s.v === 1 && Array.isArray(s.slots) && Array.isArray(s.inv) && !s.over) { C.setState(s); m3Reset(); prepPh = s.prep ? s.prep.phase : ''; mode = 'pause'; if (isTest()) C.test.tuneLoad(loadTune()); }
+  } catch (e) { saveClear(); C.newGame(undefined, 'pipe'); mode = 'start'; /* 이어하기 실패 시 새로 시작 */ }
   if (!C.S) C.newGame(undefined, 'pipe');
   resize();
   if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap); else window.addEventListener('resize', resize);

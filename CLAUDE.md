@@ -76,7 +76,7 @@ python tests/smoke.py                     # 브라우저에서 15초 플레이, 
 - 버튼 위에서 시작하지 않은 터치의 click 은 무시한다(가려졌던 버튼이 눌리는 오류를 막는 장치).
 - 조작: 누르면 선택, 다른 곳을 누르면 취소. 인벤토리 물건 선택 후 무기 칸을 누르면 적용. 무기 칸끼리는 끌어서만 바꾼다. 무기를 두 번 누르면 그 무기의 대장간(정비 때만). 버리기·분해는 두 번 눌러야 실행.
 - 테마 5종(짙은 남색, 차콜, 밝은 종이, 모래, 하늘. 기본은 밝은 종이)에서 모두 읽혀야 한다. 색은 CSS 변수를 쓴다. 등급 색(일반·희귀·영웅·전설)과 헷갈리는 색을 다른 용도로 쓰지 않는다.
-- 저장: `localStorage` 의 `shape-defense-best`, `shape-defense-theme`, `shape-defense-mute`, `shape-defense-test`(테스트 모드 설정), `shape-defense-opts`(설정 창의 켬/끔, JSON, 없는 값은 켬), `shape-defense-hold`(꾹 누르기로 반복을 해 봤으면 1, 손가락 시범을 다시 안 띄움, T14c), `shape-defense-tune`(테스트 모드 수치 조절에서 기본값과 다른 값만 `{코드 이름: 값}`, T17d), `shape-defense-pick`(마지막으로 고른 시작 무기 5종, 고른 순서), `shape-defense-tut`(튜토리얼을 끝냈거나 건너뛰면 1, T50).
+- 저장: `localStorage` 의 `shape-defense-best`, `shape-defense-theme`, `shape-defense-mute`, `shape-defense-test`(테스트 모드 설정), `shape-defense-opts`(설정 창의 켬/끔, JSON, 없는 값은 켬), `shape-defense-hold`(꾹 누르기로 반복을 해 봤으면 1, 손가락 시범을 다시 안 띄움, T14c), `shape-defense-tune`(테스트 모드 수치 조절에서 기본값과 다른 값만 `{코드 이름: 값}`, T17d), `shape-defense-pick`(마지막으로 고른 시작 무기 5종, 고른 순서), `shape-defense-tut`(튜토리얼을 끝냈거나 건너뛰면 1, T50), `shape-defense-save`(이어하기: 진행 중인 판, ui `autoSave` 가 2초마다와 화면이 가려지거나 닫힐 때 적고 게임 끝·처음으로 가면 지움. 다시 열면 일시정지로 이어함. 튜토리얼 중이면 맡겨 둔 게임. 날아가는 탄·일부 상태이상은 빠짐. 뒤로 가기 한 번은 일시정지 `backGuard`. 검사 `python tests/resume_shots.py`, 2026-12-20).
 
 ## 게임 구조 요약
 - 5레인. 적이 기지로 내려온다. 무기 칸 5개가 자동 공격. 인벤토리 15칸.
