@@ -1721,7 +1721,6 @@ b { font-weight: 600; }
 .btn.forge.hint { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 0 8px color-mix(in srgb, var(--accent) 22%, transparent); animation: hintglow 1.8s ease-in-out infinite; }
 .btn.forge.pulse { animation: got .6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .btn.forge.hint, .btn.forge.pulse { animation: none; } }
-@media (prefers-reduced-motion: reduce) { .fg-card.up-ok .fg-name .nm { animation: none; } }
 /* 창 */
 .modal.fg { gap: 8px; padding: 12px; }
 .fg-head { align-items: center; }
@@ -1741,13 +1740,16 @@ b { font-weight: 600; }
 .fg-chip.empty { border-style: dashed; opacity: .5; }
 .fg-chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); box-shadow: 0 0 0 1.5px var(--accent); }
 .fg-chip.up-ok { animation: fgok .75s ease-out; }
-.fg-card.up-ok { animation: fgcok .9s ease-out; }
-.fg-card.up-ok .fg-name .nm { transform-origin: 0 50%; animation: fgnm .9s ease-out; }
-.fg-chip.up-no, .fg-card.up-no { animation: fgno .45s linear; }
+.fg-chip.up-no { animation: fgno .45s linear; }
+/* 대장간 강화 결과 (ui forgeUpFx): 창 위 겹. 움직임은 el.animate */
+#ufx { position: absolute; inset: 0; pointer-events: none; z-index: 11; overflow: hidden; }
+#ufx > * { position: absolute; }
+#ufx .ufx-sw { overflow: visible; opacity: 0; }
+#ufx .ufx-gl { border-radius: 50%; opacity: 0; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 0, color-mix(in srgb, var(--c) 12%, transparent) 38%, transparent 62%); }
+#ufx .ufx-sm { border-radius: 50%; opacity: 0; background: radial-gradient(circle, color-mix(in srgb, var(--dim) 55%, transparent) 0, color-mix(in srgb, var(--dim) 20%, transparent) 45%, transparent 70%); }
+#ufx .ufx-dv { font: 16px/1 var(--font-display); white-space: nowrap; transform: translate(-50%, 0); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 6px var(--panel); }
 @keyframes fgok { 0% { box-shadow: 0 0 0 0 rgba(122, 240, 193, .95); } 30% { transform: scale(1.08); } 100% { box-shadow: 0 0 0 22px rgba(122, 240, 193, 0); } }
-/* 기지 카드는 창 너비 가득이라 커지지 않는다: 안쪽에서 번지는 빛 + 이름 글자만 살짝 */
-@keyframes fgcok { 0% { box-shadow: inset 0 0 0 0 rgba(122, 240, 193, 0); } 25% { box-shadow: inset 0 0 26px 2px rgba(122, 240, 193, .55); } 100% { box-shadow: inset 0 0 40px 6px rgba(122, 240, 193, 0); } }
-@keyframes fgnm { 0% { transform: none; } 25% { transform: scale(1.12); } 100% { transform: none; } }
 @keyframes fgno { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 .fg-card { position: relative; flex: none; display: flex; flex-direction: column; gap: 7px; padding: 8px; border: 1.5px solid var(--line); border-radius: 8px; }
 .fg-name { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -1781,7 +1783,7 @@ b { font-weight: 600; }
 .fg-card.fw { gap: 6px; padding: 7px 8px 8px; }
 .fw-name { align-items: center; }
 .fw-name .nm { display: flex; align-items: baseline; gap: 5px; font: 22px/1 var(--font-display); white-space: nowrap; min-width: 0; }
-.fw-name .nm i { font-style: normal; font-size: 18px; }
+.fw-name .nm i { font-style: normal; font-size: 18px; transform-origin: 30% 80%; }
 .fw-name .btn.sm { margin-left: auto; }
 .fw-augb { flex: none; height: 32px; display: flex; align-items: center; gap: 5px; padding: 0 9px 0 6px; border: 1.3px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); font: 600 12.5px var(--font-body); }
 .fw-augb svg { flex: none; color: color-mix(in srgb, var(--ink) 70%, transparent); }

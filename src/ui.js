@@ -1783,7 +1783,7 @@ function fwBig(type, c, evo) {   // 고리 안의 무기 그림 (가는 선). �
   const o = evo ? `<g opacity=".42">${wOutline(type, `fill="none" stroke="${c}" stroke-width="3.4" stroke-linejoin="round"`)}</g>` : '';
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${o}${wShape(type, `fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.15" stroke-linejoin="round"`, c)}</svg>`;
 }
-const fwCell = (k, lab, val) => `<div class="fw-tc"><span class="fw-ti">${fwSv(k, 17)}</span><span class="fw-tt"><small>${lab}</small><b>${val}</b></span></div>`;
+const fwCell = (k, lab, val) => `<div class="fw-tc" data-fs="${k}"><span class="fw-ti">${fwSv(k, 17)}</span><span class="fw-tt"><small>${lab}</small><b>${val}</b></span></div>`;
 const fwRec = (lab, val) => `<div class="fw-r"><small>${lab}</small><b>${val}</b></div>`;
 function fwTable(cells, recs) {
   return `<div class="fw-tb"><div class="fw-ts n${cells.length}">${cells.join('')}</div><div class="fw-rs">${recs.join('')}</div></div>`;
@@ -1811,7 +1811,7 @@ function bmHtml() {
   if (bs.regenPct) cells.push(fwCell('regen', '초당 회복', +(bs.regenPct * 100).toFixed(2) + '<i>%</i>'));
   if (bs.luck) cells.push(fwCell('luck', '강화 성공', '+' + +(bs.luck * 100).toFixed(1) + '<i>%p</i>'));
   return `<div class="modal wm fg bm">${fgHead()}
-    <div class="fg-card fw${coreCls()}" style="--wc:var(--ok)">
+    <div class="fg-card fw" style="--wc:var(--ok)">
       <div class="fg-name fw-name"><span class="nm bcol">기지<i>+${b.lv}</i></span>${fwAugBtn(b.augs)}</div>
       ${fwHero(`<span class="fw-base">${BASEICON('100%')}</span>`, b.lv, false, b.parts, b.parts.includes(null) && partAddable(null))}
       ${fwTable(cells, [fwRec('체력', `${Math.ceil(S.hp)}<i>/${S.maxHp}</i>`), fwRec('처치', fmtInt(b.kills || 0)), fwRec('준 피해', fmt(b.dealt || 0))])}
@@ -3441,6 +3441,7 @@ function doGen(h) {
 }
 function doUpgrade(k, h) {   // h: 꾹 누르기 반복 중 (실패는 칩을 흔들지 않고, 도박사 알림은 합친 줄에 맡긴다)
   const S = C.S, w = S.slots[k]; if (!w) return null;
+  const v0 = C.stats(w).dmg;
   const r = C.upgrade(k);
   if (!r.ok) { if (!h) upgradeFail(r, w); return r; }
   Snd.play(h ? (r.success ? 'hok' : 'hfail') : (r.success ? 'ok' : 'fail'));
@@ -3452,6 +3453,7 @@ function doUpgrade(k, h) {   // h: 꾹 누르기 반복 중 (실패는 칩을 �
   }
   if (S.pendingAug) { augSel = -1; augRep = -1; augSkip = false; }
   renderOverlay();
+  if (wmodal >= 0 && (!h || r.success)) forgeUpFx(r.success, v0, C.stats(w).dmg, 'dmg', h);
   if (r.point) skPointFx(k);   // 진화한 무기가 포인트를 받으면 짧은 연출 뒤에 스킬 창이 열린다
   if (r.drop && !r.devo && !h) { say(`강화 실패. 도박사의 대가로 단계가 1 내려갔습니다. (${r.evo ? '★' : ''}+${r.lv})`, true); updateWInfo(); }
   drainEvq();
@@ -3551,7 +3553,7 @@ function skStars(fx, src, dst) {
   requestAnimationFrame(draw);
 }
 function doBaseUpgrade(h) {
-  const S = C.S, b = S.base;
+  const S = C.S, b = S.base, v0 = C.bstats().maxHp;
   const r = C.upgradeBase();
   if (!r.ok) { if (!h) upgradeFail(r, b); return r; }
   Snd.play(h ? (r.success ? 'hok' : 'hfail') : (r.success ? 'ok' : 'fail'));
@@ -3563,8 +3565,63 @@ function doBaseUpgrade(h) {
   }
   if (S.pendingAug) { augSel = -1; augRep = -1; augSkip = false; }
   renderOverlay();
+  if (bmodal && (!h || r.success)) forgeUpFx(r.success, v0, C.bstats().maxHp, 'hp', h);
   if (r.drop && !h) { say(`강화 실패. 도박사의 대가로 기지 단계가 1 내려갔습니다. (+${r.lv})`, true); updateWInfo(); }
   return r;
+}
+/* ---------- 대장간 강화 결과 연출 (무기·기지 같음) ----------
+   성공: 도면 고리 안 그림이 한 번 맥박, 눈금 고리를 따라 빛이 한 바퀴 돌고 사라짐, 이름 옆 단계가 튀어 오름,
+   오른 수치 칸(무기 공격력, 기지 최대 체력)이 잠깐 초록 + 늘어난 값이 떠오름.
+   실패: 고리가 짧게 붉게 깜빡이고 그림이 살짝 흔들리며 옅은 연기 한 줄기. 도박사로 단계가 내려가면 줄어든 값이 붉게.
+   꾹 누르기 반복 중에는 성공 때 맥박과 수치만. 움직임 줄이기면 색만 (빛이 돌거나 흔들리거나 연기 없음, 값은 제자리에서 흐려짐).
+   고리 위 빛·연기·값은 창을 다시 그려도 끊기지 않게 #app 위 겹(#ufx)에, 창 안 요소는 el.animate 로 (꾹 누르기 중 다시 그리기는 요소를 그대로 둔다) */
+let ufx = null, ufxDv = null;
+function forgeUpFx(ok, v0, v1, sk, h) {   // v0 → v1: 오른 수치 칸(sk)의 강화 전후 값
+  const card = elO.querySelector('.fg-card.fw'), hero = card && card.querySelector('.fw-hero'); if (!hero) return;
+  if (!ufx) { ufx = document.createElement('div'); ufx.id = 'ufx'; $('#app').appendChild(ufx); }
+  const rm = RM.matches, a = $('#app').getBoundingClientRect(), r = hero.getBoundingClientRect(), s = r.width / 300;
+  const cx = r.left - a.left + 62 * s, cy = r.top - a.top + r.height / 2;
+  const cs = getComputedStyle(card), cv = (n) => cs.getPropertyValue(n).trim();
+  const wc = cv('--wc') || cv('--ok'), okc = cv('--ok'), bad = cv('--danger');
+  const add = (html, ms) => { const t = document.createElement('template'); t.innerHTML = html; const e = t.content.firstElementChild; ufx.appendChild(e); setTimeout(() => e.remove(), ms); return e; };
+  const run = (el, kf, o) => { if (!el) return null; if (el._ua) el._ua.cancel(); el._ua = el.animate(kf, o); return el._ua; };
+  const ico = hero.querySelector('.fw-w'), sz = 100 * s, box = `left:${(cx - sz / 2).toFixed(1)}px;top:${(cy - sz / 2).toFixed(1)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;
+  if (ok) {
+    if (!rm) run(ico, [{ transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' }, { transform: 'scale(1.14)', filter: `drop-shadow(0 0 ${(5 * s).toFixed(1)}px ${wc})`, offset: 0.3 }, { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' }], { duration: h ? 380 : 640, easing: 'ease-out' });
+    if (!rm && !h) {
+      const seg = [[28, 7, 0.2], [14, 3.6, 0.45], [5, 2.2, 0.95]];   // 꼬리 [길이, 굵기, 진하기]: 넓고 옅은 빛 위에 가늘고 밝은 머리
+      const e = add(`<svg class="ufx-sw" style="${box}" viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(-90)">${seg.map(([L, w, al]) =>
+        `<circle r="36.5" pathLength="100" fill="none" stroke="${wc}" stroke-opacity="${al}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${L}"/>`).join('')}</g></svg>`, 900);
+      e.querySelectorAll('circle').forEach((c, i) => { const L = seg[i][0]; c.animate([{ strokeDashoffset: L + 'px' }, { strokeDashoffset: (L - 112) + 'px' }], { duration: 760, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }); });
+      e.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.68 }, { opacity: 0 }], { duration: 800, fill: 'forwards' });
+      const gl = add(`<i class="ufx-gl" style="${box};--c:${wc}"></i>`, 700);
+      gl.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(.9)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 650, easing: 'ease-out', fill: 'forwards' });
+      run(card.querySelector('.fw-name .nm i'), [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 560, easing: 'ease-out' });
+    }
+  } else {
+    const e = add(`<svg class="ufx-sw" style="${box}" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="30" fill="none" stroke="${bad}" stroke-width="2.2"/><circle r="36.5" fill="none" stroke="${bad}" stroke-opacity=".4" stroke-width="6"/></svg>`, 600);
+    e.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.18 }, { opacity: 0 }], { duration: 480, easing: 'ease-out', fill: 'forwards' });
+    if (!rm) {
+      run(ico, [{ transform: 'none' }, { transform: 'translateX(-3px) rotate(-3deg)', offset: 0.18 }, { transform: 'translateX(3px) rotate(2deg)', offset: 0.4 }, { transform: 'translateX(-2px)', offset: 0.62 }, { transform: 'translateX(1px)', offset: 0.82 }, { transform: 'none' }], { duration: 380, easing: 'linear' });
+      const sd = performance.now() % 997 / 997;
+      for (let i = 0; i < 4; i++) {   // 연기 한 줄기: 겹친 옅은 덩이가 흔들리며 오르고 퍼진다
+        const d = (14 + 7 * hash(sd * 7 + i * 1.7)) * s, sw = (hash(sd * 3 + i * 2.3) - 0.5) * 12 * s, rise = (34 + 10 * hash(sd * 5 + i)) * s;
+        const p = add(`<i class="ufx-sm" style="left:${(cx - d / 2 + (i - 1.5) * 2 * s).toFixed(1)}px;top:${(cy - d / 2 - 4 * s).toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px"></i>`, 1300);
+        p.animate([{ opacity: 0, transform: 'translate(0,0) scale(.5)' }, { opacity: 0.55, transform: `translate(${(sw * 0.6).toFixed(1)}px,${(-rise * 0.35).toFixed(1)}px) scale(.95)`, offset: 0.3 },
+          { opacity: 0, transform: `translate(${(-sw * 0.4).toFixed(1)}px,${(-rise).toFixed(1)}px) scale(1.8)` }], { duration: 900, delay: 40 + i * 85, easing: 'ease-out', fill: 'both' });
+      }
+    }
+  }
+  const rd = (v) => v >= 100 ? Math.round(v) : Math.round(v * 10) / 10;   // 칸에 보이는 값끼리의 차 (fmt 와 같은 자리)
+  const dv = rd(v1) - rd(v0), cell = card.querySelector(`[data-fs="${sk}"]`), b = cell && cell.querySelector('b'); if (!b || !dv) return;
+  const col = dv > 0 ? okc : bad, br = b.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+  run(b, [{ color: col }, { color: col, offset: 0.6 }], { duration: 1100, easing: 'ease-in' });   // 끝은 원래 글자색 (암묵 키프레임)
+  if (ufxDv) ufxDv.remove();
+  const m = Math.abs(dv), t = (dv > 0 ? '+' : '−') + (m >= 1e4 ? fmt(m) : Number.isInteger(m) ? fmtInt(m) : m.toFixed(1));
+  const f = ufxDv = add(`<b class="ufx-dv" style="left:${(br.left - a.left + br.width / 2).toFixed(1)}px;top:${(cr.top - a.top - 14).toFixed(1)}px;color:${col}">${t}</b>`, 1200);   // 칸 위 도면 쪽으로 떠오름 (칸 이름을 가리지 않게)
+  f.animate(rm ? [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }]
+    : [{ opacity: 0, transform: 'translate(-50%,4px)' }, { opacity: 1, transform: 'translate(-50%,-8px)', offset: 0.22 }, { opacity: 1, transform: 'translate(-50%,-15px)', offset: 0.65 }, { opacity: 0, transform: 'translate(-50%,-22px)' }],
+    { duration: 1100, easing: 'ease-out', fill: 'forwards' });
 }
 /* ---------- 꾹 누르기 연속 (T14c) ----------
    생성·대장간 무기 강화·기지 강화 버튼(data-hold)을 0.35초 누르고 있으면 반복한다: 처음 초당 4번, 1.5초 뒤 초당 10번.
