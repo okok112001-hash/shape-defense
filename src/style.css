@@ -68,7 +68,10 @@ b { font-weight: 600; }
   position: relative; background: var(--panel); border-bottom: 1px solid var(--line);
 }
 .hp { display: grid; grid-template-columns: minmax(0, 1fr) 38px; column-gap: 6px; align-items: center; min-width: 0; }
-.hp-bar { height: 10px; border: 1px solid var(--line); background: var(--shade); border-radius: 2px; overflow: hidden; }
+.hp-bar { position: relative; height: 10px; border: 1px solid var(--line); background: var(--shade); border-radius: 2px; }
+/* 벼랑 끝 거래의 기준선: 이 선 아래로 체력이 내려가면 효과. 켜지면 강조색 */
+#hpLine { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; pointer-events: none; }
+#hpLine.on { background: var(--accent); box-shadow: 0 0 0 1px var(--panel); }
 .hp-bar i { display: block; height: 100%; width: 100%; background: var(--ok); transition: width .15s; }
 .hp-bar i.low { background: var(--danger); }
 #hpTxt { display: block; width: 38px; font: 16px var(--font-display); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

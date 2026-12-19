@@ -86,7 +86,10 @@ b { font-weight: 600; }
   position: relative; background: var(--panel); border-bottom: 1px solid var(--line);
 }
 .hp { display: grid; grid-template-columns: minmax(0, 1fr) 38px; column-gap: 6px; align-items: center; min-width: 0; }
-.hp-bar { height: 10px; border: 1px solid var(--line); background: var(--shade); border-radius: 2px; overflow: hidden; }
+.hp-bar { position: relative; height: 10px; border: 1px solid var(--line); background: var(--shade); border-radius: 2px; }
+/* 벼랑 끝 거래의 기준선: 이 선 아래로 체력이 내려가면 효과. 켜지면 강조색 */
+#hpLine { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; pointer-events: none; }
+#hpLine.on { background: var(--accent); box-shadow: 0 0 0 1px var(--panel); }
 .hp-bar i { display: block; height: 100%; width: 100%; background: var(--ok); transition: width .15s; }
 .hp-bar i.low { background: var(--danger); }
 #hpTxt { display: block; width: 38px; font: 16px var(--font-display); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -2205,7 +2208,7 @@ b { font-weight: 600; }
 <div id="app">
   <header id="hud">
     <div class="hp" aria-label="기지 체력">
-      <div class="hp-bar"><i id="hpFill"></i></div>
+      <div class="hp-bar"><i id="hpFill"></i><b id="hpLine" hidden></b></div>
       <span id="hpTxt">100</span>
     </div>
     <div class="stat"><small>웨이브</small><b id="tTxt">1</b></div>
@@ -18493,7 +18496,7 @@ function spClutch(g, x, y, w, h, o, v, col, now, dt, k) {
 }
 /* ---------- 상태 표시 ---------- */
 const OPOS = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];   // 구체 위치 계산용 (매 프레임 새로 만들지 않는다)
-const hudEl = { hp: $('#hpTxt'), fill: $('#hpFill'), t: $('#tTxt'), k: $('#kTxt') };
+const hudEl = { hp: $('#hpTxt'), fill: $('#hpFill'), line: $('#hpLine'), t: $('#tTxt'), k: $('#kTxt') };
 const hudPrev = {};
 function setText(key, v) { if (hudPrev[key] !== v) { hudPrev[key] = v; hudEl[key].textContent = v; } }
 function hud() {
@@ -18503,6 +18506,8 @@ function hud() {
   setText('t', String(le < 1 ? pOut.n + Math.floor(le * (pOut.ch - 1)) : Math.max(1, S.wn || 0))); setText('k', String(S.kills));
   const w = Math.max(0, S.hp / S.maxHp * 100).toFixed(0) + '%';
   if (hudPrev.w !== w) { hudPrev.w = w; hudEl.fill.style.width = w; hudEl.fill.classList.toggle('low', S.hp / S.maxHp < 0.3); }
+  const br = C.hasPact('brink') ? (S.brk ? 2 : 1) : 0;   // 벼랑 끝: 체력 막대에 기준선(PACT.brinkHp), 효과가 켜지면 강조색
+  if (hudPrev.br !== br) { hudPrev.br = br; hudEl.line.hidden = !br; hudEl.line.style.left = C.PACT.brinkHp * 100 + '%'; hudEl.line.classList.toggle('on', br === 2); }
 }
 // 웨이브 막대 (연결 모드, 웨이브 중): HUD 아래 가장자리의 가는 막대가 적이 나오는 동안(PREP.spawnT) 차오른다.
 // 보스 시각(wv.bt)마다 작은 마름모: 다가옴 옅게, 예고 중 깜빡임, 나와 있음 진하게, 사라짐 흐리게. 다 차면 남은 적(체력 합)이 줄어드는 만큼 막대가 옅어지고 끝이 숨 쉰다.

@@ -10738,7 +10738,7 @@ function spClutch(g, x, y, w, h, o, v, col, now, dt, k) {
 }
 /* ---------- 상태 표시 ---------- */
 const OPOS = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];   // 구체 위치 계산용 (매 프레임 새로 만들지 않는다)
-const hudEl = { hp: $('#hpTxt'), fill: $('#hpFill'), t: $('#tTxt'), k: $('#kTxt') };
+const hudEl = { hp: $('#hpTxt'), fill: $('#hpFill'), line: $('#hpLine'), t: $('#tTxt'), k: $('#kTxt') };
 const hudPrev = {};
 function setText(key, v) { if (hudPrev[key] !== v) { hudPrev[key] = v; hudEl[key].textContent = v; } }
 function hud() {
@@ -10748,6 +10748,8 @@ function hud() {
   setText('t', String(le < 1 ? pOut.n + Math.floor(le * (pOut.ch - 1)) : Math.max(1, S.wn || 0))); setText('k', String(S.kills));
   const w = Math.max(0, S.hp / S.maxHp * 100).toFixed(0) + '%';
   if (hudPrev.w !== w) { hudPrev.w = w; hudEl.fill.style.width = w; hudEl.fill.classList.toggle('low', S.hp / S.maxHp < 0.3); }
+  const br = C.hasPact('brink') ? (S.brk ? 2 : 1) : 0;   // 벼랑 끝: 체력 막대에 기준선(PACT.brinkHp), 효과가 켜지면 강조색
+  if (hudPrev.br !== br) { hudPrev.br = br; hudEl.line.hidden = !br; hudEl.line.style.left = C.PACT.brinkHp * 100 + '%'; hudEl.line.classList.toggle('on', br === 2); }
 }
 // 웨이브 막대 (연결 모드, 웨이브 중): HUD 아래 가장자리의 가는 막대가 적이 나오는 동안(PREP.spawnT) 차오른다.
 // 보스 시각(wv.bt)마다 작은 마름모: 다가옴 옅게, 예고 중 깜빡임, 나와 있음 진하게, 사라짐 흐리게. 다 차면 남은 적(체력 합)이 줄어드는 만큼 막대가 옅어지고 끝이 숨 쉰다.
