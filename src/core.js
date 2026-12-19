@@ -873,7 +873,7 @@ const PACTS = {
   grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +15%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
   warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 15초 동안 무기가 쏘지 않음' },
   // T15d 재화·보상 거래 4개
-  interest: { name: '이자',          up: '웨이브를 시작할 때 가진 재화의 30%를 그 웨이브를 막으면 이자로 받음 (웨이브 재화의 1.2배까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
+  interest: { name: '이자',          up: '정비 때 재화를 통장에 넣고 뺄 수 있음. 웨이브를 막으면 통장 재화의 30%가 이자로 붙음 (웨이브 재화의 1.2배까지)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
   loan:     { name: '대출',          up: '생성 50번 비용만큼 재화를 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
   supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '생성 비용 +17%' },
   coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 20%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
@@ -1230,12 +1230,22 @@ function randomWeapon(preferNew, r) {
   if (preferNew) { const o = ownedTypes(); const f = ids.filter(id => !o[id]); if (f.length) ids = f; }
   return newWeapon(pick(ids, r || subG()));
 }
-// 이자 미리 보기 (T47g, 화면용): 지금 다음 웨이브를 시작하면 받을 이자와 상한 (원금은 웨이브를 시작할 때 가진 재화)
+// 이자 미리 보기 (T47g, 화면용): 지금 다음 웨이브를 시작하면 받을 이자와 상한 (원금은 통장 재화 S.bank, T48). full: 이자가 상한에 닿는 통장 재화
 function intrNext() {
   if (!S || !hasPact('interest')) return null;
   const k = S.wn; S.wn = k + 1; const g = waveGold(); S.wn = k;
   const cap = Math.floor(g * PACT.intrCap);
-  return { v: Math.min(Math.floor(Math.max(0, S.gold) * PACT.intrRate), cap), cap, full: Math.ceil(cap / PACT.intrRate) };
+  return { v: Math.min(Math.floor((S.bank || 0) * PACT.intrRate), cap), cap, full: Math.ceil(cap / PACT.intrRate), bank: Math.floor(S.bank || 0) };
+}
+// 통장 (T48, 이자 거래): 정비 때만 재화를 넣고(v > 0) 뺀다(v < 0). 통장 재화는 생성 등에 못 쓰고, 웨이브를 막으면 이자가 통장에 붙는다
+function bankOk() { return !!(S && S.pipe && hasPact('interest') && S.prep && S.prep.phase === 'rest' && !S.over); }
+function bankMove(v) {
+  if (!bankOk()) return { ok: false, reason: 'busy' };
+  const b = S.bank || 0;
+  v = Math.floor(v > 0 ? Math.min(v, Math.max(0, Math.floor(S.gold))) : Math.max(v, -Math.floor(b)));
+  if (!v) return { ok: false, reason: v === 0 && S.gold < 1 ? 'gold' : 'zero' };
+  S.gold -= v; S.bank = b + v; S.invDirty = true;
+  return { ok: true, v, bank: S.bank };
 }
 function genBan() { return hasPact('relic') && S.rlB != null && S.wn < S.rlB; }   // 유물 거래: 생성 못 하는 동안
 function generate() {
@@ -5119,7 +5129,7 @@ function chalAnswer(yes) {
 }
 function waveGo() {
   const P = S.prep;
-  P.phase = 'wave'; S.wEnd = S.wt; S.intrB = hasPact('interest') ? Math.max(0, S.gold) : 0; startWave();   // 이자의 원금 (T47g)
+  P.phase = 'wave'; S.wEnd = S.wt; startWave();
   S.invDirty = true; S.slotDirty = true; P.rdy = readyT(); S.rpT = PACT.rapidEvery;
   waveRec();
   if (S.m3) {   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌, 만능 주형: 만능 블록
@@ -5168,7 +5178,7 @@ function prepStep(dt) {
     // 도전 웨이브였으면 웨이브가 넘어간다 (S.wn 이 CHAL.skip - 1 만큼 오른다. 번호 표시는 막은 웨이브 n = S.wr.n). 장기전은 넘어간 웨이브 몫까지 센다 (이자는 한 번, T47g). 난이도 수치는 넘기기 전과 같다(tD 는 n + up 것)
     const dn = S.wn, nw = S.ch ? CHAL.skip : 1;
     if (S.ch) { S.wn += nw - 1; S.ch = null; if (S.wr) S.wr.ch = 1; }
-    if (hasPact('interest')) { const v = Math.floor(Math.min(Math.max(0, S.intrB || 0) * PACT.intrRate, waveGold() * PACT.intrCap)); S.gold += v; S.intr = { n: dn, v }; S.intrB = 0; }   // 이자 (T47g): 웨이브를 시작할 때 가진 재화(S.intrB)로, 막으면 받음. 도전 웨이브도 한 번   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
+    if (hasPact('interest')) { const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)); S.bank = (S.bank || 0) + v; S.intr = { n: dn, v }; }   // 이자 (T47g, T48 통장): 통장 재화로, 막으면 통장에 붙음(웨이브 중에는 통장이 그대로). 도전 웨이브도 한 번   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
     if (hasPact('long')) { S.longK = (S.longK || 0) + nw; pactDirty(); }   // 장기전: 막은 웨이브 수   // 화면은 판이 가라앉은 뒤 인벤토리로 바뀐다 (ui prepSync)
     chalAfter(dn, nw > 1);
   }
@@ -5507,7 +5517,7 @@ const Core = {
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
-  crackShape, BOSS_PG, genBan, intrNext, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
+  crackShape, BOSS_PG, genBan, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,

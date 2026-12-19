@@ -1288,9 +1288,21 @@ function waveRecHtml() {
     + cell(fmtInt(r.k), WR_KILL, '처치')
     + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
     + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>'
-    + (C.intrNext() ? `<div class="wr-i" id="intrNext">${intrTxt()}</div>` : '');   // 이자 거래 (T47g): 다음 이자 미리 보기
+    + (C.intrNext() ? `<button type="button" class="wr-bk" data-act="bankOpen" aria-label="통장 열기"><span id="intrNext">${intrTxt()}</span><i aria-hidden="true">›</i></button>` : '');   // 이자 거래 (T47g, T48 통장): 통장 재화와 다음 이자, 누르면 통장 창 (그림은 T48-그림)
 }
-function intrTxt() { const q = C.intrNext(); return q ? `다음 웨이브 이자 <b>◆ ${fmtInt(q.v)}</b> · 최대 <b>◆ ${fmtInt(q.cap)}</b>` : ''; }
+function intrTxt() { const q = C.intrNext(); return q ? `통장 <b>◆ ${fmtInt(q.bank)}</b> · 다음 이자 <b>◆ ${fmtInt(q.v)}</b> / ${fmtInt(q.cap)}` : ''; }
+/* 통장 창 (T48, 이자 거래): 정비 때 재화를 넣고 뺀다. 상한까지 = 다음 이자가 최대가 되는 만큼만 넣기 */
+let bankUI = false;
+function bankHtml() {
+  const S = C.S, q = C.intrNext(), g = Math.max(0, Math.floor(S.gold)), b = q.bank, up = Math.max(0, Math.min(g, q.full - b));
+  const bt = (d, v, t) => `<button type="button" class="btn" data-bk="${d * v}"${v > 0 ? '' : ' disabled'}>${t}</button>`;
+  return `<div class="modal bank"><h2>통장</h2>
+    <div class="bk-s"><div><small>가진 재화</small><b>◆ ${fmtInt(g)}</b></div><div><small>통장</small><b>◆ ${fmtInt(b)}</b></div></div>
+    <p class="bk-i">다음 웨이브 이자 <b>◆ ${fmtInt(q.v)}</b> · 최대 ◆ ${fmtInt(q.cap)}</p>
+    <div class="bk-g"><small>넣기</small>${bt(1, Math.floor(g / 2), '절반')}${bt(1, up, '최대 이자만큼')}${bt(1, g, '전부')}</div>
+    <div class="bk-g"><small>빼기</small>${bt(-1, Math.floor(b / 2), '절반')}${bt(-1, b, '전부')}</div>
+    <button type="button" class="btn" data-act="bankNo">닫기</button></div>`;
+}
 function updateInfo() {
   const S = C.S;
   if (S && S.pipe) {                        // 연결 모드 (T44): 설명 줄 자리는 기지 띠가 쓰고, 설명과 기록은 정비 때 비어 있는 전장의 카드로
@@ -2974,6 +2986,9 @@ function renderOverlay() {
     const w = S.slots[swK];
     if (!w || w.evo || w.lv < C.SWAP.lv) { swK = -1; swT = null; } else h = swHtml();
   }
+  if (!h && mode === 'play' && S && bankUI) {          // 통장 (T48)
+    if (!C.bankOk()) bankUI = false; else h = bankHtml();
+  }
   if (!h && mode === 'play' && S && pouchI >= 0) {     // 황금 블록 주머니: 몇 개 쓸지
     const mx = C.pouchMax(pouchI); if (!mx || prepWave()) pouchI = -1; else { pouchN = Math.max(1, Math.min(pouchN, mx)); h = pouchHtml(mx); }
   }
@@ -3023,7 +3038,7 @@ function resetUi() {
   vltEnd(false); cxEnd();
   hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
-  pick = null; wantI = -1; pouchI = -1; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
+  pick = null; wantI = -1; pouchI = -1; bankUI = false; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise');
@@ -3049,7 +3064,7 @@ const outBoard = () => !!pOut && !pOut.sw;  // 판이 가라앉는 중
 const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / (RM.matches ? 200 : 260)) : 1;   // 물길과 연결 표시가 꺼진다
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
-const PREP_LOCK = new Set(['gen', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
+const PREP_LOCK = new Set(['gen', 'bankOpen', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
 const PREP_MSG = '웨이브 중에는 무기를 옮기는 것만 할 수 있습니다. 적을 모두 막으면 정비 시간이 됩니다.';
 let prepPh = '', prepOutAt = 0, prepRec = '';
 function prepSync() {                     // 정비 막대와 단계가 바뀔 때의 정리 (가볍게 자주 부른다)
@@ -4210,6 +4225,8 @@ function act(name) {
     case 'pickRnd': if (pick) { pickRnd(); Snd.play('tap'); } return;
     case 'pickGo': if (pick && pickGo()) Snd.play('pick'); return;
     case 'pickBack': if (pick) { pick = null; Snd.play('tap'); renderOverlay(); } return;
+    case 'bankOpen': if (mode === 'play' && C.bankOk()) { bankUI = true; sel = null; Snd.play('tap'); renderOverlay(); } return;
+    case 'bankNo': bankUI = false; Snd.play('tap'); renderOverlay(); return;
     case 'prepGo':
       if (mode !== 'play') return;
       if (S && S.prep && S.prep.phase === 'rest' && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done) && askList().length) { prepAsk = true; askMute = false; Snd.play('tap'); renderOverlay(); return; }   // 아직 할 수 있는 것이 있으면 한 번 묻는다
@@ -4452,6 +4469,7 @@ $('#app').addEventListener('click', (ev) => {
   // 무기 창이나 기지 창의 바깥 부분을 누르면 닫힌다
   if (ev.target === elO && mode === 'play' && S && evoK >= 0) { evoK = -1; renderOverlay(); return; }   // 진화 창은 바깥을 눌러도 닫힌다
   if (ev.target === elO && mode === 'play' && S && pouchI >= 0) { pouchI = -1; renderOverlay(); return; }
+  if (ev.target === elO && mode === 'play' && S && bankUI) { bankUI = false; renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && prm) { promClose(); return; }
   if (ev.target === elO && mode === 'play' && S && wantI >= 0) { wantI = -1; renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && swK >= 0) { swK = -1; swT = null; renderOverlay(); return; }   // 교체 창도
@@ -4489,6 +4507,7 @@ $('#app').addEventListener('click', (ev) => {
     if (!testView || !isTest() || !C.test.set(ds.tc, !S.cheat[ds.tc])) return;
     saveTest(); Snd.play('tap'); renderAll(); return;
   }
+  if (ds.bk) { if (!bankUI) return; const r = C.bankMove(+ds.bk || 0); if (r.ok) Snd.play('coin'); renderOverlay(); renderBottom(); return; }   // 통장 넣기(+)·빼기(−) (T48)
   if (ds.tw) { testRun('give', ds.tw); return; }     // 테스트 창의 무기 받기
   if (ds.tb) { testRun('boss', ds.tb); return; }     // 테스트 창의 보스 고르기
   if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
