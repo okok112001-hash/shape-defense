@@ -807,6 +807,7 @@ function chainHtml(w, on, now) {
 const MIX_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4c3 0 5 10 9 10h4M3 17h4c1.400 0 2.500-1.300 3.400-3M13.600 10c.9-1.700 2-3 3.400-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>`;   // 교란: 섞기
 // 외길 (T35): 천칭 꼬리표. 책갈피(맺은 거래 보기)와 같은 천칭인데 가운데 기둥이 위 화살표 (이 무기만 오른다)
 const PATH_SVG = (n) => `<svg viewBox="-1 0 26 21" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5h18M3 7.5l-2.5 6M3 7.5l2.5 6M.5 13.5q2.5 3 5 0M21 7.5l-2.5 6M21 7.5l2.5 6M18.5 13.5q2.5 3 5 0M7.5 19.5h9M12 19.5V2M8.6 5.4 12 2l3.4 3.4"/></svg>`;
+const BRINK_SVG = (n) => `<svg viewBox="-1 0 26 21" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h18M3 5.5l-2.5 6M3 5.5l2.5 6M.5 11.5q2.5 3 5 0M21 5.5l-2.5 6M21 5.5l2.5 6M18.5 11.5q2.5 3 5 0M7.5 19.5h9M12 19.5V2"/></svg>`;   // 벼랑 끝: 체력 막대의 천칭 꼬리표 (책갈피와 같은 천칭)
 const PATH_TAG = `<span class="pathic" aria-label="외길 대상">${PATH_SVG(14)}</span>`;
 let pathPrev, pathFx = null;   // 지난 대상 무기 (undefined = 아직 모름: 새 게임·불러오기 뒤 첫 값은 날리지 않는다), 날아가는 꼬리표 { w, at: 박히는 때 }
 const PATH_FLY = 820;          // 책갈피에서 칸까지 날아가는 시간 (ms)
@@ -10850,7 +10851,7 @@ function spClutch(g, x, y, w, h, o, v, col, now, dt, k) {
 }
 /* ---------- 상태 표시 ---------- */
 const OPOS = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];   // 구체 위치 계산용 (매 프레임 새로 만들지 않는다)
-const hudEl = { hp: $('#hpTxt'), fill: $('#hpFill'), line: $('#hpLine'), t: $('#tTxt'), k: $('#kTxt') };
+const hudEl = { hp: $('#hpTxt'), fill: $('#hpFill'), br: $('#hpBr'), t: $('#tTxt'), k: $('#kTxt') };
 const hudPrev = {};
 function setText(key, v) { if (hudPrev[key] !== v) { hudPrev[key] = v; hudEl[key].textContent = v; } }
 function hud() {
@@ -10860,8 +10861,11 @@ function hud() {
   setText('t', String(le < 1 ? pOut.n + Math.floor(le * (pOut.ch - 1)) : Math.max(1, S.wn || 0))); setText('k', String(S.kills));
   const w = Math.max(0, S.hp / S.maxHp * 100).toFixed(0) + '%';
   if (hudPrev.w !== w) { hudPrev.w = w; hudEl.fill.style.width = w; hudEl.fill.classList.toggle('low', S.hp / S.maxHp < 0.3); }
-  const br = C.hasPact('brink') ? (S.brk ? 2 : 1) : 0;   // 벼랑 끝: 체력 막대에 기준선(PACT.brinkHp), 효과가 켜지면 강조색
-  if (hudPrev.br !== br) { hudPrev.br = br; hudEl.line.hidden = !br; hudEl.line.style.left = C.PACT.brinkHp * 100 + '%'; hudEl.line.classList.toggle('on', br === 2); }
+  const br = C.hasPact('brink') ? (S.brk ? 2 : 1) : 0;   // 벼랑 끝: 체력 막대의 효과 구간(PACT.brinkHp 아래) 빗금 + 천칭 꼬리표, 효과가 켜지면 금빛으로 숨 쉼
+  if (hudPrev.br !== br) {
+    hudPrev.br = br; const e = hudEl.br; e.hidden = !br; e.classList.toggle('on', br === 2); e.style.setProperty('--bh', C.PACT.brinkHp * 100 + '%');
+    const tg = e.querySelector('.tg'); if (br && !tg.firstChild) tg.innerHTML = BRINK_SVG(11);
+  }
 }
 // 웨이브 막대 (연결 모드, 웨이브 중): HUD 아래 가장자리의 가는 막대가 적이 나오는 동안(PREP.spawnT) 차오른다.
 // 보스 시각(wv.bt)마다 작은 마름모: 다가옴 옅게, 예고 중 깜빡임, 나와 있음 진하게, 사라짐 흐리게. 다 차면 남은 적(체력 합)이 줄어드는 만큼 막대가 옅어지고 끝이 숨 쉰다.

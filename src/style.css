@@ -69,9 +69,19 @@ b { font-weight: 600; }
 }
 .hp { display: grid; grid-template-columns: minmax(0, 1fr) 38px; column-gap: 6px; align-items: center; min-width: 0; }
 .hp-bar { position: relative; height: 10px; border: 1px solid var(--line); background: var(--shade); border-radius: 2px; }
-/* 벼랑 끝 거래의 기준선: 이 선 아래로 체력이 내려가면 효과. 켜지면 강조색 */
-#hpLine { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; pointer-events: none; }
-#hpLine.on { background: var(--accent); box-shadow: 0 0 0 1px var(--panel); }
+/* 벼랑 끝 거래: 체력 막대의 효과 구간(0 ~ --bh)에 바랜 금빛 빗금, 경계에 천칭 꼬리표(외길 꼬리표·책갈피와 같은 금빛).
+   체력이 경계 아래면(.on) 구간이 금빛으로 숨 쉬고 꼬리표가 빛난다 */
+#hpBr { position: absolute; inset: 0; pointer-events: none; }
+#hpBr[hidden] { display: none; }
+#hpBr .z { position: absolute; left: 0; top: 0; bottom: 0; z-index: 1; width: var(--bh, 30%); border-radius: 1px 0 0 1px; border-right: 2px solid #c9a55c;
+  background: repeating-linear-gradient(-45deg, rgba(201, 165, 92, .55) 0 2px, rgba(201, 165, 92, 0) 2px 4.5px); }
+#hpBr .tg { position: absolute; left: var(--bh, 30%); bottom: calc(100% + 1px); width: 15px; height: 15px; margin-left: -7.5px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; color: #2b1c08; background: radial-gradient(circle at 35% 30%, #efd89c, #c9a55c 62%, #a5803c); box-shadow: 0 0 0 1.5px var(--panel), 0 1px 2px rgba(0, 0, 0, .3); }
+#hpBr.on .z { border-right-color: #e2c98a; background: repeating-linear-gradient(-45deg, rgba(240, 214, 150, .95) 0 2px, rgba(226, 201, 138, .25) 2px 4.5px); animation: brz 1.6s ease-in-out infinite; }
+#hpBr.on .tg { animation: brt 1.6s ease-in-out infinite; }
+@keyframes brz { 0%, 100% { box-shadow: 0 0 2px 1px rgba(226, 201, 138, .45); } 50% { box-shadow: 0 0 7px 2px rgba(226, 201, 138, .85); } }
+@keyframes brt { 0%, 100% { box-shadow: 0 0 0 1.5px var(--panel), 0 0 3px 1px rgba(226, 201, 138, .5); } 50% { box-shadow: 0 0 0 1.5px var(--panel), 0 0 9px 3px rgba(226, 201, 138, .95); } }
+@media (prefers-reduced-motion: reduce) { #hpBr.on .z, #hpBr.on .tg { animation: none; } }
 .hp-bar i { display: block; height: 100%; width: 100%; background: var(--ok); transition: width .15s; }
 .hp-bar i.low { background: var(--danger); }
 #hpTxt { display: block; width: 38px; font: 16px var(--font-display); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
