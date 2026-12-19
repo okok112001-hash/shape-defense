@@ -1874,6 +1874,7 @@ function startWave() {
       else if (chHas('van')) bt = bt.map((x) => Math.max(CHAL.vanMin, x - CHAL.van));   // 선봉 (보스 체력은 appearBoss 의 vanHp)
       else if (chHas('tide')) { const T = Math.min(CHAL.tide, sT - 1), a = sT - T; S.wave.rate = n * (1 - CHAL.tideShare) / a; S.wave.tide = { at: a, rate: n * CHAL.tideShare / T }; }   // 밀물: 마지막 T 초에 몫만큼, 나머지는 앞에
     }
+    if (S.tut) { bt = []; S.wave.sT = TUT.spawn; }                    // 튜토리얼: 보스 없이 짧게
     S.wave.bt = bt; S.wave.bq = bt.slice();
   }
   if (!S.prep && !boss && S.spawnAcc > -1e6) { S.fx = S.fx.filter(f => f.k !== 'wave'); fx({ k: 'wave', d: 2, n: S.wn, text: D.name, v }); snd('wave'); }   // 앞 웨이브 이름이 남아 있으면 지운다 (테스트로 건너뛸 때)   // 도구가 등장을 끈 장면에서는 알리지 않는다
@@ -4798,7 +4799,7 @@ function step(dt) {
       }
       const dmg = Math.round(guardLeak(e, e.leak * BAL.leakMul(tD()) * (1 - bs.shield) * (1 - bs.dmgRed) * (hasPact('blood') ? PACT.bloodDmg : 1)) * 10) / 10;   // guardLeak: 펄스 완충막·방호막
       if (!(dmg > 0)) continue;              // 방호막이 다 받음
-      if (!(S.cheat && S.cheat.god)) S.hp -= dmg;   // 테스트: 기지 무적
+      if (!(S.cheat && S.cheat.god)) S.hp = S.tut ? Math.max(1, S.hp - dmg) : S.hp - dmg;   // 테스트: 기지 무적. 튜토리얼: 1 아래로 안 내려감
       if (bs.alarm) S.alT = S.t + ALARM.t;   // 반격 경보 (T33m)
       if (S.prep) S.lkW = S.wt;               // 배속 추천: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
       const d0 = S.wr ? S.wr.d : 0;
@@ -4873,15 +4874,17 @@ function m3Fill(b, fy) {   // 판을 새로 채운다 (아무렇게나 깐다)
   }
   b.jw = null; b.sw = null;   // 판에 걸린 보스 능력 예고도 새 판과 함께 사라진다 (굳은 칸, 황금 블록도)
 }
-// 튜토리얼 (T50): 첫 웨이브 판을 블록 하나만 밀면 가운데 무기(k)가 이어지게 놓는다. k 의 0행에는 왼쪽 무기 종류, 왼쪽 0행과 k 의 1·2행에는 k 의 종류.
-// 왼쪽 블록을 오른쪽으로 밀면 두 무기가 모두 이어진다. 돌려주는 값: 밀 블록 칸과 방향
-const TUT = { part: 'heat', k: 2 };
-function tutBoard() {
-  const b = S && S.m3, k = TUT.k, a = S && S.slots[k], l = S && S.slots[k - 1];
-  if (!b || !a || !l || a.type === l.type) return null;
-  const N = b.C, set = (i, t) => { const o = b.g[i]; o.s = t; delete o.ru; delete o.sl; delete o.gh; delete o.ghw; delete o.st; delete o.hm; };
-  set(k, l.type); set(k - 1, a.type); set(k + N, a.type); set(k + 2 * N, a.type);
-  return { i: k - 1, dx: 1, dy: 0 };
+// 튜토리얼 (T50): 따로 하는 판 (기록 없음). 무기는 TUT.ws 고정, 첫 판은 TUT.grid (무기 칸 번호, 0행이 무기 바로 아래).
+// 처음엔 어느 무기도 이어져 있지 않다. 가운데 블래스터: (1,2)를 위로 → 1개, (1,1)을 오른쪽으로 → 2개, (3,2)를 위로 → 3개 (TUT.moves).
+// 왼쪽 둘·오른쪽 둘은 0행의 두 블록을 맞바꾸면 함께 켜진다. 웨이브 1은 보스 없이 짧게(spawn 초), 준비 시간 ready 초, 기지 체력은 1 아래로 안 내려간다
+const TUT = { ws: ['shotgun', 'laser', 'blaster', 'pulse', 'tesla'], k: 2, part: 'heat', spawn: 25, ready: 20,
+  grid: [1, 0, 3, 4, 3,  4, 2, 2, 1, 0,  0, 4, 1, 3, 4,  3, 1, 2, 0, 1,  4, 0, 4, 1, 0],
+  moves: [{ i: 7, dx: 0, dy: -1 }, { i: 6, dx: 1, dy: 0 }, { i: 17, dx: 0, dy: -1 }] };
+function tutGame(h) {
+  newGame(h, 'pipe', TUT.ws);
+  S.tut = 1; S.tutG = ['p', 's'];
+  const b = S.m3; for (let i = 0; i < b.g.length; i++) b.g[i].s = TUT.ws[TUT.grid[i]];
+  return S;
 }
 function m3New() {
   const b = { mode: 'pipe', R: 5, C: LANES, g: null, id: 0, ev: [] };
@@ -5097,7 +5100,7 @@ function chRes() { return S.ch && S.ch.c.indexOf('resist') >= 0 ? CHAL.resist : 
 let rdyK = 1;   // 준비 시간이 게임 시간 1초에 줄어드는 양 (화면이 1/배속으로 맞춰 실제 시간으로 흐르게 한다. 도구는 1)
 function readyScale(k) { rdyK = k > 0 ? k : 1; }
 function readyBase(n) { return PREP.ready + (PREP.ready0 - PREP.ready) * Math.max(0, 1 - (Math.max(1, n) - 1) / (PREP.readyN - 1)); }   // 웨이브 n 의 준비 시간
-function readyT() { return readyBase(S.wn) + (S.ch ? CHAL.rdyUp : 0) + (hasPact('gate') ? PACT.gateReady : 0); }   // 이번 준비 시간 (고집 불통이면 더 길다)
+function readyT() { if (S.tut) return TUT.ready; return readyBase(S.wn) + (S.ch ? CHAL.rdyUp : 0) + (hasPact('gate') ? PACT.gateReady : 0); }   // 이번 준비 시간 (고집 불통이면 더 길다)
 function rapidStep(dt) {   // 급류: 웨이브 중(준비 시간 뒤) rapidEvery 초마다 판의 한 줄을 예고한다 (교란체 예고가 걸려 있으면 이번은 거른다)
   const b = S.m3; if (!b) return;
   S.rpT = (S.rpT == null ? PACT.rapidEvery : S.rpT) - dt;
@@ -5549,7 +5552,7 @@ const Core = {
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, BOSS_PG, genBan, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, tutBoard, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
