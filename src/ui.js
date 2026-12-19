@@ -10386,10 +10386,18 @@ function drawAll() {
   for (let k = 0; k < C.LANES; k++) {
     const w = S.slots[k]; if (!w) continue;
     const x = (k + 0.5) * C.LW;
-    if (w.type === 'laser' && w.cd > 0.05 && w.cd < 0.2) {   // 발사 직전 충전 빛 (막 쏘려는 순간에만)
-      const q = 1 - (w.cd - 0.05) / 0.15, col = C.WEAPONS.laser.color;
-      ctx.fillStyle = rgba(col, 0.18 + 0.3 * q); ctx.beginPath(); ctx.arc(x, H - 14, 8 + 16 * q, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = rgba(col, 0.9); ctx.beginPath(); ctx.arc(x, H - 14, 2 + 4 * q, 0, Math.PI * 2); ctx.fill();
+    if (w.type === 'laser') {                // 발사 직전 충전 빛: 쏠 적이 있을 때만 모으고, 적이 사라지면 서서히 흩어진다 (쏘면 빔이 이어받아 바로 꺼짐)
+      const fired = w.cd > (w.lzCd == null ? 9 : w.lzCd) + 0.01; w.lzCd = w.cd;
+      const on = w.cd > 0.05 && w.cd < 0.2 && !w.off && C.laserAim(k), q0 = on ? 1 - (w.cd - 0.05) / 0.15 : 0;
+      if (fired) w.lzQ = 0;
+      else if (on && q0 >= (w.lzQ || 0)) { w.lzQ = q0; w.lzF = 0; }
+      else if (w.lzQ > 0 && !(w.cd > 0 && w.cd <= 0.05 && C.laserAim(k))) { w.lzF = 1; w.lzQ = Math.max(0, w.lzQ - (VX.dt || 0) * 4); }   // 0.25초에 걸쳐 흩어짐
+      const q = w.lzQ || 0;
+      if (q > 0) {
+        const col = C.WEAPONS.laser.color, a = w.lzF ? q : 1, r = w.lzF ? 1 + 0.5 * (1 - q) : 1;   // 흩어질 때: 옅어지며 살짝 퍼짐
+        ctx.fillStyle = rgba(col, (0.18 + 0.3 * q) * a); ctx.beginPath(); ctx.arc(x, H - 14, (8 + 16 * q) * r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgba(col, 0.9 * a); ctx.beginPath(); ctx.arc(x, H - 14, 2 + 4 * q, 0, Math.PI * 2); ctx.fill();
+      }
     }
     const bst = w.evo && w.type === 'blaster' ? C.stats(w) : null, ss = bst && bst.spray ? C.sprayState(w) : null;
     let hl = w.evo ? C.heatLevel(w) : 0;
