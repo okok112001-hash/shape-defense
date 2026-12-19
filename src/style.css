@@ -2131,6 +2131,7 @@ b { font-weight: 600; }
 #fInfo .fi-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 #fInfo .fi-h .pic { width: 32px; height: 32px; }
 #fInfo .fi-h .pic svg { width: 24px; height: 24px; }
+#fInfo .fi-h .pic .spm svg { width: 13px; height: 13px; }
 #fInfo .pic.ip { border-color: var(--line); }
 #fInfo .fi-d { color: var(--ink); }
 #fInfo b { color: var(--ink); }
