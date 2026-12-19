@@ -47,15 +47,12 @@ async def main():
             sh.save(os.path.join(OUT, f'{THEME}{"_rm" if RM else ""}_{name}.png'))
 
         paths, labels = [], []
-        for look in ['surge', 'flick']:
-            await ev(f"() => {{ PIPE_LOOK = '{look}'; }}"); await pg.wait_for_timeout(800)
-            for i in range(10):
-                q = os.path.join(OUT, f'_{look}{i}.png'); await pg.screenshot(path=q, clip=clip3); paths.append(q); labels.append(f'{look} {i * 120}ms')
-                await pg.wait_for_timeout(120)
+        for i in range(20):
+            q = os.path.join(OUT, f'_flow{i}.png'); await pg.screenshot(path=q, clip=clip3); paths.append(q); labels.append(f'{i * 120}ms')
+            await pg.wait_for_timeout(120)
         sheet(paths, labels, 'flow', 10)
 
         # 공속 숫자: 1번 칸 1개 -> 2개 (+25%), 3번 칸 3개 -> 2개 (-25%), 그 뒤 1번 칸 2개 -> 3개
-        await ev("() => { PIPE_LOOK = 'surge'; }")
         paths, labels = [], []
         await ev("() => { const b = Core.S.m3; b.g[5].s = 'blaster'; b.g[12].s = 'mortar'; }")
         for ms in [80, 250, 500, 850]:

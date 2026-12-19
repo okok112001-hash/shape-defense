@@ -19623,9 +19623,8 @@ function m3Ev(b, now) {
 
 // 연결: 무기 칸(위)에서 시작해 이어진 같은 종류 블록 사이에 물길을 그린다. 많이 이을수록 물길이 굵고 진해지고, 무늬가 길어지며 공격 속도에 맞춰 빨리 흐른다.
 // 칸 바탕에는 빛 물결이 끝 블록에서 무기 쪽으로 올라간다 (공격 속도에 비례해 잦고 빠르다)
-const m3ph = [0, 0, 0, 0, 0], m3pp = [0, 0, 0, 0, 0], m3lw = [1, 1, 1, 1, 1], m3su = [0, 0.3, 0.6, 0.15, 0.45];   // 줄마다 흐름 위치, 물결 위치 (속도가 바뀌어도 튀지 않게 쌓는다)
+const m3ph = [0, 0, 0, 0, 0], m3pp = [0, 0, 0, 0, 0], m3lw = [1, 1, 1, 1, 1], m3fk = [0, 7.3, 14.6, 21.9, 29.2];   // T49: 모자란 정도, 깜빡 시계   // 줄마다 흐름 위치, 물결 위치 (속도가 바뀌어도 튀지 않게 쌓는다)
 const hexLum = (h) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };   // 0~255
-let PIPE_LOOK = /flick/.test(location.hash) ? 'flick' : 'surge';   // T49 후보 (임시, 주소 뒤 #flick): surge 꿀렁, flick 깜빡
 function m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt) {
   const L = C.pipeLinks(), N = b.C, si = C.sealAt(b), gi = C.ghostAt(b), need = C.pipeP().need;   // need: 무기가 켜지는 연결 수 (굵은 물길이면 3)
   m3lit.clear();
@@ -19634,25 +19633,19 @@ function m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt) {
     if (n < need) { m3lw[k] = 1; return; }      // 꺼진 무기: 다시 켜지면 모자란 물길에서 시작
     for (const i of cells) m3lit.add(i);
     const rate = C.pipeRate(n), lt = rate < 1 ? Math.min(1, (1 - rate) * 2) : 0;   // T49: 1·2개 이음은 힘이 모자란 물길 (1개 1, 2개 0.5, 정화 필터만큼 덜). 3개부터 늘 하던 물길
-    m3lw[k] += (lt - m3lw[k]) * Math.min(1, dt * 5); const lw = m3lw[k], fk = PIPE_LOOK === 'flick';
-    let fl = 1, su = -1, ss = 0;                  // fl: 밝기 배수 (깜빡), su: 꿀렁 위치 0~1 (-1 없음), ss: 꿀렁 세기
-    if (lw > 0.01 && fk) {                        // 깜빡: 꺼질 듯한 전구. 낮게 웅웅 흔들리다 가끔 짧게 깜빡인다 (움직임 줄이기는 어둡게만)
-      const t = now / 1000 + k * 7.3, hum = 0.5 + 0.5 * Math.sin(t * 2.3) * Math.sin(t * 3.1 + 1), dp = RM.matches ? 0 : Math.max(0, Math.sin(t * 0.83 + k) * Math.sin(t * 0.37 + 2 * k) - 0.55) / 0.45;
+    m3lw[k] += (lt - m3lw[k]) * Math.min(1, dt * 5); const lw = m3lw[k];
+    let fl = 1;                                   // 밝기 배수: 꺼질 듯한 전구처럼 어둡게 웅웅 흔들리다 가끔 짧게 깜빡인다 (움직임 줄이기는 어둡게만)
+    if (lw > 0.01) {
+      m3fk[k] = (m3fk[k] + dt * (1 + 0.6 * Math.max(0, 2 * lw - 1))) % 1e4;   // 깜빡이는 사이: 1개 이음은 1.6배 자주 (2개는 그대로, 사용자 2026-12-19)
+      const t = now / 1000 + k * 7.3, f = m3fk[k], hum = 0.5 + 0.5 * Math.sin(t * 2.3) * Math.sin(t * 3.1 + 1), dp = RM.matches ? 0 : Math.max(0, Math.sin(f * 0.83 + k) * Math.sin(f * 0.37 + 2 * k) - 0.55) / 0.45;
       fl = 1 - lw * (0.4 + 0.25 * hum + (dp > 0 ? 0.3 * Math.min(1, dp * 3) * (0.5 + 0.5 * Math.sign(Math.sin(t * 37))) : 0));
-    } else if (lw > 0.01) {                       // 꿀렁: 덜 찬 관. 흐름이 거의 멈췄다가 한 덩이씩 밀려 올라간다
-      m3su[k] = (m3su[k] + dt * rate / 0.55) % 1; const u = m3su[k] / 0.4;
-      if (u < 1) { su = u; ss = Math.pow(Math.sin(u * Math.PI), 2); }
-      fl = 1 - 0.4 * lw;
     }
     const col = C.WEAPONS[S.slots[k].type].color, set = new Set(cells), q = 1 - Math.exp(-(n - 1) / 4);
     const dk = hexLum(col) < 110;                 // 밝은 테마의 저격포처럼 어두운 회색 무기: 칸 바탕과 물길이 한 색으로 뭉치지 않게 바탕은 옅게, 물길은 진하게   // q: 1개 0 -> 많이 이을수록 1 에 가까이
     const par = new Map([[k, -1]]), dep = new Map([[k, 0]]), q2 = [k], kid = new Set();   // 무기 쪽(위)으로 흐르는 방향: 무기 칸에서부터 넓혀 간 부모, 무기 칸에서 몇 칸째인지
     while (q2.length) { const i = q2.shift(), c = i % N; for (const j of [i - N, i + N, c > 0 ? i - 1 : -1, c < N - 1 ? i + 1 : -1]) if (j >= 0 && set.has(j) && !par.has(j)) { par.set(j, i); dep.set(j, dep.get(i) + 1); kid.add(i); q2.push(j); } }
     const sl = set.has(si);  // 봉쇄 블록과 이어진 줄: 흐름이 멈추고 붉다 / 부식 블록과 이어진 줄: 부식이 흘러든다
-    const fv = fk || RM.matches ? 1 : 1 - lw + lw * (0.12 + 5 * ss);   // 꿀렁: 흐름 무늬도 덩이가 지날 때만 (평균은 그대로 공속에 비례)
-    if (!sl) { m3ph[k] = (m3ph[k] + dt * 34 * rate * fv) % 1200; m3pp[k] = (m3pp[k] + dt * 0.8 * rate) % 1; }
-    let md = 0; for (const i of cells) md = Math.max(md, dep.get(i));
-    const sp = su < 0 ? -9 : (md + 0.6) * (1 - su);   // 꿀렁 덩이가 있는 깊이 (끝 블록에서 무기 쪽으로)   // 1200 은 무늬 길이 12 의 배수
+    if (!sl) { m3ph[k] = (m3ph[k] + dt * 34 * rate) % 1200; m3pp[k] = (m3pp[k] + dt * 0.8 * rate) % 1; }   // 1200 은 무늬 길이 12 의 배수
     const path = () => {                          // 무기에서 끝 블록까지 이어진 선들 (같은 곳에서 시작해 겹치는 마디의 무늬가 맞는다)
       g.beginPath();
       for (const [i] of par) {
@@ -19663,19 +19656,12 @@ function m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt) {
       }
     };
     for (const i of cells) {                      // 칸 바탕: 많이 이을수록 진하고, 물결이 지나갈 때 밝아진다 (세 칸에 한 물결)
-      const x = (m3pp[k] + dep.get(i) / 3) % 1, w0 = RM.matches ? 0 : Math.pow(0.5 + 0.5 * Math.cos(x * 6.2832), 4), dd = dep.get(i) - sp;
-      const w = fk ? w0 * (1 - 0.6 * lw) : w0 * (1 - lw) + lw * 1.3 * ss * Math.exp(-dd * dd * 1.6);   // 모자란 물길: 물결이 약하다 (꿀렁은 덩이가 지나는 칸만 밝음)
+      const x = (m3pp[k] + dep.get(i) / 3) % 1, w = (RM.matches ? 0 : Math.pow(0.5 + 0.5 * Math.cos(x * 6.2832), 4)) * (1 - 0.6 * lw);   // 모자란 물길: 물결이 약하다
       m3RR(g, (i % N) * cw + 2, M3TOP + Math.floor(i / N) * ch + 1, cw - 4, ch - 2, 7); g.fillStyle = rgba(col, (0.09 * (1 - 0.5 * lw) + 0.15 * q + 0.2 * w) * fl * (dk ? 0.45 : 1)); g.fill();
     }
     path();
     if (q > 0.05) { g.strokeStyle = rgba(col, 0.2 * q * fl); g.lineWidth = Rb * (0.5 + 0.55 * q); g.stroke(); }   // 많이 이으면 물길 둘레가 번진다
     g.strokeStyle = rgba(col, (dk ? 0.95 : 0.5 + 0.3 * q) * fl); g.lineWidth = Rb * (0.28 + 0.3 * q) * (dk ? 1.25 : 1); g.stroke();
-    if (ss > 0.02 && !RM.matches) {               // 꿀렁 덩이: 갈래마다 물길을 타고 무기 쪽으로
-      g.fillStyle = rgba(col, 0.75 * ss * lw);
-      for (const i of cells) { const d = dep.get(i); if (sp > d || sp <= d - 1) continue; const p = par.get(i), f = sp - (d - 1);
-        const ax = p < 0 ? cx(k % N) : cx(p % N), ay = p < 0 ? cy(-0.5) - 4 : cy(Math.floor(p / N));
-        g.beginPath(); g.arc(ax + (cx(i % N) - ax) * f, ay + (cy(Math.floor(i / N)) - ay) * f, Rb * (0.2 + 0.12 * ss), 0, 6.2832); g.fill(); }
-    }
     g.strokeStyle = sl ? rgba(AB_COL.lock, 0.95) : cells.some(i => b.g[i].ru > 0) ? rgba(ECOL.corrode, 0.95) : set.has(gi) ? rgba(TC.ghost, 0.95) : 'rgba(255,255,255,' + (0.75 * fl).toFixed(3) + ')';   // 망령 블록과 이어진 줄: 창백한 물길
     g.lineWidth = Rb * (0.12 + 0.1 * q);
     g.setLineDash([2.5 + 5 * q, 9.5 - 5 * q]); g.lineDashOffset = m3ph[k]; g.stroke(); g.setLineDash([]);   // 무기 쪽으로 흐른다. 빠를수록 무늬가 길게 끌린다
