@@ -10980,6 +10980,7 @@ function dareHtml(O) {
     <div class="dv-cs"><div class="dv-c">${chIc(O.c[0], 46)}<b>${d.name}</b><small>${d.desc}</small></div>
       <div class="dv-c q">${chIc('hide', 46)}<b>숨은 조건</b><small>받아들이면 드러납니다</small></div></div>
     <p class="dv-r">막으면 <b>웨이브 +${C.CHAL.skip}</b> · 보상 카드 <b>${C.chalPickN()}장</b></p>
+    <div class="dv-w"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2Z"/><path class="m" d="M12 9.5v5.2M12 17.4v.1"/></svg><p><b>매우 어려운 웨이브</b>앞 웨이브를 아주 여유 있게 막았을 때만 권합니다</p></div>
     <div class="dv-fu"><span><i></i></span><b></b></div>
     <button type="button" class="dv-ok" data-act="chYes">도전한다</button><button type="button" class="dv-no" data-act="chNo">물러난다</button></div>`;
 }

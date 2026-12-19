@@ -1933,6 +1933,14 @@ b { font-weight: 600; }
 .dv-c.q svg { opacity: .75; } .dv-c.q b, .dv-c.q small { color: var(--dd); }
 .dv-r { margin: 12px 0 0; font-size: 13px; color: var(--dd); }
 .dv-r b { font: 15px var(--font-display); color: var(--dt); }
+/* 경고 띠: 함부로 받을 웨이브가 아님 (사용자 2026-12-20) */
+.dv-w { display: flex; align-items: center; gap: 9px; width: 100%; max-width: 350px; margin-top: 10px; padding: 7px 11px; border: 1px solid rgba(255, 122, 112, .5); border-radius: 3px; text-align: left;
+  background: repeating-linear-gradient(135deg, rgba(217, 72, 76, .16) 0 6px, rgba(217, 72, 76, .07) 6px 12px); }
+.dv-w svg { width: 26px; height: 26px; flex: none; fill: rgba(255, 122, 112, .16); stroke: var(--drb); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.dv-w svg .m { fill: none; stroke-width: 2.2; }
+.dv-w p { margin: 0; font-size: 12px; line-height: 1.35; color: var(--di); word-break: keep-all; }
+.dv-w b { display: block; font-size: 13.5px; font-weight: 700; color: var(--drb); }
+#chv.in .dv-w { animation: dvf .4s 1.1s ease-out backwards; }
 /* 남은 시간: 가운데로 줄어드는 띠 (준비 카드와 같음) */
 .dv-fu { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; max-width: 280px; margin: 8px 0 10px; }
 .dv-fu b { order: -1; font: 17px/1 var(--font-display); color: var(--dt); }
@@ -18812,6 +18820,7 @@ function dareHtml(O) {
     <div class="dv-cs"><div class="dv-c">${chIc(O.c[0], 46)}<b>${d.name}</b><small>${d.desc}</small></div>
       <div class="dv-c q">${chIc('hide', 46)}<b>숨은 조건</b><small>받아들이면 드러납니다</small></div></div>
     <p class="dv-r">막으면 <b>웨이브 +${C.CHAL.skip}</b> · 보상 카드 <b>${C.chalPickN()}장</b></p>
+    <div class="dv-w"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2Z"/><path class="m" d="M12 9.5v5.2M12 17.4v.1"/></svg><p><b>매우 어려운 웨이브</b>앞 웨이브를 아주 여유 있게 막았을 때만 권합니다</p></div>
     <div class="dv-fu"><span><i></i></span><b></b></div>
     <button type="button" class="dv-ok" data-act="chYes">도전한다</button><button type="button" class="dv-no" data-act="chNo">물러난다</button></div>`;
 }

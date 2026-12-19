@@ -1915,6 +1915,14 @@ b { font-weight: 600; }
 .dv-c.q svg { opacity: .75; } .dv-c.q b, .dv-c.q small { color: var(--dd); }
 .dv-r { margin: 12px 0 0; font-size: 13px; color: var(--dd); }
 .dv-r b { font: 15px var(--font-display); color: var(--dt); }
+/* 경고 띠: 함부로 받을 웨이브가 아님 (사용자 2026-12-20) */
+.dv-w { display: flex; align-items: center; gap: 9px; width: 100%; max-width: 350px; margin-top: 10px; padding: 7px 11px; border: 1px solid rgba(255, 122, 112, .5); border-radius: 3px; text-align: left;
+  background: repeating-linear-gradient(135deg, rgba(217, 72, 76, .16) 0 6px, rgba(217, 72, 76, .07) 6px 12px); }
+.dv-w svg { width: 26px; height: 26px; flex: none; fill: rgba(255, 122, 112, .16); stroke: var(--drb); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.dv-w svg .m { fill: none; stroke-width: 2.2; }
+.dv-w p { margin: 0; font-size: 12px; line-height: 1.35; color: var(--di); word-break: keep-all; }
+.dv-w b { display: block; font-size: 13.5px; font-weight: 700; color: var(--drb); }
+#chv.in .dv-w { animation: dvf .4s 1.1s ease-out backwards; }
 /* 남은 시간: 가운데로 줄어드는 띠 (준비 카드와 같음) */
 .dv-fu { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; max-width: 280px; margin: 8px 0 10px; }
 .dv-fu b { order: -1; font: 17px/1 var(--font-display); color: var(--dt); }
