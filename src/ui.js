@@ -2930,6 +2930,7 @@ function helpHtml() {
   if (helpPg < 0) {
     const btns = HELP_PG.map((p, k) => `<button type="button" class="hmb" data-hp="${k}"><span class="hem">${helpEm(k)}</span><span><b>${p.name}</b><small>${p.sub}</small></span><svg class="chev" viewBox="0 0 24 24" width="16" height="16" ${SVG_ATTR}><path d="M9 5l7 7-7 7"/></svg></button>`).join('');
     return `<div class="modal help"><h2>도움말</h2><div class="hmenu">${btns}</div>
+      <button type="button" class="btn" data-act="tutPlay">튜토리얼</button>
       <button type="button" class="btn primary" data-act="helpBack">뒤로</button></div>`;
   }
   const ids = Object.keys(C.PARTS), bp = ids.find(id => C.PARTS[id].base), wp = ids.find(id => !C.PARTS[id].base);
@@ -2999,7 +3000,7 @@ function loadPick() {
   try { const a = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); if (Array.isArray(a)) return a.filter((t, i) => C.WEAPONS[t] && a.indexOf(t) === i).slice(0, C.LANES); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
   return [];
 }
-function pickOpen(test) { const ws = loadPick(); pick = { test: !!test, ws, f: ws[0] || C.WEAPON_IDS[0] }; renderOverlay(); }
+function pickOpen(test, tu) { const ws = loadPick(); pick = { test: !!test, tu: !!tu, ws, f: ws[0] || C.WEAPON_IDS[0] }; renderOverlay(); }   // tu: 튜토리얼 게임 (T50)
 function pickBody() {
   const P = pick, full = P.ws.length >= C.LANES, d = C.WEAPONS[P.f];
   const card = (t) => { const n = P.ws.indexOf(t);
@@ -3026,7 +3027,7 @@ function pickRnd() {                        // 무작위: 덜 골랐으면 나�
 function pickGo() {
   const P = pick; if (!P || P.ws.length < C.LANES) { say('무기를 5개 골라 주세요.', true); return false; }
   try { localStorage.setItem(PICK_KEY, JSON.stringify(P.ws)); } catch (e) { /* 무시 */ }
-  startGame(P.test, P.ws.slice()); return true;
+  startGame(P.test, P.ws.slice(), P.tu); return true;
 }
 function renderOverlay() {
   const S = C.S;
@@ -3049,6 +3050,10 @@ function renderOverlay() {
       <button type="button" class="btn primary" data-act="start">시작</button>
       <button type="button" class="tlink" data-act="testStart">테스트 모드</button>
 </div>`;
+  } else if (mode === 'pause' && pauseView === 'tut') {
+    h = `<div class="modal"><h2>튜토리얼</h2><p>지금 게임을 끝내고 튜토리얼로 새 게임을 시작합니다. 시작할까요?</p>
+      <button type="button" class="btn primary" data-act="tutOk">시작</button>
+      <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause' && pauseView === 'confirm') {
     h = `<div class="modal"><h2>처음부터 다시</h2><p>지금까지의 진행이 모두 사라지고 새 게임이 시작됩니다. 다시 시작할까요?</p>
       <button type="button" class="btn danger" data-act="restartOk">다시 시작</button>
@@ -3168,13 +3173,15 @@ function resetUi() {
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise'); bkStop();
+  if (tut) { tut = null; tutEl.hidden = true; }
 }
 // test 가 참이면 테스트 게임 (마지막 체크 설정으로 시작). ws: 고른 시작 무기 5종 (없으면 무작위)
-function startGame(test, ws) {
+function startGame(test, ws, tu) {   // tu: 튜토리얼 (T50)
   shareReset();
   if (test === true) { C.test.newGame(loadTest(), undefined, 'pipe', ws); C.test.tuneLoad(loadTune()); } else C.newGame(undefined, 'pipe', ws);
   if (!spdLock) speedSet(1);
   resetUi(); m3Reset(); mode = 'play'; acc = 0; renderAll();
+  if (tu) tutStart();
 }
 const reTest = () => { const S = C.S; if (!S) return false; return isTest(); };
 // 정비 시간
@@ -4405,7 +4412,11 @@ function act(name) {
       pickOpen(reTest()); Snd.play('tap'); return;   // 테스트 게임에서 다시 하면 테스트 게임. 새 게임은 무기 고르기부터
     case 'quit': if (mode === 'pause' && S && !S.over && !testView) { S.over = true; gameOver(); } return;   // 그만하기: 기지가 무너졌을 때와 같이 결과 화면으로
     case 'restartOk': pickOpen(reTest()); Snd.play('tap'); return;
-    case 'start': pickOpen(false); Snd.play('tap'); return;
+    case 'start': pickOpen(false, tutFirst()); Snd.play('tap'); return;   // 첫 게임은 튜토리얼 (T50)
+    case 'tutPlay':                         // 도움말의 튜토리얼: 시작 화면이면 바로, 게임 중이면 한 번 묻는다
+      if (mode === 'start') { helpFrom = ''; pickOpen(false, true); Snd.play('tap'); return; }
+      if (mode === 'pause') { helpFrom = ''; pauseView = 'tut'; Snd.play('tap'); renderOverlay(); } return;
+    case 'tutOk': if (mode === 'pause') { pickOpen(reTest(), true); Snd.play('tap'); } return;
     case 'testStart': if (mode === 'start') { pickOpen(true); Snd.play('tap'); } return;
     case 'pickRnd': if (pick) { pickRnd(); Snd.play('tap'); } return;
     case 'pickGo': if (pick && pickGo()) Snd.play('pick'); return;
@@ -4414,7 +4425,7 @@ function act(name) {
     case 'bankNo': bankUI = false; Snd.play('tap'); renderOverlay(); return;
     case 'prepGo':
       if (mode !== 'play') return;
-      if (S && S.prep && S.prep.phase === 'rest' && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done) && askList().length) { prepAsk = true; askMute = false; Snd.play('tap'); renderOverlay(); return; }   // 아직 할 수 있는 것이 있으면 한 번 묻는다
+      if (!tut && S && S.prep && S.prep.phase === 'rest' && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done) && askList().length) { prepAsk = true; askMute = false; Snd.play('tap'); renderOverlay(); return; }   // 아직 할 수 있는 것이 있으면 한 번 묻는다
       if (C.prepGo()) { Snd.play('pick'); prepSync(); } return;
     case 'prepAskGo': askEnd(); renderOverlay(); if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
     case 'prepAskNo': askEnd(); Snd.play('tap'); renderOverlay(); return;
@@ -12384,6 +12395,7 @@ function m3Fix(b, p) {
 }
 function m3Help(b, dt, now, pa) {
   const E = m3ep;
+  if (m3dm && m3dm.tut) return;                  // 튜토리얼의 판 시범 (T50)
   if (!opts.blkTip || !m3Can() || pa < 1 || C.gateLock()) { m3nd.clear(); m3ndL = []; E.t = 0; if (m3dm && !m3dm.kill) m3dm.kill = now; return; }
   if (now - m3ndAt > 250) {
     m3ndAt = now; m3ndL = m3Probs(b);
@@ -12409,7 +12421,7 @@ function m3Demo(now) {                           // 지금 시범의 [블록 밀
   const d = m3dm; if (!d) return null;
   const T = BTIP.T * 1000, el = now - d.t0, c = Math.floor(el / T), v = (el - c * T) / 1000;
   const ka = d.kill ? Math.max(0, 1 - (now - d.kill) / 200) : 1;
-  if (c >= BTIP.n || ka <= 0) { m3dm = null; return null; }
+  if (c >= (d.n || BTIP.n) || ka <= 0) { m3dm = null; return null; }
   const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, rm = RM.matches;
   let al, pr = 0, dy = 0, m = 0, tr = 0;
   if (v < 0.3) { const e = 1 - Math.pow(1 - v / 0.3, 3); al = e; dy = -16 * (1 - e); }
@@ -12443,6 +12455,167 @@ function m3Finger(g, x0, y0, ox, oy, st, ch) {   // (x0, y0): 누를 블록 가�
   g.save(); g.globalAlpha *= al; g.translate(tx, ty + dy + 2 * pr); g.rotate(0.42); g.scale(s * (1 - 0.04 * pr), s * (1 - 0.04 * pr));
   g.drawImage(im, -15, -55, 30, 66); g.restore();
 }
+
+/* ---------- 튜토리얼 (T50, 사용자 2026-12-19) ----------
+   첫 게임(기록도 튜토리얼 표시도 없을 때)과 도움말의 '튜토리얼'로 시작한 게임에서, 첫 웨이브와 첫 정비를 한 단계씩 짚는다.
+   board(웨이브 앞, 게임 멈춤: 블록을 밀어 가운데 무기를 잇는다) → boardOk(멈춤) → run1 → field(첫 적이 나오면 멈춤) → run2 → gen(생성: 정해 둔 파츠)
+   → part(장착) → gen2(생성: 강화 조각) → forge → up(강화) → end(다음 웨이브를 누르면 끝).
+   진행은 상태를 보고 넘긴다(끌어서 달아도 됨). 단계마다 짚는 곳 밖의 누름은 막는다(일시정지는 됨). 건너뛰면 끝. 끝나면 TUT_KEY 에 1 */
+const TUT_KEY = 'shape-defense-tut';
+const TUT_TX = {
+  board: '무기는 바로 아래 칸부터 같은 블록이 이어져야 쏩니다. 블록을 밀어 가운데 무기를 이어 보세요.',
+  boardOk: '이어졌습니다! 블록을 많이 이을수록 빨리 쏩니다.',
+  field: '적이 위에서 내려옵니다. 무기는 알아서 쏘고, 적이 성벽에 닿으면 기지가 다칩니다.',
+  gen: '웨이브를 막으면 정비 시간입니다. 재화로 생성해 보세요.',
+  part: '파츠가 나왔습니다. 파츠를 누르고 무기 칸을 눌러 달아 보세요.',
+  part2: '파츠를 달 무기 칸을 누르세요.',
+  gen2: '한 번 더 생성해 보세요.',
+  forge: '강화 조각이 나왔습니다. 대장간에서 조각으로 무기를 강화합니다.',
+  up: '강화를 눌러 보세요.',
+  close: '잘했습니다. 대장간을 닫으세요.',
+  end: '준비가 끝나면 다음 웨이브를 누르세요.',
+};
+const TUT_BTN = { boardOk: '시작', field: '계속' };
+let tut = null;   // { st: 단계, key: 그린 말풍선, g0: 단계 시작 때 생성 수, lv0: 강화 단계 합, item: 정해 둔 파츠, tt: 마지막으로 판을 만진 때, dmAt }
+const tutEl = document.createElement('div'); tutEl.id = 'tut'; tutEl.hidden = true;
+tutEl.innerHTML = `<i class="tut-hole"></i><i class="tut-fg">${FINGER}</i><div class="tut-bub"></div>`;
+$('#app').appendChild(tutEl);
+const [tutHole, tutFg, tutBub] = tutEl.children;
+function tutFirst() { try { return !best && localStorage.getItem(TUT_KEY) !== '1'; } catch (e) { return false; } }
+function tutStart() {
+  const S = C.S; if (!S || !S.pipe) return;
+  tut = { st: '', key: '', tt: 0, dmAt: 0 }; S.tutG = ['p', 's'];
+  tutGo(C.tutBoard() ? 'board' : 'run1');
+}
+function tutGo(st) {
+  const S = C.S; tut.st = st; tut.key = '';
+  tut.g0 = S.gen; tut.lv0 = S.slots.reduce((a, w) => a + (w ? w.lv + (w.evo ? 100 : 0) : 0), 0);
+  if (m3dm && m3dm.tut && !m3dm.kill) m3dm.kill = performance.now();
+}
+function tutDone() {
+  tut = null; tutEl.hidden = true;
+  if (C.S) C.S.tutG = null;
+  if (m3dm && m3dm.tut) m3dm = null;
+  try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* 무시 */ }
+}
+const tutStop = () => !!tut && (tut.st === 'board' || tut.st === 'boardOk' || tut.st === 'field');   // 게임을 멈추는 단계
+const tutLv = () => C.S.slots.reduce((a, w) => a + (w ? w.lv + (w.evo ? 100 : 0) : 0), 0);
+// 가운데 무기를 잇는 한 수 (지금 판에서 찾는다. 이음이 가장 많은 것): { i, dx, dy }
+function tutMove() {
+  const b = C.S.m3, N = b.C, k = C.TUT.k, t = C.S.slots[k].type; let bm = null, bn = 0;
+  for (let i = 0; i < b.g.length; i++) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    const c = i % N, j = dx ? (c < N - 1 ? i + 1 : -1) : i + N; if (j < 0 || j >= b.g.length) continue;
+    const p = b.g[i], q = b.g[j]; if (!p || !q || p.st || q.st) continue;
+    const g = b.g.slice(); g[i] = q; g[j] = p;
+    const n = C.pipeLinks({ R: b.R, C: N, g })[k][0];
+    if (n > bn) { bn = n; bm = { i, j, dx, dy }; }
+  }
+  if (!bm) return null;
+  return b.g[bm.i].s === t ? bm : { i: bm.j, dx: -bm.dx, dy: -bm.dy };   // 손가락은 가운데 무기 종류의 블록을 끈다
+}
+function tutSync(now) {
+  const S = C.S;
+  if (!tut) { if (!tutEl.hidden) tutEl.hidden = true; return; }
+  if (!S || S.over || !S.prep) { tutDone(); return; }
+  const P = S.prep, st = tut.st, k = C.TUT.k;
+  // 단계 넘기기 (상태를 본다)
+  if (st === 'board' && C.pipeLinks()[k][0] > 0) tutGo('boardOk');
+  else if (st === 'run1' && P.phase === 'wave' && S.wave && !(P.rdy > 0) && S.enemies.some(e => !e.cr && !e.boss && e.y > 70)) tutGo('field');   // 첫 적이 화면에 들어오면
+  else if (st === 'run2' && P.phase === 'rest' && !prepEl.hidden && !pOut && !S.pendingAug && !S.pendingPact && !chHold() && !vlt && !fOpen()) tutGo('gen');
+  else if (st === 'gen' && S.gen > tut.g0) { tut.item = S.inv.find(x => x && x.kind === 'p' && x.id === C.TUT.part && x.g === 0) || null; tutGo(tut.item ? 'part' : 'gen2'); }
+  else if (st === 'part' && (!tut.item || S.inv.indexOf(tut.item) < 0)) tutGo('gen2');
+  else if (st === 'gen2' && S.gen > tut.g0) tutGo('forge');
+  else if (st === 'forge' && fOpen()) tutGo('up');
+  else if (st === 'up' && tutLv() > tut.lv0) tutGo('end');
+  else if (st === 'end' && P.phase === 'wave') { tutDone(); return; }
+  if (P.phase === 'wave' && ['gen', 'part', 'gen2', 'forge', 'up', 'end'].includes(tut.st)) { tutDone(); return; }   // 정비를 건너뛰었으면 끝
+  const show = mode === 'play' && !pick && tut.st !== 'run1' && tut.st !== 'run2';
+  if (tutEl.hidden === show) tutEl.hidden = !show;
+  if (!show) return;
+  // 짚을 곳: 구멍(밝게 둘 곳)과 손가락 자리
+  const T = tutSpot(), key = T.tx + '|' + tut.st;
+  if (key !== tut.key) {
+    tut.key = key;
+    const btn = TUT_BTN[tut.st];
+    tutBub.innerHTML = `<p>${TUT_TX[T.tx]}</p><div class="tut-bt"><button type="button" class="tut-skip" data-tut="skip">건너뛰기</button>${btn ? `<button type="button" class="btn primary" data-tut="next">${btn}</button>` : ''}</div>`;
+  }
+  const app = $('#app').getBoundingClientRect(), W = app.width, H = app.height;
+  let r = null;
+  for (const el of T.hole) { if (!el) continue; const q = el.getBoundingClientRect(); if (!q.width) continue; r = r ? { l: Math.min(r.l, q.left), t: Math.min(r.t, q.top), r: Math.max(r.r, q.right), b: Math.max(r.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; }
+  const pad = 5;
+  if (r) {
+    r = { l: r.l - app.left - pad, t: r.t - app.top - pad, r: r.r - app.left + pad, b: r.b - app.top + pad };
+    tutHole.classList.remove('none');
+    Object.assign(tutHole.style, { left: r.l.toFixed(1) + 'px', top: r.t.toFixed(1) + 'px', width: (r.r - r.l).toFixed(1) + 'px', height: (r.b - r.t).toFixed(1) + 'px' });
+  } else tutHole.classList.add('none');
+  // 말풍선: 구멍 위에 자리가 있으면 위, 아니면 아래, 둘 다 없으면 구멍 안 아래쪽
+  const bw = tutBub.offsetWidth, bh = tutBub.offsetHeight, m = 10;
+  let bx = (W - bw) / 2, by = (H - bh) / 2;
+  if (r) {
+    bx = Math.max(m, Math.min(W - bw - m, (r.l + r.r) / 2 - bw / 2));
+    if (r.t - bh - 14 >= m) by = r.t - bh - 14; else if (r.b + bh + 14 <= H - m) by = r.b + 14; else by = r.b - bh - 14;
+  }
+  tutBub.style.left = bx.toFixed(1) + 'px'; tutBub.style.top = by.toFixed(1) + 'px';
+  // 손가락: 버튼 단계는 누르는 손가락(DOM), 판 단계는 판에 그리는 시범(m3dm)
+  const f = T.fg && T.fg.getBoundingClientRect();
+  if (f && f.width) {
+    const tx = f.left - app.left + f.width * 0.55, ty = f.top - app.top + f.height * 0.6;
+    tutFg.style.transform = `translate(${(tx - 18).toFixed(1)}px, ${(ty - 76).toFixed(1)}px) rotate(24deg)`;
+    if (tutFg.hidden) tutFg.hidden = false;
+  } else if (!tutFg.hidden) tutFg.hidden = true;
+  if (tut.st === 'board') {
+    if (m3t) tut.tt = now;
+    if (!m3dm && !m3t && now - tut.tt > 900 && now - tut.dmAt > 400) {
+      const mv = tutMove(), o = mv && S.m3.g[mv.i];
+      if (o) m3dm = { key: 'tut', id: o.id, dx: mv.dx, dy: mv.dy, t0: now, kill: 0, n: 2, tut: 1 };
+      else tutGo('boardOk');
+    }
+    if (m3dm && m3dm.tut) tut.dmAt = now;
+  }
+}
+// 단계마다: tx 문구, hole 밝게 둘 요소들, fg 손가락이 누를 요소, ok 누를 수 있는 곳(선택자)
+function tutSpot() {
+  const S = C.S, st = tut.st, gen = $('#genBtn'), go = prepEl.querySelector('[data-act="prepGo"]');
+  const board = [elW, m3cv && elB.contains(m3cv) ? m3cv : null];
+  switch (st) {
+    case 'board': return { tx: st, hole: board, ok: '#m3cv' };
+    case 'boardOk': return { tx: st, hole: board };
+    case 'field': return { tx: st, hole: [wrap] };
+    case 'gen': case 'gen2': return { tx: st, hole: [gen], fg: gen, ok: '#genBtn' };
+    case 'part': {
+      const i = S.inv.indexOf(tut.item), cell = i >= 0 ? elB.querySelector(`[data-inv="${i}"]`) : null;
+      if (sel && sel.from === 'inv' && sel.i === i) return { tx: 'part2', hole: [elW], fg: elW.querySelector(`[data-slot="${C.TUT.k}"]`), ok: `#weapons [data-slot], [data-inv="${i}"]` };
+      return { tx: 'part', hole: [cell], fg: cell, ok: `[data-inv="${i}"]` };
+    }
+    case 'forge': { const b = $('#forgeBtn'); return { tx: st, hole: [b], fg: b, ok: '#forgeBtn' }; }
+    case 'up': {
+      if (fOpen() && wmodal < 0) { const t = elO.querySelector('[data-ft="w"]'); return { tx: st, hole: [t], fg: t, ok: '[data-ft="w"]' }; }
+      const b = elO.querySelector('[data-act="wup"]'); return { tx: st, hole: [b], fg: b, ok: '[data-act="wup"]' };
+    }
+    case 'end': {
+      if (fOpen()) { const b = elO.querySelector('[data-act="wclose"]'); return { tx: 'close', hole: [b], fg: b, ok: '[data-act="wclose"]' }; }
+      return { tx: st, hole: [go], fg: go, ok: '[data-act="prepGo"]' };
+    }
+  }
+  return { tx: 'board', hole: [] };
+}
+// 짚는 곳 밖의 누름은 막는다 (말풍선, 일시정지 버튼은 늘 됨). 막으면 말풍선이 살짝 흔들린다
+function tutBlock(ev) {
+  if (!tut || tutEl.hidden || mode !== 'play') return;
+  const t = ev.target; if (!t || !t.closest || t.closest('.tut-bub, #pauseBtn')) return;
+  const ok = tutSpot().ok; if (ok && t.closest(ok)) return;
+  ev.stopPropagation(); if (ev.cancelable) ev.preventDefault();
+  if (ev.type === 'pointerdown') { tutBub.classList.remove('nudge'); void tutBub.offsetWidth; tutBub.classList.add('nudge'); }
+}
+window.addEventListener('pointerdown', tutBlock, true);
+window.addEventListener('click', tutBlock, true);
+tutEl.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+tutEl.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-tut]'); ev.stopPropagation(); if (!b || !tut) return;
+  Snd.ensure(); Snd.play('tap');
+  if (b.dataset.tut === 'skip') { tutDone(); return; }
+  if (tut.st === 'boardOk') tutGo('run1'); else if (tut.st === 'field') tutGo('run2');
+});
 
 /* ---------- 진행 ---------- */
 let last = 0, acc = 0, lightAt = 0;
@@ -12509,6 +12682,7 @@ function frame(ts) {
     if (!chR) legendMark();   // 보상 카드 창이 열린 동안 들어온 전설 파츠는 닫은 뒤에 금빛으로 알린다
     C.readyScale(1 / speed);                 // 웨이브 앞 준비 시간은 배속과 상관없이 실제 시간
     acc += dt * speed; let n = 0;
+    if (tutStop()) acc = 0;                  // 튜토리얼이 설명하는 동안은 멈춘다 (T50)
     while (acc >= 1 / 60 && n < 12) { C.step(1 / 60); acc -= 1 / 60; n++; }
     if (n === 12) acc = 0;
     if (S.prep) prepSync();                  // 웨이브를 막은 걸 인벤토리를 다시 그리기 전에 안다 (판이 가라앉을 동안 남긴다)
@@ -12529,7 +12703,7 @@ function frame(ts) {
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
-  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts);
+  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
   if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
   requestAnimationFrame(frame);
 }

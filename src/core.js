@@ -1260,6 +1260,10 @@ function generate() {
   // 무기를 많이 가질수록 연속적으로 줄어든다. 연결 모드는 무기가 나오지 않는다 (무기는 교체로만 바꾼다, 사용자 결정 2026-11-28. 나머지는 파츠 18% · 조각 82% 그대로의 비율)
   const pw = S.pipe ? 0 : nW < 1 ? 1 : 0.08 + 0.92 * Math.exp(-(nW - 1) / 1.8);
   const rg = subG(), r = rg();
+  if (S.tutG && S.tutG.length) {   // 튜토리얼 (T50): 처음 두 번은 정해 둔 결과 (파츠 -> 강화 조각)
+    if (S.tutG.shift() === 'p') { const item = { kind: 'p', id: TUT.part, g: 0 }; addItem(item); return { ok: true, item }; }
+    const n = BAL.bundle(c, rg); addShards(n); return { ok: true, item: { kind: 's', n } };
+  }
   if (hasPact('smuggle') && rg() < PACT.smuggleMiss) return { ok: true, item: { kind: 'x' }, miss: true };   // 밀수: 비용만 나가고 꽝
   let item;
   if (r < pw) item = randomWeapon(nW < 4, rg);
@@ -4869,6 +4873,16 @@ function m3Fill(b, fy) {   // 판을 새로 채운다 (아무렇게나 깐다)
   }
   b.jw = null; b.sw = null;   // 판에 걸린 보스 능력 예고도 새 판과 함께 사라진다 (굳은 칸, 황금 블록도)
 }
+// 튜토리얼 (T50): 첫 웨이브 판을 블록 하나만 밀면 가운데 무기(k)가 이어지게 놓는다. k 의 0행에는 왼쪽 무기 종류, 왼쪽 0행과 k 의 1·2행에는 k 의 종류.
+// 왼쪽 블록을 오른쪽으로 밀면 두 무기가 모두 이어진다. 돌려주는 값: 밀 블록 칸과 방향
+const TUT = { part: 'heat', k: 2 };
+function tutBoard() {
+  const b = S && S.m3, k = TUT.k, a = S && S.slots[k], l = S && S.slots[k - 1];
+  if (!b || !a || !l || a.type === l.type) return null;
+  const N = b.C, set = (i, t) => { const o = b.g[i]; o.s = t; delete o.ru; delete o.sl; delete o.gh; delete o.ghw; delete o.st; delete o.hm; };
+  set(k, l.type); set(k - 1, a.type); set(k + N, a.type); set(k + 2 * N, a.type);
+  return { i: k - 1, dx: 1, dy: 0 };
+}
 function m3New() {
   const b = { mode: 'pipe', R: 5, C: LANES, g: null, id: 0, ev: [] };
   m3Fill(b);
@@ -5535,7 +5549,7 @@ const Core = {
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, BOSS_PG, genBan, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, tutBoard, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, mixedPut, pipeLinks, pipeRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
