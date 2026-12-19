@@ -14,14 +14,18 @@ const A = require('./arena.js');
 const FAKE_D = [0.25, 1, 3];
 const TEAMS = { a: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla'], b: ['rail', 'mortar', 'acid', 'shotgun', 'pulse'] };
 // 변형: g = 필터 등급 (2 영웅 n=2, 3 전설 n=1), b = FILT.b, c = blkCut (필터 없이 따로)
-const VAR = { hA: { g: 2, b: 0 }, hB: { g: 2, b: 1 }, lA: { g: 3, b: 0 }, lB: { g: 3, b: 1 }, c50: { c: 0.5 }, c100: { c: 1 } };
+const VAR = { hA: { g: 2, b: 0 }, hB: { g: 2, b: 1 }, lA: { g: 3, b: 0 }, lB: { g: 3, b: 1 }, c50: { c: 0.5 }, c100: { c: 1 }, r2: { h: 2 }, r4: { h: 4 }, r8: { h: 8 },
+  p0: { g: 0, b: 0 }, p1: { g: 1, b: 0 }, p2: { g: 2, b: 0 }, p3: { g: 3, b: 0 } };   // r = 물길 잔류 초만 (D), p = 지금 정화 필터 등급 그대로
 const SCN = {
   aligned: { boss: 'giant', mv: 0, keys: ['hA', 'hB', 'lA', 'lB'], align: 1 },
   fixed5: { boss: 'giant', mv: 1, keys: ['hB', 'lB'] },
   corrode: { boss: 'corrode', mv: 1, keys: ['c50', 'c100'] },
   jammer: { boss: 'jammer', mv: 1, keys: ['c50', 'c100'] },
   ghost: { boss: 'ghost', mv: 1, keys: ['c50', 'c100'] },
+  jumble: { boss: 'jumble', mv: 1, keys: [] },
+  stone: { boss: 'stone', mv: 1, keys: [] },
 };
+// --keys 로 장면마다 잴 변형을 바꿈 (예: --keys r2,r4,r8)
 function spec(Core, j) {
   const team = TEAMS[j.team], sc = SCN[j.scn], vr = VAR[j.key];
   return { team, wn: j.wn, v: 'mix', boss: sc.boss, links: 5, mv: sc.mv,
@@ -29,7 +33,7 @@ function spec(Core, j) {
       C.FILT.b = vr && vr.b != null ? vr.b : 1;
       for (let k = 0; k < 5; k++) S.slots[k].parts = [null, null, null];
       if (j.key.startsWith('f')) for (let k = 0; k < 5; k++) { S.slots[k].parts[0] = { id: '_pa' + j.key.slice(1), g: 3 }; C.dirty(S.slots[k]); }
-      S.base.parts = [vr && vr.g ? { id: 'filter', g: vr.g } : vr && vr.c ? { id: '_c' + Math.round(vr.c * 100), g: 3 } : null, null, null, null]; C.bdirty();
+      S.base.parts = [vr && vr.g != null ? { id: 'filter', g: vr.g } : vr && vr.c ? { id: '_c' + Math.round(vr.c * 100), g: 3 } : vr && vr.h ? { id: '_h' + vr.h, g: 3 } : null, null, null, null]; C.bdirty();
       for (const w of S.slots) C.dirty(w);
       if (sc.align) { C.m3Fill(S.m3, 0); C.boardAlign(S.m3); }
     } };
@@ -37,17 +41,20 @@ function spec(Core, j) {
 if (!isMainThread) {
   const Core = A.init(process.env.BENCH_CORE);
   for (const d of FAKE_D) Core.PARTS['_pa' + d] = { name: 'fake', min: 0, v: [d, d, d, d], ap: (s, v) => { s.dmgPct += v; } };
+  for (const h of [2, 4, 8]) Core.PARTS['_h' + h] = { base: true, name: 'fakeH', min: 0, v: [h, h, h, h], ap: (s, v) => { s.pipeHold = v; } };
   for (const c of [50, 100]) Core.PARTS['_c' + c] = { base: true, name: 'fakeC', min: 0, v: [c, c, c, c], ap: (s, v) => { s.blkCut = v / 100; } };
   parentPort.on('message', (j) => {
     if (!j) process.exit(0);
+    if (j.keys) SCN[j.scn].keys = j.keys;
     const r = A.findM(spec(Core, j), j.seeds);
     parentPort.postMessage(Object.assign({}, j, { lnM: r.lnM, fail: r.fail }));
   });
 } else {
   const args = process.argv.slice(2), val = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-  const N = +val('--seeds', 8), WN = +val('--wn', 10), TS = val('--teams', 'a,b').split(','), TAG = val('--tag', 'w' + WN), SC = val('--scn', Object.keys(SCN).join(',')).split(',');
+  const N = +val('--seeds', 8), WN = +val('--wn', 10), TS = val('--teams', 'a,b').split(','), TAG = val('--tag', 'w' + WN), SC = val('--scn', Object.keys(SCN).join(',')).split(','), KS = val('--keys', '');
+  if (KS) for (const k of SC) SCN[k].keys = KS.split(',');
   const seeds = Array.from({ length: N }, (_, i) => i + 1), jobs = [];
-  for (const team of TS) for (const scn of SC) for (const key of ['none', ...FAKE_D.map((d) => 'f' + d), ...SCN[scn].keys]) jobs.push({ team, scn, key, wn: WN, seeds });
+  for (const team of TS) for (const scn of SC) for (const key of ['none', ...FAKE_D.map((d) => 'f' + d), ...SCN[scn].keys]) jobs.push({ team, scn, key, wn: WN, seeds, keys: SCN[scn].keys });
   const out = [], t0 = Date.now(); let next = 0, done = 0;
   const finish = () => {
     const R = {}, L = [`정화 필터 시험장 (tools/filter_arena.js) 웨이브 ${WN}, 시드 ${N}, ${((Date.now() - t0) / 60000).toFixed(1)}분`, '단위: 모든 무기 공격력 +%어치 (기지 파츠 영웅 예산 12, 전설 30)'];

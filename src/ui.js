@@ -10526,7 +10526,7 @@ function drawPipeTags(S, H) {
   ctx.font = '14px "Do Hyeon", sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = oa;   // 웨이브를 막음: 판의 물길과 함께 꺼진다
   for (let k = 0; k < C.LANES; k++) {
     const w = S.slots[k]; if (!w) continue;
-    const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], on = fr || n >= C.pipeP().need, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : C.pipeRate(n)) * spRate(w) - 1) * 100);   // fr: 유격 동력기 (T18)
+    const n = L[k][0], x = (k + 0.5) * C.LW, fr = !!L[k][3], lr = C.linkRate(w, n, 0), on = fr || lr > 0, pc = Math.round(((fr ? 1 + (w.mvT > 0 ? C.stats(w).roam : 0) : lr) * spRate(w) - 1) * 100);   // fr: 유격 동력기 (T18). lr: 물길 잔류(정화 필터) 포함
     ctx.fillStyle = w.sz ? AB_COL.lock : w.gz && on ? TC.ghost : on ? C.WEAPONS[w.type].color : rgba(theme.v.ink || '#000', 0.45);
     const sp = sel && sel.from === 'slot' && sel.k === k && C.actReady(k) ? (apK === k ? ' ' : '한 번 더') : '';   // 사신의 서약·왕수: 한 번 눌렀음 (한 번 더 누르면 켜진다)
     ctx.fillText(sp || (w.sz ? '봉쇄' : w.gz && on ? '회복' : on ? (pc ? '공속 ' + (pc > 0 ? '+' : '') + pc + '%' : '공속 보통') : '꺼짐'), x, H - 22);

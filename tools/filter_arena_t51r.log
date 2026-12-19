@@ -1,0 +1,14 @@
+[5/70] [10/70] [15/70] [20/70] [25/70] [30/70] [35/70] [40/70] [45/70] [50/70] [55/70] [60/70] [65/70] [70/70] 정화 필터 시험장 (tools/filter_arena.js) 웨이브 10, 시드 8, 26.8분
+단위: 모든 무기 공격력 +%어치 (기지 파츠 영웅 예산 12, 전설 30)
+팀 a: blaster,shotgun,laser,pulse,tesla
+  corrode  r2 3.8  r4 7.6  r8 11.1
+  jammer   r2 5.0  r4 6.7  r8 9.2
+  ghost    r2 1.0  r4 2.7  r8 6.2
+  jumble   r2 5.8  r4 7.1  r8 5.9
+  stone    r2 6.2  r4 8.0  r8 7.3
+팀 b: rail,mortar,acid,shotgun,pulse
+  corrode  r2 7.6  r4 2.5  r8 4.8
+  jammer   r2 2.1  r4 5.2  r8 3.8
+  ghost    r2 2.7  r4 1.3  r8 4.5
+  jumble   r2 1.5  r4 3.0  r8 4.3
+  stone    r2 2.4  r4 6.3  r8 3.4
