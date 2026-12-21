@@ -10,6 +10,7 @@
    계산하는 줄(보상): 측정 없이 core 와 환산식(tools/econ.js)으로 매번 다시 셈.
    정의 사본은 core 의 수치(표의 값)만 담는다. 기구(코드)를 바꾸면 그 항목을 손으로 다시 잰다(--measure).
    항목의 값은 다른 항목에 조금 기댄다(보스 = 보스 10종 평균 대비, 웨이브 종류 = 거대체 웨이브 대비, 무기 = 무기 8종 평균 대비). 기준이 되는 항목을 크게 바꾸면 그 묶음을 다 다시 잰다.
+   파츠·증강(무기·기지)은 표에 옮기지 않고 판정 도구(ntable.js·value.js)를 불러 같이 알린다 (T52).
    사용: node tools/budget.js              검사 (문제만)
          node tools/budget.js --all        모든 줄
          node tools/budget.js --sync       wgap.json·btab.json 의 측정을 표로 옮기고 새 항목 줄을 만듦 (잰 뒤 한 번)
@@ -238,9 +239,38 @@ function check(C, all) {
   const cnt = (k) => Object.keys(B.items).filter((x) => x.startsWith(k + '.')).length;
   L.push('안: ' + Object.keys(KIND).filter((k) => ok[k]).map((k) => `${KIND[k]} ${ok[k]}/${k === 'reward' ? rw.filter((r) => r.lo != null).length : cnt(k)}`).join(', '));
   if (Object.keys(pend).length) L.push('목표·측정 없음(도구 없음·못 잼): ' + Object.keys(pend).map((k) => `${KIND[k]} ${pend[k]}개`).join(', '));
-  L.push('파츠·증강은 이 표 밖: node tools/ntable.js');
+  const it = items(C);
+  L.push(`파츠·증강 (등급마다 한 칸): 무기 ${it.nW}칸, 기지 ${it.nB}칸 중 밖 ${it.out.length}개, 다시 잼 ${it.stale.length}개` + (it.okd.length ? `, 밖이지만 정한 대로 둔 것 ${it.okd.length}개` : ''));
+  for (const x of it.out.concat(it.stale)) L.push('  ' + x);
+  if (all) for (const x of it.okd) L.push('  (둠) ' + x);
+  const nAll = nBad + it.out.length + it.stale.length;
+  L.push('여기서 안 보는 것: 특별 파츠·진화 노드의 세기(sp_arena.js·skill_eq.js), 코드 변경(node tools/mech.js), 여럿을 합쳤을 때(node tools/combo.js)');
   if (all) { L.push(''); L.push('== 모든 줄 =='); for (const r of rows) L.push(`  ${r[0]} ${r[1]}: ${r[2]} - ${r[3]}${r[4] ? ' (' + r[4] + ')' : ''}`); }
-  return { txt: L.join('\n'), nBad };
+  return { txt: L.join('\n'), nBad: nAll };
+}
+// 파츠·증강 (T52): 표에 옮기지 않고 판정 도구를 그대로 불러 모은다. 무기 것은 대응표(ntable.js, 측정), 기지 것은 계산기(value.js)
+//   OKAY = 밖이지만 그대로 두기로 정한 칸 (항목.등급: 까닭)
+const OKAY = { 'bbomb.3': '계산기가 못 따라가 추정으로 정함 2026-12-18 (T47j 다음, balance_log)',
+  'spread.1': '사용자 확정 2026-12-18 (T47k, 정수 2명)', 'spread.2': '사용자 확정 2026-12-18 (T47k)',
+  'filter.0': '계산기가 못 셈, 시험장 filter_arena.js 로 잼 (T51)', 'filter.1': '계산기가 못 셈, 시험장 filter_arena.js 로 잼 (T51)' };
+function items(C) {
+  const N = require('./ntable.js'), V = require('./value.js'), GR = ['일반', '희귀', '영웅', '전설'], o = { nW: 0, nB: 0, out: [], okd: [], stale: [] };
+  const put = (id, g, txt) => { const k = id + '.' + g; if (OKAY[k]) o.okd.push(txt + ' - ' + OKAY[k]); else o.out.push(txt); };
+  for (const id of C.WEAPON_PART_IDS.concat(Object.keys(C.AUGS).filter((x) => C.AUGS[x].for !== 'base' && C.AUGS[x].pool !== false))) {
+    if (id === 'gold' || id === 'a_gold') continue;   // 재화는 화력으로 안 셈
+    const D = C.PARTS[id] || C.AUGS[id];
+    for (let g = D.min || 0; g <= (D.max != null ? D.max : 3); g++) {
+      const J = N.judgeItem(id, g); o.nW++;
+      if (!J) { o.stale.push(`${id} ${D.name} ${GR[g]}: 측정 없음`); continue; }
+      const old = Object.keys(J.per).filter((t) => J.per[t].how === '다시 잼');
+      if (old.length) o.stale.push(`${id} ${D.name} ${GR[g]}: 잰 뒤 수치가 바뀜 (${old.join(', ')})`);
+      if (J.flag) put(id, g, `${id} ${D.name} ${GR[g]}: 예산의 ${J.r.toFixed(2)}배 (목표 0.90~1.10, ${J.best})`);
+    }
+  }
+  const T = V.buildTables();
+  for (const r of T.base) o.nB += Object.keys(r.g).length;
+  for (const f of T.flags) if (f.kind.startsWith('기지')) put(f.label.split(' ')[0], f.g, `${f.label} ${GR[f.g]}: 예산의 ${f.r.toFixed(2)}배 (목표 0.90~1.10, 계산기)`);
+  return o;
 }
 function measure(C, ids) {
   const cp = require('child_process'), run = (a) => { console.log('> node ' + a.join(' ')); const r = cp.spawnSync(process.execPath, a, { stdio: 'inherit', cwd: path.join(__dirname, '..') }); if (r.status) process.exit(r.status); };
