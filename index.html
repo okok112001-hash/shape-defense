@@ -8057,6 +8057,13 @@ const Snd = (function () {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.03);
   }
+  function sweep(dur, vol, f0, f1, q, delay) {   // 대역 필터가 f0 → f1 로 미끄러지는 잡음 (휙 하는 바람 소리), 가운데서 가장 큼
+    const t = ac.currentTime + (delay || 0), src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noise; f.type = 'bandpass'; f.Q.value = q || 1;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.03);
+  }
   const seq = (type, notes, dur, vol, gap) => notes.forEach((f, i) => tone(type, f, f, dur, vol, gap * i));
   function pad(type, f, dur, vol, delay, att) {   // 천천히 차올라 길게 사라지는 음 (부드러운 끝맺음)
     const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(), a = att || 0.05;
@@ -8142,7 +8149,11 @@ const Snd = (function () {
     cratedrop: [200, () => { tone('sine', 1100, 420, 0.3, 0.03); hiss(0.25, 0.03, 1800, 0.8, 'bandpass'); }],                                        // 떨구기: 짧게 떨어지는 휘익
     crateland: [200, () => { tone('sine', 150, 55, 0.2, 0.2); hiss(0.14, 0.13, 650, 0.8, 'lowpass'); tone('triangle', 330, 190, 0.07, 0.06, 0.01); }],   // 땅에 닿음: 나무 상자 쿵
     crateopen: [250, () => { hiss(0.05, 0.17, 2800, 2, 'bandpass'); tone('square', 950, 280, 0.06, 0.04); hiss(0.22, 0.13, 620, 0.7, 'lowpass', 0.02); [784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.12, 0.07, 0.08 + i * 0.06)); }],   // 깨짐: 나무가 쩍 갈라지고 반짝
-    dash: [300, () => { hiss(0.34, 0.2, 700, 0.8); tone('sawtooth', 240, 70, 0.3, 0.07); tone('sine', 90, 45, 0.3, 0.12, 0.05); }],                   // 돌격체 돌진: 휙 하고 밀고 내려오는 소리
+    dash: [300, () => {                                                                                                // 돌격체 돌진: 콧김 "푸흥" → 높게 스치는 "휙" → 발굽 "다그닥" (기지 피해의 낮은 쿵·웅과 헷갈리지 않게 낮은 음은 뺌)
+      hiss(0.07, 0.2, 1300, 1.6, 'bandpass'); hiss(0.1, 0.17, 1000, 1.6, 'bandpass', 0.09);
+      sweep(0.3, 0.32, 700, 3600, 1.3, 0.17); sweep(0.26, 0.1, 1500, 5200, 2, 0.2);
+      for (let i = 0; i < 3; i++) { tone('triangle', 640 - i * 40, 380, 0.03, 0.08, 0.3 + i * 0.065); hiss(0.02, 0.1, 3000, 2.5, 'bandpass', 0.3 + i * 0.065); }
+    }],
     gen: [40, () => seq('triangle', [988, 1319], 0.1, 0.1, 0.07)],
     ok: [30, () => seq('triangle', [523, 659, 784], 0.1, 0.12, 0.06)],
     fail: [30, () => tone('sawtooth', 220, 110, 0.22, 0.07)],
