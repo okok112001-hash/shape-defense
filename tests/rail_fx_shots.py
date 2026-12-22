@@ -1,6 +1,6 @@
-"""저격포 진화 연출 캡처 (2026-12-11): 다중 조준(꺾쇠가 붙음 → 차례의 조준 → 일제 사격)과 이중 저격의 때(주 저격 → 이중 저격 → 점사).
+"""저격포 진화 연출 캡처 (2026-12-11): 이중 저격의 때(주 저격 → 이중 저격 → 점사).
    시간을 늦춰(requestAnimationFrame·performance.now 배율) 찍고 한 장에 모은다.
-   python tests/rail_fx_shots.py [테마,…] -> dist/railfx/<테마>_lock.png, <테마>_volley.png, <테마>_twin.png"""
+   python tests/rail_fx_shots.py [테마,…] -> dist/railfx/<테마>_twin.png"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -39,23 +39,8 @@ async def wait(pg, cond, ms=20000):
         await pg.wait_for_timeout(20)
     return False
 async def run(b, TH):
-    # 1) 다중 조준: 꺾쇠가 붙는 동안 (보통 빠르기의 0.25배), 차례의 조준과 일제 사격 (0.06배)
-    c, pg, errs = await setup(b, TH, "{burst:3,twinsn:2,multiaim:1}")
-    await pg.wait_for_timeout(4000)
-    ok = await wait(pg, "(()=>{const w=Core.S.slots[2];return w.maT&&w.maT.length>=3&&w.n%4===3;})()")
-    await pg.evaluate("__slow(0.25)"); fs = []
-    for i in range(12):
-        f = os.path.join(OUT, f'_{TH}_l{i}.png'); await pg.screenshot(path=f); fs.append(f); await pg.wait_for_timeout(150)
-    sheet(fs, f'{TH}_lock.png')
-    await pg.evaluate("__slow(1)")
-    await wait(pg, "(()=>{const w=Core.S.slots[2];return w.aimT>0&&w.n%4===0;})()")
-    await pg.evaluate("__slow(0.06)"); fs = []
-    for i in range(18):
-        f = os.path.join(OUT, f'_{TH}_v{i}.png'); await pg.screenshot(path=f); fs.append(f); await pg.wait_for_timeout(260)
-    sheet(fs, f'{TH}_volley.png')
-    print('lock', ok, 'errs', errs); await c.close()
-    # 2) 이중 저격 + 점사: 주 저격 → 이중 저격 → 점사 (0.06배)
-    c, pg, errs = await setup(b, TH, "{burst:3,twinsn:2}")
+    # 이중 저격 + 점사: 주 저격 → 이중 저격 → 점사 (0.06배)
+    c, pg, errs = await setup(b, TH, "{burst:3,twinsn:3}")
     await pg.wait_for_timeout(4000)
     await wait(pg, "(()=>{const w=Core.S.slots[2];return w.aimT>0;})()")
     await pg.evaluate("__slow(0.06)"); fs = []

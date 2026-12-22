@@ -5,7 +5,7 @@
      git show HEAD:index.html > dist/before.html            # 비교 기준
      python tools/draw_bench.py paper dist/before.html none none none none
      python tools/draw_bench.py paper index.html none none none none
-     python tools/draw_bench.py paper index.html none none drawFireStrip VX.glow   # 함수를 꺼 보며 범인 찾기
+     python tools/draw_bench.py paper index.html none none drawField VX.glow   # 함수를 꺼 보며 범인 찾기
      DRAW_TEAM=mortar python tools/draw_bench.py paper index.html none none none   # 박격포 다섯 자루 (줄마다 무거운 조합, T5a)
      DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무, mortar 는 T33i 나무, tesla 는 T33j 나무, blaster 는 T33e 나무, shotgun 은 T33f 나무, laser 는 T33g 나무, rail 은 T33k 나무, acid 는 T33l 나무 (가지 둘씩)
      DRAW_FLING=1 python tools/draw_bench.py paper index.html none none none     # 큰 한 방에 쓰러지는 적(fling) 40개를 늘 띄워 둔다 (T10c. 기준 html 은 fling 을 그리지 않아 그 비용이 빠진다)
@@ -35,7 +35,7 @@ FOE = '''() => { const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemie
   if (S.m3) { const b = S.m3, own = S.slots.map(w => w && w.type), rest = Object.keys(Core.WEAPONS).filter(t => own.indexOf(t) < 0), same = own.every(t => t === own[0]);   // 연결 모드: 판이 무작위면 무기가 꺼져 측정이 흔들리므로
     for (let k = 0; k < b.C; k++) for (let r = 0; r < b.R; r++) { const o = b.g[r * b.C + k]; o.s = r < (same ? 1 : 3) && own[k] ? own[k] : rest[(r + k) % rest.length]; o.st = 0; } }   // 무기마다 3칸을 이어 보통 공속 (같은 무기 다섯이면 0행만, 다섯이 한 줄로 이어져 1.5배)
   const add = (type, x, y) => { const d = Core.ENEMIES[type]; S.enemies.push({ type, lane: Math.max(0, Math.min(4, Math.floor(x / 100))), x, y, r: d.r, hp: 1e15, maxHp: 1e15, speed: 0, leak: d.leak, gold: 0, boss: false, born: S.t,
-    slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9 }); };
+    slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fcB: null, fcN: 0, fcT: 0 }); };
   for (let i = 0; i < 20; i++) add(i % 5 === 4 ? 'heavy' : 'basic', 50 + (i % 5) * 100 + ((i * 37) % 30 - 15), H - 60 - ((i * 53) % 9) * 38); }'''
 async def main():
     theme = sys.argv[1] if len(sys.argv) > 1 else 'paper'; name = sys.argv[2] if len(sys.argv) > 2 else 'next/index.html'; sets = sys.argv[3:] or ['none']
@@ -62,27 +62,27 @@ window.__game = {'''
           const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster', 'shotgun', 'laser'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
           T.forEach((t, k) => { if (S.pipe) Core.test.give(t, k); else Core.equipWeapon(Core.test.give(t), k); });   // 연결 모드는 칸을 줘야 바뀐다 (T33h-그림 전에는 처음 무작위 무기 그대로 쟀음)
           Core.test.evolveAll();
-          const SK = { blaster: [[5,5,1],[0,0,0],[5,4,0]], shotgun: [[0,0,0],[5,4,0],[5,5,1]], laser: [[5,5,1],[0,0,0],[5,4,0]], pulse: [[0,0,0],[5,5,1],[5,4,0]] };
-          const MK = [[[5,5,1],[5,4,0],[0,0,0]], [[0,0,0],[5,5,1],[5,4,0]], [[5,4,0],[0,0,0],[5,5,1]], [[5,5,1],[0,0,0],[5,4,0]], [[0,0,0],[5,4,0],[5,5,1]]];
-          const PSK = [{novab: 3, echo: 2, twinstar: 1, orbb: 3, reson: 2, meteor: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2, rwback: 1}, {novab: 3, echo: 2, afterg: 1, ripple: 3, rwmulti: 2, rwback: 1},
-            {orbb: 3, reson: 2, meteor: 1, fieldb: 3, well: 2, antigrav: 1}, {ripple: 3, rwmulti: 2, rwback: 1, buffer: 3, guard: 2, timewarp: 1}];   // T33h 펄스 나무 (2026-12-11: 반중력 액티브, 보루) (DRAW_TEAM=pulse, 기준 html 은 모르는 노드를 버림)
-          const MSK = [{nukeb: 3, shockw: 2, reactor: 1, crackb: 3, aftersh: 2, bigquake: 1}, {carpet: 3, bombbay: 1, airstrike: 1, nukeb: 3, shockw: 2, fallout: 1}, {missile: 3, mirv: 2, twinm: 1, crackb: 3, aftersh: 2, delayf: 1},
-            {nukeb: 3, shockw: 2, fallout: 1, missile: 3, mirv: 2, twinm: 1}, {crackb: 3, aftersh: 2, delayf: 1, carpet: 3, bombbay: 1, airstrike: 1}];   // T33i 박격포 나무 (가지 둘씩, 기준 html 은 모르는 노드를 버림)
-          const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2, hvarc: 1}, {thunderb: 3, efield: 2, cloud: 1, ballb: 3, spark: 2, twinball: 1}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
-            {arcb: 3, longarc: 2, hvarc: 1, thunderb: 3, efield: 2, cloud: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // T33j 전격기 나무 (가지 둘씩, 기준 html 은 모르는 노드를 버림)
-          const BSK = [{gatling: 3, spray: 1, heatw: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {turret: 3, twinturr: 1, drone: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {turret: 3, twinturr: 1, volley: 1, gatling: 3, spray: 1, heatw: 1},
-            {gatling: 3, spray: 1, endless: 1, turret: 3, twinturr: 1, volley: 1}, {stick: 3, pfspread: 2, uboom: 3, pfmove: 1, turret: 3, twinturr: 1, drone: 1}];   // T33e 블래스터 나무 (DRAW_TEAM=blaster, 가지 둘씩)
-          const GSK = [{slugb: 3, twoshot: 1, homer: 1, mineb: 3, quickm: 2, chainm: 3, clay: 1}, {flameb: 3, sea: 2, dragon: 1, slugb: 3, twoshot: 1, homer: 1}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, flameb: 3, sea: 2},
-            {slugb: 3, twoshot: 1, homer: 1, flameb: 3, sea: 2, dragon: 1}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, slugb: 3, twoshot: 1, homer: 1}];   // T33f 산탄포 나무 (DRAW_TEAM=shotgun, 가지 둘씩)
-          const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, frostb: 3, frostsp: 2, shatter: 1}, {prismb: 3, mirror: 2, rainbow: 1, meltb: 3, ember: 2, vanish: 1}, {frostb: 3, frostsp: 2, shatter: 1, prismb: 3, mirror: 2, rainbow: 1},
-            {holdb: 3, lens: 2, always: 1, overload: 1, prismb: 3, mirror: 2}, {meltb: 3, ember: 2, vanish: 1, frostb: 3, frostsp: 2, shatter: 1}];   // T33g 레이저 나무 (DRAW_TEAM=laser, 가지 둘씩)
+          // 무기마다 다섯 조합 (칸 번호대로). 모르는 노드는 버려지므로 예전 html 과 견줄 때는 남은 노드만 비교된다. 실제 형태 그대로는 DRAW_SIDE=full
+          const PSK = [{fieldb: 3, well: 2, collapse: 1, novab: 3, echo: 2}, {buffer: 3, guard: 2, timewarp: 1, ripple: 3, rwmulti: 2}, {fieldb: 3, well: 2, antigrav: 1, novab: 3, echo: 2},
+            {fieldb: 3, well: 2, antigrav: 1, buffer: 3, guard: 2, timewarp: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2}];   // 펄스 (반중력은 액티브)
+          const MSK = [{nukeb: 3, shockw: 2, reactor: 1, crackb: 3, aftersh: 2, bigquake: 1}, {nukeb: 3, shockw: 2, fallout: 1, dud: 3, tacnuke: 3}, {crackb: 3, aftersh: 2, delayf: 1, softgr: 3, pillar: 3},
+            {nukeb: 3, shockw: 2, fallout: 1, crackb: 3, aftersh: 2, delayf: 1}, {crackb: 3, aftersh: 2, bigquake: 1, softgr: 3, tacnuke: 3}];   // 박격포
+          const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2}, {thunderb: 3, efield: 2, cloud: 1, ballb: 3, spark: 2, twinball: 1}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
+            {arcb: 3, longarc: 2, thunderb: 3, efield: 2, cloud: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // 전격기 (폭풍은 구름 재료, T53c5)
+          const BSK = [{gatling: 3, spray: 3, heatw: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {turret: 3, twinturr: 1, drone: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {turret: 3, twinturr: 1, volley: 1, gatling: 3, spray: 3, heatw: 1},
+            {gatling: 3, spray: 3, endless: 1, turret: 3, twinturr: 1, volley: 1}, {stick: 3, pfspread: 2, uboom: 3, pfmove: 1, turret: 3, twinturr: 1, drone: 1}];   // 블래스터 (지원 사격은 드론 재료, T53c4)
+          const GSK = [{slugb: 3, twoshot: 2, homer: 1, mineb: 3, quickm: 2, chainm: 3, clay: 1}, {slugb: 3, twoshot: 2, homer: 1, clash: 3, pointbl: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, bait: 3},
+            {slugb: 3, twoshot: 2, homer: 1, mineb: 3, bait: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, slugb: 3, twoshot: 2, homer: 1}];   // 산탄포
+          const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, thickb: 3, dazzle: 2}, {prismb: 3, mirror: 2, rainbow: 1, scatter: 3, gather: 3}, {holdb: 3, lens: 2, prismb: 3, mirror: 2, rainbow: 1},
+            {holdb: 3, lens: 2, always: 1, overload: 1, prismb: 3, mirror: 2}, {prismb: 3, mirror: 2, rainbow: 1, thickb: 3, dazzle: 2}];   // 레이저
           const ASK = [{strongac: 3, dsvb: 2, wangsu: 1, blob: 3, breed: 2, kingb: 1}, {rainb: 3, downpour: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, rainb: 3},
             {strongac: 3, dsvb: 2, wangsu: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, strongac: 3, dsvb: 2, wangsu: 1}];   // T33l 산성 분사기 나무 (DRAW_TEAM=acid, 가지 둘씩. 왕수는 쓸 수 있으면 바로)
-          const RSK = [{beacon: 3, bwatch: 2, bboom: 1, laserm: 3, markv: 2, crack: 1}, {burst: 3, twinsn: 2, multiaim: 1, beacon: 3, bwatch: 2, bboom: 1}, {overkill: 3, relay: 2, streak: 1, laserm: 3, markv: 2},
-            {beacon: 3, bwatch: 2, bboom: 1, burst: 3, twinsn: 2, multiaim: 1}, {laserm: 3, markv: 2, crack: 1, beacon: 3, bwatch: 2}];   // T33k 저격포 나무 (DRAW_TEAM=rail, 가지 둘씩)
+          const RSK = [{laserm: 3, markv: 2, crack: 1, burst: 3, beacon: 3}, {burst: 3, twinsn: 3, beacon: 3, trail: 3}, {overkill: 3, relay: 2, streak: 1, twinsn: 3, trail: 3},
+            {beacon: 3, burst: 3, twinsn: 3, overkill: 3, relay: 2}, {laserm: 3, markv: 2, crack: 1, beacon: 3, twinsn: 3}];   // 저격포
+          const NSK = { acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
           if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
           if (team === 'pulse' && Core.agReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.agReady(k)) Core.act(k); }, 300);   // 반중력 (액티브)
-          S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'acid' && Core.AC ? Object.assign({}, ASK[k]) : team === 'rail' ? Object.assign({}, RSK[k]) : team === 'laser' ? Object.assign({}, LSK[k]) : team === 'blaster' ? Object.assign({}, BSK[k]) : team === 'shotgun' ? Object.assign({}, GSK[k]) : team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : team === 'tesla' ? Object.assign({}, TSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
+          S.slots.forEach((w, k) => { w.skp = 20; w.sk = Object.assign({}, NSK[w.type][k]); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         if os.environ.get('DRAW_SIDE'):         # T53c1b: 실제 형태 하나씩 (칸마다 번갈아). full = 형태의 노드 모두, base = 새 노드 18개를 뺀 것
             await pg.evaluate('''(full) => { const N = ['tracer','lastbelt','deepst','clash','pointbl','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','pillar','static','rebound','trail','blobpop'];
@@ -91,14 +91,14 @@ window.__game = {'''
         await pg.evaluate(FOE)
         await pg.evaluate('() => { const P = Core.S.prep; if (P) P.rdy = 0; }')   # 웨이브 앞 준비 시간(T17e)을 건너뜀: 그동안은 무기가 쏘지 않아 연출이 빠진 채 재었다 (T53c1b 에서 고침)
         if os.environ.get('DRAW_FLING'):
-            await pg.evaluate('''() => { const o = Core.step, K = ['nova', 'nuke', 'dragon', 'ball', 'rain', 'giant', 'slug', 'air'], T = ['basic', 'runner', 'swarm', 'heavy']; let j = 0;
+            await pg.evaluate('''() => { const o = Core.step, K = ['nova', 'nuke', 'ball', 'rain', 'giant', 'slug'], T = ['basic', 'runner', 'swarm', 'heavy']; let j = 0;
               Core.step = (dt) => { o(dt); const S = Core.S; let n = 0; for (const f of S.fx) if (f.k === 'fling') n++;
-                for (; n < 40; n++, j++) S.fx.push({ k: 'fling', d: 0.8, t: 0.8 * ((j * 0.37) % 1), x: 40 + (j * 83) % 420, y: 120 + (j * 151) % 480, r: 19, ty: T[j % 4], ax: Math.cos(j), ay: -Math.abs(Math.sin(j)), b: K[j % 8] }); }; }''')
+                for (; n < 40; n++, j++) S.fx.push({ k: 'fling', d: 0.8, t: 0.8 * ((j * 0.37) % 1), x: 40 + (j * 83) % 420, y: 120 + (j * 151) % 480, r: 19, ty: T[j % 4], ax: Math.cos(j), ay: -Math.abs(Math.sin(j)), b: K[j % 6] }); }; }''')
         if os.environ.get('DRAW_T11'):          # T11: 적 절반이 정예, 돌격체(예고와 돌진을 되풀이)와 시계체(웨이브를 빠르게). 예전 html 은 같은 자리에 거대체 둘 (새 보스를 모른다)
             await pg.evaluate('''() => { const S = Core.S, nw = !!Core.BOSS_IDS, H = Core.H;
               S.enemies.forEach((e, i) => { if (i % 2) e.elite = 1; });
               const add = (type, x, y) => { const d = Core.ENEMIES[type]; const e = { type, lane: Math.floor(x / 100), x, y, r: d.r, hp: 1e15, maxHp: 1e15, speed: 0, leak: d.leak, gold: 0, boss: true, born: S.t - 1,
-                slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9 };
+                slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fcB: null, fcN: 0, fcT: 0 };
                 if (type === 'charge') e.ch = { ph: 0, t: 0.3, to: e.lane }; S.enemies.push(e); };
               add(nw ? 'charge' : 'giant', 150, H * 0.22); add(Core.STONE ? 'stone' : nw ? 'clock' : 'giant', 350, H * 0.3); add(Core.STONE ? 'jumble' : nw ? 'thief' : 'giant', 250, H * 0.42);
               add(Core.GHOST ? 'ghost' : 'giant', 50, H * 0.5);   // T13a: 망령체 (예전 html 은 그 자리에 거대체)
@@ -107,18 +107,18 @@ window.__game = {'''
             await pg.evaluate('''(L) => { const S = Core.S, H = Core.H;
               L.split(',').forEach((type, i) => { const d = Core.ENEMIES[type], x = 90 + (i * 160) % 360, y = H * (0.2 + 0.14 * i);
                 S.enemies.push({ type, lane: Math.floor(x / 100), x, y, r: type === 'giant' && Core.GIANT ? Core.GIANT.r : d.r, hp: 1e15, maxHp: 2e15, speed: 0, leak: d.leak, gold: 0, boss: true, born: S.t - 1, abT: 99,
-                  slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9 }); }); }''', os.environ['DRAW_BOSS'])
+                  slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fcB: null, fcN: 0, fcT: 0 }); }); }''', os.environ['DRAW_BOSS'])
         if os.environ.get('DRAW_GOLD'):         # T11②: 황금체 하나와 동전. 예전 html 은 황금 적을 모르므로 같은 자리에 거대체 하나
             await pg.evaluate('''() => { const S = Core.S, nw = !!Core.GOLD, H = Core.H, d = Core.ENEMIES[nw ? 'gold' : 'giant'];
               const e = { type: nw ? 'gold' : 'giant', lane: 2, x: 250, y: H * 0.3, r: d.r, hp: 1e15, maxHp: 2e15, speed: 0, leak: d.leak, gold: 0, boss: true, born: S.t - 1,
-                slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9 };
+                slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fcB: null, fcN: 0, fcT: 0 };
               if (nw) e.gd = { G: 0, mv: 2, to: -1, bt: 1e9, got: 12345, acc: 0 };   // mv, to: T12 전 html 의 레인 옮김 예고 (새 html 은 쓰지 않음)
               S.enemies.push(e);
               if (nw) { const o = Core.step; let acc = 0, j = 0; Core.step = (dt) => { o(dt); acc += dt; while (acc >= 0.1) { acc -= 0.1; j++; S.fx.push({ k: 'coin', d: 1.1, t: 1.1, x: e.x, y: e.y, r: e.r, n: j % 10 ? 1 : 20 }); } }; } }''')
         if os.environ.get('DRAW_CRATE'):        # T11③: 보급 상자. 예전 html 은 보급 상자를 모르므로 같은 자리에 거대체 하나
             await pg.evaluate('''() => { const S = Core.S, nw = !!Core.CRATE, H = Core.H, d = Core.ENEMIES[nw ? 'crate' : 'giant'];
               const e = { type: nw ? 'crate' : 'giant', lane: 2, x: 250, y: H * 0.45, r: d.r, hp: 1e15, maxHp: 2e15, speed: 0, leak: d.leak, gold: 0, boss: true, born: S.t - 1,
-                slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9 };
+                slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fcB: null, fcN: 0, fcT: 0 };
               if (nw) e.cr = { t: 1e9, id: 7 };
               S.enemies.push(e);
               if (nw) { const o = Core.step; let acc = 0, id = 100; Core.step = (dt) => { o(dt); acc += dt; if (!S.crate) Core.test.crate();

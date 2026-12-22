@@ -59,7 +59,7 @@ function defaults() {
   const K0 = { few: 6, swarm: 1.5, mix: 3, boss: 3.5, early: 2.5, wave: 3.5 };
   for (const k of CTX) c[k] = { lf: 0.6, K: K0[k], cc: 0.5, phi: 1, bf: 1 };
   for (const t of WEAPON_IDS) w[t] = { kw: 1, dw: 1, kr: 1, kg: 0.6, ccw: 1, bw: 1, vt: 0.3 };
-  return { c, w, m: { orb: 1, fld: 1, crush: 1, flame: 1, mine: 1, sea: 1, carpet: 1, shock: 1, spray: 1.07, efield: 0.488, arc: 0.596, ball: 0.586, ovk: 0.5, ovkA: 0.55, stk: 1.8, stkT: 0.37, burst: 1.05, mk: 0.74, xf: 3.9, crk: 1.32, rain: 0.954, slime: 0.548, dsv: 0.312, rot: 0.050, big: 0.7 }, x: { aF: 0.8, aS: 0.5, aG: 1.6, Treg: 250, gLuck: 6 } };
+  return { c, w, m: { fld: 1, crush: 1, mine: 1, shock: 1, spray: 1.07, efield: 0.488, arc: 0.596, ball: 0.586, ovk: 0.5, ovkA: 0.55, stk: 1.8, stkT: 0.37, burst: 1.05, mk: 0.74, xf: 3.9, crk: 1.32, rain: 0.954, slime: 0.548, dsv: 0.312, rot: 0.050, big: 0.7 }, x: { aF: 0.8, aS: 0.5, aG: 1.6, Treg: 250, gLuck: 6 } };
 }
 let P = defaults();
 if (fs.existsSync(CAL_FILE)) {
@@ -125,7 +125,7 @@ function thrHits(X, ex, fi, thr) {
   return n;
 }
 function killHits(X, st, bb, thrX) {     // 흔들기(×0.7, ×1, ×1.43) 평균. bb = 보스 비중(즉사 문턱이 안 듣는다)
-  const thr = Math.max(st.vap || 0, thrX || 0);
+  const thr = thrX || 0;
   let s = 0;
   for (const f of [0.7, 1, 1.43]) {
     const x = X * f, a = nSoft(thrHits(x, st.execPct, st.firstPct, thr)), b = thr ? nSoft(thrHits(x, st.execPct, st.firstPct, 0)) : a;
@@ -228,15 +228,6 @@ function model(st, ref, c, lay, PP, vr) {
         sig.push(Math.min(0.9, st.slugKn / (cb.v * Math.max(1, slugT))) * (1 - bb) * Math.min(1, sl / lanesN));
         if (st.slugStun) sig.push(Math.min(0.9, st.slugStun / slugT) * (1 - bb) * Math.min(1, sl / lanesN));
       }
-      if (st.dragon) {   // 용 머리: DRAGON_N 번째마다 정면 레인 끝까지 모든 적 (줄지 않음). 화상은 붙이지 않는다 (T6)
-        const g = lam * 1.1 + 0.3;
-        dir += rate / Core.DRAGON_N * st.dragon * g;
-      }
-      if (st.flame) dot += burnN * st.flame * Math.min(3, tau) * pm.flame;   // 화염 산탄: 맞은 적마다 공격력 x flame 초당, 3초. 화상은 쌓이지 않아(가장 센 것 하나) 여러 자루가 겹치면 덜 센다 (flame 계수)
-      if (st.sea) {   // 불바다: 탄 길의 먼 절반에 2초 불길 (레인마다 최대 3줄)
-        const inStrip = capE(nIn(lam, 36 * r * H * 0.5), N) * 1.5 * pm.sea;
-        dot += lanesN * st.sea * inStrip * Math.min(1, 2 / tau);
-      }
       if (st.mine) {   // 지뢰: mineCd 초마다, 밟으면 반경 60 폭발
         const every = Math.max(0.5, st.mineCd), per = (1 + splashN(60 * (1 + st.areaPct))) * pm.mine;
         let m = st.mine * per / every * Math.min(1, st.mineMax * every / 12 + 0.5);
@@ -252,13 +243,11 @@ function model(st, ref, c, lay, PP, vr) {
       const m3 = st.third ? 1 + st.third / 3 : 1;
       let hits = (n + st.lens) * m3;
       if (st.third) hsz = 1 + st.third / 3;
-      if (st.orbit) hits += st.orbit * m3 * capC(lam, N) * occ(lam * 4);
       if (st.prism) { const above = capE(lam * r * 0.5, N); hits += m3 * (st.prism + st.prismUp) * above * (sides + (st.rainbow ? 0.6 * lay.outer : 0)); }
       if (st.holdT && !st.always) { const k = Math.round(st.holdT / 0.1); hits += k * st.holdD * (n + st.lens) * (1 + st.focus * (k - 1) / 2); }
       dir = rate * hits;
       burnN = rate * n;
       if (st.always) dir += (1 / st.cd) * st.alwaysM * (muC + st.lens) * (1 + st.focus * 15);
-      if (st.melt) { dot += st.melt * muC * Math.min(1, st.meltT / tau); if (st.meltSlow) sig.push(st.meltSlow * Math.min(1, st.meltT / tau) * (1 - 0.5 * bb)); }
       ccHit(tau, st.knock, covOf(mu));
       break;
     }
@@ -268,19 +257,12 @@ function model(st, ref, c, lay, PP, vr) {
       let hits = n * ech;
       if (st.nova) {
         const R2 = R * st.novaR, n2 = bigC(nIn(lam, Math.PI * R2 * R2 / 2)), e = st.novaEvery;   // 큰 한 방: 최대 타격 수 x BIG_CAP (T10c)
-        const nv = st.nova * n2 * (1 + (st.twinStar ? 0.5 : 0));
+        const nv = st.nova * n2;
         hits = ((e - 1) * n * ech + nv) / e;
-        if (st.halo) dot += st.halo * bigE(nIn(lam, Math.PI * R2 * R2 / 2), N, NB) * Math.min(1, Core.HALO_T / (e * tau));
       }
       dir = rate * hits;
       burnN = rate * n;
       if (st.counter) dir += Math.min(2, cb.spawn * 0.45 * 0.6) * n;   // 반격: 적이 기지에 닿을 때마다 (0.5초에 한 번)
-      if (st.orbs) {   // 위성 구체: 궤도 띠(폭 약 60) 안의 적과 닿는 비율
-        const Ro = R * 0.85 * st.orbRad, cr = 18 * st.orbSize + 11;
-        const band = nIn(lam, Math.PI * Ro * 2 * cr) * (2 * cr) / (Math.PI * Ro) * 1.6 * pm.orb;
-        dot += st.orbs * st.orbDps * band;
-        if (st.orbChain && st.orbs > 1) { const segs = st.orbs === 2 ? 1 : st.orbs; dot += segs * st.orbDps * st.orbChainD * band * 0.8; sig.push(Math.min(0.5, 0.15 * segs * band / Math.max(1, mu)) * (1 - bb)); }
-      }
       if (st.fld) sig.push(Math.min(0.6, st.fld / 100 * 0.12 * pm.fld) * (1 - 0.5 * bb));   // 역장: 끌어당겨 무기 앞에 모은다 (머무는 시간으로 본다)
       if (st.fldDps) { const Rf = R * 1.5; dot += st.fldDps * capE(nIn(lam, Math.PI * Rf * Rf / 2) * pm.crush, N); }   // 압착 (T6): 역장 안 적에게 지속 피해
       ccHit(tau, st.knock, covOf(mu));
@@ -288,16 +270,12 @@ function model(st, ref, c, lay, PP, vr) {
     }
     case 'mortar': {
       const R = st.blast, around = (Rr) => capE(splashN(Rr) * 0.7, N - 1), nb = 1 + around(R);   // 표적 하나 + 둘레의 적 (최대 타격 수까지)
-      const lane = (Rr) => capE(splashN(Rr) * 0.9, N);   // 표적 없이 떨어지는 폭탄 (융단 폭격 둘째부터, 공습의 다른 레인)
       // 보통 차례 한 발: 피해 합(D 단위)과, 파편·집속·화염이 따라붙는 폭발의 피해 합(sc)
       let one = nb, sc = 1;
-      if (st.carpet) { const Rc = R * 0.8; one = st.carpetD * (1 + around(Rc) + (st.carpet - 1) * lane(Rc) * pm.carpet); sc = st.carpetD * st.carpet; hsz = st.carpetD; }   // 한 발이 작아 처치 타수가 는다
-      const mirv = st.mirv ? st.mirv * st.mirvD * (1 + around(R * 0.5)) * occ(nIn(lam, Math.PI * 260 * 260 / 2)) : 0;   // 분리 탄두 (주변에 적이 있을 때)
-      const tw = 1 + st.mslTwin;                          // 쌍발: 둘째 미사일
-      let shell = (one + mirv) * tw; sc *= tw;
+      let shell = one;
       if (st.nuke) {                                      // 핵탄두 (2026-12-10 부터 액티브: nkCd 초마다 한 발 더. 포탄 수로 바꿔 셈 e = nkCd / 간격 + 1, 화상·기절은 안 셈)
         const e = (st.nkCd || 27) / st.cd + 1, Rn = R * st.nukeR;   // 핵탄두와 충격파: 최대 타격 수 x BIG_CAP (T10c)
-        const nk = st.nuke * (1 + bigE(splashN(Rn) * 0.7, N - 1, NB - 1)) + mirv + (st.nShock ? st.nShock * bigE(Math.max(0, splashN(2 * Rn) - splashN(Rn)) * 0.6, N, NB) : 0);
+        const nk = st.nuke * (1 + bigE(splashN(Rn) * 0.7, N - 1, NB - 1)) + (st.nShock ? st.nShock * bigE(Math.max(0, splashN(2 * Rn) - splashN(Rn)) * 0.6, N, NB) : 0);
         shell = ((e - 1) * shell + nk) / e; sc = ((e - 1) * sc + st.nuke) / e; hsz = ((e - 1) * hsz + st.nuke) / e;
         if (st.nShock) sig.push(Math.min(0.6, st.nShockKn / (cb.v * tau * e * 1.5)) * 0.5 * pm.shock * (1 - bb));   // 충격파 밀어내기: 앞쪽 적의 절반쯤
       }
@@ -305,7 +283,6 @@ function model(st, ref, c, lay, PP, vr) {
       if (st.cluster) ex += st.cluster * st.clusterD * capE(splashN(R * 0.6) * 0.8, N);
       if (st.shrap) ex += st.shrap * 0.25 * occ(nIn(lam, 170 * 30));
       dir = rate * (shell + ex * sc);
-      if (st.air) dir += st.air * Math.min(LANES, Math.max(1, lam * LANES)) * (1 + bigE(splashN(R * Core.AIR_R) * 0.7, N - 1, NB - 1)) / Core.AIR_CD;   // 공습 (T10a): AIR_CD 초마다 표적(레인마다 가장 앞의 적, 빈 레인 몫은 다른 적)마다 1발 (발사 속도와 무관)
       burnN = rate * nb;
       if (st.pool) dot += rate * sc * st.pool * 3 * capE(splashN(R) * 0.7 + 0.5, N);
       ccHit(tau * 1.5, st.knock);
@@ -332,9 +309,8 @@ function model(st, ref, c, lay, PP, vr) {
       if (st.arc) {                                            // 전기 줄: 연쇄된 적 사이 (같은 두 적이면 시간만 새로). 끝의 적과 줄에 닿는 적
         let cnt = 0, pp = 1; for (let j = 0; j <= st.chain; j++) { cnt += pp; pp *= pHop; }
         const segs = Math.max(0, cnt - 1), wd = 2 * (7 * st.arcW + 9.5), by = nIn(lam, st.jump * 0.6 * wd);
-        const on = busy * Math.min(1, st.arcT / tau), dps = st.arc * (1 + st.arcHv);
+        const on = busy * Math.min(1, st.arcT / tau), dps = st.arc;
         dot += on * dps * capE(cnt + segs * by, N * Math.max(1, segs)) * pm.arc;
-        if (st.arcHv) dot += segs / Math.max(st.arcT, 2 * tau) * busy * dps * (0.5 + by) * pm.arc;   // 고압 방전: 사라질 때 닿아 있던 적
       }
       if (st.ball) {                                           // 구전: 4번째 공격마다 (쌍구전: BALL_N2 번째마다 둘). 닿는 범위 안 적 수 x 지속 시간
         const nb = st.ballTwin ? 2 : 1, Rb = st.ballR * (1 + st.areaPct) + 9.5, per = fire / (st.ballTwin ? Core.BALL_N2 : 4) * nb;   // 쌍구전: BALL_N2 번째마다 둘 (T10c)
@@ -1120,7 +1096,7 @@ function fitAll() {
   o.push('[계수] (tools/value_cal.json)');
   for (const c of CTX) o.push(`  ${pad(CTX_KO[c], 8)} 밀도 lam=${(CB[c].lam0 * P.c[c].lf).toFixed(2)} (적이 안 죽을 때 ${CB[c].lam0.toFixed(1)} x 생존 비율 ${P.c[c].lf.toFixed(2)})  처치 타수 K=${P.c[c].K.toFixed(2)}  대형 적 비중 ${(Math.min(0.98, CB[c].beta0 * P.c[c].bf) * 100).toFixed(0)}% (구성 ${(CB[c].beta0 * 100).toFixed(0)}% x ${P.c[c].bf.toFixed(2)})  군중 제어 cc=${P.c[c].cc.toFixed(2)}  먼 적 phi=${P.c[c].phi.toFixed(2)}`);
   for (const t of WEAPON_IDS) { const w = P.w[t]; o.push(`  ${pad(t, 8)} 타수 kw=${w.kw.toFixed(2)}  밀도 dw=${w.dw.toFixed(2)}  공속 효율 kr=${w.kr.toFixed(2)}  사거리 kg=${w.kg.toFixed(2)}  제어 ccw=${w.ccw.toFixed(2)}  대형 bw=${w.bw.toFixed(2)}  취약 팀몫 vt=${w.vt.toFixed(2)}  운반 피해 비율 ${w.sh != null ? (w.sh * 100).toFixed(0) + '%' : '-'}`); }
-  o.push(`  스킬 기구: 위성 구체 접촉 ${P.m.orb.toFixed(2)}, 역장 ${P.m.fld.toFixed(2)}, 압착 ${P.m.crush.toFixed(2)}, 화염 산탄 ${P.m.flame.toFixed(2)}, 지뢰 ${P.m.mine.toFixed(2)}, 불바다 ${P.m.sea.toFixed(2)}, 융단 폭격 ${P.m.carpet.toFixed(2)}, 충격파 ${P.m.shock.toFixed(2)} (박격포 둘은 아직 영점 전)`);
+  o.push(`  스킬 기구: 역장 ${P.m.fld.toFixed(2)}, 압착 ${P.m.crush.toFixed(2)}, 지뢰 ${P.m.mine.toFixed(2)}, 충격파 ${P.m.shock.toFixed(2)} (박격포 둘은 아직 영점 전)`);
   fs.writeFileSync(path.join(__dirname, 'value_fit.txt'), o.join('\n') + '\n');
   return { skMeas: skMeasOf(sk) };
 }

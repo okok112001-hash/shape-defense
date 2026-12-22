@@ -1,4 +1,4 @@
-# 전면 개편 설계서 (사용자와 의논 2026-12-22, 구현 중: T53b1 템포·T53b2 재화와 상점·T53b3 마무리·T53c1 진화와 형태·T53c1b 곁가지 끝)
+# 전면 개편 설계서 (사용자와 의논 2026-12-22, 구현 중: T53b1 템포·T53b2 재화와 상점·T53b3 마무리·T53c1 진화와 형태·T53c1b 곁가지·T53c2 떼어 낸 스킬 코드 지우기 끝)
 
 목표(사용자): 버려지는 무기 없이 다양하게 쓰이기, 한 판이 짧아져 시작하기 부담 없기(플레이 시간 30~40% 줄이기, 단 성장과 적의 긴장감은 유지), 재미를 잃지 않기.
 표시: **확정** = 사용자가 정했거나 동의함, **처음 안** = 메인이 계산으로만 잡은 값(측정 안 함), **대기** = 사용자 답을 기다림.
@@ -61,9 +61,14 @@
 - 산성 분사기 **확정**(사용자 2026-12-22): `녹아내림`(8점: 강한 산 → 용해 → 왕수) + 곁가지 약점 노출(3점) / `살아 있는 산`(8점) + 곁가지 끈적한 산(3점).
 - 펄스 **확정**(사용자 2026-12-22): `특이점`(8점: 역장 → 중력 우물 → 붕괴 / 반중력) + 곁가지 초신성(3점, 모은 적을 크게 터뜨림) / `보루`(8점) + 곁가지 물결(3점, 고리가 전장 위로 퍼짐). `공전`은 **새 무기 위성**으로.
 - 새 무기 첫 묶음 **확정**(사용자 2026-12-22): **칼·드론·구름**, 50강 진화와 같은 배포에 넣는다(떼어 낸 능력이 게임에서 사라져 있는 동안을 줄이려고).
-- **떼어 낸 스킬의 보관** (메인 안, 사용자 2026-12-22 '코드에 남기거나 글로 남기거나 지워도 됨'): 구현을 시작하기 직전 커밋에 git 태그 `before-overhaul` 을 단다. 게임 코드(core·ui·도구·검사)에서는 지우고, 다시 쓸 때 태그에서 코드와 그림을 꺼내 온다. 효과 설명은 `docs/evolution2.md` 5절에 남아 있다. 목록(이름과 코드 id):
-  - 다음 새 무기 재료: 화염 = 화염 산탄 `flameb`, 불바다 `sea`, 용 머리 `dragon`, 용융선 `meltb`, 잔열 `ember`, 소멸 `vanish` / 냉동 = 냉기 빔 `frostb`, 서리 번짐 `frostsp`, 얼음 파편 `shatter` / 미사일 = 추적탄 `missile`, 분리 탄두 `mirv`, 쌍발 `twinm`, 융단 폭격 `carpet`, 폭탄창 `bombbay`, 공습 `airstrike` / 위성 = 위성 구체 `orbb`, 공명 `reson`, 유성 `meteor`
-  - 갈 곳 없이 보류: 저격포 점사 `burst`, 이중 저격 `twinsn`, 다중 조준 `multiaim`, 표지기 `beacon`, 감시 사격 `bwatch`, 임계 폭발 `bboom` / 전격기 긴 방전 `longarc`, 고압 방전 `hvarc` / 산성 분사기 급소 `vital` / 펄스 이중 파동 `echo`, 쌍성 `twinstar`, 잔광 `afterg`, 겹물결 `rwmulti`, 되울림 `rwback`
+- **떼어 낸 스킬의 보관** (사용자 2026-12-22 '코드에 남기거나 글로 남기거나 지워도 됨'): 구현을 시작하기 직전 커밋에 git 태그 `before-overhaul`(ebdb1f2)을 달았고, **T53c2(2026-12-22)에서 코드(core·ui·검사·도구)에서 지웠다. 다시 쓸 때 이 태그에서 꺼낸다**: `git show before-overhaul:src/core.js`(기구), `git show before-overhaul:src/ui.js`(연출, 노드 그림 `SKICON`), `git show before-overhaul:tools/evo_test.js`(동작 검사). 효과 설명은 `docs/evolution2.md` 5절에 남아 있다. 찾는 이름(노드 id / core / ui):
+  - 화염: 화염 산탄 `flameb`, 불바다 `sea`, 용 머리 `dragon`, 용융선 `meltb`, 잔열 `ember`, 소멸 `vanish` / `st.flame`·`burnOn` 의 `f`, `seaStrip`·`fireTick`, 탄 `drg`, `keepPool` 의 `melt`, `vaporize` / `drawFcone`·`drawFlameShot`·`drawFireStrip`·`drawDragons`·`drawRoar`·`drawMelt`·`drawVap`
+  - 냉동: 냉기 빔 `frostb`, 서리 번짐 `frostsp`, 얼음 파편 `shatter` / `chillAdd`·`frostSpread`·`shatter` / `drawChill`·`drawFrz`·`drawShat`
+  - 미사일: 추적탄 `missile`, 분리 탄두 `mirv`, 쌍발 `twinm`, 융단 폭격 `carpet`, 폭탄창 `bombbay`, 공습 `airstrike` / `missile`·`shellPos`·`mirvSplit`·`carpetFollow`·`airStrike`·`airTrack` / `drawMissile`·`drawDrop`·`drawAirWarn`·`drawAirBoom`·`drawScorch`, 소리 `air`
+  - 위성: 위성 구체 `orbb`, 공명 `reson`, 유성 `meteor` / `orbPos`·`orbReson`·`meteorGo`·`meteorTick`·`meteorPos` / `drawOrb`·`drawMeteor`·`drawMtBoom`·`drawPulseSm`
+  - 갈 곳 없이 지운 것: 저격포 다중 조준 `multiaim`(`maFill` / `drawMaLock`·`drawMaShot`), 감시 사격 `bwatch`, 임계 폭발 `bboom`(`bcnTick` / `drawBeacon`·`drawBbBoom`) / 전격기 고압 방전 `hvarc`(`arcTick` / `drawArcZap`) / 펄스 쌍성 `twinstar`, 잔광 `afterg`(`novaBlast` / `drawNova`·`drawHalo`), 되울림 `rwback`(`ripTick` / `drawRip`)
+  - 다시 쓰는 중이라 코드에 있는 것: 점사 `burst`·표지기 `beacon`(표적), 이중 저격 `twinsn`(연쇄 처치), 긴 방전 `longarc`(갈래 번개), 급소 `vital`(녹아내림), 이중 파동 `echo`(특이점), 겹물결 `rwmulti`(보루)
+  - 새 무기로 옮길 때까지 코드에 남긴 것(core `SK_HOLD`, 게임에서는 못 찍음): 드론 재료 지원 사격 `turret`·`twinturr`·`drone`·`volley`(T53c4), 구름 재료 폭풍 `thunderb`·`efield`·`cloud` 와 궂은 날씨 `rainb`·`downpour`(T53c5)
 - **격차 규칙·기지 증강 (확정, 사용자 2026-12-22)**:
   - 무기 격차 규칙(지금 규칙 대신): ① 전체 평균은 지금처럼 ±10% ② 무기마다 잘하는 상황(3위 안)이 둘 이상, 못하는 상황(뒤에서 3위 안)이 하나 이상 ③ 상황의 절반 넘게 3위 안이면 만능으로 보고 낮춤(서포트 산성은 지금처럼 예외).
   - 형태 격차: 같은 무기의 두 형태는 서로 ±10%, 모든 형태는 전체 평균 ±15%. 웨이브 20 쯤의 상태(77강, 6점)로 잰다.

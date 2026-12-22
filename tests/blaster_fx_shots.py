@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'blfx'); THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper,navy').split(',')
-SK = "{gatling:3,spray:1,heatw:1,turret:3,twinturr:1,volley:1}"
+SK = "{gatling:3,spray:3,heatw:1,turret:3,twinturr:1,volley:1}"
 def sheet(fs, name, box=(0, 300, 780, 800)):
     ims = [Image.open(f).crop(box) for f in fs]
     sh = Image.new('RGB', (sum(im.width for im in ims) + 10 * (len(ims) - 1), ims[0].height), 'white'); x = 0
