@@ -1,0 +1,84 @@
+"""곁가지 새 노드 18개의 연출 캡처 (T53c1b). 먼저 python build.py
+   전장에 움직이지 않는 적을 놓고 무기 하나(가운데 칸)만 쏘게 한 뒤, 시간을 늦춰 차례로 찍어 노드마다 한 줄로 모은다.
+   python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL"""
+import asyncio, os, sys, pathlib
+from playwright.async_api import async_playwright
+from PIL import Image
+sys.stdout.reconfigure(encoding='utf-8')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'dist', 'sidefx'); os.makedirs(OUT, exist_ok=True)
+THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper,navy').split(',')
+SLOW = """(()=>{const o=performance.now.bind(performance);let rb=o(),sb=rb,k=1;const S=t=>sb+(t-rb)*k;performance.now=()=>S(o());
+  const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>raf(t=>cb(S(t)));window.__slow=nk=>{const t=o();sb=S(t);rb=t;k=nk;};})()"""
+# 적 자리: [x, 위에서의 비율, 종류]
+COL = [[250, .82], [262, .68], [240, .55], [255, .42]]
+SIDE = [[150, .5], [165, .36], [350, .46], [342, .33], [140, .3], [360, .22]]
+CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
+# 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
+Z = {
+  'tracer': ('blaster', '{tracer:3}', COL, 'w.n=11;w.cd=0', 'S.bullets.some(b=>b.trc)', .035, 0),
+  'lastbelt': ('blaster', '{gatling:3,spray:3,lastbelt:2}', COL + SIDE, 'w.bl=.01;w.cd=0', 'w.lb>0', .05, 1),
+  'deepst': ('blaster', '{stick:3,deepst:3}', COL, 'w.parts=[];w.cd=0', 'S.enemies.some(e=>e.pf>=2)', .1, 1),
+  'clash': ('shotgun', '{slugb:3,clash:3}', [[250, .74], [250, .66], [250, .58], [250, .5]], 'w.n=8;w.cd=0', "S.fx.some(f=>f.k==='clsh')", .045, 0),
+  'pointbl': ('shotgun', '{pointbl:3}', [[250, .86], [150, .84], [350, .6]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),
+  'bait': ('shotgun', '{mineb:3,bait:3}', [[250, .6], [180, .55], [320, .57], [240, .5], [300, .66]], 'w.mt=1e9;S.mines.push({x:250,y:C.H*.6+14,t:11,tr:16,R:60,dmg:1,st:C.stats(w),wk:w,mini:0,ph:0,cl:0})', "S.fx.some(f=>f.k==='bait')", .07, 0),
+  'thickb': ('laser', '{holdb:3,thickb:3}', COL, 'w.cd=0', "S.beams.length>0", .06, 0),
+  'dazzle': ('laser', '{thickb:3,dazzle:2}', COL, 'w.cd=0', "S.fx.some(f=>f.k==='beam')", .12, 0),
+  'scatter': ('laser', '{prismb:3,scatter:3}', COL[:2] + SIDE + [[60, .4], [440, .36], [110, .42]], 'w.n=0;w.cd=0', "S.fx.some(f=>f.k==='scat')", .04, 0),
+  'gather': ('laser', '{prismb:3,gather:3}', COL[:3] + SIDE + [[400, .28, 'heavy']], 'w.n=3;w.cd=0;S.enemies[S.enemies.length-1].hp*=9', "S.fx.some(f=>f.k==='gath')", .04, 0),
+  'tacnuke': ('mortar', '{tacnuke:3}', CL, 'w.n=4;w.cd=0', "S.shells.some(s=>s.tn)", .24, 0),
+  'dud': ('mortar', '{nukeb:3,dud:3}', CL, "w.nkT=1e9;const P=[[170,.55],[300,.66],[340,.5],[210,.7]];P.forEach(([x,y],i)=>S.pools.push({kind:'dud',wk:w,x,y:C.H*y,x0:250,y0:C.H*.6,t:30,d:30,fz:0,st:C.stats(w),c:'#ff9f5a',sd:i/4}));setTimeout(()=>{w.nkT=0;C.act(2)},900)", "S.shells.some(s=>s.nuke)", .15, 0),
+  'softgr': ('mortar', '{crackb:3,softgr:3}', CL, 'w.cd=0', "S.pools.some(p=>p.kind==='crk')", .42, 0),
+  'pillar': ('mortar', '{crackb:3,pillar:3}', CL + [[250, .3], [170, .4], [330, .4]], 'w.cd=0', "S.fx.some(f=>f.k==='pil')", .09, 0),
+  'static': ('tesla', '{ballb:3,static:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.55,vx:0,vy:-20,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0})", "S.enemies.some(e=>e.scT>S.t)", .2, 1),
+  'rebound': ('tesla', '{ballb:3,rebound:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.72,vx:0,vy:-10,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0});w.n=0;w.cd=0", "S.fx.some(f=>f.k==='reb')", .04, 0),
+  'trail': ('rail', '{overkill:3,trail:3}', [[250, .8], [270, .62], [285, .45], [310, .2, 'heavy']], 'S.enemies[3].hp*=9;w.cd=0', "S.fx.some(f=>f.k==='trl')", .08, 0),
+  'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
+}
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else list(Z)
+fails = 0
+async def one(b, TH, name):
+    global fails
+    ty, sk, foes, pre, cond, gap, keep = Z[name]
+    c = await b.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}');localStorage.setItem('shape-defense-mute','1');localStorage.setItem('shape-defense-tut','1');")
+    await c.add_init_script(SLOW)
+    pg = await c.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(400)
+    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+    await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(150); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(400)
+    await pg.evaluate("__slow(0.35)")
+    await pg.evaluate(f"""(()=>{{const C=Core,S=C.S,H=C.H;S.cheat.god=true;S.prep.rdy=0;S.wave.bq=[];S.wave.sT=-1;S.spawnAcc=0;S.crQ=0;S.pendingBoss=null;S.enemies=[];S.fx=[];
+      for(const [x,y,t] of {str([list(f) for f in foes]).replace("'", '"')}){{const e=C.spawn(t||'basic',Math.floor(x/100));e.x=x;e.y=H*y;e.speed=0;e.hp=e.maxHp=1e12;}}
+      S.enemies.forEach(e=>{{e.speed=0;e.hp=e.maxHp=1e12;}});
+      for(let k=0;k<5;k++)if(S.slots[k])S.slots[k].cd=1e9;
+      const w=C.newWeapon('{ty}');w.evo=true;w.lv=w.hi=95;w.skp=10;w.sk={sk};w.augs=[];w.cd=1e9;S.slots[2]=w;C.dirty(w);S.slotDirty=true;
+      for(let r=0;r<4;r++){{const o=S.m3.g[r*S.m3.C+2];if(o){{o.s='{ty}';o.st=0;}}}}
+      window.__w=w;setTimeout(()=>{{{pre}}},300);setInterval(()=>{{if(!{keep}&&w.n>(window.__n||w.n))w.cd=1e9;}},5);}})()""")
+    ok = False
+    for _ in range(400):
+        if await pg.evaluate(f"(()=>{{const C=Core,S=C.S,w=__w;return !!({cond})}})()"): ok = True; break
+        await pg.wait_for_timeout(8)
+    if not keep: await pg.evaluate("__w.cd=1e9")
+    ims = []
+    for i in range(8):   # 멈춘 채 찍고, 정한 게임 시간만큼 흘린다
+        await pg.evaluate("__slow(0.0001)"); f = os.path.join(OUT, '_t.png'); await pg.screenshot(path=f)
+        ims.append(Image.open(f).convert('RGB').crop((40, 110, 740, 980)).resize((280, 348)))
+        t = await pg.evaluate("Core.S.t"); await pg.evaluate("__slow(0.2)")
+        for _ in range(300):
+            if await pg.evaluate("Core.S.t") >= t + gap: break
+            await pg.wait_for_timeout(4)
+    sh = Image.new('RGB', (280 * 8 + 7 * 4, 348), 'white')
+    for i, im in enumerate(ims): sh.paste(im, (i * 284, 0))
+    p = os.path.join(OUT, f'{TH}_{name}.png'); sh.save(p)
+    bad = errs or not ok; fails += bool(bad); print('FAIL' if bad else 'ok  ', p, errs[:2], '' if ok else '장면이 안 나옴'); await c.close()
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        for th in THS:
+            for n in ONLY: await one(b, th, n)
+        await b.close()
+    if os.path.exists(os.path.join(OUT, '_t.png')): os.remove(os.path.join(OUT, '_t.png'))
+    sys.exit(1 if fails else 0)
+asyncio.run(main())

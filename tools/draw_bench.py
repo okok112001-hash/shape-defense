@@ -18,6 +18,7 @@
      DRAW_T32=1 python tools/draw_bench.py paper index.html none none none     # 사령 나팔 아군·분열 탄창 탄과 갈라짐·처치 조각 (T32b. 기준 html 이 모르는 연출은 빠진다)
      DRAW_REGEN=1 python tools/draw_bench.py paper index.html none none none    # 일반 적이 모두 재생 중 (도전 웨이브, T11④. 기준 html 은 그리지 않아 그 비용이 빠진다)
      DRAW_RALLY=1 python tools/draw_bench.py paper index.html none none none    # 결전의 북 발동(북과 붉은 물결 띠, T33n): 끝나자마자 다시 울린다(1.7초마다) (기준 html 은 그리지 않아 그 비용이 빠진다)
+     DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
 import asyncio, os, pathlib, sys
@@ -83,7 +84,12 @@ window.__game = {'''
           if (team === 'pulse' && Core.agReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.agReady(k)) Core.act(k); }, 300);   // 반중력 (액티브)
           S.slots.forEach((w, k) => { w.skp = 20; w.sk = team === 'acid' && Core.AC ? Object.assign({}, ASK[k]) : team === 'rail' ? Object.assign({}, RSK[k]) : team === 'laser' ? Object.assign({}, LSK[k]) : team === 'blaster' ? Object.assign({}, BSK[k]) : team === 'shotgun' ? Object.assign({}, GSK[k]) : team === 'pulse' ? Object.assign({}, PSK[k]) : team === 'mortar' ? Object.assign({}, MSK[k]) : team === 'tesla' ? Object.assign({}, TSK[k]) : (['mortar', 'tesla', 'rail', 'acid'].includes(w.type) ? MK[k] : SK[w.type]).map(r => r.slice()); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
+        if os.environ.get('DRAW_SIDE'):         # T53c1b: 실제 형태 하나씩 (칸마다 번갈아). full = 형태의 노드 모두, base = 새 노드 18개를 뺀 것
+            await pg.evaluate('''(full) => { const N = ['tracer','lastbelt','deepst','clash','pointbl','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','pillar','static','rebound','trail','blobpop'];
+              Core.S.slots.forEach((w, k) => { w.skp = 20; w.form = k % 2; w.sk = {}; const g = {}; for (const n of Core.SKILLS[w.type].br[k % 2].nodes) { if ((n.alt && g[n.alt]) || (!full && N.includes(n.id))) continue; if (n.alt) g[n.alt] = 1; w.sk[n.id] = n.max; } Core.dirty(w); });
+              setInterval(() => { for (let k = 0; k < 5; k++) if (Core.nkReady(k)) Core.act(k); }, 300); }''', os.environ['DRAW_SIDE'] == 'full')
         await pg.evaluate(FOE)
+        await pg.evaluate('() => { const P = Core.S.prep; if (P) P.rdy = 0; }')   # 웨이브 앞 준비 시간(T17e)을 건너뜀: 그동안은 무기가 쏘지 않아 연출이 빠진 채 재었다 (T53c1b 에서 고침)
         if os.environ.get('DRAW_FLING'):
             await pg.evaluate('''() => { const o = Core.step, K = ['nova', 'nuke', 'dragon', 'ball', 'rain', 'giant', 'slug', 'air'], T = ['basic', 'runner', 'swarm', 'heavy']; let j = 0;
               Core.step = (dt) => { o(dt); const S = Core.S; let n = 0; for (const f of S.fx) if (f.k === 'fling') n++;

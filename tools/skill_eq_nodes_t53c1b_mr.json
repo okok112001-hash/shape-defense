@@ -1,0 +1,101 @@
+{
+ "meta": {
+  "mode": "team:blaster,shotgun,laser,rail:raw",
+  "runs": 4,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "mortar",
+   "br": "mortar.1",
+   "node": "crackb",
+   "name": "균열탄",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.061,
+   "T": 1.275,
+   "ratio": 0.832,
+   "own": 1.061,
+   "ownT": 1.275,
+   "perPt": 0.24
+  },
+  {
+   "W": "mortar",
+   "br": "mortar.1",
+   "node": "aftersh",
+   "name": "여진",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.113,
+   "T": 1.556,
+   "ratio": 0.715,
+   "own": 1.049,
+   "ownT": 1.22,
+   "perPt": 0.24
+  },
+  {
+   "W": "mortar",
+   "br": "mortar.1",
+   "node": "bigquake",
+   "name": "대지진",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 1.298,
+   "T": 2.241,
+   "ratio": 0.579,
+   "own": 1.166,
+   "ownT": 1.44,
+   "perPt": 0.42
+  },
+  {
+   "W": "mortar",
+   "br": "mortar.1",
+   "node": "delayf",
+   "name": "지연 신관",
+   "dp": 3,
+   "pts": 3,
+   "path": 8,
+   "R": 1.244,
+   "T": 2.241,
+   "ratio": 0.555,
+   "own": 1.118,
+   "ownT": 1.44,
+   "perPt": 0.31
+  },
+  {
+   "W": "mortar",
+   "br": "mortar.1",
+   "node": "softgr",
+   "name": "갈라진 땅",
+   "dp": 2,
+   "pts": 3,
+   "path": 6,
+   "R": 1.112,
+   "T": 1.718,
+   "ratio": 0.647,
+   "own": 1.049,
+   "ownT": 1.347,
+   "perPt": 0.16
+  },
+  {
+   "W": "mortar",
+   "br": "mortar.1",
+   "node": "pillar",
+   "name": "돌기둥",
+   "dp": 2,
+   "pts": 3,
+   "path": 6,
+   "R": 1.172,
+   "T": 1.718,
+   "ratio": 0.682,
+   "own": 1.104,
+   "ownT": 1.347,
+   "perPt": 0.33
+  }
+ ]
+}

@@ -60,12 +60,12 @@ async def theme(b, th, errs):
         for _ in range(2): await tap('[data-act=skUp]', 250)
         await pg.wait_for_timeout(700); await shot('full'); check(await ev("Core.skillPoints(Core.S.slots[1]).left===0&&document.querySelector('.skfoot small').textContent==='10/13'"), f'{th}: 큰 줄기 8점 + 곁가지 2점, 남은 포인트 없음')
         await tap('[data-act=skClose]')
-        # 다 찍은 형태 (곁가지를 만들기 전의 프리즘): 빛이 꺼지고, 포인트를 더 받아도 창이 안 뜸
-        await ev("(()=>{const S=Core.S,w=S.slots[2];w.evo=true;w.form=1;w.lv=w.hi=94;w.skp=9;w.sk={prismb:3,mirror:2,rainbow:1};Core.dirty(w);S.cheat={succ:true};S.slotDirty=true})()")
+        # 다 찍은 형태 (지금은 받는 10점으로 못 채우지만 만일을 위해: 14점을 다 찍고 1점 남김): 빛이 꺼지고, 포인트를 더 받아도 창이 안 뜸
+        await ev("(()=>{const S=Core.S,w=S.slots[2];w.evo=true;w.form=1;w.lv=w.hi=94;w.skp=15;w.sk={prismb:3,mirror:2,rainbow:1,scatter:3,gather:3};Core.dirty(w);S.cheat={succ:true};S.slotDirty=true})()")
         if not await pg.query_selector('[data-fw="2"]'): await tap('#forgeBtn')
         await tap('[data-fw="2"]'); check(await ev("!document.querySelector('.evob.skill.has')&&document.querySelector('.evob .ex-c b').textContent==='1'"), f'{th}: 다 찍은 형태는 포인트가 남아도 빛나지 않음'); await shot('forge_full')
-        await tap('[data-act=wup]', 1300); check(await ev("Core.S.slots[2].lv===95&&Core.S.slots[2].skp===10&&!document.querySelector('.modal.skm')"), f'{th}: 쓸 데 없는 포인트로는 스킬 창이 안 뜸')
-        await ev("(()=>{const w=Core.S.slots[2];w.lv=w.hi=99})()"); await tap('[data-act=wup]'); await tap('[data-act=wup]'); check(await ev("Core.S.slots[2].lv===101&&Core.S.slots[2].skp===10"), f'{th}: 100강 뒤에도 강화, 포인트는 없음')
+        await tap('[data-act=wup]', 1300); check(await ev("Core.S.slots[2].lv===95&&Core.S.slots[2].skp===16&&!document.querySelector('.modal.skm')"), f'{th}: 쓸 데 없는 포인트로는 스킬 창이 안 뜸')
+        await ev("(()=>{const w=Core.S.slots[2];w.lv=w.hi=99})()"); await tap('[data-act=wup]'); await tap('[data-act=wup]'); check(await ev("Core.S.slots[2].lv===101&&Core.S.slots[2].skp===16"), f'{th}: 100강 뒤에도 강화, 포인트는 없음')
         await ev("delete Core.S.cheat"); await tap('[data-act=wclose]')
     if WHAT in ('forms', 'all'):
         fs = []

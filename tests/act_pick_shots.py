@@ -28,7 +28,7 @@ async def run(b, TH):
     async def setup(k):
         await ev(f"""(()=>{{const S=Core.S;S.cheat.god=true;S.gold=1e9;
           const w=Core.newWeapon('mortar');w.lv=100;S.slots[{k}]=w;Core.evolve({k},0);w.sk={{nukeb:3}};w.parts[0]={{kind:'p',id:'clutch',g:3}};w.nkT=0;w.cb=0;Core.dirty(w);S.slotDirty=true;
-          if(S.prep.phase!=='wave')Core.prepGo(); S.prep.rdy=0;}})()""")
+          if(S.prep.phase!=='wave')Core.prepGo(); S.prep.rdy=0;for(let r=0;r<3;r++){{const o=S.m3.g[r*S.m3.C+{k}];o.s='mortar';o.st=0;}}}})()""")
     await setup(4); await wait(200)
     # 적이 하나 있어야 핵탄두를 겨눈다: 잠깐 흘려 적을 부른다
     for _ in range(40):
