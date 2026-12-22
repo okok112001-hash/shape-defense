@@ -2582,18 +2582,19 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_FIT = {
   light: ['pulse', 'mortar', 'tesla', 'acid'],
-  glass: ['blaster', 'tesla', 'rail', 'acid'],
+  glass: ['blaster', 'tesla', 'rail', 'acid', 'drone'],
   big: ['mortar', 'blade'],
   ember: ['rail'],
   spread: ['laser'],
-  boom: ['blaster', 'shotgun'],
+  pierce: ['blaster'],
+  boom: ['blaster', 'shotgun', 'drone'],
   lanes: ['shotgun'],
   area: ['acid'],
   frost: ['blade'],
   stun: ['pulse'],
   kboom: ['mortar'],
   hunt: ['mortar', 'blade'],
-  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid'],
+  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid', 'drone'],
   lone: ['blaster', 'pulse', 'blade'],
 };
 // PART_FIT 끝
@@ -2601,8 +2602,8 @@ const PART_FIT = {
 const AUG_FIT = {
   a_mob: ['pulse', 'tesla', 'acid'],
   a_boss: ['rail'],
-  a_close: ['blaster', 'shotgun', 'pulse', 'mortar', 'tesla', 'blade'],
-  a_exec: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade'],
+  a_close: ['blaster', 'shotgun', 'pulse', 'mortar', 'tesla', 'blade', 'drone'],
+  a_exec: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade', 'drone'],
   a_far: ['rail', 'acid'],
   a_range: ['mortar', 'blade'],
 };
