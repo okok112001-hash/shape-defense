@@ -46,6 +46,7 @@ Z = {
   'k_wind': ('blade', '{dual:3,bwind:2}', KN + COL, 'w.kc=0;w.cd=0', "S.bullets.some(b=>b.kb)", .05, 0),
   'k_whirl': ('blade', '{dual:3,bwind:2,whirl:1}', KN + COL, 'w.n=4;w.kc=0;w.cd=0', "S.pools.some(p=>p.kind==='whl')", .28, 0),
   'k_parry': ('blade', '{dual:3,bwind:2,parry:1}', [[250, .9], [300, .9], [250, .5]], 'w.cd=1e9;S.enemies.forEach((e,i)=>{if(i<2)e.y=C.H-20})', "S.fx.some(f=>f.k==='pry')", .045, 0),
+  'k_dance': ('blade', '{dual:3,bdance:3}', KN, 'w.bdC=8;w.bdE=S.t+9;w.kc=0;w.cd=0', "S.fx.some(f=>f.k==='slash')", .03, 0),
   'k_skewer': ('blade', '{dual:3,skewer:3}', KN + COL, 'w.kc=2;w.cd=0', "S.fx.some(f=>f.k==='thr')", .03, 0),
   'k_brush': ('blade', '{iai:3,swave:2,onestroke:1}', COL + SIDE, "S.enemies.forEach((e,i)=>{if(i%2)e.hp=1});const P=[];for(let i=0;i<=30;i++){const u=i/30;P.push([90+320*u,C.H*(.66-.4*u+.12*Math.sin(u*7))]);}C.brushCut(P,2)", "S.fx.some(f=>f.k==='brush')", .1, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),

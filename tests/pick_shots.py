@@ -17,7 +17,7 @@ def check(ok, what):
 
 async def run(b, TH, first):
     c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True)
-    await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}'); localStorage.setItem('shape-defense-mute','1');")
+    await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}'); localStorage.setItem('shape-defense-mute','1'); localStorage.setItem('shape-defense-tut','1');")
     pg = await c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
@@ -40,10 +40,9 @@ async def run(b, TH, first):
     for t in ['laser', 'pulse', 'mortar']: await tap(f'[data-pw={t}]')
     check(await picked() == ['blaster', 'rail', 'laser', 'pulse', 'mortar'], f'{TH}: 다섯 고름')
     await tap('[data-pw=tesla]')
-    check(len(await picked()) == 5 and await ev("document.querySelectorAll('.wpb.x').length") == 3, f'{TH}: 다 고르면 나머지 흐림·더 안 골라짐')
+    check(len(await picked()) == 5 and await ev("document.querySelectorAll('.wpb.x').length === Core.WEAPON_IDS.length - 5"), f'{TH}: 다 고르면 나머지 흐림·더 안 골라짐')
     ov = await ev("(() => { const m = document.querySelector('.modal.wpk'); return [m.scrollHeight - m.clientHeight, m.scrollWidth - m.clientWidth]; })()")
-    check(ov[1] <= 0, f'{TH}: 가로 넘침 없음 {ov}')
-    print(f'     세로 넘침(스크롤) {ov[0]}px')
+    check(ov[1] <= 0 and ov[0] <= 0, f'{TH}: 가로·세로 넘침 없음 {ov}')
     await shot('1_full')
     await tap('[data-act=pickBack]')
     check(await ev("!document.querySelector('.modal.wpk') && !!document.querySelector('.modal.start')"), f'{TH}: 뒤로 → 시작 화면')

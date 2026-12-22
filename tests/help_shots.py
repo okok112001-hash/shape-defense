@@ -57,12 +57,12 @@ async def run(b, TH):
         sh = await shot(nm)
         print(f'     {nm}: 스크롤 {sh[0]} / 보이는 {sh[1]} px')
         if nm == 'weapon':
-            for t in ['laser', 'pulse', 'mortar', 'acid', 'rail']:
+            for t in ['laser', 'pulse', 'mortar', 'acid', 'rail', 'blade']:
                 await tap(f'[data-hw="{t}"]')
                 ok = await ev(f"document.querySelector('[data-hw={t}]').classList.contains('on') && document.querySelectorAll('.hwpb.on').length===1 && document.querySelector('.hwt b').textContent===Core.WEAPONS['{t}'].name")
                 check(ok, f'{TH}: 무기 {t} 고르면 카드가 바뀜')
                 o = await over(); check(o == [], f'{TH}: 무기 {t} 넘침 없음 {o}')
-                if t in ('pulse', 'acid', 'mortar', 'rail') or TH == THS[0]: await shot('weapon_' + t)
+                if t in ('pulse', 'acid', 'mortar', 'rail', 'blade') or TH == THS[0]: await shot('weapon_' + t)
         if nm == 'enemy':
             await ev("document.querySelector('.hscroll').scrollTop = 99999"); await pg.wait_for_timeout(150)
             await tap('[data-hb="ghost"]')

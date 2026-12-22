@@ -384,6 +384,7 @@ b { font-weight: 600; }
 /* 파츠 고르기 창: 제목과 지금 장착한 파츠는 그대로 두고 목록만 스크롤한다 (목록이 길어도 위쪽이 눌려 잘리지 않게) */
 .modal.wpk { overflow: hidden; }
 .modal.wpk > * { flex: none; }
+.modal.wpk > .wpk-g { flex: 0 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; padding: 7px 7px 1px 1px; margin: -7px -7px -1px -1px; }   /* 무기가 더 늘어 넘치면 카드만 스크롤 */
 .modal.wpk > .plist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 3px; margin: -3px; }
 .modal p.warn { color: var(--accent-ink); }
 
@@ -795,6 +796,8 @@ b { font-weight: 600; }
 .wpk .hwd { gap: 5px; }
 .wpk .hwt b { font-size: 16px; }
 .wpk .d-acts .btn.primary { font-size: 16px; }
+/* 낮은 화면: 석 줄 카드, 한 줄 설명은 아래 칸이 대신한다 (T53c3, 무기가 9종을 넘으면서) */
+@media (max-height: 739px) { .wpk-g { grid-template-columns: repeat(3, 1fr); } .wpb { min-height: 46px; grid-template-columns: 24px minmax(0, 1fr); column-gap: 6px; padding: 5px 6px; } .wpb svg { width: 24px; height: 24px; } .wpb small { display: none; } .wpb b { font-size: 14px; word-break: keep-all; } }
 .modal.start .btn.primary { height: 48px; font-size: 17px; }
 .irow { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .ib { flex: none; width: 40px; height: 40px; border-radius: 5px; border: 1.5px solid var(--line); background: var(--panel-2); color: var(--ink); display: flex; align-items: center; justify-content: center; }

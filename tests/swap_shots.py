@@ -57,7 +57,7 @@ async def run(b, TH):
     await tap('[data-fw="0"]')
     # 교체 창: 재화가 모자람, 지금 무기는 못 고름
     await tap('[data-act=swOpen]')
-    check(await has('.modal.swm') and await ev("document.querySelectorAll('.sw-t').length") == 8, '교체 창: 무기 여덟 칸')
+    check(await has('.modal.swm') and await ev("document.querySelectorAll('.sw-t').length === Core.WEAPON_IDS.length"), '교체 창: 무기 종류마다 한 칸')
     cur = await ev("Core.S.slots[0].type")
     check(await ev(f"document.querySelector('[data-swt={cur}]').disabled"), '지금 무기는 고를 수 없음')
     check(await ev("document.querySelector('[data-act=swOk]').disabled"), '고르기 전에는 교체 버튼 꺼짐')

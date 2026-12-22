@@ -59,7 +59,7 @@ window.__game = {'''
             await pg.locator('[data-act="pickRnd"]').first.tap(); await pg.locator('[data-act="pickGo"]').first.tap(); await pg.wait_for_timeout(300)
         await pg.evaluate('window.__tick(3)')
         await pg.evaluate('''(team) => { const S = Core.S; S.cheat.god = true;
-          const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster', 'shotgun', 'laser'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
+          const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster', 'shotgun', 'laser', 'blade'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
           T.forEach((t, k) => { if (S.pipe) Core.test.give(t, k); else Core.equipWeapon(Core.test.give(t), k); });   // 연결 모드는 칸을 줘야 바뀐다 (T33h-그림 전에는 처음 무작위 무기 그대로 쟀음)
           Core.test.evolveAll();
           // 무기마다 다섯 조합 (칸 번호대로). 모르는 노드는 버려지므로 예전 html 과 견줄 때는 남은 노드만 비교된다. 실제 형태 그대로는 DRAW_SIDE=full
@@ -79,8 +79,11 @@ window.__game = {'''
             {strongac: 3, dsvb: 2, wangsu: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, strongac: 3, dsvb: 2, wangsu: 1}];   // T33l 산성 분사기 나무 (DRAW_TEAM=acid, 가지 둘씩. 왕수는 쓸 수 있으면 바로)
           const RSK = [{laserm: 3, markv: 2, crack: 1, burst: 3, beacon: 3}, {burst: 3, twinsn: 3, beacon: 3, trail: 3}, {overkill: 3, relay: 2, streak: 1, twinsn: 3, trail: 3},
             {beacon: 3, burst: 3, twinsn: 3, overkill: 3, relay: 2}, {laserm: 3, markv: 2, crack: 1, beacon: 3, twinsn: 3}];   // 저격포
-          const NSK = { acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
+          const KSK = [{iai: 3, swave: 2, onestroke: 1, afterim: 3, gash: 3}, {dual: 3, bwind: 2, whirl: 1, bdance: 3, skewer: 3}, {iai: 3, swave: 2, afterim: 3, gash: 3},
+            {dual: 3, bwind: 2, whirl: 1, gash: 3}, {dual: 3, bwind: 2, parry: 1, bdance: 3, skewer: 3}];   // 칼 (T53c3. 한붓 베기는 쿨타임마다 저절로)
+          const NSK = { blade: KSK, acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
           if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
+          if (team === 'blade' && Core.brReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.brReady(k)) Core.brushCut(Core.brushAuto(), k); }, 300);
           if (team === 'pulse' && Core.agReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.agReady(k)) Core.act(k); }, 300);   // 반중력 (액티브)
           S.slots.forEach((w, k) => { w.skp = 20; w.sk = Object.assign({}, NSK[w.type][k]); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))

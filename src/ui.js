@@ -5838,6 +5838,9 @@ function drawSlash(f, p) {
   }
   if (f.du) drawSwing(f.x, f.y, f.r * 0.86, -f.s, col, Math.max(0, q - 0.1) / 0.9, 0.75, hot);   // 이도류: 둘째 칼이 반대쪽에서
   drawSwing(f.x, f.y, f.r * (f.big ? 1.05 : 1), f.s, col, q, 1, hot);
+  if (f.dn > 0.2) {                          // 칼춤: 겹이 쌓일수록 안쪽에 늦게 따라오는 가는 결이 는다
+    for (let i = 0, n = Math.ceil(f.dn * 3); i < n; i++) { const u2 = q - 0.08 - 0.06 * i; if (u2 <= 0 || u2 >= 0.8) continue; const v = VX.ease(Math.min(1, u2 / 0.5), 2.4), a0 = f.s > 0 ? -Math.PI * (0.05 + 0.9 * v) : -Math.PI * (0.95 - 0.9 * v); crescent(f.x, f.y, f.r * (0.78 - 0.15 * i), a0, f.s * 1.3 * Math.min(1, v * 2) * (1 - u2), 0.05); ctx.fillStyle = rgba(hot, 0.75 * (1 - u2 / 0.8)); ctx.fill(); }
+  }
 }
 // 찌르기: 정면 레인을 따라 쭉 뻗는 긴 창끝 같은 빛, 밑동부터 가늘어진다
 function drawThrust(f, p) {
