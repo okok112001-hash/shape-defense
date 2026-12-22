@@ -1,12 +1,14 @@
 'use strict';
-/* 무기 격차 표 (T47a): 시험장(tools/arena.js)으로 무기 8종 x 상황(웨이브 종류 7 x 웨이브 3개)을 잰다.
-   팀: 8종 중 5종의 모든 조합 56개(무기마다 35팀). 칸 순서는 플레이어처럼 팀마다 가장 좋은 배치(1단계):
+/* 무기 격차 표 (T47a): 시험장(tools/arena.js)으로 무기마다 x 상황(웨이브 종류 7 x 웨이브 3개)을 잰다.
+   팀: 5종의 모든 조합 (8종이던 때 56개). 칸 순서는 플레이어처럼 팀마다 가장 좋은 배치(1단계):
    웨이브 10 평소에서 처음 배치로 M* 를 찾고, 그 1.15배 세기에서 배치 60개(좌우 뒤집기는 같다고 봄)의 기지 피해를 다른 시드로 재어 가장 적은 것.
    배치는 상황마다 다시 고르지 않는다(모든 상황에 같은 배치).
    상황마다 ln M*(팀) = c + Σ a_w 를 최소제곱으로 맞추고(Σ a_w = 0), 무기 값 = exp(a_w)
    = 평균 무기 하나를 그 무기로 바꾸면 팀 M* 가 몇 배가 되나 (1.10 = +10%).
    사용: node tools/wgap.js [--wn 3,10] [--types mix,heavy,...] [--seeds 4] [--out tools/wgap.json] [--report tools/wgap_report.txt] [--resume]
-         node tools/wgap.js --show [json]   (측정 없이 표만 다시) */
+         node tools/wgap.js --show [json]   (측정 없이 표만 다시)
+         node tools/wgap.js --with blade --nt 18 --out tools/wgap_blade.json --report tools/wgap_blade.txt   (새 무기의 처음 맞춤, T53c3: 팀을 골고루 18개만, 그중 절반 남짓에 그 무기. 약 10~15분)
+   무기가 9종이면 모든 조합은 126팀이다 (10종 252, 11종 462): 전체를 다시 잴 때도 --nt 로 줄인다 */
 const { Worker, isMainThread, parentPort } = require('worker_threads');
 const path = require('path'), fs = require('fs'), os = require('os');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -16,7 +18,7 @@ const ARR = { wn: 10, over: 1.15, seeds: [101, 102, 103] };
 const PERMS = []; { const pm = (a, r) => { if (!a.length) { PERMS.push(r); return; } a.forEach((x, i) => pm(a.slice(0, i).concat(a.slice(i + 1)), r.concat([x]))); }; pm([0, 1, 2, 3, 4], []); }
 const tk = (t) => t.slice().sort().join(',');
 const GUESS = (wn) => (wn <= 4 ? 25 : wn <= 15 ? 13 : 12);
-const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성' };
+const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성', blade: '칼' };
 const RULE3 = { avg: 0.95, spread: 1.4 };   // ③ 은 전체가 avg 아래거나 최고/최저가 spread 넘는 무기만 본다 (사용자 2026-12-17: 모든 무기가 1위일 필요는 없음. 값은 메인 제안)
 const SUPPORT = ['acid'];   // 서포트 무기: 만능(②)이어도 괜찮다 (사용자 2026-12-17: 피해를 주는 무기가 만능이면 조정을 생각한다)
 const VN = { mix: '평소', heavy: '대형', fast: '질주', swarm: '무리', focus: '몰림', line: '일렬', elite: '정예' };
@@ -25,6 +27,21 @@ const VN = { mix: '평소', heavy: '대형', fast: '질주', swarm: '무리', fo
 function teams(W) {
   const out = [], comb = (s, r) => { if (r.length === 5) { out.push(r); return; } for (let i = s; i < W.length; i++) comb(i + 1, r.concat([W[i]])); };
   comb(0, []); return out;
+}
+// 팀을 n 개만: 무기와 짝이 고르게 나오도록 하나씩 고른다 (결정론). must 무기는 절반 남짓의 팀에 들게
+function someTeams(T, W, n, must) {
+  const c1 = {}, c2 = {}, out = [], left = T.slice(), pr = (t) => { const a = []; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) a.push(t[i] + t[j]); return a; };
+  while (out.length < n && left.length) {
+    let b = -1, bs = Infinity;
+    left.forEach((t, i) => {
+      const inM = !!must && t.indexOf(must) >= 0; if (must && inM !== (out.length % 9 % 2 === 0)) return;
+      let s = 0; for (const w of t) if (w !== must) s += 10 * (c1[w] || 0) * (c1[w] || 0) + 5 * (c1[w] || 0); for (const p of pr(t)) s += (c2[p] || 0) * (c2[p] || 0) + (c2[p] || 0); s += ((i * 7919) % 101) / 1000;
+      if (s < bs) { bs = s; b = i; }
+    });
+    if (b < 0) break;
+    const t = left.splice(b, 1)[0]; out.push(t); for (const w of t) c1[w] = (c1[w] || 0) + 1; for (const p of pr(t)) c2[p] = (c2[p] || 0) + 1;
+  }
+  return out;
 }
 // 상황 하나: 팀마다 lnM -> 무기 a_w (최소제곱, Σa = 0). 정규방정식을 가우스 소거로
 function fit(W, rows) {
@@ -71,7 +88,7 @@ function wstats(J) {
 }
 function report(J) {
   const W = J.W, L = [], { F, done, out } = wstats(J);
-  L.push(`무기 격차 표 (T47a 시험장). 값 = 평균 무기 하나를 그 무기로 바꿀 때 팀 M* 배수. 팀 56개, 시드 ${J.seeds}개, 강화 ${J.lv}, 보스 거대체, 판 4개 이음 고정`);
+  L.push(`무기 격차 표 (T47a 시험장). 값 = 평균 무기 하나를 그 무기로 바꿀 때 팀 M* 배수. 팀 ${J.nTeam}개, 시드 ${J.seeds}개, 강화 ${J.lv}, 보스 거대체, 판 4개 이음 고정`);
   L.push(`측정 ${J.res.length}개 / ${J.wn.length * J.types.length * J.nTeam}, 걸린 시간 ${(J.ms / 60000).toFixed(1)}분 (CPU ${J.cpu}개)`);
   L.push('');
   for (const wn of J.wn) {
@@ -121,7 +138,7 @@ if (!isMainThread && require.main === module) {
   const outF = arg('out', path.join(__dirname, 'wgap.json')), repF = arg('report', path.join(__dirname, 'wgap_report.txt'));
   if (process.argv.includes('--show')) { const f = process.argv[process.argv.indexOf('--show') + 1]; const J = JSON.parse(fs.readFileSync(f && !f.startsWith('--') ? f : outF, 'utf8')); console.log(report(J)); process.exit(0); }
   const Core = A.init();
-  const W = Core.WEAPON_IDS.slice(), T = teams(W);
+  const W = Core.WEAPON_IDS.slice(), NT = +arg('nt', 0), T = NT ? someTeams(teams(W), W, NT, arg('with', '')) : teams(W);
   const J = { W, wn: arg('wn', '3,10').split(',').map(Number), types: arg('types', Core.WAVE_IDS.join(',')).split(','), seeds: +arg('seeds', 4), lv: arg('lv', '40') === 'ref' ? 'ref' : +arg('lv', 40), nTeam: T.length, cpu: os.cpus().length, res: [], ms: 0 };
   if (process.argv.includes('--resume') && fs.existsSync(outF)) { const o = JSON.parse(fs.readFileSync(outF, 'utf8')); J.res = o.res; J.arr = o.arr || {}; J.ms = o.ms || 0; }
   J.arr = J.arr || {};
