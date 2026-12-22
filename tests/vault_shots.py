@@ -16,6 +16,7 @@ async def main():
         await pg.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}');localStorage.setItem('shape-defense-mute','1')")
         await pg.goto((ROOT/'next/index.html').as_uri()); await pg.wait_for_timeout(500)
         await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+        await pg.tap('[data-act=pickRnd]'); await pg.wait_for_timeout(200); await pg.tap('[data-act=pickGo]'); await pg.wait_for_timeout(500)
         await ev("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11;S.bossN=3;S.prep.rdy=0;const w=S.wave;S.wt=w.t0+95;w.bq=[];S.pendingBoss=null;S.enemies=[]})()")
         await pg.wait_for_timeout(2900)
         await ev(f"(()=>{{const S=Core.S;S.chOff=null;S.inv.fill(null);Core.test.items();Core.ITEM.safeW=[{1 if Q==1 else 0},{1 if Q==2 else 0},{1 if Q==3 else 0}]}})()"); await pg.wait_for_timeout(400)
