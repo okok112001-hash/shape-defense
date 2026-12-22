@@ -21,7 +21,7 @@ async def run(b, TH, first):
     pg = await c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
+    await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
     ev = pg.evaluate
     async def tap(s):
         await pg.tap(s); await pg.wait_for_timeout(200)
@@ -64,7 +64,7 @@ async def run(b, TH, first):
     check(await ev("!!document.querySelector('.modal') && !document.querySelector('.modal.wpk')"), f'{TH}: 뒤로 → 확인 창')
     if first:   # 테스트 모드
         await tap('[data-act=resume]') if await ev("!!document.querySelector('[data-act=resume]')") else None
-        await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
+        await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
         st = await ev("!!document.querySelector('[data-act=testStart]')")
         if st:
             await tap('[data-act=testStart]')

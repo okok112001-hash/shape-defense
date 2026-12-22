@@ -27,12 +27,18 @@ const GHEX = ['#aab6cc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 등급 색 (테�
 const ECOL = { basic: '#ff6b6b', runner: '#ffa06b', swarm: '#ff7fb0', heavy: '#f0508c', giant: '#ff3d3d', split: '#ff3d3d',
   summon: '#ff5fd0', jammer: '#ff2e63', shield: '#ff6b8a', jumble: '#ff4fa3', corrode: '#d04cff', scale: '#8f9bb5',
   charge: '#ff4d2e', stone: '#e0785c', gold: '#ffd84a', ghost: '#3fc6d6' };
-const BEST_KEY = 'shape-defense-best';
-const THEME_KEY = 'shape-defense-theme';
-const TEST_KEY = 'shape-defense-test';     // 테스트 모드의 마지막 체크 설정
-const TUNE_KEY = 'shape-defense-tune';     // 테스트 모드의 수치 조절: 기본값과 다른 값만 { 코드 이름: 값 } (T17d)
-const PICK_KEY = 'shape-defense-pick';     // 새 게임에서 마지막으로 고른 시작 무기 5종 (고른 순서)
-const OPTS_KEY = 'shape-defense-opts';     // 설정 창의 켬/끔 (JSON, 없는 값은 켬)
+// 저장 이름의 앞부분. 개편판(배포 주소/next/, T53b)은 같은 도메인이라 지금 게임의 기록·이어하기와 섞이지 않게 따로 둔다. 테마·설정·시작 무기는 처음 한 번 지금 게임 것을 가져온다
+const NEXT = location.protocol === 'https:' && /\/next\//.test(location.pathname);
+const KEY0 = NEXT ? 'shape-defense-next-' : 'shape-defense-';
+if (NEXT) for (const k of ['theme', 'opts', 'mute', 'pick', 'hold', 'tut']) {
+  try { const v = localStorage.getItem('shape-defense-' + k); if (v != null && localStorage.getItem(KEY0 + k) == null) localStorage.setItem(KEY0 + k, v); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+}
+const BEST_KEY = KEY0 + 'best';
+const THEME_KEY = KEY0 + 'theme';
+const TEST_KEY = KEY0 + 'test';     // 테스트 모드의 마지막 체크 설정
+const TUNE_KEY = KEY0 + 'tune';     // 테스트 모드의 수치 조절: 기본값과 다른 값만 { 코드 이름: 값 } (T17d)
+const PICK_KEY = KEY0 + 'pick';     // 새 게임에서 마지막으로 고른 시작 무기 5종 (고른 순서)
+const OPTS_KEY = KEY0 + 'opts';     // 설정 창의 켬/끔 (JSON, 없는 값은 켬)
 const OPTS = [{ k: 'spdTip', name: '배속 추천' }, { k: 'partTip', name: '파츠·증강 추천' }, { k: 'askUp', name: '강화 알림' }, { k: 'askPart', name: '파츠 장착 알림' }, { k: 'askGen', name: '생성 알림' }, { k: 'blkTip', name: '블록 대처 시범' }];   // 알림 셋: 다음 웨이브 확인 창의 조건 (사용자 2026-12-16)   // 설정 창의 줄 (T13d 배속 추천, T13g 파츠 추천, 증강 추천도 이 줄 2026-12-13)
 
 /* ---------- 테마 ---------- */
@@ -170,7 +176,7 @@ let opts = loadOpts();
 let sc = 1, dpr = 1;
 
 /* ---------- 소리 (파일 없이 합성) ---------- */
-const MUTE_KEY = 'shape-defense-mute';
+const MUTE_KEY = KEY0 + 'mute';
 const Snd = (function () {
   let ac = null, master = null, noise = null, muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* 저장소를 못 쓰는 환경 */ }
@@ -1728,7 +1734,7 @@ function fgSwap(w, k) {
 }
 /* 무기 탭·기지 탭 카드 (T16d, 사용자가 고른 안 D: 도면 + 눈금 고리).
    [이름 · 증강 버튼] [도면: 눈금 고리에 감싼 무기(기지) → 고리 바깥 장착 테의 볼트에서 오른쪽 파츠 이름표로 지시선] [표제란: 수치 / 기록]
-   눈금 20칸은 5강마다 하나씩 무기 색. 증강 버튼(육각 보석을 세 쪽으로 나눈 문장, 쪽 = 증강 칸)을 누르면 카드 위에 증강 목록이 펼쳐진다 (augOpen) */
+   눈금 20칸은 5강마다 하나씩 무기 색, 증강을 고르는 10강마다 긴 눈금. 증강 버튼(육각 보석을 세 쪽으로 나눈 문장, 쪽 = 증강 칸)을 누르면 카드 위에 증강 목록이 펼쳐진다 (augOpen) */
 const FW_STI = {
   dmg: '<path d="M12 2.5c3 3 4 6.5 4 10v8H8v-8c0-3.5 1-7 4-10z"/><path d="M8 16.5h8"/>',
   cd: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.6M9.8 2.8h4.4M12 3v3"/><path d="M18.2 6.6l1.4-1.4"/>',
@@ -1771,7 +1777,7 @@ function fwHero(emb, lv, evo, parts, can) {
   const lit = evo ? 20 : Math.min(20, Math.floor(lv / 5));
   let g = '';
   for (let i = 0; i < 20; i++) {
-    const a = -Math.PI / 2 + (i + .5) / 20 * Math.PI * 2, r0 = 33, r1 = i % 5 === 4 ? 40 : 38;
+    const a = -Math.PI / 2 + (i + .5) / 20 * Math.PI * 2, r0 = 33, r1 = i % 2 ? 40 : 37;
     g += `<path class="fw-tk${i < lit ? ' on' : ''}" d="M${(cx + Math.cos(a) * r0).toFixed(1)} ${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}"/>`;
   }
   const angs = n > 3 ? [-51, -17, 17, 51] : [-40, 0, 40];
@@ -2210,7 +2216,7 @@ function skOver(w, H) {
 }
 // 가운데 포인트 고리 (T37 안 2): 다 받을 수 있는 포인트(100강 / 5)만큼 마디. 쓴 포인트는 무기 색, 남은 포인트는 강조색, 아직 못 받은 몫은 점. 가운데에 쓴 포인트
 function skRing(w, cx, cy, R) {
-  const P = C.skillPoints(w), N = Math.floor(C.CFG.maxLv / 5), seg = 360 / N, gap = 5, f1 = (v) => v.toFixed(2);
+  const P = C.skillPoints(w), N = Math.floor(C.CFG.maxLv / C.CFG.skEvery), seg = 360 / N, gap = 5, f1 = (v) => v.toFixed(2);
   const pt = (a) => `${f1(cx + R * Math.cos(a * Math.PI / 180))} ${f1(cy + R * Math.sin(a * Math.PI / 180))}`;
   let s = `<circle class="skrgb" cx="${f1(cx)}" cy="${f1(cy)}" r="${R - 5}"/>`;
   for (let j = 0; j < N; j++) {
@@ -2981,7 +2987,7 @@ function helpHtml() {
     const parts = `<div class="hgrid2"><div class="hpt"><span class="pic g1">${partIcon(wp, 28)}</span><span><b>무기 파츠</b><small>무기 하나에 장착</small></span></div>
       <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
       <p class="hnote">파츠를 고르면 잘 맞는 무기에, 증강을 고를 때는 그 무기와 잘 맞는 증강에 <span class="hfit">${FIT_SVG(12)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
-    const up = `<div class="hflow">${hnode(SH(28), '강화 조각')}${HARR}${hnode(hbox(icon('blaster', 22) + '<em class="bdg">+5</em>', 'slot'), '강화')}${HARR}${hnode(augs, '5단계마다 증강')}</div>`;
+    const up = `<div class="hflow">${hnode(SH(28), '강화 조각')}${HARR}${hnode(hbox(icon('blaster', 22) + `<em class="bdg">+${C.CFG.augEvery}</em>`, 'slot'), '강화')}${HARR}${hnode(augs, `${C.CFG.augEvery}강마다 증강`)}</div>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '진화' : '100강');
     const evoH = `<div class="hflow">${evoNode(false, '+100')}${HARR}${evoNode(true, '★+0')}${HARR}${hnode(augs, '5강마다 스킬')}</div>
       <p class="hnote">100강 무기를 조각 5000으로 진화시킵니다. 0강으로 돌아가지만 능력은 그대로이고, 강화 비용은 300 + 일반 비용의 5배입니다. 5강마다 스킬 포인트 1개(모두 20개)를 받아 스킬 줄을 키웁니다. 거래로 0강 아래까지 떨어지면 진화가 풀려 100강 무기가 되고, 스킬은 사라집니다.</p>`;
@@ -3656,7 +3662,7 @@ function forgeUpFx(ok, v0, v1, sk, h) {   // v0 → v1: 오른 수치 칸(sk)의
    꾹 누르기로 반복을 한 번 하면 저장(HOLD_KEY)하고 ②는 다시 안 뜬다. 아직이면 정비마다 한 번, 한 판에 세 번까지.
    움직임 줄이기: ① 빛이 차는 것만(흐름·반짝임 없음), ② 손가락이 흐려지며 나타났다 사라지기만 */
 const HOLD = { wait: 350, i1: 250, i2: 100, fast: 1500, slip: 6, legend: 600, tapN: 4, tapT: 3000, demoGap: 350, demoMax: 3, demoT: 1.5 };
-const HOLD_KEY = 'shape-defense-hold';
+const HOLD_KEY = KEY0 + 'hold';
 let holdKnown = false;
 try { holdKnown = localStorage.getItem(HOLD_KEY) === '1'; } catch (e) { /* 저장소를 못 쓰는 환경 */ }
 let hold = null;      // 누르고 있는 버튼 {act, btn, id, x0, y0, t0, run(반복을 시작한 때), next, stop, n(한 횟수), s(합친 결과), lv0, why, dirty}
@@ -10884,9 +10890,9 @@ function hud() {
 // 보스 시각(wv.bt)마다 작은 마름모: 다가옴 옅게, 예고 중 깜빡임, 나와 있음 진하게, 사라짐 흐리게. 다 차면 남은 적(체력 합)이 줄어드는 만큼 막대가 옅어지고 끝이 숨 쉰다.
 // 요소는 한 번만 만들고 매 프레임 바뀐 값만 쓴다 (손가락이 닿아 있어도 안전하다)
 const waveEl = document.createElement('div'); waveEl.id = 'waveBar'; waveEl.hidden = true; waveEl.setAttribute('aria-hidden', 'true');
-waveEl.innerHTML = '<i class="wf"></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wt" hidden></i>'; $('#hud').appendChild(waveEl);
-const waveF = waveEl.firstChild, waveB = [waveEl.children[1], waveEl.children[2]];
-const wvPrev = { on: false, p: '', o: '', cls: '', pos: '', b: ['', ''] }, wvEnd = { w: null, h: 0 };
+waveEl.innerHTML = '<i class="wf"></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wt" hidden></i>'; $('#hud').appendChild(waveEl);
+const waveF = waveEl.firstChild, waveB = [waveEl.children[1], waveEl.children[2], waveEl.children[3]];   // 사냥철은 보스 셋
+const wvPrev = { on: false, p: '', o: '', cls: '', pos: '', b: ['', '', ''] }, wvEnd = { w: null, h: 0 };
 // 배속 추천 (T13d): 적이 쉽게 쓰러지면(core spdTip) 1배 버튼이 숨 쉬듯 빛나고, 아래에서 작은 화살표가 버튼 쪽으로 올라간다.
 // 2배를 누르거나 조건이 깨지면 서서히 사라지고, 눌리지 않으면 SPD_TIP.show 초(게임 시간) 뒤 사라진다. 한 웨이브에 한 번만. 설정 창에서 끌 수 있다
 const spdBtn = $('#speedBtn'), spdEl = document.createElement('i'); spdEl.id = 'spdTip'; spdEl.hidden = true; spdEl.setAttribute('aria-hidden', 'true');
@@ -10945,12 +10951,12 @@ function waveSync() {
   const T = wv.sT || C.PREP.spawnT, el = S.wt - wv.t0, end = el >= T;
   const p = Math.min(1, Math.max(0, el / T)).toFixed(3);
   if (wvPrev.p !== p) { wvPrev.p = p; waveF.style.transform = 'scaleX(' + p + ')'; }
-  let hp = 0, a0 = '', a1 = '';                  // 남은 적의 체력 합, 나와 있는 웨이브 보스의 종류
+  let hp = 0; const on3 = ['', '', ''];                  // 남은 적의 체력 합, 나와 있는 웨이브 보스의 종류
   const k0 = wv.n * 10;
   for (const e of S.enemies) {
     if (e.dead || e.cr) continue;
     hp += Math.max(0, e.hp);
-    if (e.wb === k0) a0 = e.type; else if (e.wb === k0 + 1) a1 = e.type;
+    if (e.wb >= k0 && e.wb < k0 + 3) on3[e.wb - k0] = e.type;
   }
   let o = '1';
   if (end) {                                     // 마무리 중: 다 찬 때의 남은 적을 1로 (분열·소환으로 늘면 그만큼 다시 잡는다)
@@ -10964,15 +10970,15 @@ function waveSync() {
   const bt = wv.bt || [], pos = wv.n + ':' + bt.join(',') + ':' + T;
   if (wvPrev.pos !== pos) {                      // 웨이브가 바뀔 때만 자리를 잡는다
     wvPrev.pos = pos;
-    const td = wv.tide, wt = waveEl.children[3]; wt.hidden = !td; if (td) wt.style.left = (td.at / T * 100).toFixed(2) + '%';   // 밀물(도전): 몰려 나오는 구간
-    for (let i = 0; i < 2; i++) { waveB[i].hidden = i >= bt.length; if (i < bt.length) waveB[i].style.left = (Math.min(1, bt[i] / T) * 100).toFixed(2) + '%'; }
+    const td = wv.tide, wt = waveEl.children[4]; wt.hidden = !td; if (td) wt.style.left = (td.at / T * 100).toFixed(2) + '%';   // 밀물(도전): 몰려 나오는 구간
+    for (let i = 0; i < 3; i++) { waveB[i].hidden = i >= bt.length; if (i < bt.length) waveB[i].style.left = (Math.min(1, bt[i] / T) * 100).toFixed(2) + '%'; }
   }
   const pb = S.pendingBoss, sh = bt.length - (wv.bq ? wv.bq.length : 0);   // sh: 예고를 시작한 보스 수
-  for (let i = 0; i < bt.length && i < 2; i++) {
+  for (let i = 0; i < bt.length && i < 3; i++) {
     let c, ty = '';
     if (pb && pb.wb === k0 + i) { c = 'warn'; ty = pb.type; }
     else if (i >= sh) c = 'up';
-    else if ((ty = i ? a1 : a0)) c = 'on';
+    else if ((ty = on3[i])) c = 'on';
     else c = 'gone';
     c = 'wb ' + c + (ty === 'gold' ? ' gd' : '');
     if (wvPrev.b[i] !== c) { wvPrev.b[i] = c; waveB[i].className = c; }
@@ -12486,7 +12492,7 @@ function m3Finger(g, x0, y0, ox, oy, st, ch) {   // (x0, y0): 누를 블록 가�
    b1(가운데 무기 켜기) → b2(2개) → b3(3개) → bOk[시작] → run1 → field[계속] → hp[계속] → run2 → gen(생성: 정해 둔 파츠) → part(장착) → gen2(조각)
    → forge → up(강화) → end(다음 웨이브를 누름) → fin(끝 카드). b1~bOk·field·hp·fin 동안은 게임이 멈춘다.
    진행은 상태를 보고 넘긴다(끌어서 달아도 됨). 짚는 곳 밖의 누름은 막는다(일시정지·건너뛰기는 됨). 끝내거나 건너뛰면 TUT_KEY 에 1 */
-const TUT_KEY = 'shape-defense-tut';
+const TUT_KEY = KEY0 + 'tut';
 const tutPct = (n) => { const r = C.pipeRate(n); return Math.abs(r - 1) < 1e-9 ? '보통 속도' : `${r > 1 ? '+' : '−'}${Math.round(Math.abs(r - 1) * 100)}%`; };
 const TUT_TX = {
   b1: () => '무기는 바로 아래 칸부터 같은 블록이 이어져야 쏩니다. 블록을 밀어 가운데 무기를 켜 보세요.',
@@ -12774,7 +12780,7 @@ function snapshot() {
    진행 중인 판을 SAVE_KEY 에 계속 적는다: 웨이브·정비 중 SAVE_GAP 마다, 화면이 가려지거나 닫힐 때 바로.
    행동 뒤 늦어도 SAVE_GAP 안에 적히고 가려질 때도 적으니, 강화 실패 뒤 앱을 다시 켜도 되돌려지지 않는다.
    튜토리얼 중이면 맡겨 둔 게임을 적는다. 게임이 끝나거나 처음 화면으로 가면 지운다. 다시 열면 일시정지로 이어한다 */
-const SAVE_KEY = 'shape-defense-save';
+const SAVE_KEY = KEY0 + 'save';
 const SAVE_GAP = 2000;   // ms
 let saveAt = 0;
 function autoSave(force) {

@@ -19,7 +19,7 @@ async def main():
             pg = await c.new_page(); ims = []; pre = th + ('_rm' if RM else '')
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.add_init_script(f"localStorage.setItem('shape-defense-theme','{th}');localStorage.setItem('shape-defense-mute','1')")
-            await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(500)
+            await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
             async def shot(n):
                 f = os.path.join(OUT, f'{pre}_{n}.png'); await pg.screenshot(path=f); ims.append(f)
             def ok(n, v):

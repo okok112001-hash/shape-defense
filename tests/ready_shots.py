@@ -20,7 +20,7 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             await pg.add_init_script(f"localStorage.setItem('shape-defense-theme', '{th}'); localStorage.setItem('shape-defense-mute', '1');")
-            await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(700)
+            await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(700)
             btn = await pg.query_selector('text=시작')
             if btn: await btn.click()
             await pg.wait_for_timeout(900)

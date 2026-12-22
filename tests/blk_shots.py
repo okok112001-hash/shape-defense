@@ -24,7 +24,7 @@ async def main():
           (() => {{ const o = performance.now.bind(performance); let last = o(), acc = last; window._slow = 1;   // 늦출 수 있는 시계 (판 연출은 performance.now, 게임은 rAF 시각)
             performance.now = () => {{ const t = o(); acc += (t - last) * window._slow; last = t; return acc; }};
             const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf(() => f(performance.now())); }})();""")
-        await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(700)
+        await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(700)
         btn = await pg.query_selector('text=시작')
         if btn: await btn.click()
         await pg.wait_for_timeout(600)

@@ -1,5 +1,5 @@
 // 전체 수치 표 (T17p): 파츠·증강·기지 항목·진화 스킬의 등급별 수치, 겹침 규칙, 계산기 판정 비, 상태이상 규칙을 한 페이지로.
-//   node tools/table.js   -> 저장소 루트의 table.html (배포 주소/table.html 에서 휴대폰으로 본다)
+//   node tools/table.js   -> next/table.html (배포 주소/next/table.html 에서 휴대폰으로 본다. 루트의 것은 개편 전 게임)
 // 겹침 규칙(더함/큰 값/작은 값/곱/나중 것)은 항목의 ap 를 빈 능력치에 두 번 적용해 자동으로 판별한다(손으로 적지 않는다).
 // 판정 비: 무기 파츠·증강은 수치 대응표(tools/ntable.js, 측정. T17n), 기지 항목·스킬은 tools/value.js 의 buildTables (value_report.txt 와 같은 값).
 const fs = require('fs');
@@ -261,6 +261,6 @@ span.hi{color:var(--hi);font-weight:bold}span.lo{color:var(--lo);font-weight:bol
 table.rule td:first-child{width:28%}table.sk tr.ln td{background:#efe9da}table.sk td{font-size:13px}
 `;
 const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도형 디펜스 수치 표</title><style>${css}</style></head><body>${body}</body></html>\n`;
-const out = path.join(__dirname, '..', 'table.html');
+const out = path.join(__dirname, '..', 'next', 'table.html');
 fs.writeFileSync(out, html);
-console.log(`저장: table.html (강함 ${counts.hi}, 약함 ${counts.lo}, 맞음 ${counts.ok})`);
+console.log(`저장: next/table.html (강함 ${counts.hi}, 약함 ${counts.lo}, 맞음 ${counts.ok})`);

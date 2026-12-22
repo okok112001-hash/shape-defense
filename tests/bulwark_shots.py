@@ -27,7 +27,7 @@ async def main():
         await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}')"); await c.add_init_script(INIT)
         pg = await c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.evaluate('window.__tick(30)')
+        await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.evaluate('window.__tick(30)')
         await pg.locator('[data-act="testStart"]').first.tap(); await pg.evaluate('window.__tick(20)')
         await pg.evaluate("Core.readyGo()"); await pg.evaluate('window.__tick(5)')
         await pg.evaluate("()=>{const c=document.getElementById('readyCard');if(c)c.style.visibility='hidden';}")

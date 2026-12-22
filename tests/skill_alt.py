@@ -6,7 +6,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True)
         pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto((ROOT / 'index.html').as_uri()); await pg.wait_for_timeout(600)
+        await pg.goto((ROOT / 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
         await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500); ev = pg.evaluate
         await ev("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];
           Core.SKILLS.acid=Core.TREE([Core.LINE('A',[Core.SN('holdb',1),Core.SN('always',1,3,{alt:'x'}),Core.SN('prismb',2,1,{par:'holdb',alt:'x'}),Core.SN('mirror',1)]),Core.LINE('B',[Core.SN('meltb',1)])]);

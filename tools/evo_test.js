@@ -83,7 +83,7 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
     assert(!S.pendingAug, '진화한 무기는 증강 제안이 없다');
     if (r.success) {
       assert.strictEqual(w.lv, lv0 + 1);
-      const expect = (w.lv % 5 === 0) ? 1 : 0;
+      const expect = (w.lv % CFG.skEvery === 0) ? 1 : 0;
       assert.strictEqual(Core.skillPoints(w).total - p0, expect, `${w.lv}강 포인트`); assert.strictEqual(!!r.point, !!expect);
       if (expect) gotAt.push(w.lv);
       const st = Core.stats(w);
@@ -1456,7 +1456,7 @@ function scene(type, lines, secs, opt) {
     }
     assert(got.every((v) => v >= 5), '셋 다 나옴 ' + got);
   }
-  // 연결 모드(90초 웨이브): 황금체 재화 2개치, 상자는 재화든 조각이든 0.5개치 (2026-12-04)
+  // 연결 모드: 황금체 재화 2개치, 상자는 재화든 조각이든 0.5개치 (2026-12-04)
   {
     const got = [0, 0, 0];
     for (let sd = 1; sd < 25; sd++) {
@@ -1488,7 +1488,7 @@ function scene(type, lines, secs, opt) {
   const DT = 1 / 30, P = Core.PREP, AW = Core.AB_WARN;
   const pipe = (sd, flags) => { Core.seed(sd); Core.test.newGame(Object.assign({ god: true }, flags || {}), 520, 'pipe'); return Core.S; };
   const run = (S, T, each) => { const t1 = S.t + T; while (S.t < t1) { Core.step(DT); if (S.pendingAug) Core.skipAug(true); if (S.pendingPact) Core.skipPact(); if (each && each() === false) break; } };
-  // (a) 웨이브 n 의 난이도 시간 = 90n - 45 (웨이브 안에서 고정), 적은 90초 동안 나오고, 정비는 시간 제한 없음, 보스는 웨이브마다 45초에 (예고는 WARN_T 앞), 사냥철이면 30·60초에
+  // (a) 웨이브 n 의 난이도 시간 = 90n - 45 (웨이브 안에서 고정), 적은 60초 동안 나오고 (T53b1), 정비는 시간 제한 없음, 보스는 웨이브마다 30초에 (예고는 WARN_T 앞), 사냥철이면 10·30·50초에
   {
     const S = pipe(31), seen = new Set(), bw = [], bt = {}; let wn = 0, lastSpawn = 0, rest = null, lastPB = null;
     run(S, 1500, () => {
@@ -1504,10 +1504,10 @@ function scene(type, lines, secs, opt) {
       if (S.prep.phase === 'rest') { if (rest == null) { rest = S.prep.rest; for (let i = 0; i < 120 * 30; i++) Core.step(DT); assert(S.prep.phase === 'rest' && S.prep.rest > 119, '정비는 시간 제한 없음 (2분 지나도 정비)'); } Core.prepGo(); }
       return S.wn < 11;
     });
-    assert(lastSpawn > P.spawnT - 1 && lastSpawn <= P.spawnT + 1e-6, '90초 동안 나온다 ' + lastSpawn);
-    assert(rest < DT * 1.5 && P.T === undefined && P.spawnT === 90, '정비 시간 제한 없음');
+    assert(lastSpawn > P.spawnT - 1 && lastSpawn <= P.spawnT + 1e-6, '60초 동안 나온다 ' + lastSpawn);
+    assert(rest < DT * 1.5 && P.T === undefined && P.spawnT === 60 && P.span === 90, '정비 시간 제한 없음');
     assert.deepStrictEqual(bw, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].slice(0, bw.length), '웨이브마다 보스 ' + bw); assert(bw.length >= 10);
-    for (let n = 1; n <= 10; n++) { assert(bt[n] && bt[n].length === 1 && Math.abs(bt[n][0] + Core.WARN_T - P.bossAt) < DT * 1.5 && P.bossAt === 45, '보스 45초 ' + n + ' ' + bt[n]); }
+    for (let n = 1; n <= 10; n++) { assert(bt[n] && bt[n].length === 1 && Math.abs(bt[n][0] + Core.WARN_T - P.bossAt) < DT * 1.5 && P.bossAt === 30, '보스 30초 ' + n + ' ' + bt[n]); }
     const H = pipe(32); H.pacts = ['hunt']; const ht = {}; let hn = 0, hp_ = null;
     run(H, 1500, () => { if (H.pendingBoss && H.pendingBoss !== hp_) (ht[H.wn] = ht[H.wn] || []).push(H.wt - H.wave.t0); hp_ = H.pendingBoss; for (const e of H.enemies) e.dead = true; H.enemies = []; if (H.prep.phase === 'rest') Core.prepGo(); return H.wn < 5; });
     for (let n = 1; n <= 3; n++) assert(ht[n] && ht[n].length === 3 && Core.PACT.huntAt.every((x, i) => Math.abs(ht[n][i] + Core.WARN_T - x) < DT * 1.5), '사냥철 (T47g: 셋) ' + n + ' ' + ht[n]);
@@ -1800,7 +1800,7 @@ function scene(type, lines, secs, opt) {
     S.gold = cost - 1; assert.strictEqual(Core.canSwap(0, to).reason, 'gold', '재화가 모자라면 안 됨');
     S.gold = cost + 7; w.parts = [{ id: 'dmg', g: 2 }, null, { id: 'crit', g: 1 }]; w.augs = [{ id: 'a_dmg', g: 3 }, null, null]; w.kills = 9; Core.dirty(w);
     const parts = JSON.stringify(w.parts), r = Core.swapWeapon(0, to), v = S.slots[0];
-    assert(r.ok && r.lv === 23 && r.n === 4 && r.from === w.type && r.type === to, JSON.stringify(r));
+    assert(r.ok && r.lv === 23 && r.n === 2 && r.from === w.type && r.type === to, JSON.stringify(r));
     assert.strictEqual(S.gold, 7, '재화가 빠짐');
     assert(v !== w && v.type === to && v.lv === 23 && v.hi === 23 && !v.evo && !v.kills && !v.dealt, '종류만 바뀌고 강화 −10, hi = 새 단계, 기록은 0부터');
     assert.strictEqual(JSON.stringify(v.parts), parts, '파츠는 그대로');
@@ -1813,22 +1813,22 @@ function scene(type, lines, secs, opt) {
       assert.strictEqual(Core.canSwap(1, to).reason, 'busy'); assert.strictEqual(Core.upgrade(1).reason, 'busy');
       if (i === 1) assert(Core.skipAug(), '건너뛰기는 그 번만'); else assert(Core.chooseAug(0, 0).ok);
     }
-    assert.deepStrictEqual(got, ['1/4@5', '2/4@10', '3/4@15', '4/4@20'], '고르는 횟수와 번마다의 단계 ' + got);
+    assert.deepStrictEqual(got, ['1/2@10', '2/2@20'], '고르는 횟수와 번마다의 단계 ' + got);
     assert(!S.pendingAug && !S.augQ && v.augs.some(Boolean), '다 고르면 끝');
-    S.cheat.succ = true; Core.upgrade(0); assert(v.lv === 24 && !S.pendingAug); Core.upgrade(0); assert(v.lv === 25 && S.pendingAug && S.pendingAug.lv === 25 && !S.pendingAug.q, '다시 올리면 새 단계 위에서 증강');
+    S.cheat.succ = true; for (let L = 24; L < 30; L++) { Core.upgrade(0); assert(v.lv === L && !S.pendingAug); } Core.upgrade(0); assert(v.lv === 30 && S.pendingAug && S.pendingAug.lv === 30 && !S.pendingAug.q, '다시 올리면 새 단계 위에서 증강');
     Core.skipAug(); S.cheat.succ = false;
-    // 100강 → 90강: 18번. 중간에 저장·불러오기, 현자의 눈(건너뛸 수 없음)
+    // 100강 → 90강: 9번. 중간에 저장·불러오기, 현자의 눈(건너뛸 수 없음)
     const u = S.slots[3]; u.lv = 100; u.hi = 100; Core.dirty(u); S.gold = 1e9;
-    assert(Core.swapWeapon(3, to).ok && Core.S.pendingAug.q.join() === '1,18');
+    assert(Core.swapWeapon(3, to).ok && Core.S.pendingAug.q.join() === '1,9');
     Core.chooseAug(0, 0); Core.chooseAug(0, 0);
     Core.setState(JSON.parse(JSON.stringify(Core.S))); let T2 = Core.S;
-    assert(T2 !== S && T2.pendingAug.q.join() === '3,18' && T2.augQ.k === 3, '저장·불러오기 뒤에도 이어짐');
+    assert(T2 !== S && T2.pendingAug.q.join() === '3,9' && T2.augQ.k === 3, '저장·불러오기 뒤에도 이어짐');
     const cp = JSON.parse(JSON.stringify(T2)); cp.pendingAug = null; Core.setState(cp); T2 = Core.S;
-    assert(T2.pendingAug.q.join() === '4,18' && T2.pendingAug.lv === 20, '고르던 것이 사라진 저장이면 다음 차례부터');
-    T2.pacts.push('sage'); assert(!Core.skipAug() && T2.pendingAug.q.join() === '4,18', '현자의 눈: 건너뛸 수 없음'); T2.pacts.pop();
+    assert(T2.pendingAug.q.join() === '4,9' && T2.pendingAug.lv === 40, '고르던 것이 사라진 저장이면 다음 차례부터');
+    T2.pacts.push('sage'); assert(!Core.skipAug() && T2.pendingAug.q.join() === '4,9', '현자의 눈: 건너뛸 수 없음'); T2.pacts.pop();
     const lvs = [];
     for (let i = 0; i < 30 && T2.pendingAug; i++) { lvs.push(T2.pendingAug.lv); Core.chooseAug(0, 0); }
-    assert.deepStrictEqual(lvs, [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90], '90강까지 5강마다 ' + lvs);
+    assert.deepStrictEqual(lvs, [40, 50, 60, 70, 80, 90], '90강까지 10강마다 ' + lvs);
     assert(!T2.pendingAug && !T2.augQ && T2.slots[3].lv === 90 && Core.prepGo(), '다 고르면 다음 웨이브');
     // 고르는 중에 무기가 사라지면 차례가 끝난다 (ui 는 그때 skipAug(true))
     toRest(T2); const x = T2.slots[4]; x.lv = 40; Core.dirty(x); T2.gold = 1e9; assert(Core.swapWeapon(4, to).ok && T2.augQ);
@@ -1836,7 +1836,7 @@ function scene(type, lines, secs, opt) {
     // 예전 방식(정비 없음, 도구)에서는 교체 없음
     Core.seed(3); Core.newGame(520); const S3 = Core.S; S3.slots[2].lv = 50; S3.gold = 1e9; assert.strictEqual(Core.canSwap(2, 'laser').reason, 'busy', '예전 방식은 교체 없음');
   }
-  ok('무기 교체 (T13f): 진화 전·30강·정비 때만, 비용 3000, 강화 −10, hi, 파츠 유지, 증강 새 단계÷5번(단계별), 저장·불러오기, 건너뛰기');
+  ok('무기 교체 (T13f): 진화 전·30강·정비 때만, 비용 3000, 강화 −10, hi, 파츠 유지, 증강 새 단계÷10번(단계별), 저장·불러오기, 건너뛰기');
   // (k) 연결 모드는 생성·보스 보상에서 무기가 나오지 않는다 (교체로만). 생성은 파츠 18% · 조각 82%, 보스 보상은 황금 티켓 4% · 파츠 96%. 예전 방식(도구)은 그대로 무기가 나온다
   {
     const count = (S, f, N) => { const c = {}; for (let i = 0; i < N; i++) { const k = f(); c[k] = (c[k] || 0) + 1; } return c; };
@@ -2443,9 +2443,9 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   };
   {
     const A = chalGame(141, ['regen', 'guard']), wa = A.wave, tot = wa.rate * wa.sT;
-    assert(wa.sT === 90 && wa.bt.length === 1 && wa.bt[0] === 45 && !wa.tide, '시간 조건이 없으면 보통 웨이브');
-    // 급습 (T47f): CHAL.rush 초 동안 같은 양, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율(45 x rush/90, 사냥철도)
-    const RS = Core.CHAL.rush, RB = 45 * RS / 90;
+    assert(wa.sT === P.spawnT && wa.bt.length === 1 && wa.bt[0] === P.bossAt && !wa.tide, '시간 조건이 없으면 보통 웨이브');
+    // 급습 (T47f): CHAL.rush 초 동안 같은 양, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율(bossAt x rush/spawnT, 사냥철도)
+    const RS = Core.CHAL.rush, RB = P.bossAt * RS / P.spawnT;
     const B = chalGame(141, ['raid', 'regen']), wb = B.wave;
     assert(wb.v === wa.v && wb.sT === RS && Math.abs(wb.rate * wb.sT - tot) < 1e-9 && Math.abs(wb.bt[0] - RB) < 1e-9, '급습: 시간, 같은 양, 보스 시각 ' + wb.sT + ' ' + wb.bt);
     const rb = sim(B, RS + 4); const last = Math.max(...rb.rec.map((r) => r.el));
@@ -2453,18 +2453,18 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     assert(rb.boss && Math.abs(rb.boss.el - RB) < DT * 2, '급습 보스 시각 ' + (rb.boss && rb.boss.el));
     { const C2 = chalGame(141, ['raid', 'regen']); sim(C2, 3, { keep: true }); const e = C2.enemies.find((x) => !x.boss), A2 = chalGame(141, ['regen', 'guard']); sim(A2, 3, { keep: true }); const f = A2.enemies.find((x) => !x.boss && x.type === e.type);
       assert(e && f && Math.abs(e.speed / f.speed - Core.CHAL.rushSpd) < 1e-9, '급습: 일반 적 이동 속도 x rushSpd'); }
-    assert.deepStrictEqual(chalGame(142, ['raid', 'guard'], ['hunt']).wave.bt.map((x) => +x.toFixed(6)), Core.PACT.huntAt.map((x) => +(x * RS / 90).toFixed(6)), '급습 + 사냥철: 같은 비율로 당김');
-    // 선봉: 보스 -30초(최소 10), 사냥철이면 10·30. 보스 체력 x vanHp (T47f)
-    const V = chalGame(143, ['van', 'regen']); assert(V.wave.bt[0] === 15 && V.wave.sT === 90, '선봉: 15초');
-    const rv = sim(V, 18); assert(rv.boss && Math.abs(rv.boss.el - 15) < DT * 2, '선봉 보스 15초 ' + (rv.boss && rv.boss.el));
-    { const W = chalGame(143, ['regen', 'guard']), rw = sim(W, 48); assert(rw.boss && rv.boss && Math.abs(rv.boss.hp / rw.boss.hp - Core.CHAL.vanHp) < 1e-9, '선봉 보스 체력 x vanHp ' + (rv.boss.hp / rw.boss.hp)); }
-    assert.deepStrictEqual(chalGame(144, ['van', 'guard'], ['hunt']).wave.bt, Core.PACT.huntAt.map((x) => Math.max(Core.CHAL.vanMin, x - Core.CHAL.van)), '선봉 + 사냥철 (최소 10)');
-    // 밀물: 절반이 마지막 20초(70~90초), 나머지 절반이 앞 70초
-    const D = chalGame(141, ['tide', 'regen']), wd = D.wave;
-    assert(wd.v === wa.v && wd.sT === 90 && wd.tide && wd.tide.at === 70 && Math.abs(wd.rate * 70 + wd.tide.rate * 20 - tot) < 1e-9 && Math.abs(wd.tide.rate * 20 - tot / 2) < 1e-9, '밀물 표');
-    const rd = sim(D, 91), c2 = rd.rec.filter((r) => r.el > 70 + DT).length, c1 = rd.rec.filter((r) => r.el <= 70 + DT).length;
-    assert(Math.abs(c2 - tot / 2) <= 1.5 && Math.abs(c1 + c2 - tot) <= 1.5 && c1 > 0, '앞 70초 ' + c1 + ' / 마지막 20초 ' + c2 + ' (총 ' + tot.toFixed(1) + ')');
-    assert(Math.max(...rd.rec.map((r) => r.el)) <= 90 + DT * 1.5, '밀물도 90초 안');
+    assert.deepStrictEqual(chalGame(142, ['raid', 'guard'], ['hunt']).wave.bt.map((x) => +x.toFixed(6)), Core.PACT.huntAt.map((x) => +(x * RS / P.spawnT).toFixed(6)), '급습 + 사냥철: 같은 비율로 당김');
+    // 선봉: 보스 -van 초(최소 vanMin). 보스 체력 x vanHp (T47f)
+    const V = chalGame(143, ['van', 'regen']); const VB = Math.max(Core.CHAL.vanMin, P.bossAt - Core.CHAL.van); assert(V.wave.bt[0] === VB && VB < P.bossAt && V.wave.sT === P.spawnT, '선봉');
+    const rv = sim(V, VB + 3); assert(rv.boss && Math.abs(rv.boss.el - VB) < DT * 2, '선봉 보스 시각 ' + (rv.boss && rv.boss.el));
+    { const W = chalGame(143, ['regen', 'guard']), rw = sim(W, P.bossAt + 3); assert(rw.boss && rv.boss && Math.abs(rv.boss.hp / rw.boss.hp - Core.CHAL.vanHp) < 1e-9, '선봉 보스 체력 x vanHp ' + (rv.boss.hp / rw.boss.hp)); }
+    assert.deepStrictEqual(chalGame(144, ['van', 'guard'], ['hunt']).wave.bt, Core.PACT.huntAt.map((x) => Math.max(Core.CHAL.vanMin, x - Core.CHAL.van)), '선봉 + 사냥철 (최소 vanMin)');
+    // 밀물: 절반이 마지막 tide 초, 나머지 절반이 그 앞
+    const D = chalGame(141, ['tide', 'regen']), wd = D.wave, TT = Core.CHAL.tide, TA = P.spawnT - TT;
+    assert(wd.v === wa.v && wd.sT === P.spawnT && wd.tide && wd.tide.at === TA && Math.abs(wd.rate * TA + wd.tide.rate * TT - tot) < 1e-9 && Math.abs(wd.tide.rate * TT - tot / 2) < 1e-9, '밀물 표');
+    const rd = sim(D, P.spawnT + 1), c2 = rd.rec.filter((r) => r.el > TA + DT).length, c1 = rd.rec.filter((r) => r.el <= TA + DT).length;
+    assert(Math.abs(c2 - tot / 2) <= 1.5 && Math.abs(c1 + c2 - tot) <= 1.5 && c1 > 0, '앞 ' + c1 + ' / 마지막 ' + c2 + ' (총 ' + tot.toFixed(1) + ')');
+    assert(Math.max(...rd.rec.map((r) => r.el)) <= P.spawnT + DT * 1.5, '밀물도 등장 시간 안');
     // 호위대: 보스가 나올 때 대형 적 4마리 (보스 레인과 양옆), 그 웨이브(n+2) 체력. 조건이 없으면 없다
     const G = chalGame(145, ['guard', 'regen']); sim(G, 50, { keep: true, until: (S) => S.enemies.some((e) => e.boss && !e.cr) });
     const hv = G.enemies.filter((e) => e.type === 'heavy'); assert.strictEqual(hv.length, 4, '호위대 4마리');
@@ -2528,8 +2528,8 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
   {
     const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 18, '수치 조절 18개 (T47f: 급습 속도·선봉 체력)');
-    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 30 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
-    T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 30, '일반 게임은 기본값');
+    pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 20 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
+    T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 20, '일반 게임은 기본값');
     Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');
   }
   C.p = 0.3;
@@ -2751,8 +2751,8 @@ Core.seed(null);
     Core.setState(S); assert.strictEqual(S.inv.filter((o) => o && o.id === 'pouch').length, 1); assert.strictEqual(S.inv[0].n, 16);
     assert.strictEqual(Core.pouchMax(0), 16); assert(Core.useItem(0, 4).ok); assert.strictEqual(S.inv[0].n, 12); assert.strictEqual(S.pch, 4); assert.strictEqual(Core.pouchMax(0), 12);
     assert(Core.useItem(0, 99).ok); assert.strictEqual(S.pch, 16); assert.strictEqual(S.inv[0], null); }
-  // 증강 재선택권: 47강 → 45강, 100강·진화 무기는 100강 선택(첫째 전설), 5강 아래는 안 됨
-  { const S = pipe(211); rest(S); const w = S.slots[1]; S.inv[0] = Core.mkItem('reaug'); w.lv = 4; assert.strictEqual(Core.useItem(0, 1).reason, 'lv'); w.lv = 47; assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 45 && S.pendingAug.slot === 1 && !S.inv[0]);
+  // 증강 재선택권: 47강 → 40강, 100강·진화 무기는 100강 선택(첫째 전설), 10강 아래는 안 됨
+  { const S = pipe(211); rest(S); const w = S.slots[1]; S.inv[0] = Core.mkItem('reaug'); w.lv = 9; assert.strictEqual(Core.useItem(0, 1).reason, 'lv'); w.lv = 47; assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 40 && S.pendingAug.slot === 1 && !S.inv[0]);
     assert(Core.chooseAug(0).ok); for (const evo of [0, 1]) { w.evo = evo; w.lv = evo ? 12 : 100; Core.dirty(w); S.inv[0] = Core.mkItem('reaug'); assert(Core.useItem(0, 1).ok && S.pendingAug.lv === 100 && S.pendingAug.options[0].g === 3, '100강 선택'); Core.skipAug(true); } }
   // 승급석: 1·2·6개, 특별 파츠·전설은 안 됨, 한 칸에 쌓인다
   { const S = pipe(212); rest(S); S.inv[0] = { kind: 'p', id: 'dmg', g: 0 }; S.inv[1] = { kind: 'i', id: 'stone', g: 0, n: 8 }; const st = () => (S.inv[1] ? S.inv[1].n : 0);
@@ -2885,5 +2885,32 @@ Core.seed(null);
     S.pendingAug = null; Core.setState(S); assert(!S.base.augs[0] && S.base.augs[1].id === 'h_supply' && !S.base.augs[2] && !S.base.parts[0] && S.base.parts[1].id === 'wire', '정리');
     assert(S.pendingAug && S.pendingAug.base && S.bAugN === 1, '다시 고르기 2번 중 첫째'); Core.skipAug(true); assert(S.pendingAug && S.pendingAug.base && S.bAugN === 0, '둘째'); Core.skipAug(true); assert(!S.pendingAug); }
   ok('T33m 기지 파츠·증강: 분류, 설계 도면, 재련 숙련, 전리품 감정기, 상자 유도등·반격 경보·교란 전파·급탄 장치, 결전의 북, 정렬 장치, 예전 저장');
+}
+
+/* 템포 (T53b1): 웨이브 60초, 적 2/3, 웨이브당 재화 그대로 · 증강 10강마다, 등급 확률 */
+{
+  const P = Core.PREP, DT = 1 / 30, near = (a, b, e, m) => assert(Math.abs(a - b) <= e, m + ' ' + a + ' / ' + b);
+  // 웨이브 하나에 나오는 적의 재화 합 = waveGold (적 수가 줄어도 그대로), 초당 등장 수는 90초일 때와 같다
+  for (const wn of [5, 12, 20]) {
+    let g = 0, wg = 0;
+    for (let sd = 1; sd <= 12; sd++) {
+      Core.seed(sd); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S, seen = new Set(); S.wn = wn - 1; S.bossOnly = 'giant';
+      Core.step(DT); S.prep.rdy = 0; S.crQ = 0; S.crF = null; wg += Core.waveGold(); assert.strictEqual(S.wave.sT, 60);
+      while (S.prep.phase === 'wave') { Core.step(DT); for (const e of S.enemies) { if (!seen.has(e)) { seen.add(e); if (!e.boss) g += e.gold; } e.dead = true; } S.enemies = []; }
+    }
+    near(g / wg, 1, 0.06, '웨이브 ' + wn + ' 재화');
+  }
+  near(P.fill, P.spawnT / P.span, 1e-9, '초당 적의 양은 그대로');
+  // 무기·기지 증강은 10강마다, 진화한 무기의 스킬 포인트는 5강마다
+  { Core.seed(5); Core.test.newGame({ shards: true, succ: true, god: true }, 520, 'pipe'); const S = Core.S, at = [], bt = [];
+    for (let i = 0; i < 50; i++) { Core.upgrade(0); if (S.pendingAug) { at.push(S.pendingAug.lv); Core.skipAug(true); } Core.upgradeBase(); if (S.pendingAug) { bt.push(S.pendingAug.lv); Core.skipAug(true); } }
+    assert.deepStrictEqual(at, [10, 20, 30, 40, 50]); assert.deepStrictEqual(bt, at); }
+  // 등급 확률: 60/30/9/1 … 15/36/36/13, 50강부터는 첫째 전설 + 나머지 영웅 이상
+  { const want = { 10: [60, 30.2, 9, 0.8], 20: [45, 33.8, 18, 3.2], 30: [30, 35.8, 27, 7.2], 40: [15, 36.2, 36, 12.8] };
+    Core.seed(9); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S, w = S.slots[0];
+    const roll = (lv) => { S.pendingAug = null; S.pendingPact = null; w.lv = lv; w.augs = [null, null, null]; w.hi = lv; Core.dirty(w); S.prep.phase = 'rest'; S.inv[0] = Core.mkItem('reaug'); assert(Core.useItem(0, 0).ok); const o = S.pendingAug.options; S.pendingAug = null; return o; };
+    for (const lv of [10, 20, 30, 40]) { const c = [0, 0, 0, 0], N = 6000; for (let i = 0; i < N; i++) c[roll(lv)[0].g]++; c.forEach((x, g) => near(x / N * 100, want[lv][g], 2.2, lv + '강 등급 ' + g)); }
+    for (const lv of [50, 70, 100]) for (let i = 0; i < 200; i++) { const o = roll(lv); assert(o[0].g === 3 && o.slice(1).every((a) => a.g >= 2), lv + '강: 전설 하나 + 영웅 이상'); } }
+  ok('템포 (T53b1): 웨이브 60초, 초당 적 그대로, 웨이브당 재화 그대로, 증강 10강마다와 등급 확률');
 }
 console.log(`\n${n} 묶음 통과`);

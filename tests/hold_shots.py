@@ -33,7 +33,7 @@ async def setup(b, TH, rm, fresh=True):
     return c, pg, errs
 
 async def start(pg):
-    await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
+    await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
     if await pg.query_selector('[data-act=pickRnd]'):   # 시작 무기 고르기: 무작위로 채우고 시작, 준비 시간은 건너뜀
         await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(600)
@@ -158,11 +158,11 @@ async def checks(b, TH):
     check(s1['lv'] == 14 and s['lv'] == 14, f'{TH} 조각 부족에서 멈춤: {s1["lv"]} (14)')
     check('조각 부족' in s['wm'], f'{TH} 멈춘 까닭: {s["wm"]}')
     # 증강 창: 13 → 14, 15(증강) 에서 멈추고, 창은 손을 뗀 뒤에, 그 누름으로 카드가 골라지지 않음
-    await ev("(()=>{const S=Core.S,w=S.slots[0];S.shards=1e6;w.lv=13;})()")
+    await ev("(()=>{const S=Core.S,w=S.slots[0];S.shards=1e6;w.lv=18;})()")
     await pg.tap('[data-fw="1"]'); await pg.wait_for_timeout(200); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
     await down(cdp, ux, uy); await pg.wait_for_timeout(1400); s1 = await st()
     await up(cdp); await pg.wait_for_timeout(400); s = await st()
-    check(s1['lv'] == 15 and s1['aug'] and s1['augWin'], f'{TH} 증강에서 멈춤, 누르는 중에도 증강 창이 바로 뜸 (lv {s1["lv"]}, 창 {s1["augWin"]}) (T17a)')
+    check(s1['lv'] == 20 and s1['aug'] and s1['augWin'], f'{TH} 증강에서 멈춤, 누르는 중에도 증강 창이 바로 뜸 (lv {s1["lv"]}, 창 {s1["augWin"]}) (T17a)')
     check(s['augWin'] and not s['augSel'], f'{TH} 손을 떼면 증강 창, 카드가 골라지지 않음 (창 {s["augWin"]}, 고름 {s["augSel"]})')
     await pg.wait_for_timeout(500)
     check(not errs, f'{TH} 페이지 오류 {errs[:3]}')
@@ -195,7 +195,7 @@ async def checks(b, TH):
     b0 = (await ev(ST))['blv']; bx, by = await ev(CENTER + "('[data-hold=bup]')")
     await down(cdp, bx, by); await pg.wait_for_timeout(700); await up(cdp); await pg.wait_for_timeout(300)
     b1 = (await ev(ST))['blv']
-    check(b1 - b0 == 2 or (b1 % 5 == 0 and b1 > b0), f'{TH} 기지 강화 꾹 0.7초: +{b1 - b0}')
+    check(b1 - b0 == 2 or (b1 % 10 == 0 and b1 > b0), f'{TH} 기지 강화 꾹 0.7초: +{b1 - b0}')
     check(not errs, f'{TH} 페이지 오류(새로 고침 뒤) {errs[:3]}')
     await c.close()
 

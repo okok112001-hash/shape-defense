@@ -37,7 +37,7 @@ FOE = '''() => { const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.enemie
     slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0, fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9 }); };
   for (let i = 0; i < 20; i++) add(i % 5 === 4 ? 'heavy' : 'basic', 50 + (i % 5) * 100 + ((i * 37) % 30 - 15), H - 60 - ((i * 53) % 9) * 38); }'''
 async def main():
-    theme = sys.argv[1] if len(sys.argv) > 1 else 'paper'; name = sys.argv[2] if len(sys.argv) > 2 else 'index.html'; sets = sys.argv[3:] or ['none']
+    theme = sys.argv[1] if len(sys.argv) > 1 else 'paper'; name = sys.argv[2] if len(sys.argv) > 2 else 'next/index.html'; sets = sys.argv[3:] or ['none']
     async with async_playwright() as p:
         b = await p.chromium.launch()
         c = await b.new_context(viewport={'width': 390, 'height': 700}, has_touch=True, is_mobile=True, device_scale_factor=2)

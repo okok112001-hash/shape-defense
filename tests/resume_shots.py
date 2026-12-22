@@ -3,7 +3,7 @@
 import asyncio, os, pathlib, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-URL = pathlib.Path(ROOT, 'index.html').as_uri()
+URL = pathlib.Path(ROOT, 'next/index.html').as_uri()
 bad = []
 def check(ok, msg): print(('OK  ' if ok else 'FAIL') + ' ' + msg); (None if ok else bad.append(msg))
 ST = "({wn: Core.S.wn, ph: Core.S.prep && Core.S.prep.phase, gold: Math.round(Core.S.gold), en: Core.S.enemies.length, hp: Math.round(Core.S.hp), lv: Core.S.slots.map(w => w && w.lv).join(','), inv: Core.S.inv.filter(Boolean).length})"

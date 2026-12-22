@@ -15,7 +15,7 @@ async def main():
             c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True)
             pg = await c.new_page(); ev = pg.evaluate; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.add_init_script(f"localStorage.setItem('shape-defense-theme','{th}');localStorage.setItem('shape-defense-mute','1')")
-            await pg.goto((ROOT/'index.html').as_uri()); await pg.wait_for_timeout(500)
+            await pg.goto((ROOT/'next/index.html').as_uri()); await pg.wait_for_timeout(500)
             await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
             await ev("(()=>{const S=Core.S,w=S.wave;S.cheat.god=true;S.wn=11;w.n=11;S.wr.n=11;S.prep.rdy=0;S.wt=w.t0+95;w.bq=[];S.pendingBoss=null;S.enemies=[]})()"); await pg.wait_for_timeout(2600)
             await ev("Core.test.chal(['tide','rubble'])"); await pg.wait_for_timeout(2100)

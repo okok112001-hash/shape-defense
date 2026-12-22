@@ -19,7 +19,7 @@ async def main():
         pg = await c.new_page(); ev = pg.evaluate
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}');localStorage.setItem('shape-defense-mute','1')")
-        await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(500)
+        await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
         await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
         await ev("(()=>{const S=Core.S;S.cheat.god=true;S.cheat.gold=true;S.cheat.melt=true})()")
         await ev(END); await pg.wait_for_timeout(2800)

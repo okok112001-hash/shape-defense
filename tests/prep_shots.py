@@ -22,7 +22,7 @@ async def main():
         pg = await c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-        await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
+        await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
         await pg.click('text=시작'); await pg.wait_for_timeout(500)
         # 무기마다 세 칸 잇고, 부식 블록 하나 (판 위 표시가 함께 가라앉는지)
         await pg.evaluate("""(()=>{const S=Core.S,b=S.m3;for(let k=0;k<5;k++){const w=S.slots[k];if(!w)continue;for(let r=0;r<3;r++)b.g[r*5+k].s=w.type;}

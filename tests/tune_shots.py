@@ -21,7 +21,7 @@ async def run(p, theme, first):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.add_init_script(f"localStorage.setItem('shape-defense-theme', '{theme}'); localStorage.setItem('shape-defense-mute', '1');")
-    await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
+    await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
     ev = pg.evaluate
     async def tap(sel):
         await pg.locator(sel).first.tap(); await pg.wait_for_timeout(120)
@@ -50,7 +50,7 @@ async def run(p, theme, first):
     # 새로 고침: 테스트 게임 이어하기면 다시 들어감 / 새 테스트 게임도 / 일반 게임은 기본값
     await tap('[data-act="tuneBack"]'); await tap('[data-act="testClose"]')
     await tap('[data-act="testExit"]') if await pg.locator('[data-act="testExit"]').count() else None
-    await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(500)
+    await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
     if await pg.locator('[data-act="testStart"]').count():
         await tap('[data-act="testStart"]')
     else:
@@ -61,7 +61,7 @@ async def run(p, theme, first):
     v = await ev("() => [Core.JUMBLE.every, Core.GHOST.warn]")
     check(v == [13, 3], f'일반 게임은 기본값 {v}')
     # 두 번 눌러 기본값으로
-    await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(500)
+    await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
     if await pg.locator('[data-act="testStart"]').count(): await tap('[data-act="testStart"]')
     await tap('#testBtn'); await tap('[data-act="tuneOpen"]')
     await tap('[data-act="tuneReset"]'); await shot('arm')

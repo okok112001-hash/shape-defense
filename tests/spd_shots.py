@@ -26,7 +26,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.add_init_script(f"localStorage.setItem('shape-defense-theme', '{THEME}'); localStorage.setItem('shape-defense-mute', '1');")
-        await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(700)
+        await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(700)
         ev = pg.evaluate
         pre = f'{THEME}{"_rm" if RM else ""}_'
         async def shot(name, w=0, top=False):
@@ -69,7 +69,7 @@ async def main():
         await adv(10); await pg.wait_for_timeout(1100); s = await ev(STATE); check(s['hidden'] and 'tip' not in s['btn'], f'10초 뒤 사라짐 {s}')
         await adv(5); s = await ev(STATE); check(s['hidden'], f'같은 웨이브에는 다시 안 뜸 {s}')
         async def next_wave():
-            await ev("() => { const S = Core.S; S.wt = S.wave.t0 + 90; S.spawnAcc = 0; S.wave.bq = []; S.pendingBoss = null; for (const e of S.enemies) e.dead = true; S.enemies = []; }")
+            await ev("() => { const S = Core.S; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.spawnAcc = 0; S.wave.bq = []; S.pendingBoss = null; for (const e of S.enemies) e.dead = true; S.enemies = []; }")
             await adv(0.2); await ev("() => Core.test.nextWave()"); await ev(LINK); await pg.wait_for_timeout(200)
         # 2배를 누르면 사라진다
         await next_wave(); await adv(21); s = await until_shown(); check(s['shown'], f'다음 웨이브에 다시 뜸 {s}')

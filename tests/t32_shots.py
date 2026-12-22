@@ -14,7 +14,7 @@ async def main():
         pg = await c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-        await pg.goto(pathlib.Path(ROOT, 'index.html').as_uri()); await pg.wait_for_timeout(600)
+        await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
         await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
         ev = pg.evaluate
         await ev("""(()=>{const S=Core.S;S.cheat.god=true;

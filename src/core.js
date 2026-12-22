@@ -19,7 +19,9 @@ const CFG = {
   bossFill: 0.5,      // 보스 웨이브의 일반 적 양 (보통 웨이브 대비)
   waveFill: 1.2,      // 웨이브 세기 배수 (1 = 예전 연속 등장으로 같은 시간 동안 나왔을 적 체력의 합). 몰려 나오는 대신 재화를 예전과 같게 고정한 상태에서
                       // 봇 96판 생존 중앙값이 바꾸기 전(17.0분)과 비슷하도록 맞춘 값 (1.15: 18.0분, 1.2: 16.2분, 1.3: 14.1분. T11)
-  augEvery: 5,
+  augEvery: 10,       // 증강을 고르는 간격 (무기·기지, T53b1: 5 -> 10)
+  augTop: 50,         // 증강 등급 확률이 다 오르는 단계. 이 단계부터는 전설 하나 확정 + 나머지 영웅 이상 (rollAugs)
+  skEvery: 5,         // 진화한 무기가 스킬 포인트를 받는 간격
   extraShotMul: 0.32,
   meltPts: [20, 50, 120, 300],   // 용해로: 등급별로 파츠를 녹여 얻는 게이지
   craftCost: 100,            // 제조 기본 게이지 (BAL.craftCost(k)의 기준)
@@ -245,7 +247,7 @@ const SP_LEGEND = { boss: 1, chal: 1 };   // 보스·도전 보상의 전설 파
 const SP_TAG = { boss: '보스 파츠', chal: '도전 파츠' };   // 화면에 쓰는 이름 (사용자 2026-12-04. 주석의 보스 전리품·도전 훈장은 예전 이름)
 // T33c 새 파츠·증강 수치
 const HUNT = { t: 3, n: 5 };          // 사냥 본능: 처치 뒤 빨라지는 시간(초), 최대 겹침
-const HEAT = { t: 60 };               // 전투 열기: 웨이브 시작 뒤 이 시간(초)에 가장 큼 (그때까지 고르게 오름)
+const HEAT = { t: 40 };               // 전투 열기: 웨이브 시작 뒤 이 시간(초)에 가장 큼 (그때까지 고르게 오름). 60 -> 40 (T53b1: 웨이브 90 -> 60초와 같은 비율)
 const GRP = { n: 10 };                // 다중 타격기 (T47k): 한 번에 맞힌 적 수를 GRP.n 명까지 센다
 const CROWD = { n: 10 };              // 난전·각개 격파 (짝 파츠, T42): 사거리 안의 적 n 명을 기준으로 난전은 n 명까지 하나마다, 각개 격파는 n 명보다 하나 적을 때마다
 const BALK = { rate: 0.7, crit: 0.45, range: 0.3 };   // 균형 조율: 공격력 v% 에 대한 다른 수치의 비
@@ -292,7 +294,7 @@ const augFits = (id, type) => !!AUG_FIT[id] && AUG_FIT[id].includes(type);   // 
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);
 function partFitW(id, w) { return partFits(id, w.type); }
 
-/* ---------- 증강 (공용 수치, 5강마다 3택) ---------- */
+/* ---------- 증강 (공용 수치, 10강마다 3택) ---------- */
 const AUGS = {
   // T33c (설계서 docs/evolution2.md 1절): 증강 = 어느 무기에 달아도 뜻이 같은 범용 수치, 모두 공용. 상태이상은 넣지 않는다.
   // 무기 전용 증강은 지웠다(파츠·진화로). 예전 단순 수치 파츠(강화 탄두·가속 장치·조준경·예리한 날·소탕 모듈·약점 분석기·처형 모듈·선제 타격기·저격 조준기·채굴 칩·확장 모듈·이중 장전기)는 여기로 합쳤다
@@ -312,7 +314,7 @@ const AUGS = {
   a_dbl:   { name: '이중 장전', abbr: '연사', min: 0, max: 2, for: 'all', v: [7.5, 15, 28, 28], ap: pct('dbl'), d: v => `공격 시 ${v}% 확률로 즉시 한 번 더 공격` },
   a_bal:   { name: '균형 조율', abbr: '균형', min: 0, for: 'all', v: [3.8, 7.7, 14, 25.5], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct += v * BALK.rate / 100; s.crit += v * BALK.crit / 100; s.rangePct += v * BALK.range / 100; },
     d: v => `공격력 +${v}%, 공격 속도 +${r1(v * BALK.rate)}%, 치명타 확률 +${r1(v * BALK.crit)}%, 사거리와 피해 범위 +${r1(v * BALK.range)}%` },
-  // 기지 증강 (기지 강화 5단계마다). T33m (사용자 2026-12-13): 범용 수치 하나에 항목 하나. 기능은 기지 파츠로
+  // 기지 증강 (기지 강화 10단계마다). T33m (사용자 2026-12-13): 범용 수치 하나에 항목 하나. 기능은 기지 파츠로
   h_armor:  { name: '강화 장갑',   min: 0, for: 'base', v: [7.5, 15, 30, 76], ap: pct('hpPct'), d: v => `기지 최대 체력 +${v}%` },
   h_shield: { name: '방패 발생기', min: 0, for: 'base', v: [7, 12.8, 22, 28], w: [0, 0, 0, 25], ap: (s, v, w) => { s.shield = 1 - (1 - s.shield) * (1 - v / 100); s.hpPct += (w || 0) / 100; },   // 곱으로 겹침 (T17q), 전설은 상한 때문에 최대 체력을 둘째로
     d: (v, w) => `기지가 받는 피해 -${v}% (곱으로 겹침, 최대 60%)` + (w ? ` · 기지 최대 체력 +${w}%` : '') },
@@ -831,7 +833,7 @@ const SWARM_GRP = 4;                                           // 보통 무리 
 // 이어진 황금 블록 하나마다 그 무기가 황금체에게 주는 피해(= 받는 재화)가 +blkDmg 씩 늘어난다.
 // 체력은 그 시점 거대체의 hp배. 맞힐 때마다 깎은 체력만큼 재화 (다 깎으면 보통 웨이브 waves개치), 처치하면 보스 보상 대신 전설 파츠.
 // coin: 다 깎았을 때 튀는 동전 수 (동전 하나 = 받는 재화의 1/coin. 화면은 받은 양만큼 동전을 터뜨린다). ticket: 보스 보상이 파츠 대신 황금 티켓이 될 확률
-// waves: 연결 모드(90초 웨이브). old: 예전 방식(도구, 20초 웨이브)의 값
+// waves: 연결 모드(보통 웨이브 재화의 몇 개치). old: 예전 방식(도구, 20초 웨이브)의 값
 const GOLD = { hp: 1.5, waves: 2, old: 5, coin: 150, ticket: 0.04, blk0: 1, blk: 2.5, blkDmg: 0.5 };
 // 체력 배수 GOLD.hp 와 속도는 나타날 때 정한다 (appearBoss)
 Object.defineProperty(ENEMIES, 'gold', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: ENEMIES.giant.speed, r: 44, leak: ENEMIES.giant.leak, gold: 0, boss: true, name: '황금체',
@@ -871,7 +873,7 @@ const PACTS = {
   path:     { name: '외길',          up: '강화가 가장 높은 무기 피해 +100%',      dn: '나머지 무기 피해 -10%' },
   fat:      { name: '비만화',        up: '적 이동 속도 -50%',                  dn: '적 체력 +25%' },
   grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +15%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
-  warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 15초 동안 무기가 쏘지 않음' },
+  warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 10초 동안 무기가 쏘지 않음' },
   // T15d 재화·보상 거래 4개
   interest: { name: '이자',          up: '웨이브가 끝날 때마다 30%의 이자를 받는 통장이 생김 (이자 최대 상한은 웨이브 수에 비례)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
   loan:     { name: '대출',          up: '생성 50번 비용만큼 재화를 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
@@ -887,7 +889,7 @@ const PACTS = {
 const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
   glassDmg: 1.3, glassHp: 0.7, heatRate: 1.4, heatMiss: 0.15, minSucc: 0.03, greedGold: 0.6, greedHp: 1.15, rushHp: 0.8, rushSpd: 1.18,
-  huntEvery: 45, huntWaves: 2, huntAt: [15, 45, 75], huntHp: 1,   // T47g 사냥철: 웨이브의 보스 시각 셋 (90초를 셋으로 나눈 가운데), 보스 체력 배수 (맞추는 손잡이)
+  huntEvery: 45, huntWaves: 2, huntAt: [10, 30, 50], huntHp: 1,   // T47g 사냥철: 웨이브의 보스 시각 셋 (60초를 셋으로 나눈 가운데, T53b1), 보스 체력 배수 (맞추는 손잡이)
   forgeMul: 0.3, focusDmg: 1.35, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 생성 못 함 (도전 웨이브는 넘어간 웨이브만큼)
  
   bloodEvery: 20, bloodHeal: 0.02, bloodDmg: 1.5, smuggleCost: 0.75, smuggleMiss: 0.08,
@@ -895,7 +897,7 @@ const PACT = {   // 수치는 한곳에
   // long: x(longBase + longStep·k), k = 받은 뒤 막은 웨이브 수 (예전 방식은 받은 뒤 PREP.span 초마다 1). brink: 기지 체력 brinkHp 아래
   longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1, sweepHp: 1.3, sweepMobHp: 1, sweepN: 0.7,   // 소탕전 (T47g): 웨이브 적 수 x sweepN (시험장 1.03, 사용자: 정수로 딱 떨어지는 값). 일반 적 피해 sweepMob·체력 sweepMobHp 는 안 씀 (체력 -50% 도 0.91)
   brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
-  pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.25, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 15, warmOld: 1 / 6,
+  pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.25, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 10, warmOld: 1 / 6,
   // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (생성 loanN 번의 비용 합), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
   intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
@@ -999,7 +1001,7 @@ function pathTop() {   // 외길의 대상: 강화가 가장 높은 무기 칸 (
   let k = -1; for (let i = 0; i < S.slots.length; i++) { const w = S.slots[i]; if (w && (k < 0 || effLv(w) > effLv(S.slots[k]))) k = i; }
   return k;
 }
-function warmT() { return S.prep ? PACT.warmT : CFG.waveT * PACT.warmOld; }   // 예열 시간: 연결 모드 15초, 예전 방식은 웨이브 길이의 1/6
+function warmT() { return S.prep ? PACT.warmT : CFG.waveT * PACT.warmOld; }   // 예열 시간: 연결 모드 10초 (T53b1: 15 -> 10), 예전 방식은 웨이브 길이의 1/6
 function pactStats(w, s) {
   if (hasPact('long')) s.dmg *= longMul();
   if (hasPact('giant')) { s.bossM *= PACT.giantBoss; s.mobM *= PACT.giantMob; }
@@ -1073,7 +1075,7 @@ function blankStats(lanes, chain) {
 function mimSrc(w) { const k = S.slots.indexOf(w), L = k > 0 ? S.slots[k - 1] : null, p = L && L.parts[0]; return p && p.id !== 'mimic' && !(PARTS[p.id].one && w.parts.some(q => q && q.id === p.id)) ? p : null; }
 // 처치하고 받는 강화 조각 한 번 (자석 코어, 강화 공명기). 연결 모드는 웨이브 기준(사용자 2026-12-07): 생성 비용 대신 웨이브 재화 x KILL_SH.ref 를 생성 비용으로 보고 묶음의 KILL_SH.k.
 // ref 는 재화를 모두 생성에 쓸 때의 생성 비용 / 웨이브 재화 (웨이브 5~25 에서 0.072~0.083, tasks T11④) 라 그렇게 하는 사람에게는 예전과 같은 양. 예전 방식(도구)은 예전 그대로 (생성 비용 기준)
-const KILL_SH = { k: 0.06, ref: 0.077 };
+const KILL_SH = { k: 0.09, ref: 0.077 };   // k 0.06 -> 0.09 (T53b1: 적 수가 2/3 라 웨이브당 받는 양을 그대로)
 function killShards() { return Math.max(1, Math.round(BAL.bundle(S.prep ? KILL_SH.ref * waveGold(S.t) : genCost(), rnd) * KILL_SH.k)); }
 // 강화 공명기: 자기 단계가 무기 칸의 가장 높은 단계보다 낮으면 그 단계를 따라가고(resoMul), 같으면(자기 혼자 가장 높을 때는 빼고) 처치마다 RESO.p 확률로 조각 (사용자 2026-12-07)
 const RESO = { p: 0.70 };
@@ -1599,7 +1601,7 @@ function upgrade(slot) {
   if (r.success) {
     w.lv++; dirty(w);
     if (effLv(w) > S.maxLv) S.maxLv = effLv(w);
-    if (w.lv % CFG.augEvery === 0 && w.lv > (w.hi || 0)) {
+    if (w.lv % (w.evo ? CFG.skEvery : CFG.augEvery) === 0 && w.lv > (w.hi || 0)) {
       if (w.evo) { w.skp = (w.skp || 0) + 1; r.point = true; }   // 진화한 무기: 증강 대신 스킬 포인트
       else S.pendingAug = { slot, lv: w.lv, options: rollAugs(w.augs, AUG_POOL[w.type], w.lv) };
     }
@@ -1619,13 +1621,15 @@ function upgradeBase() {
 }
 function rollAugs(have, pool, lv) {
   pool = pool.filter(id => boardOk(AUGS[id]));
-  const f = lv / CFG.maxLv;
-  const ws = [72 - 32 * f, 23 + 7 * f, 4.5 + 17.5 * f, 0.5 + 7.5 * f];
+  // 등급 확률 (T53b1, 사용자 2026-12-22: 10강마다로 줄인 대신 가파르게): f = 단계 / augTop (1 까지). 일반 75(1-f), 영웅 45f, 전설 20f², 나머지 희귀
+  //   10강 60/30/9/1, 20강 45/34/18/3, 30강 30/36/27/7, 40강 15/36/36/13 (%). augTop 부터는 첫째가 전설, 나머지는 영웅 이상 (45 : 20)
+  const f = Math.min(1, lv / CFG.augTop), top = lv >= CFG.augTop;
+  const ws = [75 * (1 - f), 25 + 30 * f - 20 * f * f, 45 * f, 20 * f * f];
   const out = [], r = subG(), sage = hasPact('sage'), nOpt = sage ? 2 : 3;
   for (let k = 0; k < nOpt; k++) {
     let g = wpick(ws, r), cand = [];
     if (sage) g = Math.min(3, g + 1);   // 현자의 눈: 등급 +1단계
-    if (lv === CFG.maxLv) g = k === 0 ? 3 : 2 + wpick([ws[2], ws[3]], r);   // 100단계: 첫째는 전설, 나머지는 영웅 이상
+    if (top) g = k === 0 ? 3 : 2 + wpick([ws[2], ws[3]], r);
     for (let tries = 0; tries < 4 && !cand.length; tries++) {
       cand = pool.filter(id => gradeOk(AUGS[id], g) && !out.some(o => o.id === id) &&
         !have.some(a => a && a.id === id && a.g >= g));
@@ -1659,7 +1663,7 @@ function skipAug(force) { if (!force && hasPact('sage')) return false; S.pending
 /* ---------- 무기 교체 (T13f, 연결 모드) ---------- */
 // 정비 때 진화하지 않은 lv 강 이상 무기를 재화를 내고 다른 종류로 바꾼다 (지금과 다른 7종, 이미 장착한 종류도 된다).
 // 새 무기(newWeapon)에 강화 단계 −loss 와 파츠를 옮긴다 (맞지 않는 파츠는 플레이어가 옮긴다). 처치·피해 기록은 새 무기라 0부터.
-// 증강은 비우고, 새 단계까지 augEvery 강마다(5, 10, …) 그 단계 기준의 rollAugs 로 차례로 다시 고른다 (보통으로 그 단계까지 올린 무기와 기대값이 같다).
+// 증강은 비우고, 새 단계까지 augEvery 강마다(10, 20, …) 그 단계 기준의 rollAugs 로 차례로 다시 고른다 (보통으로 그 단계까지 올린 무기와 기대값이 같다).
 // hi = 새 단계라 다시 올리면 그 위에서 증강을 받는다. 비용은 재화 고정 cost (사용자 결정 2026-11-28: 진화 비용처럼 고정)
 const SWAP = { lv: 30, loss: 10, cost: 3000 };
 function swapCost() { return SWAP.cost; }
@@ -1690,7 +1694,7 @@ function swapWeapon(slot, type) {
 function augNext() {
   if (S.pendingAug) return;
   const q = S.augQ;
-  if (!q) {   // 예전 저장에서 비운 기지 증강 (T33m): 지금 기지 단계까지의 5단계 기준으로 다시 고른다
+  if (!q) {   // 예전 저장에서 비운 기지 증강 (T33m): 지금 기지 단계까지의 augEvery 단계 기준으로 다시 고른다
     if (S.bAugN > 0) { S.bAugN--; const lv = Math.max(CFG.augEvery, Math.floor(S.base.lv / CFG.augEvery) * CFG.augEvery); S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, lv) }; }
     return;
   }
@@ -2232,12 +2236,12 @@ function dot(e, amt, st, vap) {
   if (S.t - (e.dT || -1) >= 0.4 || e.hp <= 0) { fxNum(e.x + (rnd() - 0.5) * e.r, e.y - e.r * 0.2, e.dAcc, 2); e.dAcc = 0; e.dT = S.t; }
   if (e.hp <= 0) kill(e, st);
 }
-// 웨이브가 시작되고 흐른 시간 (전투 열기). 연결 모드는 웨이브 시계, 예전 웨이브 방식(도구)도 그 웨이브, 웨이브가 없는 벤치는 PREP.span 초 주기
+// 웨이브가 시작되고 흐른 시간 (전투 열기). 연결 모드는 웨이브 시계, 예전 웨이브 방식(도구)도 그 웨이브, 웨이브가 없는 벤치는 PREP.spawnT 초 주기
 function fightT() {
   const wv = S.wave;
   if (S.prep) return S.prep.phase === 'wave' && wv ? Math.max(0, S.wt - wv.t0) : 0;
   if (CFG.waves && wv) return Math.max(0, S.wt - wv.t0);
-  return S.t % PREP.span;
+  return S.t % PREP.spawnT;
 }
 // 난전·각개 격파: 이 무기의 사거리 안 적 수 (공격할 때 센다, CROWD.n 까지)
 function crowdN(slot, st) {
@@ -5087,14 +5091,16 @@ function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)
 // 웨이브는 적이 다 나오고(PREP.spawnT) 모두 쓰러지면(보스 예고, 떨어진 보급 상자는 빼고) 끝난다. 그 뒤 정비 시간(시간 제한 없음, 2026-11-28),
 // '다음 웨이브'를 누르면 다음 웨이브. 웨이브 중에는 무기·인벤토리 옮기기만 된다(화면이 막는다).
 // 난이도는 웨이브마다 한 단계씩 오른다 (T12 O1): 웨이브 n 은 예전 식(연속 등장)의 [span(n-1), span·n) 초 구간을 그대로 옮긴 것이다.
-// 그 구간의 적이 spawnT 초 동안 고르게 나온다 (span = spawnT 라 예전 연속 등장과 같은 밀도). 웨이브 안에서는 난이도 시간이 고정이고,
+// 그 구간의 적 가운데 fill 몫이 spawnT 초 동안 고르게 나온다 (fill = spawnT / span 이라 초당 밀도는 예전 연속 등장과 같다). 재화는 gk 가 맞춰 fill 과 상관없이 구간 전체 몫이다. 웨이브 안에서는 난이도 시간이 고정이고,
 // 그 값은 구간 가운데 span(n-1) + span/2 다 (예전 연속 등장에서 그 구간에 나온 적의 평균 등장 시각, 예전 웨이브가 세기를 정하던 시점도 구간 가운데).
 // 적 체력, 처치 재화, 웨이브 세기와 종류 가중치, 기지 피해 배수, 황금체·보급 상자 재화가 이 값을 쓴다. 정비 시간과 실제 흐른 시간은 난이도와 무관하다.
+// T53b1 (사용자 2026-12-22): 웨이브 90 -> 60초. spawnT 90 -> 60, fill 1 -> 2/3, bossAt 45 -> 30. span 은 웨이브 하나가 맡는 '난이도 시간'이라 90 그대로 (웨이브 번호마다의 적 체력·재화가 그대로).
+//   보스 체력과 능력 주기는 그대로 둔다: 보스가 걸어오는 시간은 웨이브 길이와 상관없다. 시험장(tools/tempo.js)에서 보스 시각 15·20·30초는 차이가 없고, 전체는 적이 줄어 약 8~15% 쉬워짐 (T53d 에서 맞춤)
 // fill: 웨이브 세기 배수. 예전 방식의 CFG.waveFill(1.2)은 12초에 몰아 나오고 8초 쉬는 구조를 봇에 맞춘 보정이라 쓰지 않는다 (고르게 나오면 연속 등장과 같으니 1)
 // ready: 웨이브 시작 전 준비 시간 (T17e, 사용자 결정 2026-12-01: 3초 → 2026-12-05: 5초, 배속과 상관없이 실제 시간, 일시정지면 멈춤, '바로 시작'으로 건너뜀).
 //   그동안 적이 나오지 않고 웨이브 시계(S.wt)도 멈춰 보스 시각·웨이브 막대는 준비 뒤부터, 플레이 시간에도 들지 않는다(정비 시간 P.rest 에 더함). 남은 시간 P.rdy
 //   웨이브가 오르면 짧아진다 (사용자 결정 2026-12-05): 웨이브 1 은 ready0 초, 웨이브 readyN 부터 ready 초, 그 사이는 고르게
-const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready0: 12, ready: 5, readyN: 10 };
+const PREP = { spawnT: 60, span: 90, fill: 2 / 3, bossAt: 30, ready0: 12, ready: 5, readyN: 10 };
 // 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 다음 웨이브를 시작할 때 제안(조건 2개 중 하나만 보임, wait 초 안에 안 고르면 보통 웨이브, 2026-12-03). 받으면 그 웨이브 n 이 도전(준비 시간이 연출만큼 rdyUp 초 길고, 그동안 조건을 다 보임):
 // 난이도 수치가 웨이브 n+up 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
@@ -5102,7 +5108,7 @@ const PREP = { spawnT: 90, span: 90, fill: 1, bossAt: 45, ready0: 12, ready: 5, 
 // 조건: rush 급습(적이 rush 초 동안, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율로 당김), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin, 보스 체력 x vanHp), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
 const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.4, card1: 0.8, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
-  rush: 30, rushSpd: 0.5, tide: 20, tideShare: 0.5, van: 30, vanMin: 10, vanHp: 1.5, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 3 };
+  rush: 20, rushSpd: 0.5, tide: 13, tideShare: 0.5, van: 20, vanMin: 5, vanHp: 1.5, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 3 };
 const CHAL_C = {   // desc 는 화면에서 HTML 로 넣는다 (효과 둘이면 <br> 로 줄을 나눔)
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 떼 지어 나옵니다<br>적 이동 속도 ${Math.round((CHAL.rushSpd - 1) * 100)}%`; } },
   tide:   { name: '밀물', g: 'time', get desc() { return `적의 ${Math.round(CHAL.tideShare * 100)}%가 마지막 ${CHAL.tide}초에 나옵니다`; } },
@@ -5313,7 +5319,7 @@ const TUNE = [
   ['AB_FIRST', '보스 공통', '첫 능력까지', 0, 10, 0.5, '초', () => AB_FIRST, firstAll],
   ['AB_WARN', '보스 공통', '능력 예고 (교란·석화)', 0.5, 10, 0.5, '초', () => AB_WARN, (v) => { AB_WARN = v; }],
   ['WARN_T', '보스 공통', '등장 예고', 0.5, 8, 0.5, '초', () => WARN_T, (v) => { WARN_T = v; }],
-  ['PREP.bossAt', '보스 공통', '등장 시각', 5, 85, 5, '초', () => PREP.bossAt, (v) => { PREP.bossAt = v; }],
+  ['PREP.bossAt', '보스 공통', '등장 시각', 5, 55, 5, '초', () => PREP.bossAt, (v) => { PREP.bossAt = v; }],
   ['BAL.bossHp', '보스 공통', '체력 배수', 0.2, 8, 0.1, '배', () => BAL.bossHp, (v) => { BAL.bossHp = v; }],
   ['BAL.bossSpd', '보스 공통', '속도 배수', 0.2, 2, 0.05, '배', () => BAL.bossSpd, (v) => { BAL.bossSpd = v; }],
   ['JUMBLE.every', '블록판 보스', '교란체 간격', 2, 40, 1, '초', () => JUMBLE.every, (v) => { JUMBLE.every = v; }],
@@ -5360,11 +5366,11 @@ const TUNE = [
   ['CHAL.card0', '도전', '일반 카드 값 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CHAL.card0, (v) => { CHAL.card0 = v; }],
   ['CHAL.card1', '도전', '희귀 카드 값 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CHAL.card1, (v) => { CHAL.card1 = v; }],
   ['CHAL.spP', '도전', '전설 카드가 도전 파츠일 확률', 0, 1, 0.05, '%', () => CHAL.spP, (v) => { CHAL.spP = v; }],
-  ['CHAL.rush', '도전', '급습: 적이 나오는 시간', 20, 85, 5, '초', () => CHAL.rush, (v) => { CHAL.rush = v; }],
-  ['CHAL.tide', '도전', '밀물: 몰려 나오는 마지막 시간', 5, 60, 5, '초', () => CHAL.tide, (v) => { CHAL.tide = v; }],
+  ['CHAL.rush', '도전', '급습: 적이 나오는 시간', 10, 55, 5, '초', () => CHAL.rush, (v) => { CHAL.rush = v; }],
+  ['CHAL.tide', '도전', '밀물: 몰려 나오는 마지막 시간', 5, 40, 1, '초', () => CHAL.tide, (v) => { CHAL.tide = v; }],
   ['CHAL.tideShare', '도전', '밀물: 그때 나오는 적의 몫', 0.1, 0.9, 0.05, '%', () => CHAL.tideShare, (v) => { CHAL.tideShare = v; }],
   ['CHAL.rushSpd', '도전', '급습: 일반 적 이동 속도 배수', 0.2, 1.5, 0.05, '배', () => CHAL.rushSpd, (v) => { CHAL.rushSpd = v; }],
-  ['CHAL.van', '도전', '선봉: 보스를 당기는 시간', 0, 40, 5, '초', () => CHAL.van, (v) => { CHAL.van = v; }],
+  ['CHAL.van', '도전', '선봉: 보스를 당기는 시간', 0, 25, 5, '초', () => CHAL.van, (v) => { CHAL.van = v; }],
   ['CHAL.vanHp', '도전', '선봉: 보스 체력 배수', 0.5, 3, 0.1, '배', () => CHAL.vanHp, (v) => { CHAL.vanHp = v; }],
   ['CHAL.regenDelay', '도전', '재생: 안 맞고 기다리는 시간', 0, 10, 0.5, '초', () => CHAL.regenDelay, (v) => { CHAL.regenDelay = v; }],
   ['CHAL.regenRate', '도전', '재생: 초당 회복 (최대 체력의)', 0.01, 0.3, 0.01, '%', () => CHAL.regenRate, (v) => { CHAL.regenRate = v; }],
@@ -5391,7 +5397,7 @@ function tuneSet(id, v) {
 /* ---------- 테스트 모드 ---------- */
 // S.cheat 는 테스트 게임에만 있다. 일반 게임에서는 아래 함수가 아무 일도 하지 않고, 본문의 분기도 `S.cheat &&` 뒤에만 있다.
 const CHEAT_KEYS = ['gold', 'shards', 'succ', 'god', 'melt'];   // 재화 무한, 조각 무한, 강화 100%, 기지 무적, 용해로 무한
-const SK_TOTAL = CFG.maxLv / CFG.augEvery;                      // 진화 100강까지 받는 스킬 포인트 (20)
+const SK_TOTAL = CFG.maxLv / CFG.skEvery;                       // 진화 100강까지 받는 스킬 포인트 (20)
 function testOn() { return !!S && !!S.cheat && !S.over; }
 function testIdle() { return testOn() && !S.pendingAug && !S.pendingPact && !S.fcP; }
 function testWeapons() { const a = []; if (testOn()) for (let k = 0; k < S.slots.length; k++) if (S.slots[k]) a.push(k); return a; }
