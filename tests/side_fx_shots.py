@@ -1,4 +1,4 @@
-"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)의 연출 캡처. 먼저 python build.py
+"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)·드론(T53c4, d_…)의 연출 캡처. 먼저 python build.py
    전장에 움직이지 않는 적을 놓고 무기 하나(가운데 칸)만 쏘게 한 뒤, 시간을 늦춰 차례로 찍어 노드마다 한 줄로 모은다.
    python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL"""
 import asyncio, os, sys, pathlib
@@ -14,6 +14,7 @@ SLOW = """(()=>{const o=performance.now.bind(performance);let rb=o(),sb=rb,k=1;c
 COL = [[250, .82], [262, .68], [240, .55], [255, .42]]
 SIDE = [[150, .5], [165, .36], [350, .46], [342, .33], [140, .3], [360, .22]]
 KN = [[250, .84], [200, .86], [305, .85], [160, .93], [345, .92], [235, .77]]   # 칼 둘레
+DF = [[250, .62], [160, .52], [345, .5], [270, .4], [70, .36], [430, .34, 'heavy'], [225, .28]]   # 드론
 CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
 # 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
 Z = {
@@ -49,6 +50,18 @@ Z = {
   'k_dance': ('blade', '{dual:3,bdance:3}', KN, 'w.bdC=8;w.bdE=S.t+9;w.kc=0;w.cd=0', "S.fx.some(f=>f.k==='slash')", .03, 0),
   'k_skewer': ('blade', '{dual:3,skewer:3}', KN + COL, 'w.kc=2;w.cd=0', "S.fx.some(f=>f.k==='thr')", .03, 0),
   'k_brush': ('blade', '{iai:3,swave:2,onestroke:1}', COL + SIDE, "S.enemies.forEach((e,i)=>{if(i%2)e.hp=1});const P=[];for(let i=0;i<=30;i++){const u=i/30;P.push([90+320*u,C.H*(.66-.4*u+.12*Math.sin(u*7))]);}C.brushCut(P,2)", "S.fx.some(f=>f.k==='brush')", .1, 0),
+  # 드론 (T53c4): 기본과 두 형태
+  'd_base': ('drone', '{}', DF, 'w.cd=.2', "S.bullets.some(b=>b.dn)", .06, 1),
+  'd_squad': ('drone', '{addfl:3}', DF, 'w.cd=.5', "S.bullets.filter(b=>b.dn).length>1", .06, 1),
+  'd_encirc': ('drone', '{addfl:3,encirc:2}', DF, 'w.cd=.9', "w.dr&&w.dr.every(d=>d.tg&&Math.hypot(d.x-d.tg.x,d.y-d.tg.y)<115)", .08, 1),
+  'd_volley': ('drone', '{addfl:3,encirc:2,volley:1}', DF, 'w.vt=.1;w.cd=1e9', "w.vs&&w.vs.ph===1&&w.vs.t>.5", .14, 0),
+  'd_kami': ('drone', '{addfl:3,kamikaze:3}', DF, '(w.dr||[]).forEach(d=>d.n=7);w.cd=.6', "w.dr&&w.dr.some(d=>d.km)", .05, 1),
+  'd_swoop': ('drone', '{addfl:3,swoop:3}', DF, 'w.cd=.25', "S.fx.some(f=>f.k==='dvs')", .04, 1),
+  'd_big': ('drone', '{bigbody:3}', DF, 'w.cd=.4', "S.bullets.some(b=>b.dn)", .06, 1),
+  'd_tract': ('drone', '{bigbody:3,tractor:2}', DF, 'w.cd=.8', "w.dr&&w.dr[0].tb", .12, 1),
+  'd_hangar': ('drone', '{bigbody:3,tractor:2,hangar:1}', DF, 'w.mnT=C.DRN.hgC-.2;w.cd=.8', "w.mn&&!w.mn[0].in", .13, 1),
+  'd_bomb': ('drone', '{bigbody:3,bombrun:3}', DF, 'w.bmT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dbm')", .075, 0),
+  'd_supply': ('drone', '{bigbody:3,supply:3}', DF, 'for(const k of [1,3])for(let r=0;r<3;r++)S.m3.g[r*S.m3.C+k].s=S.slots[k].type;w.spT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dsp')", .1, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
 }
 ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else list(Z)

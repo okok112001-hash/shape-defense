@@ -126,7 +126,7 @@ const WEAPONS = {
     desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
   blade: { name: '칼', dmg: 12.5, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
     desc: '기지 앞을 왼쪽 베기, 오른쪽 베기, 찌르기 순서로 공격. 베기는 앞쪽 반원, 찌르기는 정면 레인을 따라 길게' },
-  drone: { name: '드론', dmg: 13, cd: 0.62, range: 0.75, lanes: 5, cap: 6, capSk: 1, color: '#d8cd92',
+  drone: { name: '드론', dmg: 16, cd: 0.62, range: 0.75, lanes: 5, cap: 6, capSk: 1, color: '#d8cd92',
     desc: '드론이 떠올라 레인과 상관없이 기지에 가까운 적을 쫓아가 쏨. 무기가 꺼지면 칸에 내려앉음' },
 };
 const WEAPON_IDS = Object.keys(WEAPONS);
@@ -480,9 +480,9 @@ const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.
 //     kmN·km·kmR·kmV: 자폭 몇 발마다·랭크당 피해·반경·돌진 빠르기. dv·dvV: 급강하 랭크당 첫 발 피해 +·내리꽂는 빠르기 배수
 //   모함: hvV·hvA: 무거운 드론의 속도·가속. hvCd·hv0·hv: 대형 기체 공격 간격 배수·피해 배수 (hv0 + hv r). tb·tbR: 견인 광선 랭크당 둔화·광선에 드는 반경
 //     hgN·hgT·hgC·hgR·hg: 격납고 작은 드론 수·나와 싸우는 시간·들어가 쉬는 시간·쏘는 간격(본체 기본 간격의 배)·한 발 피해. bmCd·bm·bmR: 폭탄 간격·랭크당 피해·반경. spCd·spT·spK: 보급 간격·이어지는 시간·랭크당 공격 속도 +
-const DRN = { v: 300, a: 1200, rg: 200, hov: 125, stk: 45, gap: 0.06, sp: 950,
-  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 2.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.8, kmR: 62, kmV: 620, dv: 0.3, dvV: 1.9,
-  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.2, hv: 0.22, tb: 0.15, tbR: 46, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.3, bmCd: 3.5, bm: 0.6, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
+const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
+  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dv: 0.3, dvV: 1.9,
+  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tb: 0.32, tbR: 72, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
 const NEWSK = {
   // 드론 (T53c4): 편대 / 모함
   addfl:    { name: '증편', d: (k) => `드론이 ${k}대 더 뜸 (모두 ${1 + k}대, 한 대의 한 발은 공격력의 ${Math.round(100 * (1 + DRN.fl * k) / (1 + k))}%). 모두 더 빠르게 낢`, ap: (s, k) => { s.fln = k; s.flm = (1 + DRN.fl * k) / (1 + k); } },
@@ -3032,8 +3032,11 @@ function dronePick(d, wx, st) {
 }
 function droneAim(w, wx, st) {
   const D = w.dr; DTK.length = 0;
+  for (const o of S.slots) if (o && o !== w && o.dr && o.type === 'drone' && !o.off) for (const d of o.dr) if (d.tg && !d.tg.dead) DTK.push(d.tg);   // 다른 칸의 드론이 노리는 적은 뒤로 미룬다
+  const n0 = DTK.length;
   for (let k = 0; k < D.length; k++) {
-    const d = D[k], t = k && st.srd ? D[0].tg : dronePick(d, wx, st) || (k ? D[0].tg : null);
+    const d = D[k]; let t = k && st.srd ? D[0].tg : dronePick(d, wx, st) || (k ? D[0].tg : null);
+    if (!t && !k && n0) { DTK.length = 0; t = dronePick(d, wx, st); }   // 남은 적이 없으면 같은 적이라도
     if (t && !st.srd) DTK.push(t);
     if (t !== d.tg) {
       d.tg = t; d.fst = 0;
@@ -3048,7 +3051,7 @@ function droneStep(w, slot, dt, idle) {
   while (D.length < n) D.push(newDrone(slot, D.length, n));
   if (D.length > n) D.length = n;
   if (on) droneAim(w, wx, st);
-  const v = st.hvy ? DRN.hvV : st.fln ? DRN.fv : DRN.v, a = st.hvy ? DRN.hvA : st.fln ? DRN.fa : DRN.a, hov = DRN.hov + (st.hvy ? 15 : 0);
+  const v = st.hvy ? DRN.hvV : st.fln ? DRN.fv : DRN.v, a = st.hvy ? DRN.hvA : st.fln ? DRN.fa : DRN.a, hov = DRN.hov + (st.hvy ? 25 : 0);
   let goal = null;                          // 큰 드론·첫 드론의 볼일 (폭탄, 보급)
   if (on) goal = droneErrand(w, slot, st, dt);
   for (let k = 0; k < n; k++) {
@@ -3115,16 +3118,17 @@ function droneErrand(w, slot, st, dt) {
       const ok = (j) => j >= 0 && j < LANES && S.slots[j] && !S.slots[j].off, s = w.spS === 1 ? 1 : -1, j = ok(slot + s) ? slot + s : ok(slot - s) ? slot - s : -1;
       if (j >= 0 && S.enemies.some((e) => !e.dead && e.y + e.r > 0)) {
         const gx = (j + 0.5) * LW;
-        if (Math.abs(d.x - gx) < 16 && d.y > H - 130) { S.pools.push({ kind: 'dsp', j, x: gx, y0: d.y, t: 0.35, d: 0.35, a: st.spl, wk: w, c: st.color }); w.spS = j > slot ? -1 : 1; w.spT = DRN.spCd; }
-        else return [gx, H - 84, 1.6];
+        if (Math.abs(d.x - gx) < 16 && d.y > H - 165) { S.pools.push({ kind: 'dsp', j, x: gx, y0: d.y, t: 0.5, d: 0.5, a: st.spl, wk: w, c: st.color }); w.spS = j > slot ? -1 : 1; w.spT = DRN.spCd; }
+        else return [gx, H - 125, 1.6];
       } else w.spT = 0.3;
     }
   }
   if (st.bmb) {
+    if (w.bmP && (w.bmP.t -= dt) > 0) return [w.bmP.x, w.bmP.y, 1.7];   // 떨어뜨린 뒤 그대로 지나쳐 갔다가 돌아온다
     w.bmT = (w.bmT == null ? 1 : w.bmT) - dt;
     if (w.bmT <= 0 && d.tg && !d.tg.dead) {
       for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - d.x, e.y - d.y, e.r + 14)) {
-        S.pools.push({ kind: 'dbm', x: d.x + (e.x - d.x) * 0.5, y: d.y + (e.y - d.y) * 0.5, x0: d.x, y0: d.y, t: 0.3, d: 0.3, dmg: st.dmg * st.bmb, st, c: st.color }); w.bmT = DRN.bmCd; return null;
+        S.pools.push({ kind: 'dbm', x: d.x + (e.x - d.x) * 0.5, y: d.y + (e.y - d.y) * 0.5, x0: d.x, y0: d.y, t: 0.5, d: 0.5, dmg: st.dmg * st.bmb, st, c: st.color }); w.bmT = DRN.bmCd; hide(w, 'bmP', { t: 0.45, x: d.x + d.vx * 0.3, y: d.y - 105 }); return null;
       }
       return [d.tg.x, d.tg.y, 1.7];
     }
@@ -3218,7 +3222,7 @@ function volPos(w, slot) {
   const out = [], m = DRN.volN, cl = (a) => a < 0 ? 0 : a > 1 ? 1 : a;
   for (let j = 0; j < m; j++) {   // 넷이 조금씩 어긋나게 (늦춤 VOL_DL), 바깥쪽에서 비스듬히 내려와 모이고 떠날 때도 바깥쪽으로. 모음(ph 1)에서는 모두 제자리
     const dl = VOL_DL[j % VOL_DL.length], u = v.ph === 0 ? cl((v.t / DRN.volIn - dl) / 0.8) : v.ph === 1 ? 1 : 1 - cl((v.t / DRN.volOut - dl * 0.5) / 0.9), e = 1 - Math.pow(1 - u, 3);
-    const s = (j + 0.5) / m * 2 - 1, x = Math.max(14, Math.min(W - 14, (slot + 0.5) * LW + s * (72 + (1 - e) * 34))), y = H - 54 - (1 - Math.abs(s)) * 22;
+    const s = (j + 0.5) / m * 2 - 1, x = Math.max(14, Math.min(W - 14, (slot + 0.5) * LW + s * (104 + (1 - e) * 34))), y = H - 54 - (1 - Math.abs(s)) * 22;
     out.push([x, y - (1 - e) * (120 + dl * 90), e]);
   }
   return out;
