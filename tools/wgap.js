@@ -18,7 +18,7 @@ const ARR = { wn: 10, over: 1.15, seeds: [101, 102, 103] };
 const PERMS = []; { const pm = (a, r) => { if (!a.length) { PERMS.push(r); return; } a.forEach((x, i) => pm(a.slice(0, i).concat(a.slice(i + 1)), r.concat([x]))); }; pm([0, 1, 2, 3, 4], []); }
 const tk = (t) => t.slice().sort().join(',');
 const GUESS = (wn) => (wn <= 4 ? 25 : wn <= 15 ? 13 : 12);
-const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성', blade: '칼' };
+const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성', blade: '칼', cloud: '구름' };
 const RULE3 = { avg: 0.95, spread: 1.4 };   // ③ 은 전체가 avg 아래거나 최고/최저가 spread 넘는 무기만 본다 (사용자 2026-12-17: 모든 무기가 1위일 필요는 없음. 값은 메인 제안)
 const SUPPORT = ['acid'];   // 서포트 무기: 만능(②)이어도 괜찮다 (사용자 2026-12-17: 피해를 주는 무기가 만능이면 조정을 생각한다)
 const VN = { mix: '평소', heavy: '대형', fast: '질주', swarm: '무리', focus: '몰림', line: '일렬', elite: '정예' };

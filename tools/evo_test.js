@@ -32,10 +32,11 @@ const OLD = {
   laser: [['holdb', 'lens', 'always', 'overload'], ['prismb', 'mirror', 'rainbow'], [], [], ['thickb', 'dazzle', 'scatter', 'gather']],
   pulse: [['novab', 'echo'], [], ['fieldb', 'well', 'collapse', 'antigrav'], ['ripple', 'rwmulti'], ['buffer', 'guard', 'timewarp']],
   mortar: [['nukeb', 'shockw', 'reactor', 'fallout'], [], [], ['crackb', 'aftersh', 'bigquake', 'delayf'], ['tacnuke', 'dud', 'softgr', 'pillar']],
-  tesla: [['thunderb', 'efield', 'cloud'], ['chainb', 'multid', 'stepup'], ['arcb', 'longarc'], ['ballb', 'spark', 'twinball', 'devour'], ['static', 'rebound']],
+  tesla: [[], ['chainb', 'multid', 'stepup'], ['arcb', 'longarc'], ['ballb', 'spark', 'twinball', 'devour'], ['static', 'rebound']],
   rail: [['overkill', 'relay', 'streak'], ['laserm', 'markv', 'crack'], ['burst', 'twinsn'], ['beacon'], ['trail']],
-  acid: [['strongac', 'dsvb', 'wangsu'], ['rainb', 'downpour'], ['stickac', 'expose', 'vital'], ['blob', 'breed', 'kingb'], ['blobpop']],
+  acid: [['strongac', 'dsvb', 'wangsu'], [], ['stickac', 'expose', 'vital'], ['blob', 'breed', 'kingb'], ['blobpop']],
   blade: [['iai', 'swave', 'onestroke'], ['gash'], ['afterim'], ['dual', 'bwind', 'whirl', 'parry'], ['bdance'], ['skewer']],
+  cloud: [['thunderb', 'efield', 'darkcl'], ['lrod', 'clap'], ['rainb', 'downpour', 'flood'], ['fog'], ['puddle']],
 };   // 무기마다 마지막 줄은 T53c1b 의 새 노드
 for (const t in OLD) assert.deepStrictEqual([].concat(...OLD[t]).sort(), SKILLS[t].all.map((n) => n.id).sort(), t + ': 옛 가지와 노드가 같다');
 const oldBr = (t) => OLD[t].map((ids) => ({ name: ids[0], nodes: ids.map((id) => SKILLS[t].by[id]) }));
@@ -85,7 +86,7 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
 
 /* 1b. 형태 (T53c, 설계서 docs/overhaul.md 1절) */
 {
-  const T = { blaster: ['탄막 14', '기폭 14'], shotgun: ['강타 14', '함정 14'], laser: ['끈질긴 빛 16', '프리즘 14'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 14', '땅울림 14'], tesla: ['갈래 번개 13', '떠돌이 번개 14'], rail: ['표적 14', '연쇄 처치 14'], acid: ['녹아내림 13', '살아 있는 산 14'], blade: ['발도 14', '난무 14'] };
+  const T = { blaster: ['탄막 14', '기폭 14'], shotgun: ['강타 14', '함정 14'], laser: ['끈질긴 빛 16', '프리즘 14'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 14', '땅울림 14'], tesla: ['갈래 번개 13', '떠돌이 번개 14'], rail: ['표적 14', '연쇄 처치 14'], acid: ['녹아내림 13', '살아 있는 산 14'], blade: ['발도 14', '난무 14'], cloud: ['폭풍 14', '궂은 날씨 14'] };
   assert.strictEqual(Core.SK_TOTAL, 10); assert.deepStrictEqual([50, 54, 55, 75, 95, 100, 130].map(Core.skEarn), [1, 1, 2, 6, 10, 10, 10]);
   // 남는 포인트 없음 (사용자 2026-12-22): 10점을 어떤 순서로 찍어도 쓸 데 없이 남지 않는다. 모든 찍기 상태를 훑는다.
   const waste = (N) => { const seen = new Set(), ix = {}; N.forEach((n, i) => { ix[n.id] = i; }); let w = 0;
@@ -108,7 +109,7 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
   assert(w.lv === 112 && w.form === 1 && w.skp === 10 && !Object.keys(w.sk).length); assert(Math.abs(Core.stats(w).dmg - WEAPONS.tesla.dmg * Math.pow(1.05, 100) * Math.pow(1.03, 12)) < 1e-6 * Core.stats(w).dmg);
   // T53c2: 코드째 지운 스킬이 든 저장 (개편판의 것, 형태가 없던 예전 것): 그 노드만 버리고 포인트가 돌아오며 오류 없이 돈다
   { const GONE = { shotgun: ['flameb', 'sea', 'dragon'], laser: ['meltb', 'ember', 'vanish', 'frostb', 'frostsp', 'shatter'], pulse: ['twinstar', 'afterg', 'orbb', 'reson', 'meteor', 'rwback'],
-      mortar: ['carpet', 'bombbay', 'airstrike', 'missile', 'mirv', 'twinm'], tesla: ['hvarc'], rail: ['multiaim', 'bwatch', 'bboom'] };
+      mortar: ['carpet', 'bombbay', 'airstrike', 'missile', 'mirv', 'twinm'], tesla: ['hvarc', 'thunderb', 'efield', 'cloud'], rail: ['multiaim', 'bwatch', 'bboom'], acid: ['rainb', 'downpour'] };
     for (const t in GONE) for (const old of [0, 1]) {
       const S = game(3), w = put(t, 2, 80); assert(Core.evolve(2, 0).ok); const root = SKILLS[t].br[0].root; w.skp = 7; w.sk = { [root]: 1 };
       for (const id of GONE[t]) { assert(!SKILLS[t].by[id], '지운 노드 ' + id); w.sk[id] = 1; }
@@ -344,13 +345,13 @@ function scene(type, lines, secs, opt) {
 }
 {
   let cnt = 0;
-  const spd = { shotgun: 0.04, laser: 0, blaster: 0, pulse: 0.05, mortar: 0.03, tesla: 0.03, rail: 0.02, acid: 0.03, blade: 0.05 };
+  const spd = { shotgun: 0.04, laser: 0, blaster: 0, pulse: 0.05, mortar: 0.03, tesla: 0.03, rail: 0.02, acid: 0.03, blade: 0.05, cloud: 0.03 };
   for (const t of WEAPON_IDS) {
     oldBr(t).forEach((line, l) => {
       line.nodes.forEach((node, tier) => {
         for (let r = 1; r <= node.max; r++) {
           const mk = (rank) => { const o = {}; for (let p = node.par; p != null; p = SKILLS[t].by[p].par) o[p] = SKILLS[t].by[p].max; if (rank) o[node.id] = rank; return o; };   // 앞 노드(부모 사슬) 최대 + 이 노드
-          const secs = t === 'blaster' ? 15 : t === 'mortar' && node.id === 'reactor' ? 17 : t === 'mortar' || t === 'rail' || t === 'acid' ? 12 : t === 'pulse' && l === 2 ? 13 : 8;   // 펄스 특이점: 붕괴가 12초마다 (2026-12-10)   // 저격포: 연속 사냥이 이어지게
+          const secs = t === 'blaster' ? 15 : t === 'mortar' && node.id === 'reactor' ? 17 : t === 'mortar' || t === 'rail' || t === 'acid' || t === 'cloud' ? 12 : t === 'pulse' && l === 2 ? 13 : 8;   // 펄스 특이점: 붕괴가 12초마다 (2026-12-10)   // 저격포: 연속 사냥이 이어지게
           const su = (w) => { w.n = 179; };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(초신성, 핵탄두, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
           const A = JSON.stringify(scene(t, mk(r - 1), secs, { speed: spd[t], line: l, setup: su }).o), B = JSON.stringify(scene(t, mk(r), secs, { speed: spd[t], line: l, setup: su }).o);
           let seen = A !== B;
@@ -673,7 +674,7 @@ function scene(type, lines, secs, opt) {
     fly(MT.dlT); assert(s.dead); near(took(ring), st.dmg * MT.dlM, '넓어진 범위의 적: 피해 x dlM'); const crk = S.pools.find((p) => p.kind === 'crk'); near(crk.dmg, st.dmg * MT.dlM * 3 * MT.ck, '균열도 그 피해로'); }
   ok('박격포 나무: 핵탄두 액티브(화상·기절, 충격파, 택일 원자로/낙진), 균열탄(여진, 택일 대지진/지연 신관)');
 }
-/* 7d. 전격기 나무 (T33j): 폭풍 [낙뢰 3 → 전기장 2 → 먹구름 3점] / 갈래 번개 [연쇄 증폭 3 → 다중 방전 2 → 승압 3점] / 전깃줄 [전류 사슬 3 → 긴 방전 2 → 고압 방전 3점]
+/* 7d. 전격기 나무 (T33j): 갈래 번개 [연쇄 증폭 3 → 다중 방전 2 → 승압 3점] / 전깃줄 [전류 사슬 3 → 긴 방전 2 → 고압 방전 3점]
    / 떠돌이 번개 [구전 3 → 스파크 2 → 택일 쌍구전 3점 / 탐식 구체 3점] */
 {
   const TS = Core.TS;
@@ -683,29 +684,6 @@ function scene(type, lines, secs, opt) {
   const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-4) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
   const took = (e) => 1e12 - e.hp;
   const newFx = (S, seen, k) => S.fx.filter((f) => f.k === k && !seen.has(f) && seen.add(f));
-  const far = () => [foe2(50, 90), foe2(150, 60), foe2(350, 60), foe2(450, 90)];   // 사거리 밖, 서로 140 넘게 떨어져 연쇄되지 않는다
-  // 낙뢰 1: 3번째 공격마다 무작위 적 1명에게 D x TS.th (전기장 없음). 낙뢰 3: 서로 다른 3명
-  { const { w, S, st } = mk({ thunderb: 1 }); foe2(250, 470); const fs = far(), seen = new WeakSet(), got = [];
-    for (let k = 0; k < 6; k++) { fireOnce(w); got.push(newFx(S, seen, 'thunder').length); }
-    assert.deepStrictEqual(got, [0, 0, 1, 0, 0, 1], '3번째마다 낙뢰 1줄기 ' + got);
-    const sum = fs.reduce((a, e) => a + took(e), 0); assert(sum > 0 && Math.abs(sum / (st.dmg * TS.th) - Math.round(sum / (st.dmg * TS.th))) < 1e-6, '낙뢰 피해 D x TS.th');
-    assert(!S.pools.some((p) => p.kind === 'efield'), '전기장 없음');
-    w.sk.thunderb = 3; Core.dirty(w); Core.stats(w).crit = 0; w.n = 2; fireOnce(w); const th = newFx(S, seen, 'thunder');
-    assert.strictEqual(th.length, 3, '낙뢰 3: 3줄기'); assert.strictEqual(new Set(th.map((f) => f.x + ',' + f.y)).size, 3, '서로 다른 적'); assert(th.every((f) => f.y0 < 0 && !f.cl), '하늘에서'); }
-  // 전기장 2: 낙뢰 자리에 2초, 반경 45, 초당 D x TS.ef x 2. 같은 무기의 전기장이 겹쳐도 한 번만
-  { const { w, S, st } = mk({ thunderb: 3, efield: 2 }); foe2(250, 470); far(); w.n = 2; fireOnce(w);
-    const ef = S.pools.filter((p) => p.kind === 'efield'); assert.strictEqual(ef.length, 3, '낙뢰 3줄기, 전기장 3개');
-    for (const p of ef) { assert(S.enemies.some((e) => e.x === p.x && e.y === p.y) && p.r === 45 && Math.abs(p.t - (2 - 1 / 60)) < 1e-9, '낙뢰 자리, 반경 45, 2초'); near(p.dps, st.dmg * TS.ef * 2, '전기장 피해'); }
-    const pr = foe2(ef[0].x + 30, ef[0].y); S.pools.push(Object.assign({}, ef[0]));   // 같은 자리에 하나 더 (겹침)
-    const h0 = took(pr); run(1); near(took(pr) - h0, ef[0].dps * 1, '겹쳐도 한 번만 (1초)');
-    run(1.2); assert(!S.pools.some((p) => p.kind === 'efield'), '2초 뒤 사라짐'); }
-  // 먹구름: 1초마다 무작위 적 1명에게 D x TS.cl, 구름 자리에서. 전기장도 남김
-  { const { w, S, st } = mk({ thunderb: 3, efield: 2, cloud: 1 }); const fs = far(), seen = new WeakSet(); w.cl = 0.001; Core.step(1 / 60);
-    const th = newFx(S, seen, 'thunder'); assert.strictEqual(th.length, 1); const c = Core.cloudPos(2, Core.S.t);
-    assert(th[0].cl === 1 && Math.abs(th[0].x0 - c[0]) < 1e-9 && Math.abs(th[0].y0 - c[1]) < 1e-9, '먹구름에서');
-    const hit1 = fs.find((e) => e.x === th[0].x && e.y === th[0].y); near(took(hit1), st.dmg * TS.cl + st.dmg * TS.ef * 2 / 60, '먹구름 낙뢰 D x TS.cl (+ 전기장 한 틱)');
-    assert(S.pools.some((p) => p.kind === 'efield'), '전기장도 남김');
-    let n = 1; run(10.2, () => { n += newFx(S, seen, 'thunder').length; }); assert.strictEqual(n, 11, '1초마다 ' + n); }
   // 연쇄 증폭 3: 연쇄 +3 (적 6명까지), 넘어갈 때마다 피해 x TS.cd. 다중 방전 2: 번개 셋 (더한 번개 피해 x TS.md). 승압: 넘어갈 때마다 x TS.up
   const row = () => { const L = []; for (let i = 0; i < 9; i++) L.push(foe2(250, 470 - i * 50)); return L; };   // 한 줄로 50 간격 (연쇄 거리 안)
   { const { w, S, st } = mk({ chainb: 3 }); const L = row(), seen = new WeakSet(); fireOnce(w);
@@ -767,14 +745,14 @@ function scene(type, lines, secs, opt) {
     Core.step(1 / 60); near(b.r, r0 * (1 + 3 * TS.dvR), '셋 쓰러져 반경 +3 dvR'); near(b.t, t0 - 1 / 60 + 3 * TS.dvT, '시간 +3 dvT'); assert(b.gw > 0, '커지는 연출'); assert(b.d >= b.t);
     for (let k = 0; k < 30; k++) foe2(b.x, b.y, { hp: 1e-3, maxHp: 1 }); for (let k = 0; k < 6; k++) Core.step(1 / 60);
     near(b.r, r0 * TS.dvMx, '최대 반경'); near(b.add, TS.dvTx, '더해진 시간 최대'); }
-  // 네 가지를 함께 (택일 제외, 20점 안): 낙뢰와 전기장, 갈래 번개, 줄, 구체가 함께 생긴다
-  for (const sk of [{ thunderb: 3, efield: 2, cloud: 1, chainb: 3, multid: 2, stepup: 1, arcb: 3, ballb: 3 }, { arcb: 3, longarc: 2, ballb: 3, spark: 2, devour: 1, chainb: 3, thunderb: 1 }]) {
+  // 여러 가지를 함께: 갈래 번개, 줄, 구체가 함께 생긴다
+  for (const sk of [{ chainb: 3, multid: 2, stepup: 1, arcb: 3, ballb: 3 }, { arcb: 3, longarc: 2, ballb: 3, spark: 2, devour: 1, chainb: 3 }]) {
     const { w, S } = mk(sk); for (let i = 0; i < 12; i++) foe2(40 + (i % 5) * 100, 200 + Math.floor(i / 5) * 90, { speed: 0.02 }); w.cd = 0; w.cl = 0.5;
     const seen = {}; run(9, () => { for (const p of S.pools) seen[p.kind] = 1; for (const f of S.fx) seen[f.k] = 1; });
-    const want = ['bolt'].concat(sk.thunderb ? ['thunder'] : [], sk.efield ? ['efield'] : [], sk.arcb ? ['arc'] : [], sk.ballb ? ['ball'] : []);
+    const want = ['bolt'].concat(sk.arcb ? ['arc'] : [], sk.ballb ? ['ball'] : []);
     for (const k of want) assert(seen[k], '가지 조합 ' + JSON.stringify(sk) + ': ' + k); finite(num(Core.stats(w)), 'tesla combo');
   }
-  ok('전격기 나무: 낙뢰(전기장, 먹구름), 연쇄 증폭(다중 방전, 승압), 전류 사슬(긴 방전), 구전(스파크, 택일 쌍구전/탐식 구체)과 조합');
+  ok('전격기 나무: 연쇄 증폭(다중 방전, 승압), 전류 사슬(긴 방전), 구전(스파크, 택일 쌍구전/탐식 구체)과 조합');
 }
 /* 7e. 저격포 나무 (T33k): 연쇄 처치(과잉 살상, 증폭 전달, 연속 사냥), 표적(조준 레이저와 이어받기, 표식, 균열), 점사, 이중 저격, 표지기 */
 {
@@ -917,20 +895,6 @@ function scene(type, lines, secs, opt) {
   { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.gold = 1e9; const w = put('acid', 2, 100, true); w.sk = { strongac: 3, dsvb: 2, wangsu: 1 }; Core.dirty(w);
     assert(!Core.actReady(2), '정비 때는 못 씀'); Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60);
     foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); assert(Core.actReady(2), '웨이브 중'); assert(Core.act(2) && !Core.actReady(2) && w.wsT === AC.wsCd, '쓰면 쿨타임'); }
-  // 산성비: 비 안에서 부식이 rcf 배 빨리 쌓이고 초당 D x rain r. 폭우: 두 레인 + 고이는 웅덩이, 비 피해 x dp
-  { const { w, S, st, D } = mk({ rainb: 3 }); const L1 = [foe2(150, 200, { hp: 1e9, maxHp: 1e12 }), foe2(150, 400, { hp: 1e9, maxHp: 1e12 })], o = foe2(350, 300, { hp: 1e9, maxHp: 1e12 });
-    w.rn = 0.001; Core.step(1 / 60); const r = S.pools.find((p) => p.kind === 'rain'); assert(r && r.lane === 1 && Math.abs(r.t - (3 - 1 / 60)) < 1e-9, '적이 가장 많은 레인, 3초');
-    run(1); assert.strictEqual(L1[1].cor, 5, '부식이 빨리 쌓임 ' + L1[1].cor); const dd = 1e9 - L1[0].hp; assert(dd > D * AC.rain * 3 && dd < D * AC.rain * 3 * (1 + 5 * CK) * 1.05, '초당 D x rain r ' + dd / D);
-    assert.strictEqual(o.hp, 1e9, '다른 레인'); }
-  { const { w, S, st } = mk({ rainb: 3, downpour: 1 }); foe2(150, 200); foe2(150, 300); foe2(350, 300); w.rn = 0.001; Core.step(1 / 60);
-    const rs = S.pools.filter((p) => p.kind === 'rain'); assert(rs.length === 2 && rs.every((p) => Math.abs(p.dps - st.dmg * AC.rain * 3 * AC.dp) < 1e-9), '폭우 두 레인, 피해 x dp');
-    const pd = S.pools.filter((p) => p.rp), base = 75 * Core.PUD_R; assert.strictEqual(pd.length, 2 * Core.PUD_SITE * Core.PUD_LOBE, '레인마다 PUD_SITE x PUD_LOBE 덩이');
-    assert(pd.every((p) => p.r === 0 && p.rm <= base * 1.1 + 1e-9 && rs.some((r) => r.lane === p.rp.lane)), '비가 내리는 레인 안, 처음에는 반경 0');
-    run(1.5); assert(pd.some((p) => p.r > 0 && p.r < p.rm), '비가 오는 동안 커지는 중'); run(1.5 + Core.PUD_DRY + 0.1); assert(!S.pools.some((p) => p.rp), '마르면 사라짐'); }
-  // 고이는 웅덩이의 피해 범위는 그림의 반경 (Core.puddleR) 을 따른다
-  { const { S, st } = mk({}); const g = { lane: 2, gr: 2 };
-    const p = pool(S, st, 250, 300, { rp: g, rm: 40, s0: 0.5, t: 2 + Core.PUD_DRY, d: 2 + Core.PUD_DRY, dps: st.dmg }), e = foe2(250 + 39.5, 300, { hp: 1e9, maxHp: 1e12 });
-    const tIn = 0.5 + 1.5 * Math.pow(30 / 40, 1 / 0.6); run(tIn - 0.05); assert.strictEqual(e.hp, 1e9, '닿기 전 ' + p.r); run(0.1); assert(e.hp < 1e9 && e.cor > 0, '닿으면 피해'); near(p.r, Core.puddleR(p), 'puddleR'); }
   // 끈적한 산 3: 웅덩이 위 둔화 sl x3 (보스 절반)
   { const { S, st } = mk({ stickac: 3 }); pool(S, st, 250, 300); const e = foe2(250, 300), bo = foe2(260, 300, { boss: true, type: 'giant' }); run(0.1);
     near(e.slowPct, AC.sl * 3, '둔화'); near(bo.slowPct, AC.sl * 3 * 0.5, '보스 절반'); }
@@ -955,7 +919,7 @@ function scene(type, lines, secs, opt) {
     for (let k = 0; k < AC.bN * AC.kN; k++) Core.acidPool(250, 400, st);
     const live = S.blobs.filter((b) => !b.dead); assert(live.length === 1 && live[0].k === 1, '덩이 kN 개 → 대왕 하나'); run(3); const kb = live[0];
     assert(kb.on && kb.e === big, '체력이 가장 많은 적을 덮침'); near(big.vulnPct, AC.kV, '받는 피해 +kV'); assert(nb.hp < 1e9, '둘레 피해'); }
-  ok('산성 분사기 나무 (T33l): 강한 산, 용해(튄 산 부식), 왕수(부채꼴, 50% 이상, 최대 10명, 보스 1/5, 웨이브 중만), 산성비(빠른 부식), 폭우, 끈적한 산, 약점 노출, 급소, 점액 덩이, 대왕 점액');
+  ok('산성 분사기 나무 (T33l): 강한 산, 용해(튄 산 부식), 왕수(부채꼴, 50% 이상, 최대 10명, 보스 1/5, 웨이브 중만), 끈적한 산, 약점 노출, 급소, 점액 덩이, 대왕 점액');
 }
 /* 7g. 부식 겹 (T10e): 웅덩이 안에서 처음 닿을 때 1겹, CORR_DT 초마다 1겹 (최대 CORR_MAX), 겹당 받는 모든 피해 +CORR_K (+ 부식액 / CORR_MAX).
    나간 뒤 CORR_HOLD 초 유지, 그 뒤 CORR_DROP 초마다 1겹씩. 산성 무기가 둘이어도 하나로 센다 */
@@ -988,8 +952,8 @@ function scene(type, lines, secs, opt) {
     pool(S, st); pool(S, st2); const e = foe2(250, 300); run(steps(CORR_DT * 2) + 1);
     assert.strictEqual(e.cor, 3, '두 자루여도 같은 빠르기로 쌓임 ' + e.cor);
     assert(Math.abs(e.corV - (CORR_K + Core.AUGS.c_corrode.v[2] / 100)) < 1e-12, '겹당 값은 큰 쪽 (부식액: 겹당 +v%p) ' + e.corV); }
-  // 산성비와 고이는 웅덩이도 겹을 쌓는다
-  { const { S, st, w } = mk(); S.pools.push({ kind: 'rain', wk: w, lane: 2, x: 250, t: 2, d: 2, dps: 0, st, c: st.color, cv: CORR_K, sd: 0 }); const e = foe2(250, 300); run(2); assert(e.cor > 0, '산성비'); }
+  // 구름의 고인 물도 산성비면 겹을 쌓는다 (T53c5)
+  { const { S, st, w } = mk(); S.pools.push({ kind: 'pud', wk: w, x: 250, y: 300, r: 45, t: 2, d: 2, dps: 0, st, c: st.color, cv: CORR_K, sd: 0 }); const e = foe2(250, 300); run(2); assert(e.cor > 0, '고인 물'); }
   ok('부식 겹: 1겹 + 0.5초마다, 최대 5겹, 3초 유지 뒤 한 겹씩, 받는 모든 피해 증가, 두 자루는 하나로, 산성비 포함');
 }
 /* 6c. 증강 정리 (2026-11): 진화 스킬과 겹치는 증강을 빼고 집광을 넣었다 */
@@ -1018,7 +982,7 @@ function scene(type, lines, secs, opt) {
   const fresh = (type, lv, evo) => { game(1); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; return put(type, 2, lv, evo); };
   const lane = (x, n, y0, dy) => Array.from({ length: n }, (_, i) => foe2(x, y0 + i * dy));
   const clump = (x, y, n) => Array.from({ length: n }, (_, i) => foe2(x + (i % 5 - 2) * 8, y + (Math.floor(i / 5) - 2) * 8));
-  const C = { laser: 6, pulse: 8, mortar: 8, acid: 6, shotgun: 6, tesla: 6, blade: 8 };
+  const C = { laser: 6, pulse: 8, mortar: 8, acid: 6, shotgun: 6, tesla: 6, blade: 8, cloud: 8 };
   for (const t of WEAPON_IDS) assert.strictEqual(Core.stats(Core.newWeapon(t)).cap, C[t] || Core.CAP_NONE, t + ' 기본 최대 타격 수');
   // 레이저: 한 레인의 적 20명 중 기지에 가까운 6명만. 빔은 6번째 적에서 멈춘다
   let w = fresh('laser', 50), foes = lane(250, 20, 100, 20); w.cd = 0; Core.step(1 / 60);
@@ -1057,7 +1021,7 @@ function scene(type, lines, secs, opt) {
   pool('acid', () => ({ acid: 1, x: 250, y: 300, r: 75, cv: 0.05, slow: 0 }), () => clump(250, 300, 20), 6, '산성 웅덩이 6명');
   pool('mortar', () => ({ x: 250, y: 300, r: 62 }), () => clump(250, 300, 20), 8, '박격포 웅덩이 8명');
   pool('tesla', () => ({ kind: 'efield', x: 250, y: 300, r: 45 }), () => clump(250, 300, 20), 6, '전기장 6명');
-  pool('acid', () => ({ kind: 'rain', x: 250, cv: 0.05 }), () => lane(250, 22, 40, 20), 6 * Core.BIG_CAP, '산성비 18명 (레인 전체, T10c)');
+  pool('cloud', () => ({ kind: 'pud', x: 250, y: 300, r: 45 }), () => clump(250, 300, 20), 8, '고인 물 8명');
   pool('tesla', () => ({ kind: 'arc', x0: 250, y0: 100, x1: 250, y1: 500, hw: 7 }), () => lane(250, 20, 100, 20), 6, '전기 줄 6명');
   pool('tesla', () => ({ kind: 'ball', x: 250, y: 300, vx: 0, vy: 0, r: 69 }), () => clump(250, 300, 20), 6, '구전 6명');
   { const ww = fresh('tesla', 50); ww.cd = 99; const st = Core.stats(ww), ff = clump(250, 300, 20);
@@ -2880,5 +2844,48 @@ Core.seed(null);
   // 연결 판·무작위 뽑기에 새 무기도 나온다, 고를 수 있다
   { const seen = new Set(); for (let i = 1; i < 60; i++) { Core.seed(i); T0.newGame({}, 520, 'pipe'); Core.S.slots.forEach((w) => seen.add(w.type)); } assert.strictEqual(seen.size, WEAPON_IDS.length, '무작위 시작 무기에 모든 무기'); }
   ok('칼 (T53c3): 3연격 차례와 사거리, 발도(반 박자, 갈라짐, 검기, 잔상, 자국), 난무(이도류, 칼바람, 칼춤, 꿰뚫기, 회오리, 튕겨내기), 한붓 베기');
+}
+/* 구름 (T53c5): 떠가기, 비, 폭풍, 궂은 날씨 */
+{
+  const DT = 1 / 60, B = Core.CLD, near = (a, b, m, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${m}: ${a} ≠ ${b}`), lost = (e) => e.maxHp - e.hp;
+  const run = (t, f) => { for (let i = 0; i < Math.round(t * 60); i++) { Core.step(DT); if (f) f(i * DT); } };
+  const cc0 = Core.CC.C; Core.CC.C = 1e9;
+  // 구름을 (x, y) 에 세워 두고 공격 한 번씩
+  const mk = (sk, x, y) => { game(1); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; const w = put('cloud', 2, 100, !!sk); if (sk) w.sk = Object.assign({}, sk); Core.dirty(w); const st = Core.stats(w); st.crit = 0; w.cd = 99; w.cp = [x || 250, y || 200, 0, 0]; const pin = () => { w.clT = 9; w.cg = null; w.cp[2] = w.cp[3] = 0; }; pin(); return { S, w, st, D: st.dmg, pin, go: () => { pin(); w.cd = 0; Core.step(DT); w.cd = 99; } }; };
+  const far = 9e12, foe = (x, y, o) => foe2(x, y, Object.assign({ hp: far, maxHp: far }, o || {}));
+  // 비: 구름 바로 아래 기둥 안의 적만, 최대 타격 수 (기지에 가까운 적부터). 아래에 적이 없으면 공격하지 않음
+  { const { S, w, st, D, go } = mk(); const L = st.blast * B.len, a = foe(250, 260), b = foe(250 + st.blast, 200 + L), side = foe(250 + st.blast + 30, 260), up = foe(250, 140), dn = foe(250, 200 + L + 30); go(); near(lost(a), D, '비'); near(lost(b), D, '기둥 끝'); assert(!lost(side) && !lost(up) && !lost(dn), '밖'); assert(S.fx.some((f) => f.k === 'crn'));
+    S.enemies = [side]; const n0 = w.n; go(); assert(w.n === n0, '아래에 없으면 안 쏨'); S.enemies = []; const M = []; for (let i = 0; i < 14; i++) M.push(foe(230 + i * 3, 200 + i * 8)); go(); assert(M.filter((e) => lost(e) > 0).length === 8 && lost(M[13]) > 0 && !lost(M[0]), '최대 8명'); }
+  // 떠가기: 적이 많은 쪽으로 천천히, 최고 속도 안에서, 한 곳에 모인 여럿을 외톨이보다 먼저
+  { const { S, w, st } = mk(null, 80, 300); w.clT = 0; const G = [380, 400, 420, 390, 410].map((x, i) => foe(x, 180 + i * 12)); foe(60, 60); let v = 0; run(8, () => { v = Math.max(v, Math.hypot(w.cp[2], w.cp[3])); w.cd = 99; }); assert(G.every((e) => Core.cloudIn(e, w.cp[0], w.cp[1], st.blast)), '무리 위로 ' + w.cp); assert(v <= B.v + 1e-6 && v > B.v * 0.8, '빠르기 ' + v); assert(JSON.stringify(S).indexOf('"cg"') < 0); }
+  // 구름 둘은 다른 무리로 갈라진다
+  { const { S, w } = mk(); w.clT = 0; const w2 = put('cloud', 1, 100); for (const x of [80, 420]) for (let i = 0; i < 4; i++) foe(x + i * 6, 200 + i * 10); run(8); assert(Math.abs(w.cp[0] - w2.cp[0]) > 200, '갈라짐 ' + w.cp[0] + ' ' + w2.cp[0]); }
+  // 낙뢰: thN 번째 비마다 줄기 = 랭크, 서로 다른 적, 구름 둘레만. 먹구름: 넓어지고 dkN 번째마다
+  { const { S, w, D, go } = mk({ thunderb: 3 }); const L = [foe(250, 260), foe(120, 260), foe(380, 260), foe(250, 330)], out = foe(480, 505); const got = []; for (let i = 0; i < 6; i++) { S.fx.length = 0; go(); got.push(S.fx.filter((f) => f.k === 'thunder').length); } assert.deepStrictEqual(got, [0, 0, 3, 0, 0, 3]); near(L.reduce((s, e) => s + lost(e), 0), D * (B.th * 6 + 12), '벼락 피해 (비는 둘이 여섯 번)'); assert(!lost(out), '먼 적'); }
+  { const a = mk({ thunderb: 3, efield: 2 }).st.blast, { S, st, go } = mk({ thunderb: 3, efield: 2, darkcl: 1 }); near(st.blast, a * B.dkR, '커짐'); foe(250, 260); const got = []; for (let i = 0; i < 4; i++) { S.fx.length = 0; go(); got.push(S.fx.filter((f) => f.k === 'thunder').length); } assert.deepStrictEqual(got, [0, 1, 0, 1], '두 번째마다'); }
+  // 전기장: 떨어진 자리에 efT 초, 같은 무기의 것은 겹쳐도 한 번
+  { const { S, w, st, D, go } = mk({ thunderb: 1, efield: 2 }); foe(250, 260); w.n = B.thN - 1; go(); const p = S.pools.find((q) => q.kind === 'efield'); assert(p && p.x === 250 && p.r === B.efR); S.pools.push(Object.assign({}, p)); const e = foe(280, 260); run(1); near(lost(e), D * B.ef * 2, '전기장', 0.02); run(1.2); assert(!S.pools.length); }
+  // 피뢰침: 두 번째 벼락부터 더 아프게. 천둥: 둘레만 기절, 보스 절반
+  { const { w, D, go } = mk({ thunderb: 3, lrod: 3 }); const e = foe(120, 260); foe(250, 260, { hp: 1, maxHp: 1 }); const e2 = foe(250, 300); w.n = B.thN - 1; go(); near(lost(e), D * B.th, '첫 벼락'); w.n = B.thN - 1; go(); near(lost(e), D * B.th * (2 + 3 * B.rd), '다음 벼락'); run(B.rdT + 0.1); const h = lost(e); w.n = B.thN - 1; go(); near(lost(e) - h, D * B.th, '시간이 지나면 처음부터'); assert(lost(e2) > 0); }
+  { const { S, w, go } = mk({ thunderb: 1, clap: 3 }); foe(250, 260); const n = foe(250 + B.cpR, 260), b = foe(250, 330 - 20, { boss: true, type: 'giant', r: 20 }), o = foe(470, 60); w.n = B.thN - 1; go(); const f = S.fx.find((q) => q.k === 'clap'); assert(f); for (const e of [n, b]) { const inn = Math.hypot(e.x - f.x, e.y - f.y) <= f.r + e.r * 0.5; near(e.stunT, inn ? B.cp * 3 * (e.boss ? 0.5 : 1) : 0, '기절', 0.1); } assert(!(o.stunT > 0)); }
+  // 산성비: 부식이 쌓이고 겹당 ac x 랭크. 산성 분사기의 부식과 겹은 하나 (큰 값)
+  { const { S, w, st, D, pin } = mk({ rainb: 3 }); const e = foe(250, 260); run(3, pin); assert.strictEqual(e.cor, Core.CORR_MAX); near(e.corV, B.ac * 3, '겹당'); w.cd = 0; const h = lost(e); Core.step(DT); near(lost(e) - h, D * (1 + 5 * B.ac * 3), '부식된 적'); const a = put('acid', 0, 100); a.cd = 99; Core.acidPool(250, 260, Core.stats(a)); run(0.2, pin); assert(e.cor === Core.CORR_MAX && Math.abs(e.corV - Core.CORR_K) < 1e-9, '겹은 하나'); assert(S.pools.length); }
+  // 폭우: 처음 3초 뒤, dpT 초 동안 세고 넓게, dpCd 초마다. 홍수: 그치면 위로 밀려가며 레인의 적을 밀어냄 (보스 절반)
+  { const { S, w, st, D, pin } = mk({ rainb: 3, downpour: 3 }); const e = foe(250, 260); let on = 0, starts = 0, was = 0; e.cor = 0; run(3 + B.dpT + B.dpCd + 1, () => { pin(); w.cd = 99; const q = w.dpT > 0 ? 1 : 0; on += q; if (q && !was) starts++; was = q; }); assert.strictEqual(starts, 2, '두 번 ' + starts); assert(on > 60 * B.dpT); assert(w.dpT > 0); near(Core.cloudR(w, st), st.blast * B.dpR, '넓어짐'); e.cor = 0; e.corH = 0; e.corV = 0; const h = lost(e); w.cd = 0; Core.step(DT); assert(lost(e) - h >= D * (1 + 3 * B.dp) - 1e-3 && !S.pools.length, '폭우 피해'); }
+  { const { S, w, st, D, pin } = mk({ rainb: 3, downpour: 3, flood: 1 }); const a = foe(250, 100), b = foe(270, 60, { boss: true, type: 'giant', r: 40 }), o = foe(420, 100); foe(250, 480); w.dpT = 0.01; pin(); Core.step(DT); assert(S.pools.some((p) => p.kind === 'flood') && w.dpc === B.dpCd); let y = 100, yb = 60; run(2.4, () => { pin(); w.cd = 99; y = Math.min(y, a.y); yb = Math.min(yb, b.y); }); assert(lost(a) >= D * B.fl - 1e-3 && lost(b) > 0 && !lost(o), '홍수 피해'); near(100 - y, B.flK, '밀림', 0.05); near(60 - yb, B.flK * 0.5, '보스 절반', 0.05); assert(!S.pools.length); }
+  // 짙은 안개 (보스 절반), 고인 물
+  { const { pin } = mk({ fog: 3 }); const e = foe(250, 260), b = foe(250, 280, { boss: true, type: 'giant' }), o = foe(450, 260); run(0.2, pin); near(e.slowPct, B.fog * 3, '안개'); near(b.slowPct, B.fog * 1.5, '보스'); assert(!(o.slowPct > 0)); }
+  { const { S, st, D, go } = mk({ puddle: 2 }); foe(250, 260); go(); const p = S.pools.find((q) => q.kind === 'pud'); assert(p && !p.cv); near(p.dps, D * B.pd * 2, '고인 물'); const e = foe(p.x, p.y); go(); assert.strictEqual(S.pools.length, 1, 'pdE 초마다 하나'); assert(lost(e) > 0); run(B.pdT); assert(!S.pools.length); assert(st.pdl); }
+  // 꺼진 무기 (이음 없음)·정비 때: 비가 멈추고 구름은 제자리. 망령 블록: 피해 대신 회복, 부가 효과 없음. 부식 블록: 공격력 절반
+  { Core.seed(3); Core.newGame(520, 'pipe', ['laser', 'pulse', 'cloud', 'rail', 'acid']); const S = Core.S, w = S.slots[2]; w.evo = true; w.form = 1; w.lv = 95; w.skp = 10; w.sk = { rainb: 3, downpour: 3, fog: 3 }; Core.dirty(w); Core.step(DT); S.prep.rdy = 0; S.wave.bq = [];
+    const G = S.m3, set = (t) => { for (let r = 0; r < G.R; r++) for (let c = 0; c < G.C; c++) G.g[r * G.C + c].s = c === 2 ? t : ['laser', 'pulse', 'rail', 'acid'][(r + c * 2) % 4]; };
+    set('cloud'); S.enemies.length = 0; for (let k = 0; k < 5; k++) if (k !== 2) S.slots[k].cd = 1e9; run(0.5); assert(!w.off); const e = foe(250, w.cp[1] + 60, { hp: 5e12 }); w.cd = 0; Core.step(DT); assert(e.hp < 5e12, '비'); w.dpc = 0; Core.step(DT); assert(w.dpT > 0);
+    set('laser'); Core.step(DT); assert(w.off === 1, '꺼짐'); const n0 = w.n, h0 = e.hp, d0 = w.dpT; run(1.5); const x = w.cp.slice(); run(0.5); assert(w.n === n0 && e.hp === h0 && w.dpT === d0, '비가 멈춤'); assert(Math.hypot(w.cp[0] - x[0], w.cp[1] - x[1]) < 0.01, '제자리');
+    set('cloud'); w.dpT = 0; w.dpc = 99; e.sl = null; e.slowPct = 0; e.slowT = 0; e.cor = 0; w.cp[0] = e.x; w.cp[1] = e.y - 60; for (const t of ['ghost', 'corrode']) foe(60, 40, { type: t, boss: true, bt: 1e9, ab: 1e9 }); G.g[2].gh = 5; w.cd = 0; Core.step(DT); w.cd = 0; const h1 = e.hp; Core.step(DT); assert(w.gz === 1 && e.hp > h1 && !(e.cor > 0) && !(e.slowPct > 0), '망령: 회복');
+    delete G.g[2].gh; Core.step(DT); const d1 = Core.stats(w).dmg; G.g[2].ru = 5; Core.step(DT); near(Core.stats(w).dmg, d1 * (1 - Core.RUST.cut), '부식 블록'); delete G.g[2].ru;
+    // 저장하고 이어하기: 구름 자리가 남고 그대로 돈다
+    const J = JSON.parse(JSON.stringify(S)); Core.setState(J); const v = Core.S.slots[2]; assert(v.cp && Math.abs(v.cp[0] - w.cp[0]) < 1e-9); run(1); assert(Core.S.slots[2].cp.every(Number.isFinite)); }
+  Core.CC.C = cc0;
+  ok('구름 (T53c5): 떠가기, 비 기둥, 폭풍(낙뢰, 전기장, 먹구름, 피뢰침, 천둥), 궂은 날씨(산성비, 폭우, 홍수, 짙은 안개, 고인 물), 꺼짐·망령·부식·저장');
 }
 console.log(`\n${n} 묶음 통과`);

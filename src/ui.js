@@ -64,7 +64,7 @@ const BLUE_CV = {
   ghost: '#8feaf2', ghostN: '170,240,246', ghostB: '#c4f7fb',   // 망령 (T13a): 판의 안개와 테두리, 회복 숫자, 이어진 무기의 탄·빔 (창백한 청록)
 };
 // 밝은 테마는 무기 색을 더 어둡게 (바탕과 겹쳐 보이지 않도록)
-const LIGHT_WC = { blaster: '#0a9fc4', shotgun: '#d99400', laser: '#d8409f', pulse: '#12a579', mortar: '#e56a1f', tesla: '#7257e0', rail: '#4a5568', acid: '#5f9e12', blade: '#2f52d6' };
+const LIGHT_WC = { blaster: '#0a9fc4', shotgun: '#d99400', laser: '#d8409f', pulse: '#12a579', mortar: '#e56a1f', tesla: '#7257e0', rail: '#4a5568', acid: '#5f9e12', blade: '#2f52d6', cloud: '#4a7a99' };
 const DARK_CV = (rgb, g, l) => Object.assign({}, BLUE_CV, { grid: `rgba(${rgb},${g})`, lane: `rgba(${rgb},${l})` });
 const THEMES = [
   { id: 'paper', name: '밝은 종이', scheme: 'light',
@@ -253,6 +253,8 @@ const Snd = (function () {
     cycle: [160, () => { hiss(0.025, 0.1, 3000, 2.5, 'bandpass', 0.06); tone('square', 1700, 1050, 0.02, 0.025, 0.06); hiss(0.035, 0.12, 1900, 2, 'bandpass', 0.15); tone('square', 1150, 620, 0.03, 0.035, 0.15); }],   // 연속 사냥: 노리쇠 "철컥" (탕 바로 뒤에)
     acid: [170, () => { tone('sine', 380, 520, 0.08, 0.035); hiss(0.06, 0.04, 1500, 1.2, 'bandpass'); }],       // 던지는 소리
     blade: [90, () => { sweep(0.11, 0.2, 1500, 5200, 1.6); hiss(0.03, 0.04, 6800, 2, 'bandpass', 0.03); }],   // 칼: 휙
+    cloud: [420, () => { hiss(0.34, 0.03, 5400, 0.6, 'highpass'); hiss(0.2, 0.022, 1300, 0.8, 'bandpass', 0.06); }],   // 구름: 잔잔한 빗소리
+    flood: [500, () => { hiss(1.1, 0.13, 700, 0.6, 'lowpass'); hiss(0.9, 0.07, 2600, 0.7, 'bandpass', 0.12); tone('sine', 120, 60, 0.7, 0.06); }],   // 홍수: 밀려가는 물
     iai: [200, () => { sweep(0.09, 0.24, 2600, 8200, 2.2); tone('sine', 2900, 3300, 0.32, 0.018, 0.03); }],   // 발도: 챙 하고 뽑는 소리, 뒤에 cut
     cut: [90, () => { hiss(0.05, 0.2, 3600, 0.8, 'highpass'); tone('triangle', 520, 90, 0.12, 0.11); hiss(0.12, 0.08, 1100, 0.8, 'lowpass', 0.02); }],   // 반 박자 뒤 갈라지는 소리
     brush: [300, () => { tone('sine', 620, 190, 0.5, 0.06); sweep(0.5, 0.08, 1800, 320, 1.4); }],   // 한붓 베기: 시간이 늘어지는 소리
@@ -440,9 +442,11 @@ function wShape(type, a, c) {
     case 'rail': return `<polygon points="12,2 15.5,10 15.5,22 8.5,22 8.5,10" ${a}/><path d="M12 8v11M3.5 17l5-3.5M20.5 17l-5-3.5" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
     case 'acid': return `<path d="M12 2.5C16.5 8 19 11.5 19 15a7 7 0 0 1-14 0c0-3.5 2.5-7 7-12.5z" ${a}/><circle cx="9.5" cy="15.5" r="1.9" fill="${c}"/>`;
     case 'blade': return `<path d="${KAL.b}" ${a}/><path d="${KAL.g}" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>`;
+    case 'cloud': return `<path d="${CLDP}" ${a}/><path d="M7.4 18.2L6 21.6M12.4 18.2L11 21.600M17.4 18.2L16 21.600" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
   }
   return '';
 }
+const CLDP = 'M6.300 15.300A4.600 4.600 0 0 1 5.200 6.300A6.700 6.700 0 0 1 17.700 5.200A5.200 5.200 0 0 1 18.300 15.300Z';   // 구름 (T53c5)
 // 칼 (T53c3): b 날, g 날밑과 손잡이, s 날 + 손잡이의 윤곽 (칼끝이 오른쪽 위)
 const KAL = { b: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z', g: 'M4.600 13.200L10.900 19.500M6.700 17.300L2.800 21.200',
   s: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L10.900 19.500L10 20.400L7.300 17.900L3.600 21.900L2.100 20.400L6.100 16.700L3.700 14.100L4.600 13.200L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z' };
@@ -458,6 +462,7 @@ function wOutline(type, a) {
     case 'rail': return `<polygon points="12,2 15.5,10 15.5,22 8.5,22 8.5,10" ${a}/>`;
     case 'acid': return `<path d="M12 2.5C16.5 8 19 11.5 19 15a7 7 0 0 1-14 0c0-3.5 2.5-7 7-12.5z" ${a}/>`;
     case 'blade': return `<path d="${KAL.s}" ${a}/>`;
+    case 'cloud': return `<path d="${CLDP}" ${a}/>`;
   }
   return '';
 }
@@ -504,6 +509,10 @@ const WEVO = (() => {
   blade: [   // 칼 (T53c3)
     { y: 23.8, o: 'M1.400 23.800C.6 22.800 .2 21.600 .3 20.400C4.400 18.200 7.200 15.600 9.300 12.600L13.200 15.800C10.400 19.600 6.400 22.600 1.400 23.800Z', s: 'M1.400 23.800C.9 23.200 .6 22.600 .4 21.900C5 20.200 8.600 17.600 11.300 14.300L13.200 15.800C10.400 19.600 6.400 22.600 1.400 23.800Z', r: [['M12.300 3.800L19.300 8.800', 2.600], ['M16.300 5.600L20.800 1.500', 3.600]], k: 'M10.300 11.300C11.800 9.400 13.200 7.400 14.300 5.400L17.400 7.600C16.500 9.900 15.400 12.200 14 14.500ZM5.600 .8Q6.500 5.300 11 6.200Q6.500 7.100 5.600 11.600Q4.700 7.100 .2 6.200Q4.700 5.300 5.600 .8Z', kk: 1 },   // 발도: 칼집에서 막 뽑히는 칼과 번쩍임
     { y: 23, o: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L6.200 14.800C12 11.200 17.800 7 22.8 .8Z', o2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L17.800 14.800C12 11.200 6.200 7 1.200 .8Z', s: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L7.500 16.200C14 12.600 19.200 8.200 22.8 .8ZM1.200 .8C2 8 7.400 13.600 15.200 17.600L16.500 16.200C10 12.600 4.800 8.200 1.200 .8Z', r: [['M4.600 13.800L9.800 19M19.400 13.800L14.200 19', 2.3], ['M6.800 17L2.400 21.600M17.200 17L21.600 21.600', 2.8]] },   // 난무: 엇갈린 두 자루
+  ],
+  cloud: [   // 구름 (T53c5)
+    { y: 23.8, o: 'M5.600 14.600A5 5 0 0 1 4.600 4.900A7.200 7.200 0 0 1 18.200 3.600A5.700 5.700 0 0 1 18.800 14.600Z', s: 'M.8 10.800C6 13 17 12.500 24 8.200A5.700 5.700 0 0 1 18.800 14.600H5.600A5 5 0 0 1 .8 10.800Z', k: 'M13.600 8L6.600 16.600H10.900L8.900 23.800L17.200 14H12.800L15.600 8Z', kk: 1 },   // 폭풍: 벼락을 내리꽂는 먹구름
+    { y: 23.6, o: 'M6.200 11.200A4.200 4.200 0 0 1 5.400 3A6.200 6.200 0 0 1 17.200 2A4.800 4.800 0 0 1 17.800 11.200Z', s: 'M2.200 8.200C7 9.800 16 9.500 22.300 6A4.800 4.800 0 0 1 17.800 11.200H6.200A4.200 4.200 0 0 1 2.200 8.200Z', o2: 'M.8 23.600V19.400C3.400 16.200 5.600 16.600 7.600 18.800S12.600 21 14.800 18.600S20.400 15.600 23.200 19V23.600Z', r: [['M7.600 13.400L6.600 15.600M12.400 13.400L11 17M17.200 13.400L16.200 15.600', 2]] },   // 궂은 날씨: 비 아래로 차오른 큰물
   ],
   };
 })();
@@ -1781,7 +1790,7 @@ const ANVIL2 = `<path fill="#5a3d30" d="M134 163H240V182H134Z"/><path fill="#7a5
 const PLINTH = `<path fill="#66749a" stroke="#0c101c" stroke-width="7" d="M118 114H256V127H244V171H130V127H118Z"/><path fill="#66749a" d="M118 114H256V127H244V171H130V127H118Z"/><path fill="#46526f" d="M205 127H244V171H190C200 156 205 142 205 127ZM130 127H244V131H130Z"/><path fill="#aebbd6" d="M118 114H256V120.500H118Z"/><path stroke="#ffb871" stroke-width="2" d="M119 114.600H255"/><path stroke="#35405c" stroke-width="2" d="M130 145H244M130 158H244M168 131V145M206 131V145M150 145V158M188 145V158M226 145V158M168 158V171M206 158V171"/>`;
 const CASTLE = `<g transform="translate(151 50) scale(3)"><g class="fw-w" stroke-linejoin="round"><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#0c101c" stroke="#0c101c" stroke-width="3.200"/><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#2c6a60" stroke="#7af0c1" stroke-width="1.500"/><path d="M10 21v-5h4v5" fill="#1b2238" stroke="#7af0c1" stroke-width="1.500"/></g></g>`;
 // 모루 위의 무기: 굵은 먹선 + 짙은 바탕 + 무기 색 두 단계. WBOT = 그림의 아랫면 (모루에 닿게)
-const WBOT = { blaster: 21, shotgun: 21, laser: 22, pulse: 21.5, mortar: 22.3, tesla: 22, rail: 22, acid: 22, blade: 15.3 };
+const WBOT = { blaster: 21, shotgun: 21, laser: 22, pulse: 21.5, mortar: 22.3, tesla: 22, rail: 22, acid: 22, blade: 15.3, cloud: 22.4 };
 const WROT = { blade: 47 };   // 모루 위에 뉘어 놓는 무기: 돌리는 각 (칼)
 function sceneW(type, evo) {
   const c = WC0[type], z = 2.35, fm = evo && WEVO[type] ? evo === 2 ? 1 : 0 : -1, d = fm >= 0 ? WEVO[type][fm].y : WBOT[type] || 22;
@@ -1999,7 +2008,9 @@ const SKICON = {
   // 전격기: 내려꽂히는 번개 / 적 사이의 줄 / 번개 구체
   thunderb: `<path d="M13.5 1.5L8 11h4.2l-2.7 8.5 7.5-10.7h-4.4l2.4-7.3z" ${SOFT}/><path d="M3 22h18M6 19.5l-1.8-1.6M18 19.5l1.8-1.6"/>`,
   efield: `<ellipse cx="12" cy="18.5" rx="9.5" ry="3.6" ${SOFT}/><path d="M7.5 17l1.7-3.5 1.6 2 1.7-4M13.5 17l1.6-3 1.4 1.6 1.6-3.2"/><path d="M12 1.5L9 7h3l-1.5 4"/>`,
-  cloud: `<path d="M5.5 12.5a3.7 3.7 0 0 1 .6-7.3 5 5 0 0 1 9.4-.6 4 4 0 0 1 3 7.9z" ${SOFT}/><path d="M11 12.5l-2.4 4.5h3.2l-1.8 5M16.5 12.5l-1.2 2.6"/>`,
+  darkcl: `<path d="M5.5 12.5a3.7 3.7 0 0 1 .6-7.3 5 5 0 0 1 9.4-.6 4 4 0 0 1 3 7.9z" ${SOFT}/><path d="M11 12.5l-2.4 4.5h3.2l-1.8 5M16.5 12.5l-1.2 2.6"/>`,
+  lrod: `<path d="M12 22.500V9.500M8.500 22.500h7"/><circle cx="12" cy="7.800" r="1.700" ${FILL}/><path d="M9.500 22.500l2.500-6 2.500 6z" ${SOFT}/><path d="M18.500 1.500l-3.300 3.200 1.600 1-3 2.400M4 3.500l2.800 1.800M3 9.500l3.200-.3M20.800 11l-3-1"/>`,   // 피뢰침 (구름, T53c5)
+  clap: `<path d="M13 1.500L9 8.500h3l-1.800 6 5-7.700h-3l1.700-5.300z" ${FILL}/><ellipse cx="12" cy="17.500" rx="5" ry="1.900" ${SOFT}/><path d="M3.500 15.500c-2.300 2.500 1.500 6 8.500 6s10.800-3.500 8.500-6M5 11.500l-1.800-1.300M19 11.500l1.800-1.300"/>`,   // 천둥: 떨어진 자리에서 번지는 울림
   arcb: `<circle cx="4.5" cy="17.5" r="2.6" ${FILL}/><circle cx="19.5" cy="6.5" r="2.6" ${FILL}/><path d="M7 15.6l3.6-.6-1.4-3.6 4.6-.4-1-3.4 4.4-.8"/>`,
   longarc: `<path d="M3.5 18.5l5-2-1.5-4 5.5-1-1.5-4 7.5-3" stroke-width="5.5" stroke-opacity=".22"/><path d="M3.5 18.5l5-2-1.5-4 5.5-1-1.5-4 7.5-3"/><circle cx="3.5" cy="18.5" r="2" ${FILL}/><circle cx="18.5" cy="4.5" r="2" ${FILL}/>`,
   ballb: `<circle cx="13.5" cy="10.5" r="7.5" ${SOFT}/><path d="M13.5 10.5l-3.5-3M13.5 10.5l4-2M13.5 10.5l1 4.5M2 18.5l4-2.5M4.5 22l3.5-3"/><circle cx="13.5" cy="10.5" r="2" ${FILL}/>`,
@@ -2024,12 +2035,15 @@ const SKICON = {
   burst: `<path d="M12 22.5v-6" stroke-width="2.6"/><path d="M10.2 14v-3.4l1.8-2.4 1.8 2.4V14z" ${SOFT}/><path d="M10.2 7v-3.4L12 1.2l1.8 2.4V7z" ${SOFT}/>`,
   twinsn: `<circle cx="7" cy="6.2" r="3.9" ${SOFT}/><circle cx="18" cy="8.2" r="2.8" ${SOFT}/><path d="M12 21.5L7.9 10" stroke-width="2.4"/><path d="M12 21.5l5.2-10.4"/><path d="M8.5 22.5h7" stroke-width="2.2"/>`,   // 이중 저격: 두 적에게 함께 (둘째는 가늘게) (T33k-그림)
   beacon: `<ellipse cx="12" cy="17" rx="10.5" ry="5" ${SOFT}/><path d="M12 17l9.8-1.8A10.5 5 0 0 0 15.5 12.3z" fill="currentColor" fill-opacity=".38" stroke="none"/><path d="M12 17l9.8-1.8"/><path d="M12 17V9.5" stroke-width="2"/><path d="M9.6 17l2.4-3.2 2.4 3.2"/><ellipse cx="12.6" cy="6" rx="2.6" ry="4" ${SOFT}/><path d="M12.6 6h4.4"/><circle cx="17.6" cy="6" r="1.3" ${FILL}/>`,   // 표지기: 말뚝 위 접시와 원을 도는 쓸기 (T33k-그림)
-  // 산성 분사기 (T33l): 녹아내림 / 궂은 날씨 / 침식 / 살아 있는 산
+  // 산성 분사기 (T33l): 녹아내림 / 살아 있는 산. 구름 (T53c5): 궂은 날씨
   strongac: `<path d="M12 2.2c3.6 4.6 6.6 8.3 6.6 12.2a6.6 6.6 0 0 1-13.2 0c0-3.9 3-7.6 6.6-12.2z" ${SOFT}/><path d="M8.8 14.2l3.2-2.6 3.2 2.6M8.8 17.8l3.2-2.6 3.2 2.6" stroke-width="2"/>`,   // 강한 산: 겹마다 세지는 방울 (T33l-그림)
   dsvb: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M3 20.5c2.5-1.6 5.5-1.6 9 0s6.5 1.6 9 0"/>`,
   wangsu: `<path d="M12 8.2c2.9 3.6 5.2 6.2 5.2 9.1a5.2 5.2 0 0 1-10.4 0c0-2.9 2.3-5.5 5.2-9.1z" ${SOFT}/><path d="M8.3 6.4L7.5 2.3l2.4 1.8L12 1.1l2.1 3 2.4-1.8-.8 4.1z" ${SOFT}/><circle cx="3.9" cy="12.6" r="1.5" ${FILL}/><circle cx="20.1" cy="12.6" r="1.5" ${FILL}/><circle cx="3.2" cy="18.6" r="1.05" ${FILL}/><circle cx="20.8" cy="18.6" r="1.05" ${FILL}/>`,   // 왕수: 왕관 쓴 산 방울과 흩어지는 방울 (T33l-그림)
   rainb: `<path d="M6 10.5a3.5 3.5 0 0 1 .5-7 4.8 4.8 0 0 1 9-.5 3.8 3.8 0 0 1 2.5 7.5z" ${SOFT}/><path d="M7.5 14l-1 2.5M12 14l-1 2.5M16.5 14l-1 2.5M9.5 19l-1 2.5M14 19l-1 2.5"/>`,
-  downpour: `<path d="M4.5 2.5v9M8.5 2.5v11M15.5 2.5v11M19.5 2.5v9"/><ellipse cx="6.5" cy="19" rx="4.5" ry="2" ${SOFT}/><ellipse cx="17.5" cy="19" rx="4.5" ry="2" ${SOFT}/>`,
+  downpour: `<path d="M6 9.500a3.300 3.300 0 0 1 .5-6.600 4.800 4.800 0 0 1 9-.5 3.700 3.700 0 0 1 2.500 7.100z" ${SOFT}/><path d="M7 12.500L4.500 19M11 12.500L8 20.500M15 12.500L12 20.500M19 12.500L16.500 19" stroke-width="2.100"/><path d="M2.500 22.500h19" stroke-opacity=".6"/>`,   // 폭우: 굵은 빗줄기 (T53c5)
+  flood: `<path d="M2 21.500v-6c2.500-5.500 5.500-6.500 9-4.500 1.800 1 3.400.8 4.500-.7-3 .2-3.800-2.300-1.700-3.600 3.400-2 8.200 1.300 8.200 7.300v7.500z" ${SOFT}/><path d="M5 18.500c2-1.600 4-1.600 6 0s4 1.600 6 0"/><path d="M12 5V1.500M10 3.300l2-2 2 2"/>`,   // 홍수: 위로 밀려가는 물결
+  fog: `<path d="M6 9.500a3.300 3.300 0 0 1 .5-6.600 4.800 4.800 0 0 1 9-.5 3.700 3.700 0 0 1 2.500 7.100z" ${SOFT}/><path d="M2.500 13.500h12M17.500 13.500h4M5 17.500h15M2.500 21.500h7M12.500 21.500h7.500"/>`,   // 짙은 안개
+  puddle: `<path d="M12 1.500c2 2.700 3.200 4.300 3.200 6.100a3.200 3.200 0 0 1-6.400 0c0-1.800 1.200-3.400 3.200-6.100z" ${SOFT}/><path d="M2 17.500c0-2.500 3.800-3.200 7-3.700 4-.6 5.500.6 8 .6 2.800 0 5 1.200 5 3.300 0 2.900-4.500 4.300-10 4.300s-10-1.500-10-4.500z" ${SOFT}/><ellipse cx="12" cy="18" rx="4.500" ry="1.600"/>`,   // 고인 물
   stickac: `<path d="M12 2.2l4.5 2.6v5l-4.5 2.6-4.5-2.6v-5z" ${SOFT}/><ellipse cx="12" cy="19.8" rx="9.5" ry="2.6" ${SOFT}/><path d="M8.3 10.6c-.3 3.2-2.1 5.2-2.1 8.4M12 12.4c-.7 2.3.7 4.3 0 6.8M15.7 10.6c.3 3.2 2.1 5.2 2.1 8.4" stroke-width="1.5"/><circle cx="11.7" cy="15.4" r="1.2" ${FILL}/>`,   // 끈적한 산: 바닥에 늘어붙은 적 (T33l-그림)
   expose: `<path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8-7.5 9.8-4.3-1.8-7.5-5.2-7.5-9.8V5.5z" ${SOFT}/><path d="M13.4 9.3c1.7-.4 3 .9 2.7 2.6-.2 1.1.6 1.9-.3 2.8-1 1-2.4.2-3.4.4-1.5.2-2.6-1.1-2.2-2.6.3-1.2-.3-2.3 1-3 .7-.4 1.4-.1 2.2-.2z" ${FILL}/><path d="M12.8 4.6v2.2M12.8 17.3v2.2M6.4 12h2.2M17.4 12h2.2"/>`,   // 약점 노출: 산에 뚫린 갑옷 구멍을 겨눔 (T33l-그림)
   vital: `<path d="M12 20.8s-8.2-4.9-8.2-10.6A4.4 4.4 0 0 1 12 7.8a4.4 4.4 0 0 1 8.2 2.4c0 5.7-8.2 10.6-8.2 10.6z" ${SOFT}/><path d="M12 9.6l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1z" ${FILL}/><path d="M4.5 2.8v3M3 4.3h3M19.5 2.8v3M18 4.3h3" stroke-width="1.5"/>`,   // 급소: 심장의 치명타 반짝임 (T33l-그림)
@@ -2215,6 +2229,8 @@ const SK_BRD = {
   'acid:살아 있는 산': '웅덩이에서 점액 덩이가 기어 나와 적에게 달라붙습니다. 덩이는 번식하고, 모이면 대왕 점액이 됩니다.',
   'blade:발도': '힘을 모았다가 크게 한 번 벱니다. 벤 선이 전장 끝까지 날아가고, 시간을 늦춰 손가락으로 그은 길대로 적을 가릅니다.',
   'blade:난무': '두 자루로 쉬지 않고 벱니다. 칼바람이 앞으로 흩날리고, 회오리를 일으키거나 기지 앞의 적을 쳐서 돌려보냅니다.',
+  'cloud:폭풍': '구름이 둘레의 적에게 벼락을 떨어뜨리고, 그 자리에 전기장이 남습니다. 끝에는 커다란 먹구름이 되어 벼락이 잦아집니다.',
+  'cloud:궂은 날씨': '비가 산성비로 바뀌어 적을 모든 무기에 약하게 만듭니다. 가끔 폭우를 쏟아붓고, 그치면 불어난 물이 적을 밀어냅니다.',
 };
 // 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
 function skAltIds(w, id) {
@@ -2699,7 +2715,7 @@ function iconRow() {
 }
 /* ---------- 도움말 (그림 위주) ---------- */
 // 무기마다 6~10자 역할 한 줄
-const ROLE_LINE = { blaster: '정면 단일 연사', shotgun: '근거리 3레인 산탄', laser: '일직선 관통', pulse: '주변 범위 타격', mortar: '폭발탄 범위 공격', tesla: '적 사이 연쇄 번개', rail: '최강 적 저격', acid: '웅덩이 지속 약화', blade: '기지 앞 3연격' };
+const ROLE_LINE = { blaster: '정면 단일 연사', shotgun: '근거리 3레인 산탄', laser: '일직선 관통', pulse: '주변 범위 타격', mortar: '폭발탄 범위 공격', tesla: '적 사이 연쇄 번개', rail: '최강 적 저격', acid: '웅덩이 지속 약화', blade: '기지 앞 3연격', cloud: '떠다니는 비구름' };
 const HARR = `<svg class="harr" viewBox="0 0 24 24" width="18" height="18" ${SVG_ATTR}><path d="M4 12h15M14 7l5 5-5 5"/></svg>`;
 const HSWAP = `<svg class="harr" viewBox="0 0 24 24" width="20" height="20" ${SVG_ATTR}><path d="M3 9h17M16 5l4 4-4 4M21 16H4M8 12l-4 4 4 4"/></svg>`;
 const hbox = (inner, cls) => `<span class="hbox${cls ? ' ' + cls : ''}">${inner}</span>`;
@@ -2850,6 +2866,8 @@ function wRangeSvg(t) {
     case 'acid': fx = [[27, 62, 11, 5], [67, 36, 10, 4.5], [55, 84, 12, 5]].map(([x, y, rx, ry]) => ln(`M50 ${B}Q${(50 + x) / 2 - 8} ${(B + y) / 2 - 14} ${x} ${y - 2}`, 1, 0.45, '1.5 3') + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`).join('') + en(27, 61) + en(55, 83) + en(76, 66); break;
     case 'blade': { const th = d.radius * C.BLD.thL / 5, w = C.BLD.thW / 5; s += `<path d="M${50 - w} ${FH - zr + 0.6}V${FH - th}H${50 + w}V${FH - zr + 0.6}" ${area}/>`;   // 찌르기: 정면 레인을 따라 길게
       fx = `<path d="M74 91A26 26 0 0 0 26 91A30 30 0 0 1 74 91Z" fill="${c}" fill-opacity=".7"/><path d="M50 ${FH - th + 3}L52.200 ${FH - 34}H47.800Z" fill="${c}" fill-opacity=".85"/>` + en(33, 88) + en(66, 86) + en(50, 58); break; }
+    case 'cloud': { const w = d.blast / 5, x = 62, y = 38, h = w * C.CLD.len; fx = `<path d="M${x - w} ${y}V${y + h - 4}Q${x} ${y + h + 4} ${x + w} ${y + h - 4}V${y}Z" fill="${c}" fill-opacity=".2"/>` + ln([-9, -4.5, 0, 4.5, 9].map((q, i) => `M${x + q + 1} ${y + 7 + i % 2 * 4}l-1.500 4M${x + q} ${y + 17 + i % 3 * 2}l-1.500 4`).join(''), 1.1, 0.85)
+      + `<g transform="translate(${x - 15.6} ${y - 14}) scale(1.300)"><path d="${CLDP}" fill="var(--panel)"/><path d="${CLDP}" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="1.100"/></g>` + ln(`M50 ${B}Q40 70 48 44`, 1, 0.45, '1.5 3') + en(55, 56) + en(67, 61) + en(62, 50) + en(24, 72); break; }   // 구름: 전장을 떠다님
   }
   s += fx + `<path class="hbl0" d="M0 ${FH}H100"/>` + [0, 1, 2, 3, 4].map(i => `<rect class="hbs" x="${i * 20 + 2}" y="${FH + 4}" width="16" height="16" rx="3"${i === 2 ? ` style="stroke:${c}"` : ''}/>`).join('') + icon(t, 12).replace('<svg ', `<svg x="44" y="${FH + 6}" `);
   return `<svg class="hrng" viewBox="-1 -1 102 ${FH + 22}" width="102" height="${FH + 22}" aria-hidden="true">${s}</svg>`;
@@ -2948,7 +2966,7 @@ function helpHtml() {
 }
 /* ---------- 시작 무기 고르기 (새 게임마다) ---------- */
 // 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 사거리와 설명
-const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '가까운 적에게 3레인 산탄', laser: '한 줄의 적을 꿰뚫음', pulse: '둘레의 적을 한꺼번에', mortar: '넓은 둘레에 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '기지 앞을 베고 길게 찌름' };
+const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '가까운 적에게 3레인 산탄', laser: '한 줄의 적을 꿰뚫음', pulse: '둘레의 적을 한꺼번에', mortar: '넓은 둘레에 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '기지 앞을 베고 길게 찌름', cloud: '적이 많은 쪽으로 떠가며 비를 뿌림' };
 let pick = null;                            // { test: 테스트 게임, ws: 고른 무기(순서), f: 설명을 보는 무기 }
 function loadPick() {
   try { const a = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); if (Array.isArray(a)) return a.filter((t, i) => C.WEAPONS[t] && a.indexOf(t) === i).slice(0, C.LANES); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
@@ -5816,10 +5834,9 @@ function drawSummon(pb, H) {
 }
 // 큰 한 방에 쓰러진 적 (T10c, core.js 의 flingFx): 맞은 쪽에서 바깥으로 (탄이면 탄이 가는 쪽으로) 날려 가며 돌고, 작아지며 흐려진다.
 // 지나온 길에 옅게 끌린 자국이 남고, 끝 무렵 몸이 조각 셋으로 부서져 흩어진다. 거리, 방향, 도는 빠르기는 적마다 조금씩 다르다 (자리의 해시).
-// 쌍구전은 테두리가 지직거린다. 산성비는 날리지 않고 녹아 가라앉는다 (drawRainMelt)
+// 쌍구전은 테두리가 지직거린다
 function drawFling(f, p) {
   const q = 1 - p, sd = f.x * 0.37 + f.y * 0.71, h1 = hash(sd), h2 = hash(sd + 3.1), h3 = hash(sd + 5.7), col = ECOL[f.ty] || ECOL.basic;
-  if (f.b === 'rain') { drawRainMelt(f, q, col, h1, h2); return; }
   const ja = (h1 - 0.5) * 0.7, cj = Math.cos(ja), sj = Math.sin(ja), ax = f.ax * cj - f.ay * sj, ay = f.ax * sj + f.ay * cj, ang = Math.atan2(ay, ax);
   const far = (f.b === 'nuke' ? 1.35 : 1) * (34 + f.r * 1.2) * (0.7 + 0.6 * h2), at = (u) => far * VX.ease(u, 3);
   const d = at(q), x = f.x + ax * d, y = f.y + ay * d, k = 1 - 0.4 * VX.ease(q, 2), al = Math.min(1, p * 1.8);
@@ -5968,6 +5985,105 @@ function drawKnifeWind(b) {
   ctx.beginPath(); ctx.moveTo(-r * 0.2, 0); ctx.lineTo(-r * 2.6, 0); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, 0.3 * al); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-r * 0.55, -r); ctx.quadraticCurveTo(r * 1.25, 0, -r * 0.55, r); ctx.quadraticCurveTo(r * 0.35, 0, -r * 0.55, -r); ctx.closePath();
   ctx.fillStyle = rgba(VX.light ? VX.mix(col, 0.55) : VX.hot(col), 0.95 * al); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, al); ctx.stroke(); ctx.restore();
+}
+/* ---------- 구름 (T53c5) ---------- */
+// 구름 몸: 윗가장자리의 뭉게 다섯 + 납작한 아랫면. 한 덩어리의 윤곽이라 반투명해도 겹친 자국이 없다. 뭉게마다 다른 박자로 천천히 부풀었다 가라앉는다. x·y 아랫면 가운데 조금 위, w 반폭, h 높이
+const CLW = [[-1, 0.1], [-0.72, -0.4], [-0.22, -0.86], [0.36, -0.72], [0.78, -0.3], [1, 0.12]], CLB = [[0.62, 0.34], [0.14, 0.26], [-0.36, 0.36], [-0.8, 0.3]];
+function cloudPath(x, y, w, h, sd) {
+  const t = VX.t, P = CLW.map(([a, b], i) => [x + a * w * (1 + 0.025 * Math.sin(t * 0.9 + i * 2.1 + sd)), y + b * h * (1 + 0.06 * Math.sin(t * 1.2 + i * 1.7 + sd * 3))]);
+  const arc = (A, B, k) => { const dx = B[0] - A[0], dy = B[1] - A[1], nx = dy * k, ny = -dx * k; ctx.bezierCurveTo(A[0] + nx - dx * 0.1, A[1] + ny - dy * 0.1, B[0] + nx + dx * 0.1, B[1] + ny + dy * 0.1, B[0], B[1]); };
+  ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) arc(P[i - 1], P[i], 0.5);
+  let A = P[P.length - 1]; for (const [a, b] of CLB) { const B = [x + a * w, y + b * h]; arc(A, B, 0.24); A = B; }
+  arc(A, P[0], 0.45); ctx.closePath();
+}
+const cloudOn = (w) => { const P = C.S.prep; return !w.off && (!P || (P.phase === 'wave' && !(P.rdy > 0))); };
+const cloudCol = (st) => { const c = seenCol(st.color); return st.acR && !(st.w && st.w.gz) ? VX.lerp(c, C.WEAPONS.acid.color, 0.6) : c; };   // 산성비면 빗물이 산성 초록
+function cloudUi(w, st) {   // 화면에서만 쓰는 부드러운 값: 비 세기 r, 폭우 b, 꺼짐 o, 먹구름 속 번쩍 f
+  const u = VX.ui(w), dt = VX.dt || 0, on = cloudOn(w), k = (a, b, v) => a + (b - a) * Math.min(1, dt * v);
+  if (u.r == null) { u.r = 0; u.b = 0; u.o = on ? 0 : 1; u.f = 0; u.nn = w.n; u.nT = -9; }
+  if (w.n !== u.nn) { u.nn = w.n; u.nT = C.S.t; }
+  u.r = k(u.r, !on ? 0 : C.S.t - u.nT < 0.9 ? 1 : 0.4, on ? 5 : 9); u.b = k(u.b, on && w.dpT > 0 ? 1 : 0, 4); u.o = k(u.o, w.off && C.S.prep && C.S.prep.phase === 'wave' ? 1 : 0, 6);
+  u.f = Math.max(0, u.f - dt * 3.2); if (st.th) for (const f of C.S.fx) if (f.k === 'thunder' && f.d - f.t < 0.06 && Math.abs(f.x0 - w.cp[0]) < st.blast && Math.abs(f.y0 - w.cp[1] - 8) < 6) u.f = 1;
+  return u;
+}
+function drawCloudGr(w) {   // 비가 닿는 바닥: 옅게 젖은 자리
+  if (!w.cp) return; const st = C.stats(w), u = cloudUi(w, st), R = st.blast * (1 + (C.CLD.dpR - 1) * u.b), L = R * C.CLD.len; if (u.r < 0.03) return;
+  ctx.beginPath(); ctx.ellipse(w.cp[0], w.cp[1] + L * 0.58, R, L * 0.4, 0, 0, TAU); ctx.fillStyle = rgba(cloudCol(st), (VX.light ? 0.1 : 0.085) * u.r * (1 + 0.6 * u.b)); ctx.fill();
+}
+function drawCloudW(k, w) {
+  if (!w.cp) return;
+  const st = C.stats(w), u = cloudUi(w, st), t = VX.t, Lt = VX.light, col = seenCol(st.color), rc = cloudCol(st), sd = u.sd * 40, R = st.blast * (1 + (C.CLD.dpR - 1) * u.b), L = R * C.CLD.len, x = w.cp[0], y = w.cp[1] + (RM.matches ? 0 : Math.sin(t * 1.3 + sd) * 2.5), dk = st.dk ? 1 : st.th ? 0.45 : 0.25 * u.b;
+  if (st.fog && u.r > 0.05) for (let i = 0; i < 4; i++) {   // 짙은 안개: 낮게 깔려 엇갈려 흐르는 띠
+    const h = hash(sd + i * 3.1), xx = x + Math.sin(t * (0.35 + 0.2 * h) + i * 1.9) * R * 0.4; VX.glow(xx, y + L * (0.3 + 0.21 * i), R * (0.85 + 0.25 * h), Lt ? VX.mix(col, 0.35) : VX.mix(col, 0.25), (Lt ? 0.42 : 0.3) * u.r, 15 + 6 * h);
+  }
+  if (u.r > 0.03) {                           // 빗줄기: 몸 아래에서 비스듬히. 폭우면 굵고 길고 빽빽하게
+    const n = Math.round(15 * R / 62 * (1 + 0.9 * u.b)), sl = 0.16; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const h1 = hash(sd + i * 3.7), h2 = hash(sd + i * 7.1), v = (270 + 130 * h2) * (1 + 0.5 * u.b), tt = t * v / L + h2 * 3, ph = tt - Math.floor(tt), len = (8 + 8 * h1) * (1 + 0.8 * u.b), yy = y + 12 + (L - 14) * ph;
+      const xx = x + ((h1 * 7.31 + Math.floor(tt) * 0.37) % 1 * 2 - 1) * R * 0.92 + (0.5 - ph) * L * sl * 0.5, e = Math.min(len, y + L - yy); if (e < 2) continue;
+      ctx.moveTo(xx, yy); ctx.lineTo(xx - e * sl, yy + e);
+    }
+    ctx.lineWidth = 1.5 + 0.8 * u.b; ctx.strokeStyle = rgba(Lt ? VX.mix(rc, -0.12) : VX.mix(rc, 0.25), (Lt ? 0.72 : 0.62) * u.r); ctx.stroke();
+    ctx.beginPath();                          // 바닥에 떨어져 번지는 물결
+    for (let i = 0; i < 4 + Math.round(3 * u.b); i++) { const tt = t * (2 + 0.6 * hash(sd + i)) + i * 0.41, cy = Math.floor(tt), ph = tt - cy, r = 2 + 6 * VX.ease(ph, 2), xx = x + (hash(cy * 1.3 + i + sd) * 2 - 1) * R * 0.8, yy = y + L * (0.4 + 0.55 * hash(cy * 2.9 + i * 5 + sd)); if (ph > 0.85) continue; ctx.moveTo(xx + r, yy); ctx.ellipse(xx, yy, r, r * 0.38, 0, 0, TAU); }
+    ctx.lineWidth = 1; ctx.strokeStyle = rgba(rc, 0.5 * u.r); ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  // 몸: 옅은 면 + 아래쪽 그늘 + 윤곽. 아래의 적이 비쳐 보이게 반투명
+  const W0 = R * 1.02, H0 = R * 0.52, a = (1 - 0.45 * u.o), base = Lt ? VX.mix(col, 0.62 - 0.5 * dk) : VX.mix(col, -0.12 - 0.42 * dk), sh = Lt ? VX.mix(col, 0.12 - 0.35 * dk) : VX.mix(col, -0.45 - 0.25 * dk);
+  cloudPath(x, y, W0, H0, sd); ctx.fillStyle = rgba(base, (Lt ? 0.62 : 0.6) * a); ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.beginPath(); ctx.moveTo(x - W0 * 1.3, y + H0); ctx.lineTo(x - W0 * 1.3, y - H0 * 0.02); ctx.quadraticCurveTo(x - W0 * 0.5, y + H0 * 0.2, x, y); ctx.quadraticCurveTo(x + W0 * 0.5, y - H0 * 0.22, x + W0 * 1.3, y - H0 * 0.12); ctx.lineTo(x + W0 * 1.3, y + H0); ctx.closePath(); ctx.fillStyle = rgba(sh, 0.5 * a); ctx.fill();
+  if (st.th) {                                // 폭풍: 속에서 가끔 번쩍이고, 벼락이 나갈 때 크게 밝아진다
+    const c = Math.floor(t * 5), am = u.r > 0.2 && hash(c * 1.3 + sd) > 0.8 ? 0.3 : 0, f = Math.max(u.f, am * (0.6 + 0.4 * dk));
+    if (f > 0.02) { VX.add(); VX.glow(x + (hash(c + sd) - 0.5) * W0 * (u.f > 0.1 ? 0.2 : 0.9), y - H0 * 0.1, W0 * (0.55 + 0.5 * u.f), Lt ? '#ffffff' : VX.mix(col, 0.5), 0.9 * f, H0 * (0.8 + 0.4 * u.f)); VX.norm(); }
+  }
+  ctx.restore();
+  cloudPath(x, y, W0, H0, sd); ctx.lineJoin = 'round'; ctx.lineWidth = st.evo ? 2.4 : 2; ctx.strokeStyle = rgba(Lt ? col : VX.mix(col, st.dk ? 0 : 0.2), 0.9 * a); ctx.stroke();
+}
+// 비에 맞은 자리: 몸 위에서 튀는 물방울 왕관 (맞은 적을 한 번에 그린다)
+function drawDrops(f, p) {
+  const q = 1 - p, e = VX.ease(q, 2), c = f.ac ? VX.lerp(seenCol(f.c), C.WEAPONS.acid.color, 0.6) : seenCol(f.c); ctx.beginPath();
+  f.pt.forEach(([x, y, r], i) => {
+    const s = Math.min(1.5, 0.75 + r / 45) * (f.big ? 1.4 : 1), x0 = x + (hash(f.sd * 31 + i) - 0.5) * r * 0.9, y0 = y - r * 0.45;
+    for (let j = 0; j < 3; j++) { const a = -Math.PI / 2 + (j - 1) * 0.85 + (hash(f.sd * 17 + i * 3 + j) - 0.5) * 0.5, d0 = (3 + 9 * e) * s, d1 = d0 + 5 * p * s; ctx.moveTo(x0 + Math.cos(a) * d0, y0 + Math.sin(a) * d0 + 7 * q * q); ctx.lineTo(x0 + Math.cos(a) * d1, y0 + Math.sin(a) * d1 + 7 * q * q); }
+  });
+  ctx.lineCap = 'round'; ctx.lineWidth = f.big ? 2.3 : 1.7; ctx.strokeStyle = rgba(VX.light ? VX.mix(c, -0.15) : VX.mix(c, 0.45), 0.9 * p); ctx.stroke(); ctx.lineCap = 'butt';
+}
+// 천둥: 떨어진 자리에서 땅을 타고 번지는 울림 (납작한 물결 둘, 고르지 않은 빛 조각)
+function drawClap(f, p) {
+  const q = 1 - p, L = VX.light, c = L ? VX.mix(f.c, -0.2) : VX.mix(f.c, 0.35); VX.add();
+  for (let i = 0; i < 2; i++) { const v = (q - i * 0.16) / (1 - i * 0.16); if (v > 0) VX.wave(f.x, f.y, f.r * (0.25 + 0.8 * VX.ease(v, 2.4)), c, (L ? 0.8 : 0.65) * VX.fade(v) * (i ? 0.6 : 1), v); }
+  VX.norm(); ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < 9; i++) { const h = hash(f.sd * 41 + i * 2.3), a = (i + 0.7 * h) / 9 * TAU, d = f.r * (0.3 + 0.62 * VX.ease(q, 2.2)) * (0.85 + 0.25 * h), l = (4 + 8 * h) * p; ctx.moveTo(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d); ctx.lineTo(f.x + Math.cos(a + 0.12) * (d + l), f.y + Math.sin(a + 0.12) * (d + l)); }
+  ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(c, 0.8 * p); ctx.stroke(); ctx.lineCap = 'butt';
+}
+// 피뢰침: 다음 벼락이 더 아픈 적의 머리에 선 작은 침. 끝에서 잔번개가 튄다
+function drawRod(e) {
+  const k = Math.min(1, (e.rdT - C.S.t) * 2), L = VX.light, col = C.WEAPONS.cloud.color, c = L ? VX.mix(col, -0.35) : VX.mix(col, 0.55), h = 8 + e.r * 0.16, x = e.x + e.r * 0.3, y = e.y - e.r * 0.82;
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.lineTo(x, y - h); ctx.lineWidth = 2; ctx.strokeStyle = rgba(c, 0.95 * k); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - h, 2.3, 0, TAU); ctx.fillStyle = rgba(c, k); ctx.fill();
+  const n = Math.floor(VX.t * 8 + e.x), g = hash(n * 1.7); if (g > 0.35) { const s = g > 0.67 ? 1 : -1; ctx.beginPath(); ctx.moveTo(x + s * 3, y - h - 1); ctx.lineTo(x + s * 6, y - h - 4); ctx.lineTo(x + s * 6.5, y - h); ctx.lineTo(x + s * 10, y - h - 3 + 4 * g); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(c, 0.9 * k); ctx.stroke(); }
+  ctx.lineCap = 'butt';
+}
+// 고인 물: 가장자리가 고르지 않은 얕은 웅덩이가 번졌다가 마른다. 안에서 물결이 퍼진다
+function drawPud(p) {
+  const L = VX.light, c = p.cv ? VX.lerp(seenCol(p.c), C.WEAPONS.acid.color, 0.6) : seenCol(p.c), age = p.d - p.t, al = Math.min(1, p.t / 0.8), R = p.r * (0.3 + 0.7 * VX.ease(Math.min(1, age / 0.45), 2)) * (0.72 + 0.28 * al), n = 11;
+  for (let k = 0; k < n; k++) { const a = k * TAU / n, rr = R * (1 + 0.26 * (hash(p.sd * 40 + k * 1.7) - 0.5) + (RM.matches ? 0 : 0.03 * Math.sin(VX.t * 2.4 + k * 1.9))); PPX[k] = p.x + Math.cos(a) * rr; PPY[k] = p.y + Math.sin(a) * rr * 0.86; }
+  ctx.beginPath(); ctx.moveTo((PPX[n - 1] + PPX[0]) / 2, (PPY[n - 1] + PPY[0]) / 2); for (let k = 0; k < n; k++) { const j = (k + 1) % n; ctx.quadraticCurveTo(PPX[k], PPY[k], (PPX[k] + PPX[j]) / 2, (PPY[k] + PPY[j]) / 2); } ctx.closePath();
+  ctx.fillStyle = rgba(c, (L ? 0.26 : 0.22) * al); ctx.fill(); ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(c, 0.62 * al); ctx.stroke();
+  if (RM.matches) return; ctx.beginPath();
+  for (let i = 0; i < 2; i++) { const tt = VX.t * 1.25 + i * 0.53 + p.sd, cy = Math.floor(tt), ph = tt - cy, r = 2 + R * 0.34 * VX.ease(ph, 2), xx = p.x + (hash(cy * 1.3 + i + p.sd) - 0.5) * R * 0.8, yy = p.y + (hash(cy * 2.7 + i + p.sd) - 0.5) * R * 0.6; if (ph < 0.8) { ctx.moveTo(xx + r, yy); ctx.ellipse(xx, yy, r, r * 0.5, 0, 0, TAU); } }
+  ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(c, -0.2) : VX.mix(c, 0.4), 0.55 * al); ctx.stroke();
+}
+// 홍수: 물마루가 휘어 넘실대며 위로 밀려가고, 뒤로 옅어지는 물이 따라온다
+function drawFlood(p) {
+  const L = VX.light, c = p.ac ? VX.lerp(seenCol(p.c), C.WEAPONS.acid.color, 0.6) : seenCol(p.c), hot = L ? VX.mix(c, -0.25) : VX.mix(c, 0.65), t = VX.t, w = p.w, x = p.x, u = VX.ui(p); if (u.y0 == null) u.y0 = p.y;
+  const al = Math.min(1, (u.y0 - p.y) / 40 + 0.15) * Math.max(0, Math.min(1, (p.y + 40) / 80)), T = Math.min(120, u.y0 - p.y + 14), n = 12, top = (i, d) => { const s = i / n * 2 - 1; return p.y + d + w * 0.26 * s * s + 4 * Math.sin(t * 9 + i * 1.3 + p.sd * 9) + 3 * Math.sin(t * 5.3 - i * 2.1); };
+  const line = (d, k) => { for (let i = 0; i <= n; i++) { const xx = x + (i / n * 2 - 1) * w * k; if (i) ctx.lineTo(xx, top(i, d)); else ctx.moveTo(xx, top(i, d)); } };
+  const g = ctx.createLinearGradient(0, p.y, 0, p.y + T); g.addColorStop(0, rgba(c, 0.5 * al)); g.addColorStop(0.35, rgba(c, 0.26 * al)); g.addColorStop(1, rgba(c, 0));
+  ctx.beginPath(); line(0, 1); ctx.lineTo(x + w * 0.86, p.y + T); ctx.lineTo(x - w * 0.86, p.y + T); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); line(0, 1); ctx.lineWidth = 3.4; ctx.strokeStyle = rgba(hot, 0.92 * al); ctx.stroke();
+  ctx.beginPath(); line(13, 0.82); ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(c, 0.75 * al); ctx.stroke(); ctx.beginPath(); line(29, 0.6); ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(c, 0.5 * al); ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  for (let i = VX.rate(34); i > 0; i--) { const s = Math.random() * 2 - 1; VX.spark(x + s * w, p.y + w * 0.26 * s * s, s * 50 + (Math.random() - 0.5) * 60, -120 - 130 * Math.random(), 0.25 + 0.2 * Math.random(), 1.6, hot, 420, 1, 0); }   // 튀는 물방울
 }
 // 회오리: 위로 갈수록 넓어지는 바람 테. 테마다 빠르기와 기울기가 달라 흔들린다
 function drawWhirl(p) {
@@ -6210,20 +6326,6 @@ function drawClay(f, p) {
     const h = hash(sd * 5 + i * 3.3), v = Math.max(0, q - 0.04 * i), ev = VX.ease(v, 2);
     VX.glow(f.x + (h - 0.5) * 16 + (i - 1) * 7 * ev, f.y - 4 - 26 * ev * (0.6 + 0.6 * h), 7 + 15 * ev, dust, (L ? 0.38 : 0.26) * Math.sin(Math.min(1, v * 1.25) * Math.PI) * (1 - 0.3 * i / 2));
   }
-}
-// 산성비에 쓰러진 적: 몸이 산 색으로 물들며 납작하게 퍼져 가라앉고, 방울 둘이 흘러내린다
-function drawRainMelt(f, q, col, h1, h2) {
-  const e = VX.ease(q, 2), ac = C.WEAPONS.acid.color, mc = VX.lerp(col, VX.light ? VX.mix(ac, -0.3) : ac, Math.min(1, q * 2)), al = Math.min(1, (1 - q) * 1.5);
-  ctx.save(); ctx.translate(f.x, f.y + f.r * 0.45 * e); ctx.scale(1 + 0.4 * e, 1 - 0.72 * e);
-  enemyPath({ type: f.ty, x: 0, y: 0, r: f.r }); ctx.globalAlpha = al;
-  ctx.fillStyle = rgba(mc, 0.3 + 0.2 * e); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = mc; ctx.stroke();
-  ctx.globalAlpha = 1; ctx.restore();
-  ctx.fillStyle = rgba(mc, 0.8 * al); ctx.beginPath();
-  for (let i = 0; i < 2; i++) {
-    const dx = (i ? 0.45 - 0.2 * h2 : -0.35 + 0.2 * h1) * f.r, dy = f.r * (0.3 + 1.1 * VX.ease(Math.max(0, q - 0.1 - 0.15 * i), 2)) * (0.8 + 0.4 * (i ? h1 : h2)), rr = 2.6 * (1 - 0.5 * q);
-    ctx.moveTo(f.x + dx + rr, f.y + dy); ctx.arc(f.x + dx, f.y + dy, rr, 0, TAU);
-  }
-  ctx.fill();
 }
 // 보스 처치 연출: 보스 모양이 하얗게 번쩍, 고리 둘, 조각들 (흔들림은 draw 에서)
 function drawBossKill(f) {
@@ -8272,27 +8374,6 @@ function beamAbsorb(f, p, u) {
   hotSpot(x, y, 4 + 6 * p - 2 * q, col, 0.9 * p);
   VX.norm();
 }
-/* ---------- 산성 분사기: 산성비, 점액 자국, 용해 ---------- */
-// 산성비: 레인이 옅게 물들고, 비스듬한 빗줄기가 저마다 다른 빠르기로 떨어지며, 바닥에 작은 물방울 고리가 퍼졌다 사라진다
-function drawRain(p) {
-  const u = VX.ui(p), t = VX.t, L = VX.light, col = p.c, H = C.H, LW = C.LW, x0 = p.x - LW / 2, sd = u.sd * 53, age = p.d - p.t;
-  const al = Math.min(1, age / 0.4, p.t / 0.5);
-  VX.add(); VX.column(p.x, 0, H, LW * 0.55, col, (L ? 0.2 : 0.13) * al); VX.norm();
-  ctx.lineCap = 'round'; ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : VX.mix(col, 0.35), 0.7 * al); ctx.beginPath();
-  for (let i = 0; i < 26; i++) {
-    const h1 = hash(sd + i * 3.7), h2 = hash(sd + i * 7.1), sp = 420 + 260 * h2, len = 9 + 11 * h1;
-    const y = ((t * sp + h2 * H * 3) % (H + 40)) - 20, x = x0 + 6 + (LW - 12) * h1 + (y / H) * 5;
-    ctx.moveTo(x, y); ctx.lineTo(x + 2.5, y + len);
-  }
-  ctx.stroke();
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 6; i++) {
-    const tt = t * 3.4 + i * 0.37 + sd, cyc = Math.floor(tt), ph = tt - cyc, rr = 2 + 7 * ph;
-    const x = x0 + 8 + (LW - 16) * hash(cyc * 1.3 + i), y = H * (0.15 + 0.8 * hash(cyc * 2.9 + i * 5));
-    ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.4, 0, 0, TAU); ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : col, 0.6 * al * (1 - ph)); ctx.stroke();
-  }
-  ctx.lineCap = 'butt';
-}
 // 용해: 몸(적의 색)이 납작하게 녹아 가라앉고, 산 자국이 번지며 거품이 올라와 터진다
 function drawDissolve(f, p) {
   const u = VX.ui(f), q = 1 - p, col = seenCol(f.c), L = VX.light, hot = L ? VX.mix(col, -0.3) : VX.hot(col), ec = ECOL[f.et] || col;
@@ -8610,75 +8691,6 @@ function drawAcidPool(p, nowT) {
     ctx.beginPath(); for (let i = 0; i < pop.length; i += 3) { ctx.moveTo(pop[i] + pop[i + 2], pop[i + 1]); ctx.arc(pop[i], pop[i + 1], pop[i + 2], 0, TAU); }
     ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(p.c, -0.25) : VX.hot(p.c), 0.6 * al); ctx.stroke();
   }
-}
-// 폭우의 고이는 웅덩이 (T10d): 같은 비의 덩이들을 따로 캔버스에 하나로 이어 그려 (겹친 곳에 테두리가 생기지 않고 번져 이어진다) 한 번에 옮긴다.
-// 덩이마다 가장자리를 고르지 않게 흐트러뜨리고 (정해진 굴곡 + 천천히 일렁임), 비가 오는 동안에는 빗방울이 떨어져 물결이 번진다.
-// 그친 뒤에는 줄어들며, 가장 컸던 자리에 옅은 젖은 자국이 남았다가 함께 사라진다. 판정 반경(p.r)과 그림의 반경이 같다
-const PUD_K = 12, PUD_M = 48, PUD_F = new Float32Array(PUD_M * PUD_K), PUD_C = new Float32Array(PUD_M * PUD_K), PUD_S = new Float32Array(PUD_M * PUD_K), PUD_L = [], PUD_CV = [];
-let pudFr = 0, pudN = 0;
-function pudPath(g2, n, big, s, add) {
-  g2.beginPath();
-  for (let i = 0; i < n; i++) {
-    const p = PUD_L[i], R = (big ? p.rm : p.r) * s, o = i * PUD_K; if (R + add < 0.6) continue;
-    let px = 0, py = 0;
-    for (let k = 0; k <= PUD_K + 1; k++) {   // 이웃 점의 가운데를 잇는 곡선 (각지지 않게)
-      const j = o + k % PUD_K, rr = R * PUD_F[j] + add, qx = p.x + PUD_C[j] * rr, qy = p.y + PUD_S[j] * rr;
-      if (k === 1) g2.moveTo((px + qx) / 2, (py + qy) / 2);
-      else if (k > 1) g2.quadraticCurveTo(px, py, (px + qx) / 2, (py + qy) / 2);
-      px = qx; py = qy;
-    }
-    g2.closePath();
-  }
-}
-function drawPuddles(g, nowT) {
-  const u = VX.ui(g); if (u.fr === pudFr) return; u.fr = pudFr;
-  const L = PUD_L; L.length = 0;
-  for (const p of C.S.pools) if (p.rp === g && L.length < PUD_M) L.push(p);
-  const n = L.length; if (!n) return;
-  const p0 = L[0], age = p0.d - p0.t, dry = age > g.gr ? Math.min(1, (age - g.gr) / C.PUD_DRY) : 0, col = p0.c, Lt = VX.light, wob = RM.matches ? 0 : 1, ts = nowT / 320;
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (let i = 0; i < n; i++) {
-    const p = L[i], e = (dry ? p.rm : p.r) * 1.2 + 3, o = i * PUD_K;
-    for (let k = 0; k < PUD_K; k++) {
-      const a = k * TAU / PUD_K + p.sd * 9;
-      PUD_C[o + k] = Math.cos(a); PUD_S[o + k] = Math.sin(a);
-      PUD_F[o + k] = 1 + 0.3 * (hash(p.sd * 40 + k * 1.7) - 0.5) + wob * 0.045 * Math.sin(ts + k * 1.9 + p.sd * 9);
-    }
-    if (e < 4) continue;
-    if (p.x - e < x0) x0 = p.x - e; if (p.x + e > x1) x1 = p.x + e; if (p.y - e < y0) y0 = p.y - e; if (p.y + e > y1) y1 = p.y + e;
-  }
-  if (x1 < x0) return;
-  const k = dpr * sc, cw = Math.ceil((x1 - x0) * k), ch = Math.ceil((y1 - y0) * k);
-  let cv2 = PUD_CV[pudN]; if (!cv2) { cv2 = PUD_CV[pudN] = document.createElement('canvas'); cv2.width = cv2.height = 1; cv2.g = cv2.getContext('2d'); }
-  pudN++;
-  if (cv2.width < cw || cv2.height < ch) { cv2.width = Math.max(cv2.width, cw); cv2.height = Math.max(cv2.height, ch); }
-  const g2 = cv2.g;
-  g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, cw, ch);
-  g2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
-  if (dry) { pudPath(g2, n, 1, 1, 0); g2.fillStyle = rgba(col, (Lt ? 0.16 : 0.12) * (1 - dry)); g2.fill(); }   // 젖은 자국 (가장 컸던 자리)
-  pudPath(g2, n, 0, 1, 1.1); g2.fillStyle = rgba(col, 0.75); g2.fill();   // 가장자리 띠: 바깥 덩어리에서 안쪽 덩어리를 파낸다
-  pudPath(g2, n, 0, 1, -1.1); g2.globalCompositeOperation = 'destination-out'; g2.fillStyle = '#000'; g2.fill();
-  g2.globalCompositeOperation = 'source-over'; g2.fillStyle = rgba(col, 0.26); g2.fill();
-  pudPath(g2, n, 0, 0.62, 0); g2.fillStyle = rgba(col, 0.14); g2.fill();
-  ctx.drawImage(cv2, 0, 0, cw, ch, x0, y0, cw / k, ch / k);
-  // 비가 오는 동안: 빗방울이 떨어진 자리에 물결 (덩이마다 하나씩 번갈아, 퍼지며 옅어진다). 거품은 늘
-  const tS = VX.t, hot = Lt ? VX.mix(col, -0.3) : VX.hot(col);   // 물결은 게임 시간 (멈추면 같이 멈춘다)
-  ctx.lineWidth = 1;
-  if (!dry && !RM.matches) for (let i = 0; i < n; i++) {
-    const p = L[i]; if (p.r < 7) continue;
-    const per = 0.45 + 0.35 * hash(p.sd * 7), tt = tS / per + hash(p.sd * 3), cyc = Math.floor(tt), ph = tt - cyc;
-    const a = hash(cyc * 1.7 + p.sd * 11) * TAU, d = Math.sqrt(hash(cyc * 2.3 + p.sd * 5)) * 0.6 * p.r, rr = 1.5 + (2.5 + 0.22 * p.r) * VX.ease(ph, 2);
-    ctx.beginPath(); ctx.ellipse(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.8, rr, rr * 0.5, 0, 0, TAU);
-    ctx.strokeStyle = rgba(hot, 0.65 * (1 - ph)); ctx.stroke();
-  }
-  ctx.beginPath(); let any = false;
-  for (let i = 0; i < n; i++) {
-    const p = L[i]; if (p.r < 9) continue;
-    const ph = (nowT / 1100 + hash(p.sd * 13)) % 1, cyc = Math.floor(nowT / 1100 + hash(p.sd * 13)), a = hash(cyc + p.sd * 17) * TAU, d = Math.sqrt(hash(cyc * 1.3 + p.sd * 19)) * 0.55 * p.r;
-    const bx = p.x + Math.cos(a) * d, by = p.y + Math.sin(a) * d * 0.8 - ph * 4, br = 1.3 + 3 * ph * Math.min(1, p.r / 25);
-    ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU); any = true;
-  }
-  if (any) { ctx.fillStyle = rgba(col, 0.3); ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(col, 0.9); ctx.stroke(); }
 }
 /* ---------- 저격포: 저격선, 넘어가는 피해, 점사, 연속 사냥, 조준 레이저 (고정, 표식 이전, 균열) ---------- */
 // 저격선: 굵고 밝은 선이 서서히 사라지고 가는 흔적이 잠깐 남는다. 포구에 반동 표시. ri: 넘어가는 피해 (가늘고, 넘어간 자리에 불티)
@@ -9038,7 +9050,7 @@ function boltStroke(col, a, w) {
   ctx.lineWidth = w; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.4) : col, Math.min(1, a)); ctx.stroke();
   if (!L) { ctx.lineWidth = w * 0.45; ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`; ctx.stroke(); }
 }
-// 낙뢰: 하늘(또는 먹구름)에서 갈라지며 내려꽂히는 줄기. 앞잡이가 빠르게 내려가고 → 번쩍 → 한 번 더 번쩍 → 가는 흔적이 잠깐 남는다
+// 낙뢰: 구름에서 갈라지며 내려꽂히는 줄기. 앞잡이가 빠르게 내려가고 → 번쩍 → 한 번 더 번쩍 → 가는 흔적이 잠깐 남는다
 function drawThunder(f, p) {
   const u = VX.ui(f), T = f.d - f.t, L = VX.light, col = f.c, hot = VX.hot(col);
   if (u.n) {
@@ -9061,7 +9073,7 @@ function drawThunder(f, p) {
   const s = (T - lead) / (f.d - lead), re = s > 0.28 && s < 0.42 ? 0.85 : 0;   // 한 번 더 번쩍 (같은 길로)
   const a = Math.max(re, VX.fade(s / 0.7)), trace = 0.22 * (1 - s);           // trace: 다 사라진 뒤에도 잠깐 남는 가는 흔적
   ctx.beginPath(); tracePts(u.pts);
-  if (a > 0.02) boltStroke(col, a, 2.6); else boltStroke(col, trace, 1);
+  if (a > 0.02) boltStroke(col, a, 2.6 * (f.w ? 1.25 : 1) * (f.rd ? 1.45 : 1)); else boltStroke(col, trace, 1);
   if (a > 0.1) { ctx.beginPath(); for (const b of u.br) tracePts(b); boltStroke(col, a * 0.7, 1.3); }
   VX.add();
   const fl = Math.max(a, 0.15 * (1 - s));
@@ -9320,38 +9332,6 @@ function falloutSpr(v, L, col) {
   g.globalCompositeOperation = 'source-over';
   return cloudBake(key, s);
 }
-// 먹구름: 전장 위쪽을 천천히 흘러 다닌다. 뒤의 작은 덩어리가 따로 흘러 윤곽이 천천히 바뀐다. 속에서 가끔 번개 빛이 비치고,
-// 낙뢰를 떨어뜨리는 순간 속이 크게 밝아진다. 낙뢰 뒤에는 밑으로 옅은 비 자락이 비스듬히 내리다 그친다
-const CLP = [0, 0], CLR = [];               // 먹구름 자리, 무기 칸별 마지막 낙뢰 때
-function drawCloud(k, st) {
-  const S = C.S, t = VX.t, L = VX.light, col = st.color, c = C.cloudPos(k, S.t, CLP), x = c[0], y = c[1];
-  let flash = 0;
-  if (CLR[k] == null || CLR[k] > S.t) CLR[k] = -9;   // 새 게임
-  for (const f of S.fx) if (f.k === 'thunder' && f.cl && Math.abs(f.x0 - x) < 2 && Math.abs(f.y0 - y) < 2) { flash = Math.max(flash, f.t / f.d); CLR[k] = Math.max(CLR[k], S.t - (f.d - f.t)); }
-  const v = k % 3, dw = 176, dh = dw * CLOUD_H / CLOUD_W, top = y + 12 - dh * CLOUD_B / CLOUD_H;
-  const ox = Math.sin(t * 0.21 + k * 2.1) * 18, oy = Math.sin(t * 0.33 + k) * 3;   // 뒤 덩어리 (다른 모양, 작게)
-  ctx.globalAlpha = L ? 0.8 : 0.85; ctx.drawImage(cloudSpr((v + 1) % 3, L), x - dw * 0.36 + ox, top - 14 + oy, dw * 0.72, dh * 0.72);
-  ctx.globalAlpha = L ? 0.9 : 0.94; ctx.drawImage(cloudSpr(v, L), x - dw / 2, top, dw, dh);
-  ctx.globalAlpha = 1;
-  const amb = hash(Math.floor(t * 5) * 1.3 + k * 7.7) > 0.82 ? 0.25 + 0.2 * hash(Math.floor(t * 5) + k) : 0, lit = Math.max(flash, amb);   // 가끔 속에서 번쩍
-  if (lit > 0.02) {
-    VX.add();
-    ctx.globalAlpha = Math.min(1, lit * (L ? 0.95 : 0.8)); ctx.drawImage(cloudLit(v, L, col), x - dw / 2, top, dw, dh); ctx.globalAlpha = 1;
-    if (flash > 0.3) VX.glow(x, y + 10, 46, col, (L ? 0.45 : 0.6) * flash, 22);   // 낙뢰가 나가는 자리
-    VX.norm();
-  }
-  const ra = Math.max(0, 1 - (S.t - CLR[k]) / 1.6);   // 비 자락
-  if (ra > 0.02) {
-    const y0 = y + 12, len = 120, rc = L ? '74,84,104' : '176,188,216', gr = ctx.createLinearGradient(0, y0, 0, y0 + len);
-    gr.addColorStop(0, `rgba(${rc},${(0.55 * ra).toFixed(3)})`); gr.addColorStop(1, `rgba(${rc},0)`);
-    ctx.strokeStyle = gr; ctx.lineWidth = 1.1; ctx.lineCap = 'round'; ctx.beginPath();
-    for (let i = 0; i < 24; i++) {
-      const h1 = hash(k * 13 + i * 1.7), ph = (t * (1.2 + 0.5 * h1) + hash(i * 3.3 + k)) % 1, yy = y0 + ph * len, xx = x + (h1 - 0.5) * 130 - ph * len * 0.22;
-      ctx.moveTo(xx, yy); ctx.lineTo(xx - 2.6, yy + 11);
-    }
-    ctx.stroke(); ctx.lineCap = 'butt';
-  }
-}
 // 분열 탄창이 갈라지는 순간 (T32b): 맞은 자리에서 Y자 빛 줄 두 갈래가 짧게 뻗고, 뿌리부터 떨어져 잔상만 남았다 사라진다. 작은 파편 알갱이. 2차는 가늘고 옅다
 function drawSplitFx(f, p) {
   const q = 1 - p, g1 = f.gen === 1, c = f.c, L = VX.light, Lg = g1 ? 34 : 24, hd = Lg * (1 - Math.pow(1 - Math.min(1, q * 2.6), 2)), tl = Lg * Math.max(0, (q - 0.22) / 0.78) * 0.92;
@@ -9609,6 +9589,8 @@ function drawFx(f, H) {
     case 'thr': drawThrust(f, p); break;
     case 'iai': drawIai(f, p); break;
     case 'gsh': drawGashOpen(f, p); break;
+    case 'crn': drawDrops(f, p); break;       // 구름 (T53c5)
+    case 'clap': drawClap(f, p); break;
     case 'cutk': drawCutKill(f, p); break;
     case 'pry': drawParry(f, p); break;
     case 'brush': break;                       // 한붓 베기의 선은 어두운 막 위에 (drawBrushCut)
@@ -9833,6 +9815,8 @@ function drawFx(f, H) {
 }
 // 오래 남는 효과
 function drawKindPool(p, nowT, H) {
+  if (p.kind === 'pud') { drawPud(p); return; }   // 고인 물 (T53c5)
+  if (p.kind === 'flood') return;               // 홍수: 적 위에
   if (p.kind === 'swv') drawSwave(p);   // 검기 (T53c3). 회오리는 적 위에
   else if (p.kind === 'cutl' || p.kind === 'aft' || p.kind === 'whl') return;
   else if (p.kind === 'rip') drawRip(p);   // 물결 (T33h)
@@ -10118,7 +10102,6 @@ function drawAll() {
     if (dw && dw.kind === 'w') drawRange(dw, +drag.over.dataset.slot);
   }
   const bs = C.bstats(), nowT = performance.now();
-  pudFr++; pudN = 0;                         // 폭우 웅덩이: 이번 그림에서 그린 비 묶음, 쓴 따로 캔버스 수
   if (bs.nearSlow) {                         // 감속 철조망 구역
     ctx.fillStyle = 'rgba(110,200,255,.06)'; ctx.fillRect(0, H * 0.75, W, H * 0.25);
     ctx.strokeStyle = 'rgba(110,200,255,.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 7]); ctx.beginPath(); ctx.moveTo(0, H * 0.75); ctx.lineTo(W, H * 0.75); ctx.stroke(); ctx.setLineDash([]);
@@ -10131,7 +10114,7 @@ function drawAll() {
   drawGoldAmb(S, H, performance.now());      // 황금체가 있는 동안 전장의 금빛 (웅덩이와 적 아래에)
   for (const p of S.pools) {
     if (p.kind) { drawKindPool(p, nowT, H); continue; }
-    if (p.acid) { if (p.rp) drawPuddles(p.rp, nowT); else drawAcidPool(p, nowT); continue; }   // 산성 웅덩이 (폭우의 고이는 웅덩이는 같은 비끼리 한 번에)
+    if (p.acid) { drawAcidPool(p, nowT); continue; }   // 산성 웅덩이
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fillStyle = p.c ? rgba(p.c, 0.1 + 0.12 * Math.min(1, p.t)) : `rgba(255,140,60,${0.1 + 0.12 * Math.min(1, p.t)})`; ctx.fill();
     ctx.strokeStyle = p.c ? rgba(p.c, 0.55) : 'rgba(255,160,80,.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]);
@@ -10166,6 +10149,7 @@ function drawAll() {
     aimBeam(ctx, e.x, e.y, tx, ty, c, rem, nowW, out, H);
   }
   drawAimOut(aimOut, nowW, H);
+  for (const w of S.slots) if (w && w.type === 'cloud') drawCloudGr(w);   // 구름 아래 젖은 바닥 (적 아래에)
   for (const e of S.enemies) if (e.type === 'charge' && !e.dead) drawCharge(e, H, nowW);   // 돌격체: 예고 레인과 돌진 잔상 (몸 아래에)
   if (S.crate) crateShadow(S.crate.x, S.crate.y, crateAlt(S.crate, nowW, crSd(S.crate.id))[0], 1);   // 날거나 떨어지는 보급 상자의 그림자 (떨어질 자리)
   let dsvP = null;                           // 용해를 찍은 무기의 웅덩이 (녹기 시작하는 적)
@@ -10179,6 +10163,7 @@ function drawAll() {
     else drawEnemy(e);
     if (e.dzT != null && !e.dead) drawDazz(e);   // 눈부심 (T53c1b)
     if (e.scT > S.t && !e.dead) drawStatic(e);   // 정전기 (T53c1b)
+    if (e.rdT > S.t && !e.dead) drawRod(e);      // 피뢰침 (T53c5)
     if (e.gs > 0 && !e.dead) drawGash(e);   // 베인 자국 (T53c3)
   }
   if (S.blobs) for (const b of S.blobs) if (b.on) drawBlob(b, 1);   // 적에게 붙은 점액 덩이 (T33l-그림)
@@ -10186,14 +10171,14 @@ function drawAll() {
     const u = VX.ui(b); if (u.n) u.t0 = S.t;
     drawHoldBeam(b.k, b.st, b, Math.min(1, b.t / 0.12, 0.45 + (S.t - u.t0) / 0.08), u.sd * 40);
   }
-  for (const p of S.pools) { if (p.kind === 'arc') drawArc(p); else if (p.kind === 'ball') drawBall(p); else if (p.kind === 'rain') drawRain(p); else if (p.kind === 'whl') drawWhirl(p); }   // 전격기: 전기 줄, 구전. 산성비 (적 위에)
+  for (const p of S.pools) { if (p.kind === 'arc') drawArc(p); else if (p.kind === 'ball') drawBall(p); else if (p.kind === 'whl') drawWhirl(p); else if (p.kind === 'flood') drawFlood(p); }   // 전격기: 전기 줄, 구전. 홍수 (적 위에)
+  for (let k = 0; k < C.LANES; k++) if (S.slots[k] && S.slots[k].type === 'cloud') drawCloudW(k, S.slots[k]);   // 구름 (T53c5): 적 위에, 피해 숫자 아래에
   for (let k = 0; k < C.LANES; k++) {       // 진화 무기의 스킬 표시 (항상 켜진 것들)
     const w = S.slots[k]; if (!w || !w.evo) continue;
     const st = C.stats(w), x = (k + 0.5) * C.LW;
     if (w.type === 'blaster' && st.hw) drawHeatCone(w, x, H, st, !w.off && w.rl && w.cd > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0)));   // 열파: 재장전 내내 (T33e-그림2)
     if (w.off && S.prep && S.prep.phase === 'wave' && w.type !== 'rail') continue;   // 꺼진 무기(봉쇄·연결 모자람·예열)는 상시 공격이 실제로 멈추므로 그리지 않는다
     if (w.type === 'laser' && st.always) { drawHoldBeam(w.lj != null ? w.lj : k, st, w, 1, k * 7.3 + 1, odLvl(w, st)); const ch = odCharge(w, st); if (ch > 0) drawOdCharge(x, ch, st.color, k * 7.3); }   // 상시 빔: 꺼지지 않는 빔. 과부하 중에는 굵게, 직전에는 빛이 모여듦 (T33g-그림)
-    if (w.type === 'tesla' && st.cloud) drawCloud(k, st);   // 먹구름
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
     if (w.type !== 'pulse') continue;
     if (st.fld) { drawField(x, H, st.radius * C.FLD_R, st, w, k); if (st.cl && w.cly != null) drawGather(x, w.cly, st, w); }   // 역장: 항상 켜진 막. 붕괴로 모이는 점 (T33h)

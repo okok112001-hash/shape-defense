@@ -1,4 +1,4 @@
-"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)의 연출 캡처. 먼저 python build.py
+"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…), 구름(T53c5, c_…)의 연출 캡처. 먼저 python build.py
    전장에 움직이지 않는 적을 놓고 무기 하나(가운데 칸)만 쏘게 한 뒤, 시간을 늦춰 차례로 찍어 노드마다 한 줄로 모은다.
    python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL"""
 import asyncio, os, sys, pathlib
@@ -14,6 +14,7 @@ SLOW = """(()=>{const o=performance.now.bind(performance);let rb=o(),sb=rb,k=1;c
 COL = [[250, .82], [262, .68], [240, .55], [255, .42]]
 SIDE = [[150, .5], [165, .36], [350, .46], [342, .33], [140, .3], [360, .22]]
 KN = [[250, .84], [200, .86], [305, .85], [160, .93], [345, .92], [235, .77]]   # 칼 둘레
+CW = 'w.cp=[250,C.H*.36,0,0];'   # 구름을 가운데 위에
 CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
 # 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
 Z = {
@@ -50,6 +51,16 @@ Z = {
   'k_skewer': ('blade', '{dual:3,skewer:3}', KN + COL, 'w.kc=2;w.cd=0', "S.fx.some(f=>f.k==='thr')", .03, 0),
   'k_brush': ('blade', '{iai:3,swave:2,onestroke:1}', COL + SIDE, "S.enemies.forEach((e,i)=>{if(i%2)e.hp=1});const P=[];for(let i=0;i<=30;i++){const u=i/30;P.push([90+320*u,C.H*(.66-.4*u+.12*Math.sin(u*7))]);}C.brushCut(P,2)", "S.fx.some(f=>f.k==='brush')", .1, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
+  'c_rain': ('cloud', '{}', CL + SIDE, CW + 'w.cd=0', "S.fx.some(f=>f.k==='crn')", .05, 1),
+  'c_bolt': ('cloud', '{thunderb:3}', CL + SIDE, CW + 'w.n=2;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .05, 0),
+  'c_dark': ('cloud', '{thunderb:3,efield:2,darkcl:1}', CL + SIDE, CW + 'w.n=1;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .12, 1),
+  'c_rod': ('cloud', '{thunderb:3,lrod:3}', CL, CW + 'S.enemies.forEach(e=>e.rdT=S.t+9);w.n=2;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .05, 0),
+  'c_clap': ('cloud', '{thunderb:1,clap:3}', CL + SIDE, CW + 'w.n=2;w.cd=0', "S.fx.some(f=>f.k==='clap')", .055, 0),
+  'c_acid': ('cloud', '{rainb:3}', CL + SIDE, CW + 'w.cd=0', "S.enemies.some(e=>e.cor>1)", .2, 1),
+  'c_pour': ('cloud', '{rainb:3,downpour:3}', CL + SIDE, CW + 'w.dpc=0;w.cd=0', "w.dpT>0", .16, 1),
+  'c_flood': ('cloud', '{rainb:3,downpour:3,flood:1}', CL + SIDE, CW + 'w.dpT=.02;w.cd=0', "S.pools.some(p=>p.kind==='flood')", .14, 0),
+  'c_fog': ('cloud', '{fog:3}', CL + SIDE, CW + 'w.cd=0', "S.enemies.some(e=>e.slowT>0)", .2, 1),
+  'c_puddle': ('cloud', '{puddle:2}', CL + SIDE, CW + 'w.cd=0', "S.pools.some(p=>p.kind==='pud')", .3, 1),
 }
 ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else list(Z)
 fails = 0
