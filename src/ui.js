@@ -446,19 +446,6 @@ function wShape(type, a, c) {
 // 칼 (T53c3): b 날, g 날밑과 손잡이, s 날 + 손잡이의 윤곽 (칼끝이 오른쪽 위)
 const KAL = { b: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z', g: 'M4.600 13.200L10.900 19.500M6.700 17.300L2.800 21.200',
   s: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L10.900 19.500L10 20.400L7.300 17.900L3.600 21.900L2.100 20.400L6.100 16.700L3.700 14.100L4.600 13.200L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z' };
-const KALT = { b: 'M21.500 2.500C20.600 8 16 13 9.200 17.200L7 15C12 11.800 17 7.600 21.500 2.500Z', g: 'M5.400 13.900L10.200 18.700M7.300 16.800L3.300 20.900', s: 'M21.500 2.500C20.600 8 16 13 9.200 17.200L10.200 18.700L9.300 19.500L7.700 17.900L4 21.600L2.600 20.200L6.300 16.500L4.600 14.800L5.400 13.900L7 15C12 11.800 17 7.600 21.500 2.500Z' };   // 난무의 가는 칼
-const KALX = (p) => `<g transform="translate(24 0) scale(-1 1)">${p}</g>`;
-// 형태마다 다른 진화 무기 그림: 무기: [[그림(a, c), 윤곽(a)], … 형태 차례]. 없으면 기본 도형
-//   칼 발도: 칼집에서 막 뽑히는 칼과 번쩍임 / 난무: 엇갈린 두 자루
-const EVSH = {
-  blade: [
-    [(a, c) => `<path d="M1.600 19.700L7.600 13.700l2.700 2.700L4.300 22.400Z" ${a}/><path d="M9.100 14.900L16.300 7.700" stroke="${c}" stroke-width="2.200"/><path d="M13.700 5.100L18.900 10.300M16.800 7.200L21.800 2.200" stroke="${c}" stroke-width="1.900" stroke-linecap="round"/><path d="M6.800 4.400Q7.400 7.500 10.500 8.100Q7.400 8.700 6.800 11.800Q6.200 8.700 3.100 8.100Q6.200 7.500 6.800 4.400Z" fill="${c}"/>`,
-      (a) => `<path d="M1.600 19.700L7.600 13.700L8.300 14.400L15.100 7.600L13 5.900L14.300 4.400L16.600 6.200L21.100 1.700L22.400 3L18 7.500L19.700 9.700L18.200 11L16.400 8.900L9.600 15.700L10.300 16.400L4.300 22.400Z" ${a}/>`],
-    [(a, c) => { const p = `<path d="${KALT.b}" ${a}/><path d="${KALT.g}" fill="none" stroke="${c}" stroke-width="1.600" stroke-linecap="round"/>`; return p + KALX(p); },
-      (a) => { const p = `<path d="${KALT.s}" ${a}/>`; return p + KALX(p); }]],
-};
-const evShape = (type, f, a, c) => (EVSH[type] && EVSH[type][f] ? EVSH[type][f][0](a, c) : wShape(type, a, c));
-const evOutline = (type, f, a) => (EVSH[type] && EVSH[type][f] ? EVSH[type][f][1](a) : wOutline(type, a));
 // 무기 도형의 바깥 윤곽만 (덧그린 선 없이)
 function wOutline(type, a) {
   switch (type) {
@@ -474,13 +461,13 @@ function wOutline(type, a) {
   }
   return '';
 }
-function icon(type, size, evo, form) {   // form: 진화한 형태 (0·1). 형태마다 다른 그림은 EVSH
+function icon(type, size, evo) {
   const c = C.WEAPONS[type].color;
-  const shape = (a) => (evo ? evShape(type, form, a, c) : wShape(type, a, c));
+  const shape = (a) => wShape(type, a, c);
   const a = `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`;
   let p = shape(a);
   // 진화한 무기: 바깥에 한 겹 더 굵은 윤곽과 빛무리
-  if (evo) { const own = EVSH[type] && EVSH[type][form]; p = `<g opacity="${own ? '.35' : '.6'}">${(own ? own[1] : shape)(`fill="none" stroke="${c}" stroke-width="${own ? 4 : 5.2}" stroke-linejoin="round"`)}</g>` + p; }   // 형태 그림은 선이 많아 빛무리를 가늘게
+  if (evo) p = `<g opacity=".6">${shape(`fill="none" stroke="${c}" stroke-width="5.2" stroke-linejoin="round"`)}</g>` + p;
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"${evo ? ` class="evoic" style="--wc:${c};overflow:visible"` : ''}>${p}</svg>`;
 }
 const lvTxt = (o) => (o.evo ? '★+' : '+') + o.lv;   // 진화한 무기는 ★+단계
@@ -785,7 +772,7 @@ function renderWeapons() {
     h += `<button type="button" class="${cls}" data-slot="${k}"${st ? ` style="${st}"` : ''} aria-label="무기 칸 ${k + 1}${closed ? ' 폐쇄됨' : ''}${fit ? ' 잘 맞음' : ''}">`;
     if (closed) h += `<svg class="xmark" viewBox="0 0 24 24" width="30" height="30" ${SVG_ATTR}><path d="M5 5l14 14M19 5L5 19" stroke-width="2.6"/></svg><small class="cl">폐쇄</small>`;
     else if (w) {
-      h += (ev ? ev.html : icon(w.type, 26, w.evo, w.form) + `<b class="lv${rz ? ' rz' : ''}">${rz ? `-${Math.round(C.RUST.cut * 100)}%` : lvTxt(w)}</b>`) + '<span class="pips">' +
+      h += (ev ? ev.html : icon(w.type, 26, w.evo) + `<b class="lv${rz ? ' rz' : ''}">${rz ? `-${Math.round(C.RUST.cut * 100)}%` : lvTxt(w)}</b>`) + '<span class="pips">' +
         w.parts.map(p => `<i class="pp"${p ? ` style="background:${GHEX[p.g]};border-color:${GHEX[p.g]}"` : ''}></i>`).join('') +
         '</span><span class="pips">' +
         w.augs.map(a => `<i class="pa"${a ? ` style="background:${GHEX[a.g]};border-color:${GHEX[a.g]}"` : ''}></i>`).join('') + '</span>' +
@@ -1104,7 +1091,7 @@ function evoSlotHtml(w, now) {
   const e = evoRun.find(o => o.w === w), u = e ? (now - e.t0) / 1000 : 0;
   if (!e || u >= e.D) return null;
   return { style: `;--ed:${e.D}s;--ea:-${u.toFixed(3)}s`,
-    html: `<i class="evdk"></i><i class="evcg"></i><span class="evic"><span class="evo-a">${icon(w.type, 26)}</span>${icon(w.type, 26, true, w.form)}</span>` +
+    html: `<i class="evdk"></i><i class="evcg"></i><span class="evic"><span class="evo-a">${icon(w.type, 26)}</span>${icon(w.type, 26, true)}</span>` +
       `<b class="lv"><i class="evst">★</i>+${w.lv}</b>`,
     ring: `<svg class="evol" aria-hidden="true"><path class="l1" d="${e.path}" pathLength="100" fill="none"/><path class="l2" d="${e.path}" pathLength="100" fill="none"/><path class="l3" d="${e.path}" pathLength="100" fill="none"/></svg>` };
 }
@@ -1388,7 +1375,7 @@ const invRoot = () => meltMode && !elO.hidden ? elO : elB;
 function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르기)
   let inner = '', cls = 'cell';
   if (!it) cls += ' empty';
-  else if (it.kind === 'w') { inner = icon(it.type, 20, it.evo, it.form) + `<b>${lvTxt(it)}</b>`; cls += ' kw' + (it.evo ? ' evo' : ''); }
+  else if (it.kind === 'w') { inner = icon(it.type, 20, it.evo) + `<b>${lvTxt(it)}</b>`; cls += ' kw' + (it.evo ? ' evo' : ''); }
   else if (it.kind === 'p') { inner = partIcon(it.id, 26) + spMark(it.id); cls += ' kp g' + it.g + (isBasePart(it) ? ' kb' : ''); }
   else { inner = itemPicN(it, 26); cls += ' ki'; }
   const meltable = mv && C.meltable(it);
@@ -1432,7 +1419,7 @@ const SHOP_IC = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SV
 function askHtml(L) {
   const S = C.S, rows = L.map(r => {
     let ic, t, d;
-    if (r.id === 'up') { ic = `<span class="cell kw${r.w.evo ? ' evo' : ''}">${icon(r.w.type, 20, r.w.evo, r.w.form)}<b>${lvTxt(r.w)}</b></span>`; t = '강화'; d = `◆ ${fmtInt(r.u.have)} <small>비용 ${fmtInt(r.u.cost)}</small>`; }
+    if (r.id === 'up') { ic = `<span class="cell kw${r.w.evo ? ' evo' : ''}">${icon(r.w.type, 20, r.w.evo)}<b>${lvTxt(r.w)}</b></span>`; t = '강화'; d = `◆ ${fmtInt(r.u.have)} <small>비용 ${fmtInt(r.u.cost)}</small>`; }
     else if (r.id === 'part') { const it = S.inv[r.i]; ic = `<span class="cell kp g${it.g}${isBasePart(it) ? ' kb' : ''}">${partIcon(it.id, 26)}${spMark(it.id)}</span>`; t = '파츠 장착'; d = `빈 칸에 달 수 있는 파츠 ${r.n}개`; }
     else { ic = `<span class="cell kg">${SHOP_IC(26)}</span>`; t = '상점'; d = '새 상품이 있습니다'; }
     return `<button type="button" class="pa-row" data-ar="${r.id}">${ic}<span class="pa-tx"><b>${t}</b><span>${d}</span></span><i class="pa-go"></i></button>`;
@@ -1591,7 +1578,7 @@ const ANVIL = (s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" ${SVG_
 const fOpen = () => wmodal >= 0 || bmodal || meltMode;
 function fgChips(k0) {   // 무기 고르기 줄 (무기 칸 5개와 같은 순서)
   return `<div class="fg-chips">${C.S.slots.map((w, k) => w
-    ? `<button type="button" class="fg-chip${k === k0 ? ' on' + coreCls() : ''}${w.evo ? ' evo' : ''}" data-fw="${k}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 22, w.evo, w.form)}<b style="color:${C.WEAPONS[w.type].color}">${lvTxt(w)}</b></button>`
+    ? `<button type="button" class="fg-chip${k === k0 ? ' on' + coreCls() : ''}${w.evo ? ' evo' : ''}" data-fw="${k}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 22, w.evo)}<b style="color:${C.WEAPONS[w.type].color}">${lvTxt(w)}</b></button>`
     : '<span class="fg-chip empty"></span>').join('')}</div>`;
 }
 // 빈 파츠 칸 (T16b): 인벤토리에 이 칸에 달 수 있는 파츠가 있으면 강조색 점선이 숨 쉬고 가운데 + (글 없음).
@@ -1626,8 +1613,8 @@ function fgGoal(t, act) {
    문장은 ★ 대신 진화 무기 그림(무기 도형 + 한 겹), 스킬은 세 갈래 나무 그림, 잠김은 회색 무기 틀에 무기 색이 강화 단계만큼 차오름(T17f).
    진화할 수 있을 때와 스킬 포인트가 남았을 때만 아래에서 무기 빛이 차오르고 문장 빛이 숨 쉬며 불티가 올라간다 */
 const EVO_SVG = (inner, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true" class="ex-svg">${inner}</svg>`;
-const evoEmbEvo = (type, c, s, f) => EVO_SVG(`<g opacity=".5">${evOutline(type, f, `fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"`)}</g>`
-  + evShape(type, f, `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`, c), s);
+const evoEmbEvo = (type, c, s) => EVO_SVG(`<g opacity=".5">${wOutline(type, `fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"`)}</g>`
+  + wShape(type, `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`, c), s);
 let evoLockN = 0;
 function evoEmbLock(type, c, s, lv) {   // 거푸집에 쇳물이 차오름 (T17f): 회색 무기 틀에 무기 색이 아래에서 진화까지의 강화 단계만큼 찬다 (30강 = 60%). 윗면은 살짝 출렁이고 밝은 띠
   const p = Math.min(1, lv / C.CFG.evoLv), y = 22.6 - 21.2 * p, w = 0.6, id = 'exlk' + (++evoLockN);
@@ -1736,13 +1723,10 @@ const ANVIL2 = `<path fill="#5a3d30" d="M134 163H240V182H134Z"/><path fill="#7a5
 const PLINTH = `<path fill="#66749a" stroke="#0c101c" stroke-width="7" d="M118 114H256V127H244V171H130V127H118Z"/><path fill="#66749a" d="M118 114H256V127H244V171H130V127H118Z"/><path fill="#46526f" d="M205 127H244V171H190C200 156 205 142 205 127ZM130 127H244V131H130Z"/><path fill="#aebbd6" d="M118 114H256V120.500H118Z"/><path stroke="#ffb871" stroke-width="2" d="M119 114.600H255"/><path stroke="#35405c" stroke-width="2" d="M130 145H244M130 158H244M168 131V145M206 131V145M150 145V158M188 145V158M226 145V158M168 158V171M206 158V171"/>`;
 const CASTLE = `<g transform="translate(151 50) scale(3)"><g class="fw-w" stroke-linejoin="round"><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#0c101c" stroke="#0c101c" stroke-width="3.200"/><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#2c6a60" stroke="#7af0c1" stroke-width="1.500"/><path d="M10 21v-5h4v5" fill="#1b2238" stroke="#7af0c1" stroke-width="1.500"/></g></g>`;
 // 모루 위의 무기: 굵은 먹선 + 짙은 바탕 + 무기 색 두 단계. WBOT = 그림의 아랫면 (모루에 닿게)
-const WBOT = { blaster: 21, shotgun: 21, laser: 22, pulse: 21.5, mortar: 22.3, tesla: 22, rail: 22, acid: 22, blade: 15.3 };
-const WROT = { blade: 47 };   // 모루 위에 뉘어 놓는 무기: 돌리는 각 (칼). 형태 그림이 [x, x] 처럼 서 있어야 하면 WROT1 에
-const WROT1 = { 'blade:1': 0 };   // 난무의 엇갈린 두 자루는 세워 둔다
-function sceneW(type, evo, form) {
-  const c = WC0[type], z = 2.35, fk = type + ':' + form, rot = evo && WROT1[fk] != null ? WROT1[fk] : WROT[type] || 0, d = WROT[type] && !rot ? 21.9 : WBOT[type] || 22;
-  const ol = (a) => (evo ? evOutline(type, form, a) : wOutline(type, a)), sh = (a) => (evo ? evShape(type, form, a, c) : wShape(type, a, c));
-  return `<g transform="translate(${(187 - 12 * z).toFixed(1)} ${(113 - d * z).toFixed(1)}) scale(${z})"><g class="fw-w"><g transform="rotate(${rot} 12 12)">${evo ? ol(`fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="5"`) : ''}${ol('fill="#0c101c" stroke="#0c101c" stroke-width="3.200"')}${ol('fill="#1b2238"')}${sh(`fill="${c}" fill-opacity=".42" stroke="${c}" stroke-width="1.700" stroke-linejoin="round"`)}</g></g></g>`;
+const WBOT = { blaster: 21, shotgun: 21, laser: 22, pulse: 21.5, mortar: 22.3, tesla: 22, rail: 22, acid: 22 };
+function sceneW(type, evo) {
+  const c = WC0[type], z = 2.35, d = WBOT[type] || 22;
+  return `<g transform="translate(${(187 - 12 * z).toFixed(1)} ${(113 - d * z).toFixed(1)}) scale(${z})"><g class="fw-w">${evo ? wOutline(type, `fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="5"`) : ''}${wOutline(type, 'fill="#0c101c" stroke="#0c101c" stroke-width="3.200"')}${wOutline(type, 'fill="#1b2238"')}${wShape(type, `fill="${c}" fill-opacity=".42" stroke="${c}" stroke-width="1.700" stroke-linejoin="round"`, c)}</g></g>`;
 }
 function fgHead(scene, left, right, sc) {       // 장면 + 머리(이름 · 재화 · 닫기) + 장면 아래쪽 글, 그 밑에 탭
   const t = meltMode ? 'm' : bmodal ? 'b' : 'w', has = C.S.slots.some(Boolean);
@@ -1806,7 +1790,7 @@ function wmHtml(w) {
   const dealt = w.dealt || 0, share = S.dealt > 0 ? Math.round(dealt / S.dealt * 100) : 0;
   const cells = [fwCell('dmg', '공격력', fmt(st.dmg)), fwCell('cd', '간격', st.cd.toFixed(2) + '<i>초</i>'), fwCell('crit', '치명', Math.round(st.crit * 100) + '<i>%</i>')];
   if (st.capOn) cells.push(fwCell('cap', '최대', st.cap < C.CAP_NONE ? st.cap + '<i>마리</i>' : '∞'));
-  return `<div class="modal wm fg">${fgHead(forgeRoom(archHtml(litOf(w.lv)), RACK2 + ANVIL2 + sceneW(w.type, w.evo, w.form)), sceneName(d.name, lvTxt(w), w.evo ? skForm(w).name : ''), fwAugBtn(w.augs), WC0[w.type])}${fgChips(wmodal)}
+  return `<div class="modal wm fg">${fgHead(forgeRoom(archHtml(litOf(w.lv)), RACK2 + ANVIL2 + sceneW(w.type, w.evo)), sceneName(d.name, lvTxt(w), w.evo ? skForm(w).name : ''), fwAugBtn(w.augs), WC0[w.type])}${fgChips(wmodal)}
     <div class="fg-card fw" style="--wc:${c}">
       ${S.pipe ? '' : '<button type="button" class="btn sm" data-act="wunequip">장착 해제</button>'}${fgParts(w.parts, w)}
       ${fwTable(cells, [fwRec('처치', fmtInt(w.kills || 0)), fwRec('준 피해', fmt(dealt)), fwRec('전체 피해 중', share + '<i>%</i>')])}
@@ -1854,7 +1838,7 @@ function evoHtml() {
   const node = (n) => `<span class="evn">${skIcon(n)}${n.nw.name}</span>`;
   const list = b ? b.nodes.map((n, j) => (j && n.alt && b.nodes[j - 1].alt === n.alt ? '<i class="ev1">택1</i>' : '') + node(n)).join('') : '';
   return `<div class="modal evom evof" style="--wc:${d.color}"><h2>진화</h2>
-    <div class="evo-w"><span class="evo-ic">${icon(w.type, 40)}</span><span class="evo-arr">${ARROW}</span><span class="evo-ic on">${icon(w.type, 40, true, evoF)}</span>
+    <div class="evo-w"><span class="evo-ic">${icon(w.type, 40)}</span><span class="evo-arr">${ARROW}</span><span class="evo-ic on">${icon(w.type, 40, true)}</span>
       <div class="evo-nm"><b style="color:${d.color}">${d.name}</b><span>+${w.lv} → ★+${w.lv}</span></div></div>
     <div class="evfs">${cards}</div>
     <div class="evfd">${b ? `<p>${SK_BRD[w.type + ':' + b.name]}</p><div class="evns">${list}</div>` : '<p class="dim">형태를 고르세요</p>'}</div>
@@ -2207,7 +2191,7 @@ function skDoUp() {   // 고른 노드에 한 랭크 찍기
 }
 function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타나는 첫 그리기 (T14a)
   const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w), T = C.SKILLS[w.type];
-  const head = `<div class="skhead"><span class="skem">${evoEmbEvo(w.type, d.color, 30, w.form)}</span><div class="skti"><h2>스킬</h2><span class="skwn">${d.name}<i>${lvTxt(w)}</i></span></div>
+  const head = `<div class="skhead"><span class="skem">${evoEmbEvo(w.type, d.color, 30)}</span><div class="skti"><h2>스킬</h2><span class="skwn">${d.name}<i>${lvTxt(w)}</i></span></div>
       <div class="skpts${C.skLeft(w) > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${skPt(0, 'sktok')}${P.left}</b></div></div>`;
   if (!skSel || !T.by[skSel] || T.by[skSel].br !== T.by[skForm(w).root].br) skSel = skPick(w);
   if (skAsk && (!T.by[skAsk] || !C.skillInfo(w, skAsk).can || !skAltOthers(w, skAsk).length)) skAsk = null;
