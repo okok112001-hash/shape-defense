@@ -512,7 +512,7 @@ const WEVO = (() => {
   ],
   cloud: [   // 구름 (T53c5)
     { y: 23.8, o: 'M5.600 14.600A5 5 0 0 1 4.600 4.900A7.200 7.200 0 0 1 18.200 3.600A5.700 5.700 0 0 1 18.800 14.600Z', s: 'M.8 10.800C6 13 17 12.500 24 8.200A5.700 5.700 0 0 1 18.800 14.600H5.600A5 5 0 0 1 .8 10.800Z', k: 'M13.600 8L6.600 16.600H10.900L8.900 23.800L17.200 14H12.800L15.600 8Z', kk: 1 },   // 폭풍: 벼락을 내리꽂는 먹구름
-    { y: 23.6, o: 'M6.200 11.200A4.200 4.200 0 0 1 5.400 3A6.200 6.200 0 0 1 17.200 2A4.800 4.800 0 0 1 17.800 11.200Z', s: 'M2.200 8.200C7 9.800 16 9.500 22.300 6A4.800 4.800 0 0 1 17.800 11.200H6.200A4.200 4.200 0 0 1 2.200 8.200Z', o2: 'M.8 23.600V19.400C3.400 16.200 5.600 16.600 7.600 18.800S12.600 21 14.800 18.600S20.400 15.600 23.200 19V23.600Z', r: [['M7.600 13.400L6.600 15.600M12.400 13.400L11 17M17.200 13.400L16.200 15.600', 2]] },   // 궂은 날씨: 비 아래로 차오른 큰물
+    { y: 23.8, o: 'M5.800 12.400A4.700 4.700 0 0 1 4.900 3.300A6.900 6.900 0 0 1 18 2.200A5.400 5.400 0 0 1 18.600 12.400Z', s: 'M1.300 9C6.500 11 17 10.500 23.500 6.600A5.400 5.400 0 0 1 18.600 12.400H5.800A4.700 4.700 0 0 1 1.300 9Z', k: 'M7.800 13L4.200 18.200A1.900 1.900 0 0 0 7.600 19.400ZM14 13L10.400 18.200A1.900 1.900 0 0 0 13.800 19.400ZM20.200 13L16.600 18.200A1.900 1.900 0 0 0 20 19.400Z', kk: 1, r: [['M.6 23Q3.400 20.600 6.300 23T12 23T17.700 23T23.400 23', 1.900]] },   // 궂은 날씨: 굵은 빗방울과 차오르는 물
   ],
   };
 })();
@@ -6017,22 +6017,22 @@ function drawCloudW(k, w) {
     const h = hash(sd + i * 3.1), xx = x + Math.sin(t * (0.35 + 0.2 * h) + i * 1.9) * R * 0.4; VX.glow(xx, y + L * (0.3 + 0.21 * i), R * (0.85 + 0.25 * h), Lt ? VX.mix(col, 0.35) : VX.mix(col, 0.25), (Lt ? 0.42 : 0.3) * u.r, 15 + 6 * h);
   }
   if (u.r > 0.03) {                           // 빗줄기: 몸 아래에서 비스듬히. 폭우면 굵고 길고 빽빽하게
-    const n = Math.round(15 * R / 62 * (1 + 0.9 * u.b)), sl = 0.16; ctx.lineCap = 'round'; ctx.beginPath();
+    const n = Math.round(19 * R / 62 * (1 + 0.8 * u.b)), sl = 0.16; ctx.lineCap = 'round'; ctx.beginPath();
     for (let i = 0; i < n; i++) {
       const h1 = hash(sd + i * 3.7), h2 = hash(sd + i * 7.1), v = (270 + 130 * h2) * (1 + 0.5 * u.b), tt = t * v / L + h2 * 3, ph = tt - Math.floor(tt), len = (8 + 8 * h1) * (1 + 0.8 * u.b), yy = y + 12 + (L - 14) * ph;
       const xx = x + ((h1 * 7.31 + Math.floor(tt) * 0.37) % 1 * 2 - 1) * R * 0.92 + (0.5 - ph) * L * sl * 0.5, e = Math.min(len, y + L - yy); if (e < 2) continue;
       ctx.moveTo(xx, yy); ctx.lineTo(xx - e * sl, yy + e);
     }
-    ctx.lineWidth = 1.5 + 0.8 * u.b; ctx.strokeStyle = rgba(Lt ? VX.mix(rc, -0.12) : VX.mix(rc, 0.25), (Lt ? 0.72 : 0.62) * u.r); ctx.stroke();
+    ctx.lineWidth = 1.7 + 0.7 * u.b; ctx.strokeStyle = rgba(Lt ? VX.mix(rc, -0.12) : VX.mix(rc, 0.25), (Lt ? 0.72 : 0.62) * u.r); ctx.stroke();
     ctx.beginPath();                          // 바닥에 떨어져 번지는 물결
     for (let i = 0; i < 4 + Math.round(3 * u.b); i++) { const tt = t * (2 + 0.6 * hash(sd + i)) + i * 0.41, cy = Math.floor(tt), ph = tt - cy, r = 2 + 6 * VX.ease(ph, 2), xx = x + (hash(cy * 1.3 + i + sd) * 2 - 1) * R * 0.8, yy = y + L * (0.4 + 0.55 * hash(cy * 2.9 + i * 5 + sd)); if (ph > 0.85) continue; ctx.moveTo(xx + r, yy); ctx.ellipse(xx, yy, r, r * 0.38, 0, 0, TAU); }
     ctx.lineWidth = 1; ctx.strokeStyle = rgba(rc, 0.5 * u.r); ctx.stroke(); ctx.lineCap = 'butt';
   }
   // 몸: 옅은 면 + 아래쪽 그늘 + 윤곽. 아래의 적이 비쳐 보이게 반투명
   const W0 = R * 1.02, H0 = R * 0.52, a = (1 - 0.45 * u.o), base = Lt ? VX.mix(col, 0.62 - 0.5 * dk) : VX.mix(col, -0.12 - 0.42 * dk), sh = Lt ? VX.mix(col, 0.12 - 0.35 * dk) : VX.mix(col, -0.45 - 0.25 * dk);
-  cloudPath(x, y, W0, H0, sd); ctx.fillStyle = rgba(base, (Lt ? 0.62 : 0.6) * a); ctx.fill();
+  cloudPath(x, y, W0, H0, sd); ctx.fillStyle = rgba(base, (Lt ? 0.5 : 0.46) * a); ctx.fill();
   ctx.save(); ctx.clip();
-  ctx.beginPath(); ctx.moveTo(x - W0 * 1.3, y + H0); ctx.lineTo(x - W0 * 1.3, y - H0 * 0.02); ctx.quadraticCurveTo(x - W0 * 0.5, y + H0 * 0.2, x, y); ctx.quadraticCurveTo(x + W0 * 0.5, y - H0 * 0.22, x + W0 * 1.3, y - H0 * 0.12); ctx.lineTo(x + W0 * 1.3, y + H0); ctx.closePath(); ctx.fillStyle = rgba(sh, 0.5 * a); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - W0 * 1.3, y + H0); ctx.lineTo(x - W0 * 1.3, y - H0 * 0.02); ctx.quadraticCurveTo(x - W0 * 0.5, y + H0 * 0.2, x, y); ctx.quadraticCurveTo(x + W0 * 0.5, y - H0 * 0.22, x + W0 * 1.3, y - H0 * 0.12); ctx.lineTo(x + W0 * 1.3, y + H0); ctx.closePath(); ctx.fillStyle = rgba(sh, 0.32 * a); ctx.fill();
   if (st.th) {                                // 폭풍: 속에서 가끔 번쩍이고, 벼락이 나갈 때 크게 밝아진다
     const c = Math.floor(t * 5), am = u.r > 0.2 && hash(c * 1.3 + sd) > 0.8 ? 0.3 : 0, f = Math.max(u.f, am * (0.6 + 0.4 * dk));
     if (f > 0.02) { VX.add(); VX.glow(x + (hash(c + sd) - 0.5) * W0 * (u.f > 0.1 ? 0.2 : 0.9), y - H0 * 0.1, W0 * (0.55 + 0.5 * u.f), Lt ? '#ffffff' : VX.mix(col, 0.5), 0.9 * f, H0 * (0.8 + 0.4 * u.f)); VX.norm(); }
@@ -6078,7 +6078,7 @@ function drawPud(p) {
 function drawFlood(p) {
   const L = VX.light, c = p.ac ? VX.lerp(seenCol(p.c), C.WEAPONS.acid.color, 0.6) : seenCol(p.c), hot = L ? VX.mix(c, -0.25) : VX.mix(c, 0.65), t = VX.t, w = p.w, x = p.x, u = VX.ui(p); if (u.y0 == null) u.y0 = p.y;
   const al = Math.min(1, (u.y0 - p.y) / 40 + 0.15) * Math.max(0, Math.min(1, (p.y + 40) / 80)), T = Math.min(120, u.y0 - p.y + 14), n = 12, top = (i, d) => { const s = i / n * 2 - 1; return p.y + d + w * 0.26 * s * s + 4 * Math.sin(t * 9 + i * 1.3 + p.sd * 9) + 3 * Math.sin(t * 5.3 - i * 2.1); };
-  const line = (d, k) => { for (let i = 0; i <= n; i++) { const xx = x + (i / n * 2 - 1) * w * k; if (i) ctx.lineTo(xx, top(i, d)); else ctx.moveTo(xx, top(i, d)); } };
+  const line = (d, k) => { let ax = 0, ay = 0; for (let i = 0; i <= n; i++) { const xx = x + (i / n * 2 - 1) * w * k, yy = top(i, d); if (!i) ctx.moveTo(xx, yy); else if (i < n) ctx.quadraticCurveTo(ax, ay, (ax + xx) / 2, (ay + yy) / 2); else ctx.quadraticCurveTo(ax, ay, xx, yy); ax = xx; ay = yy; } };
   const g = ctx.createLinearGradient(0, p.y, 0, p.y + T); g.addColorStop(0, rgba(c, 0.5 * al)); g.addColorStop(0.35, rgba(c, 0.26 * al)); g.addColorStop(1, rgba(c, 0));
   ctx.beginPath(); line(0, 1); ctx.lineTo(x + w * 0.86, p.y + T); ctx.lineTo(x - w * 0.86, p.y + T); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
   ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); line(0, 1); ctx.lineWidth = 3.4; ctx.strokeStyle = rgba(hot, 0.92 * al); ctx.stroke();

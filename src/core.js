@@ -126,7 +126,7 @@ const WEAPONS = {
     desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
   blade: { name: '칼', dmg: 12.5, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
     desc: '기지 앞을 왼쪽 베기, 오른쪽 베기, 찌르기 순서로 공격. 베기는 앞쪽 반원, 찌르기는 정면 레인을 따라 길게' },
-  cloud: { name: '구름', dmg: 6.5, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#9fbdd2',
+  cloud: { name: '구름', dmg: 6.5, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#93b8d3',
     desc: '전장을 떠다니는 구름이 적이 많은 쪽으로 천천히 옮겨 가며 아래의 적에게 비를 뿌림' },
 };
 const WEAPON_IDS = Object.keys(WEAPONS);
@@ -477,8 +477,8 @@ const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.
 //     rd·rdT: 피뢰침 랭크당 다음 벼락 피해 +·남는 시간. cp·cpR: 천둥 랭크당 기절(초)·반경
 //   궂은 날씨: ac·acF: 산성비 랭크당 부식 겹마다 받는 피해 +·쌓이는 빠르기 배수. dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수
 //     fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리. fog: 짙은 안개 랭크당 둔화. pd·pdE·pdT·pdR: 고인 물 랭크당 초당 피해·생기는 간격·남는 시간·반경 (피해 범위의 비)
-const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 3, near: 0.5, oth: 0.3, thN: 3, th: 1.6, thR: 190, ef: 0.2, efR: 45, efT: 2, dkR: 1.25, dkN: 2, rd: 0.3, rdT: 5, cp: 0.2, cpR: 62,
-  ac: 0.03, acF: 1, dpCd: 9, dpT: 4, dp: 0.3, dpR: 1.25, fl: 4, flV: 270, flK: 70, fog: 0.1, pd: 0.4, pdE: 1.1, pdT: 3, pdR: 0.62 };
+const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 3, near: 0.5, oth: 0.3, thN: 3, th: 1.2, thR: 190, ef: 0.2, efR: 45, efT: 2, dkR: 1.25, dkN: 2, rd: 0.7, rdT: 5, cp: 0.2, cpR: 62,
+  ac: 0.03, acF: 1, dpCd: 9, dpT: 4, dp: 0.22, dpR: 1.25, fl: 3, flV: 270, flK: 70, fog: 0.1, pd: 0.32, pdE: 1.1, pdT: 3, pdR: 0.62 };
 const NEWSK = {
   // 구름 (T53c5): 폭풍 / 궂은 날씨
   thunderb: { name: '낙뢰', d: (k) => `${CLD.thN}번째 비마다 구름이 둘레의 무작위 적 ${k}마리에게 벼락 (피해 공격력의 ${pc(CLD.th)}%)`, ap: (s, k) => { s.th = k; } },
