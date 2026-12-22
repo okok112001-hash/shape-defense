@@ -27,7 +27,7 @@ const LEGACY = {
 for (const id in LEGACY) PARTS[id] = Object.assign({ d: () => '' }, LEGACY[id]);   // 기구가 바뀌어 예전 측정을 안 쓰는 항목 (T17q)
 const H = 520, LW = Core.LW, LANES = Core.LANES, AREA = LW * H;
 const CAL_FILE = path.join(__dirname, 'value_cal.json');
-// 시나리오 (T17n, 사용자 결정 2026-12-02): 평소 웨이브 하나 (bench.js 의 wave: 90초마다 보스 하나 + 일반 적 절반, 모든 무기 4개 이음).
+// 시나리오 (T17n, 사용자 결정 2026-12-02): 평소 웨이브 하나 (bench.js 의 wave: 60초마다 보스 하나 + 일반 적 절반, 모든 무기 4개 이음).
 //   예전 다섯 시나리오(정예·물량·표준·보스전·초반) 기하평균은 버렸다. 조건을 타는 항목은 wave 에서 조건만 흔들어(VARS) 가장 강할 때로 판정하고 조건 웃돈을 준다
 const CTX = ['wave'];
 const CTX_KO = { wave: '평소', lo: '약할때', hi: '강할때', few: '정예', swarm: '물량', mix: '표준', boss: '보스전', early: '초반' };
@@ -984,7 +984,7 @@ function reportText(T, PP, fitInfo) {
   o.push(`생성: ${new Date().toISOString()}  계수: ${fs.existsSync(CAL_FILE) ? 'tools/value_cal.json (' + (JSON.parse(fs.readFileSync(CAL_FILE, 'utf8')).meta || {}).date + ')' : '기본값 (영점 전)'}`);
   o.push('');
   o.push('[단위] 화력 가치 1 = 그 항목을 단 무기의 공격력 +1% 와 같은 세기 (적 체력이 몇 배까지 되어도 버티는가, tools/skill_eq.js 의 R 과 같은 뜻: 가치 = (R-1) x 100).');
-  o.push(`  시나리오 = 평소 웨이브 하나 (90초마다 보스 하나 + 일반 적 절반, 모든 무기 4개 이음 공속 x${B.SCEN.wave.rateMul}. T17n). 조건을 흔들어(적 밀도 x0.5~2, 처치 타수 x0.5~2, 쌓이는 것 0~1)`);
+  o.push(`  시나리오 = 평소 웨이브 하나 (${B.SCEN.wave.boss}초마다 보스 하나 + 일반 적 절반, 모든 무기 4개 이음 공속 x${B.SCEN.wave.rateMul}. T17n). 조건을 흔들어(적 밀도 x0.5~2, 처치 타수 x0.5~2, 쌓이는 것 0~1)`);
   o.push(`  가장 강할 때(강할때)로 판정하고 예산에 조건 웃돈 1 + ${COND_K} x (1 - 약할때 / 강할때) 를 곱한다. 공격력·치명타처럼 조건과 상관없으면 세 칸이 같고 웃돈 0. 표의 숫자는 가치(+%).`);
   o.push('  기지 항목은 평소 값으로 센다(조건 웃돈 없음).');
   o.push(`  기지 항목: F = 모든 무기 공격력 +% 어치, S = 기지 유효 체력 +%, G = 재화 +%. 교환 비율 1 S = ${(PP.x.aS / PP.x.aF).toFixed(2)} F, 1 G = ${(PP.x.aG / PP.x.aF).toFixed(2)} F (회복은 ${PP.x.Treg}초 동안 모인 양을 유효 체력으로 센다).`);

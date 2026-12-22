@@ -3,7 +3,7 @@
    설정 창: 처음엔 켬, 끄면 저장되고 새로 고침 뒤에도 끔, 다시 켬.
    추천: 연결 모드 게임에서 모두 100강 + 판을 무기마다 3칸 이어 Core.step 으로 시간을 당긴다(기지 무적).
    뜸 -> 10초 뒤 사라짐 -> 다음 웨이브에서 2배를 누르면 사라짐 -> 기지가 맞은 웨이브는 안 뜸 -> 설정을 끄면 안 뜸."""
-import asyncio, os, pathlib, sys
+import asyncio, json, os, pathlib, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = sys.argv[1] if len(sys.argv) > 1 else 'paper'
@@ -25,7 +25,7 @@ async def main():
         pg = await c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-        await pg.add_init_script(f"localStorage.setItem('shape-defense-theme', '{THEME}'); localStorage.setItem('shape-defense-mute', '1');")
+        await pg.add_init_script(f"localStorage.setItem('shape-defense-theme', '{THEME}'); localStorage.setItem('shape-defense-mute', '1'); localStorage.setItem('shape-defense-tut', '1');")
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(700)
         ev = pg.evaluate
         pre = f'{THEME}{"_rm" if RM else ""}_'
@@ -50,17 +50,17 @@ async def main():
         await shot('1_start')
         await tap('[data-act=opts]'); o = await ev(opt); check(o['aria'] == 'true' and o['store'] is None, f'처음엔 켬, 저장 없음 {o}')
         await shot('2_opts_on')
-        await tap('.orow[data-opt=spdTip]'); o = await ev(opt); check(o['aria'] == 'false' and o['store'] == '{"spdTip":false,"partTip":true}', f'끄면 저장 {o}')
+        await tap('.orow[data-opt=spdTip]'); o = await ev(opt); check(o['aria'] == 'false' and json.loads(o['store'])['spdTip'] is False and json.loads(o['store'])['partTip'], f'끄면 저장 {o}')
         await shot('3_opts_off')
         await pg.reload(); await pg.wait_for_timeout(700)
         await tap('[data-act=opts]'); o = await ev(opt); check(o['aria'] == 'false', f'새로 고침 뒤에도 끔 {o}')
-        await tap('.orow[data-opt=spdTip]'); o = await ev(opt); check(o['aria'] == 'true' and o['store'] == '{"spdTip":true,"partTip":true}', f'다시 켬 {o}')
+        await tap('.orow[data-opt=spdTip]'); o = await ev(opt); check(o['aria'] == 'true' and json.loads(o['store'])['spdTip'] is True and json.loads(o['store'])['partTip'], f'다시 켬 {o}')
         await tap('[data-act=optsBack]')
         check(await ev("() => !!document.querySelector('.modal.start')"), '뒤로: 시작 화면')
 
         # 추천: 모두 100강, 판 이음, 웨이브 6 난이도
         await ev("() => { Core.PREP.ready = Core.PREP.ready0 = 0; }")   # 준비 시간 없이 웨이브 시계만 본다
-        await tap('text=시작')
+        await tap('[data-act=start]'); await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]')
         await ev("() => { Core.S.cheat = { god: true }; Core.test.maxAll(); Core.test.addTime(450); }"); await ev(LINK)
         await adv(19); s = await ev(STATE); check(not s['shown'], f'20초 전에는 안 뜸 {s}')
         await adv(1.5); s = await until_shown(); check(s['shown'] and 'tip' in s['btn'], f'20초 뒤 뜸 {s}')

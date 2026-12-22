@@ -1,5 +1,5 @@
 'use strict';
-/* 웨이브 종류 난이도 맞추기 (T40): 연결 모드의 웨이브 하나(90초 등장, 45초에 보스 하나, 일반 적 절반)를 종류마다 돌려
+/* 웨이브 종류 난이도 맞추기 (T40): 연결 모드의 웨이브 하나(core PREP 의 등장 시간 60초, 30초에 보스 하나, 일반 적 절반)를 종류마다 돌려
    평소(mix) 웨이브와 기지 피해가 같아지는 세기 배수 k 를 찾는다.
    사용: node tools/wave_eq.js [--tm 300,900,1800] [--seeds 8] [--target 0.12] [--types fast,swarm,...] [--out tools/wave_eq.json] [--core 경로] [--formula] [--gap 15,4]
    --formula: core 의 지금 웨이브 세기 식(waveK)을 그대로 쓰고 k 배를 더 곱해 찾는다 (식이 맞으면 k 가 1 근처)
@@ -48,10 +48,11 @@ function runWave(team, tm, v, k, seed, M, formula, gap) {
   Core.BAL.hpMul = () => M;
   const D = Core.WAVES[v], base = ORIG.spawnWeights(tm), SG = 4, grp = D.grp || SG;
   const ws = v === 'line' ? [base[0], base[1], 0, base[3]] : D.w || base;
-  const hp0 = ORIG.spawnRate(tm) * 90 * evHp(base, SG);
+  const WT = Core.PREP.spawnT, BT = Core.PREP.bossAt;
+  const hp0 = ORIG.spawnRate(tm) * WT * evHp(base, SG);
   const per = v === 'line' ? 5 : v === 'elite' ? Core.ELITE_HP : 1;
   const kk = formula ? Core.waveK(v, tm) * k : k;
-  const n = hp0 * kk * 0.5 / (per * evHp(ws, grp)), rate = n / 90;
+  const n = hp0 * kk * 0.5 / (per * evHp(ws, grp)), rate = n / WT;
   const rs = mulberry(seed * 7919 + 13);
   let lanes = null;
   if (v === 'focus') { const a = Math.floor(rs() * 5); lanes = [a]; if (rs() < 0.6) lanes.push(a === 0 ? 1 : a === 4 ? 3 : a + (rs() < 0.5 ? -1 : 1)); }
@@ -70,14 +71,14 @@ function runWave(team, tm, v, k, seed, M, formula, gap) {
   const total = Math.round(CAP_T / DT);
   for (let i = 0; i < total; i++) {
     const t = i * DT;
-    if (t < 90) { acc += rate * DT; while (acc >= 1) { acc -= 1; spawnOne(); } }
-    if (!boss && t >= 45) { boss = true; const l = 1 + Math.floor(rs() * 3); Core.spawn('giant', l, (l + 0.5) * LW, Core.BAL.bossY * Core.H); }
+    if (t < WT) { acc += rate * DT; while (acc >= 1) { acc -= 1; spawnOne(); } }
+    if (!boss && t >= BT) { boss = true; const l = 1 + Math.floor(rs() * 3); Core.spawn('giant', l, (l + 0.5) * LW, Core.BAL.bossY * Core.H); }
     if (GP && team) for (let q = 0; q < 5; q++) S.slots[q] = GP[q].some(([a, b]) => t >= a && t < b) ? null : WS[q];
     S.spawnAcc = -1e9; S.nextBoss = Infinity; S.bossN = 0;
     Core.step(DT);
     S.over = false;
     leak += Math.max(0, S.maxHp - S.hp); S.hp = S.maxHp;
-    if (t > 92 && !S.enemies.some((e) => !e.dead)) break;
+    if (t > WT + 2 && !S.enemies.some((e) => !e.dead)) break;
   }
   Core.seed(null);
   return leak;

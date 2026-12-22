@@ -16,9 +16,10 @@ const SCEN = {
   mix:   { name: '표준 혼합', rate: 5,   w: null,         lv: 40 },
   boss:  { name: '보스전',   rate: 2.5, w: null,         lv: 40, boss: 30 },   // 보스 체력 배수 1.0의 거대체(전력 보스)
   early: { name: '초반',     rate: 1.5, w: [1, 0, 0, 0], lv: 5 },
-  // 평소 웨이브 (T17n, 사용자 결정 2026-12-02): 연결 모드의 평소 웨이브처럼 90초마다 보스 하나(거대체, BAL.bossHp 2.86 · bossSpd 0.85) + 일반 적 절반(bossFill 0.5),
-  //   모든 무기 4개 이음(공속 x1.25 = PIPE 의 4개). 적 종류 비율은 다른 시나리오처럼 600초 시점. dur 180 = 보스 둘 (측정 구간 [10, 190]초에 15·105초)
-  wave:  { name: '평소 웨이브', rate: 2.5, w: null, lv: 40, boss: 90, bossHp: 2.86, bossSpd: 0.85, rateMul: 1.25, dur: 180 },
+  // 평소 웨이브 (T17n, 사용자 결정 2026-12-02): 연결 모드의 평소 웨이브처럼 60초마다 보스 하나(거대체, BAL.bossHp 2.86 · bossSpd 0.85) + 일반 적 절반(bossFill 0.5),
+  //   모든 무기 4개 이음(공속 x1.25 = PIPE 의 4개). 적 종류 비율은 다른 시나리오처럼 600초 시점. dur 180 = 보스 셋 (측정 구간 [10, 190]초에 15·75·135초).
+  //   T53b3 에서 90 → 60초 (웨이브 60초, T53b1). 그 전에 잰 파일(item_eq_w*, skill_eq_* 등)은 90초 기준이라 섞어 견주지 않는다: T53d 에서 모두 다시 잰다
+  wave:  { name: '평소 웨이브', rate: 2.5, w: null, lv: 40, boss: 60, bossHp: 2.86, bossSpd: 0.85, rateMul: 1.25, dur: 180 },
 };
 // 기본은 wave 하나 (T17n). 예전 다섯 시나리오로 재려면 BENCH_SC=few,swarm,mix,boss,early (옛 측정 json 을 --rejson 으로 다시 볼 때도)
 const SC = process.env.BENCH_SC ? process.env.BENCH_SC.split(',') : ['wave'];

@@ -1639,8 +1639,8 @@ b { font-weight: 600; }
 .want > * { flex: none; }
 .wpo .in { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 16px 8px; background: var(--pp); border: 2px solid var(--pe); border-bottom: 0; border-radius: 3px 3px 0 0; text-align: center; }
 .wpo .wsg { display: block; width: 208px; fill: none; stroke: var(--ink); stroke-width: .62; stroke-linejoin: round; stroke-linecap: round; }
-.wpo .mug { align-self: stretch; height: clamp(64px, calc(100dvh - 456px), 150px); display: grid; place-items: center; overflow: hidden; border: 1.5px solid var(--pe); background: repeating-linear-gradient(0deg, transparent 0 20px, var(--line) 20px 21px), color-mix(in srgb, var(--c) 7%, var(--panel)); }
-.wpo .mug svg { width: auto; height: clamp(62px, calc(100dvh - 462px), 144px); overflow: visible; }
+.wpo .mug { align-self: stretch; height: clamp(64px, calc(100dvh - 530px), 150px); display: grid; place-items: center; overflow: hidden; border: 1.5px solid var(--pe); background: repeating-linear-gradient(0deg, transparent 0 20px, var(--line) 20px 21px), color-mix(in srgb, var(--c) 7%, var(--panel)); }
+.wpo .mug svg { width: auto; height: clamp(62px, calc(100dvh - 536px), 144px); overflow: visible; }
 .wpo .nm { font: 26px/1 var(--font-display); }
 .wpo p { margin: 0; min-height: 36px; display: grid; place-content: center; color: var(--dim); word-break: keep-all; text-wrap: balance; }
 .wpay { position: relative; align-self: stretch; display: flex; align-items: center; gap: 10px; min-height: 100px; margin-top: 8px; padding: 12px 10px 10px; text-align: left; border: 1.5px solid var(--g3); border-radius: 8px; background: color-mix(in srgb, var(--g3) 9%, var(--panel)); }
@@ -1654,7 +1654,7 @@ b { font-weight: 600; }
 .wtr .f { fill: var(--pp); }
 .wtr .l { fill: none; stroke: var(--pe); stroke-width: 2; stroke-linejoin: round; }
 .wft { display: grid; gap: 8px; padding: 10px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; }
-.wfs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.wfs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .wantb { height: 42px; min-width: 0; display: grid; place-items: center; overflow: hidden; border: 1.5px solid var(--line); border-radius: 6px; }
 .wantb svg { width: 32px; height: 32px; }
 .wantb.on { border: 2px solid var(--accent); background: var(--pp); }
@@ -1841,6 +1841,20 @@ b { font-weight: 600; }
 .fg-up .fv b svg { flex: none; }
 .btn.fg-up.max { display: flex; justify-content: space-between; opacity: .55; }
 .fg-up .fmx { font: 16px var(--font-display); color: var(--dim); }
+/* 강화 줄: 강화 버튼 + 목표 단계까지 (T53b3). 이어지는 동안 목표 버튼에 옅은 빛이 지나간다 */
+.fg-upr { flex: none; display: flex; gap: 6px; }
+.fg-upr .fg-up { flex: 1; min-width: 0; padding: 0 10px; }
+.fg-upr .fl { font-size: 21px; padding-right: 2px; }
+.fg-upr .fv b { font-size: 16px; }
+.btn.fg-goal { position: relative; flex: none; width: 84px; height: 60px; flex-direction: column; gap: 1px; padding: 0 4px; line-height: 1.2; overflow: hidden; touch-action: manipulation;
+  color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.fg-goal b { font: 17px var(--font-display); white-space: nowrap; }
+.fg-goal small { font-size: 10.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fg-goal.run { background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); border-color: var(--accent); }
+.fg-goal.run::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 46%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 26%, transparent) 50%, transparent); animation: goalrun .9s linear infinite; }
+@keyframes goalrun { from { transform: translateX(-110%) skewX(-18deg); } to { transform: translateX(240%) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .fg-goal.run::after { display: none; } }
 /* 짧은 설명이 붙은 넓은 버튼 (교체, 제조, 분해) */
 .btn.fg-wide { flex: none; height: auto; min-height: 52px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 6px 12px; text-align: left; }
 .fg-wide .fl { font: 20px var(--font-display); white-space: nowrap; }
