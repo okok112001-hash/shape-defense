@@ -1316,6 +1316,21 @@ function shopBuy(i) {
   if (hasPact('smuggle') && subG()() < PACT.smuggleMiss) return { ok: true, miss: true, item, cost };   // 밀수: 값만 나가고 사라짐
   return { ok: true, item, cost, at: putItem(item) };
 }
+// 한 번에 몇 개까지 살 수 있나 (T55a): 남은 수·재화·인벤토리 자리 가운데 작은 것
+function shopMax(i) {
+  if (shopBlock(i)) return 0;
+  const o = S.shop.it[i], it = shopItem(o), room = it.kind === 'i' && ITEMS[it.id].stack ? o.n : S.inv.filter((x) => !x).length;
+  return Math.min(o.n, room, Math.floor(goldCount() / shopPrice(i)));
+}
+// n 개를 한 번에 산다: shopBuy 를 하나씩 (밀수도 하나마다 따로 굴림). 반환: got 받은 수, miss 사라진 수, at 들어간 칸
+function shopBuyN(i, n) {
+  const out = { ok: false, got: 0, miss: 0, cost: 0, at: -1, item: null };
+  for (let k = 0; k < n; k++) {
+    const r = shopBuy(i); if (!r.ok) { if (!k) return r; break; }
+    out.ok = true; out.cost += r.cost; if (r.miss) out.miss++; else { out.got++; out.at = r.at; } out.item = r.item;
+  }
+  return out;
+}
 function shopReroll() {
   const why = shopNo(); if (why) return { ok: false, reason: why, n: why === 'ban' ? S.rlB - S.wn : 0 };
   const c = shopRrCost(); if (goldCount() < c) return { ok: false, reason: 'gold' };
@@ -5789,7 +5804,7 @@ const test = {
 const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
-  newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
+  newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
