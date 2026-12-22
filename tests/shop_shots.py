@@ -40,14 +40,17 @@ async def main():
             over = await ev("(()=>{const m=document.querySelector('.modal.shop'),l=m.querySelector('.sh-l');return [l.scrollHeight-l.clientHeight,Math.max(...[...m.querySelectorAll('.shr,.sh-t,.wm-head')].map(e=>e.scrollWidth-e.clientWidth)),m.querySelectorAll('.shr').length]})()")
             check(over[1] <= 1 and over[2] == 5, f'{th}: 상점 5칸, 가로 넘침 {over[1]}, 목록 스크롤 {over[0]}')
             # 사기
+            POS = "[...document.querySelectorAll('[data-shb=\"1\"],[data-shb=\"4\"],[data-act=shopRr]')].map(e=>Math.round(e.getBoundingClientRect().top))"; p0 = await ev(POS)
             pr = await ev("Core.shopPrice(0)"); await tap('[data-shb="0"]'); await shot('bought')
             check(await ev(f"Core.S.gold===1080-{pr}&&Core.S.shop.it[0].n===0&&Core.S.inv.filter(Boolean).length===1&&!document.querySelector('[data-shb=\"0\"]')"), f'{th}: 파츠 사기 ◆{pr}, 품절')
+            p1 = await ev(POS); check(p1 == p0, f'{th}: 품절이 되어도 버튼 자리 그대로 {p0} {p1}')
             # 찜하고 새로고침 두 번
             await tap('[data-shh="1"]'); id1 = await ev("Core.S.shop.it[1].id"); g0 = await ev("Core.S.gold")
-            await tap('[data-act=shopRr]'); await tap('[data-act=shopRr]'); await shot('reroll')
+            await tap('[data-act=shopRr]'); await tap('[data-act=shopRr]', 600); await shot('reroll')
+            p2 = await ev(POS); check(p2[-1] == p0[-1], f'{th}: 새로고침해도 새로고침 버튼 자리 그대로 {p0[-1]} {p2[-1]}')
             check(await ev(f"Core.S.gold==={g0}-60&&Core.S.shop.it[1].id==='{id1}'&&Core.S.shop.hold===1&&Core.S.shop.it[0].n===1&&document.querySelector('.sh-r b').textContent==='◆ 80'"), f'{th}: 새로고침 20+40, 찜한 것은 남음, 다음 80')
             # 모자라면 못 삼
-            await ev("Core.S.gold=10"); await tap('[data-shb="2"]'); check(await ev("Core.S.gold===10&&Core.S.shop.it[2].n===1"), f'{th}: 재화가 모자라면 못 삼'); await shot('poor')
+            await ev("Core.S.gold=10"); await tap('[data-shb="2"]'); check(await ev("Core.S.gold===10&&Core.S.shop.it[2].n===1"), f'{th}: 재화가 모자라면 못 삼'); check(await ev("/재화가 부족/.test(document.querySelector('#wmInfo').innerText)"), f'{th}: 재화 부족 알림'); await shot('poor')
             # 파츠 금고 셋: 누를 때마다 하나
             await ev("(()=>{const S=Core.S;S.gold=5000;S.shop.it[3]={k:'i',id:'pbox',price:150,n:3};S.shop.it[4]={k:'i',id:'sbox',price:450,n:3}})()")
             for _ in range(3): await tap('[data-shb="3"]', 180)

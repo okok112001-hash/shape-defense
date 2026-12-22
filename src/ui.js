@@ -1433,7 +1433,7 @@ function askEnd() {   // 창을 닫는다. '띄우지 않기'를 표시했으면
   if (askMute) { for (const r of askList()) opts[{ up: 'askUp', part: 'askPart', gen: 'askGen' }[r.id]] = false; saveOpts(); }
   prepAsk = false; askMute = false;
 }
-const SHOP_IC = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M4.500 10.500V20.500h15V10.500" fill="currentColor" fill-opacity=".1"/><path d="M3.500 4h17l1.500 5a2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0z" fill="currentColor" fill-opacity=".18"/><path d="M9.500 20.500v-6h5v6"/></svg>`;   // 상점: 차양 (임시, T53b-그림)
+const SHOP_IC = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M4.500 10.500V20.500h15V10.500" fill="currentColor" fill-opacity=".1"/><path d="M3.500 4h17l1.500 5a2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0z" fill="currentColor" fill-opacity=".18"/><path d="M9.500 20.500v-6h5v6"/></svg>`;   // 상점: 차양
 function askHtml(L) {
   const S = C.S, rows = L.map(r => {
     let ic, t, d;
@@ -3374,29 +3374,41 @@ function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 개수는 �
   updateWInfo();
 }
 /* ---------- 상점 (T53b2, core SHOP) ----------
-   정비 때 아래 `상점` 버튼으로 연다. 상품 한 줄 = [그림 | 이름과 효과 | 찜 · 값 버튼]. 여러 개 파는 상품은 누를 때마다 하나씩. 화면 꾸밈은 T53b-그림 에서 */
+   정비 때 아래 `상점` 버튼으로 연다. 상품 한 줄 = [그림 칸 | 이름과 효과 | 찜(압정) · 가격표 버튼]. 여러 개 파는 상품은 누를 때마다 하나씩.
+   그림 (T53b-그림, 사용자가 고른 안 C): 창 위에 차양, 가격은 꼬리표 모양. 찜하면 압정이 그림 칸에 꽂히고, 새로고침하면 압정 꽂힌 것만 남고 나머지가 옆에서 밀려 들어온다 */
 const shopNew = () => { const S = C.S; return !!S && !!S.shop && !S.shop.seen && !C.shopNo(); };   // 이번 정비에 아직 안 본 상품
-const PIN = (on) => `<svg viewBox="0 0 24 24" width="17" height="17" ${SVG_ATTR}><path d="M6 3h12v18l-6-4.500L6 21z" fill="currentColor" fill-opacity="${on ? '.85' : '0'}"/></svg>`;   // 찜: 책갈피
+let shopAn = null;                          // 다음에 그릴 때 한 번만 하는 움직임: 'roll' 새로고침, 'pin' 찜, { buy: 칸 }
+const PIN = (() => { const H = 'M13.200 3.300l7.500 7.500-2 .9-2.900 2.900.3 3.700-1.900 1.900-8.500-8.500L7.600 9.800l3.700.3 2.900-2.900z';
+  return `<svg class="pin" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path class="pe" d="${H}M11 13 4 20.500"/><path d="M11 13 4 20.500" stroke="currentColor" stroke-width="2.200"/><path class="ph" d="${H}"/><path class="pl" d="M13.600 6.400 17 9.800"/></svg>`; })();
+const AWN = (() => {                        // 차양: 줄무늬 물결 끝 (360 x 33)
+  const n = 10, w = 36, T = 5, B = 18, r = 18; let a = '', b = '', e = `M1.500 ${B}`, v = '';
+  for (let i = 0; i < n; i++) { const d = `M${i * w} ${T}h${w}V${B}a${r} 13.500 0 0 1-${w} 0z`, q = i === 0 || i === n - 1 ? 1.5 : 0; if (i % 2) b += d; else a += d; e += `a${r - q / 2} 13.500 0 0 0 ${w - q} 0`; if (i) v += `M${i * w} ${T}V${B}`; }
+  return `<svg class="awn" viewBox="0 0 360 33" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${a}${b}" fill="var(--panel)"/><path d="${a}" fill="var(--accent)" fill-opacity=".62"/><path d="M0 ${T}h360v5H0z" fill="currentColor" fill-opacity=".14"/><path d="${v}" stroke="currentColor" stroke-opacity=".28" stroke-width="1.200"/><path d="${e}V${T}H1.500z" stroke="currentColor" stroke-width="2.200"/><path d="M1.500 ${T}V2h357v3z" fill="var(--panel)" stroke="currentColor" stroke-width="2.200"/></svg>`;
+})();
+const RR_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.700 3.500v4.300h-4.300"/></svg>';
 function shopHtml() {
-  const S = C.S, B = S.shop, ban = C.shopBan(), rc = C.shopRrCost(), g = C.goldCount(), used = S.inv.filter(Boolean).length;
+  const S = C.S, B = S.shop, ban = C.shopBan(), rc = C.shopRrCost(), g = C.goldCount(), used = S.inv.filter(Boolean).length, an = shopAn; shopAn = null;
   const rows = B.it.map((o, i) => {
     if (!o) return '<div class="shr none"><span>용광로의 축복으로 닫힌 칸</span></div>';
-    const it = C.shopItem(o), part = o.k === 'p', sold = o.n < 1, cost = C.shopPrice(i), held = B.hold === i, nm = part ? C.PARTS[o.id].name : itemName(it);
-    return `<div class="shr${part ? ' g' + o.g : ''}${sold ? ' sold' : ''}${held ? ' held' : ''}">${part ? picHtml(it) : `<span class="pic ip">${itemPicN(it, 28)}</span>`}
-      <div class="sh-t"><div class="sh-n">${part ? `<span class="chip g${o.g}">${GR[o.g]}</span>` : ''}<b>${nm}</b>${part && isBasePart(it) ? '<small class="btag">기지</small>' : ''}${!sold && o.n > 1 ? `<small>${o.n}개 남음</small>` : ''}</div>
+    const it = C.shopItem(o), part = o.k === 'p', sold = o.n < 1, cost = C.shopPrice(i), held = B.hold === i, nm = part ? C.PARTS[o.id].name : itemName(it), bs = part && isBasePart(it);
+    const cell = `<span class="cell ${part ? `kp g${o.g}${bs ? ' kb' : ''}` : 'ki'}">${part ? partIcon(o.id, 30) : itemPicN(o.id === 'pouch' ? it : Object.assign({}, it, { n: 0 }), 32)}${held ? PIN : ''}</span>`;
+    const mv = an === 'roll' && !held ? ' roll' : an === 'pin' && held ? ' pinin' : an && an.buy === i ? ' got' : '';
+    return `<div class="shr${part ? ' g' + o.g : ''}${sold ? ' sold' : ''}${held ? ' held' : ''}${mv}" style="--i:${i}">${sold ? '<span class="cell empty"></span>' : cell}
+      <div class="sh-t"><div class="sh-n"><b${part ? ` aria-label="${GR[o.g]} ${nm}"` : ''}>${nm}</b>${bs ? '<small class="btag">기지</small>' : ''}${o.n > 1 ? `<small>${o.n}개 남음</small>` : ''}</div>
         <div class="sh-d">${part ? pDesc(it) : fxHtml(C.ITEMS[o.id].d(it))}</div></div>
-      ${sold ? '<span class="sh-x">품절</span>' : `<div class="sh-b"><button type="button" class="sh-h${held ? ' on' : ''}" data-shh="${i}" aria-label="${nm} 찜" aria-pressed="${held}">${PIN(held)}</button>
-        <button type="button" class="btn primary sh-p${g < cost || ban ? ' off' : ''}" data-shb="${i}" aria-label="${nm} 사기">◆ ${fmtInt(cost)}</button></div>`}</div>`;
+      ${sold ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-h${held ? ' on' : ''}" data-shh="${i}" aria-label="${nm} 찜" aria-pressed="${held}">${PIN}</button>
+      <button type="button" class="sh-p${g < cost || ban ? ' off' : ''}" data-shb="${i}" aria-label="${nm} 사기"><b>◆ ${fmtInt(cost)}</b></button>`}</div>`;   // 품절도 글을 남겨 높이가 그대로: 연달아 누를 때 버튼 자리가 안 바뀐다
   }).join('');
-  return `<div class="modal shop"><div class="wm-head"><span class="nm">${SHOP_IC(22)}상점</span><span class="sh-g"><b>◆ ${fmtInt(g)}</b><small>인벤토리 ${used}/${S.inv.length}</small></span><button type="button" class="x" data-act="shopNo">닫기</button></div>
+  return `<div class="modal shop">${AWN}<div class="wm-head"><span class="nm">상점</span><span class="sh-g"><b>◆ ${fmtInt(g)}</b><small>인벤토리 ${used}/${S.inv.length}</small></span><button type="button" class="x" data-act="shopNo">닫기</button></div>
     ${ban ? '<p class="warn">유물 거래: 다음 웨이브를 막을 때까지 상점을 쓸 수 없습니다.</p>' : ''}
-    <div class="sh-w"><div class="sh-l">${rows}</div><div class="wm-info" id="wmInfo">${wInfoHtml()}</div></div>
-    <button type="button" class="btn sh-r${g < rc || ban ? ' off' : ''}" data-act="shopRr"><span>새로고침</span><b>◆ ${fmtInt(rc)}</b></button></div>`;
+    <div class="sh-w"><div class="sh-l">${rows}</div></div><div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
+    <button type="button" class="btn sh-r${g < rc || ban ? ' off' : ''}" data-act="shopRr">${RR_IC}<span>새로고침</span><b>◆ ${fmtInt(rc)}</b></button></div>`;
 }
 function shopFail(r) {
   if (r.reason === 'gold') say('재화가 부족합니다.', true);
   else if (r.reason === 'full') say('인벤토리가 가득 찼습니다. 칸을 비운 뒤 사세요.', true);
   else if (r.reason === 'ban') say('유물 거래: 다음 웨이브를 막을 때까지 상점을 쓸 수 없습니다.', true);
+  updateWInfo();                             // 창은 다시 그리지 않으니 알림만
 }
 function shopBuyAt(i) {
   const r = C.shopBuy(i); if (!r.ok) { shopFail(r); return; }
@@ -3407,9 +3419,9 @@ function shopBuyAt(i) {
     Snd.play(part && it.g === 3 ? 'legend' : part && it.g === 2 ? 'hero' : 'gen');
     say(`획득: <b>${part ? C.PARTS[it.id].name : itemName(it)}</b>${it.n > 1 ? ` ${it.n}개` : ''}`, false, 1400);
   }
-  renderBottom(); renderOverlay();
+  shopAn = { buy: i }; renderBottom(); renderOverlay();
 }
-function shopRr() { const r = C.shopReroll(); if (!r.ok) { shopFail(r); return; } Snd.play('swap'); renderBottom(); renderOverlay(); }
+function shopRr() { const r = C.shopReroll(); if (!r.ok) { shopFail(r); return; } Snd.play('swap'); shopAn = 'roll'; renderBottom(); renderOverlay(); }
 function doUpgrade(k, h) {   // h: 꾹 누르기 반복 중 (실패는 칩을 흔들지 않고, 도박사 알림은 합친 줄에 맡긴다)
   const S = C.S, w = S.slots[k]; if (!w) return null;
   const v0 = C.stats(w).dmg;
@@ -4795,7 +4807,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
   if (ds.shb != null || ds.shh != null) {   // 상점: 사기, 찜
     if (!shopUI || mode !== 'play' || prepWave()) return;
-    if (ds.shb != null) shopBuyAt(+ds.shb); else if (C.shopHold(+ds.shh)) { Snd.play('tap'); renderOverlay(); }
+    if (ds.shb != null) shopBuyAt(+ds.shb); else if (C.shopHold(+ds.shh)) { Snd.play('tap'); shopAn = 'pin'; renderOverlay(); }
     return;
   }
   if (ds.bxi != null) { if (boxRes) { boxSel = +ds.bxi; Snd.play('tap'); renderOverlay(); } return; }
