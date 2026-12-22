@@ -2902,4 +2902,14 @@ Core.seed(null);
   Core.CC.C = cc0;
   ok('구름 (T53c5): 떠가기, 비 기둥, 폭풍(낙뢰, 전기장, 먹구름, 피뢰침, 천둥), 궂은 날씨(산성비, 폭우, 홍수, 짙은 안개, 고인 물), 꺼짐·망령·부식·저장');
 }
+/* 설명 글의 숫자 (T55b): 모든 파츠·증강(등급마다)·스킬(랭크마다)·거래·아이템·무기·웨이브·도전 조건의 글에 소수점 셋째 자리 아래가 없고, 빠진 값(undefined·NaN)이 없다 */
+{
+  const L = [], add = (id, f) => { let t; try { t = f(); } catch (e) { t = 'NaN ' + e.message; } if (typeof t === 'string') L.push([id, t]); };
+  for (const [T, D] of [[Core.PARTS, Core.partDesc], [Core.AUGS, Core.augDesc]]) for (const id in T) for (let g = T[id].min || 0; g <= (T[id].max == null ? 3 : T[id].max); g++) add(`${T[id].name} ${g}`, () => D({ id, g }));
+  for (const t of Object.keys(SKILLS)) { add(WEAPONS[t].name, () => WEAPONS[t].desc); for (const id in SKILLS[t].by) for (let k = 1; k <= SKILLS[t].by[id].max; k++) add(`${SKILLS[t].by[id].nw.name} ${k}`, () => Core.skillText({ type: t }, id, k)); }
+  for (const T of [Core.PACTS, Core.ITEMS, Core.WAVES, Core.CHAL_C]) for (const id in T) for (const k of ['up', 'dn', 'd', 'desc']) if (T[id][k]) add(`${T[id].name} ${k}`, () => (typeof T[id][k] === 'function' ? T[id][k]({ kind: 'i', id, g: 0, n: 1 }) : T[id][k]));
+  const bad = L.filter(([, t]) => /\d\.\d{3}|\de-\d|undefined|NaN/.test(t));
+  assert(L.length > 400, '글 수 ' + L.length); assert(!bad.length, '\n' + bad.map((b) => b.join(': ')).join('\n'));
+  ok(`설명 글의 숫자 (T55b): ${L.length}개에 긴 소수점·빠진 값 없음`);
+}
 console.log(`\n${n} 묶음 통과`);

@@ -356,6 +356,7 @@ b { font-weight: 600; }
 .aug .tag { grid-column: 1 / -1; font-size: 11px; color: var(--ok); }
 .aug.g0 { border-color: var(--g0); } .aug.g1 { border-color: var(--g1); } .aug.g2 { border-color: var(--g2); } .aug.g3 { border-color: var(--g3); }
 .aug.g3 { background: color-mix(in srgb, var(--g3) 14%, var(--panel-2)); } .aug.g2 { background: color-mix(in srgb, var(--g2) 12%, var(--panel-2)); }
+@media (max-height: 660px) { .aug { padding: 8px 12px; } }   /* 교체 창(견줌 + 카드 셋)이 작은 화면에 들게 (T55b) */
 .cur { font-size: 11.5px; color: var(--dim); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1631,7 +1632,21 @@ b { font-weight: 600; }
 .qty .btn { font-size: 22px; padding: 8px 0; }
 .qty-s { display: block; text-align: center; color: var(--dim); font-size: 12px; }
 /* ---- 승급석과 승급 창 ---- */
-.cell.tg { outline: 2px dashed var(--ok); outline-offset: -1px; animation: blink .8s linear infinite; }
+/* 승급석을 고른 동안 (T55b): 승급할 수 있는 파츠는 초록 실선이 숨 쉬고 위 화살 표식, 승급석이 모자라면 그림만 옅게 + 보유/필요, 대상이 아니면 통째로 옅게 */
+.cell.pr-ok, .slot.pr-ok { outline: 2px solid var(--ok); outline-offset: 0; animation: prglow 1.2s ease-in-out infinite; }
+.slot.pr-ok { border-color: var(--ok); outline-offset: -1px; }
+@keyframes prglow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 9px 2px color-mix(in srgb, var(--ok) 65%, transparent); } }
+.cell.pr-lk > svg, .slot.pr-lk > :not(.prt), #band .bb-k.pr-lk .bb-ki > svg, #band .bb-k.pr-lk small { opacity: .55; }
+.cell.pr-no, .slot.pr-no, #band .bb-k.pr-no { opacity: .3; }
+.prt { position: absolute; left: -4px; top: -6px; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 10px;
+  background: var(--ok); color: var(--panel); box-shadow: 0 0 0 1.5px var(--panel); }
+.prt.lk { padding: 0 6px; height: 18px; background: var(--panel); color: var(--danger); font: 12px/1 var(--font-display); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1.5px var(--danger); }
+.pr-ok > .prt svg, .pr-ok .bb-ki .prt svg { animation: prup 1.2s ease-in-out infinite; }
+@keyframes prup { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-1.5px); } }
+.prm .prow { position: relative; }
+.prow .prt { left: auto; right: 8px; top: 8px; }
+.fpt .prt { left: 3px; top: 3px; min-width: 18px; height: 18px; box-shadow: none; }
+.dragging .prt { display: none; }
 .acts.prb { grid-template-columns: 1.7fr 1fr; }
 .acts.prb .btn { min-width: 0; white-space: nowrap; padding: 0 6px; }
 .curpart .cpb { display: flex; flex-direction: column; gap: 5px; }
@@ -1658,7 +1673,7 @@ b { font-weight: 600; }
 @keyframes prmst { 0% { opacity: 0; transform: translate(var(--x), var(--y)); } 15% { opacity: 1; } 50% { transform: translate(var(--mx), var(--my)) rotate(30deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(.5) rotate(70deg); } }
 .prmfx s { position: absolute; left: 0; top: -1px; height: 2px; border-radius: 2px; background: var(--c); transform-origin: 0 50%; opacity: 0; animation: prmsp .62s cubic-bezier(.15, .7, .3, 1) both; }
 @keyframes prmsp { 0% { opacity: 0; transform: rotate(var(--a)) translateX(var(--r0)); } 15% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--r1)) scaleX(.3); } }
-@media (prefers-reduced-motion: reduce) { .cell.tg, .prm.nx .cbox, .prm.nx .arr { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cell.pr-ok, .slot.pr-ok, .prt svg, .prm.nx .cbox, .prm.nx .arr { animation: none !important; } }
 .btn.primary.gold { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .rw.gold .rw-l { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
 #goldHave { display: inline-block; }
@@ -1726,7 +1741,10 @@ b { font-weight: 600; }
 .fg-card .wm-info { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; min-height: 0; justify-content: center; pointer-events: none; }
 .fg-card .wm-info:empty, .modal.shop > .wm-info:empty { display: none; }
 .fg-note { margin: 0; font-size: 11px; line-height: 15px; color: var(--dim); }
-/* 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음: 강조색 점선이 천천히 숨 쉬고 가운데 + */
+/* 빈 파츠 칸: 옅은 톱니(기지는 방패 안에)와 글 (T55b). 달 수 있는 파츠가 인벤토리에 있으면 강조색 점선이 천천히 숨 쉬고 톱니 귀퉁이에 + */
+.fpg { position: relative; display: flex; }
+.fpg .gpt { opacity: .5; }
+.fpa { position: absolute; right: -9px; top: -4px; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 1.5px var(--panel); }
 .fpt.empty.can { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); animation: fptcan 2.4s ease-in-out infinite; }
 @keyframes fptcan { 0%, 100% { border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: inset 0 0 0 0 transparent; }
   50% { border-color: var(--accent); box-shadow: inset 0 0 10px color-mix(in srgb, var(--accent) 28%, transparent); } }
@@ -1765,10 +1783,10 @@ b { font-weight: 600; }
 /* 증강 목록: 증강 버튼을 누르면 이름 줄 아래를 덮는다. 누르면 닫힘 */
 .fw-pop { position: absolute; left: 8px; right: 8px; top: 44px; bottom: 8px; z-index: 3; display: flex; flex-direction: column; gap: 5px; padding: 7px; text-align: left;
   border: 1.3px solid var(--accent); border-radius: 6px; background: var(--panel); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); color: var(--ink); font: inherit; }
-.fw-pr { flex: 1; max-height: 64px; display: grid; grid-template-columns: auto 1fr; column-gap: 7px; row-gap: 1px; align-content: center; padding: 4px 10px; border: 1.3px solid var(--line); border-radius: 5px; background: var(--panel-2); }
-.fw-pr .chip { font-size: 10px; font-weight: 600; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; align-self: center; }
-.fw-pr b { font: 14px var(--font-display); color: var(--ink); }
-.fw-pr .ds { grid-column: 1 / -1; font-size: 11px; line-height: 14px; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.fw-pr { flex: 1 0 auto; display: grid; grid-template-columns: 74px 1fr; column-gap: 8px; row-gap: 3px; align-content: center; padding: 4px 9px; border: 1.3px solid var(--line); border-radius: 5px; background: var(--panel-2); }   /* 왼쪽 등급·이름, 오른쪽 효과. 높이는 효과 줄 수만큼 (T55b) */
+.fw-pr .chip { justify-self: start; font-size: 10px; font-weight: 600; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; align-self: end; }
+.fw-pr > b { grid-area: 2 / 1; align-self: start; font: 14px/1.1 var(--font-display); color: var(--ink); word-break: keep-all; }
+.fw-pr .ds { grid-area: 1 / 2 / 3; align-self: center; font-size: 11px; line-height: 14px; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
 .fw-pr.g0 { border-color: var(--g0); } .fw-pr.g1 { border-color: var(--g1); } .fw-pr.g2 { border-color: var(--g2); } .fw-pr.g3 { border-color: var(--g3); }
 .fw-pr.empty { display: flex; align-items: center; justify-content: center; border-style: dashed; background: none; color: var(--dim); font-size: 11px; }
 /* 강화 버튼: 창 너비만큼, 보유 조각 · 필요 · 성공 확률 */
@@ -2047,7 +2065,8 @@ b { font-weight: 600; }
 #band .bb-k.em { color: var(--ok); }
 #band .bb-ki { position: relative; display: flex; align-items: center; justify-content: center; height: var(--sh); font-style: normal; }
 #band .bb-ki svg > path:first-child { fill: color-mix(in srgb, currentColor 14%, var(--panel)); fill-opacity: 1; }
-#band .bb-k.em .bb-ki svg > path { fill: color-mix(in srgb, var(--ok) 7%, var(--panel)); }
+#band .bb-k.em .bb-ki svg > path:first-child { stroke-opacity: .5; fill: color-mix(in srgb, var(--ok) 7%, var(--panel)); }
+#band .bb-k.em .gr { opacity: .4; }
 #band .bb-ki .spm { right: -5px; top: 0; width: 14px; height: 14px; padding: 1.5px; border-radius: 50%; }
 #band .bb-ki .spm svg { width: 11px; height: 11px; }
 #band .bb-ki .spm svg > path { fill: currentColor; }
@@ -2057,17 +2076,18 @@ b { font-weight: 600; }
 #band .bb-k.inc .bb-ki > * { visibility: hidden; }        /* 날아오는 중인 파츠의 칸 */
 #band:active { transform: none; filter: brightness(.97); }
 #band.tg { animation: bandtg .8s linear infinite; }
-#band.tg .bb-k.em .bb-ki svg > path { stroke-opacity: 1; fill: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
+#band.tg .bb-k.em .bb-ki svg > path:first-child { stroke-opacity: 1; fill: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
 #band.over { box-shadow: inset 0 0 0 2px var(--accent); }
-#band.tgp { animation: bandtg .8s linear infinite; }      /* 승급석을 고름: 승급할 수 있는 기지 파츠 방패가 깜빡임 */
-#band .bb-k.prc .bb-ki svg { animation: bandpc .8s linear infinite; }
-@keyframes bandpc { 50% { opacity: .45; } }
-#band .bb-k.prc .bb-ki svg > path:first-child { stroke: var(--ok); stroke-width: 2; stroke-dasharray: 2.4 1.6; }
+#band .bb-ki .prt { left: -14px; top: -2px; } #band .bb-ki .prt.lk { left: -20px; } #band .bb-ki .prt svg { width: 12px; height: 12px; } #band .bb-ki .prt svg > path { fill: none; }   /* 승급석을 고름 (T55b) */
+#band .bb-k.pr-ok .bb-ki > svg { animation: prband 1.2s ease-in-out infinite; }
+#band .bb-k.pr-ok .bb-ki > svg > path:first-child { stroke: var(--ok); stroke-width: 2.4; }
+#band .bb-k.pr-ok small { box-shadow: 0 0 0 1.5px var(--ok); }
+@keyframes prband { 50% { transform: scale(1.1); } }
 @keyframes bandtg { 50% { background-color: color-mix(in srgb, var(--ok) 20%, var(--bg)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ok) 70%, transparent); } }
 #weapons.dimb .slot { opacity: .42; }
 @media (max-height: 759px) { #band .bb-r { --sh: 28px; } #band .bb-ki svg { width: 24px; height: 24px; } #band .bb-k.em .bb-ki svg { width: 28px; height: 28px; }
   #band .bb-k small { margin-top: 0; padding: 0 5px 1px; font-size: 9.5px; line-height: 10px; } #band .bb-ico svg { width: 20px; height: 20px; } #band .bb-hd b { font-size: 13px; } #band .bb-ag svg { width: 28px; height: 28px; } }
-@media (prefers-reduced-motion: reduce) { #band, #app.bandon #band { transition: none; } #band.tg, #band.tgp { animation: none; box-shadow: inset 0 0 0 2px var(--ok); } #band .bb-k.prc .bb-ki svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #band, #app.bandon #band { transition: none; } #band.tg { animation: none; box-shadow: inset 0 0 0 2px var(--ok); } #band .bb-k.pr-ok .bb-ki > svg { animation: none; } }
 /* 기지 파츠가 무기 칸이나 인벤토리에서 기지 띠의 칸으로 날아간다 */
 .bfly { position: absolute; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center; }
 .bfly svg > path:first-child { fill: color-mix(in srgb, currentColor 14%, var(--panel)); fill-opacity: 1; }
@@ -2092,6 +2112,7 @@ b { font-weight: 600; }
 
 /* 설명 강조 (T46, ui fxHtml): 효과마다 한 줄, 수치는 '공격력 (아이콘)+30%' (아이콘이 값 바로 앞), 깎는 값은 붉게, 상태이상 낱말은 글자 색 */
 .fxl { display: block; }
+.cbox .fx { white-space: normal; }   /* 좁은 비교 칸: 긴 이름은 값 앞에서 줄을 바꾼다 (T55b) */
 .fx, .fxv { white-space: nowrap; }
 .fxi { width: 1.05em; height: 1.05em; vertical-align: -.17em; margin-right: 1px; stroke-width: 2.1; }
 .fx.bad .fxv { color: var(--danger); }

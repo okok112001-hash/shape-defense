@@ -512,7 +512,7 @@ const NEWSK = {
   fog:      { name: '짙은 안개', d: (k) => `구름 아래의 적이 ${pc(CLD.fog * k)}% 느려짐 (보스는 절반)`, ap: (s, k) => { s.fog = CLD.fog * k; } },
   puddle:   { name: '고인 물', d: (k) => `비가 지나간 자리에 웅덩이가 ${CLD.pdT}초 남음. 안의 적은 초당 공격력의 ${pc(CLD.pd * k)}% 피해`, ap: (s, k) => { s.pdl = CLD.pd * k; } },
   // 칼 (T53c3): 발도 / 난무
-  iai:      { name: '기 모으기', d: (k) => `3연격 대신 힘을 모아 크게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1((BLD.ia0 + BLD.ia * k) * 10) / 10}, 피해 범위 +${pc(BLD.iaR - 1)}%`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
+  iai:      { name: '기 모으기', d: (k) => `3연격 대신 힘을 모아 크게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1(BLD.ia0 + BLD.ia * k)}, 피해 범위 +${pc(BLD.iaR - 1)}%`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
   swave:    { name: '검기', d: (k) => `벤 선이 전장 끝까지 날아가며 닿은 적에게 그 피해의 ${pc(BLD.sw * k)}%`, ap: (s, k) => { s.swv = BLD.sw * k; } },
   onestroke: { name: '한붓 베기', d: () => `무기 칸을 두 번 누르면 시간이 느려짐. 전장에 손가락으로 그은 선에 닿은 적에게 공격력의 ${pc(BLD.br)}% 피해 (쿨타임 ${BLD.brCd}초)`, ap: (s) => { s.br = BLD.br; } },
   gash:     { name: '베인 자국', d: (k) => `칼에 맞은 적에게 자국이 남고, 다음에 베이면 자국이 벌어져 앞서 받은 피해의 ${pc(BLD.gs * k)}%를 더 받음`, ap: (s, k) => { s.gsh = BLD.gs * k; } },

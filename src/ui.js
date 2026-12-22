@@ -667,6 +667,11 @@ function partIcon(id, size) {
   }
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}>${body}</svg>`;
 }
+// 빈 파츠 칸의 옅은 그림 (T55b): 톱니 하나. 기지는 기지 파츠처럼 방패 안에 (기지 띠의 빈 칸과 같은 점선 방패)
+const GEAR_D = 'M10.28 5.11L10.50 2.52L13.50 2.52L13.72 5.11L15.66 5.91L17.64 4.23L19.77 6.36L18.09 8.34L18.89 10.28L21.48 10.50L21.48 13.50L18.89 13.72L18.09 15.66L19.77 17.64L17.64 19.77L15.66 18.09L13.72 18.89L13.50 21.48L10.50 21.48L10.28 18.89L8.34 18.09L6.36 19.77L4.23 17.64L5.91 15.66L5.11 13.72L2.52 13.50L2.52 10.50L5.11 10.28L5.91 8.34L4.23 6.36L6.36 4.23L8.34 5.91ZM15 12a3 3 0 1 0-6 0a3 3 0 1 0 6 0Z';
+const BAND_SH = 'M12 1.2l9.6 3.4v6.6c0 5.700-4 9.700-9.600 11.600C6.400 20.900 2.400 16.900 2.400 11.200V4.600z';
+const ghostPart = (base, n) => `<svg class="gpt" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">`
+  + (base ? `<path d="${BAND_SH}" stroke-width="1.2" stroke-dasharray="2 1.6"/><path class="gr" transform="translate(12 11.2) scale(.56) translate(-12 -12)" stroke-width="2.1" d="${GEAR_D}"/>` : `<path class="gr" d="${GEAR_D}"/>`) + '</svg>';
 // 특별 파츠 출처 표시 (T18): 파츠 칸 모서리에 접힌 꼬리표. 보스 전리품은 모두 왕관, 도전 훈장은 모두 악마 문장(DMN 을 작은 크기에 맞게 면으로)
 const SPM = {
   boss: '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path fill="currentColor" d="M-11 5.500-11.500-6-5.300-1.200 0-10 5.300-1.200 11.500-6 11 5.500ZM-11 7.500H11V10.500H-11Z"/></svg>',
@@ -836,8 +841,8 @@ function fxHtml(s, mode = 'block', prev = null, tone = true) {
   return mode === 'block' ? L.map((x) => `<span class="fxl">${fxRun(x, o)}</span>`).join('') : fxRun(s, o);
 }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}${spMark(p.id)}</span>`; }
-function partRow(p, attr, selected, fit) {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천)
-  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
+function partRow(p, attr, selected, fit, tag = '') {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천), tag: 오른쪽 위 표식 (승급)
+  return `<button type="button" class="prow g${p.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" ${attr}${fit ? ' aria-label="' + C.PARTS[p.id].name + ' 잘 맞음"' : ''}>${picHtml(p)}<span class="chip g${p.g}">${GR[p.g]}</span><span class="nm">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span>${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}${tag}</button>`;
 }
 
 /* ---------- 무기 칸 ---------- */
@@ -845,7 +850,8 @@ function renderWeapons() {
   const S = C.S; if (!S) return;
   if (drag) { needRender = true; return; }
   const picked = sel && sel.from === 'inv' ? S.inv[sel.i] : null;
-  const target = !!picked && !isBasePart(picked) && picked.kind !== 't' && (picked.kind !== 'i' || picked.id === 'reaug' || picked.id === 'stone');
+  const target = !!picked && !isBasePart(picked) && picked.kind !== 't' && (picked.kind !== 'i' || picked.id === 'reaug');
+  const st0 = stoneSel();
   let h = '';
   const now = performance.now();
   for (let k = 0; k < C.LANES; k++) {
@@ -856,7 +862,7 @@ function renderWeapons() {
     const rz = !!w && !!w.rz && !closed, sz = !!w && !!w.sz && !closed, gz = !!w && !!w.gz && !closed;   // 부식 블록과 이어짐: 공격력이 준다 / 봉쇄 블록과 이어짐: 쏘지 않는다 / 망령 블록과 이어짐: 적을 회복시킨다
     const fit = !closed && target && !!w && picked.kind !== 'i' && partFit(picked, w);   // 고른 파츠와 잘 맞는 무기 (파츠 추천)
     const pw = !closed && !!w && C.hasPact('path') && C.pathW() === w;   // 외길 거래의 대상 무기
-    const wl = lk && lk.w > 0, cls = 'slot' + (w ? '' : ' empty') + (w && w.evo ? ' evo' : '') + (rz ? ' rusted' : '') + (sz ? ' sealed' : '') + (gz ? ' ghosted' : '') + (ev ? ' evoing' : '') + (closed ? ' closed' : '') + (mine ? ' sel' : '') + (!closed && target && (picked.kind === 'i' ? (picked.id === 'stone' ? promAts(k).some(promCan) : !C.itemBlock(sel.i, k)) : picked.kind === 'w' || (w && !(picked.kind === 'p' && !isBasePart(picked) && !C.partOn(picked.id, w.type)))) ? ' tg' : '') + (fit ? ' fit' : '') +
+    const wl = lk && lk.w > 0, cls = 'slot' + (w ? '' : ' empty') + (w && w.evo ? ' evo' : '') + (rz ? ' rusted' : '') + (sz ? ' sealed' : '') + (gz ? ' ghosted' : '') + (ev ? ' evoing' : '') + (closed ? ' closed' : '') + (mine ? ' sel' : '') + (!closed && target && (picked.kind === 'i' ? !C.itemBlock(sel.i, k) : picked.kind === 'w' || (w && !(picked.kind === 'p' && !isBasePart(picked) && !C.partOn(picked.id, w.type)))) ? ' tg' : '') + (fit ? ' fit' : '') + (st0 ? ' pr-' + promHold(k) : '') +
       (lk ? (lk.l > 0 ? ' locked' : ' warn-lock') : '') + (cr ? ' warn-corr' : '');
     // 남는 빛의 숨 위상: 진화가 끝난 때부터 (다시 그려도 이어진다)
     const st = w && w.evo ? `--wc:${C.WEAPONS[w.type].color};--eb:-${(((now - (evoBorn.get(w) || 0)) / 1000) % 8.8).toFixed(2)}s${ev ? ev.style : ''}` : '';
@@ -873,6 +879,7 @@ function renderWeapons() {
     if (gz) h += `<span class="ghic">${GHOST_SVG(15)}</span>`;
     else if (w && !closed && shBoss(w)) h += `<span class="ghic shic" aria-label="방패에 막힘">${SHD_SVG(15)}</span>`;
     if (fit) h += `<span class="fitic">${FIT_SVG(14)}</span>`;
+    if (st0 && !closed) h += promTagOf(k);
     if (pw) h += pathTagHtml(w, now);
     if (wl) h += `<span class="abic lk">${LOCK_SVG(18)}</span><i class="cd" style="${cdStyle(lk.w)}"></i>`;
     if (cr) h += `<span class="abic cr"><b>-5</b></span><i class="cd" style="${cdStyle(S.corr.t)}"></i>`;
@@ -886,14 +893,12 @@ function renderWeapons() {
    무기 칸이 띠 높이만큼 내려오고, 다음 웨이브가 되면 거꾸로 (CSS #app.bandon). 띠 높이 = 예전 설명 줄 자리 */
 let bandOnNow = false, bandH = '';
 // 기지 그림(무기 칸처럼 아래에 강화 단계) | 증강 문장 | 한 줄에 걸린 파츠 방패 4개와 알약 이름표
-const BAND_SH = 'M12 1.2l9.6 3.4v6.6c0 5.700-4 9.700-9.600 11.600C6.400 20.900 2.400 16.900 2.400 11.200V4.600z';
-const BAND_EMPTY = `<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="${BAND_SH}" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="2 1.6" stroke-linejoin="round"/></svg>`;
 function bandHtml() {
   const b = C.S.base, st = stoneSel();
   return `<span class="bb-hd"><span class="bb-ico">${BASEICON(26)}</span><b>+${b.lv}</b></span><span class="bb-ag">${augEmblem(b.augs, 34)}</span><span class="bb-r">`
     + b.parts.map((p, j) => p
-      ? `<span class="bb-k g${p.g}${bandInc && bandInc.j === j ? ' inc' : ''}${st && promCan({ k: 'base', p: j }) ? ' prc' : ''}" data-bp="${j}"><i class="bb-ki">${partIcon(p.id, 30)}${spMark(p.id)}</i><small>${C.PARTS[p.id].name}</small></span>`
-      : `<span class="bb-k em" data-bp="${j}"><i class="bb-ki">${BAND_EMPTY}</i><small>빈 파츠</small></span>`).join('') + '</span>';
+      ? `<span class="bb-k g${p.g}${bandInc && bandInc.j === j ? ' inc' : ''}${st ? ' pr-' + promSt({ k: 'base', p: j }) : ''}" data-bp="${j}"><i class="bb-ki">${partIcon(p.id, 30)}${spMark(p.id)}${st ? promTag({ k: 'base', p: j }) : ''}</i><small>${C.PARTS[p.id].name}</small></span>`
+      : `<span class="bb-k em${st ? ' pr-no' : ''}" data-bp="${j}"><i class="bb-ki">${ghostPart(1, 36)}</i><small>빈 파츠</small></span>`).join('') + '</span>';
 }
 function renderBand() {
   const S = C.S; if (!S || !S.pipe || !bandOnNow) return;   // 웨이브 중에는 띠가 접혀 있어 그대로 둔다 (펼 때 bandSync 가 다시 그린다)
@@ -902,9 +907,8 @@ function renderBand() {
 function bandSync() {
   const S = C.S, on = !!S && !!S.pipe && (mode === 'play' || mode === 'pause') && !!S.prep && S.prep.phase === 'rest' && !S.over && !(pOut && !pOut.sw && m3t);
   const it = !on ? null : sel && sel.from === 'inv' ? S.inv[sel.i] : drag && drag.active && drag.src.from === 'inv' ? S.inv[drag.src.i] : null, tg = !!it && isBasePart(it);
-  const tp = !!it && it.kind === 'i' && it.id === 'stone' && promAts('base').some(promCan);   // 승급석: 승급할 수 있는 기지 파츠가 있으면 띠도 빛남
   if (tg !== bandEl.classList.contains('tg')) { bandEl.classList.toggle('tg', tg); elW.classList.toggle('dimb', tg); }
-  if (tp !== bandEl.classList.contains('tgp')) bandEl.classList.toggle('tgp', tp);   // 기지 파츠를 고르거나 끄는 중: 띠가 빛나고 무기 칸은 옅게
+  // 기지 파츠를 고르거나 끄는 중: 띠가 빛나고 무기 칸은 옅게
   if (on === bandOnNow) return;
   bandOnNow = on; $('#app').classList.toggle('bandon', on); bandEl.tabIndex = on ? 0 : -1;
   if (!on) bandInc = null;
@@ -1474,7 +1478,7 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   if (meltable && meltSet.has(i)) { cls += ' msel'; inner += `<span class="mchk"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg></span>`; }
   else if (meltable) inner += '<span class="mcue"><i></i><i></i></span>';
   if (!mv && sel && sel.from === 'inv' && sel.i === i) cls += ' sel';
-  else if (!mv && stoneSel() && promCan(i)) cls += ' tg';   // 승급석을 고름: 승급할 수 있는 파츠
+  else if (!mv && it && stoneSel()) { cls += ' pr-' + promSt(i); inner += promTag(i); }   // 승급석을 고름: 승급할 수 있는 파츠, 승급석이 모자란 파츠, 대상이 아닌 것
   if (i === newCell) cls += ' new';
   if (it && incoming.has(it)) cls += ' incoming';
   return `<button type="button" class="${cls}" data-inv="${i}" aria-label="인벤토리 ${i + 1}번 칸${meltable && meltSet.has(i) ? ' 선택됨' : ''}">${inner}</button>`;
@@ -1545,7 +1549,7 @@ function invHtml() {
     if (it && isBasePart(it)) { cols = up ? ' three2' : ' two2'; acts = '<button type="button" class="btn primary" data-act="bequip">기지에 장착</button>' + up + melt; }
     else if (it && it.kind === 't') { cols = ' two2'; acts = '<button type="button" class="btn primary gold" data-act="useTicket">사용</button>' + dropBtn(sel.i); }
     else if (it && it.kind === 'i') {          // 아이템 (T25): 승급석은 파츠 쪽에서, 증강 재선택권은 무기 칸을 눌러 쓴다. 버리기는 두 번 눌러야 실행 (사용자 2026-12-08)
-      const t = it.id === 'stone' ? '승급할 파츠를 고르세요' : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : '';
+      const t = it.id === 'stone' ? PROM_LB[promAny()] : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : '';
       cols = ' two2';
       acts = (t ? `<button type="button" class="btn off" disabled>${t}</button>` : `<button type="button" class="btn primary" data-act="useItem">${C.BOXES[it.id] ? '열기' : '사용'}</button>`);
       if (it.id === 'stone' && promAts('base').some(promCan)) { cols = ' three2'; acts += '<button type="button" class="btn" data-act="promBase">기지 파츠</button>'; }
@@ -1668,19 +1672,20 @@ function fgChips(k0) {   // 무기 고르기 줄 (무기 칸 5개와 같은 순�
     ? `<button type="button" class="fg-chip${k === k0 ? ' on' + coreCls() : ''}${w.evo ? ' evo' : ''}" data-fw="${k}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 22, evN(w))}<b style="color:${C.WEAPONS[w.type].color}">${lvTxt(w)}</b></button>`
     : '<span class="fg-chip empty"></span>').join('')}</div>`;
 }
-// 빈 파츠 칸 (T16b): 인벤토리에 이 칸에 달 수 있는 파츠가 있으면 강조색 점선이 숨 쉬고 가운데 + (글 없음).
+// 빈 파츠 칸 (T16b): 인벤토리에 이 칸에 달 수 있는 파츠가 있으면 강조색 점선이 숨 쉬고 톱니 귀퉁이에 + 표식. 무슨 칸인지 알게 톱니 그림과 글은 늘 남긴다 (T55b).
 // 고르는 목록(wpickHtml)과 같은 기준에, 범위 무기 전용 파츠는 범위 공격이 있는 무기만. 잘 맞는지(파츠 추천)와는 따로
-const FPT_ADD = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 6.5v11M6.5 12h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const FPT_ADD = `<i class="fpa"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></i>`;
 function partAddable(w) {   // w = 무기 (없으면 기지)
   const area = w ? C.stats(w).capOn : false;
   return C.S.inv.some(it => it && it.kind === 'p' && isBasePart(it) === !w && (!w || ((!C.PARTS[it.id].area || area) && C.partOn(it.id, w.type))));
 }
 function fgParts(parts, w) {
   const can = parts.includes(null) && partAddable(w);
+  const gh = (add) => `<span class="fpg">${ghostPart(!w, 26)}${add}</span><small>빈 파츠</small>`;
   return `<div class="fg-parts n${parts.length}">${parts.map((p, k) => p
-    ? `<button type="button" class="fpt g${p.g}" data-wpart="${k}">${partIcon(p.id, 22)}${spMark(p.id)}<small>${C.PARTS[p.id].name}</small></button>`
-    : can ? `<button type="button" class="fpt empty can" data-wpart="${k}" aria-label="파츠 장착">${FPT_ADD}</button>`
-    : `<button type="button" class="fpt empty" data-wpart="${k}">파츠</button>`).join('')}</div>`;
+    ? `<button type="button" class="fpt g${p.g}" data-wpart="${k}">${promCan({ k: w ? wmodal : 'base', p: k }) ? promTag({ k: w ? wmodal : 'base', p: k }) : ''}${partIcon(p.id, 22)}${spMark(p.id)}<small>${C.PARTS[p.id].name}</small></button>`
+    : can ? `<button type="button" class="fpt empty can" data-wpart="${k}" aria-label="빈 파츠 칸, 장착할 수 있는 파츠 있음">${gh(FPT_ADD)}</button>`
+    : `<button type="button" class="fpt empty" data-wpart="${k}">${gh('')}</button>`).join('')}</div>`;
 }
 // 강화 버튼: 비용 · 성공 확률 (보유 재화는 장면 위쪽에)
 function fgUp(t, act) {
@@ -1727,7 +1732,7 @@ function fgEvo(w) {
     const n = C.skillPoints(w).left;
     return `<button type="button" class="btn evob skill${C.skLeft(w) > 0 ? ' has' : ''}" data-act="skOpen" ${st}>${body(evoEmbSkill(c, 30), '스킬', `<b class="ex-f">${skForm(w).name}</b> 스킬을 찍습니다`, '남은 포인트', n)}</button>`;
   }
-  if (w.lv >= C.CFG.evoLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', '두 형태 중 하나를 골라<br>스킬을 엽니다', '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
+  if (w.lv >= C.CFG.evoLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', '두 진화 형태 중 하나를<br>골라 스킬을 엽니다', '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
   return `<button type="button" class="btn evob locked" disabled ${st}>${body(evoEmbLock(w.type, c, 30, w.lv), '진화', `${C.CFG.evoLv}강이 되면 진화해서<br>스킬을 찍을 수 있습니다`, '강화', `${w.lv}<i>/${C.CFG.evoLv}</i>`)}</button>`;
 }
 // 교체 버튼 (T13f): 진화 전에만. 30강 전에는 잠긴 버튼
@@ -1930,9 +1935,9 @@ function evoHtml() {
     <div class="evo-w"><span class="evo-ic">${icon(w.type, 40)}</span><span class="evo-arr">${ARROW}</span><span class="evo-ic${b ? ' on' : ' q'}">${b ? icon(w.type, 40, evoF + 1) : '?'}</span>
       <div class="evo-nm"><b style="color:${d.color}">${d.name}</b><span>+${w.lv} → ★+${w.lv}</span></div></div>
     <div class="evfs">${cards}</div>
-    <div class="evfd">${b ? `<p>${SK_BRD[w.type + ':' + b.name]}</p><div class="evns">${list}</div>` : '<p class="dim">형태를 고르세요</p>'}</div>
+    <div class="evfd">${b ? `<p>${SK_BRD[w.type + ':' + b.name]}</p><div class="evns">${list}</div>` : '<p class="dim">진화 형태를 고르세요</p>'}</div>
     <div class="evo-cost${c.reason === 'gold' ? ' short' : ''}"><b>◆ ${fmtInt(c.cost)}</b><span>보유 <b>${fmtInt(c.have)}</b></span></div>
-    <ul class="evo-list"><li>강화 단계와 능력은 그대로</li><li>고른 형태는 바꿀 수 없음</li></ul>
+    <ul class="evo-list"><li>강화 단계와 능력은 그대로</li><li>고른 진화 형태는 바꿀 수 없음</li></ul>
     <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="evoOk"${ok ? '' : ' disabled'}>${c.reason === 'gold' ? `◆ ${fmtInt(c.cost - c.have)} 부족` : b ? euRo(b.name) + ' 진화' : '진화'}</button><button type="button" class="btn" data-act="evoClose">닫기</button></div></div>`;
 }
 // 무기 교체 창 (T13f): 바꿀 종류를 누르고 '교체한다'. 지금 종류는 같은 자리에 흐리게 (고를 수 없음)
@@ -2592,7 +2597,7 @@ function testHtml() {
     <div class="tgrid">
       <button type="button" class="btn${off(!any)}" data-act="testMax">모두 최고 강화</button>
       <button type="button" class="btn${off(!any)}" data-act="testEvo">모두 진화</button>
-      <button type="button" class="btn${off(!(any && S.slots[k].evo))}" data-act="testForm">형태 바꾸기 ${wn}</button>
+      <button type="button" class="btn${off(!(any && S.slots[k].evo))}" data-act="testForm">진화 형태 바꾸기 ${wn}</button>
       <button type="button" class="btn${off(!evo)}" data-act="testSkReset">스킬 초기화</button>
       <button type="button" class="btn${off(!any)}" data-act="testAug">증강 뽑기 ${wn}</button>
       <button type="button" class="btn" data-act="testBMax">기지 100강</button>
@@ -2972,7 +2977,7 @@ function helpHtml() {
       <p class="hnote">강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다. 옆의 <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 이어서 강화하고, 다시 누르면 멈춥니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
-      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.skEnd}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
+      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 진화 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.skEnd}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
     const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
       <p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
     body = sec('상점', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);
@@ -3983,6 +3988,16 @@ let prm = null;                             // { k: 파츠를 고르는 무기 �
 const PRM = { hit: 520, end: 1380 };        // 카드가 합쳐지는 때, 끝 (ms)
 const stoneSel = () => { const it = sel && sel.from === 'inv' ? C.S.inv[sel.i] : null; return !!it && it.kind === 'i' && it.id === 'stone'; };
 const promCan = (at) => { const f = C.promoteInfo(at); return !!f && f.have >= f.need; };
+/* 승급석을 고른 동안의 표시 (T55b). 파츠마다 셋 가운데 하나: ok 지금 승급할 수 있음(초록 실선 + 승급석과 같은 위 화살 표식, '장착 가능'의 점선과 다름),
+   lk 승급석이 모자람(조금 옅게 + 보유/필요), no 대상이 아님(많이 옅게). 무기 칸은 달린 파츠 가운데 가장 나은 것 */
+const PROM_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l7-7 7 7M5 20l7-7 7 7"/></svg>`;
+const PROM_LB = { ok: '파츠를 고르세요', lk: '승급석이 모자랍니다', no: '승급할 파츠가 없습니다' };
+const promSt = (at) => { const f = C.promoteInfo(at); return !f ? 'no' : f.have >= f.need ? 'ok' : 'lk'; };
+const promTag = (at) => { const f = C.promoteInfo(at); return !f ? '' : f.have >= f.need ? `<span class="prt">${PROM_SVG(12)}</span>` : `<span class="prt lk">${f.have}/${f.need}</span>`; };
+const promBest = (k) => promAts(k).sort((a, b) => C.promoteInfo(a).need - C.promoteInfo(b).need)[0];   // 승급석이 가장 적게 드는 파츠 자리
+const promHold = (k) => { const a = promBest(k); return a ? promSt(a) : 'no'; };
+const promTagOf = (k) => { const a = promBest(k); return a ? promTag(a) : ''; };
+const promAny = () => { const L = C.S.inv.map((_, i) => promSt(i)).concat(C.S.slots.map((_, k) => promHold(k)), promHold('base')); return L.includes('ok') ? 'ok' : L.includes('lk') ? 'lk' : 'no'; };
 const promHolder = (k) => k === 'base' ? C.S.base : C.S.slots[k];
 const promAts = (k) => { const h = promHolder(k); return h ? h.parts.map((_, p) => ({ k, p })).filter(a => C.promoteInfo(a)) : []; };   // 그 무기·기지에 달린, 승급할 수 있는 파츠 자리
 const promPart = (at) => typeof at === 'number' ? C.S.inv[at] : promHolder(at.k).parts[at.p];
@@ -3996,7 +4011,7 @@ function promHtml() {
   const at = prm.at, k = at == null ? prm.k : typeof at === 'number' ? null : at.k, h = k == null ? null : promHolder(k);
   const nm = !h ? '인벤토리' : k === 'base' ? `<b class="bcol">기지 +${h.lv}</b>` : `<b style="color:${C.WEAPONS[h.type].color}">${C.WEAPONS[h.type].name} ${lvTxt(h)}</b>`;
   const head = `<div class="wm-head"><div><span class="nm">승급</span><span class="st">${nm}${at == null ? '의 파츠를 고르세요' : ''}</span></div></div>`;
-  if (at == null) return `<div class="modal wm prm">${head}<div class="plist">${promAts(k).map(a => partRow(h.parts[a.p], `data-prm="${a.p}"`)).join('')}</div>
+  if (at == null) return `<div class="modal wm prm">${head}<div class="plist">${promAts(k).map(a => partRow(h.parts[a.p], `data-prm="${a.p}"`, false, false, promTag(a))).join('')}</div>
     <button type="button" class="btn" data-act="promNo">닫기</button></div>`;
   const p = promPart(at), np = Object.assign({}, p, { g: p.g + 1 }), f = C.promoteInfo(at), ok = f.have >= f.need, a = partItem(p), b = partItem(np, p), nx = prm.n; prm.n = 0;
   return `<div class="modal wm prm${nx ? ' nx' : ''}">${head}
@@ -4047,6 +4062,7 @@ function tapInv(i) {                      // 누르면 고르기만 한다. 다�
   if (stoneSel() && !prepWave() && C.promoteInfo(i)) return promOpen(i);   // 승급석을 고른 채로 파츠를 누름
   sel = !it || (sel && sel.from === 'inv' && sel.i === i) ? null : { from: 'inv', i };
   if (sel) Snd.play('tap');
+  if (stoneSel()) { const a = promAny(); if (a !== 'ok') say(PROM_LB[a] + '.', true); }
   renderWeapons(); renderBottom();
 }
 // 황금 티켓 사용 (고른 뒤 사용 버튼): 다음 보스가 황금체 (천칭 차례면 그다음)
@@ -4536,7 +4552,7 @@ window.addEventListener('pointermove', (ev) => {
     // 끄는 동안에는 화면 요소를 새로 만들지 않는다. 손가락이 닿은 요소가 사라지면
     // 일부 기기에서 이후 터치 신호가 끊겨 끌기가 멈추기 때문이다.
     sel = null; confirmDrop = false; msg = '';
-    document.querySelectorAll('#weapons .sel, #weapons .tg, #bottom .sel').forEach(e => e.classList.remove('sel', 'tg'));
+    document.querySelectorAll('#weapons .sel, #weapons .tg, #bottom .sel, .pr-ok, .pr-lk, .pr-no').forEach(e => e.classList.remove('sel', 'tg', 'pr-ok', 'pr-lk', 'pr-no'));
     const el = drag.src.el, r = el.getBoundingClientRect();
     const g = document.createElement('div');
     g.className = 'ghost' + (el.classList.contains('kp') ? ' ' + [...el.classList].filter(c => /^g\d$/.test(c)).join(' ') : '');
