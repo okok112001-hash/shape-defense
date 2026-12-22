@@ -446,15 +446,16 @@ function wShape(type, a, c) {
 // 칼 (T53c3): b 날, g 날밑과 손잡이, s 날 + 손잡이의 윤곽 (칼끝이 오른쪽 위)
 const KAL = { b: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z', g: 'M4.600 13.200L10.900 19.500M6.700 17.300L2.800 21.200',
   s: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L10.900 19.500L10 20.400L7.300 17.900L3.600 21.900L2.100 20.400L6.100 16.700L3.700 14.100L4.600 13.200L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z' };
+const KALT = { b: 'M21.500 2.500C20.600 8 16 13 9.200 17.200L7 15C12 11.800 17 7.600 21.500 2.500Z', g: 'M5.400 13.900L10.200 18.700M7.300 16.800L3.300 20.900', s: 'M21.500 2.500C20.600 8 16 13 9.200 17.200L10.200 18.700L9.300 19.500L7.700 17.900L4 21.600L2.600 20.200L6.300 16.500L4.600 14.800L5.400 13.900L7 15C12 11.800 17 7.600 21.500 2.500Z' };   // 난무의 가는 칼
 const KALX = (p) => `<g transform="translate(24 0) scale(-1 1)">${p}</g>`;
 // 형태마다 다른 진화 무기 그림: 무기: [[그림(a, c), 윤곽(a)], … 형태 차례]. 없으면 기본 도형
 //   칼 발도: 칼집에서 막 뽑히는 칼과 번쩍임 / 난무: 엇갈린 두 자루
 const EVSH = {
   blade: [
-    [(a, c) => `<path d="M1.600 19.700L10.300 11l2.700 2.700L4.300 22.400Z" ${a}/><path d="M11.700 12.300L16.300 7.700" stroke="${c}" stroke-width="2.600"/><path d="M13.700 5.100L18.900 10.300M16.800 7.200L21.800 2.200" stroke="${c}" stroke-width="1.900" stroke-linecap="round"/><path d="M7.600 3.200Q8.200 6.300 11.300 6.900Q8.200 7.500 7.600 10.600Q7 7.500 3.900 6.900Q7 6.300 7.600 3.200Z" fill="${c}"/>`,
-      (a) => `<path d="M1.600 19.700L10.300 11L11 11.700L15.100 7.600L13 5.900L14.300 4.400L16.600 6.200L21.100 1.700L22.400 3L18 7.500L19.700 9.700L18.200 11L16.400 8.900L12.300 13L13 13.700L4.300 22.400Z" ${a}/>`],
-    [(a, c) => { const p = `<path d="${KAL.b}" ${a}/><path d="${KAL.g}" fill="none" stroke="${c}" stroke-width="1.700" stroke-linecap="round"/>`; return p + KALX(p); },
-      (a) => { const p = `<path d="${KAL.s}" ${a}/>`; return p + KALX(p); }]],
+    [(a, c) => `<path d="M1.600 19.700L7.600 13.700l2.700 2.700L4.300 22.400Z" ${a}/><path d="M9.100 14.900L16.300 7.700" stroke="${c}" stroke-width="2.200"/><path d="M13.700 5.100L18.900 10.300M16.800 7.200L21.800 2.200" stroke="${c}" stroke-width="1.900" stroke-linecap="round"/><path d="M6.800 4.400Q7.400 7.500 10.500 8.100Q7.400 8.700 6.800 11.800Q6.200 8.700 3.100 8.100Q6.200 7.500 6.800 4.400Z" fill="${c}"/>`,
+      (a) => `<path d="M1.600 19.700L7.600 13.700L8.300 14.400L15.100 7.600L13 5.900L14.300 4.400L16.600 6.200L21.100 1.700L22.400 3L18 7.500L19.700 9.700L18.200 11L16.400 8.900L9.600 15.700L10.300 16.400L4.300 22.400Z" ${a}/>`],
+    [(a, c) => { const p = `<path d="${KALT.b}" ${a}/><path d="${KALT.g}" fill="none" stroke="${c}" stroke-width="1.600" stroke-linecap="round"/>`; return p + KALX(p); },
+      (a) => { const p = `<path d="${KALT.s}" ${a}/>`; return p + KALX(p); }]],
 };
 const evShape = (type, f, a, c) => (EVSH[type] && EVSH[type][f] ? EVSH[type][f][0](a, c) : wShape(type, a, c));
 const evOutline = (type, f, a) => (EVSH[type] && EVSH[type][f] ? EVSH[type][f][1](a) : wOutline(type, a));
@@ -479,7 +480,7 @@ function icon(type, size, evo, form) {   // form: 진화한 형태 (0·1). 형�
   const a = `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`;
   let p = shape(a);
   // 진화한 무기: 바깥에 한 겹 더 굵은 윤곽과 빛무리
-  if (evo) p = `<g opacity=".6">${shape(`fill="none" stroke="${c}" stroke-width="5.2" stroke-linejoin="round"`)}</g>` + p;
+  if (evo) { const own = EVSH[type] && EVSH[type][form]; p = `<g opacity="${own ? '.35' : '.6'}">${(own ? own[1] : shape)(`fill="none" stroke="${c}" stroke-width="${own ? 4 : 5.2}" stroke-linejoin="round"`)}</g>` + p; }   // 형태 그림은 선이 많아 빛무리를 가늘게
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"${evo ? ` class="evoic" style="--wc:${c};overflow:visible"` : ''}>${p}</svg>`;
 }
 const lvTxt = (o) => (o.evo ? '★+' : '+') + o.lv;   // 진화한 무기는 ★+단계
