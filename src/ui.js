@@ -2791,7 +2791,7 @@ function helpHtml() {
       <p class="hnote">강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
-      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.maxLv}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
+      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.skEnd}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
     const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
       <p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
     body = sec('상점', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);

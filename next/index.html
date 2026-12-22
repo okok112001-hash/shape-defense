@@ -2267,7 +2267,7 @@ let H = 520;
 const GRADES = ['일반', '희귀', '영웅', '전설'];
 const CFG = {
   invSize: 15,        // 인벤토리 칸 수 (답답하면 여기만 바꾸면 됨)
-  maxLv: 100,         // 기지의 끝이자 스킬 포인트가 끝나는 무기 단계 (진화한 무기는 그 뒤로도 공격력만 조금씩 오른다)
+  maxLv: 100,         // 기지의 끝이자 무기 공격력이 한 단계에 5%씩 오르는 끝 (진화한 무기는 그 뒤로도 공격력만 조금씩 오른다)
   evoLv: 50,          // 이 단계에서 진화한다 (T53c, 사용자 2026-12-22). 진화 전 무기는 여기서 멈추고, 진화하면 단계를 초기화하지 않고 이어 간다
   baseHp: 100,
   startGold: 80,
@@ -2282,7 +2282,8 @@ const CFG = {
                       // 봇 96판 생존 중앙값이 바꾸기 전(17.0분)과 비슷하도록 맞춘 값 (1.15: 18.0분, 1.2: 16.2분, 1.3: 14.1분. T11)
   augEvery: 10,       // 증강을 고르는 간격 (무기·기지, T53b1: 5 -> 10)
   augTop: 50,         // 증강 등급 확률이 다 오르는 단계. 이 단계부터는 전설 하나 확정 + 나머지 영웅 이상 (rollAugs)
-  skEvery: 5,         // 진화한 무기가 스킬 포인트를 받는 간격 (진화할 때 1점 + 간격마다 1점 = maxLv 까지 11점)
+  skEvery: 5,         // 진화한 무기가 스킬 포인트를 받는 간격 (진화할 때 1점 + 간격마다 1점, skEnd 까지)
+  skEnd: 95,          // 스킬 포인트를 받는 마지막 단계 = 모두 10점 (사용자 2026-12-22. 100강에 줄 것은 T53 이 다 끝난 뒤 사용자가 정함)
   extraShotMul: 0.32,
   meltPts: [20, 50, 120, 300],   // 용해로: 등급별로 파츠를 녹여 얻는 게이지
   craftCost: 100,            // 제조 기본 게이지 (BAL.craftCost(k)의 기준)
@@ -2599,7 +2600,7 @@ function partTag(id) { const D = PARTS[id]; return !D || !D.sp ? '' : D.sp === '
 function augDesc(a) { const D = AUGS[a.id], x = val(D, a.g); return D.d(x[0], x[1], x[2]); }
 
 /* ---------- 진화와 스킬 ---------- */
-// 진화한 무기는 진화할 때 1개, 그 뒤 5강마다 스킬 포인트 1개를 받는다(모두 11개, T53c). T33a 부터 나무(가지 1~5, 노드마다 부모·최대 랭크·점수·택일 묶음, TREE).
+// 진화한 무기는 진화할 때 1개, 그 뒤 5강마다 스킬 포인트 1개를 받는다(모두 10개, T53c). T33a 부터 나무(가지 1~5, 노드마다 부모·최대 랭크·점수·택일 묶음, TREE).
 // T33k 부터 모든 무기가 무기별 나무다(예전 줄 모양 뿌리 5·윗단 5·궁극 3점과 SK_MAX·SK_COST·mkNode 는 지움).
 // 노드마다 고유한 효과(NEWSK)를 쓴다. 증강 효과를 나눠 담던 예전 방식(SR/SU/SC, skVals)은 T5d 에서 지웠다.
 // 예전 궁극의 핵심 수치 배수 (지금 노드는 쓰지 않음, 도구 value.js 의 예전 모델만)
@@ -2626,14 +2627,14 @@ const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 //   flame: 화염 산탄 랭크당 초당 화상. sea: 불바다 랭크당 초당 피해. drg: 용 머리 피해
 //   mine: 산탄 지뢰 랭크당 피해. mcd·mmx: 빠른 매설 랭크당 설치 간격 단축(초)·최대 개수. chain: 연쇄 지뢰 랭크당 작은 지뢰 피해 (지뢰 피해 배수)
 //   clay: 크레모아 피해 배수 (지뢰 피해에 곱함), clR·clA: 쇠구슬이 닿는 길이·반각, clT: 알아채는 길이, clArm: 깔리고 작동하기까지(초). slugSp: 슬러그탄 속도(보통 탄 900)
-const SG = { slug: 0.34, ag: 0.22, hr: 0.035, flame: 0.16, sea: 0.07, drg: 2.8, mine: 0.56, mcd: 0.9, mmx: 1, chain: 0.2, clay: 2.2, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
+const SG = { slug: 0.34, ag: 0.22, hr: 0.035, flame: 0.16, sea: 0.07, drg: 2.8, mine: 0.56, mcd: 0.9, mmx: 1, chain: 0.2, clay: 1.7, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. lens·lensN·lensW: 집광 랭크당 한 번 맞을 때마다 쌓이는 피해·최대 횟수·이어지는 시간(초)
 //   alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당). odCd·odT·odM: 과부하 간격·지속·피해 배수
 //   pr: 굴절 랭크당, 뚫은 적이 낸 갈래 하나 (T53c: 첫 적만 갈라지던 0.065 와 세기가 같게). mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
 //   melt: 용융선 랭크당 초당. emb: 잔열 랭크당 초당 화상. vap: 소멸 문턱
 //   chN·chT·chW: 냉기 빔 얼어붙는 겹 수·랭크당 얼림(초)·겹이 남는 시간(초). spR: 서리 번짐 반경 (랭크 = 번지는 횟수). shD·shA·shR: 얼음 파편 언 적 추가 피해·둘레 피해, 반경
-const LS = { holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.8, odCd: 8, odT: 2.5, odM: 4,
+const LS = { holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.74, odCd: 8, odT: 2.5, odM: 3.5,
   pr: 0.022, mir: 0.15, rbM: 1.5, melt: 0.09, emb: 0.12, vap: 0.3, chN: 3, chT: 1.2, chW: 3, spR: 100, shD: 0.25, shA: 0.1, shR: 70 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   nv·nvR: 초신성 랭크당 피해 배수·범위 배수 (범위 x(1.4 + nvR r), NOVA_N 번째 파동). echo: 이중 파동 랭크당 확률. twM: 쌍성 둘째 폭발 배수 (TWIN_N 번째마다). halo·haloT: 잔광 초당 피해·시간
@@ -2862,23 +2863,25 @@ function TREE(lines, hold) {
 }
 // 무기별 형태 둘 (T53c, 사용자와 정함 2026-12-22. 설계서 docs/overhaul.md 1절). 노드의 효과는 docs/evolution2.md 5절
 // 50강에서 둘 중 하나로 진화하고(w.form = 0·1), 그 형태의 노드만 찍을 수 있다
+// 점수 (사용자 2026-12-22): 받는 포인트는 10, 형태마다 약 14점이라 다 못 찍고 고른다. 남는 포인트가 없게 1점짜리 랭크의 합(큰 노드 뒤에 있는 것과 택일은 빼고)이
+//   10 이상이어야 한다: 큰 노드(2~3점)를 안 찍어도 늘 1점씩 쓸 데가 있다 (검사 evo_test.js 1b)
 const SIDE = { par: null };   // 곁가지의 첫 노드
 const SKILLS0 = {
   blaster: [LINE('탄막', [SN('gatling', 3), SN('spray', 1, 3), SN('heatw', 1, 3, { alt: 'bA' }), SN('endless', 1, 3, { par: 'spray', alt: 'bA' })]),
-            LINE('기폭', [SN('stick', 3), SN('pfspread', 2), SN('uboom', 3), SN('pfmove', 1, 3)])],
+            LINE('기폭', [SN('stick', 3), SN('pfspread', 2), SN('uboom', 3), SN('pfmove', 1, 3, { par: 'pfspread' })])],
   shotgun: [LINE('강타', [SN('slugb', 3), SN('twoshot', 1, 2), SN('homer', 1, 3)]),
-            LINE('함정', [SN('mineb', 3), SN('quickm', 2), SN('chainm', 3), SN('clay', 1, 3)])],
-  laser:   [LINE('끈질긴 빛', [SN('holdb', 3), SN('lens', 2), SN('always', 1, 3), SN('overload', 1, 3)]),
+            LINE('함정', [SN('mineb', 3), SN('quickm', 2), SN('chainm', 3), SN('clay', 1, 3, { par: 'quickm' })])],
+  laser:   [LINE('끈질긴 빛', [SN('holdb', 3), SN('always', 1, 3), SN('overload', 1, 3), SN('lens', 2, 1, { par: 'holdb' })]),
             LINE('프리즘', [SN('prismb', 3), SN('mirror', 2), SN('rainbow', 1, 3)])],
-  pulse:   [LINE('특이점', [SN('fieldb', 3), SN('well', 2), SN('collapse', 1, 3, { alt: 'pG' }), SN('antigrav', 1, 3, { par: 'well', alt: 'pG' }), SN('novab', 3, 1, SIDE)]),
-            LINE('보루', [SN('buffer', 3), SN('guard', 2), SN('timewarp', 1, 3), SN('ripple', 3, 1, SIDE)])],
+  pulse:   [LINE('특이점', [SN('fieldb', 3), SN('well', 2), SN('collapse', 1, 3, { alt: 'pG' }), SN('antigrav', 1, 3, { par: 'well', alt: 'pG' }), SN('novab', 3, 1, SIDE), SN('echo', 2)]),
+            LINE('보루', [SN('buffer', 3), SN('guard', 2), SN('timewarp', 1, 3), SN('ripple', 3, 1, SIDE), SN('rwmulti', 2)])],
   mortar:  [LINE('초토화', [SN('nukeb', 3), SN('shockw', 2), SN('reactor', 1, 3, { alt: 'mA' }), SN('fallout', 1, 3, { par: 'shockw', alt: 'mA' })]),
             LINE('땅울림', [SN('crackb', 3), SN('aftersh', 2), SN('bigquake', 1, 3, { alt: 'mB' }), SN('delayf', 1, 3, { par: 'aftersh', alt: 'mB' })])],
-  tesla:   [LINE('갈래 번개', [SN('chainb', 3), SN('multid', 2), SN('stepup', 1, 3), SN('arcb', 3, 1, SIDE)]),
+  tesla:   [LINE('갈래 번개', [SN('chainb', 3), SN('multid', 2), SN('stepup', 1, 3), SN('arcb', 3, 1, SIDE), SN('longarc', 2)]),
             LINE('떠돌이 번개', [SN('ballb', 3), SN('spark', 2), SN('twinball', 1, 3, { alt: 'tA' }), SN('devour', 1, 3, { par: 'spark', alt: 'tA' })])],
-  rail:    [LINE('표적', [SN('laserm', 3), SN('markv', 2), SN('crack', 1, 3)]),
+  rail:    [LINE('표적', [SN('laserm', 3), SN('markv', 2), SN('crack', 1, 3), SN('burst', 3, 1, SIDE), SN('beacon', 3, 1, SIDE)]),
             LINE('연쇄 처치', [SN('overkill', 3), SN('relay', 2), SN('streak', 1, 3)])],
-  acid:    [LINE('녹아내림', [SN('strongac', 3), SN('dsvb', 2), SN('wangsu', 1, 3), SN('expose', 3, 1, SIDE)]),
+  acid:    [LINE('녹아내림', [SN('strongac', 3), SN('dsvb', 2), SN('wangsu', 1, 3), SN('expose', 3, 1, SIDE), SN('vital', 2)]),
             LINE('살아 있는 산', [SN('blob', 3), SN('breed', 2), SN('kingb', 1, 3), SN('stickac', 3, 1, SIDE)])],
 };
 // 형태에 들지 않은 예전 가지. 게임에서는 찍을 수 없고 기구와 검사만 남아 있다
@@ -2888,17 +2891,16 @@ const SK_HOLD = {
   shotgun: [LINE('용의 숨결', [SN('flameb', 3), SN('sea', 2), SN('dragon', 1, 3)])],
   laser:   [LINE('달군 바닥', [SN('meltb', 3), SN('ember', 2), SN('vanish', 1, 3)]),
             LINE('냉동 광선', [SN('frostb', 3), SN('frostsp', 2), SN('shatter', 1, 3)])],
-  pulse:   [LINE('대폭발', [SN('echo', 2, 1, { par: 'novab' }), SN('twinstar', 1, 3, { alt: 'pA' }), SN('afterg', 1, 3, { par: 'echo', alt: 'pA' })]),
+  pulse:   [LINE('대폭발', [SN('twinstar', 1, 3, { par: 'echo', alt: 'pA' }), SN('afterg', 1, 3, { par: 'echo', alt: 'pA' })]),
             LINE('공전', [SN('orbb', 3), SN('reson', 2), SN('meteor', 1, 3)]),
-            LINE('파문', [SN('rwmulti', 2, 1, { par: 'ripple' }), SN('rwback', 1, 3)])],
+            LINE('파문', [SN('rwback', 1, 3, { par: 'rwmulti' })])],
   mortar:  [LINE('항공 지원', [SN('carpet', 3), SN('bombbay', 1, 3), SN('airstrike', 1, 3)]),
             LINE('미사일', [SN('missile', 3), SN('mirv', 2), SN('twinm', 1, 3)])],
   tesla:   [LINE('폭풍', [SN('thunderb', 3), SN('efield', 2), SN('cloud', 1, 3)]),
-            LINE('전깃줄', [SN('longarc', 2, 1, { par: 'arcb' }), SN('hvarc', 1, 3)])],
-  rail:    [LINE('겹쳐 쏘기', [SN('burst', 3), SN('twinsn', 2), SN('multiaim', 1, 3)]),
-            LINE('탐지', [SN('beacon', 3), SN('bwatch', 2), SN('bboom', 1, 3)])],
-  acid:    [LINE('궂은 날씨', [SN('rainb', 3), SN('downpour', 1, 3)]),
-            LINE('급소', [SN('vital', 2, 1, { par: 'expose' })])],
+            LINE('전깃줄', [SN('hvarc', 1, 3, { par: 'longarc' })])],
+  rail:    [LINE('겹쳐 쏘기', [SN('twinsn', 2, 1, { par: 'burst' }), SN('multiaim', 1, 3)]),
+            LINE('탐지', [SN('bwatch', 2, 1, { par: 'beacon' }), SN('bboom', 1, 3)])],
+  acid:    [LINE('궂은 날씨', [SN('rainb', 3), SN('downpour', 1, 3)])],
 };
 const SKILLS = {};
 for (const t in SKILLS0) SKILLS[t] = TREE(SKILLS0[t], SK_HOLD[t]);
@@ -2911,8 +2913,8 @@ function applySkills(w, s) {
   if (!tree || !rk) return;
   for (const n of tree.all) skApply(s, n, rk[n.id] || 0);
 }
-const SK_TOTAL = 1 + (CFG.maxLv - CFG.evoLv) / CFG.skEvery;   // 받을 수 있는 스킬 포인트 모두 (11)
-function skEarn(lv) { return 1 + Math.floor(Math.max(0, Math.min(lv, CFG.maxLv) - CFG.evoLv) / CFG.skEvery); }   // lv 강에 이른 진화 무기가 받은 포인트
+const SK_TOTAL = 1 + (CFG.skEnd - CFG.evoLv) / CFG.skEvery;   // 받을 수 있는 스킬 포인트 모두 (10)
+function skEarn(lv) { return 1 + Math.floor(Math.max(0, Math.min(lv, CFG.skEnd) - CFG.evoLv) / CFG.skEvery); }   // lv 강에 이른 진화 무기가 받은 포인트
 function formOf(w) { return w && w.evo && w.form != null && SKILLS[w.type] ? SKILLS[w.type].br[w.form] : null; }   // 진화한 형태 (도구가 형태 없이 진화시킨 무기는 null)
 function skillPoints(w) {
   let spent = 0; const tree = SKILLS[w.type];
@@ -3928,7 +3930,7 @@ function upgrade(slot) {
     w.lv++; dirty(w);
     if (w.lv > S.maxLv) S.maxLv = w.lv;
     if (w.lv % (w.evo ? CFG.skEvery : CFG.augEvery) === 0 && w.lv > (w.hi || 0)) {
-      if (w.evo) { if (w.lv <= CFG.maxLv) { w.skp = (w.skp || 0) + 1; r.point = skLeft(w) > 0; } }   // 진화한 무기: 증강 대신 스킬 포인트 (100강까지). point: 쓸 데가 있으면 화면이 스킬 창을 띄운다
+      if (w.evo) { if (w.lv <= CFG.skEnd) { w.skp = (w.skp || 0) + 1; r.point = skLeft(w) > 0; } }   // 진화한 무기: 증강 대신 스킬 포인트 (skEnd 까지). point: 쓸 데가 있으면 화면이 스킬 창을 띄운다
       else S.pendingAug = { slot, lv: w.lv, options: rollAugs(w.augs, AUG_POOL[w.type], w.lv) };
     }
   }
@@ -7748,14 +7750,14 @@ const test = {
     if (i >= 0) S.invDirty = true;
     return i;
   },
-  // 모두 최고 강화: 장착한 무기 전부 (진화 전은 50강, 진화한 무기는 100강과 그만큼의 스킬 포인트). 증강은 주지 않는다
+  // 모두 최고 강화: 장착한 무기 전부 (진화 전은 50강, 진화한 무기는 100강과 스킬 포인트 모두). 증강은 주지 않는다
   maxAll() {
     const ks = testWeapons();
     for (const k of ks) { const w = S.slots[k]; testTop(w); if (w.evo) w.skp = Math.max(w.skp || 0, SK_TOTAL); }
     if (ks.length) S.slotDirty = true;
     return ks.length;
   },
-  // 모두 진화: 장착한 무기 전부 진화(첫 형태) + 100강 + 스킬 포인트 11 (재화를 쓰지 않는다. 이미 진화한 무기는 형태와 찍은 스킬 그대로)
+  // 모두 진화: 장착한 무기 전부 진화(첫 형태) + 100강 + 스킬 포인트 10 (재화를 쓰지 않는다. 이미 진화한 무기는 형태와 찍은 스킬 그대로)
   evolveAll() {
     const ks = testWeapons();
     for (const k of ks) {
@@ -10699,7 +10701,7 @@ function helpHtml() {
       <p class="hnote">강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
-      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.maxLv}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
+      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.skEnd}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
     const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
       <p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
     body = sec('상점', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);

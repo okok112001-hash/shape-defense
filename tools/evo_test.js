@@ -81,13 +81,20 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
 
 /* 1b. 형태 (T53c, 설계서 docs/overhaul.md 1절) */
 {
-  const T = { blaster: ['탄막 9', '기폭 11'], shotgun: ['강타 8', '함정 11'], laser: ['끈질긴 빛 11', '프리즘 8'], pulse: ['특이점 11', '보루 11'], mortar: ['초토화 8', '땅울림 8'], tesla: ['갈래 번개 11', '떠돌이 번개 8'], rail: ['표적 8', '연쇄 처치 8'], acid: ['녹아내림 11', '살아 있는 산 11'] };
-  assert.strictEqual(Core.SK_TOTAL, 11); assert.deepStrictEqual([50, 54, 55, 75, 100, 130].map(Core.skEarn), [1, 1, 2, 6, 11, 11]);
+  const T = { blaster: ['탄막 9', '기폭 11'], shotgun: ['강타 8', '함정 11'], laser: ['끈질긴 빛 11', '프리즘 8'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 8', '땅울림 8'], tesla: ['갈래 번개 13', '떠돌이 번개 8'], rail: ['표적 14', '연쇄 처치 8'], acid: ['녹아내림 13', '살아 있는 산 11'] };
+  assert.strictEqual(Core.SK_TOTAL, 10); assert.deepStrictEqual([50, 54, 55, 75, 95, 100, 130].map(Core.skEarn), [1, 1, 2, 6, 10, 10, 10]);
+  // 남는 포인트 없음 (사용자 2026-12-22): 10점을 어떤 순서로 찍어도 쓸 데 없이 남지 않는다. 모든 찍기 상태를 훑는다. TODO 는 곁가지를 더 만들 형태 (T53c1b)
+  const TODO = ['탄막', '기폭', '강타', '함정', '끈질긴 빛', '프리즘', '초토화', '땅울림', '떠돌이 번개', '연쇄 처치', '살아 있는 산'];
+  const waste = (N) => { const seen = new Set(), ix = {}; N.forEach((n, i) => { ix[n.id] = i; }); let w = 0;
+    const go = (r, left) => { const k = r.join(); if (seen.has(k)) return; seen.add(k); let any = false;
+      N.forEach((n, i) => { if (r[i] >= n.max || n.cost > left || (n.par != null && r[ix[n.par]] < N[ix[n.par]].max) || (n.alt && N.some((m, q) => m !== n && m.alt === n.alt && r[q]))) return; any = true; const q = r.slice(); q[i]++; go(q, left - n.cost); });
+      if (!any) w = Math.max(w, left); }; go(N.map(() => 0), Core.SK_TOTAL); return w; };
+  for (const t of WEAPON_IDS) for (const b of SKILLS[t].br) assert.strictEqual(waste(b.nodes) === 0, !TODO.includes(b.name), b.name + ' 남는 포인트 ' + waste(b.nodes));
   for (const t of WEAPON_IDS) {
     const pts = SKILLS[t].br.map((b) => { const g = {}; let s = 0; for (const n of b.nodes) { const v = n.max * n.cost; if (n.alt) g[n.alt] = v; else s += v; } return b.name + ' ' + (s + Object.values(g).reduce((a, x) => a + x, 0)); });
     assert.deepStrictEqual(pts, T[t], t + ' 형태와 점수');
     for (let f = 0; f < 2; f++) {   // 형태마다: 100강까지 받은 포인트로 다 찍을 수 있고, 다 찍으면 skLeft 0
-      const S = game(), w = put(t, 0, 100); assert(Core.evolve(0, f).ok); assert.strictEqual(Core.skillPoints(w).left, 11, '100강에서 진화하면 11점'); assert(Core.skLeft(w) === 11);
+      const S = game(), w = put(t, 0, 100); assert(Core.evolve(0, f).ok); assert.strictEqual(Core.skillPoints(w).left, 10, '100강에서 진화하면 10점'); assert(Core.skLeft(w) === 10); w.skp = 20;
       for (let k = 0; k < 9; k++) for (const n of SKILLS[t].br[f].nodes) while (Core.skillUp(0, n.id).ok);
       assert.strictEqual(Core.skLeft(w), 0, t + ' ' + f + ' 다 찍음'); assert(Object.keys(w.sk).every((id) => SKILLS[t].by[id].br === f));
       w.sk.nope = 1; w.sk[SKILLS[t].br[1 - f].root] = 1; Core.setState(S); assert(!w.sk.nope && !w.sk[SKILLS[t].br[1 - f].root], '다른 형태의 저장은 버림'); assert(w.lv === 100 && w.form === f, '새 저장은 그대로');
@@ -95,8 +102,8 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
   }
   // T53c 앞의 저장: 진화 뒤 0강부터 세던 무기는 100 + 단계로 (공격력 같음), 형태는 많이 찍은 가지로, 스킬은 다시
   const S = game(), w = put('tesla', 0, 100); w.evo = true; w.lv = 12; w.skp = 2; w.sk = { ballb: 2, thunderb: 3 }; delete S.ev; Core.setState(S);
-  assert(w.lv === 112 && w.form === 1 && w.skp === 11 && !Object.keys(w.sk).length); assert(Math.abs(Core.stats(w).dmg - WEAPONS.tesla.dmg * Math.pow(1.05, 100) * Math.pow(1.03, 12)) < 1e-6 * Core.stats(w).dmg);
-  ok('형태 16개의 점수, 받는 포인트 11, 다 찍으면 남은 몫 0, 저장 정리와 예전 저장 옮기기');
+  assert(w.lv === 112 && w.form === 1 && w.skp === 10 && !Object.keys(w.sk).length); assert(Math.abs(Core.stats(w).dmg - WEAPONS.tesla.dmg * Math.pow(1.05, 100) * Math.pow(1.03, 12)) < 1e-6 * Core.stats(w).dmg);
+  ok('형태 16개의 점수, 받는 포인트 10, 어떻게 찍어도 안 남음(다 만든 형태), 다 찍으면 남은 몫 0, 저장 정리와 예전 저장 옮기기');
 }
 
 /* 2. 전투력 연속성 */
@@ -122,7 +129,7 @@ ok('진화 직후 능력치 = 50강 능력치 (모든 무기)');
     assert(!S.pendingAug, '진화한 무기는 증강 제안이 없다');
     if (r.success) {
       assert.strictEqual(w.lv, lv0 + 1);
-      const expect = (w.lv % CFG.skEvery === 0 && w.lv <= 100) ? 1 : 0;
+      const expect = (w.lv % CFG.skEvery === 0 && w.lv <= CFG.skEnd) ? 1 : 0;
       assert.strictEqual(Core.skillPoints(w).total - p0, expect, `${w.lv}강 포인트`); assert.strictEqual(!!r.point, !!expect);
       if (expect) gotAt.push(w.lv);
       const st = Core.stats(w), want = WEAPONS.rail.dmg * Math.pow(1.05, Math.min(100, w.lv)) * Math.pow(1.03, Math.max(0, w.lv - 100));
@@ -130,11 +137,11 @@ ok('진화 직후 능력치 = 50강 능력치 (모든 무기)');
     }
     if (!r.saved) assert.strictEqual(before - S.gold, CFG.upCost);
   }
-  assert.strictEqual(w.lv, 110); assert.deepStrictEqual(gotAt, Array.from({ length: 10 }, (_, i) => 55 + i * 5));
-  assert.strictEqual(Core.skillPoints(w).total, 11); assert(Math.abs(BAL.success(150) - 0.1) < 1e-12, '100강 뒤 성공률 10%');
+  assert.strictEqual(w.lv, 110); assert.deepStrictEqual(gotAt, Array.from({ length: 9 }, (_, i) => 55 + i * 5));
+  assert.strictEqual(Core.skillPoints(w).total, 10); assert(Math.abs(BAL.success(150) - 0.1) < 1e-12, '100강 뒤 성공률 10%');
   // 일반 무기와 기지
   const w2 = put('rail', 1, 4); assert.strictEqual(Core.upgradeInfo(w2).cost, CFG.upCost); assert.strictEqual(Core.upgradeInfo(S.base).cost, CFG.upCost); S.base.lv = 60; assert(!Core.upgradeInfo(S.base).max); S.base.lv = 100; assert(Core.upgradeInfo(S.base).max, '기지는 100강까지');
-  ok('강화 비용 고정, 성공률 곡선 그대로, 피해 배수, 5강마다 포인트(모두 11), 증강 제안 없음, 100강 뒤에도 강화');
+  ok('강화 비용 고정, 성공률 곡선 그대로, 피해 배수, 5강마다 포인트(모두 10), 증강 제안 없음, 100강 뒤에도 강화');
 }
 
 /* 4. 포인트 하락 뒤 다시 올라도 중복 지급 없음 */

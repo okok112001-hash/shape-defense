@@ -56,16 +56,16 @@ async def theme(b, th, errs):
         check(await ev("!!document.querySelector('.skask')&&!Core.S.slots[1].sk.collapse"), f'{th}: 택일은 한 번 더 물음'); await tap('[data-act=skAltNo]')
         check(await ev("!document.querySelector('.skask')&&!Core.S.slots[1].sk.collapse"), f'{th}: 취소하면 안 찍힘')
         await tap('[data-act=skUp]'); await tap('[data-act=skAltGo]', 700); check(await ev("Core.S.slots[1].sk.collapse===1&&document.querySelector('[data-sk=\"antigrav\"]').classList.contains('gone')"), f'{th}: 찍으면 다른 쪽이 옅어짐')
-        await ev("Core.S.slots[1].skp=11"); await tap('[data-sk="novab"]')
-        for _ in range(3): await tap('[data-act=skUp]', 250)
-        await pg.wait_for_timeout(700); await shot('full'); check(await ev("Core.skillPoints(Core.S.slots[1]).left===0&&document.querySelector('.skfoot small').textContent==='11/11'"), f'{th}: 곁가지까지 11점')
+        await ev("0"); await tap('[data-sk="novab"]')
+        for _ in range(2): await tap('[data-act=skUp]', 250)
+        await pg.wait_for_timeout(700); await shot('full'); check(await ev("Core.skillPoints(Core.S.slots[1]).left===0&&document.querySelector('.skfoot small').textContent==='10/13'"), f'{th}: 큰 줄기 8점 + 곁가지 2점, 남은 포인트 없음')
         await tap('[data-act=skClose]')
-        # 8점 형태를 다 찍고 포인트가 남음: 빛이 꺼지고, 포인트를 더 받아도 창이 안 뜸
-        await ev("(()=>{const S=Core.S,w=S.slots[2];w.evo=true;w.form=1;w.lv=w.hi=99;w.skp=10;w.sk={prismb:3,mirror:2,rainbow:1};Core.dirty(w);S.cheat={succ:true};S.slotDirty=true})()")
+        # 다 찍은 형태 (곁가지를 만들기 전의 프리즘): 빛이 꺼지고, 포인트를 더 받아도 창이 안 뜸
+        await ev("(()=>{const S=Core.S,w=S.slots[2];w.evo=true;w.form=1;w.lv=w.hi=94;w.skp=9;w.sk={prismb:3,mirror:2,rainbow:1};Core.dirty(w);S.cheat={succ:true};S.slotDirty=true})()")
         if not await pg.query_selector('[data-fw="2"]'): await tap('#forgeBtn')
-        await tap('[data-fw="2"]'); check(await ev("!document.querySelector('.evob.skill.has')&&document.querySelector('.evob .ex-c b').textContent==='2'"), f'{th}: 다 찍은 형태는 포인트가 남아도 빛나지 않음'); await shot('forge_full')
-        await tap('[data-act=wup]', 1300); check(await ev("Core.S.slots[2].lv===100&&Core.S.slots[2].skp===11&&!document.querySelector('.modal.skm')"), f'{th}: 쓸 데 없는 포인트로는 스킬 창이 안 뜸')
-        await tap('[data-act=wup]'); check(await ev("Core.S.slots[2].lv===101&&Core.S.slots[2].skp===11"), f'{th}: 100강 뒤에도 강화, 포인트는 없음')
+        await tap('[data-fw="2"]'); check(await ev("!document.querySelector('.evob.skill.has')&&document.querySelector('.evob .ex-c b').textContent==='1'"), f'{th}: 다 찍은 형태는 포인트가 남아도 빛나지 않음'); await shot('forge_full')
+        await tap('[data-act=wup]', 1300); check(await ev("Core.S.slots[2].lv===95&&Core.S.slots[2].skp===10&&!document.querySelector('.modal.skm')"), f'{th}: 쓸 데 없는 포인트로는 스킬 창이 안 뜸')
+        await ev("(()=>{const w=Core.S.slots[2];w.lv=w.hi=99})()"); await tap('[data-act=wup]'); await tap('[data-act=wup]'); check(await ev("Core.S.slots[2].lv===101&&Core.S.slots[2].skp===10"), f'{th}: 100강 뒤에도 강화, 포인트는 없음')
         await ev("delete Core.S.cheat"); await tap('[data-act=wclose]')
     if WHAT in ('forms', 'all'):
         fs = []
