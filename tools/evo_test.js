@@ -24,15 +24,15 @@ const ZONE0 = {}; for (const t of WEAPON_IDS) if (WEAPONS[t].zone) { ZONE0[t] = 
 // T33a: 스킬 저장이 노드 id 로 바뀜. 예전 (가지, 단계) 주소를 노드 id 로
 //   T53c: 형태 둘로 줄었지만 검사는 예전 가지 번호를 그대로 쓴다 (형태에 들지 않은 가지의 기구는 T53c2 에서 코드와 함께 지운다)
 const OLD = {
-  blaster: [['gatling', 'spray', 'heatw', 'endless'], ['turret', 'twinturr', 'drone', 'volley'], ['stick', 'pfspread', 'uboom', 'pfmove']],
-  shotgun: [['slugb', 'twoshot', 'homer'], ['flameb', 'sea', 'dragon'], ['mineb', 'quickm', 'chainm', 'clay']],
-  laser: [['holdb', 'lens', 'always', 'overload'], ['prismb', 'mirror', 'rainbow'], ['meltb', 'ember', 'vanish'], ['frostb', 'frostsp', 'shatter']],
+  blaster: [['gatling', 'spray', 'heatw', 'endless'], ['turret', 'twinturr', 'drone', 'volley'], ['stick', 'pfspread', 'uboom', 'pfmove'], ['tracer', 'lastbelt', 'deepst']],
+  shotgun: [['slugb', 'twoshot', 'homer'], ['flameb', 'sea', 'dragon'], ['mineb', 'quickm', 'chainm', 'clay'], ['clash', 'pointbl', 'bait']],
+  laser: [['holdb', 'lens', 'always', 'overload'], ['prismb', 'mirror', 'rainbow'], ['meltb', 'ember', 'vanish'], ['frostb', 'frostsp', 'shatter'], ['thickb', 'dazzle', 'scatter', 'gather']],
   pulse: [['novab', 'echo', 'twinstar', 'afterg'], ['orbb', 'reson', 'meteor'], ['fieldb', 'well', 'collapse', 'antigrav'], ['ripple', 'rwmulti', 'rwback'], ['buffer', 'guard', 'timewarp']],
-  mortar: [['nukeb', 'shockw', 'reactor', 'fallout'], ['carpet', 'bombbay', 'airstrike'], ['missile', 'mirv', 'twinm'], ['crackb', 'aftersh', 'bigquake', 'delayf']],
-  tesla: [['thunderb', 'efield', 'cloud'], ['chainb', 'multid', 'stepup'], ['arcb', 'longarc', 'hvarc'], ['ballb', 'spark', 'twinball', 'devour']],
-  rail: [['overkill', 'relay', 'streak'], ['laserm', 'markv', 'crack'], ['burst', 'twinsn', 'multiaim'], ['beacon', 'bwatch', 'bboom']],
-  acid: [['strongac', 'dsvb', 'wangsu'], ['rainb', 'downpour'], ['stickac', 'expose', 'vital'], ['blob', 'breed', 'kingb']],
-};
+  mortar: [['nukeb', 'shockw', 'reactor', 'fallout'], ['carpet', 'bombbay', 'airstrike'], ['missile', 'mirv', 'twinm'], ['crackb', 'aftersh', 'bigquake', 'delayf'], ['tacnuke', 'dud', 'softgr', 'pillar']],
+  tesla: [['thunderb', 'efield', 'cloud'], ['chainb', 'multid', 'stepup'], ['arcb', 'longarc', 'hvarc'], ['ballb', 'spark', 'twinball', 'devour'], ['static', 'rebound']],
+  rail: [['overkill', 'relay', 'streak'], ['laserm', 'markv', 'crack'], ['burst', 'twinsn', 'multiaim'], ['beacon', 'bwatch', 'bboom'], ['trail']],
+  acid: [['strongac', 'dsvb', 'wangsu'], ['rainb', 'downpour'], ['stickac', 'expose', 'vital'], ['blob', 'breed', 'kingb'], ['blobpop']],
+};   // 무기마다 마지막 줄은 T53c1b 의 새 노드
 for (const t in OLD) assert.deepStrictEqual([].concat(...OLD[t]).sort(), SKILLS[t].all.map((n) => n.id).sort(), t + ': 옛 가지와 노드가 같다');
 const oldBr = (t) => OLD[t].map((ids) => ({ name: ids[0], nodes: ids.map((id) => SKILLS[t].by[id]) }));
 const K = (w, l, t) => OLD[w.type][l][t];
@@ -81,15 +81,14 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
 
 /* 1b. 형태 (T53c, 설계서 docs/overhaul.md 1절) */
 {
-  const T = { blaster: ['탄막 9', '기폭 11'], shotgun: ['강타 8', '함정 11'], laser: ['끈질긴 빛 11', '프리즘 8'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 8', '땅울림 8'], tesla: ['갈래 번개 13', '떠돌이 번개 8'], rail: ['표적 14', '연쇄 처치 8'], acid: ['녹아내림 13', '살아 있는 산 11'] };
+  const T = { blaster: ['탄막 14', '기폭 14'], shotgun: ['강타 14', '함정 14'], laser: ['끈질긴 빛 16', '프리즘 14'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 14', '땅울림 14'], tesla: ['갈래 번개 13', '떠돌이 번개 14'], rail: ['표적 14', '연쇄 처치 14'], acid: ['녹아내림 13', '살아 있는 산 14'] };
   assert.strictEqual(Core.SK_TOTAL, 10); assert.deepStrictEqual([50, 54, 55, 75, 95, 100, 130].map(Core.skEarn), [1, 1, 2, 6, 10, 10, 10]);
-  // 남는 포인트 없음 (사용자 2026-12-22): 10점을 어떤 순서로 찍어도 쓸 데 없이 남지 않는다. 모든 찍기 상태를 훑는다. TODO 는 곁가지를 더 만들 형태 (T53c1b)
-  const TODO = ['탄막', '기폭', '강타', '함정', '끈질긴 빛', '프리즘', '초토화', '땅울림', '떠돌이 번개', '연쇄 처치', '살아 있는 산'];
+  // 남는 포인트 없음 (사용자 2026-12-22): 10점을 어떤 순서로 찍어도 쓸 데 없이 남지 않는다. 모든 찍기 상태를 훑는다.
   const waste = (N) => { const seen = new Set(), ix = {}; N.forEach((n, i) => { ix[n.id] = i; }); let w = 0;
     const go = (r, left) => { const k = r.join(); if (seen.has(k)) return; seen.add(k); let any = false;
       N.forEach((n, i) => { if (r[i] >= n.max || n.cost > left || (n.par != null && r[ix[n.par]] < N[ix[n.par]].max) || (n.alt && N.some((m, q) => m !== n && m.alt === n.alt && r[q]))) return; any = true; const q = r.slice(); q[i]++; go(q, left - n.cost); });
       if (!any) w = Math.max(w, left); }; go(N.map(() => 0), Core.SK_TOTAL); return w; };
-  for (const t of WEAPON_IDS) for (const b of SKILLS[t].br) assert.strictEqual(waste(b.nodes) === 0, !TODO.includes(b.name), b.name + ' 남는 포인트 ' + waste(b.nodes));
+  for (const t of WEAPON_IDS) for (const b of SKILLS[t].br) assert.strictEqual(waste(b.nodes), 0, b.name + ' 남는 포인트 ' + waste(b.nodes));
   for (const t of WEAPON_IDS) {
     const pts = SKILLS[t].br.map((b) => { const g = {}; let s = 0; for (const n of b.nodes) { const v = n.max * n.cost; if (n.alt) g[n.alt] = v; else s += v; } return b.name + ' ' + (s + Object.values(g).reduce((a, x) => a + x, 0)); });
     assert.deepStrictEqual(pts, T[t], t + ' 형태와 점수');
@@ -103,7 +102,7 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
   // T53c 앞의 저장: 진화 뒤 0강부터 세던 무기는 100 + 단계로 (공격력 같음), 형태는 많이 찍은 가지로, 스킬은 다시
   const S = game(), w = put('tesla', 0, 100); w.evo = true; w.lv = 12; w.skp = 2; w.sk = { ballb: 2, thunderb: 3 }; delete S.ev; Core.setState(S);
   assert(w.lv === 112 && w.form === 1 && w.skp === 10 && !Object.keys(w.sk).length); assert(Math.abs(Core.stats(w).dmg - WEAPONS.tesla.dmg * Math.pow(1.05, 100) * Math.pow(1.03, 12)) < 1e-6 * Core.stats(w).dmg);
-  ok('형태 16개의 점수, 받는 포인트 10, 어떻게 찍어도 안 남음(다 만든 형태), 다 찍으면 남은 몫 0, 저장 정리와 예전 저장 옮기기');
+  ok('형태 16개의 점수, 받는 포인트 10, 어떻게 찍어도 안 남음, 다 찍으면 남은 몫 0, 저장 정리와 예전 저장 옮기기');
 }
 
 /* 2. 전투력 연속성 */
@@ -359,7 +358,7 @@ function scene(type, lines, secs, opt) {
   const BL = Core.BL;
   const b0 = scene('blaster', {}, 6).o, b1 = scene('blaster', { gatling: 3 }, 6).o;
   assert(b1.n > b0.n * 1.15 && b1.dealt > b0.dealt, '개틀링은 더 많이 쏜다 ' + b1.n + ' ' + b0.n);
-  { game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 1, heatw: 1 }; Core.dirty(w); foe2(250, 200); const S = Core.S; S.spawnAcc = -1e9; w.cd = 0; const st = Core.stats(w);
+  { game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 3, heatw: 1 }; Core.dirty(w); foe2(250, 200); const S = Core.S; S.spawnAcc = -1e9; w.cd = 0; const st = Core.stats(w);
     assert(Math.abs(st.spray - BL.spray) < 1e-12 && Math.abs(st.ratePct - 3 * BL.gat) < 1e-9, '난사 배수 BL.spray, 개틀링 랭크당 BL.gat');
     const T = [], angs = []; let racks = 0, hot = 0, cones = 0; const cs = new WeakSet();
     for (let i = 0; i < 60 * 13; i++) { const n0 = w.n; S.snd.length = 0; if (!w.rl && Core.heatLevel(w) >= 0.9) hot = 1; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; for (const f of S.fx) if (f.k === 'hwave' && !cs.has(f)) { cs.add(f); cones++; } if (w.n > n0) { T.push(S.t); const b = S.bullets[S.bullets.length - 1]; angs.push(Math.atan2(b.vx, -b.vy)); } }
@@ -375,7 +374,7 @@ function scene(type, lines, secs, opt) {
     S.enemies.length = 0; const bl = w.bl; for (let i = 0; i < 300; i++) Core.step(1 / 60);
     assert(w.bl === bl && !w.rl, '적이 없어 쉬는 동안 탄띠가 줄지 않는다'); }
   { // 열파: 앞 부채꼴 안의 적만 피해와 화상, 옆으로 벗어난 적은 안 맞음
-    game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 1, heatw: 1 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
+    game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 3, heatw: 1 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
     const far = foe2(250, 60), inC = foe2(270, 518 - 0.3 * st.range * 520), side = foe2(450, 505);
     w.bl = 1e-6; w.cd = 0; let t = 0; while (!w.rl && t++ < 60) Core.step(1 / 60);
     const h0 = inC.hp; for (let i = 0; i < 30; i++) Core.step(1 / 60); const h1 = inC.hp; for (let i = 0; i < 30; i++) Core.step(1 / 60);
@@ -385,7 +384,7 @@ function scene(type, lines, secs, opt) {
     const run = (sk) => { game(1); const w = put('blaster', 2, 100, true); w.sk = sk; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9;
       for (let i = 0; i < 60; i++) foe2(250, 120 + (i % 30) * 6, { hp: 1, maxHp: 1 });
       let racks = 0; for (let i = 0; i < 60 * 7; i++) { S.snd.length = 0; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; } return { racks, w }; };
-    const a = run({ gatling: 3, spray: 1 }), b = run({ gatling: 3, spray: 1, endless: 1 });
+    const a = run({ gatling: 3, spray: 3 }), b = run({ gatling: 3, spray: 3, endless: 1 });
     assert(a.racks >= 1 && b.racks === 0 && b.w.kills >= 15, '끝없는 탄띠: 처치마다 탄띠 ' + a.racks + ' ' + b.racks + ' ' + b.w.kills); }
   { game(1); const w = put('blaster', 2, 100, true); w.sk = { turret: 3 }; Core.dirty(w); Core.S.spawnAcc = -1e9; const S = Core.S;
     const st = Core.stats(w); w.cd = 0; foe2(150, 250); let tb = null; for (let i = 0; i < 90 && !tb; i++) { Core.step(1 / 60); tb = S.bullets.find((b) => b.sm); }
@@ -433,13 +432,13 @@ function scene(type, lines, secs, opt) {
     let slugs = 0, shots = 0; for (let i = 0; i < 900 && shots < 3 * Core.SLUG_N; i++) { const n0 = w.n; w.cd = Math.min(w.cd, 0); Core.step(1 / 60); if (w.n > n0) { shots++; const sb = Core.S.bullets.filter((b) => b.big && !b.sn); sb.forEach((b) => { b.sn = 1; }); if (sb.length) { slugs++; assert(shots % Core.SLUG_N === 0 && sb.length === 1 && sb[0].kn === Core.SLUG_KN && Math.abs(sb[0].dmg - st.dmg * Core.SG.slug) < 1e-9 && sb[0].pierce >= 99, '슬러그: SLUG_N 번째, 피해 SG.slug x 랭크, 밀어냄 SLUG_KN'); } } }
     assert(slugs >= 2);
     // 2연발: 곧바로 한 번 더 (피해 SG.ag 배), 발사 수를 세지 않아 슬러그탄도 다시 나간다
-    skLine(w, 0, [3, 1, 0]); Core.dirty(w); const s3 = Core.stats(w); assert(s3.again === Core.SG.ag && Math.abs(s3.slug - 3 * Core.SG.slug) < 1e-12);
+    skLine(w, 0, [3, 2, 0]); Core.dirty(w); const s3 = Core.stats(w); assert(s3.again === 2 * Core.SG.ag && Math.abs(s3.slug - 3 * Core.SG.slug) < 1e-12);
     Core.S.bullets.length = 0; w.n = Core.SLUG_N - 1; w.cd = 0; const seen = new Set(), sl2 = [];   // 나온 순간에 잼 (관통하면 피해가 줄어듦)
     const look = () => { for (const b of Core.S.bullets) if (b.big && !seen.has(b)) { seen.add(b); sl2.push(b.dmg / s3.dmg); } };
     Core.step(1 / 60); w.cd = 99; const n1 = w.n; look();
-    for (let i = 0; i < 12; i++) { Core.step(1 / 60); look(); } assert(w.n === n1 && sl2.length === 2 && Math.abs(sl2[0] - 3 * Core.SG.slug) < 1e-9 && Math.abs(sl2[1] - 3 * Core.SG.slug * Core.SG.ag) < 1e-9, '2연발: 슬러그탄도 한 번 더 (피해 SG.ag 배) ' + sl2);
+    for (let i = 0; i < 12; i++) { Core.step(1 / 60); look(); } assert(w.n === n1 && sl2.length === 2 && Math.abs(sl2[0] - 3 * Core.SG.slug) < 1e-9 && Math.abs(sl2[1] - 6 * Core.SG.slug * Core.SG.ag) < 1e-9, '2연발: 슬러그탄도 한 번 더 (피해 SG.ag 배) ' + sl2);
     // 홈런: 슬러그에 맞은 보스 아닌 적은 확률 SG.hr 로 전장 밖으로 (남은 체력을 다 깎고 처치로 셈). 보스는 날아가지 않는다
-    skLine(w, 0, [3, 1, 1]); Core.dirty(w); const hr0 = Core.SG.hr; Core.SG.hr = 1; Core.dirty(w); assert(Core.stats(w).hr === 1);
+    skLine(w, 0, [3, 2, 1]); Core.dirty(w); const hr0 = Core.SG.hr; Core.SG.hr = 1; Core.dirty(w); assert(Core.stats(w).hr === 1);
     const S = Core.S; S.enemies.length = 0; S.bullets.length = 0; S.fx.length = 0; const k0 = S.kills;
     const ew = foe2(250, 420), eb = foe2(250, 380, { boss: true, type: 'giant' }); w.n = Core.SLUG_N - 1; w.cd = 0; Core.step(1 / 60); w.cd = 99;
     for (let i = 0; i < 40; i++) Core.step(1 / 60);
@@ -448,7 +447,7 @@ function scene(type, lines, secs, opt) {
     assert(!ew2.dead, '확률 0 이면 날아가지 않음'); Core.SG.hr = hr0; }
   { // 슬러그는 같은 적을 1초에 한 번만 밀어낸다: 2연발로 슬러그 두 발이 곧바로 이어 맞아도 한 번
     game(1); const cc0 = Core.CC.C; Core.CC.C = 1e9; const S = Core.S; S.spawnAcc = -1e9; const w1 = put('shotgun', 2, 100, true);
-    skLine(w1, 0, [3, 1, 0]); Core.dirty(w1);
+    skLine(w1, 0, [3, 2, 0]); Core.dirty(w1);
     const e = foe2(250, 300); const y0 = e.y; w1.n = Core.SLUG_N - 1; w1.cd = 0; Core.step(1 / 60); w1.cd = 99;
     for (let i = 0; i < 40; i++) Core.step(1 / 60);
     assert.strictEqual(S.bullets.filter((b) => b.big).length + 0, S.bullets.filter((b) => b.big).length);
