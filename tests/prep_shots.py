@@ -4,6 +4,7 @@
    rm 을 붙이면 움직임 줄이기. 결과: dist/prep/sheet_<테마>[_rm].png"""
 import asyncio, os, sys, pathlib, json
 from playwright.async_api import async_playwright
+sys.stdout.reconfigure(encoding='utf-8')
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'prep')

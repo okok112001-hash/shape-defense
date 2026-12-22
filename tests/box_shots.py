@@ -5,7 +5,9 @@ from playwright.async_api import async_playwright
 from PIL import Image
 sys.stdout.reconfigure(encoding='utf-8')
 ROOT = pathlib.Path(__file__).resolve().parents[1]; OUT = ROOT/'dist/box'; OUT.mkdir(parents=True, exist_ok=True)
-A = sys.argv[1:] + [None] * 7
+A = sys.argv[1:]
+if A and A[0] not in ('pbox', 'sbox'): A = ['pbox'] + A   # 금고 종류를 빼면 보급형 (테마부터 적어도 됨)
+A += [None] * 7
 BOX, TH, Q, N = A[0] or 'pbox', A[1] or 'paper', int(A[2] or 3), int(A[3] or 5)
 W, H = int(A[4] or 390), int(A[5] or 760); TS = [int(x) for x in (A[6] or '200,450,900,1400,2000,2300,2450,2600,2800,3000,3300,3800').split(',')]
 END = "(()=>{const S=Core.S,w=S.wave;S.prep.rdy=0;w.bq=[];w.sT=-1;S.spawnAcc=0;S.pendingBoss=null;S.crQ=0;S.enemies=[]})()"
@@ -28,5 +30,5 @@ async def main():
             await g.evaluate(f'__adv({t - t0})'); t0 = t; f = OUT/f'_{TH}_{BOX}_{Q}_{N}.png'; await g.screenshot(path=str(f)); ims.append(Image.open(f).convert('RGB').resize((W * 2 // 3, H * 2 // 3), Image.LANCZOS)); f.unlink()
         w, h = ims[0].size; n = 6; s = Image.new('RGB', (w * min(n, len(ims)), h * ((len(ims) + n - 1) // n)))
         for i, x in enumerate(ims): s.paste(x, (i % n * w, i // n * h))
-        f = OUT/f'{TH}_{BOX}_{Q}_{N}_{W}x{H}.png'; s.save(f); print('errs', errs, f); await b.close()
+        f = OUT/f'{TH}_{BOX}_{Q}_{N}_{W}x{H}.png'; s.save(f); print('errs', errs, f); await b.close(); sys.exit(1 if errs else 0)
 asyncio.run(main())

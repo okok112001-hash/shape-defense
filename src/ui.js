@@ -5957,14 +5957,20 @@ function drawIai(f, p) {
   lens(th); ctx.fillStyle = rgba(col, (VX.light ? 0.32 : 0.4) * al); ctx.fill(); lens(th * 0.3); ctx.fillStyle = rgba(hot, 0.92 * al); ctx.fill();
 }
 function starPath(x, y, r, k) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, d = i % 2 ? r * k * 1.4 : r; if (i) ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); else ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); }
-// 기 모으기: 다음 베기가 찰수록 칼집이 들리고 날에 빛이 차오른다. 다 차면 날밑에서 번쩍
+// 기 모으기: 레인 상태 글자 위에 칼집에 든 칼이 떠오르고, 다음 베기가 찰수록 날이 뽑혀 나오며 빛난다. 다 차면 날밑에서 번쩍 (T53c6: 글자와 겹치던 것을 올리고 다시 그림)
 function drawIaiCharge(w, x, H, st) {
-  const c = Math.max(0, Math.min(1, 1 - w.cd / st.cd)), col = seenCol(st.color); if (!(c > 0.05)) return;
-  const y = H - 9, a = -0.62 * (0.55 + 0.45 * c), L = 58; ctx.save(); ctx.translate(x - 20, y); ctx.rotate(a); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.72, 0); ctx.lineWidth = 5; ctx.strokeStyle = rgba(col, 0.24 + 0.2 * c); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(L * (0.72 - 0.5 * c), 0); ctx.lineTo(L * 0.72, 0); ctx.lineWidth = 1.8; ctx.strokeStyle = VX.light ? col : VX.hot(col); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(L * 0.76, -5); ctx.lineTo(L * 0.76, 5); ctx.moveTo(L * 0.8, 0); ctx.lineTo(L, 0); ctx.lineWidth = 2.6; ctx.strokeStyle = col; ctx.stroke(); ctx.lineCap = 'butt'; ctx.restore();
-  if (c > 0.75) { const k = (c - 0.75) / 0.25; starPath(x - 20 + Math.cos(a) * L * 0.74, y + Math.sin(a) * L * 0.74, (5 + 6 * k) * (RM.matches ? 1 : 0.9 + 0.1 * Math.sin(VX.t * 22)), 0.16); ctx.fillStyle = rgba(VX.light ? col : '#ffffff', 0.9 * k); ctx.fill(); }
+  const c = Math.max(0, Math.min(1, 1 - w.cd / st.cd)); if (!(c > 0.12)) return;
+  const col = seenCol(st.color), e = c * c * (3 - 2 * c), al = Math.min(1, (c - 0.12) / 0.25), L = 78, m = 0.5, g = m + 0.23 * e;   // m: 칼집 입, g: 날밑 (길이 비율)
+  const at = (u) => [(u - 0.5) * L, 7 * (2 * u - 1) * (2 * u - 1) - 3.5];   // 얕게 휜 칼등
+  const seg = (a, b, wd, c1) => { ctx.beginPath(); for (let i = 0; i <= 8; i++) { const q = at(a + (b - a) * i / 8); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.lineWidth = wd; ctx.strokeStyle = c1; ctx.stroke(); };
+  ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, H - 60 - 3 * e); ctx.rotate(-0.2); ctx.lineJoin = 'round';
+  const pale = VX.mix(col, VX.light ? 0.72 : -0.55), hot = VX.light ? '#ffffff' : VX.hot(col);
+  ctx.lineCap = 'butt'; seg(m - 0.02, g, 6.4, col); seg(m - 0.02, g, 2.8, hot);   // 뽑혀 나온 날
+  ctx.lineCap = 'round'; seg(0.04, m, 9, col); seg(0.04, m, 5, pale);             // 칼집
+  seg(g + 0.03, g + 0.26, 7.6, col); seg(g + 0.03, g + 0.26, 3.4, pale);          // 자루
+  const q = at(g); ctx.beginPath(); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0], q[1] + 7); ctx.lineWidth = 3.4; ctx.strokeStyle = col; ctx.stroke();   // 날밑
+  if (c > 0.8) { const k = (c - 0.8) / 0.2, r = at((m + g) / 2); starPath(r[0], r[1], (7 + 7 * k) * (RM.matches ? 1 : 0.92 + 0.08 * Math.sin(VX.t * 22)), 0.16); if (VX.light) { ctx.lineWidth = 3; ctx.strokeStyle = rgba(col, k); ctx.stroke(); } ctx.fillStyle = rgba('#ffffff', k); ctx.fill(); }
+  ctx.lineCap = 'butt'; ctx.restore();
 }
 // 검기: 벤 선이 활처럼 휜 채 위로 날아간다. 뒤로 옅은 결이 남는다
 function drawSwave(p) {
@@ -10166,9 +10172,9 @@ function drawAll() {
     if (w.off && S.prep && S.prep.phase === 'wave' && w.type !== 'rail') continue;   // 꺼진 무기(봉쇄·연결 모자람·예열)는 상시 공격이 실제로 멈추므로 그리지 않는다
     if (w.type === 'laser' && st.always) { drawHoldBeam(w.lj != null ? w.lj : k, st, w, 1, k * 7.3 + 1, odLvl(w, st)); const ch = odCharge(w, st); if (ch > 0) drawOdCharge(x, ch, st.color, k * 7.3); }   // 상시 빔: 꺼지지 않는 빔. 과부하 중에는 굵게, 직전에는 빛이 모여듦 (T33g-그림)
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
+    if (st.iai && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) drawIaiCharge(w, x, H, st);   // 기 모으기 (T53c3)
     if (w.type !== 'pulse') continue;
     if (st.fld) { drawField(x, H, st.radius * C.FLD_R, st, w, k); if (st.cl && w.cly != null) drawGather(x, w.cly, st, w); }   // 역장: 항상 켜진 막. 붕괴로 모이는 점 (T33h)
-    if (st.iai) drawIaiCharge(w, x, H, st);   // 기 모으기 (T53c3)
     if (st.agCd) drawAgMark(w, st);   // 반중력 (액티브): 날아가는 적의 꼬리
     if (st.bf) drawBuffer(x, st.radius, st, w, k);   // 완충막·방호막 (보루)
     if (st.tw) drawTwBoss(st);                       // 시간 왜곡이 걸린 보스

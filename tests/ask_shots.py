@@ -5,6 +5,7 @@
    결과: dist/ask/<테마>_<장면>.png"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
+sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'ask')
 THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper').split(',')

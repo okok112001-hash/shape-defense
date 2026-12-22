@@ -6,6 +6,7 @@
    결과: dist/skpt/sheet_<테마>[_rm]_<가로>.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, sys, pathlib, json
 from playwright.async_api import async_playwright
+sys.stdout.reconfigure(encoding='utf-8')
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'skpt')

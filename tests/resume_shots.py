@@ -2,6 +2,7 @@
    실행: python tests/resume_shots.py   (저장소 루트, 빌드 뒤)"""
 import asyncio, os, pathlib, sys
 from playwright.async_api import async_playwright
+sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = pathlib.Path(ROOT, 'next/index.html').as_uri()
 bad = []

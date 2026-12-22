@@ -5,6 +5,7 @@
    결과: dist/forge/shot_<테마>_<번호>.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
+sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'forge')
 THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper,navy').split(',')
