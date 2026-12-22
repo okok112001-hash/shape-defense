@@ -1,0 +1,4 @@
+[{"tag":"cl_bw1","w":"cloud","ev":"Core.CLD.bw=1"},
+{"tag":"cl_d5","w":"cloud","ev":"Core.WEAPONS.cloud.dmg=5"},
+{"tag":"ls_d24r1","w":"laser","ev":"Core.WEAPONS.laser.dmg=24;Core.WEAPONS.laser.range=1"},
+{"tag":"ts_r65","w":"tesla","ev":"Core.WEAPONS.tesla.chain=3;Core.WEAPONS.tesla.dmg=8.4"}]

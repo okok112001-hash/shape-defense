@@ -1385,7 +1385,7 @@ function scene(type, lines, secs, opt) {
       const S = pipe(44), b = S.m3, N = b.C;
       for (let k = 0; k < 5; k++) S.slots[k] = null; put('rail', 2, 30);
       S.spawnAcc = -1e9; run(S, 0.2); assert(Core.test.gold()); run(S, Core.WARN_T + 0.05);
-      const e = S.enemies.find((o) => o.gd); e.hp = e.maxHp = 1e15; e.gd.bt = 1e9; const g0 = e.gd.got;
+      const e = S.enemies.find((o) => o.gd); e.hp = e.maxHp = 1e12; e.gd.bt = 1e9; const g0 = e.gd.got;
       for (let i = 0; i < b.g.length; i++) b.g[i] = { s: 'pulse', id: 7000 + i };
       for (let r = 0; r < 3; r++) b.g[2 + r * N] = { s: r >= 1 && au ? 'gold' : 'rail', id: 7100 + r };
       run(S, 4); const L = Core.pipeLinks(); assert.deepStrictEqual([L[2][0], L[2][2]], [3, au]);

@@ -1,0 +1,10 @@
+[{"tag":"ls_d26","w":"laser","ev":"Core.WEAPONS.laser.dmg=26"},
+{"tag":"ls_d26c4","w":"laser","ev":"Core.WEAPONS.laser.dmg=26;Core.WEAPONS.laser.cap=4"},
+{"tag":"ls_d36","w":"laser","ev":"Core.WEAPONS.laser.dmg=36"},
+{"tag":"bl_d20","w":"blaster","ev":"Core.WEAPONS.blaster.dmg=20"},
+{"tag":"bl_d25","w":"blaster","ev":"Core.WEAPONS.blaster.dmg=25"},
+{"tag":"rail_d70","w":"rail","ev":"Core.WEAPONS.rail.dmg=70"},
+{"tag":"rail_d58","w":"rail","ev":"Core.WEAPONS.rail.dmg=58"},
+{"tag":"mt_b72d48","w":"mortar","ev":"Core.WEAPONS.mortar.blast=72;Core.WEAPONS.mortar.dmg=48"},
+{"tag":"mt_b78c12","w":"mortar","ev":"Core.WEAPONS.mortar.blast=78;Core.WEAPONS.mortar.cap=12"},
+{"tag":"sg_d13","w":"shotgun","ev":"Core.WEAPONS.shotgun.dmg=13"}]

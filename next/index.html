@@ -2425,27 +2425,27 @@ const BAL = {
 
 /* ---------- 무기 ---------- */
 const WEAPONS = {
-  blaster: { name: '블래스터', dmg: 13, cd: 0.45, range: 0.75, lanes: 0, color: '#6ee7ff',
+  blaster: { name: '블래스터', dmg: 18, cd: 0.45, range: 0.75, lanes: 0, color: '#6ee7ff',
     desc: '정면 1레인의 가장 가까운 적에게 탄환 발사' },
-  shotgun: { name: '산탄포', dmg: 11, cd: 0.8, range: 0.5, lanes: 1, cap: 6, capSk: 1, color: '#ffc857',
+  shotgun: { name: '산탄포', dmg: 13, cd: 0.8, range: 0.5, lanes: 1, cap: 6, capSk: 1, color: '#ffc857',
     desc: '정면과 양옆 3레인에 산탄 발사. 사거리가 짧음' },
-  laser: { name: '레이저', dmg: 13, cd: 1.25, range: 0.9, lanes: 0, cap: 6, color: '#ff7ad9',
+  laser: { name: '레이저', dmg: 15, cd: 1.25, range: 0.9, lanes: 0, cap: 6, color: '#ff7ad9',
     desc: '정면 1레인의 적을 기지에 가까운 순서로 한 번에 관통' },
-  pulse: { name: '펄스', dmg: 7, cd: 0.9, range: 0, lanes: 0, radius: 140, cap: 8, color: '#7af0c1',
+  pulse: { name: '펄스', dmg: 8, cd: 0.9, range: 0, lanes: 0, radius: 140, cap: 8, color: '#7af0c1',
     desc: '무기 주변 원형 범위의 적을 한 번에 타격. 맞은 적이 8명보다 적으면 한 명에게 피해가 더 몰림' },
-  mortar: { name: '박격포', dmg: 41, cd: 2.0, range: 1, lanes: 5, zone: { r: 2.5 }, blast: 62, cap: 8, color: '#ff9f5a',
+  mortar: { name: '박격포', dmg: 46, cd: 2.0, range: 1, lanes: 5, zone: { r: 2.5 }, blast: 72, cap: 8, color: '#ff9f5a',
     desc: '무기를 둘러싼 넓은 원 안에서 기지에 가장 가까운 적에게 폭발탄' },
   tesla: { name: '전격기', dmg: 10.5, cd: 0.7, range: 0.55, lanes: 1, chain: 2, cap: 6, capSk: 1, color: '#b9a2ff',
     desc: '3레인 안의 가까운 적을 공격하고 주변 2마리에게 연쇄' },
-  rail: { name: '저격포', dmg: 108, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2 }, color: '#f2f2ff',
+  rail: { name: '저격포', dmg: 62, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2 }, color: '#f2f2ff',
     desc: '정면과 양옆 1.5레인에서 체력이 가장 많은 적을 저격' },
-  acid: { name: '산성 분사기', dmg: 2.1, cd: 1.6, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
+  acid: { name: '산성 분사기', dmg: 2.1, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
     desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
-  blade: { name: '칼', dmg: 12.5, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
+  blade: { name: '칼', dmg: 12, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
     desc: '기지 앞을 왼쪽 베기, 오른쪽 베기, 찌르기 순서로 공격. 베기는 앞쪽 반원, 찌르기는 정면 레인을 따라 길게' },
-  drone: { name: '드론', dmg: 16, cd: 0.62, range: 0.75, lanes: 5, cap: 6, capSk: 1, color: '#d8cd92',
+  drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, cap: 6, capSk: 1, color: '#d8cd92',
     desc: '드론이 떠올라 레인과 상관없이 기지에 가까운 적을 쫓아가 쏨. 무기가 꺼지면 칸에 내려앉음' },
-  cloud: { name: '구름', dmg: 6.5, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#93b8d3',
+  cloud: { name: '구름', dmg: 5.8, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#93b8d3',
     desc: '전장을 떠다니는 구름이 적이 많은 쪽으로 천천히 옮겨 가며 아래의 적에게 비를 뿌림' },
 };
 const WEAPON_IDS = Object.keys(WEAPONS);
@@ -2783,7 +2783,7 @@ const AC = { pp: 0.6, ppR: 60, ppP: 0.6, ppT: 3, sa: 0.018, dsv: 0.09, dsR: 70, 
 //   난무: du: 이도류 랭크당 둘째 칼 피해. kwN·kw·kwD: 칼바람 칼날 수·랭크당 피해·날아가는 거리. whN·wh·whR·whV: 회오리 몇 번째 공격마다·초당 피해·반경·빠르기(px/초)
 //     pyCd·py·pyK·pyV·pyY: 튕겨내기 간격·피해·되돌려 보내는 거리(px)·날아가는 빠르기(px/초)·기지 앞 몇 px 에서
 //   곁가지 (사용자 2026-12-22): ai·aiDl: 잔상 랭크당 피해(그 베기의 몫)·늦는 시간(초). bd·bdN·bdT: 칼춤 겹당 공격 속도(랭크당)·최대 겹·쉬면 풀리는 시간(초). sk·skL·skW: 꿰뚫기 랭크당 찌르기 피해·길이·폭 +
-const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.14, skW: 0.2, thM: 2, thL: 2.3, thW: 24,
+const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.14, skW: 0.2, thM: 1.7, thL: 2.3, thW: 24,
   iaCd: 2.4, iaR: 1.25, ia0: 2.5, ia: 0.24, iaDl: 0.2, sw: 0.065, swV: 760, swW: 0.55, brCd: 14, br: 19, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32, gs: 0.09,
   du: 0.09, kwN: 3, kw: 0.27, kwD: 230, whN: 5, wh: 4.2, whR: 44, whV: 170, pyCd: 6.5, py: 3, pyK: 180, pyV: 560, pyY: 34 };
 // 드론 나무 (T53c4, 사용자와 정함 2026-12-22) 수치 한곳. 노드마다 tools/skill_eq.js 로 맞춤
@@ -2803,7 +2803,7 @@ const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
 //     rd·rdT: 피뢰침 랭크당 다음 벼락 피해 +·남는 시간. cp·cpR: 천둥 랭크당 기절(초)·반경
 //   궂은 날씨: ac·acF: 산성비 랭크당 부식 겹마다 받는 피해 +·쌓이는 빠르기 배수. dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수
 //     fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리. fog: 짙은 안개 랭크당 둔화. pd·pdE·pdT·pdR: 고인 물 랭크당 초당 피해·생기는 간격·남는 시간·반경 (피해 범위의 비)
-const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 3, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, dkR: 1.25, dkN: 2, rd: 0.7, rdT: 5, cp: 0.2, cpR: 62,
+const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, dkR: 1.25, dkN: 2, rd: 0.7, rdT: 5, cp: 0.2, cpR: 62,
   ac: 0.021, acF: 1, dpCd: 9, dpT: 4, dp: 0.23, dpR: 1.25, fl: 2.7, flV: 270, flK: 70, fog: 0.1, pd: 0.32, pdE: 1.1, pdT: 3, pdR: 0.62 };
 const NEWSK = {
   // 드론 (T53c4): 편대 / 모함
@@ -8104,7 +8104,7 @@ const test = {
 };
 
 const Core = {
-  LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
+  LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,

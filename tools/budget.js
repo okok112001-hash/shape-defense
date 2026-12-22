@@ -9,12 +9,12 @@
      규칙      무기 격차 규칙 ②③ (tools/wgap.js)
    계산하는 줄(보상): 측정 없이 core 와 환산식(tools/econ.js)으로 매번 다시 셈.
    정의 사본은 core 의 수치(표의 값)만 담는다. 기구(코드)를 바꾸면 그 항목을 손으로 다시 잰다(--measure).
-   항목의 값은 다른 항목에 조금 기댄다(보스 = 보스 10종 평균 대비, 웨이브 종류 = 거대체 웨이브 대비, 무기 = 무기 8종 평균 대비). 기준이 되는 항목을 크게 바꾸면 그 묶음을 다 다시 잰다.
+   항목의 값은 다른 항목에 조금 기댄다(보스 = 보스 10종 평균 대비, 웨이브 종류 = 거대체 웨이브 대비, 무기 = 무기 11종 평균 대비). 기준이 되는 항목을 크게 바꾸면 그 묶음을 다 다시 잰다.
    파츠·증강(무기·기지)은 표에 옮기지 않고 판정 도구(ntable.js·value.js)를 불러 같이 알린다 (T52).
    사용: node tools/budget.js              검사 (문제만)
          node tools/budget.js --all        모든 줄
          node tools/budget.js --sync       wgap.json·btab.json 의 측정을 표로 옮기고 새 항목 줄을 만듦 (잰 뒤 한 번)
-         node tools/budget.js --measure boss.giant,wave.fast    그 항목만 다시 재고 --sync (보스·웨이브 종류: btab.js --only, 무기: wgap.js 전체 약 25분, 도전 조건·거래: ctab.js 묶음 전체)
+         node tools/budget.js --measure boss.giant,wave.fast    그 항목만 다시 재고 --sync (보스·웨이브 종류: btab.js --only, 무기: wgap.js 전체 약 40분, 도전 조건·거래: ctab.js 묶음 전체)
    모듈: require('./budget.js').defOf(Core, 'boss.giant') -> 정의 사본 글 */
 const path = require('path'), fs = require('fs');
 const FILE = path.join(__dirname, 'budget.json');
@@ -31,7 +31,7 @@ const opOf = (id) => OP_ITEM[id] || 0, opMul = (id) => OP[opOf(id)];
 const KIND = { weapon: '무기', boss: '보스', wave: '웨이브 종류', chal: '도전 조건', pact: '거래', reward: '보상' };
 // 처음 목표 (새 줄을 만들 때). null = 목표 안 정함
 const TARGET = {
-  weapon: [0.9, 1.1],            // 무기 격차 규칙 ① (사용자 2026-12-17)
+  weapon: [0.9, 1.1],            // 무기 격차 규칙 ① (사용자 2026-12-17, 2026-12-22 새 규칙에서도 그대로)
   boss: [0.9, 1.1],              // 보스 = 황금체를 뺀 10종 평균 ±10% (사용자 2026-12-17)
   wave: [0.9, 1.1],              // 평소 웨이브 ±10% (메인, 사용자가 맡김 2026-12-17)
   chal: [0.9, 1.1],              // 조건 7개 평균 ±10% (메인 안, 사용자 승인 2026-12-17. tools/ctab.js)
@@ -58,7 +58,7 @@ function defOf(C, key) {
   const [k, id] = key.split('.');
   if (!id || universe(C).indexOf(key) < 0) return null;
   let d = null;
-  if (k === 'weapon') d = plain(C.WEAPONS[id], ['name', 'color', 'desc']);
+  if (k === 'weapon') { d = plain(C.WEAPONS[id], ['name', 'color', 'desc', 'fc']); const x = baseX(C, id); if (x) d.x = x; }
   else if (k === 'boss') d = { e: plain(C.ENEMIES[id], ['name', 'hint', 'tip']), hpp: C.BOSS_HPP[id] || 1, ab: BOSS_K[id] ? plain(C[BOSS_K[id]], ['col', 'coin', 'ticket', 'old']) : null, t: id === 'scale' ? C.SCALE_T : undefined };
   else if (k === 'wave') d = { w: plain(C.WAVES[id], ['name', 'desc', 'p']), elite: id === 'elite' ? C.ELITE_HP : undefined };
   else if (k === 'chal') { d = { up: C.CHAL.up }; for (const x of CHAL_K[id] || []) d[x] = C.CHAL[x]; }
@@ -70,6 +70,9 @@ function defOf(C, key) {
   }
   return d == null ? null : JSON.stringify(d);
 }
+// 무기 표(WEAPONS) 밖에 있는 기본 공격 수치 (T53d1): 칼의 찌르기, 드론의 비행, 구름의 비와 움직임, 펄스 집중, 산성 부식
+const BASE_X = { blade: ['BLD', ['thM', 'thL', 'thW']], drone: ['DRN', ['v', 'a', 'rg', 'hov', 'stk']], cloud: ['CLD', ['len', 'up', 'v', 'a', 're', 'bw', 'near', 'oth']], pulse: ['PULSE_FOC', ['n0', 'k']], acid: ['CORR', ['k', 'max', 'dt', 'hold', 'drop']] };
+function baseX(C, id) { const b = BASE_X[id], t = b && C[b[0]]; if (!t) return null; const o = {}; for (const k of b[1]) o[k] = t[k]; return o; }
 // core 에 있는 항목 전부
 function universe(C) {
   const out = [];
@@ -172,8 +175,8 @@ function sync(C) {
   };
   take(path.join(__dirname, 'wgap.json'), 'weapon', (J, dof, at) => {
     const st = require('./wgap.js').wstats(J).out;
-    for (const w of Object.keys(st)) put('weapon.' + w, st[w].g, `wgap.json 웨이브 ${J.wn.join('·')} x 종류 ${J.types.length}, 시드 ${J.seeds}`, at, dof('weapon.' + w),
-      { flags: st[w].bad.filter((b) => !b.startsWith('①')), span: [+st[w].lo.toFixed(2), +st[w].hi.toFixed(2)] });
+    for (const w of Object.keys(st)) put('weapon.' + w, st[w].g, `wgap.json 웨이브 ${J.wn.join('·')} x 종류 ${J.types.length}, 시드 ${J.seeds}, 팀 ${J.nTeam}`, at, dof('weapon.' + w),
+      { good: st[w].good.length, poor: st[w].poor.length, sits: st[w].n, flags: st[w].bad.filter((b) => !b.startsWith('①')), span: [+st[w].lo.toFixed(2), +st[w].hi.toFixed(2)] });
   });
   take(path.join(__dirname, 'btab.json'), 'boss', (J, dof, at) => {
     const r = require('./btab.js').report(J);
@@ -235,7 +238,7 @@ function check(C, all) {
   if (bad.stale.length) { L.push('다시 잼 (정의가 바뀜):'); for (const k of bad.stale) L.push(show(k)); }
   if (bad.out.length) { L.push('밖:'); for (const k of bad.out.filter((k) => bad.stale.indexOf(k) < 0)) L.push(show(k)); }
   if (jOut.length) { L.push('밖 (판단 값, 시험장이 못 잼):'); for (const k of jOut.filter((k) => bad.stale.indexOf(k) < 0)) L.push(show(k) + (B.items[k].note ? ` (${B.items[k].note})` : '')); }
-  if (bad.rule.length) { L.push('규칙 (무기 격차 ②③):'); for (const k of bad.rule.filter((k) => bad.out.indexOf(k) < 0 && bad.stale.indexOf(k) < 0)) L.push(show(k)); }
+  if (bad.rule.length) { L.push('규칙 (무기 격차 ②③, 설계서 1절):'); for (const k of bad.rule.filter((k) => bad.out.indexOf(k) < 0 && bad.stale.indexOf(k) < 0)) L.push(show(k)); }
   if (bad.none.length) { L.push('안 잼:'); for (const k of bad.none) L.push(show(k)); }
   const cnt = (k) => Object.keys(B.items).filter((x) => x.startsWith(k + '.')).length;
   L.push('안: ' + Object.keys(KIND).filter((k) => ok[k]).map((k) => `${KIND[k]} ${ok[k]}/${k === 'reward' ? rw.filter((r) => r.lo != null).length : cnt(k)}`).join(', '));
@@ -280,7 +283,7 @@ function measure(C, ids) {
   if (no.length) console.log('측정 도구 없음: ' + no.join(', '));
   for (const k of ct) run([path.join(__dirname, 'ctab.js'), '--only', k, '--resume']);   // 도전 조건·거래는 묶음 전체를 다시 잰다 (조건 = 7개 평균 대비, 거래 = 같은 '안 맺음' 기준. 약 10분)
   if (bw.length) run([path.join(__dirname, 'btab.js'), '--only', bw.join(',')]);
-  if (wp.length) run([path.join(__dirname, 'wgap.js')]);   // 무기는 팀 56개를 다 다시 잰다 (값이 무기 8종 평균 대비라 하나만 잴 수 없음)
+  if (wp.length) run([path.join(__dirname, 'wgap.js')]);   // 무기는 고른 66팀을 다 다시 잰다 (값이 무기 11종 평균 대비라 하나만 잴 수 없음. 후보를 빨리 볼 때는 wgap_cand.js)
 }
 
 module.exports = { defOf, universe, check, sync, OP, RARE, OP_ITEM, opOf, opMul };   // 먼저 내보낸다 (ctab.js 가 이 파일을 되불러 OP 를 씀)

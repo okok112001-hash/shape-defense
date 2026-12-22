@@ -1,0 +1,5 @@
+[{"tag":"ls_f15","w":"laser","ev":"Core.WEAPONS.laser.dmg=15"},
+{"tag":"ls_f13cd90","w":"laser","ev":"Core.WEAPONS.laser.dmg=13;Core.WEAPONS.laser.cd=0.9"},
+{"tag":"bl_f17","w":"blaster","ev":"Core.WEAPONS.blaster.dmg=17"},
+{"tag":"bl_f15r95","w":"blaster","ev":"Core.WEAPONS.blaster.dmg=15;Core.WEAPONS.blaster.range=0.95"},
+{"tag":"rail_f66","w":"rail","ev":"Core.WEAPONS.rail.dmg=66"}]

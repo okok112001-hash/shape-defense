@@ -1,0 +1,10 @@
+[{"tag":"rail_d82","w":"rail","ev":"Core.WEAPONS.rail.dmg=82"},
+{"tag":"rail_c25","w":"rail","ev":"Core.WEAPONS.rail.cd=2.5"},
+{"tag":"bl_d16","w":"blaster","ev":"Core.WEAPONS.blaster.dmg=16"},
+{"tag":"ls_d17","w":"laser","ev":"Core.WEAPONS.laser.dmg=17"},
+{"tag":"ls_d15c9","w":"laser","ev":"Core.WEAPONS.laser.dmg=15;Core.WEAPONS.laser.cap=9"},
+{"tag":"pl_d8","w":"pulse","ev":"Core.WEAPONS.pulse.dmg=8"},
+{"tag":"mt_b72","w":"mortar","ev":"Core.WEAPONS.mortar.blast=72"},
+{"tag":"ts_ch3","w":"tesla","ev":"Core.WEAPONS.tesla.chain=3;Core.WEAPONS.tesla.dmg=9.2"},
+{"tag":"cl_d57","w":"cloud","ev":"Core.WEAPONS.cloud.dmg=5.7"},
+{"tag":"dr_d18","w":"drone","ev":"Core.WEAPONS.drone.dmg=18"}]
