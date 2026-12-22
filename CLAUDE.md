@@ -10,6 +10,7 @@
 - `src/style.css`, `src/page.html` 스타일과 뼈대.
 - `build.py` `src/` 를 한 파일로 묶어 `next/`(개편판, `--root` 면 저장소 루트)의 `index.html`, `manifest.webmanifest`, `sw.js`, 아이콘을 만든다(Pillow 필요). `dist/artifact.html` 은 PWA 설정 없는 미리보기용.
 - 웨이브 종류·도전 조건 그림과 악마 문장은 ui `WVIC`·`CHIC`·`DMN` (SVG, 또렷한 선 + 옅은 면. 웨이브는 적의 모양과 색, 도전은 붉은색 하나, T20).
+- 진화 무기 그림은 형태마다 하나씩 ui `WEVO`(그리기 `evoArt`, `icon(종류, 크기, evN(w))`, 대장간 장면은 `sceneW`). 새 무기를 더하면 두 줄(두 형태)을 넣는다. 캡처·검사 `python tests/form_shots.py [테마,…] [가로 세로] [rm]`, 저격포 연출 `tests/rail_fx_shots.py`(꺾이는 탄 `drawHops`, 부러지는 모서리 `bkWant`) (T53c-그림).
 - `tools/` 밸런스 도구. 사용법은 `tools/README.md`, 수치를 바꾼 기록은 `tools/balance_log.md`. 예산 체계(T47): 시험장 `arena.js`, 표 `wgap.js`·`btab.js`, 환산식 `econ.js`, 예산표 `budget.json` 과 검사 `budget.js`.
 - `tests/smoke.py` 브라우저 스모크 테스트(Playwright). `tests/evo_shots.py` 진화 연출을 0.1배로 늦춰 0.1초 간격으로 찍는다. `tests/example_*.py` 는 화면 캡처 스크립트 예시(경로는 옛 작업 환경 기준이라 고쳐 써야 함).
 - `docs/evolution.md` 진화 스킬 설계서(1차분, 2차분 모두 구현됨). 줄 세기는 1차분 T6, 2차분 T5a~T5d 에서 맞췄다(예전 목표는 완성 R 3.5·뿌리 1.5, 평소 웨이브 기준, T17r). **T33d 부터 기준은 노드 단위**: 깊이 d 노드의 한 점 = ln R 로 V0·r^(d−1), V0 = ln1.5/5, r = √1.5(깊이 5 = 2.25배), 노드마다 자기 몫도 판정(`tools/eq_lib.js` 의 `SKV`, 설계서 `docs/evolution2.md` 3절), 재기는 `skill_eq.js`(노드 단위)·박격포 `mortar_eff.js`. `docs/tasks.md` 남은 일을 나눈 태스크 목록.
