@@ -266,17 +266,17 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 const PART_FIT = {
   light: ['pulse', 'mortar', 'tesla', 'acid'],
   glass: ['blaster', 'tesla', 'rail', 'acid'],
-  big: ['mortar', 'blade'],
+  big: ['mortar', 'blade', 'cloud'],
   ember: ['rail'],
   spread: ['laser'],
   boom: ['blaster', 'shotgun'],
   lanes: ['shotgun'],
-  area: ['acid'],
+  area: ['acid', 'cloud'],
   frost: ['blade'],
   stun: ['pulse'],
   kboom: ['mortar'],
   hunt: ['mortar', 'blade'],
-  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid'],
+  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid', 'cloud'],
   lone: ['blaster', 'pulse', 'blade'],
 };
 // PART_FIT 끝
@@ -287,7 +287,7 @@ const AUG_FIT = {
   a_close: ['blaster', 'shotgun', 'pulse', 'mortar', 'tesla', 'blade'],
   a_exec: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade'],
   a_far: ['rail', 'acid'],
-  a_range: ['mortar', 'blade'],
+  a_range: ['mortar', 'blade', 'cloud'],
 };
 // AUG_FIT 끝
 const augFits = (id, type) => !!AUG_FIT[id] && AUG_FIT[id].includes(type);   // 증강 추천 (2026-12-13)

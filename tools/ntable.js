@@ -28,7 +28,7 @@ const JUDGE_LO = 0.9, JUDGE_HI = 1.1;
 const ACID_HIT = ['a_far', 'a_close', 'a_exec', 'a_first', 'heat', 'crowd', 'lone', 'gamble'];   // 산성에서 웅덩이 적중 보정(condMul, T33c2)으로 값이 바뀐 항목
 const GONE = { core: 't33', frost: 't39', stun: 't39', ember: 't39', knock: ['t33_c', 't33_d'], crowd: 't42', lone: 't42' };   // T42: 난전·각개 격파가 사거리 안 적 수로 바뀌고 저격·박격·산성에 사거리 모양이 생김   // T39: 냉각탄(얼림)·발화 장치(직접 화상)로 바뀌고, 기절이 무기끼리 더해져 충격 장치도 그 뒤 측정만
 const NEWER = ['t47j'];   // 기구가 바뀐 뒤에 잰 파일 (GONE 의 모든 항목에 대해 최신)
-const gone = (id, f) => GONE[id] && !f.includes('t53c3') && ![].concat(GONE[id], NEWER).some((x) => f.includes(x));   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다.
+const gone = (id, f) => GONE[id] && !/t53c\d_/.test(f) && ![].concat(GONE[id], NEWER).some((x) => f.includes(x));   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다.
 //   T33c2: 기절·얼림·밀치기에 누적 제어 내성이 생겨 냉각탄·충격 장치·충격탄은 그 뒤 측정(t33_c*)만, 냉각수 탱크는 냉각탄 영웅을 숙주로 단 측정(t33_cc, item_eq --with frost:2)만
 const NOISY = 0.25;                                  // 잡음 폭이 값의 25% 를 넘는 측정 칸은 다른 등급 측정을 옮겨 쓴다 (값이 작은 낮은 등급, 박격포처럼 피해 몫이 작은 팀)
 const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', gold: 'skip', a_gold: 'skip' };
@@ -36,9 +36,9 @@ const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', gold: 'skip', a_gold: '
 //   tools/part_arena.js(연결 모드 웨이브, 종류마다, 뽑기 무게 평균)의 값을 쓴다. 레이저 I5, 다른 범위 무기는 X2(값이 거의 0, 레이저 말고는 개수만 잰 t47k_*_A·B·nl 에서 옮김).
 //   잴 때의 수치(v, w, x)와 지금 core 수치가 다르면 '다시 잼'
 const ARENA = {
-  spread: { 1: { v: 2, x: 0, val: { laser: 21.9, pulse: 1.1, mortar: 0, acid: 1.2, blade: 2.8 }, f: 'part_arena_t47k_*_B (개수만, 박격포는 X2 라 0)' },
-            2: { v: 3, x: 1, val: { laser: 38.5, pulse: 6.4, mortar: 0, acid: 5.5, blade: 8.3 }, f: 'part_arena_t47k_*_fin2 (T47k 맞힌 적 수 옵션, 박격포는 X2 라 0)' },
-            3: { v: 6, x: 6, val: { laser: 90.4, pulse: 30.7, mortar: 0, acid: 23.4, blade: 25.8 }, f: 'part_arena_t47k_*_fin2' } },
+  spread: { 1: { v: 2, x: 0, val: { laser: 21.9, pulse: 1.1, mortar: 0, acid: 1.2, blade: 2.8, cloud: 0.8 }, f: 'part_arena_t47k_*_B (개수만, 박격포는 X2 라 0)' },
+            2: { v: 3, x: 1, val: { laser: 38.5, pulse: 6.4, mortar: 0, acid: 5.5, blade: 8.3, cloud: 4 }, f: 'part_arena_t47k_*_fin2 (T47k 맞힌 적 수 옵션, 박격포는 X2 라 0)' },
+            3: { v: 6, x: 6, val: { laser: 90.4, pulse: 30.7, mortar: 0, acid: 23.4, blade: 25.8, cloud: 22.9 }, f: 'part_arena_t47k_*_fin2' } },
 };
 const LINK_N = 5;   // 연결 증폭(link): 판이 없는 벤치로 못 재서 판단값 = 수치 x 무기마다 이은 블록 수 가정 5개 (계산기 가정과 같음, T33c2. T47i·T47j 에서 4 -> 5)
 
@@ -51,6 +51,7 @@ SRC.pulse.files = ['item_eq_pfoc.json', 'item_eq_pfoc2.json', 'item_eq_pfoc3.jso
 SRC.rail.files.push('item_eq_rail_dbl.json');   // 이중 장전기가 저격포에서 안 듣던 오류를 고친 뒤 다시 잰 값 (2026-12-04, 아래에서 예전 값을 뺀다)
 for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json', 'item_eq_t39d.json', 'item_eq_t42.json', 'item_eq_t42b.json', 'item_eq_t47j_a.json', 'item_eq_t47j_b.json', 'item_eq_t47j_c.json', 'item_eq_t47j_d.json', 'item_eq_t47j_e.json');   // t47j: 예산 다시 잡기 뒤 잰 범위 밖 칸   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
 SRC.blade = { team: 'X2:blade', files: ['item_eq_t53c3_blade.json'] };   // 칼 (T53c3): 모든 항목·등급을 한 번에 (item_eq.js --only blade --allparts --grades 0,1,2,3), 다중 타격기는 part_arena_t53c3
+SRC.cloud = { team: 'X2:cloud', files: ['item_eq_t53c5_cloud.json'] };   // 구름 (T53c5): 칼과 같은 방법, 다중 타격기는 part_arena_t53c5
 SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_wm_mortar.json', 'item_eq_wm_fix.json', 'item_eq_wml_low.json', 'item_eq_t17n_fixm.json', 'item_eq_t17n_fixm2.json', 'item_eq_t17n_fixm3.json', 'item_eq_t17n_fixm4.json', 'item_eq_t33_m.json', 'item_eq_t33_bm.json', 'item_eq_t33_cm.json', 'item_eq_t33_dm.json', 'item_eq_t39m.json', 'item_eq_t39m2.json', 'item_eq_t39dm.json', 'item_eq_t42m.json', 'item_eq_t47j_m.json', 'item_eq_t47j_m2.json', 'item_eq_t47j_dm.json'] };   // wm_fix: 둘째 수치가 등급마다 다른 정밀 타격·예리한 날·다중 타격기의 낮은 등급
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);

@@ -2583,17 +2583,17 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 const PART_FIT = {
   light: ['pulse', 'mortar', 'tesla', 'acid'],
   glass: ['blaster', 'tesla', 'rail', 'acid'],
-  big: ['mortar', 'blade'],
+  big: ['mortar', 'blade', 'cloud'],
   ember: ['rail'],
   spread: ['laser'],
   boom: ['blaster', 'shotgun'],
   lanes: ['shotgun'],
-  area: ['acid'],
+  area: ['acid', 'cloud'],
   frost: ['blade'],
   stun: ['pulse'],
   kboom: ['mortar'],
   hunt: ['mortar', 'blade'],
-  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid'],
+  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid', 'cloud'],
   lone: ['blaster', 'pulse', 'blade'],
 };
 // PART_FIT 끝
@@ -2604,7 +2604,7 @@ const AUG_FIT = {
   a_close: ['blaster', 'shotgun', 'pulse', 'mortar', 'tesla', 'blade'],
   a_exec: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade'],
   a_far: ['rail', 'acid'],
-  a_range: ['mortar', 'blade'],
+  a_range: ['mortar', 'blade', 'cloud'],
 };
 // AUG_FIT 끝
 const augFits = (id, type) => !!AUG_FIT[id] && AUG_FIT[id].includes(type);   // 증강 추천 (2026-12-13)
@@ -13990,8 +13990,10 @@ function drawCloudGr(w) {   // 비가 닿는 바닥: 옅게 젖은 자리
 function drawCloudW(k, w) {
   if (!w.cp) return;
   const st = C.stats(w), u = cloudUi(w, st), t = VX.t, Lt = VX.light, col = seenCol(st.color), rc = cloudCol(st), sd = u.sd * 40, R = st.blast * (1 + (C.CLD.dpR - 1) * u.b), L = R * C.CLD.len, x = w.cp[0], y = w.cp[1] + (RM.matches ? 0 : Math.sin(t * 1.3 + sd) * 2.5), dk = st.dk ? 1 : st.th ? 0.45 : 0.25 * u.b;
-  if (st.fog && u.r > 0.05) for (let i = 0; i < 4; i++) {   // 짙은 안개: 낮게 깔려 엇갈려 흐르는 띠
-    const h = hash(sd + i * 3.1), xx = x + Math.sin(t * (0.35 + 0.2 * h) + i * 1.9) * R * 0.4; VX.glow(xx, y + L * (0.3 + 0.21 * i), R * (0.85 + 0.25 * h), Lt ? VX.mix(col, 0.35) : VX.mix(col, 0.25), (Lt ? 0.42 : 0.3) * u.r, 15 + 6 * h);
+  if (st.fog && u.r > 0.05) for (let i = 0; i < 5; i++) {   // 짙은 안개: 양 끝이 가는 띠들이 층층이 엇갈려 흐른다
+    const h = hash(sd + i * 3.1), s = i % 2 ? 1 : -1, xx = x + s * Math.sin(t * (0.45 + 0.2 * h) + i * 1.9) * R * 0.34, yy = y + L * (0.26 + 0.165 * i) + Math.sin(t * 0.8 + i * 2.3) * 2, w2 = R * (0.72 + 0.34 * h), h2 = 6.5 + 3.5 * h, fc = Lt ? VX.mix(col, 0.5) : VX.mix(col, 0.15);
+    ctx.beginPath(); ctx.moveTo(xx - w2, yy + s * 2); ctx.bezierCurveTo(xx - w2 * 0.45, yy - h2 * 1.5, xx + w2 * 0.35, yy - h2 * 0.9, xx + w2, yy - s * 2); ctx.bezierCurveTo(xx + w2 * 0.4, yy + h2 * 1.3, xx - w2 * 0.4, yy + h2, xx - w2, yy + s * 2); ctx.closePath();
+    ctx.fillStyle = rgba(fc, (Lt ? 0.5 : 0.36) * u.r); ctx.fill();
   }
   if (u.r > 0.03) {                           // 빗줄기: 몸 아래에서 비스듬히. 폭우면 굵고 길고 빽빽하게
     const n = Math.round(19 * R / 62 * (1 + 0.8 * u.b)), sl = 0.16; ctx.lineCap = 'round'; ctx.beginPath();
