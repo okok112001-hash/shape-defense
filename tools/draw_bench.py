@@ -9,7 +9,7 @@
      DRAW_TEAM=mortar python tools/draw_bench.py paper index.html none none none   # 박격포 다섯 자루 (줄마다 무거운 조합, T5a)
      DRAW_TEAM=tesla python tools/draw_bench.py paper index.html none none none    # 전격기 다섯 자루 (같은 조합, T5b). rail, acid 도 같다 (T5c, T5d). pulse 는 T33h 나무, mortar 는 T33i 나무, tesla 는 T33j 나무, blaster 는 T33e 나무, shotgun 은 T33f 나무, laser 는 T33g 나무, rail 은 T33k 나무, acid 는 T33l 나무 (가지 둘씩)
      DRAW_FLING=1 python tools/draw_bench.py paper index.html none none none     # 큰 한 방에 쓰러지는 적(fling) 40개를 늘 띄워 둔다 (T10c. 기준 html 은 fling 을 그리지 않아 그 비용이 빠진다)
-     DRAW_TEAM=acid DRAW_RAIN=1 python tools/draw_bench.py paper index.html none none none   # 폭우가 그치면 0.5초 뒤 다시 내린다 (T10d. 고이는 웅덩이가 늘 있고, 마르는 묶음과 겹친다)
+     DRAW_TEAM=cloud DRAW_RAIN=1 python tools/draw_bench.py paper next/index.html none none none   # 구름 다섯 (T53c5): 폭우가 그치면 0.3초 뒤 다시 내린다 (홍수도 그때마다)
      DRAW_T11=1 python tools/draw_bench.py paper index.html none none none      # 정예(적 절반)와 돌격체·석화체·교란체·망령체, 망령 회복 빛 6명 (T11, T12, T13a. 기준 html 이 그 보스를 모르면 같은 자리에 거대체)
      DRAW_GOLD=1 python tools/draw_bench.py paper index.html none none none     # 황금체(전장의 금빛. T12 전에는 레인 옮김과 예고도)와 동전 (0.1초마다 하나, 1초마다 20개 한꺼번에. T11②. 기준 html 은 같은 자리에 거대체 하나)
      DRAW_CRATE=1 python tools/draw_bench.py paper index.html none none none    # 보급 상자: 늘 하나가 날고, 떨어진 상자 하나가 맞고, 1.5초마다 깨짐 효과(재화 동전) (T11③. 기준 html 은 같은 자리에 거대체 하나)
@@ -60,7 +60,7 @@ window.__game = {'''
             await pg.locator('[data-act="pickRnd"]').first.tap(); await pg.locator('[data-act="pickGo"]').first.tap(); await pg.wait_for_timeout(300)
         await pg.evaluate('window.__tick(3)')
         await pg.evaluate('''(team) => { const S = Core.S; S.cheat.god = true;
-          const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster', 'shotgun', 'laser', 'blade', 'drone'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
+          const T = ['mortar', 'tesla', 'rail', 'acid', 'pulse', 'blaster', 'shotgun', 'laser', 'blade', 'drone', 'cloud'].includes(team) ? [team, team, team, team, team] : ['blaster','shotgun','laser','pulse','blaster'];
           T.forEach((t, k) => { if (S.pipe) Core.test.give(t, k); else Core.equipWeapon(Core.test.give(t), k); });   // 연결 모드는 칸을 줘야 바뀐다 (T33h-그림 전에는 처음 무작위 무기 그대로 쟀음)
           Core.test.evolveAll();
           // 무기마다 다섯 조합 (칸 번호대로). 모르는 노드는 버려지므로 예전 html 과 견줄 때는 남은 노드만 비교된다. 실제 형태 그대로는 DRAW_SIDE=full
@@ -68,15 +68,15 @@ window.__game = {'''
             {fieldb: 3, well: 2, antigrav: 1, buffer: 3, guard: 2, timewarp: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2}];   // 펄스 (반중력은 액티브)
           const MSK = [{nukeb: 3, shockw: 2, reactor: 1, crackb: 3, aftersh: 2, bigquake: 1}, {nukeb: 3, shockw: 2, fallout: 1, dud: 3, tacnuke: 3}, {crackb: 3, aftersh: 2, delayf: 1, softgr: 3, pillar: 3},
             {nukeb: 3, shockw: 2, fallout: 1, crackb: 3, aftersh: 2, delayf: 1}, {crackb: 3, aftersh: 2, bigquake: 1, softgr: 3, tacnuke: 3}];   // 박격포
-          const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2}, {thunderb: 3, efield: 2, cloud: 1, ballb: 3, spark: 2, twinball: 1}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
-            {arcb: 3, longarc: 2, thunderb: 3, efield: 2, cloud: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // 전격기 (폭풍은 구름 재료, T53c5)
+          const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2}, {ballb: 3, spark: 2, twinball: 1, static: 3, rebound: 3}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
+            {arcb: 3, longarc: 2, ballb: 3, spark: 2, twinball: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // 전격기
           const BSK = [{gatling: 3, spray: 3, heatw: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, gatling: 3, spray: 3, heatw: 1},
             {gatling: 3, spray: 3, endless: 1, lastbelt: 2, tracer: 3}, {stick: 3, pfspread: 2, uboom: 3, pfmove: 1, deepst: 3}];   // 블래스터
           const GSK = [{slugb: 3, twoshot: 2, homer: 1, mineb: 3, quickm: 2, chainm: 3, clay: 1}, {slugb: 3, twoshot: 2, homer: 1, clash: 3, pointbl: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, bait: 3},
             {slugb: 3, twoshot: 2, homer: 1, mineb: 3, bait: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, slugb: 3, twoshot: 2, homer: 1}];   // 산탄포
           const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, thickb: 3, dazzle: 2}, {prismb: 3, mirror: 2, rainbow: 1, scatter: 3, gather: 3}, {holdb: 3, lens: 2, prismb: 3, mirror: 2, rainbow: 1},
             {holdb: 3, lens: 2, always: 1, overload: 1, prismb: 3, mirror: 2}, {prismb: 3, mirror: 2, rainbow: 1, thickb: 3, dazzle: 2}];   // 레이저
-          const ASK = [{strongac: 3, dsvb: 2, wangsu: 1, blob: 3, breed: 2, kingb: 1}, {rainb: 3, downpour: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, rainb: 3},
+          const ASK = [{strongac: 3, dsvb: 2, wangsu: 1, blob: 3, breed: 2, kingb: 1}, {blob: 3, blobpop: 3, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, blobpop: 3},
             {strongac: 3, dsvb: 2, wangsu: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, strongac: 3, dsvb: 2, wangsu: 1}];   // T33l 산성 분사기 나무 (DRAW_TEAM=acid, 가지 둘씩. 왕수는 쓸 수 있으면 바로)
           const RSK = [{laserm: 3, markv: 2, crack: 1, burst: 3, beacon: 3}, {burst: 3, twinsn: 3, beacon: 3, trail: 3}, {overkill: 3, relay: 2, streak: 1, twinsn: 3, trail: 3},
             {beacon: 3, burst: 3, twinsn: 3, overkill: 3, relay: 2}, {laserm: 3, markv: 2, crack: 1, beacon: 3, twinsn: 3}];   // 저격포
@@ -84,7 +84,9 @@ window.__game = {'''
             {dual: 3, bwind: 2, whirl: 1, gash: 3}, {dual: 3, bwind: 2, parry: 1, bdance: 3, skewer: 3}];   // 칼 (T53c3. 한붓 베기는 쿨타임마다 저절로)
           const DSK = [{addfl: 3, encirc: 2, volley: 1, kamikaze: 3, swoop: 3}, {bigbody: 3, tractor: 2, hangar: 1, bombrun: 3, supply: 3}, {addfl: 3, kamikaze: 3, swoop: 3},
             {bigbody: 3, tractor: 2, hangar: 1}, {addfl: 3, encirc: 2, volley: 1}];   // 드론 (T53c4)
-          const NSK = { drone: DSK, blade: KSK, acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
+          const CSK = [{thunderb: 3, efield: 2, darkcl: 1, lrod: 3, clap: 3}, {rainb: 3, downpour: 3, flood: 1, fog: 3, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, clap: 3},
+            {rainb: 3, downpour: 3, flood: 1, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, lrod: 3}];   // 구름 (T53c5)
+          const NSK = { drone: DSK, cloud: CSK, blade: KSK, acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
           if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
           if (team === 'blade' && Core.brReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.brReady(k)) Core.brushCut(Core.brushAuto(), k); }, 300);
           if (team === 'pulse' && Core.agReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.agReady(k)) Core.act(k); }, 300);   // 반중력 (액티브)
@@ -152,7 +154,7 @@ window.__game = {'''
         if os.environ.get('DRAW_RAIN'):
             await pg.evaluate('''() => { const o = Core.step;
               Core.step = (dt) => { o(dt); const S = Core.S;
-                for (const w of S.slots) if (w && Core.stats(w).rain2 && !S.pools.some(p => p.kind === 'rain' && p.wk === w)) w.rn = Math.min(w.rn == null ? 9 : w.rn, 0.5); }; }''')
+                for (const w of S.slots) if (w && Core.stats(w).dpo && !(w.dpT > 0)) w.dpc = Math.min(w.dpc == null ? 9 : w.dpc, 0.3); }; }''')
         cdp = await c.new_cdp_session(pg)
         await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
         await pg.evaluate('() => { for (let i = 0; i < 240; i++) { window.__tick(1); window.__flush(); } }')

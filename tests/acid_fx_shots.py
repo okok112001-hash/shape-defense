@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'acidfx'); THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper,navy').split(',')
-SK = "{strongac:3,dsvb:2,wangsu:1,rainb:3,stickac:3,expose:1,blob:3}"
+SK = "{strongac:3,dsvb:2,wangsu:1,stickac:3,expose:1,blob:3}"
 async def run(b, TH):
     c = await b.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=2, has_touch=True, is_mobile=True)
     await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}'); localStorage.setItem('shape-defense-mute','1');")

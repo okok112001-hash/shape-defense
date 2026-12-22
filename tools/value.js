@@ -291,16 +291,9 @@ function model(st, ref, c, lay, PP, vr) {
       if (st.multi) for (let k = 1; k <= st.multi; k++) hits += st.multiD * N1 * atLeast(reach, k + 1);
       dir = rate * hits * busy * tf;
       burnN = rate * hits * busy * tf;
-      // 전격기 스킬 (T5b). 낙뢰와 먹구름, 쌍구전 폭발은 직접 피해, 전기장, 줄, 구체는 지속 피해
+      // 전격기 스킬 (T5b). 쌍구전 폭발은 직접 피해, 줄, 구체는 지속 피해
       const allN = lam * LANES, Rv = cb.v;                     // 전장 전체의 적 수, 적의 속도 (px/초)
       const fire = rate * busy;                                // 초당 공격 수 (사거리 안에 적이 있을 때만 쏜다)
-      const strikes = (st.th ? fire / 3 * capE(allN, st.th) : 0) + (st.cloud ? occ(allN) : 0);
-      if (st.th) dir += fire / 3 * capE(allN, st.th) * st.thD;
-      if (st.cloud) dir += occ(allN) * st.cloud;
-      if (st.efD) {                                            // 전기장: 낙뢰 자리 반경 45, 2초. 맞은 적이 빠져나갈 때까지 + 지나가는 적
-        const Re = 45 * (1 + st.areaPct) + 9.5;
-        dot += strikes * st.efD * (Math.min(2, Re / Rv) + 2 * capE(nIn(lam, Math.PI * Re * Re), N)) * pm.efield;
-      }
       if (st.arc) {                                            // 전기 줄: 연쇄된 적 사이 (같은 두 적이면 시간만 새로). 끝의 적과 줄에 닿는 적
         let cnt = 0, pp = 1; for (let j = 0; j <= st.chain; j++) { cnt += pp; pp *= pHop; }
         const segs = Math.max(0, cnt - 1), wd = 2 * (7 * st.arcW + 9.5), by = nIn(lam, st.jump * 0.6 * wd);
@@ -350,24 +343,10 @@ function model(st, ref, c, lay, PP, vr) {
       const cm = 1 + st.crit * (1 + st.critDmg), bm = beta * (1 + st.bossPct) * (st.bossM || 1) + (1 - beta) * (1 + st.mobPct) * (st.mobM || 1);
       // 부식 겹 (T10e): 웅덩이를 지나는 시간 tIn (지름 x 0.85 / 속도, 끈적한 산 둔화 반영, 웅덩이 수명 4초의 0.6 까지) 동안의 평균 겹 x 겹당 값
       const cv = Core.CORR_K + st.aVuln, sl0 = Math.max(st.aSlow, st.slow) * (1 - 0.5 * bb);
-      const tIn = Math.min(2.4, 1.7 * rr / Math.max(1, Rv0 * (1 - sl0))), cP = corrRun(tIn), cR = st.rain ? corrRun(st.rainT) : null;
+      const tIn = Math.min(2.4, 1.7 * rr / Math.max(1, Rv0 * (1 - sl0))), cP = corrRun(tIn);
       const vu = cP.aIn * cv, per = np * cm * bm * (1 + vu);   // 웅덩이 하나의 초당 피해 (D 단위)
       const kr = 0.3 / Math.max(1, pK * pw.kw);              // 피해 1 당 처치 수 (처치 폭발과 같은 근사)
-      // 산성비 (T5d): RAIN_CD 초마다 rainT 초, 레인 하나 (폭우: 둘) 전체. 적이 가장 많은 레인이라 평균의 1.5배. 폭우는 고이는 웅덩이 (T10d)
-      let extra = 0;
-      if (st.rain) {
-        const nl = st.rain2 ? 2 : 1, inL = bigE(lam * 1.5, N, NB);   // 레인 전체: 최대 타격 수 x BIG_CAP (T10c)
-        extra += nl * st.rainT / Core.RAIN_CD * st.rain * inL * (1 + cR.aIn * cv) * pm.rain;
-        if (st.rain2) {   // 폭우 (T10d): 비가 오는 동안 고여 커지는 웅덩이 (레인마다 PUD_SITE 곳 x PUD_LOBE 덩이), 그친 뒤 PUD_DRY 초 동안 마름. 같은 곳의 뒤 덩이는 겹쳐 0.7 만 센다
-          const b0 = 75 * (1 + st.aRange + st.areaPct) * Core.PUD_R, gr = st.rainT, T = gr + Core.PUD_DRY, K = 24; let hs = 0;
-          for (let j = 0; j < Core.PUD_LOBE; j++) {
-            const p = { rp: { gr }, rm: b0 * (j ? 0.75 : 1), s0: Math.min(gr * 0.7, 0.35 + 0.55 * j), d: T };
-            for (let i = 0; i < K; i++) { p.t = T * (1 - (i + 0.5) / K); const r = Core.puddleR(p); hs += (j ? 0.7 : 1) * capE(nIn(lam, Math.PI * r * r), N) * T / K; }   // 아무 데나 고이므로 비어 있을 수도 있다 (capE)
-          }
-          extra += nl * Core.PUD_SITE * hs / Core.RAIN_CD * cm * (1 + vu);
-        }
-      }
-      let dd = pools * per + extra;
+      let dd = pools * per;
       // 점액 흔적: 웅덩이를 밟은 적이 3초 동안 22px 마다 자국 (뒤따르는 같은 레인의 적이 밟는다). 모든 무기 합쳐 80개
       if (st.slime) {
         const enter = pools * np * Rv0 / (2 * rr), marks = Math.min(80 / LANES, enter * 3 * Rv0 / 22 * st.slimeT);
@@ -382,11 +361,11 @@ function model(st, ref, c, lay, PP, vr) {
       }
       if (st.rot) dd += dd * kr * 0.6 * 2 * capC(nIn(lam, Math.PI * rr * rr * 0.36), N) * 0.8 * cm * (1 + vu) * pm.rot;
       // 부식의 팀 몫 (T10e): 웅덩이·비에 닿은 적이 부식을 지니는 시간 비율 (겹친 몫은 1 - e^-x) x 그동안의 평균 겹 x 겹당 값
-      { const enterP = pools * np / tIn, enterR = st.rain ? (st.rain2 ? 2 : 1) * bigE(lam * 1.5, N, NB) / Core.RAIN_CD : 0;
-        const tt = enterP * (tIn + cP.tp) + (cR ? enterR * (st.rainT + cR.tp) : 0), ss = enterP * (cP.ss + cP.post) + (cR ? enterR * (cR.ss + cR.post) : 0);
+      { const enterP = pools * np / tIn;
+        const tt = enterP * (tIn + cP.tp), ss = enterP * (cP.ss + cP.post);
         corrTeam = tt > 0 ? (1 - Math.exp(-tt / Math.max(1, LANES * lam))) * (ss / tt) * cv : 0; }
       dot = dd; q = 1;
-      const cov = Math.min(0.9, (pools * np + (st.rain ? (st.rain2 ? 2 : 1) * st.rainT / Core.RAIN_CD * lam * 1.5 : 0)) / Math.max(1, LANES * lam));
+      const cov = Math.min(0.9, (pools * np) / Math.max(1, LANES * lam));
       const sl = Math.max(st.aSlow, st.slow); if (sl) sig.push(sl * cov * (1 - 0.5 * bb));
       if (st.deathBoom) dot += dd * st.deathBoom * splashN(70 * (1 + st.areaPct)) * kr;
       break;

@@ -7,9 +7,9 @@ const { isMainThread, parentPort } = require('worker_threads');
 const B = require('./bench.js'), L = require('./eq_lib.js');
 const ROOT = 1.5, FULL = 3.5, TOL = 0.02;
 const KN = {
-  'tesla.0': [['thD'], [[1, 'efD'], [2, 'cloud']]], 'tesla.2': [['ball'], [[2, 'ballBoom']]],
+  'tesla.2': [['ball'], [[2, 'ballBoom']]],
   'rail.0': [['carryMin'], [[1, 'carryAmp']]], 'rail.1': [['mkD'], [[2, 'crk'], [2, 'crkY']]], 'rail.2': [['bstD'], [[1, 'bstD'], [2, 'bstD']]],
-  'acid.0': [['dsvD'], [[1, 'dsvD']]], 'acid.1': [['rain'], [[2, 'rain']]], 'acid.2': [['slime'], [[1, 'slime'], [2, 'rot']]],
+  'acid.0': [['dsvD'], [[1, 'dsvD']]], 'acid.2': [['slime'], [[1, 'slime'], [2, 'rot']]],
 };
 B.init(); const Core = B.core();
 // 노드가 능력치에 더한 몫에 x 를 곱한다 (MOD = { 'tier:field': x })
