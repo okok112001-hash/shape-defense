@@ -1,6 +1,6 @@
 """튜토리얼 검사와 캡처 (T50): 기록이 남지 않는 따로 하는 판. 첫 게임의 '시작'에서 바로 뜨고, 단계마다 직접 해 보면 넘어가는지.
    판: 처음엔 아무 무기도 안 이어짐 → 한 번 밀면 가운데 무기 1개 → 2개 → 3개 → 시작 → 첫 적(계속) → 기지 체력(계속) → 웨이브를 막음
-   → 생성(파츠) → 장착 → 생성(조각) → 대장간 → 강화 → 닫기 → 다음 웨이브 → 끝 카드 → 게임 시작(무기 고르기).
+   → 상점(파츠 사기) → 닫기 → 장착 → 대장간 → 강화 → 닫기 → 다음 웨이브 → 끝 카드 → 게임 시작(무기 고르기).
    짚는 곳 밖을 누르면 막히는지, 게임 중 도움말의 '튜토리얼'(하던 게임을 맡겨 두고, 건너뛰면 그대로 돌아옴)도 본다.
    실행 (저장소 루트, 먼저 python build.py): python tests/tut_shots.py [테마,…] [가로 세로]
    결과: dist/tut/<테마>_<장면>.png"""
@@ -67,18 +67,18 @@ async def run(p, TH):
     check(await ev("Core.S.wave.bq.length") == 0, f'{TH}: 튜토리얼 웨이브는 보스 없음')
     await ev("""(()=>{const S=Core.S,wv=S.wave;S.wt=wv.t0+wv.sT;for(const e of S.enemies)e.dead=true;S.enemies=[];})()""")
     await pg.wait_for_function("document.querySelector('#tut:not([hidden]) .tut-bub p')", polling=50, timeout=20000)
-    check('생성해 보세요' in await bub(), f'{TH}: 정비 시간: 생성'); await shot('7_gen')
+    check('상점에서' in await bub(), f'{TH}: 정비 시간: 상점'); await shot('7_shop')
     await tap('#forgeBtn', 300)
     check(await ev("!document.querySelector('.fg-head')"), f'{TH}: 대장간은 아직 막힘')
-    await tap('#genBtn', 500)
-    check('파츠가 나왔습니다' in await bub(), f'{TH}: 생성하면 정해 둔 파츠')
+    await tap('#shopBtn', 500); check('사 보세요' in await bub(), f'{TH}: 상점 안'); await shot('7_shopin')
+    await ev("document.querySelectorAll('[data-shb]')[1].click()"); await pg.wait_for_timeout(200); check(await ev("!Core.S.buyN"), f'{TH}: 다른 상품은 막힘')
+    await tap('[data-shb="0"]', 500); check('상점을 닫으세요' in await bub(), f'{TH}: 사면 닫기로'); await shot('7_shopx')
+    await tap('[data-act=shopNo]', 500); check('파츠를 누르고' in await bub(), f'{TH}: 정해 둔 파츠')
     i = await ev("Core.S.inv.findIndex(x=>x&&x.kind==='p'&&x.id==='heat'&&x.g===0)")
     await tap(f'[data-inv="{i}"]', 400)
     check('무기 칸을 누르세요' in await bub(), f'{TH}: 파츠를 고르면 무기 칸으로')
     await tap('#weapons [data-slot="0"]', 700)
     check(await ev("Core.S.slots[0].parts.some(p=>p&&p.id==='heat')"), f'{TH}: 파츠 장착')
-    sh = await ev("Core.S.shards"); await tap('#genBtn', 500)
-    check(await ev("Core.S.shards") > sh, f'{TH}: 두 번째 생성은 강화 조각')
     await tap('#forgeBtn', 500)
     lv = await ev("Core.S.slots.reduce((a,w)=>a+w.lv,0)")
     await tap('[data-act=wup]', 900)
@@ -91,7 +91,7 @@ async def run(p, TH):
     check(await ev("!!document.querySelector('.wpk')"), f'{TH}: 게임 시작은 무기 고르기로')
     check(await ev("localStorage.getItem('shape-defense-tut')") == '1' and await ev("localStorage.getItem('shape-defense-best')") is None, f'{TH}: 끝 표시 저장, 기록은 없음')
     await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]', 900)
-    check(await ev("!Core.S.tut && !Core.S.tutG") and await ev("document.querySelector('#tut').hidden"), f'{TH}: 실제 게임에는 튜토리얼 없음')
+    check(await ev("!Core.S.tut") and await ev("document.querySelector('#tut').hidden"), f'{TH}: 실제 게임에는 튜토리얼 없음')
     await ev("Core.S.prep.rdy=0"); await pg.wait_for_timeout(1500)
     wn, t1 = await ev("Core.S.wn"), await ev("Core.S.t")
     # 게임 중: 일시정지 → 도움말 → 튜토리얼 → 확인 → 건너뛰기 → 하던 게임

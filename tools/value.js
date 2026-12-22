@@ -621,10 +621,10 @@ function paramList(kind) {
 
 /* ---------- 기지 항목: F(팀 화력 %), S(유효 체력 %), G(재화 %) ---------- */
 // 유효 체력 = 최대 체력 / 받는 피해 비율 + 회복량. 회복은 '쓸모 있는 회복 시간' Treg 초 동안 모인 양으로 센다 (영점에서 맞춘다)
-// 재화 계열: 강화 성공률 +1%p 는 강화 효율 +1/p̄ (p̄ = 자주 도전하는 단계의 평균 성공률), 조각 몫(생성의 약 2/3)만큼 재화로 바꾼다
+// 재화 계열: 강화 성공률 +1%p 는 강화 효율 +1/p̄ (p̄ = 자주 도전하는 단계의 평균 성공률), 강화에 쓰는 몫만큼 재화로 바꾼다
 const KILL_RATE = 3;          // 중후반 초당 처치 수 (수리 장치의 회복 확률용, 봇 기록 기준의 대략값)
 const P_UP = 0.35;            // 중후반에 도전하는 강화 단계의 평균 성공률 (50~90강)
-const SHARD_SHARE = 0.67;     // 생성 결과 중 강화 조각의 몫 (무기 5자루일 때 generate() 의 확률)
+const UPG_SHARE = 0.67;       // 재화 중 강화에 쓰는 몫 (econ.js UPS, T53b2. 나머지는 상점)
 const BOSS_HEAL_W = 0.25;    // 보스 처치 회복의 몫 (T8 짝 생존 맞춤: 0 이 가장 잘 맞고 0~0.5 는 잡음 안. 봇은 보스를 못 잡는 때에 죽는 일이 많다)
 const NEAR_K = 2;             // 기지 바로 앞에서 주는 피해의 가치 배수 (가장 위험한 적이라서)
 // 판 기지 항목 (T17l): 연결 모드는 측정 도구가 없어 가정으로 센다 (확인 못 함). 무기마다 평소 PIPE_N 개 이음(T47i 4 -> 5, 시험장 판 거래와 같음), 무기들이 이은 블록 합 VEIN_N,
@@ -684,14 +684,13 @@ function baseFSG(kind, id, g, v, w, PP) {
     if (b.align) F += ALIGN_F;                                                     // 위기 때 한 번 전장을 쓸어 준다 (대략값)
     // G: 재화
     let G = 100 * b.goldAll;
-    if (b.luck) G += 100 * b.luck / P_UP * SHARD_SHARE / 0.94;
-    if (b.save) G += 100 * b.save / (1 - b.save) * SHARD_SHARE / 0.94;
-    if (b.genCut) G += 100 * b.genCut / (1 - b.genCut) * 0.9;   // 재화의 약 90% 를 생성에 쓴다 (교체·진화 재화는 빼고)
+    if (b.luck) G += 100 * b.luck / P_UP * UPG_SHARE / 0.94;
+    if (b.save) G += 100 * b.save / (1 - b.save) * UPG_SHARE / 0.94;
+    if (b.genCut) G += 100 * b.genCut / (1 - b.genCut) * (1 - UPG_SHARE);   // 상점에 쓰는 몫 (T53b2)
     if (b.meltUp || b.craftX) G += 100 * CRAFT_SH * (b.meltUp + b.craftX);
     if (b.craftLg) G += 100 * CRAFT_SH * 2 * b.craftLg / 0.81;
     if (b.lure) G += 100 * b.lure * Core.CRATE.waves;
     if (b.loot) G += 100 * LOOT_W * (b.loot / 100 * (2.5 - 0.5) / gradeEV(3));   // 보스 보상 표(BOSS_PG, 예전 세 번 뽑기와 같음)의 전설 +%p 를 희귀 몫에서
-    if (b.magnet) G += 100 * b.magnet * 0.06 * 450 / (11 * SHARD_SHARE) / 0.94;   // 처치 1회 조각 = 생성 1회(비용 약 450)의 6%, 처치 재화 약 11
     const tot = F + S_ * PP.x.aS / PP.x.aF + G * PP.x.aG / PP.x.aF;
     return { F, S: S_, G, tot, gain: PP.x.aF * F + PP.x.aS * S_ + PP.x.aG * G };
   });
@@ -704,7 +703,6 @@ const PAIR = [
   { k: 'aug', id: 'h_supply', v: 7, gain: [16.9] },
   { k: 'aug', id: 'h_drill', v: 1.9, gain: [11.9] },
   { k: 'aug', id: 'h_save', v: 5.7, gain: [11.2] },
-  { k: 'aug', id: 'h_magnet', v: 1.7, gain: [9.9] },
   { k: 'part', id: 'old_armor', v: 20, w: 4.4, gain: [18.3] },
   { k: 'part', id: 'old_drone', v: 0.25, w: 2.8, gain: [29.9] },
   { k: 'part', id: 'heal', v: 4, w: 6, gain: [10.0] },

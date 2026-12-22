@@ -104,13 +104,14 @@ function diff(a, b) {
 // 아이템 값 (W = 웨이브 재화 몇 개치, T43 판단·계산. budget.json 의 itemW 가 기준이고 없으면 이것)
 const ITEM_W0 = { stone: 0.19, blk: 0.1, flare: 1.0, safe: 0.9, reaug: 2.0, deal: 1.8, wanted: 2.3, vault: 2.8, chalPart: 2.8, gold: 3.3, part: 0.3 };
 function cardW(C, IW, id, q) {
-  if (id === 'g' || id === 's') return q ? C.CHAL.card1 : C.CHAL.card0;
+  if (id === 'g') return q ? C.CHAL.card1 : C.CHAL.card0;
+  if (id === 'pbox' || id === 'sbox') return C.ITEM[id] * C.SHOP.item[id] / C.BAL.waveG;   // 파츠 금고: 상점 값 (T53b2)
   if (id === 'stone') return C.ITEM.stone[Math.min(3, q)] * IW.stone;
   if (id === 'pouch') return C.ITEM.pouch[Math.min(3, q)] * IW.blk;
   return IW[id];
 }
 const outTxt = (v, lo, hi) => { const c = (lo + hi) / 2, d = (v / c - 1) * 100; return `밖 ${d > 0 ? '+' : ''}${d.toFixed(0)}% (목표 ±${((hi - lo) / 2 / c * 100).toFixed(0)}%)`; };   // 목표 가운데 대비
-// 웨이브 n 에서 팀 공격력 a 를 조각으로 살 때 드는 W (이분법)
+// 웨이브 n 에서 팀 공격력 a 를 강화로 살 때 드는 W (이분법)
 function atkW(E, n, a) { let lo = 0, hi = 50; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (E.wVal(n, m).atk < a) lo = m; else hi = m; } return (lo + hi) / 2; }
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 function rewards(C, IW) {
@@ -119,14 +120,14 @@ function rewards(C, IW) {
   g[3] = C.CHAL.spP * IW.chalPart + (1 - C.CHAL.spP) * g[3];
   const tot = C.CHAL.pick * C.CHAL.cards.reduce((a, n, q) => a + n * g[q], 0) / C.CHAL.cards.reduce((a, b) => a + b, 0);
   const sw = C.ITEM.safeW, safe = [1, 2, 3].reduce((a, q, i) => a + sw[i] / (sw[0] + sw[1] + sw[2]) * mean(C.SAFE_POOL[q].map((id) => cardW(C, IW, id, q))), 0);
-  // 파츠 값은 읽는 법이 셋 (T47c): 표 = T43 판단(희소성 포함), 비용 = 생성 1/0.18 번(조각은 덤), 화력 = 같은 팀 화력을 조각으로 살 때의 W (영웅 파츠 = 한 무기 공격력 +30%, value.js HERO_BUDGET).
+  // 파츠 값은 읽는 법이 셋 (T47c): 표 = T43 판단(희소성 포함), 비용 = 상점 값(T53b2), 화력 = 같은 팀 화력을 강화로 살 때의 W (영웅 파츠 = 한 무기 공격력 +30%, value.js HERO_BUDGET).
   // 표는 둘 사이에 둔다(사용자 승인 T43: 칸이 셋뿐이고 전설은 돈으로 사기 어려움). 그래서 검사하지 않고 보여만 준다
   const avgG = 0.66 * 0.25 + 0.25 * 0.5 + 0.075 * 1 + 0.015 * 2.5, fire = (n, g) => atkW(E, n, Math.pow(1 + 0.30 * g, 1 / 5) - 1);
-  const rd = (n) => `웨이브 ${n}: 평균 파츠 화력 ${fire(n, avgG).toFixed(2)} · 비용 ${E.partW(n).gross.toFixed(2)}, 전설 화력 ${fire(n, 2.5).toFixed(2)} · 비용 ${(E.partW(n).gross * 2.5 / avgG).toFixed(2)}`;
+  const rd = (n) => `웨이브 ${n}: 평균 파츠 화력 ${fire(n, avgG).toFixed(2)} · 비용 ${E.partW().toFixed(2)}, 전설 화력 ${fire(n, 2.5).toFixed(2)} · 비용 ${(C.SHOP.price[3] / C.BAL.waveG).toFixed(2)}`;
   const at10 = (w) => E.wVal(10, w).atk;
   return [
     { key: 'reward.cards', name: '도전 보상 3장 (W)', lo: 3.0, hi: 3.5, val: tot, src: 'CARD_POOL·CHAL·ITEM x 아이템 값 (T43 목표 3.0~3.5)',
-      info: `등급 평균 일반 ${g[0].toFixed(2)} · 희귀 ${g[1].toFixed(2)} · 영웅 ${g[2].toFixed(2)} · 전설 ${g[3].toFixed(2)} (T43 등급 값 0.4/0.8/1.6/3.2). 웨이브 10 에서 3장 = 팀 공격력 +${(at10(tot) * 100).toFixed(0)}% (조각으로 바꿨을 때)` },
+      info: `등급 평균 일반 ${g[0].toFixed(2)} · 희귀 ${g[1].toFixed(2)} · 영웅 ${g[2].toFixed(2)} · 전설 ${g[3].toFixed(2)} (T43 등급 값 0.4/0.8/1.6/3.2). 웨이브 10 에서 3장 = 팀 공격력 +${(at10(tot) * 100).toFixed(0)}% (강화에 다 쓸 때)` },
     { key: 'reward.safe', name: '꾸러미 금고 (W)', lo: IW.safe * 0.9, hi: IW.safe * 1.1, val: safe, src: `SAFE_POOL·ITEM.safeW 로 계산 / 아이템 값 ${IW.safe}` },
     { key: 'reward.part', name: '파츠 하나 (W)', lo: null, hi: null, val: IW.part, src: '표 = T43 판단 (희소성 포함, 전설 파츠 1.9 · 금고·도전 파츠 2.8 · 승급석 0.19 의 바탕)',
       info: [5, 10, 20].map(rd).join(' / ') + '. 표 값은 화력과 비용 사이에 둔 판단 (검사 안 함)' },

@@ -29,7 +29,7 @@ async def setup(b, TH, rm):
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
     # 정비로: 적을 다 나오게 하고 지운다. 강화 100%, 조각 넉넉히. 0번 무기는 진화 +3 (5강에서 포인트)
-    await pg.evaluate("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.cheat.succ=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.shards=1e6;
+    await pg.evaluate("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.cheat.succ=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;
       const w=S.slots[0];w.evo=true;w.sk={};w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)

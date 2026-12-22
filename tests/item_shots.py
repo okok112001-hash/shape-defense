@@ -28,10 +28,10 @@ async def main():
             await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
             async def shot(n):
                 f = os.path.join(OUT, f'{th}_{len(fs):02d}_{n}.png'); await pg.screenshot(path=f); fs.append(f)
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
             await ev("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11;S.bossN=3;S.slots[1].lv=47})()")
             await ev(END); await pg.wait_for_timeout(2800)
-            await ev("(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);Core.test.items();S.inv[9]={kind:'p',id:'heat',g:2};S.inv[10]={kind:'p',id:'heat',g:0};S.inv[11]={kind:'t'}})()")
+            await ev("(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);Core.test.items();S.inv[12]={kind:'p',id:'heat',g:2};S.inv[13]={kind:'p',id:'heat',g:0};S.inv[14]={kind:'t'}})()")
             await pg.wait_for_timeout(500)
             at = lambda id_: ev(f"Core.S.inv.findIndex(o=>o&&o.id==='{id_}')")
             async def pick(id_):
@@ -39,7 +39,7 @@ async def main():
             for id_ in ['deal', 'stone', 'reaug']:
                 await pick(id_); await shot(id_)
             await pg.tap('[data-slot="1"]'); await pg.wait_for_timeout(400); await shot('reaug_pick')
-            check(await ev("Core.S.pendingAug&&Core.S.pendingAug.lv===45&&Core.S.pendingAug.slot===1"), f'{th}: 증강 재선택 45강')
+            check(await ev("Core.S.pendingAug&&Core.S.pendingAug.lv===40&&Core.S.pendingAug.slot===1"), f'{th}: 증강 재선택 40강')
             await pg.tap('[data-act=skipAug]'); await pg.wait_for_timeout(600); await pg.tap('[data-act=skipOk]'); await pg.wait_for_timeout(400)
             await pick('wanted'); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(400); await shot('want')
             for t in await ev("Core.WANTED"):      # 보스마다 벽보가 화면 안에 들고 넘치지 않는지
@@ -53,8 +53,8 @@ async def main():
             check(await ev("document.querySelector('.qty b').textContent==='5'"), f'{th}: 주머니 창 기본 5개')
             await pg.tap('[data-act=pouchM]'); await pg.wait_for_timeout(150); await pg.tap('[data-act=pouchOk]'); await pg.wait_for_timeout(300)
             check(await ev("Core.S.pch===4&&Core.S.inv.find(o=>o&&o.id==='pouch').n===1"), f'{th}: 주머니 4개 사용, 1개 남음')
-            await pg.tap('[data-inv="9"]'); await pg.wait_for_timeout(250); await shot('promote'); await pg.tap('[data-act=promote]'); await pg.wait_for_timeout(450); await pg.tap('[data-act=promOk]'); await pg.wait_for_timeout(1900); await shot('promoted')
-            check(await ev("Core.S.inv[9].g===3&&!Core.S.inv.some(o=>o&&o.id==='stone')"), f'{th}: 승급 (6개)')
+            await pg.tap('[data-inv="12"]'); await pg.wait_for_timeout(250); await shot('promote'); await pg.tap('[data-act=promote]'); await pg.wait_for_timeout(450); await pg.tap('[data-act=promOk]'); await pg.wait_for_timeout(1900); await shot('promoted')
+            check(await ev("Core.S.inv[12].g===3&&!Core.S.inv.some(o=>o&&o.id==='stone')"), f'{th}: 승급 (6개)')
             for id_ in ['safe', 'vault']:
                 await pick(id_); await shot(id_); await pg.tap('[data-act=useItem]'); await pg.wait_for_timeout(1500); await shot(id_ + '_roll')   # 금고 연출 (T25c)
                 check(await ev("!document.querySelector('#vlt').hidden"), f'{th}: {id_} 연출')

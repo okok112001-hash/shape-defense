@@ -70,8 +70,9 @@ const spec = (j) => {
 
 /* ---------- 성장 몫 (환산식) ---------- */
 const GV = [0.25, 0.5, 1, 2.5];                                  // 등급 가치 (영웅 = 1)
-const PART_W = [66, 25, 7.5, 1.5], PART_P = 0.18;
-// fire: 파츠를 화력 값으로 (영웅 파츠 = 한 무기 공격력 +21% 를 조각으로 살 때의 W, budget.js 의 '화력'. 기본은 T43 판단 값)
+const PART_W = [66, 25, 7.5, 1.5];
+// fire: 파츠를 화력 값으로 (영웅 파츠 = 한 무기 공격력 +21% 를 강화로 살 때의 W, budget.js 의 '화력'. 기본은 T43 판단 값)
+const SHOP_PART = 0.7;                                           // 상점에 쓰는 재화 중 파츠·파츠 금고 몫 (판단: 다섯 칸 중 파츠 셋 + 금고 0.6 x 둘, 아이템은 비싸 덜 삼)
 function econ(C, IW, id, n0, h, smart, fire) {
   const E = require('./econ.js'); E.init(C);
   const P = C.PACT, tot = PART_W.reduce((a, b) => a + b, 0), avgG = PART_W.reduce((a, w, g) => a + w / tot * GV[g], 0);
@@ -79,34 +80,33 @@ function econ(C, IW, id, n0, h, smart, fire) {
     const a = Math.pow(1.21, 1 / 5) - 1; let lo = 0, hi = 50; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (E.wVal(n0 + h, m).atk < a) lo = m; else hi = m; }
     const hf = (lo + hi) / 2; IW = Object.assign({}, IW, { part: hf * avgG, gold: C.GOLD.waves + GV[3] * hf });
   }
-  const hero = IW.part / avgG;                                   // 영웅 파츠 하나의 W (T43 판단: 평균 생성 파츠 0.3 W)
+  const hero = IW.part / avgG;                                   // 영웅 파츠 하나의 W (상점 값, T53b2)
   const pv = (pg) => { const s = pg.reduce((a, b) => a + b, 0); return hero * pg.reduce((a, w, g) => a + w / s * GV[g], 0); };
   const tk = C.GOLD.ticket, bossRew = (coin) => (coin ? P.coinTicket : tk) * IW.gold + (1 - (coin ? P.coinTicket : tk)) * pv(C.BOSS_PG[coin ? 'coin' : 'base']);
   const MG = { gen: PART_W.reduce((a, w, g) => a + w / tot * C.CFG.meltPts[g], 0), boss: (() => { const t = C.BOSS_PG.base, s = t.reduce((a, b) => a + b, 0); return t.reduce((a, w, g) => a + w / s * C.CFG.meltPts[g], 0); })() };
   const craftGV = (m) => { const cw = C.CFG.craftW, ct = cw.reduce((a, b) => a + b, 0); let acc = 0, prev = 0, e = 0; for (let g = 0; g < 4; g++) { acc += cw[g] / ct; const c = Math.pow(acc, m); e += (c - prev) * GV[g]; prev = c; } return e; };
-  const bundle = (c) => Math.max(3, 4.5 * Math.pow(c / 10, C.BAL.bundleExp));
   const M = C.CFG.maxLv, top = 2 * M;
-  // 강화 한 단계(E -> E+1) 기대 조각. succ(p): 거래로 바뀐 성공률, 도박사는 실패에 하락, 불굴은 실패마다 오름
-  const p = { kill: 1, boss: 1, rew: bossRew(false), crate: C.CRATE.p, gen: 1, miss: 0, partP: PART_P, nW: 5, gold0: 0, side0: 0, debt: 0, succ: 0, drop: 0, grit: 0, upC: 1, intr: false, atk: 1 };
+  // 강화 한 단계(E -> E+1) 기대 재화. succ(p): 거래로 바뀐 성공률, 도박사는 실패에 하락, 불굴은 실패마다 오름
+  const p = { kill: 1, boss: 1, rew: bossRew(false), crate: C.CRATE.p, gen: 1, miss: 0, nW: 5, gold0: 0, side0: 0, succ: 0, drop: 0, grit: 0, upC: 1, intr: false, atk: 1 };
   const sw = {
     overheat: () => {},                                                     // T47g: 성공률 손해를 헛방(전투)으로 바꿈
     greed: () => { p.kill = p.boss = 1 + P.greedGold; },
     hunt: () => { p.boss = P.huntAt.length; p.rew = hero * GV[3]; },        // T47g: 보스 셋 = 보스 재화 셋, 보상은 웨이브마다 보스 파츠(전설) 하나
-    forge: () => { p.partP = 0; p.forge = 1; },                                                       // 생성 파츠가 조각으로 (용해로 비용 -40% 는 기준 플레이어가 안 녹여 안 셈)
-    focus: () => { p.nW = 4; p.refund = true; },                                   // T47g: 사라진 무기에 든 조각을 돌려받음
+    forge: () => { p.forge = 1; },                                       // 상점에 파츠·파츠 금고가 없음: 상점 재화의 SHOP_PART 몫이 강화로 (용해로 비용은 아래 craft)
+    focus: () => { p.nW = 4; p.refund = true; },                                   // T47g: 사라진 무기에 쓴 재화를 돌려받음
     gamble: () => { p.succ = P.gambleSucc; p.drop = P.gambleDrop; },
-    relic: () => { p.side0 = hero * GV[3] * (P.relicN || 1); p.ban = P.relicBan; },   // T47g: 전설 파츠 하나, 다음 relicBan 웨이브 동안 생성 못 함 (재화는 쌓였다가 뒤에 씀)
+    relic: () => { p.side0 = hero * GV[3] * (P.relicN || 1); p.ban = P.relicBan; },   // T47g: 전설 파츠 하나, 다음 relicBan 웨이브 동안 상점 못 씀 (상점 몫이 쌓였다가 뒤에)
     smuggle: () => { p.gen = P.smuggleCost; p.miss = P.smuggleMiss; },
     grit: () => { p.grit = P.gritSucc; p.upC = P.gritCost; },
     interest: () => { p.intr = true; p.kill *= P.intrKill; p.boss *= P.intrKill; },
     loan: () => { p.gold0 = 'loan'; p.kill *= P.loanKill; p.boss *= P.loanKill; },
-    supply: () => { p.crate = P.supplyN || 1; if (P.supplyCost) p.gen = P.supplyCost; else if (P.supplyKill) { p.kill *= P.supplyKill; p.boss *= P.supplyKill; } else p.rew = 'supply'; },   // T47g 후보: 생성 비용 + 또는 처치 재화 - (없으면 예전: 보스 보상이 조각)
+    supply: () => { p.crate = P.supplyN || 1; if (P.supplyCost) p.gen = P.supplyCost; else if (P.supplyKill) { p.kill *= P.supplyKill; p.boss *= P.supplyKill; } },   // 상점 가격 + 또는 처치 재화 -
     focusR: () => { p.nW = 4; p.refund = true; },
     coin: () => { p.rew = bossRew(true); },
     sage: () => { p.atk = sageMul(C); },
   };
-  const cost = (E0, q) => {   // 기대 조각
-    const lv = E0 < M ? E0 + 1 : E0 - M + 1, c0 = E0 < M ? lv : C.CFG.evoCostAdd + C.CFG.evoCostMul * lv, c = Math.ceil(c0 * q.upC);
+  const cost = (E0, q) => {   // 기대 재화
+    const lv = E0 < M ? E0 + 1 : E0 - M + 1, c = (E0 < M ? C.CFG.upCost : C.CFG.evoUp) * q.upC;
     const b = Math.max(P.minSucc, Math.min(1, C.BAL.success(lv) + q.succ));
     let n;
     if (q.grit) { n = 0; let s = 1; for (let k = 0; k < 200 && s > 1e-6; k++) { n += s; s *= 1 - Math.min(1, b + q.grit * k); } }
@@ -124,36 +124,28 @@ function econ(C, IW, id, n0, h, smart, fire) {
     return { E: Math.min(E0, top), ev };
   };
   const run = (q) => {
-    const r0 = E.roll(n0);
-    let gold = r0.gold, gen = r0.gen, st = { E: r0.st.E, ev: r0.st.ev }, side = q.side0, debt = 0, gauge = 0, kc = 0;
+    const r0 = E.roll(n0), Wn = E.W();
+    let gold = 0, st = { E: r0.st.E, ev: r0.st.ev }, side = q.side0, gauge = 0, kc = 0, keep = 0;
     // 녹이기 (T47g, 용광로의 축복만): 거래를 맺은 뒤 받는 파츠는 모두 칸이 차 남는 것으로 보고 녹여 제조한다 (맺기 전 제조 0번). 맺은 쪽·안 맺은 쪽 모두 같은 방식
     const craft = () => { for (;;) { const cb = C.BAL.craftCost(kc), c = Math.round(cb * (q.forge ? P.forgeMul : 1)); if (gauge < c) break; gauge -= c; kc++; side += hero * craftGV(cb / C.CFG.craftCost); } };
-    if (q.gold0 === 'loan') for (let i = 0; i < P.loanN; i++) gold += C.BAL.genCost(gen + i);
-    if (q.refund) { let x = 0; for (let e = 0; e < Math.floor(st.E); e++) x += cost(e, q); st = lvUp(st, x * (P.focusBack == null ? 1 : P.focusBack) / q.nW, q); }   // 집중 후보 (T47g): 사라진 무기에 든 강화 조각을 돌려받아 남은 넷에
-    // (T47d 의 유물 -10강 빚은 T47g 에서 생성 금지로 바뀜)
+    if (q.gold0 === 'loan') gold += P.loanG;
+    if (q.refund) { let x = 0; for (let e = 0; e < Math.floor(st.E); e++) x += cost(e, q); st = lvUp(st, x * (P.focusBack == null ? 1 : P.focusBack) / q.nW, q); }   // 집중 (T47g): 사라진 무기에 쓴 강화 재화를 돌려받아 남은 넷에
+    // T53b2: 받은 재화의 E.UPS 는 강화, 나머지는 상점(값 1 어치 = 1, 할인 q.gen 이면 1 / q.gen 어치, 밀수는 miss 몫이 사라짐). 상점 재화 중 SHOP_PART 는 파츠
     for (let n = n0; n < n0 + h; n++) {
-      const inc = E.incomeW(n), Wn = E.W(n), g0 = gold;   // g0: 웨이브를 시작할 때 가진 재화 (이자의 원금, T47g)
+      const inc = E.incomeW(n), g0 = gold;   // g0: 웨이브를 시작할 때 가진 재화 (이자의 원금, T47g)
       gold += (inc.kill * q.kill + inc.boss * q.boss + q.crate * C.CRATE.waves + inc.gold) * Wn;
-      let sh = 0;
-      if (q.rew === 'supply') { side += C.GOLD.ticket * IW.gold; for (let i = 0; i < C.CRATE.gens; i++) sh += (1 - C.GOLD.ticket) * bundle(C.BAL.genCost(gen)); }
-      else if (q.melt) { side += C.GOLD.ticket * IW.gold; gauge += (1 - C.GOLD.ticket) * MG.boss; }
-      else side += q.rew;
+      if (q.melt) { side += C.GOLD.ticket * IW.gold; gauge += (1 - C.GOLD.ticket) * MG.boss; } else side += q.rew;
       if (q.intr) gold += Math.min(P.intrRate * g0, P.intrCap * Wn);            // 이자: 웨이브를 시작할 때 가진 재화로, 막을 때 받음 (T47g)
-      const res = q.intr && smart && n < n0 + h - 1 ? P.intrCap / P.intrRate * E.W(n + 1) : 0;   // 잘 맞게: 다음 웨이브 이자 상한만큼 남겨 둠 (끝 웨이브엔 다 씀)
-      for (;;) {
-        if (q.ban && n < n0 + q.ban) break;
-        const c0 = C.BAL.genCost(gen), c = q.gen !== 1 ? Math.max(1, Math.round(c0 * q.gen)) : c0;
-        if (gold - res < c) break;
-        gold -= c; gen++;
-        sh += (1 - q.miss) * (1 - q.partP) * bundle(c0);   // 조각 묶음은 할인 전 비용으로 (T47d 고침)
-        if (q.melt) gauge += (1 - q.miss) * q.partP * MG.gen; else side += (1 - q.miss) * q.partP * IW.part;
-      }
-      const pay = Math.min(debt, sh); debt -= pay; sh -= pay;
-      if (q.melt) craft();
-      st = lvUp(st, sh / q.nW, q);
+      const res = q.intr && smart && n < n0 + h - 1 ? P.intrCap / P.intrRate * Wn : 0;   // 잘 맞게: 다음 웨이브 이자 상한만큼 남겨 둠 (끝 웨이브엔 다 씀)
+      const x = Math.max(0, gold - res); gold -= x;
+      let up = E.UPS * x, sh = (1 - E.UPS) * x + keep; keep = 0;
+      if (q.ban && n < n0 + q.ban) { keep = sh; sh = 0; }
+      if (q.melt) { const pt = SHOP_PART * sh; if (q.forge) { up += pt; sh -= pt; } else gauge += pt / Wn / IW.part * MG.gen; side += (sh - (q.forge ? 0 : pt)) / Wn; craft(); }
+      else side += sh / Wn / q.gen * (1 - q.miss);
+      st = lvUp(st, up / q.nW, q);
     }
-    if (gold > 0 && !(q.ban && h <= q.ban)) { /* 남은 재화(이자로 쌓은 것)는 끝에 W 로. 생성을 못 하는 동안(유물 거래)은 못 쓰므로 안 셈 */ side += gold / E.W(n0 + h); }
-    return { st, side, debt };
+    side += (gold + keep) / Wn;                                  // 남은 재화(이자로 쌓은 것, 유물 거래로 못 쓴 것)는 끝에 W 로
+    return { st, side };
   };
   if (id === 'forge') p.melt = 1;
   const b = run(Object.assign({}, p));
@@ -161,8 +153,7 @@ function econ(C, IW, id, n0, h, smart, fire) {
   const q = run(p), nE = n0 + h;
   const atkLn = (E0) => E.atkLn(E0);
   const sideAtk = (w) => (w >= 0 ? E.wVal(nE, w).atk : 1 / (1 + E.wVal(nE, -w).atk) - 1);
-  const debtLn = q.debt > 0 ? -Math.log(1 + E.wVal(nE, E.shardW(nE, q.debt)).atk) : 0;
-  const f = Math.exp(atkLn(q.st.E) - atkLn(b.st.E) + debtLn) * (1 + sideAtk(q.side - b.side)) * p.atk;
+  const f = Math.exp(atkLn(q.st.E) - atkLn(b.st.E)) * (1 + sideAtk(q.side - b.side)) * p.atk;
   return { f, dLv: q.st.E - b.st.E, dSide: q.side - b.side };
 }
 // 평생 성장 (위 N0S·END). perK(k): 맺은 뒤 k 웨이브째 전투 몫 (장기전), 없으면 1
@@ -185,7 +176,8 @@ const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - width(s)));
 const lpad = (s, n) => ' '.repeat(Math.max(0, n - width(s))) + String(s);
 const gm = (xs) => Math.exp(xs.reduce((a, b) => a + b, 0) / xs.length);
 const key = (r) => r.k + '|' + r.id + '|' + r.wn + '|' + r.t + '|' + (r.x || '');
-function itemW() { const f = path.join(__dirname, 'budget.json'); const B = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; return Object.assign({ part: 0.3, gold: 3.3 }, B.itemW || {}); }
+// 파츠 하나 = 보급형 파츠 금고의 평균 상점 값, 황금 티켓 = 황금체 재화 + 전설 파츠 값 (T53b2: 상점 값이 있어 T43 판단 값 대신)
+function itemW(C) { const E = require('./econ.js'); C = C || E.init(); return { part: E.partW(), gold: C.GOLD.waves + C.SHOP.price[3] / C.BAL.waveG }; }
 // 운용 난이도 (사용자 2026-12-17, T47e): 0 자동·상시(배치 한 번·원래 하던 일 포함) 1 가끔 행동하거나 득을 보기까지 오래 버팀 2 웨이브 중 자주 행동하거나 큰 위험을 늘 안고 감 3 웨이브 중 계속.
 // 근거는 docs/tasks.md T47e. 나머지는 0
 const OPS = { gate: 2, interest: 2, thick: 2, rapid: 2, brink: 2, hunt: 2, supply: 1, long: 1 };   // 사냥철 2 (사용자 T47g)
@@ -202,7 +194,7 @@ function stats(J, C) {
   const cs = Object.keys(out.chal).filter((id) => NOMEAS.indexOf(id) < 0).map((id) => Math.log(out.chal[id].g)), cm = cs.length ? Math.exp(cs.reduce((a, b) => a + b, 0) / cs.length) : 1;
   for (const id of Object.keys(out.chal)) out.chal[id].rel = out.chal[id].g / cm;
   out.chalMean = cm;
-  const IW = itemW(), cp = C.CRATE.p;
+  const IW = itemW(C), cp = C.CRATE.p;
   if (A.crateP() != null) C.CRATE.p = A.crateP();   // 시험장이 보급 상자를 꺼 둔 core 면 성장 몫은 원래 확률로
   for (const id of C.PACT_IDS) {
     const d = [];
@@ -252,8 +244,8 @@ function report(J, C) {
   L.push(`값 = 안 맺은 것 대비. 기준값 = 값 / ${PT.base} (사용자 2026-12-17: 거래는 안 맺을 때보다 20% 세야 기준 1). 목표 = 운용 난이도 수치(0단계 1, 1단계 1.15, 2단계 1.3, 3단계 1.5) ±${PT.tol * 100}%, 맞추기 어려우면 사용자에게 물음.`);
   L.push(`잘 맞으면 = 가장 좋은 팀의 전투 x 성장(이자는 재화를 쌓아 둠)의 기준값. 목표 x ${PT.best} 를 넘으면 '잘 맞으면 셈'. 화력값도 기준값.`);
   L.push('전투: 팀 8개 기하 평균, 최저·최고는 팀 사이. 성장 몫이 1 인 거래는 전투만, 전투가 - 인 거래는 성장만(시험장에 안 닿음).');
-  L.push(`성장: 재화 -> 생성 -> 조각 -> 다섯 자루 강화(econ.js). 파츠·아이템은 T43 값(평균 생성 파츠 ${itemW().part} W, 황금 티켓 ${itemW().gold} W)으로 쳐서 끝 웨이브의 공격력으로.`);
-  L.push('화력값 = 파츠를 화력 값(영웅 파츠 = 한 무기 공격력 +21%)으로 친 값. T43 판단 값이 화력의 약 3배라 파츠를 많이 주고받는 거래(사냥철·용광로·보급 독점·행운의 동전·유물)는 이쪽이 작다. 파츠 칸은 15개뿐이라 많이 받은 파츠는 실제로는 녹인다(안 셈).');
+  { const w = itemW(C); L.push(`성장 (T53b2): 받은 재화의 ${require('./econ.js').UPS * 100}% 는 다섯 자루 강화(econ.js), 나머지는 상점. 파츠·아이템은 상점 값(평균 파츠 ${w.part.toFixed(2)} W, 황금 티켓 ${w.gold.toFixed(1)} W)으로 쳐서 끝 웨이브의 공격력으로.`); }
+  L.push('화력값 = 파츠를 화력 값(영웅 파츠 = 한 무기 공격력 +21%)으로 친 값. 상점 값과 화력이 달라 파츠를 많이 주고받는 거래(사냥철·용광로·보급 독점·행운의 동전·유물)는 이쪽이 작다. 파츠 칸은 15개뿐이라 많이 받은 파츠는 실제로는 녹인다(안 셈).');
   return { txt: L.join('\n'), st };
 }
 

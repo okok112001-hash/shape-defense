@@ -21,7 +21,7 @@ async def main():
         async def fresh():
             await pg.goto(URL); await pg.wait_for_timeout(400)
             await tap('[data-act=start]'); await pg.wait_for_timeout(250)
-            await ev("(()=>{const S=Core.S;S.enemies.length=0;S.spawnAcc=-1e9;S.nextBoss=1e9;S.gold=500;S.shards=600})()")
+            await ev("(()=>{const S=Core.S;S.enemies.length=0;S.spawnAcc=-1e9;S.nextBoss=1e9;S.gold=500;S.gold=600})()")
             await ev(FREEZE); await pg.wait_for_timeout(150)
         async def prep():
             await fresh()
@@ -112,7 +112,7 @@ async def main():
         await tap('[data-act=meltOff]'); await pg.wait_for_timeout(100)
         # ---- (d) evolution ceremony
         await fresh()
-        await ev("(()=>{const S=Core.S;S.shards=6000;const w=S.slots[2];w.lv=100;Core.dirty(w);S.slotDirty=true})()"); await pg.wait_for_timeout(200)
+        await ev("(()=>{const S=Core.S;S.gold=6000;const w=S.slots[2];w.lv=100;Core.dirty(w);S.slotDirty=true})()"); await pg.wait_for_timeout(200)
         await tap('[data-slot="2"]'); await pg.wait_for_timeout(120); await tap('[data-slot="2"]'); await pg.wait_for_timeout(250)
         await tap('[data-act=evoOpen]'); await pg.wait_for_timeout(200)
         await tap('[data-act=evoOk]'); await pg.wait_for_timeout(1100)

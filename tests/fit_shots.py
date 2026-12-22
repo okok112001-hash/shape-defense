@@ -40,7 +40,7 @@ async def run(b, TH):
     has = lambda sel_: ev(f"!!document.querySelector({sel_!r})")
     # 정비로: 적을 다 나오게 하고 지운다. 무기 다섯, 파츠 몇 개
     await ev("(()=>{const S=Core.S;S.cheat.god=true;})()")
-    await ev("""(()=>{const S=Core.S;Core.test.endWave();S.gold=1e6;S.shards=20000;
+    await ev("""(()=>{const S=Core.S;Core.test.endWave();S.gold=1e6;
       %s.forEach((t,k)=>{const w=Core.newWeapon(t);w.lv=w.hi=12+7*k;S.slots[k]=w;Core.dirty(w);});
       const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('light',2),P('glass',1),P('heat',2),P('wire',2),P('spread',1),P('ember',3),P('gamble',1)].forEach((it,i)=>S.inv[i]=it);
       S.invDirty=true;S.slotDirty=true;})()""" % TYPES)

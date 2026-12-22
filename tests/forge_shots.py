@@ -39,21 +39,21 @@ async def run(b, TH, full):
     await ev("(()=>{const S=Core.S;S.cheat.god=true;})()")
     await tap('[data-slot="0"]'); await tap('[data-slot="0"]')
     check(not await has('.modal.fg'), '웨이브 중에는 무기를 두 번 눌러도 대장간이 안 열림')
-    # 정비로: 적을 다 나오게 하고 지운다. 재화·조각, 파츠 몇 개
-    await ev("""(()=>{const S=Core.S,wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;S.shards=20000;S.melt=40;
+    # 정비로: 적을 다 나오게 하고 지운다. 재화, 파츠 몇 개
+    await ev("""(()=>{const S=Core.S,wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=20000;S.melt=40;
       const P=(id,g)=>({kind:'p',id,g});S.inv=Array(15).fill(null);[P('crowd',1),P('lone',2),P('wire',2),P('heat',0),P('hunt',0),P('crowd',0),P('kboom',0)].forEach((it,i)=>S.inv[i]=it);
       const w=S.slots[1];w.lv=99;w.hi=95;Core.dirty(w);const v=S.slots[2];v.lv=23;v.hi=20;Core.dirty(v);S.invDirty=true;S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)   # 웨이브 때 고른 무기 칸 선택 풀기
     check(await ev("Core.S.prep.phase") == 'rest', '정비 시간')
-    check(await has('#forgeBtn') and await has('#genBtn') and not await has('#upBtn') and not await has('[data-act=meltOn]') and not await has('.bbtn'),
-          '아래 버튼은 생성과 대장간 둘 (강화·용해로·기지 버튼 없음)')
+    check(await has('#forgeBtn') and await has('#shopBtn') and not await has('#upBtn') and not await has('[data-act=meltOn]') and not await has('.bbtn'),
+          '아래 버튼은 상점과 대장간 둘 (강화·용해로·기지 버튼 없음)')
     if full: await shot('prep')
     # 대장간 열기: 첫 무기, 무기 탭
     await tap('#forgeBtn')
     check(await has('.modal.fg') and await ev("document.querySelector('.fg-tabs .on').dataset.ft") == 'w', '대장간 버튼: 무기 탭으로 열림')
     t = await ev("document.querySelector('.fg-up').innerText")
-    check('보유 조각' in t and '필요' in t and '성공 확률' in t, '강화 버튼에 보유 조각·필요·성공 확률 ' + t.replace('\n', ' '))
+    check('재화' in t and '비용' in t and '성공 확률' in t, '강화 버튼에 재화·비용·성공 확률 ' + t.replace('\n', ' '))
     check(await ev("!!document.querySelector('.fg-tabs [data-ft=w] svg') && !!document.querySelector('.fg-tabs [data-ft=b] svg') && !!document.querySelector('.fg-tabs [data-ft=m] svg')"), '탭 세 개에 그림')
     check(not await ev("/게이지|조각 \\d/.test(document.querySelector('.fg-head').innerText)"), '머리에 조각·게이지 숫자 없음')
     await shot('w0')
@@ -74,17 +74,17 @@ async def run(b, TH, full):
     await ev("(()=>{const S=Core.S;S.inv=window.__inv;S.invDirty=true;})()")
     await tap('[data-fw="1"]'); await tap('[data-fw="0"]')
     y0 = await ev("document.querySelector('.fg-up').getBoundingClientRect().y")
-    await ev("Core.S.shards=0"); await tap('[data-act=wup]')
+    await ev("Core.S.gold=0"); await tap('[data-act=wup]')
     check(await ev("document.querySelector('#wmInfo').innerText.includes('부족')") and await ev("document.querySelector('.fg-up').getBoundingClientRect().y") == y0, '알림은 카드 위에 겹쳐 뜨고 강화 버튼은 그대로')
     await shot('w0msg')
-    await ev("Core.S.shards=20000"); await pg.wait_for_timeout(2600)
+    await ev("Core.S.gold=20000"); await pg.wait_for_timeout(2600)
     # 무기 바꾸기 → 99강 무기 강화 (100강) → 증강 고르기 창이 뜨면 고름
     await tap('[data-fw="1"]')
     check(await ev("document.querySelector('.fg-chip.on').dataset.fw") == '1', '무기 고르기 줄로 다른 무기')
-    lv0 = await ev("Core.S.slots[1].lv"); sh0 = await ev("Core.S.shards")
+    lv0 = await ev("Core.S.slots[1].lv"); sh0 = await ev("Core.S.gold")
     await ev("Core.S.cheat.succ=true")
     await tap('[data-act=wup]')
-    check(await ev("Core.S.slots[1].lv") == lv0 + 1 and await ev("Core.S.shards") < sh0, f'강화 {lv0} -> {await ev("Core.S.slots[1].lv")}, 조각 줄어듦')
+    check(await ev("Core.S.slots[1].lv") == lv0 + 1 and await ev("Core.S.gold") < sh0, f'강화 {lv0} -> {await ev("Core.S.slots[1].lv")}, 재화 줄어듦')
     if await ev("!!Core.S.pendingAug"):
         await pick_aug()
         check(not await ev("!!Core.S.pendingAug") and await has('.modal.fg'), '증강을 고르고 대장간으로 돌아옴')

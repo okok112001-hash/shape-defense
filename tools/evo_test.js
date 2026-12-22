@@ -32,7 +32,7 @@ const ok = (name) => { n++; console.log('ok  ' + name); };
 function mulberry32(a) { return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const num = (st) => { const o = {}; for (const k in st) if (typeof st[k] === 'number') o[k] = st[k]; return o; };
 const finite = (st, what) => { for (const k in st) if (typeof st[k] === 'number') assert(Number.isFinite(st[k]), `${what}: ${k} = ${st[k]}`); };
-function game(seed) { Core.seed(seed || 1); Core.newGame(520); const S = Core.S; S.shards = 1e9; return S; }
+function game(seed) { Core.seed(seed || 1); Core.newGame(520); const S = Core.S; S.gold = 1e9; return S; }
 function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 100강에서 진화시킨다
   const S = Core.S, w = Core.newWeapon(type); w.lv = lv; S.slots[k] = w;
   if (evo) { assert(Core.evolve(k).ok); }
@@ -46,18 +46,17 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 10
   assert.strictEqual(Core.canEvolve(0).ok, false); assert.strictEqual(Core.canEvolve(0).reason, 'lv');
   assert.strictEqual(Core.canEvolve(3).reason, 'none');
   assert.strictEqual(Core.evolve(0).ok, false); assert(!w.evo && w.lv === 99);
-  w.lv = 100; S.shards = CFG.evoCost - 1;
-  assert.strictEqual(Core.canEvolve(0).ok, false); assert.strictEqual(Core.canEvolve(0).reason, 'shards');
-  S.shards = CFG.evoCost + 7; S.pendingAug = { slot: 0, lv: 100, options: [] };
+  w.lv = 100; S.gold = CFG.evoCost - 1;
+  assert.strictEqual(Core.canEvolve(0).ok, false); assert.strictEqual(Core.canEvolve(0).reason, 'gold');
+  S.gold = CFG.evoCost + 7; S.pendingAug = { slot: 0, lv: 100, options: [] };
   assert.strictEqual(Core.canEvolve(0).reason, 'busy'); S.pendingAug = null;
-  assert.strictEqual(CFG.evoCost, 5000);
   const r = Core.evolve(0);
-  assert(r.ok); assert.strictEqual(S.shards, 7, '조각 5000 차감');
+  assert(r.ok); assert.strictEqual(S.gold, 7, '진화 비용 차감');
   assert(w.evo === true && w.lv === 0, 'evo, 0강');
   assert.strictEqual(w.parts[0].id, 'dmg'); assert.strictEqual(w.augs[1].id, 'a_dmg', '파츠와 증강 유지');
   assert.strictEqual(Core.canEvolve(0).reason, 'evo'); assert.strictEqual(Core.evolve(0).ok, false, '한 번만');
   assert.strictEqual(Core.skillPoints(w).left, 0);
-  ok('진화 조건(100강, 조각 5000, 한 번만), 파츠/증강 유지');
+  ok('진화 조건(100강, 재화, 한 번만), 파츠/증강 유지');
 }
 
 /* 2. 전투력 연속성 */
@@ -70,15 +69,15 @@ for (const t of WEAPON_IDS) {
 }
 ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
 
-/* 3. 비용 300 + 5배, 성공률, 피해 배수, 5강마다 포인트, 증강 없음 */
+/* 3. 비용 고정(T53b2), 성공률, 피해 배수, 5강마다 포인트, 증강 없음 */
 {
   const S = game(7), w = put('rail', 0, 100, true), base = WEAPONS.rail.dmg * BAL.lvMul(100);
   const rate = (L) => Math.max(CFG.maxLv ? 0.03 : 0, Math.min(1, BAL.success(L) + Core.bstats().luck));
   let tries = 0, gotAt = [];
   while (w.lv < 100 && tries < 20000) {
     const info = Core.upgradeInfo(w); tries++;
-    assert.strictEqual(info.cost, 300 + 5 * (w.lv + 1), '비용 300 + 5 x 일반 비용'); assert.strictEqual(CFG.evoCostAdd, 300); assert.strictEqual(info.rate, rate(w.lv + 1), '성공률은 진화 단계 기준');
-    const before = S.shards, lv0 = w.lv, p0 = Core.skillPoints(w).total;
+    assert.strictEqual(info.cost, CFG.evoUp, '진화한 무기의 강화 비용'); assert.strictEqual(info.rate, rate(w.lv + 1), '성공률은 진화 단계 기준');
+    const before = S.gold, lv0 = w.lv, p0 = Core.skillPoints(w).total;
     const r = Core.upgrade(0); assert(r.ok);
     assert(!S.pendingAug, '진화한 무기는 증강 제안이 없다');
     if (r.success) {
@@ -89,14 +88,14 @@ ok('진화 직후 능력치 = 100강 능력치 (모든 무기)');
       const st = Core.stats(w);
       assert(Math.abs(st.dmg - base * Math.pow(1.03, w.lv)) < 1e-9 * st.dmg, '피해 = lvMul(100) x 1.03^lv');
     }
-    if (!r.saved) assert.strictEqual(before - S.shards, 300 + 5 * (lv0 + 1));
+    if (!r.saved) assert.strictEqual(before - S.gold, CFG.evoUp);
   }
   assert.strictEqual(w.lv, 100); assert.deepStrictEqual(gotAt, Array.from({ length: 20 }, (_, i) => (i + 1) * 5));
   assert.strictEqual(Core.skillPoints(w).total, 20); assert.strictEqual(Core.upgradeInfo(w).max, true);
   assert.strictEqual(Core.upgrade(0).ok, false);
   // 일반 무기는 그대로
-  const w2 = put('rail', 1, 4); assert.strictEqual(Core.upgradeInfo(w2).cost, 5);
-  ok('비용 300 + 5배, 성공률 곡선 그대로, 피해 배수, 5강마다 포인트(모두 20), 증강 제안 없음');
+  const w2 = put('rail', 1, 4); assert.strictEqual(Core.upgradeInfo(w2).cost, CFG.upCost); w2.lv = 80; assert.strictEqual(Core.upgradeInfo(w2).cost, CFG.upCost, '단계와 상관없이 같음'); assert.strictEqual(Core.upgradeInfo(S.base).cost, CFG.upCost);
+  ok('강화 비용 고정, 성공률 곡선 그대로, 피해 배수, 5강마다 포인트(모두 20), 증강 제안 없음');
 }
 
 /* 4. 포인트 하락 뒤 다시 올라도 중복 지급 없음 */
@@ -201,12 +200,12 @@ function maxNodes(w, l) { SKILLS[w.type].br[l].nodes.forEach((nd, t) => { w.sk[K
 {
   // 부식체: 진화 3강에서 -5
   let S = game(5), w = put('blaster', 0, 100, true); w.lv = 3; w.skp = 1; w.sk[K(w, 0, 0)] = 1; w.parts[0] = { id: 'dmg', g: 1 };
-  const sh0 = S.shards;
+  const sh0 = S.gold;
   S.enemies.push({ type: 'corrode', boss: true, y: 100, x: 250, r: 52, hp: 1e12, maxHp: 1e12, speed: 0, leak: 0, gold: 0, slowT: 0, vulnT: 0, burnT: 0, stunT: 0, dead: false, abT: 0.001 });
   S.corr = { k: 0, t: 0.01 };
   Core.step(1 / 60); Core.step(1 / 60);
   assert(!w.evo && w.lv === 100 && !w.sk && w.skp === 0, '부식 -5: 진화 해제, 정확히 100강'); assert.strictEqual(S.slots[0], w, '무기는 사라지지 않는다');
-  assert.strictEqual(S.shards, sh0, '조각 환불 없음'); assert.strictEqual(w.parts[0].id, 'dmg');
+  assert.strictEqual(S.gold, sh0, '재화 환불 없음'); assert.strictEqual(w.parts[0].id, 'dmg');
   assert(S.evq.some((e) => e.k === 'devo' && e.slot === 0), '이벤트');
   assert.strictEqual(Core.canEvolve(0).ok, true, '다시 진화 가능');
   Core.evolve(0); assert(w.evo && w.lv === 0 && Core.skillPoints(w).total === 0 && Object.values(w.sk).every((r) => !r), '새 트리');
@@ -216,7 +215,7 @@ function maxNodes(w, l) { SKILLS[w.type].br[l].nodes.forEach((nd, t) => { w.sk[K
   w.lv = 2; Core.evoLose(w, 3, 0); assert(!w.evo && w.lv === 100, '2 - 3 < 0 -> 일반 100강');
   Core.evolve(0); Core.evoLose(w, 1000, 0); assert(!w.evo && w.lv === 100, '손실이 아무리 커도 100강');
   // 부식 정상 계산: 진화 7 -> 2 (step 경로)
-  S = game(5); w = put('mortar', 0, 100, true); w.lv = 7; S.shards = 1e9;
+  S = game(5); w = put('mortar', 0, 100, true); w.lv = 7; S.gold = 1e9;
   S.enemies.push({ type: 'corrode', boss: true, y: 100, x: 250, r: 52, hp: 1e12, maxHp: 1e12, speed: 0, leak: 0, gold: 0, slowT: 0, vulnT: 0, burnT: 0, stunT: 0, dead: false, abT: 0.001 });
   S.corr = { k: 0, t: 0.01 }; Core.step(1 / 60); Core.step(1 / 60); assert(w.evo && w.lv === 2, '부식으로 진화 7 -> 2');
   assert(S.notes.length, '알림');
@@ -229,20 +228,20 @@ function maxNodes(w, l) { SKILLS[w.type].br[l].nodes.forEach((nd, t) => { w.sk[K
   // 도박사: 진화 0강에서 실패하면 (10%) 일반 100강. 자연 곡선에서 0강 -> 1강은 성공률 100%라 실패가 없으므로, 성공률 곡선을 잠깐 낮춰 이 경로를 확인한다
   let t = 0;
   { const orig = BAL.success; BAL.success = () => 0;
-    S = game(9); w = put('blaster', 0, 100, true); S.pacts.push('gamble'); S.shards = 1e12; t = 0; let devoSeen = false;
+    S = game(9); w = put('blaster', 0, 100, true); S.pacts.push('gamble'); S.gold = 1e12; t = 0; let devoSeen = false;
     while (!devoSeen && t++ < 20000) { const r = Core.upgrade(0); assert(r.ok && !r.success); if (r.drop) { assert(r.devo, '도박사 하락 = 진화 해제'); devoSeen = true; assert(!w.evo && w.lv === 100 && !w.sk, '도박사: 진화 0강 하락 -> 일반 100강'); } }
     assert(devoSeen, '도박사 해제가 일어났다'); assert(S.evq.some((e) => e.k === 'devo'));
     BAL.success = orig; }
   // 도박사: 진화 90강에서 하락하면 89강 (진화 유지)
-  S = game(11); w = put('blaster', 0, 100, true); S.pacts.push('gamble'); S.shards = 1e12; t = 0; let dropSeen = false;
+  S = game(11); w = put('blaster', 0, 100, true); S.pacts.push('gamble'); S.gold = 1e12; t = 0; let dropSeen = false;
   while (!dropSeen && t++ < 20000) { w.lv = 90; Core.dirty(w); const r = Core.upgrade(0); if (r.drop) { dropSeen = true; assert(w.evo && w.lv === 89 && !r.devo); } }
   assert(dropSeen);
   // 유물 거래 (T47g): 전설 파츠 둘, 다음 2웨이브 생성 못 함 (강화는 그대로)
   S = game(13); w = put('laser', 1, 100, true); w.lv = 3; S.wn = 7; S.gold = 1e9;
   let r = Core.choosePact.call(null, (S.pendingPact = ['relic'], 0));
   assert(w.evo && w.lv === 3 && r.items.length === 2 && r.items.every((o) => o.item.g === 3), '유물: 전설 둘, 강화 그대로');
-  assert(Core.generate().reason === 'ban'); S.wn = 8; assert(Core.generate().ok, '유물: 웨이브 번호 +relicBan 뒤 생성');
-  ok('진화 해제: 부식(3->100강 일반, 7->2), 도박사, 유물(생성 금지), 일반 무기 규칙 유지');
+  Core.shopRoll(true); assert(Core.shopBuy(0).reason === 'ban' && Core.shopReroll().reason === 'ban'); S.wn = 8; assert(Core.shopBuy(0).ok, '유물: 웨이브 번호 +relicBan 뒤 상점');
+  ok('진화 해제: 부식(3->100강 일반, 7->2), 도박사, 유물(상점 금지), 일반 무기 규칙 유지');
 }
 
 /* 9. 분해와 단계 비교 */
@@ -673,13 +672,13 @@ function scene(type, lines, secs, opt) {
     fly(MT.foT); assert(!S.pools.some((q) => q.kind === 'fall'), '시간이 지나면 사라짐');
     assert.strictEqual(Core.skillInfo(w, 'reactor').reason, 'alt', '택일: 원자로 잠김'); }
   // 연결 모드: 핵탄두는 웨이브 중에 두 번 누르면 (actReady / act), 쓰면 쿨타임. 저절로는 안 쏨
-  { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.shards = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; Core.dirty(w);
+  { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.gold = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; Core.dirty(w);
     assert(!Core.actReady(2), '정비 때는 못 씀'); Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60);
     foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); S.m3.g[2].s = 'cut'; Core.step(1 / 60); assert(w.off && !Core.actReady(2) && !Core.act(2), '꺼진 무기(연결 없음)는 못 씀');
     S.m3.g[2].s = 'mortar'; for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(!S.shells.some((q) => q.nuke), '저절로는 안 쏨');
     assert(Core.actReady(2), '웨이브 중'); assert(Core.act(2) && !Core.actReady(2) && w.nkT === MT.nkCd && S.shells.some((q) => q.nuke), '쓰면 쿨타임'); }
   // 액티브 둘 (핵탄두 + 사신의 서약): actList 로 둘 다 보이고, act(k, id) 는 고른 것 하나만 켠다 (2026-12-11)
-  { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.shards = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; w.parts[0] = { kind: 'p', id: 'clutch', g: 3 }; Core.dirty(w);
+  { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.gold = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; w.parts[0] = { kind: 'p', id: 'clutch', g: 3 }; Core.dirty(w);
     Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60); foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); S.m3.g[2].s = 'mortar'; Core.step(1 / 60);
     assert.deepStrictEqual(Core.actList(2), ['clutch', 'nk'], '둘 다 켤 수 있음'); assert.strictEqual(Core.actName('nk'), '핵탄두');
     assert(Core.act(2, 'nk') && w.nkT > 0 && !w.cb, '핵탄두만'); assert.deepStrictEqual(Core.actList(2), ['clutch'], '서약은 남음');
@@ -1040,7 +1039,7 @@ function scene(type, lines, secs, opt) {
     assert(el.slice(0, 2).every((e) => e.hp === 1e4) && bo.hp === 1e6, '먼 적은 남음 (기지에 가까운 적부터)');
     bo.y = 460; for (const e of el) e.hp = 1e4; w.wsT = 0; run(AC.wsT + 0.1); near(1e6 - bo.hp, 1e6 * AC.wsP * AC.wsB, '보스는 x wsB'); }
   // 연결 모드: 웨이브 중에만 쓸 수 있고, 쓰면 쿨타임 (actReady / act)
-  { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.shards = 1e9; const w = put('acid', 2, 100, true); w.sk = { strongac: 3, dsvb: 2, wangsu: 1 }; Core.dirty(w);
+  { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.gold = 1e9; const w = put('acid', 2, 100, true); w.sk = { strongac: 3, dsvb: 2, wangsu: 1 }; Core.dirty(w);
     assert(!Core.actReady(2), '정비 때는 못 씀'); Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60);
     foe2(250, 300, { hp: 1e4, maxHp: 1e4 }); assert(Core.actReady(2), '웨이브 중'); assert(Core.act(2) && !Core.actReady(2) && w.wsT === AC.wsCd, '쓰면 쿨타임'); }
   // 산성비: 비 안에서 부식이 rcf 배 빨리 쌓이고 초당 D x rain r. 폭우: 두 레인 + 고이는 웅덩이, 비 피해 x dp
@@ -1429,43 +1428,42 @@ function scene(type, lines, secs, opt) {
     run(S, S.t + C.fall - DT * 1.5); assert(!crate(S) && S.crate, '떨어지는 중');
     run(S, S.t + DT * 3); const e = crate(S); assert(e && !S.crate && Math.abs(e.x - x) < 1e-9 && Math.abs(e.y - y) < 1e-9, '그 자리');
     assert(Math.abs(e.maxHp / (Core.ENEMIES.giant.hp * BAL.hpMul(e.born) * BAL.bossHp) - C.hp) < 1e-9, '체력 거대체 x' + C.hp);
-    const t0 = S.t, g0 = S.gold, s0 = S.shards;
+    const t0 = S.t, g0 = S.gold;
     const w = put('shotgun', e.lane, 0); w.augs[0] = { id: 's_knock', g: 2 }; Core.dirty(w); assert(Core.stats(w).knock > 0);
     let hits = 0; const hp0 = e.hp;
     let gone = null; run(S, t0 + C.stay + 0.5, () => { if (!gone && !crate(S)) gone = S.t; if (crate(S)) { assert(e.x === x && e.y === y, '움직이지 않음'); if (e.hp < hp0) hits++; e.hp = e.maxHp; } });
     assert(hits > 5, '밀치는 무기에 맞음 ' + hits);
     assert(gone && Math.abs(gone - t0 - C.stay) < 0.1, '10초 뒤 사라짐 ' + (gone - t0));
-    assert(S.gold === g0 && S.shards === s0 && !S.inv.some(Boolean) && !S.drops.length, '못 깨면 보상 없음');
+    assert(S.gold === g0 && !S.inv.some(Boolean) && !S.drops.length, '못 깨면 보상 없음');
     assert(S.fx.some((f) => f.k === 'crfade'));
   }
-  // (c) 깨면 셋 중 하나: 재화(보통 웨이브 3개치), 조각(생성 3번치), 파츠(최소 희귀). 처치로 치지 않는다
+  // (c) 깨면 셋 중 하나: 재화(보통 웨이브 3개치), 보급형 파츠 금고, 파츠(최소 희귀). 처치로 치지 않는다
   {
     const got = [0, 0, 0];
     for (let sd = 30; sd < 60; sd++) {
-      const S = game(sd); S.slots[2] = null; S.t = 300 + sd; S.hp = S.maxHp = 1e9; S.spawnAcc = -1e9; S.shards = 0; Core.step(DT);
+      const S = game(sd); S.slots[2] = null; S.t = 300 + sd; S.hp = S.maxHp = 1e9; S.spawnAcc = -1e9; Core.step(DT);
       const e = land(S, 250, H * 0.4); const g0 = S.gold, k0 = S.kills;
-      const gc = Core.genCost();
       for (let k = 0; k < 5; k++) put('rail', k, 100);
-      let f = null, wg = 0; run(S, S.t + 3, () => { if (!f && (f = S.fx.find((o) => o.k === 'cropen'))) wg = Core.waveGold(S.t); }); assert(e.dead && !crate(S), '깨짐');
+      let f = null, wg = 0; run(S, S.t + 3, () => { if (!f && (f = S.fx.find((o) => o.k === 'cropen'))) wg = Core.waveGold(); }); assert(e.dead && !crate(S), '깨짐');
       assert(f, '깨짐 표시');
       assert.strictEqual(S.kills, k0, '처치 아님'); assert.strictEqual(S.bossKills, 0); assert.strictEqual(S.crN, 1);
       got[f.c]++;
       if (f.c === 0) { assert(Math.abs((S.gold - g0) / (wg * C.old * (1 + Core.bstats().goldAll)) - 1) < 1e-6, '재화 ' + (S.gold - g0)); assert(!S.inv.some(Boolean)); }
-      if (f.c === 1) { const one = 4.5 * Math.pow(gc / 10, BAL.bundleExp); assert(S.shards === f.v && S.shards >= C.gens * Math.max(3, Math.floor(one * 0.75)) && S.shards <= C.gens * Math.ceil(one * 1.25), '조각 ' + S.shards); assert.strictEqual(S.gold, g0); }
+      if (f.c === 1) { const it = S.inv.filter(Boolean); assert(it.length === 1 && it[0].id === 'pbox' && it[0].n === Core.ITEM.pbox && f.v === it[0].n, '파츠 금고'); assert.strictEqual(S.gold, g0); assert(S.rewq.some((q) => q.crate)); }
       if (f.c === 2) { const ps = S.inv.filter(Boolean); assert(ps.length === 1 && ps[0].kind === 'p' && ps[0].g >= 1, '파츠'); assert.strictEqual(S.gold, g0); assert(S.rewq.some((q) => q.crate)); }
     }
     assert(got.every((v) => v >= 5), '셋 다 나옴 ' + got);
   }
-  // 연결 모드: 황금체 재화 2개치, 상자는 재화든 조각이든 0.5개치 (2026-12-04)
+  // 연결 모드: 황금체 재화 2개치, 상자 재화 0.5개치, 파츠 금고 값도 그쯤 (T53b2)
   {
     const got = [0, 0, 0];
     for (let sd = 1; sd < 25; sd++) {
       Core.seed(sd); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S; for (let i = 0; i < 400 && (S.prep.phase !== 'wave' || S.prep.rdy > 0); i++) Core.step(DT);
-      S.wn = 10; S.gen = 65; const wg = Core.waveGold(), gc = Core.genCost();
+      S.wn = 10; const wg = Core.waveGold();
       const e = Core.spawn('crate', 2, 250, 300); e.cr = { t: 9, id: 1 }; e.hp = 1; Core.hit(e, 1e9, Core.stats(S.slots[0]), true, true, true);
       const f = S.fx.find((o) => o.k === 'cropen'); assert(f, '깨짐'); got[f.c]++;
       if (f.c === 0) assert(Math.abs(f.v / wg - 0.5) < 1e-6, '상자 재화 ' + f.v / wg);
-      if (f.c === 1) assert(Math.abs(f.v / (0.5 * wg / gc * 4.5 * Math.pow(gc / 10, BAL.bundleExp)) - 1) < 0.15, '상자 조각 ' + f.v);
+      if (f.c === 1) assert(Math.abs(f.v * Core.SHOP.item.pbox / (0.5 * wg) - 1) < 0.15, '상자 파츠 금고 ' + f.v);
       if (sd === 1) { assert(Core.test.gold()); for (let i = 0; i < 300 && !S.enemies.some((o) => o.gd); i++) Core.step(DT); const b = S.enemies.find((o) => o.gd); assert(b && Math.abs(b.gd.G / Core.waveGold() - 2) < 1e-6, '황금체 재화'); }
     }
     assert(got[0] && got[1]);
@@ -1588,7 +1586,7 @@ function scene(type, lines, secs, opt) {
   //     (돌·황금 빼고), 떼어 두면 dur 초 뒤 사라진다. 블록과 함께 옮겨지고, 다시 걸 때는 부식된 종류와 다른 종류. 쓰러지면 모두 사라진다
   {
     const RU = Core.RUST, S = pipe(45), b = S.m3, N = b.C, nR = () => b.g.filter((o) => o.ru > 0).length;
-    for (let k = 0; k < 5; k++) S.slots[k] = null; S.shards = 1e9;
+    for (let k = 0; k < 5; k++) S.slots[k] = null; S.gold = 1e9;
     const w0 = put('rail', 0, 40), w1 = put('pulse', 1, 100, true); w1.lv = 20; Core.dirty(w1);
     for (let i = 0; i < b.g.length; i++) b.g[i] = { s: ['shotgun', 'mortar'][(i + Math.floor(i / N)) % 2], id: 6000 + i };
     for (const i of [0, N, 2 * N, 3 * N]) b.g[i] = { s: 'rail', id: 6100 + i };
@@ -1780,23 +1778,23 @@ function scene(type, lines, secs, opt) {
     assert(S2.kills > 0 && !S2.kl && S2.lkW == null, '예전 방식은 기록 없음');
   }
   ok('배속 추천 (T13d): 100강이면 웨이브 20초에 뜸, 기지 피해·느린 처치·정비 중이면 안 뜸, 예전 방식은 없음');
-  // (j) 무기 교체 (T13f): 진화 전·30강 이상·정비 때만, 비용 재화 3000 고정, 강화 −10, hi = 새 단계, 파츠 유지,
+  // (j) 무기 교체 (T13f): 진화 전·30강 이상·정비 때만, 비용 재화 500 고정, 강화 −10, hi = 새 단계, 파츠 유지,
   //     증강은 비우고 새 단계 ÷ 5 번(5, 10, … 단계 기준) 차례로 다시 고른다. 고르는 동안 웨이브 시작·다른 일 안 됨, 저장·불러오기에도 이어짐
   {
     const SW = Core.SWAP, S = pipe(5); Core.step(DT); Core.test.addTime(450);
     const toRest = (S) => { S.wt = S.wave.t0 + P.spawnT; S.wave.bq = []; S.pendingBoss = null; S.enemies = []; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
     const w = S.slots[0], to = WEAPON_IDS.find((t) => t !== w.type);
-    assert.deepStrictEqual([SW.lv, SW.loss, SW.cost], [30, 10, 3000]);
+    assert.deepStrictEqual([SW.lv, SW.loss, SW.cost], [30, 10, 500]);
     w.lv = 29; Core.dirty(w); assert.strictEqual(Core.canSwap(0, to).reason, 'lv', '29강은 안 됨');
     w.lv = 33; w.hi = 35; Core.dirty(w); assert.strictEqual(Core.canSwap(0, to).reason, 'busy', '웨이브 중에는 안 됨');
     toRest(S); S.gold = 1e9;
     const cost = Core.canSwap(0, to).cost;
-    assert(cost === 3000 && Core.swapCost() === 3000, '비용 3000 고정 ' + cost);
+    assert(cost === 500 && Core.swapCost() === 500, '비용 500 고정 ' + cost);
     assert(Core.canSwap(0, to).ok && Core.canSwap(0).ok, '정비 때 33강');
     assert.strictEqual(Core.canSwap(0, w.type).reason, 'type', '같은 종류는 안 됨'); assert.strictEqual(Core.canSwap(0, 'nope').reason, 'type');
     assert.strictEqual(Core.swapWeapon(0).reason, 'type', '종류를 골라야 함'); assert.strictEqual(Core.canSwap(4 + 1, to).reason, 'none');
     const dup = S.slots[1].type; assert(Core.canSwap(0, dup).ok, '이미 장착한 종류도 됨');
-    S.shards = 1e9; S.slots[2].lv = 100; Core.dirty(S.slots[2]); assert(Core.evolve(2).ok); S.slots[2].lv = 40; assert.strictEqual(Core.canSwap(2, to).reason, 'evo', '진화한 무기는 안 됨');
+    S.gold = 1e9; S.slots[2].lv = 100; Core.dirty(S.slots[2]); assert(Core.evolve(2).ok); S.slots[2].lv = 40; assert.strictEqual(Core.canSwap(2, to).reason, 'evo', '진화한 무기는 안 됨');
     S.gold = cost - 1; assert.strictEqual(Core.canSwap(0, to).reason, 'gold', '재화가 모자라면 안 됨');
     S.gold = cost + 7; w.parts = [{ id: 'dmg', g: 2 }, null, { id: 'crit', g: 1 }]; w.augs = [{ id: 'a_dmg', g: 3 }, null, null]; w.kills = 9; Core.dirty(w);
     const parts = JSON.stringify(w.parts), r = Core.swapWeapon(0, to), v = S.slots[0];
@@ -1815,7 +1813,7 @@ function scene(type, lines, secs, opt) {
     }
     assert.deepStrictEqual(got, ['1/2@10', '2/2@20'], '고르는 횟수와 번마다의 단계 ' + got);
     assert(!S.pendingAug && !S.augQ && v.augs.some(Boolean), '다 고르면 끝');
-    S.cheat.succ = true; for (let L = 24; L < 30; L++) { Core.upgrade(0); assert(v.lv === L && !S.pendingAug); } Core.upgrade(0); assert(v.lv === 30 && S.pendingAug && S.pendingAug.lv === 30 && !S.pendingAug.q, '다시 올리면 새 단계 위에서 증강');
+    S.cheat.succ = true; S.gold = 1e9; for (let L = 24; L < 30; L++) { Core.upgrade(0); assert(v.lv === L && !S.pendingAug); } Core.upgrade(0); assert(v.lv === 30 && S.pendingAug && S.pendingAug.lv === 30 && !S.pendingAug.q, '다시 올리면 새 단계 위에서 증강');
     Core.skipAug(); S.cheat.succ = false;
     // 100강 → 90강: 9번. 중간에 저장·불러오기, 현자의 눈(건너뛸 수 없음)
     const u = S.slots[3]; u.lv = 100; u.hi = 100; Core.dirty(u); S.gold = 1e9;
@@ -1836,19 +1834,17 @@ function scene(type, lines, secs, opt) {
     // 예전 방식(정비 없음, 도구)에서는 교체 없음
     Core.seed(3); Core.newGame(520); const S3 = Core.S; S3.slots[2].lv = 50; S3.gold = 1e9; assert.strictEqual(Core.canSwap(2, 'laser').reason, 'busy', '예전 방식은 교체 없음');
   }
-  ok('무기 교체 (T13f): 진화 전·30강·정비 때만, 비용 3000, 강화 −10, hi, 파츠 유지, 증강 새 단계÷10번(단계별), 저장·불러오기, 건너뛰기');
-  // (k) 연결 모드는 생성·보스 보상에서 무기가 나오지 않는다 (교체로만). 생성은 파츠 18% · 조각 82%, 보스 보상은 황금 티켓 4% · 파츠 96%. 예전 방식(도구)은 그대로 무기가 나온다
+  ok('무기 교체 (T13f): 진화 전·30강·정비 때만, 비용 500, 강화 −10, hi, 파츠 유지, 증강 새 단계÷10번(단계별), 저장·불러오기, 건너뛰기');
+  // (k) 연결 모드는 보스 보상에서 무기가 나오지 않는다 (교체로만). 보스 보상은 황금 티켓 4% · 파츠 96%. 예전 방식(도구)은 그대로 무기가 나온다
   {
     const count = (S, f, N) => { const c = {}; for (let i = 0; i < N; i++) { const k = f(); c[k] = (c[k] || 0) + 1; } return c; };
-    const genKind = (S) => () => { S.gold = 1e12; S.inv.fill(null); const r = Core.generate(); assert(r.ok); return r.item.kind; };
-    const S = pipe(8), g = count(S, genKind(S), 4000), d = count(S, () => Core.bossDrop().kind, 4000);
-    assert(!g.w && !d.w, '연결 모드: 무기 없음 ' + JSON.stringify(g) + ' ' + JSON.stringify(d));
-    assert(Math.abs(g.p / 4000 - 0.18) < 0.02 && Math.abs(g.s / 4000 - 0.82) < 0.02, '생성 파츠 18% · 조각 82% ' + JSON.stringify(g));
+    const S = pipe(8), d = count(S, () => Core.bossDrop().kind, 4000);
+    assert(!d.w, '연결 모드: 무기 없음 ' + JSON.stringify(d));
     assert(Math.abs(d.t / 4000 - Core.GOLD.ticket) < 0.012 && d.p + d.t === 4000, '보스 보상 티켓 4% · 파츠 ' + JSON.stringify(d));
-    Core.seed(8); Core.newGame(520); const S2 = Core.S, g2 = count(S2, genKind(S2), 2000), d2 = count(S2, () => Core.bossDrop().kind, 2000);
-    assert(g2.w > 100 && d2.w > 100, '예전 방식은 무기가 나옴 ' + JSON.stringify(g2) + ' ' + JSON.stringify(d2));
+    Core.seed(8); Core.newGame(520); const S2 = Core.S, d2 = count(S2, () => Core.bossDrop().kind, 2000);
+    assert(d2.w > 100, '예전 방식은 무기가 나옴 ' + JSON.stringify(d2));
   }
-  ok('연결 모드 생성·보스 보상에 무기 없음 (파츠 18% · 조각 82%, 티켓 4% · 파츠 96%), 예전 방식은 그대로');
+  ok('연결 모드 보스 보상에 무기 없음 (티켓 4% · 파츠 96%), 예전 방식은 그대로');
   // (l) 연결 모드: 무기는 인벤토리에 들어가지 않는다. 장착 해제 없음, 무기는 녹이지 않음, 집중 거래는 5번 칸 무기가 사라지고 파츠만 인벤토리로,
   //     예전 저장의 인벤토리 무기는 빈 칸에 장착하고 남는 것은 게이지로, 테스트의 무기 받기는 고른 칸을 바꾼다. 예전 방식(도구)은 그대로
   {
@@ -1866,9 +1862,9 @@ function scene(type, lines, secs, opt) {
     const w4 = S.slots[4]; w4.parts = [{ id: 'crit', g: 2 }, null, { id: 'rate', g: 1 }]; S.inv.fill(null);
     S.pendingPact = ['focus']; const r = Core.choosePact(0);
     assert(r.ok && r.pick && S.fcP && S.slots[4] === w4, '집중 (T47g): 거래 뒤 사라질 무기를 고른다');
-    const f0 = S.slots[0], w1 = S.slots[1], sh0 = S.shards || 0; w4.lv = 30; f0.lv = 30; f0.parts = [{ id: 'crit', g: 2 }, null, { id: 'rate', g: 1 }];
+    const f0 = S.slots[0], w1 = S.slots[1], sh0 = S.gold; w4.lv = 30; f0.lv = 30; f0.parts = [{ id: 'crit', g: 2 }, null, { id: 'rate', g: 1 }];
     const fp = Core.focusPick(0);
-    assert(fp.ok && fp.np === 2 && !S.fcP && S.slots[0] === w1 && S.slots[3] === w4 && !S.slots[4] && !nw(S) && S.inv.filter(Boolean).length === 2 && S.shards - sh0 === Core.upSpent(f0), '집중: 고른 무기는 사라지고 오른쪽이 당겨지며 파츠·조각은 돌려받음');
+    assert(fp.ok && fp.np === 2 && !S.fcP && S.slots[0] === w1 && S.slots[3] === w4 && !S.slots[4] && !nw(S) && S.inv.filter(Boolean).length === 2 && S.gold - sh0 === Core.upSpent(f0) && fp.back === Core.upSpent(f0), '집중: 고른 무기는 사라지고 오른쪽이 당겨지며 파츠·재화는 돌려받음');
     // 예전 저장: 인벤토리 무기는 빈 칸(닫힌 칸 빼고)에, 남는 것은 게이지로
     const cp = JSON.parse(JSON.stringify(S)); cp.slots[2] = null; cp.inv[7] = Core.newWeapon('acid'); cp.inv[8] = Core.newWeapon('tesla'); const g0 = cp.melt || 0;
     Core.setState(cp); const T = Core.S;
@@ -1927,7 +1923,7 @@ function scene(type, lines, secs, opt) {
         const k = Math.floor(rr() * 5), w = S.slots[k];
         if (rr() < 0.5 && w.evo) Core.upgrade(k);
         if (rr() < 0.08) { if (w.evo) { if (Core.evoLose(w, 1 + Math.floor(rr() * 12), k).devo) devos++; } }
-        if (!w.evo && w.lv === 100) { S.shards = 1e9; if (Core.evolve(k).ok) randomSkills(S.slots[k], k); }
+        if (!w.evo && w.lv === 100) { S.gold = 1e9; if (Core.evolve(k).ok) randomSkills(S.slots[k], k); }
         S.evq.length = 0; S.notes.length = 0; S.snd.length = 0;
       }
     }
@@ -2032,9 +2028,9 @@ function scene(type, lines, secs, opt) {
   }
   // 불굴: 실패마다 +3%p, 성공하면 0, 무기·기지가 함께, 비용 +25% (올림)
   {
-    const S = game(27); const w = put('blaster', 0, 90); S.shards = 1e12;
+    const S = game(27); const w = put('blaster', 0, 90); S.gold = 1e12;
     const r0 = Core.upgradeInfo(w).rate, c0 = Core.upgradeInfo(w).cost; take('grit');
-    assert.strictEqual(Core.upgradeInfo(w).cost, Math.ceil(c0 * P.gritCost), '불굴 비용');
+    assert.strictEqual(Core.upgradeInfo(w).cost, Math.round(c0 * P.gritCost), '불굴 비용');
     let fails = 0, sawReset = false, lv = w.lv;
     for (let i = 0; i < 400 && !sawReset; i++) {
       const before = S.grit || 0, r = Core.upgrade(0); if (S.pendingAug) Core.skipAug(true);
@@ -2100,9 +2096,9 @@ function scene(type, lines, secs, opt) {
     assert(!Core.bankMove(-5).ok, '빈 통장');
     Core.bankMove(300); Core.prepGo(); assert(!Core.bankOk() && !Core.bankMove(-10).ok && S.bank === 300, '웨이브 중에는 못 함');
   }
-  // 대출: 받는 순간 생성 50번 비용의 합
+  // 대출: 받는 순간 재화 loanG
   {
-    const S = pipe(44); S.gen = 7; S.gold = 0; let want = 0; for (let k = 0; k < 50; k++) want += Core.BAL.genCost(7 + k);
+    const S = pipe(44); S.gold = 0; const want = P.loanG;
     const r = take('loan'); near(S.gold, Math.round(want), '대출 재화'); assert.strictEqual(r.gold, S.gold); assert.strictEqual(S.loanG, S.gold);
   }
   // 보스 보상: 황금 티켓 4% / 동전 15%, 보급 독점은 파츠 대신 조각 (티켓 그대로), 동전은 한 번 뽑기 (최소 희귀)
@@ -2118,10 +2114,10 @@ function scene(type, lines, secs, opt) {
   {
     const cnt = (pacts) => { const S = pipe(47); S.pacts = pacts; let n = 0, m = 0, k = 0; for (let i = 0; i < 40; i++) { Core.startWave(); if (S.wn >= 2) { m++; const c = S.crF ? S.crF.length : S.crQ > 0 ? 1 : 0; if (c) n++; k += c; } } return [n, m, k]; };
     const [a, m, ak] = cnt(['supply']), [b] = cnt([]); assert(a === m && ak === m * P.supplyN && b < m * 0.5, `상자 ${a}/${m} (${ak}) ${b}`);
-    { const S = pipe(49); const c0 = Core.genPay(); S.pacts = ['supply']; assert.strictEqual(Core.genPay(), Math.round(c0 * P.supplyCost), '보급 독점: 생성 비용'); }
+    { const S = pipe(49); Core.shopRoll(true); const c0 = Core.shopPrice(0); S.pacts = ['supply']; assert.strictEqual(Core.shopPrice(0), Math.round(c0 * P.supplyCost), '보급 독점: 상점 가격'); }
     const S = game(48); S.pacts = ['supply']; S.t = 600; S.wEnd = 600; S.nextBoss = 600; S.wn = 5; Core.startWave(); assert(S.wave.boss && S.crQ > 0, '예전 방식 보스 웨이브에도');
   }
-  ok('천칭 재화·보상 거래 4개: 이자(10%, 웨이브 재화 x0.5 상한, 처치 x0.9), 대출(생성 50번 비용, 처치 x0.85), 보급 독점(웨이브마다 상자 둘, 생성 비용 +, T47g), 행운의 동전(티켓, 한 번 뽑기)');
+  ok('천칭 재화·보상 거래 4개: 이자(10%, 웨이브 재화 x0.5 상한, 처치 x0.9), 대출(재화 4500, 처치 x0.85), 보급 독점(웨이브마다 상자 둘, 상점 가격 +, T47g), 행운의 동전(티켓, 한 번 뽑기)');
 }
 /* T15e. 천칭 판 거래 2개 (굵은 물길, 병주고 약주고) */
 {
@@ -2129,7 +2125,7 @@ function scene(type, lines, secs, opt) {
   for (const id of ['thick', 'mixed']) assert(Core.PACTS[id] && Core.PACT_IDS.indexOf(id) >= 0, id);
   assert.strictEqual(Core.PACT_IDS.length, 28);   // T17l 에서 판 거래 2개 더
   const pipe = (seed) => { Core.seed(seed); Core.test.newGame({ god: true }, 520, 'pipe'); return Core.S; };
-  const clearWave = (S) => { Core.step(1 / 30); S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert.strictEqual(S.prep.phase, 'rest'); assert(Core.prepGo()); };
+  const clearWave = (S) => { Core.step(1 / 30); S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert.strictEqual(S.prep.phase, 'rest'); S.chOff = null; assert(Core.prepGo()); };
   // 굵은 물길: 3개부터 쏘고 3개 보통, 하나마다 +40% (거래가 없으면 1개 50%, 하나마다 +25%)
   {
     const S = pipe(51);
@@ -2397,32 +2393,30 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     // 도전 웨이브에서 기지가 맞으면 연속 수 0
     const S2 = chalGame(112, ['resist', 'regen']); S2.spawnAcc = -1e9; toRest(S2, 3); assert.strictEqual(S2.chS, 0, '도전 웨이브에서 피해를 받으면 연속 0');
   }
-  // (c) 보상 카드 (T25): 10장(일반 4·희귀 3·영웅 2·전설 1), 섞음, 재화·조각 = 웨이브 0.7/1.5개치, 고른 3장만 받는다
+  // (c) 보상 카드 (T25): 10장(일반 4·희귀 3·영웅 2·전설 1), 섞음, 재화 = 웨이브 0.4/0.8개치, 고른 3장만 받는다
   {
     const orders = new Set(), kinds = new Set();
     for (let sd = 121; sd < 151; sd++) {
-      const S = chalGame(sd, ['regen', 'guard']); S.spawnAcc = -1e9; S.gold = 12345; const gen0 = S.gen; toRest(S);
-      const R = S.chRw, wg = Core.waveGold(), gc = Core.genCost();
+      const S = chalGame(sd, ['regen', 'guard']); S.spawnAcc = -1e9; S.gold = 12345; toRest(S);
+      const R = S.chRw, wg = Core.waveGold();
       assert(R && R.cards.length === 10 && R.picked.length === 0 && !R.done);
       const cnt = [0, 0, 0, 0]; for (const c of R.cards) cnt[c.q]++; assert.deepStrictEqual(cnt, [4, 3, 2, 1], '카드 등급');
       orders.add(R.cards.map((c) => c.q).join(''));
-      const per = 4.5 * Math.pow(gc / 10, BAL_.bundleExp);
       for (const c of R.cards) {
-        const cv = c.q ? C.card1 : C.card0, k = Math.max(1, Math.round(cv * wg / gc));
+        const cv = c.q ? C.card1 : C.card0;
         if (c.k === 'g') assert(c.q < 2 && c.v === Math.round(cv * wg), '재화 카드');
-        else if (c.k === 's') assert(c.q < 2 && c.n >= k * Math.max(3, 0.75 * per) - k && c.n <= k * 1.25 * per + k, '조각 카드 = 생성 ' + k + '번 분량 ' + c.n);
         else if (c.k === 'p') assert(c.q === 3 && c.items.length === 1 && c.items[0].g === 3 && Core.PARTS[c.items[0].id].sp === 'chal', '파츠 카드 = 도전 파츠');
-        else { const it = c.items[0], id = it.kind === 't' ? 'gold' : it.id; kinds.add(c.q + id); assert(c.k === 'i' && Core.CARD_POOL[c.q].includes(id), '아이템 카드 ' + id); if (id === 'stone') assert.strictEqual(it.n, [2, 4, 8, 16][c.q], '승급석 수'); }
+        else { const it = c.items[0], id = it.kind === 't' ? 'gold' : it.id; kinds.add(c.q + id); assert(c.k === 'i' && Core.CARD_POOL[c.q].includes(id), '아이템 카드 ' + id); if (id === 'stone') assert.strictEqual(it.n, [2, 4, 8, 16][c.q], '승급석 수'); if (id === 'pbox' || id === 'sbox') assert(it.n === Core.ITEM[id] && c.q === (id === 'pbox' ? 0 : 1), '파츠 금고 수'); }
       }
-      assert(S.gold === 12345 && S.gen === gen0, '카드를 고르기 전에는 받지 않고 생성 횟수·비용은 오르지 않는다');
+      assert(S.gold === 12345 && Core.shopNo() === 'busy', '카드를 고르기 전에는 받지 않고 상점도 못 쓴다');
       assert(!Core.chalPick(-1).ok && !Core.chalPick(10).ok);
-      const gi = R.cards.findIndex((c) => c.k === 'g'), si = R.cards.findIndex((c) => c.k === 's'), pi = R.cards.findIndex((c) => c.q === 3);
-      const sh0 = S.shards, inv0 = S.inv.filter(Boolean).length;
+      const gi = R.cards.findIndex((c) => c.k === 'g'), si = R.cards.findIndex((c) => c.k === 'i' && c.items[0].id === 'pbox'), pi = R.cards.findIndex((c) => c.q === 3);
+      const inv0 = S.inv.filter(Boolean).length;
       assert(Core.chalPick(gi).ok && S.gold === 12345 + R.cards[gi].v && !Core.chalPick(gi).ok, '같은 카드는 한 번');
-      assert(Core.chalPick(si).ok && S.shards === sh0 + R.cards[si].n);
+      assert(Core.chalPick(si).ok);
       assert(!Core.prepGo(), '아직 한 장 남음'); assert(Core.chalPick(pi).ok && R.done);
       Core.step(DT);
-      assert(S.inv.filter(Boolean).length === inv0 + 1, '전설 카드의 물건이 인벤토리로 (보스 보상처럼 S.drops)');
+      assert(S.inv.filter(Boolean).length === inv0 + 2 && S.inv.some((o) => o && o.id === 'pbox'), '파츠 금고와 전설 카드의 물건이 인벤토리로 (보스 보상처럼 S.drops)');
       assert(S.gold === 12345 + R.cards[gi].v, '고르지 않은 카드는 받지 않는다');
     }
     assert(orders.size > 1, '카드 순서는 섞인다'); assert(kinds.size >= 11, '여러 아이템 ' + [...kinds]);
@@ -2564,15 +2558,10 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
     near(Core.stats(a).dmg / d0, Math.pow(1.05, 30), '공명 30강'); b.lv = 40; near(Core.stats(a).dmg / d0, Math.pow(1.05, 40), '공명 따라감');
     a.rz = 1; Core.dirty(a); near(Core.stats(a).dmg / d0, Math.pow(1.05, 40) * (1 - Core.RUST.cut), '부식은 받음');
     assert(P.reso.sp === 'chal' && !P.reso.boss, '공명기는 도전 파츠');
-    // 같은 단계 공명 (사용자 2026-12-07): 가장 높은 단계와 같으면(혼자 가장 높으면 빼고) 처치마다 RESO.p 확률로 조각
+    // 같은 단계 공명 (사용자 2026-12-07, T53b2): 가장 높은 단계와 같으면(혼자 가장 높으면 빼고) 이 무기로 처치한 재화 +RESO.gold
     a.lv = 40; assert(Core.resoTie(a), '같으면 공명'); a.lv = 41; assert(!Core.resoTie(a), '혼자 가장 높으면 없음'); a.lv = 39; assert(!Core.resoTie(a), '낮으면 없음 (단계를 따라감)');
-    a.lv = 40; a.rz = 0; Core.dirty(a); const sa = Core.stats(a); let got = 0, n = 0; S.shards = 0;
-    for (let i = 0; i < 2000; i++) { const e = Core.spawn('basic', 0); const s0 = S.shards; Core.kill(e, sa); if (S.shards > s0) got++; n++; }
-    assert(Math.abs(got / n - Core.RESO.p) < 0.04, '확률 ' + got / n);
-    // 조각 양은 웨이브 기준: 웨이브가 오르면 늘고, 생성 횟수와는 무관
-    const am = () => { let v = 0; for (let i = 0; i < 400; i++) v += Core.killShards(); return v / 400; };
-    S.gen = 0; const g0 = am(); S.gen = 200; const g1 = am(); assert(Math.abs(g1 / g0 - 1) < 0.08, '생성 횟수와 무관 ' + g0 + ' ' + g1);
-    const wn = S.wn; S.wn = wn + 20; const w1 = am(); S.wn = wn; assert(w1 > g0 * 2, '웨이브가 오르면 늘어남 ' + g0 + ' ' + w1);
+    const kg = (lv) => { a.lv = lv; a.rz = 0; Core.dirty(a); const e = Core.spawn('basic', 0), g0 = S.gold; Core.kill(e, Core.stats(a)); return S.gold - g0; };
+    near(kg(40) / kg(39), 1 + Core.RESO.gold, '공명 재화');
   }
   // 모방 칩: 왼쪽 칸의 첫째 파츠 + 공격력 (v). 왼쪽이 바뀌면 따라감
   {
@@ -2765,7 +2754,7 @@ Core.seed(null);
     assert(at(1) === 12 && at(10) === 5 && at(40) === 5 && Math.abs(at(4) - (12 - 7 / 3)) < 1e-9); S.ch = { c: [], n: 10 }; assert(at(10) === 7); [P.ready0, P.ready] = r; }
   // 금고: 파츠 금고는 안 가진 보스 파츠부터, 꾸러미 금고는 60/30/10
   { const S = pipe(213); rest(S); const got = new Set(); for (let k = 0; k < Core.WANTED.length; k++) { S.inv[14] = Core.mkItem('vault'); const o = Core.useItem(14); assert(o.ok && Core.PARTS[o.item.id].sp === 'boss'); got.add(o.item.id); S.inv[k] = o.item; S.inv[14] = null; } assert.strictEqual(got.size, Core.WANTED.length, '겹치지 않음');
-    const c = [0, 0, 0, 0]; for (let k = 0; k < 4000; k++) { S.inv.fill(null); S.inv[0] = Core.mkItem('safe'); const o = Core.useItem(0); assert(o.ok && S.inv[0] === o.item); c[o.q]++; } assert(Math.abs(c[1] / 4000 - 0.92) < 0.02 && Math.abs(c[3] / 4000 - 0.02) < 0.01, '확률 ' + c); }
+    const c = [0, 0, 0, 0]; for (let k = 0; k < 4000; k++) { S.inv.fill(null); S.inv[0] = Core.mkItem('safe'); const o = Core.useItem(0); assert(o.ok && S.inv[0] === o.got[0].item); c[o.q]++; } assert(Math.abs(c[1] / 4000 - 0.92) < 0.02 && Math.abs(c[3] / 4000 - 0.02) < 0.01, '확률 ' + c); }
   // 웨이브 중에는 못 쓴다. 저장·불러오기 뒤에도 예약이 남는다
   { const S = pipe(214); S.inv[0] = Core.mkItem('flare'); assert.strictEqual(Core.itemBlock(0), 'busy'); rest(S); S.inv[0] = Core.mkItem('wanted'); Core.useItem(0, 'giant'); Core.setState(JSON.parse(JSON.stringify(S))); assert.strictEqual(Core.S.wd, 'giant'); }
   ok('아이템 (T25): 거래 티켓, 보스 수배서, 금고 둘, 보급 신호탄 2번, 황금 블록 주머니 3·5, 증강 재선택권, 승급석 1·2·6');
@@ -2831,20 +2820,14 @@ Core.seed(null);
   const A = Core.AUGS, P = Core.PARTS;
   const pipe = (sd) => { Core.seed(sd); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); return Core.S; };
   const setB = (S, parts, augs) => { S.base.parts = [0, 1, 2, 3].map((i) => parts[i] || null); S.base.augs = [0, 1, 2].map((i) => augs[i] || null); Core.bdirty(); };
-  // 분류: 기지 증강 13, 기지 파츠 16, 지운 것
-  assert.strictEqual(Object.keys(A).filter((k) => A[k].for === 'base').length, 13, '기지 증강 13종');
+  // 분류: 기지 증강 12 (T53b2 자석 코어 지움), 기지 파츠 16, 지운 것
+  assert.strictEqual(Object.keys(A).filter((k) => A[k].for === 'base').length, 12, '기지 증강 12종');
   assert.strictEqual(Core.BASE_PART_IDS.length, 15, '기지 파츠 15종');
   for (const id of ['armor', 'drone', 'luck', 'depot', 'shield', 'save', 'magnet', 'command', 'radar']) assert(!P[id], id + ' 기지 파츠 아님');
-  // 설계 도면: 내는 비용만 깎임
-  { const S = pipe(301); const c0 = Core.genCost(); setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.genCost(), c0); assert.strictEqual(Core.genPay(), Math.max(1, Math.round(c0 * (1 - A.h_gen.v[3] / 100))), '생성 비용'); }
-  // 밀수 (T47d 사용자: 비용만 싸지고 조각 묶음은 그대로): 밀수 + 설계 도면은 남는 몫을 곱함, 조각 묶음은 할인 전 비용으로
-  { const S = pipe(303); S.gen = 40; const c0 = Core.genCost(); S.pacts.push('smuggle'); assert.strictEqual(Core.genCost(), c0, '밀수: 값(묶음 기준)은 그대로');
-    assert.strictEqual(Core.genPay(), Math.max(1, Math.round(c0 * Core.PACT.smuggleCost)), '밀수: 내는 비용');
-    setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.genPay(), Math.max(1, Math.round(c0 * Core.PACT.smuggleCost * (1 - A.h_gen.v[3] / 100))), '밀수 + 설계 도면');
-    S.gold = 1e9; let got2 = null;
-    for (let i = 0; i < 400 && !got2; i++) { S.gen = 40; const r = Core.generate(); if (r.ok && r.item.kind === 's') got2 = r.item.n; }
-    const lo = Core.BAL.bundle(c0, () => 0), hi = Core.BAL.bundle(c0, () => 0.999999);
-    assert(got2 >= lo && got2 <= hi, `밀수 조각 묶음 ${got2} 이 할인 전 비용의 묶음 ${lo}~${hi} 안`); }
+  // 설계 도면·밀수: 상점 가격 (남는 몫을 곱함), 새로고침 비용은 그대로
+  { const S = pipe(301); Core.shopRoll(true); const c0 = S.shop.it[0].price; setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * (1 - A.h_gen.v[3] / 100)), '설계 도면');
+    S.pacts.push('smuggle'); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * Core.PACT.smuggleCost * (1 - A.h_gen.v[3] / 100)), '밀수 + 설계 도면'); assert.strictEqual(Core.shopRrCost(), Core.SHOP.rr);
+    S.prep.phase = 'rest'; let miss = 0, n = 0; for (let i = 0; i < 1500; i++) { S.gold = 1e9; S.inv.fill(null); Core.shopRoll(true); const r = Core.shopBuy(0); assert(r.ok && S.gold === 1e9 - r.cost); n++; if (r.miss) { miss++; assert(!S.inv.some(Boolean)); } } assert(Math.abs(miss / n - Core.PACT.smuggleMiss) < 0.025, '밀수 사라짐 ' + miss / n); }
   // 재련 숙련: 게이지 +%, 제조 하나 더(같은 등급 다른 종류), 전설 +%p
   { const S = pipe(302); const raw = Core.meltValue({ kind: 'p', id: 'wire', g: 1 }); setB(S, [], [{ id: 'h_melt', g: 3 }]);
     assert.strictEqual(Core.meltValue({ kind: 'p', id: 'wire', g: 1 }), Math.round(raw * (1 + A.h_melt.v[3] / 100)), '게이지 +%');
@@ -2902,7 +2885,7 @@ Core.seed(null);
   }
   near(P.fill, P.spawnT / P.span, 1e-9, '초당 적의 양은 그대로');
   // 무기·기지 증강은 10강마다, 진화한 무기의 스킬 포인트는 5강마다
-  { Core.seed(5); Core.test.newGame({ shards: true, succ: true, god: true }, 520, 'pipe'); const S = Core.S, at = [], bt = [];
+  { Core.seed(5); Core.test.newGame({ gold: true, succ: true, god: true }, 520, 'pipe'); const S = Core.S, at = [], bt = [];
     for (let i = 0; i < 50; i++) { Core.upgrade(0); if (S.pendingAug) { at.push(S.pendingAug.lv); Core.skipAug(true); } Core.upgradeBase(); if (S.pendingAug) { bt.push(S.pendingAug.lv); Core.skipAug(true); } }
     assert.deepStrictEqual(at, [10, 20, 30, 40, 50]); assert.deepStrictEqual(bt, at); }
   // 등급 확률: 60/30/9/1 … 15/36/36/13, 50강부터는 첫째 전설 + 나머지 영웅 이상
@@ -2912,5 +2895,31 @@ Core.seed(null);
     for (const lv of [10, 20, 30, 40]) { const c = [0, 0, 0, 0], N = 6000; for (let i = 0; i < N; i++) c[roll(lv)[0].g]++; c.forEach((x, g) => near(x / N * 100, want[lv][g], 2.2, lv + '강 등급 ' + g)); }
     for (const lv of [50, 70, 100]) for (let i = 0; i < 200; i++) { const o = roll(lv); assert(o[0].g === 3 && o.slice(1).every((a) => a.g >= 2), lv + '강: 전설 하나 + 영웅 이상'); } }
   ok('템포 (T53b1): 웨이브 60초, 초당 적 그대로, 웨이브당 재화 그대로, 증강 10강마다와 등급 확률');
+}
+/* 재화 고정과 상점 (T53b2) */
+{
+  const DT = 1 / 30, SH = Core.SHOP, near = (a, b, e, m) => assert(Math.abs(a - b) <= e, m + ' ' + a + ' / ' + b);
+  const rest = (sd) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); S.chOff = null; return S; };
+  for (const wn of [1, 10, 30]) { const S = rest(1); S.wn = wn; assert.strictEqual(Core.waveGold(), BAL.waveG); const e = Core.spawn('giant', 2); assert.strictEqual(e.gold, Core.ENEMIES.giant.gold * BAL.bossG, '보스 재화 고정'); }
+  // 웨이브를 막으면 새 상품 5칸 (파츠 3 + 금고·아이템 2), 겹치지 않음. 새로고침 20 40 80…, 찜은 남음, 다음 웨이브에 처음으로
+  { const S = rest(2); S.gold = 1e6; let B = S.shop; assert(B && B.it.length === 5 && B.it.slice(0, 3).every((o) => o.k === 'p' && !Core.PARTS[o.id].sp && o.price === SH.price[o.g]) && B.it.slice(3).every((o) => o.k === 'i' && o.price === SH.item[o.id]));
+    assert(Core.shopHold(4)); const keep = B.it[4]; let sum = 0; for (let k = 0; k < 5; k++) { const r = Core.shopReroll(); assert.strictEqual(r.cost, 20 * Math.pow(2, k)); sum += r.cost; assert(S.shop.it[4] === keep && S.shop.hold === 4); }
+    assert.strictEqual(S.gold, 1e6 - sum); assert(Core.shopHold(4) && S.shop.hold === -1, '찜 풀기'); Core.shopHold(4);
+    assert(Core.prepGo()); assert.strictEqual(Core.shopBuy(0).reason, 'busy', '웨이브 중에는 못 삼'); S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; Core.step(DT);
+    assert(S.shop.it[4] === keep && S.shop.hold === 4 && Core.shopRrCost() === 20, '찜은 다음 웨이브에도'); S.chOff = null; while (S.shop.it[4].n) assert(Core.shopBuy(4).ok); assert(S.shop.hold === -1 && Core.shopBuy(4).reason === 'sold'); }
+  // 사기: 재화 부족, 인벤토리 가득 (쌓이는 것은 됨)
+  { const S = rest(3); S.gold = 10; assert.strictEqual(Core.shopBuy(0).reason, 'gold'); S.gold = 1e6; S.inv.fill({ kind: 'p', id: 'heat', g: 0 }); assert.strictEqual(Core.shopBuy(0).reason, 'full');
+    S.shop.it[3] = { k: 'i', id: 'pbox', price: 150, n: 3 }; assert.strictEqual(Core.shopBuy(3).reason, 'full'); S.inv[0] = Core.mkItem('pbox'); assert(Core.shopBuy(3).ok && S.inv[0].n === Core.ITEM.pbox + 1 && S.shop.it[3].n === 2, '있는 무더기에 쌓임'); }
+  // 금고 여러 개: 빈 칸까지, 다 열면 그 칸도. 등급 확률
+  { const S = rest(4); S.inv.fill({ kind: 'p', id: 'heat', g: 0 }); S.inv[0] = Core.mkItem('sbox'); S.inv[0].n = 3; assert.strictEqual(Core.boxMax(0), 0); S.inv[1] = null; assert.strictEqual(Core.boxMax(0), 1); S.inv[2] = null; assert.strictEqual(Core.boxMax(0), 3);
+    const r = Core.useItem(0, 3); assert(r.ok && r.got.length === 3 && r.got.every((o) => S.inv[o.at] === o.item && o.item.g === o.q && o.q >= 1) && r.q === Math.max(...r.got.map((o) => o.q)) && r.item.g === r.q);
+    for (const id of ['pbox', 'sbox']) { const c = [0, 0, 0, 0], N = 8000; for (let i = 0; i < N; i++) { S.inv.fill(null); S.inv[0] = Core.mkItem(id); S.inv[0].n = 1; c[Core.useItem(0, 1).q]++; } c.forEach((x, g) => near(x / N * 100, Core.BOX_W[id][g], 2, id + ' 등급 ' + g)); } }
+  // 용광로의 축복: 파츠·파츠 금고 없음. 웨이브가 오르면 특제형이 늘어남
+  { const S = rest(5), cnt = (wn) => { S.wn = wn; let s = 0, b = 0; for (let i = 0; i < 1500; i++) { S.shop = null; Core.shopRoll(true); for (const o of S.shop.it) if (o) { if (o.id === 'sbox') s++; if (o.id === 'pbox') b++; } } return s / (s + b); };
+    assert(cnt(2) < cnt(10) && cnt(10) < cnt(25), '높은 금고 비중'); S.pacts = ['forge']; for (let i = 0; i < 200; i++) { S.shop = null; Core.shopRoll(true); assert(S.shop.it.slice(0, 3).every((o) => !o) && S.shop.it.slice(3).every((o) => o && o.id !== 'pbox' && o.id !== 'sbox')); } }
+  // 예전 저장 (조각이 있던 때): 재화는 웨이브 재화 2개치까지, 조각은 사라짐, 지운 자석 코어는 다시 고름
+  { const S = rest(6), J = JSON.parse(JSON.stringify(S)); delete J.eco; delete J.shop; J.shards = 9999; J.gold = 5e5; J.gen = 70; J.inv[3] = { kind: 's', n: 40 }; J.base.lv = 20; J.base.augs[0] = { id: 'h_magnet', g: 2 };
+    Core.setState(J); const T = Core.S; assert(T.gold === 2 * BAL.waveG && T.shards === undefined && !T.inv[3] && T.shop && T.pendingAug && T.pendingAug.base && !T.base.augs[0]); }
+  ok('재화 고정과 상점 (T53b2): 웨이브 재화·보스 재화 고정, 상품 5칸, 새로고침 20·40·80, 찜, 금고 여러 개, 예전 저장');
 }
 console.log(`\n${n} 묶음 통과`);

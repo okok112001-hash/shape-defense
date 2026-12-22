@@ -171,8 +171,8 @@ function runFull(sj, seed) {
   }
   const a = bot.acct;
   const res = {
-    leak, fp, gold: S.gold + a.goldSpent - 80, shards: (S.shards || 0) + a.shardsSpent, gens: a.gens, kills: S.kills,
-    log: a.log.slice(0, 40).join(','), digest: strHash(JSON.stringify([S.slots, S.base, S.inv, S.gold, S.shards, S.kills, S.bossKills, S.t])),
+    leak, fp, gold: S.gold + a.goldSpent - 80, gens: a.gens, kills: S.kills,
+    log: a.log.slice(0, 40).join(','), digest: strHash(JSON.stringify([S.slots, S.base, S.inv, S.gold, S.kills, S.bossKills, S.t])),
   };
   Core.seed(null);
   return res;
@@ -402,12 +402,12 @@ async function runMode(N, tag) {
   const B = R(base);
   const bm = (f) => mean(B.map(f));
   const L = [RUN_MARK + ': 시드 1..' + N + ', 15분 전체 게임, 표준 봇(tools/bot.js), 소요 ' + mins.toFixed(1) + '분 ===', ''];
-  L.push('기준(대상 없음) 평균: 총 leak ' + bm((r) => r.leak).toFixed(1) + ', 화력 5/10/15분 ' + [0, 1, 2].map((i) => bm((r) => r.fp[i]).toFixed(1)).join(' / ') + ', 획득 조각 ' + bm((r) => r.shards).toFixed(0) + ', 획득 재화 ' + bm((r) => r.gold).toFixed(0) + ', 생성 횟수 ' + bm((r) => r.gens).toFixed(0));
+  L.push('기준(대상 없음) 평균: 총 leak ' + bm((r) => r.leak).toFixed(1) + ', 화력 5/10/15분 ' + [0, 1, 2].map((i) => bm((r) => r.fp[i]).toFixed(1)).join(' / ') + ', 획득 재화 ' + bm((r) => r.gold).toFixed(0) + ', 상점 구매 ' + bm((r) => r.gens).toFixed(0));
   L.push('기준 시드별 leak: ' + B.map((r) => r.leak.toFixed(0)).join(', '));
   // 결정성
   const rr = chk.map((c, i) => ({ a: out.get(key(c.sj, c.seed)), b: out.get('rerun' + i + ':' + key(c.sj, c.seed)) }));
   const same = rr.filter((x) => x.a && x.b && JSON.stringify(x.a) === JSON.stringify(x.b)).length;
-  L.push(`[결정성] 같은 (대상, 시드)를 두 번 돌려 결과(leak, 화력, 재화, 조각, 생성 로그, 최종 상태 해시)가 완전히 같은지: ${same}/${rr.length}개 일치`);
+  L.push(`[결정성] 같은 (대상, 시드)를 두 번 돌려 결과(leak, 화력, 재화, 구매 로그, 최종 상태 해시)가 완전히 같은지: ${same}/${rr.length}개 일치`);
   // 같은 시드에서 대상 유무와 상관없이 앞쪽 생성 결과가 같은 비율 (전리품 난수열 rndG 분리 검사)
   let tot = 0, eq = 0;
   for (const sj of subs) for (let i = 0; i < N; i++) {
@@ -419,7 +419,7 @@ async function runMode(N, tag) {
   const bad = [...out.values()].filter((v) => v == null).length;
   L.push(`[오류] ${errors.length}건`, ...errors.slice(0, 5), '');
   // 표
-  const hdr = pad('대상', 30) + pad('leak%', 12) + pad('화력5분%', 11) + pad('화력10분%', 11) + pad('화력15분%', 11) + pad('조각%', 10) + pad('재화%', 10);
+  const hdr = pad('대상', 30) + pad('leak%', 12) + pad('화력5분%', 11) + pad('화력10분%', 11) + pad('화력15분%', 11) + pad('재화%', 10);
   L.push(hdr, '-'.repeat(hdr.length));
   const rows = [];
   const cmp = (A, f) => {   // 시드별로 짝지은 변화%, 평균, 유의 여부
@@ -432,11 +432,11 @@ async function runMode(N, tag) {
     const A = R(sj);
     const c = {
       leak: cmp(A, (r) => r.leak), f5: cmp(A, (r) => r.fp[0]), f10: cmp(A, (r) => r.fp[1]), f15: cmp(A, (r) => r.fp[2]),
-      sh: cmp(A, (r) => r.shards), go: cmp(A, (r) => r.gold),
+      go: cmp(A, (r) => r.gold),
     };
     rows.push({ sj, c });
-    const cell = (x) => pad(x.na ? 'n/a' : f1(x.m) + (x.sig ? '' : '~'), x === c.leak ? 12 : x === c.sh || x === c.go ? 10 : 11);
-    L.push(pad(`${sj.label}: ${sj.id} ${sj.name} [${GR[sj.g]}]`, 30) + cell(c.leak) + cell(c.f5) + cell(c.f10) + cell(c.f15) + cell(c.sh) + cell(c.go));
+    const cell = (x) => pad(x.na ? 'n/a' : f1(x.m) + (x.sig ? '' : '~'), x === c.leak ? 12 : x === c.go ? 10 : 11);
+    L.push(pad(`${sj.label}: ${sj.id} ${sj.name} [${GR[sj.g]}]`, 30) + cell(c.leak) + cell(c.f5) + cell(c.f10) + cell(c.f15) + cell(c.go));
   }
   L.push('', '(셀: 같은 시드의 대상 없는 게임 대비 변화%. "~" = 잡음 범위 안(짝지은 t검정 95%). leak은 음수가 좋고 나머지는 양수가 좋다. 기지는 죽지 않으며 hp를 매 스텝 되돌리므로 회복/체력 계열은 leak에 잡히지 않는다.)', '');
   const text = L.join('\n');
@@ -445,7 +445,7 @@ async function runMode(N, tag) {
   let old = ''; try { old = fs.readFileSync(rp, 'utf8'); } catch (e) { old = ''; }
   const i = old.indexOf(RUN_MARK); if (i >= 0) old = old.slice(0, i);
   fs.writeFileSync(rp, (old ? old.replace(/\s*$/, '\n\n') : '') + text);
-  fs.writeFileSync(path.join(__dirname, tag ? `bench_run_${tag}.json` : 'bench_run.json'), JSON.stringify({ N, base: B.map((r) => ({ leak: r.leak, fp: r.fp, gold: r.gold, shards: r.shards })), rows: rows.map(({ sj, c }) => ({ kind: sj.kind, id: sj.id, g: sj.g, leak: c.leak.m, f5: c.f5.m, f10: c.f10.m, f15: c.f15.m, sh: c.sh.m, go: c.go.m, leakSig: c.leak.sig, f15Sig: c.f15.sig, se: { leak: c.leak.se, f5: c.f5.se, f10: c.f10.se, f15: c.f15.se, sh: c.sh.se, go: c.go.se } })) }));
+  fs.writeFileSync(path.join(__dirname, tag ? `bench_run_${tag}.json` : 'bench_run.json'), JSON.stringify({ N, base: B.map((r) => ({ leak: r.leak, fp: r.fp, gold: r.gold })), rows: rows.map(({ sj, c }) => ({ kind: sj.kind, id: sj.id, g: sj.g, leak: c.leak.m, f5: c.f5.m, f10: c.f10.m, f15: c.f15.m, go: c.go.m, leakSig: c.leak.sig, f15Sig: c.f15.sig, se: { leak: c.leak.se, f5: c.f5.se, f10: c.f10.se, f15: c.f15.se, go: c.go.se } })) }));
   console.log('완료(run):', rp, '일치', same + '/' + rr.length, '오류', errors.length, '소요', mins.toFixed(1) + '분');
 }
 

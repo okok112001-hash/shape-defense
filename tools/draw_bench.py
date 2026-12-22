@@ -125,7 +125,6 @@ window.__game = {'''
                 for (; ns < 20; ns++, j++) { const an = j * 2.1; S.bullets.push({ x: 50 + (j * 61) % 300, y: H * (0.2 + 0.5 * ((j * 0.29) % 1)), vx: Math.sin(an) * 800, vy: -Math.cos(an) * 800, dmg: 0, st, hit: [], left: 90, d0: 120, c: st.color, r: 3.5, pierce: 0, rico: 0, split: 0, smg: 1 + j % 2 }); }
                 a1 += dt; a2 += dt; a3 += dt; a4 += dt;
                 while (a1 >= 0.1) { a1 -= 0.1; j++; for (let g = 1; g <= 2; g++) S.fx.push({ k: 'smx', d: 0.42, t: 0.42, x: 60 + (j * 97) % 280, y: H * (0.2 + 0.4 * ((j * 0.41) % 1)), gen: g, c: st.color, a: [-2.2 + j % 3 * 0.3, -0.9] }); }
-                while (a2 >= 0.15) { a2 -= 0.15; j++; S.fx.push({ k: 'shd', d: 0.85, t: 0.85, x: 60 + (j * 71) % 280, y: H * (0.2 + 0.4 * ((j * 0.53) % 1)), r: 12, n: 8, sd: (j * 0.31) % 1 }); }
                 while (a3 >= 0.25) { a3 -= 0.25; j++; const x = ((j % 5) + 0.5) * 100; S.fx.push({ k: 'als', d: 1.05, t: 1.05, w: 0.45, x, y: H - 40, ex: x + 20, ey: H * (0.2 + 0.4 * ((j * 0.43) % 1)), r: 13, c: st.color, big: j % 4 ? 0 : 1, sd: (j * 0.37) % 1 }); }
                 while (a4 >= 0.15) { a4 -= 0.15; j++; const bg = j % 4 ? 0 : 1, d = bg ? 0.8 : 0.62; S.fx.push({ k: 'alx', d, t: d, x: 40 + (j * 89) % 320, y: H * (0.3 + 0.5 * ((j * 0.47) % 1)), r: bg ? 18 : 13, ty: T[j % 4], c: st.color, big: bg, sp: 102, f: 0.35 + 0.65 * ((j * 0.61) % 1) }); } }; }''')
         if os.environ.get('DRAW_RALLY'):        # T33n: 결전의 북 발동 연출을 끝나자마자 새로 (1.7초마다) (기준 html 은 그리지 않음)

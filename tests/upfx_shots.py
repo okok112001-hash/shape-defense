@@ -21,7 +21,7 @@ async def run(b, TH):
     if await pg.query_selector('[data-act=pickRnd]'):
         await pg.tap('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.tap('[data-act=pickGo]'); await pg.wait_for_timeout(600)
     ev = pg.evaluate
-    await ev("""(()=>{const S=Core.S,wv=S.wave;S.prep.rdy=0;S.cheat=S.cheat||{};S.cheat.god=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.shards=1e6;
+    await ev("""(()=>{const S=Core.S,wv=S.wave;S.prep.rdy=0;S.cheat=S.cheat||{};S.cheat.god=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;
       const w=S.slots[0];w.lv=41;w.hi=100;Core.dirty(w);S.base.lv=41;S.base.hi=100;S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)

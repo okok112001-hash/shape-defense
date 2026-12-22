@@ -2,7 +2,7 @@
 // node tools/frost_crowd.js [core.js 경로] [줄 간격 px]
 const Core = require(require('path').resolve(process.argv[2] || 'src/core.js'));
 const gap = +(process.argv[3] || 40);
-Core.seed(1); Core.newGame(520); const S = Core.S; S.shards = 1e9;
+Core.seed(1); Core.newGame(520); const S = Core.S; S.gold = 1e9;
 const w = Core.newWeapon('laser'); w.lv = 100; S.slots[2] = w; Core.evolve(2); w.sk = { frostb: 3, frostsp: 2 }; Core.dirty(w);
 for (let k = 0; k < 5; k++) if (k !== 2) S.slots[k] = null;
 S.spawnAcc = -1e9; S.nextBoss = 1e9;

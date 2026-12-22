@@ -11,7 +11,7 @@ Core.CFG.waves = false;   // 예전 연속 등장으로 잰다 (T11)
 const TEAMS = { blaster: Array(5).fill('blaster'), shotgun: Array(5).fill('shotgun'), laser: Array(5).fill('laser'), pulse: Array(5).fill('pulse'), mixed: ['blaster', 'shotgun', 'laser', 'pulse', 'laser'] };
 function run(team, skills, hpMul) {
   Core.seed(11); Core.newGame(520);
-  const S = Core.S; S.shards = 1e12;
+  const S = Core.S; S.gold = 1e12;
   const B = Core.BAL, orig = { hpMul: B.hpMul, spawnRate: B.spawnRate };
   B.hpMul = () => hpMul; B.spawnRate = () => 16;
   team.forEach((t, k) => {

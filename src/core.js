@@ -29,14 +29,15 @@ const CFG = {
   baseSlots: 4,              // 기지 파츠 칸 수
   baseHpPerLv: 4,            // 기지 강화 1단계마다 최대 체력
   basePartShare: 0.25,       // 파츠가 나올 때 기지 파츠일 확률
-  evoCost: 5000,             // 진화에 드는 조각 (100강 무기 하나)
-  evoCostMul: 5,             // 진화한 무기의 강화 비용 배수
-  evoCostAdd: 300,           // 진화한 무기의 강화 비용에 더하는 고정값: 300 + 5 x 일반 비용
+  // 강화는 재화로 바로 (T53b2, 사용자 2026-12-22: 강화 조각 삭제). 값은 처음 안이고 세기는 T53d 에서 맞춘다
+  upCost: 25,                // 강화 한 번 (무기·기지, 단계와 상관없이)
+  evoCost: 1000,             // 진화 비용 (T53c 까지 임시)
+  evoUp: 100,                // 진화한 무기의 강화 한 번 (T53c 까지 임시)
 };
 
-// 난수는 세 갈래다. rndS는 '어떤 적이 어디에 나오는가'만, rndG는 '전리품과 성장'(생성, 파츠 굴림, 제조, 보스 보상, 증강 선택지, 강화 성공/절약)만 정하고,
+// 난수는 세 갈래다. rndS는 '어떤 적이 어디에 나오는가'만, rndG는 '전리품과 성장'(상점, 파츠 굴림, 제조, 보스 보상, 증강 선택지, 강화 성공/절약)만 정하고,
 // rnd는 그 밖의 모든 것(치명타, 효과 등 전투)에 쓴다. rndG는 한 번 굴릴 때마다 정확히 한 번만 뽑고(subG), 그 값으로 하위 난수열을 만들어 쓴다.
-// 그래서 시드가 같으면 전투와 상관없이 k번째 생성/굴림 결과가 같다. 시드가 없으면 Math.random 그대로다.
+// 그래서 시드가 같으면 전투와 상관없이 k번째 굴림 결과가 같다. 시드가 없으면 Math.random 그대로다.
 let rnd = Math.random;
 let rndS = Math.random;
 let rndG = Math.random;
@@ -95,19 +96,14 @@ const BAL = {
     return [5, ramp(60, 4, BAL.runnerTau), ramp(150, 1.4), ramp(300, 4)];
   },
   runnerTau: 300,   // 달리는 적(runner) 비중이 늘어나는 시간 상수(초)
-  // 초반에는 넉넉하고(시작 +35%) 시간이 갈수록 완만하게 줄어든다
-  // 2026-11-21 사용자 결정: 황금체·보급 상자로 쉬워져 재화 전체 x0.9 (goldK)
-  // 2026-11-28 사용자 결정: 기본 재화 획득량 -15% (0.81 -> 0.6885)
-  goldK: 0.6885,
+  // 재화 고정 (T53b2, 사용자 2026-12-22): 웨이브마다 처치 재화의 합이 waveG 로 같다 (예전에는 시간이 갈수록 늘고 가격도 올랐다)
+  waveG: 1000,
+  bossG: 0.5,       // 보스 처치 재화 배수 (ENEMIES 의 gold 60 -> 30)
   // 2026-11-28 사용자 결정: 모든 무기의 기본 공격 속도 -10%
   baseRate: 0.9,
-  goldMul(t) { return BAL.goldK * (1 + t / 80) * (0.63 + 0.72 * Math.exp(-t / 200)); },
+  goldMul(t) { return BAL.waveG / (BAL.spawnRate(t) * PREP.span * evHp(BAL.spawnWeights(t), SWARM_GRP, 'gold')); },   // 처치 재화 배수: 난이도 시간 t 의 웨이브 하나 합이 waveG
   // 제조 비용: 이번 판에서 제조한 횟수 k(0부터)가 늘수록 오른다. 비용/100 = m 은 등급 굴림의 '뽑는 횟수'(craftOdds)
   craftCost(k) { return Math.round(CFG.craftCost * Math.pow(1 + 0.1 * k, 1.25)); },
-  genCost(n) { return Math.round(10 * Math.pow(1 + 0.2 * n, 1.25)); },
-  // 강화 조각 수는 낸 비용을 따라가되 비용보다 느리게 늘어난다 (비용이 10배면 조각은 약 8배)
-  bundleExp: 0.9,
-  bundle(cost, r) { return Math.max(3, Math.round((0.75 + (r || subG())() * 0.5) * 4.5 * Math.pow(cost / 10, BAL.bundleExp))); },
 };
 
 /* ---------- 무기 ---------- */
@@ -201,8 +197,8 @@ const PARTS = {
     d: v => `이 무기로 처치할 때마다 기지 체력을 최대 체력의 ${v}% 회복 · 망령 블록과 이어져도 적을 회복시키지 않음` },
   slab:   { sp: 'boss', boss: 'stone', one: 1, board: 1, name: '석판 각인기', min: 3, v: [3, 3, 3, 3], ap: (s, v) => { s.slab = Math.max(s.slab || 0, v); },
     d: v => `웨이브마다 블록 ${v}개가 이 무기 종류의 석판이 됨(망치로 깨면 옮길 수 있음). 석판은 이 무기 종류에만 이어지고 하나를 ${SLAB_N}개로 셈` },
-  reso:   { sp: 'chal', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; },   // T32a: 부식체 보스 파츠 → 도전 파츠 (부식 무시는 뺌). 같은 단계면 조각 (사용자)
-    d: () => `이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로). 이 무기가 가장 높은 단계와 같으면(혼자 가장 높을 때는 빼고) 처치할 때 ${Math.round(RESO.p * 100)}% 확률로 강화 조각` },
+  reso:   { sp: 'chal', one: 1, name: '강화 공명기', min: 3, v: [1, 1, 1, 1], ap: (s) => { s.reso = 1; },   // T32a: 부식체 보스 파츠 → 도전 파츠 (부식 무시는 뺌). 같은 단계면 처치 재화 (T53b2: 조각 대신)
+    d: () => `이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침(진화한 무기는 100강으로). 이 무기가 가장 높은 단계와 같으면(혼자 가장 높을 때는 빼고) 이 무기로 처치 시 재화 +${Math.round(RESO.gold * 100)}%` },
   // T32a (사용자 2026-12-07): 부식체·분열체·소환체 보스 파츠
   cryst:  { sp: 'boss', boss: 'corrode', one: 1, board: 1, name: '결정 배양기', min: 3, v: [20, 20, 20, 20], ap: (s) => { s.cryst = 1; },
     d: v => `웨이브 중 이 무기 바로 아래 블록에서 결정이 돋아 ${RUST.spread}초마다 닿은 같은 종류 블록으로 번짐. 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +${v}%` },
@@ -321,12 +317,11 @@ const AUGS = {
   h_repair: { name: '정비반',     min: 0, for: 'base', v: [0.04, 0.08, 0.15, 0.38], ap: pct('regenPct'), d: v => `1초마다 최대 체력의 ${v}% 회복` },
   h_supply: { name: '보급선',     min: 0, for: 'base', v: [1.3, 2.6, 5.1, 13],   ap: pct('goldAll'), d: v => `재화 획득 +${v}%` },
   h_drill:  { name: '숙련 공병',   min: 0, for: 'base', v: [0.63, 1.27, 2.5, 6.3],      ap: pct('luck'),    d: v => `모든 강화의 성공률 +${v}%p` },
-  h_save:   { name: '절약 회로',   min: 0, for: 'base', v: [1.8, 3.4, 6.6, 14.6],  ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 조각을 소모하지 않음` },
-  h_magnet: { name: '자석 코어',   min: 0, for: 'base', v: [0.33, 0.66, 1.3, 3.3], ap: pct('magnet'), d: v => `적을 처치할 때 ${v}% 확률로 강화 조각 획득` },
+  h_save:   { name: '절약 회로',   min: 0, for: 'base', v: [1.8, 3.4, 6.6, 14.6],  ap: pct('save'),     d: v => `강화할 때 ${v}% 확률로 재화를 소모하지 않음` },
   h_command: { name: '지휘 통신기', min: 0, for: 'base', v: [2, 4, 8, 20], ap: pct('dmgAll'),  d: v => `모든 무기의 공격력 +${v}%` },
   h_radar:  { name: '레이더',     min: 0, for: 'base', v: [3.5, 7.2, 15, 45],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 피해 범위 +${v}%` },
   h_rate:   { name: '급탄 장치',   min: 0, for: 'base', v: [1.7, 3.35, 6.7, 16.7], ap: pct('rateAll'),  d: v => `모든 무기의 공격 속도 +${v}%` },
-  h_gen:    { name: '설계 도면',   min: 0, for: 'base', v: [1.4, 2.8, 5.3, 12], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `생성 비용 -${v}%` },
+  h_gen:    { name: '설계 도면',   min: 0, for: 'base', v: [3.7, 7.3, 13, 27], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `상점 가격 -${v}%` },
   h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [8.6, 8.6, 17, 17], w: [8.6, 8.6, 17, 17], x: [0, 0, 0, 19.5],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
     ap: (s, v, w, x) => { s.meltUp += v / 100; s.craftX += w / 100; s.craftLg += (x || 0) / 100; },
     d: (v, w, x) => `분해할 때 용해로 게이지 +${v}% · 제조할 때 ${w}% 확률로 같은 등급의 다른 파츠 하나 더` + (x ? ` · 제조할 때 전설 파츠 확률 +${x}%p` : '') },
@@ -700,25 +695,25 @@ function skClean(w) {
   for (const id in w.sk) if (!by[id] || !(w.sk[id] > 0)) { delete w.sk[id]; dirty(w); }
 }
 function canEvolve(slot) {
-  const w = S && S.slots[slot], cost = CFG.evoCost, have = shardCount();
+  const w = S && S.slots[slot], cost = CFG.evoCost, have = goldCount();
   const o = { ok: false, reason: '', cost, have };
   if (!w) o.reason = 'none';
   else if (w.evo) o.reason = 'evo';
   else if (w.lv < CFG.maxLv) o.reason = 'lv';
   else if (S.over || S.pendingAug || S.pendingPact || S.fcP) o.reason = 'busy';
-  else if (have < cost) o.reason = 'shards';
+  else if (have < cost) o.reason = 'gold';
   else o.ok = true;
   return o;
 }
 function evolve(slot) {
   const c = canEvolve(slot); if (!c.ok) return c;
   const w = S.slots[slot];
-  takeShards(CFG.evoCost);
+  payGold(CFG.evoCost);
   w.evo = true; w.lv = 0; w.hi = 0; w.skp = 0; w.sk = {};
   dirty(w); S.slotDirty = true;
-  return { ok: true, cost: CFG.evoCost, have: shardCount() };
+  return { ok: true, cost: CFG.evoCost, have: goldCount() };
 }
-// 바깥 요인(부식, 도박사, 유물)으로 진화한 무기가 n단계를 잃는다. 0 아래로 내려가면 진화가 풀려 100강 일반 무기가 된다 (스킬과 포인트는 사라지고 조각은 돌려받지 못한다)
+// 바깥 요인(부식, 도박사, 유물)으로 진화한 무기가 n단계를 잃는다. 0 아래로 내려가면 진화가 풀려 100강 일반 무기가 된다 (스킬과 포인트는 사라지고 재화는 돌려받지 못한다)
 function evoLose(w, n, slot) {
   w.hi = Math.max(w.hi || 0, w.lv);
   if (w.lv - n >= 0) { w.lv -= n; dirty(w); return { devo: false }; }
@@ -840,9 +835,9 @@ Object.defineProperty(ENEMIES, 'gold', { enumerable: false, value: { hp: ENEMIES
   hint: '맞힐 때마다 재화가 나옵니다. 황금 블록을 무기에 이으면 피해가 커집니다', tip: ['맞힐 때마다 재화', '황금 블록 잇기'] } });
 // 보급 상자 (T11③): 1분 뒤부터 보스 아닌 웨이브의 등장 시간 안에 p 확률로 날아온다 (2분에 그런 웨이브가 4개라 기대값 2분에 하나. 황금체가 보스로 바뀌어 0.28 -> 0.25).
 // fly 초 동안 전장을 가로질러 날다가 누르면 그 자리에 fall 초 동안 떨어져 stay 초 머문다. 날 때는 맞지 않고, 떨어진 뒤에는 적처럼 맞는다 (움직이지 않음).
-// 체력은 그 시점 거대체의 hp 배. 깨면 셋 중 하나: 재화(보통 웨이브 waves 개치) / 강화 조각(같은 재화로 생성하는 횟수만큼의 묶음, 적어도 gens 번치) / 파츠(조각과 같은 횟수만큼 뽑아 가장 좋은 것, 최소 희귀. partN 은 예전 방식)
+// 체력은 그 시점 거대체의 hp 배. 깨면 셋 중 하나: 재화(보통 웨이브 waves 개치) / 보급형 파츠 금고 ITEM.pbox 개 / 파츠(같은 값의 보급형 금고 수만큼 굴려 가장 좋은 것, 최소 희귀. T53b2)
 // 높이: 가운데 yc0~yc1 (화면 높이 비율)에서 위아래 ay 만큼 물결친다 (주기 per0~per1 초). r: 몸 반지름
-const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 0.3, r: 24, waves: 0.5, old: 3, gens: 3, partN: 2,
+const CRATE = { from: 60, p: 0.25, fly: 7, fall: 0.35, stay: 10, hp: 0.3, r: 24, waves: 0.5, old: 3,
   yc0: 0.3, yc1: 0.62, ay: 0.16, per0: 2.6, per1: 3.6 };
 Object.defineProperty(ENEMIES, 'crate', { enumerable: false, value: { hp: ENEMIES.giant.hp, speed: 0, r: CRATE.r, leak: 0, gold: 0, boss: true, name: '보급 상자' } });
 const SCALE_EVERY = 7;
@@ -858,13 +853,13 @@ const PACTS = {
   greed:    { name: '탐욕',          up: '재화 획득 +60%',                   dn: '적 체력 +15%' },
   rush:     { name: '속전속결',       up: '적 체력 -20%',                    dn: '적 이동 속도 +18%' },
   hunt:     { name: '사냥철',        up: '웨이브의 마지막 보스를 잡으면 그 웨이브 보스 중 하나의 보스 파츠', dn: '보스가 웨이브마다 2마리 더 나옴 · 앞의 두 보스는 보상 없음' },
-  forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −70%',          dn: '생성에서 파츠가 나오지 않음' },
-  focus:    { name: '집중',          up: '남은 무기 피해 +35%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠·강화 조각은 돌려받음)' },
+  forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −70%',          dn: '상점에 파츠와 파츠 금고가 나오지 않음' },
+  focus:    { name: '집중',          up: '남은 무기 피해 +35%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠와 강화에 쓴 재화는 돌려받음)' },
   gamble:   { name: '도박사',        up: '모든 강화 성공률 +15%p',            dn: '강화 실패 시 10% 확률로 1단계 하락' },
-  relic:    { name: '유물 거래',      up: '전설 무기 파츠 2개 즉시 획득',        dn: '다음 웨이브 동안 생성할 수 없음', instant: true },
+  relic:    { name: '유물 거래',      up: '전설 무기 파츠 2개 즉시 획득',        dn: '다음 웨이브까지 상점을 쓸 수 없음', instant: true },
   blood:    { name: '피의 계약',      up: '적 20마리 처치마다 기지 체력 최대치의 2% 회복', dn: '기지가 받는 피해 +50%' },
   sage:     { name: '현자의 눈',      up: '증강 선택지 등급 +1단계 (최대 전설)',   dn: '증강 선택지 2개, 건너뛸 수 없음' },
-  smuggle:  { name: '밀수',          up: '생성 비용 -25%',                   dn: '생성의 8%는 아무것도 나오지 않음' },
+  smuggle:  { name: '밀수',          up: '상점 가격 -25%',                   dn: '산 물건이 8% 확률로 사라짐' },
   // T15c 전투 거래 8개
   long:     { name: '장기전',        up: '웨이브를 막을 때마다 모든 무기 피해 +7%씩 쌓임', dn: '모든 무기 피해 -15%' },
   giant:    { name: '거인 사냥꾼',    up: '보스와 대형 적에게 주는 피해 +50%',    dn: '일반 적에게 주는 피해 -15%' },
@@ -875,9 +870,9 @@ const PACTS = {
   grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +15%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
   warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 10초 동안 무기가 쏘지 않음' },
   // T15d 재화·보상 거래 4개
-  interest: { name: '이자',          up: '웨이브가 끝날 때마다 30%의 이자를 받는 통장이 생김 (이자 최대 상한은 웨이브 수에 비례)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
-  loan:     { name: '대출',          up: '생성 50번 비용만큼 재화를 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
-  supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '생성 비용 +17%' },
+  interest: { name: '이자',          up: '웨이브가 끝날 때마다 30%의 이자를 받는 통장이 생김 (한 번에 최대 ◆ 1200)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
+  loan:     { name: '대출',          up: '재화 ◆ 4500을 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
+  supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '상점 가격 +17%' },
   coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 20%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
   thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +60%', dn: '블록을 3개 이상 이어야 공격함' },
@@ -890,7 +885,7 @@ const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
   glassDmg: 1.3, glassHp: 0.7, heatRate: 1.4, heatMiss: 0.15, minSucc: 0.03, greedGold: 0.6, greedHp: 1.15, rushHp: 0.8, rushSpd: 1.18,
   huntEvery: 45, huntWaves: 2, huntAt: [10, 30, 50], huntHp: 1,   // T47g 사냥철: 웨이브의 보스 시각 셋 (60초를 셋으로 나눈 가운데, T53b1), 보스 체력 배수 (맞추는 손잡이)
-  forgeMul: 0.3, focusDmg: 1.35, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 생성 못 함 (도전 웨이브는 넘어간 웨이브만큼)
+  forgeMul: 0.3, focusDmg: 1.35, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 상점 못 씀 (도전 웨이브는 넘어간 웨이브만큼)
  
   bloodEvery: 20, bloodHeal: 0.02, bloodDmg: 1.5, smuggleCost: 0.75, smuggleMiss: 0.08,
   // T15c (처음 안에서 surv.js --pact 로 맞춤: giantMob 0.8→0.85, brinkDmg 1.6→1.35, pathRest 0.85→0.9, gritCost 1.25→1.1. balance_log 의 T15c)
@@ -898,8 +893,8 @@ const PACT = {   // 수치는 한곳에
   longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1, sweepHp: 1.3, sweepMobHp: 1, sweepN: 0.7,   // 소탕전 (T47g): 웨이브 적 수 x sweepN (시험장 1.03, 사용자: 정수로 딱 떨어지는 값). 일반 적 피해 sweepMob·체력 sweepMobHp 는 안 씀 (체력 -50% 도 0.91)
   brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
   pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.25, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 10, warmOld: 1 / 6,
-  // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (생성 loanN 번의 비용 합), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
-  intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
+  // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (재화 loanG. T53b2: 예전 생성 50번 값 ≈ 웨이브 재화 4.5개치), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
+  intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanG: 4500, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 상점 가격 배수
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
   mixGold: 4, mixStone: 1,
   // T17l: rapid 급류 (피해 x rapidDmg, 웨이브 중 rapidEvery 초마다 판의 한 줄을 예고(AB_WARN 초) 뒤 새 블록으로. 교란체의 b.jw 를 같이 쓴다),
@@ -922,7 +917,7 @@ function newGame(h, mode, picks) {
   if (h) H = h;
   tuneReset();   // 테스트 수치 조절은 그 판에만 (테스트 게임은 시작한 뒤 다시 넣는다)
   S = {
-    v: 1, t: 0, hp: CFG.baseHp, maxHp: CFG.baseHp, gold: CFG.startGold, kills: 0, dealt: 0, bossKills: 0, gen: 0,
+    v: 1, t: 0, hp: CFG.baseHp, maxHp: CFG.baseHp, gold: CFG.startGold, kills: 0, dealt: 0, bossKills: 0, buyN: 0, eco: 2, shop: null,   // buyN: 상점에서 산 횟수, eco: 재화 방식 (2 = 재화 고정·조각 없음, T53b2), shop: 상점 (shopRoll)
     slots: [null, null, null, null, null],
     inv: new Array(CFG.invSize).fill(null),
     enemies: [], bullets: [], shells: [], pools: [], beams: [], mines: [], blobs: [], fx: [], snd: [], abfx: [], drops: [], rewq: [], crafts: 0, melt: 0,
@@ -931,7 +926,7 @@ function newGame(h, mode, picks) {
     gT: 0,                                        // 황금 티켓을 쓴 수: 다음 보스부터 차례로 황금체
     crate: null, crQ: 0, crN: 0,                  // 보급 상자: 날거나 떨어지는 중인 상자 (떨어진 뒤에는 적 목록의 e.cr), 날아오기까지 남은 초, 깬 수
     pendingAug: null, over: false, hitFlash: 0, maxLv: 0,
-    shards: 0, locks: {}, corr: null, notes: [], lastBoss: null,   // 보스 능력: 잠긴 칸, 부식 예고 (판에 거는 능력은 판 S.m3 에: jw 교란 예고, sw 석화 예고)
+    locks: {}, corr: null, notes: [], lastBoss: null,   // 보스 능력: 잠긴 칸, 부식 예고 (판에 거는 능력은 판 S.m3 에: jw 교란 예고, sw 석화 예고)
     pacts: [], pendingPact: null, bloodN: 0,     // 천칭의 거래: 받은 것, 제안 중인 것, 피의 계약의 처치 수
     evq: [],                                      // 화면에 알릴 진화 사건 (진화가 풀림)
   };
@@ -951,8 +946,11 @@ function pipeSetup(picks) {   // 연결 모드: 정비 시간 구조, 겹치지 
   S.chS = 0; S.chLast = false;   // 도전 웨이브: 피해 없이 막은 웨이브가 이어진 수, 지난 정비에 제안이 떴나 (S.chOff 제안, S.ch 지금 도전, S.chRw 보상 카드는 있을 때만)
 }
 function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < CFG.invSize) S.inv.push(null); if (!S.snd) S.snd = []; if (!S.abfx) S.abfx = []; if (!S.beams) S.beams = []; if (!S.mines) S.mines = []; if (!S.blobs) S.blobs = []; if (!S.melt) S.melt = 0; if (!S.rewq) S.rewq = []; if (!S.crafts) S.crafts = 0; if (!S.base) S.base = newBase();
-  S.shards = S.shards || 0;   // 예전 저장의 강화 조각 아이템은 재화로 바꾼다
-  for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 's') { S.shards += S.inv[i].n || 0; S.inv[i] = null; }
+  if (S.eco !== 2) {   // T53b2 앞의 저장: 재화 값의 크기가 달라 웨이브 재화 2개치까지만 남기고, 강화 조각은 없앤다
+    S.eco = 2; S.gold = Math.min(S.gold || 0, 2 * BAL.waveG); S.bank = Math.min(S.bank || 0, 4 * BAL.waveG); delete S.shards; delete S.gen; S.buyN = 0; S.shop = null;
+    for (const a of [S.inv, S.drops || []]) for (let i = a.length - 1; i >= 0; i--) if (a[i] && a[i].kind === 's') { if (a === S.inv) a[i] = null; else a.splice(i, 1); }
+    if (S.chRw) S.chRw = null;
+  }
   // 예전 저장: 증강에서 빠진 항목(진화 스킬과 겹쳐 2026-11 정리)은 조용히 지운다
   const gone = (a) => a && (!AUGS[a.id] || AUGS[a.id].pool === false);
   for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.augs.some(gone)) { w.augs = w.augs.map(a => gone(a) ? null : a); dirty(w); }
@@ -981,6 +979,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
     for (let i = 0; i < S.inv.length; i++) { const it = S.inv[i]; if (!it || it.kind !== 'i' || it.id !== 'pouch') continue;
       if (!it.blk) { it.n = [0, 3, 5][Math.max(1, Math.min(2, it.g))] * (it.n || 1); it.blk = 1; }   // blk: 개수가 황금 블록 수인 새 방식 표시
       it.g = 1; if (pk < 0) pk = i; else { S.inv[pk].n += it.n; S.inv[i] = null; } } }
+  if (S.pipe && S.prep && S.prep.phase === 'rest' && !S.shop) shopRoll(true);   // 상점이 없는 정비 때의 저장
   syncMaxHp(); }
 function setH(h) {
   if (!h || h === H) return;
@@ -993,7 +992,7 @@ function hasPact(id) { return !!S && !!S.pacts && S.pacts.indexOf(id) >= 0; }
 function isClosed(k) { return k === PACT.focusSlot && hasPact('focus'); }   // 집중: 5번 무기 칸 폐쇄
 // T15c 전투 거래. 상태가 바뀌는 것(벼랑 끝의 기지 체력, 외길의 대상, 장기전의 쌓인 수, 예열)은 pactTick 이 매 걸음 보고 바뀔 때만 능력치 사본을 버린다
 function killGoldMul() { return (hasPact('interest') ? PACT.intrKill : 1) * (hasPact('loan') ? PACT.loanKill : 1); }   // 이자·대출: 처치 재화
-function loanGold() { let v = 0; for (let k = 0; k < PACT.loanN; k++) v += BAL.genCost(S.gen + k); return v; }   // 대출: 지금부터 생성 loanN 번의 비용 합 (밀수 할인은 빼고)
+function loanGold() { return PACT.loanG; }   // 대출: 받는 재화
 function healMul() { return hasPact('brink') ? PACT.brinkHeal : 1; }   // 벼랑 끝: 기지 회복 효과 절반 (비상 방벽은 그대로)
 function longMul() { return PACT.longBase + PACT.longStep * (S.longK || 0); }
 let pathW = null;   // 외길의 대상 무기 (저장하지 않는다. pactTick 이 매 걸음 다시 정한다)
@@ -1046,7 +1045,7 @@ function blankStats(lanes, chain) {
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
     onSlow: 0, onStun: 0, onIce: 0,   // T17o: 그 상태이상에 걸린 적에게 추가 피해 (어느 무기가 건 것이든 종류만 같으면)
     chain, chainF: 0.8, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
-    farPct: 0, gamble: 0, shield: 0, magnet: 0, ramp: 0, deathBoom: 0,
+    farPct: 0, gamble: 0, shield: 0, ramp: 0, deathBoom: 0,
     rico: 0, split: 0, splitD: 0, again: 0, slug: 0, freeze: 0, orbit: 0, orbs: 0, nova: 0,
     shrap: 0, multi: 0, multiD: 0,
     vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0, poolAcid: 0,
@@ -1073,12 +1072,9 @@ function blankStats(lanes, chain) {
 }
 // 특별 파츠(T18) 중 다른 무기에 기대는 것: 모방 칩(왼쪽 칸의 첫째 파츠), 강화 공명기(무기 칸의 가장 높은 강화). 그쪽이 바뀌면 능력치 사본을 다시 만든다
 function mimSrc(w) { const k = S.slots.indexOf(w), L = k > 0 ? S.slots[k - 1] : null, p = L && L.parts[0]; return p && p.id !== 'mimic' && !(PARTS[p.id].one && w.parts.some(q => q && q.id === p.id)) ? p : null; }
-// 처치하고 받는 강화 조각 한 번 (자석 코어, 강화 공명기). 연결 모드는 웨이브 기준(사용자 2026-12-07): 생성 비용 대신 웨이브 재화 x KILL_SH.ref 를 생성 비용으로 보고 묶음의 KILL_SH.k.
-// ref 는 재화를 모두 생성에 쓸 때의 생성 비용 / 웨이브 재화 (웨이브 5~25 에서 0.072~0.083, tasks T11④) 라 그렇게 하는 사람에게는 예전과 같은 양. 예전 방식(도구)은 예전 그대로 (생성 비용 기준)
-const KILL_SH = { k: 0.09, ref: 0.077 };   // k 0.06 -> 0.09 (T53b1: 적 수가 2/3 라 웨이브당 받는 양을 그대로)
-function killShards() { return Math.max(1, Math.round(BAL.bundle(S.prep ? KILL_SH.ref * waveGold(S.t) : genCost(), rnd) * KILL_SH.k)); }
-// 강화 공명기: 자기 단계가 무기 칸의 가장 높은 단계보다 낮으면 그 단계를 따라가고(resoMul), 같으면(자기 혼자 가장 높을 때는 빼고) 처치마다 RESO.p 확률로 조각 (사용자 2026-12-07)
-const RESO = { p: 0.70 };
+// 강화 공명기: 자기 단계가 무기 칸의 가장 높은 단계보다 낮으면 그 단계를 따라가고(resoMul), 같으면(자기 혼자 가장 높을 때는 빼고) 이 무기로 처치한 재화 +gold (사용자 2026-12-07, T53b2: 조각 대신 재화.
+// 예전 값 = 처치 하나에 웨이브 재화의 0.0059개치 ≈ 처치 재화의 1.2배)
+const RESO = { gold: 1.2 };
 const ownMul = (w) => (w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(w.lv) : BAL.lvMul(w.lv));
 const othMul = (w, o) => (o.evo ? (w.evo ? BAL.lvMul(CFG.maxLv) * BAL.evoMul(o.lv) : BAL.lvMul(CFG.maxLv)) : BAL.lvMul(o.lv));   // 진화 전 무기에게 진화한 무기는 100강
 function resoTie(w) {
@@ -1145,7 +1141,7 @@ function dirty(w) { if (w) w._s = null; }
 // 기지 능력치: 강화 단계, 기지 파츠, 기지 증강의 합
 function bstats() {
   const b = S.base; if (b._s) return b._s;
-  const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, magnet: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
+  const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
     turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
@@ -1180,10 +1176,8 @@ function bestDps() { // 가장 강한 무기의 초당 화력 (기지 포탑 등
 
 /* ---------- 인벤토리 ---------- */
 function freeSlot() { return S.inv.indexOf(null); }
-function shardCount() { return S.cheat && S.cheat.shards ? Infinity : S.shards || 0; }   // 강화 조각은 인벤토리가 아니라 재화다 (테스트: 조각 무한)
-function addShards(n) { S.shards = (S.shards || 0) + n; }
-function takeShards(n) { if (S.cheat && S.cheat.shards) return; S.shards = Math.max(0, (S.shards || 0) - n); }
 function goldCount() { return S.cheat && S.cheat.gold ? Infinity : S.gold; }            // 테스트: 재화 무한 (줄지 않는다)
+function payGold(n) { if (!(S.cheat && S.cheat.gold)) S.gold -= n; }
 function meltCount() { return S.cheat && S.cheat.melt ? Infinity : S.melt || 0; }       // 테스트: 용해로 무한 (게이지가 줄지 않는다)
 function addItem(item) {
   const i = freeSlot(); if (i < 0) return -1;
@@ -1202,13 +1196,78 @@ function ownedTypes() {
   return o;
 }
 
-/* ---------- 생성 ---------- */
-// 생성 한 번의 값(할인 전 비용): 조각 묶음 크기, 상자·카드·보급 독점의 조각 양은 이것으로 정한다 (T47d 사용자: 비용을 깎는 것은 내는 값만 깎고 조각은 그대로)
-function genCost() { return BAL.genCost(S.gen); }
-// 실제로 내는 생성 비용: 밀수(거래)와 설계 도면(기지 증강, T33m)이 깎는다 (둘 다 남는 몫을 곱함). 예전에는 밀수가 genCost 를 깎아 조각 묶음도 작아졌다(버그)
-function genPay() { const c = genCost(), k = (S.base ? bstats().genCut : 0), m = (hasPact('smuggle') ? PACT.smuggleCost : 1) * (hasPact('supply') ? PACT.supplyCost : 1) * (1 - k); return m !== 1 ? Math.max(1, Math.round(c * m)) : c; }
+/* ---------- 상점 (T53b2, 사용자 2026-12-22. 생성 버튼을 대신한다) ---------- */
+// 웨이브를 막을 때마다 새 상품 cells 칸: 앞의 parts 칸은 등급이 정해진 파츠, 나머지는 파츠 금고나 아이템. 정비 때만 산다
+// 새로고침 비용 rr x 2^(이번 정비에 새로고침한 수), 웨이브마다 처음부터, 횟수 제한 없음. 찜(hold)한 상품 하나는 새로고침과 다음 웨이브에도 그 칸에 남는다
+// 높은 것의 비중: 웨이브 n 에서 hi = n / (n + hiN). 파츠 칸의 등급은 hi 확률로 특제형 금고의 표(BOX_W.sbox), 아니면 보급형의 표. 금고 칸은 hi 확률로 특제형
+// price: 파츠 등급별 값. item: 상품 값 (하나), stock: 한 칸에 몇 개까지 파나 (없으면 1), w: 아이템끼리의 뽑힐 가중치. pouch 는 황금 블록 ITEM.pouch[0] 개가 한 묶음
+// 값은 모두 처음 안이고 세기는 T53d 에서 맞춘다 (아이템 값은 T43 의 '웨이브 재화 몇 개치'에서 약 0.8배: 전설 파츠 1.9개치 -> 1500)
+const SHOP = { cells: 5, parts: 3, price: [150, 300, 600, 1500], rr: 20, hiN: 15, box: 0.6,
+  item: { pbox: 150, sbox: 450, stone: 150, pouch: 300, safe: 700, flare: 800, reaug: 1500, deal: 1400, wanted: 1800 },
+  stock: { pbox: 3, sbox: 3, stone: 3 }, w: { stone: 3, pouch: 3, safe: 2, flare: 1.5, reaug: 1, deal: 1, wanted: 1 } };
+function shopHi() { const n = Math.max(1, S.wn); return n / (n + SHOP.hiN); }
+function shopCell(i, rg, used) {   // i 번 칸의 새 상품. used: 이미 있는 것의 id (같은 것이 두 번 나오지 않게)
+  const hi = rg() < shopHi();
+  if (i < SHOP.parts) {
+    if (hasPact('forge')) return null;                               // 용광로의 축복: 파츠와 파츠 금고가 나오지 않는다
+    const g = wpick(BOX_W[hi ? 'sbox' : 'pbox'], rg); let p = newPart(false, rg, g);
+    for (let k = 0; k < 9 && used[p.id]; k++) p = newPart(false, rg, g);
+    used[p.id] = 1; return { k: 'p', id: p.id, g, price: SHOP.price[g], n: 1 };
+  }
+  let id = !hasPact('forge') && rg() < SHOP.box ? (hi ? 'sbox' : 'pbox') : '';
+  if (!id || used[id]) { const ids = Object.keys(SHOP.w).filter((x) => !used[x]); id = ids[wpick(ids.map((x) => SHOP.w[x]), rg)]; }
+  used[id] = 1; return { k: 'i', id, price: SHOP.item[id], n: SHOP.stock[id] || 1 };
+}
+function shopRoll(fresh) {   // 새 상품. fresh: 웨이브를 막은 뒤 (새로고침 비용이 처음으로)
+  const o = S.shop, rg = subG(), used = {}, hold = o && o.hold >= 0 && o.it[o.hold] && o.it[o.hold].n > 0 ? o.hold : -1, it = [];
+  if (hold >= 0) used[o.it[hold].id] = 1;
+  if (S.tut) used[TUT.part] = 1;
+  for (let i = 0; i < SHOP.cells; i++) it.push(i === hold ? o.it[i] : shopCell(i, rg, used));
+  S.shop = { it, hold, rr: fresh || !o ? 0 : o.rr };
+  if (S.tut) it[0] = { k: 'p', id: TUT.part, g: 0, price: SHOP.price[0], n: 1 };   // 튜토리얼 (T50): 첫 칸은 정해 둔 파츠
+}
+function shopBan() { return hasPact('relic') && S.rlB != null && S.wn < S.rlB; }   // 유물 거래: 상점을 못 쓰는 동안
+// 지금 상점을 쓸 수 있나. 반환: '' 또는 이유 (판이 없는 예전 방식(도구)은 정비가 없어 늘 됨)
+function shopNo() {
+  if (!S || !S.shop || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP) return 'busy';
+  if (S.prep && (S.prep.phase !== 'rest' || chalOpen() || (S.chRw && !S.chRw.done))) return 'busy';
+  return shopBan() ? 'ban' : '';
+}
+function shopMul() { return (hasPact('smuggle') ? PACT.smuggleCost : 1) * (hasPact('supply') ? PACT.supplyCost : 1) * (1 - (S.base ? bstats().genCut : 0)); }   // 밀수·보급 독점·설계 도면 (새로고침 비용에는 안 듦)
+function shopPrice(i) { const o = S.shop && S.shop.it[i]; return o ? Math.max(1, Math.round(o.price * shopMul())) : 0; }
+function shopRrCost() { return SHOP.rr * Math.pow(2, S.shop ? S.shop.rr : 0); }
+function shopItem(o) { return o.k === 'p' ? { kind: 'p', id: o.id, g: o.g } : Object.assign(mkItem(o.id, 0), o.id === 'pouch' ? {} : { n: 1 }); }   // 사면 받는 물건
+// 살 수 있나: '' 또는 이유 (busy·ban·sold·gold·full)
+function shopBlock(i) {
+  const why = shopNo(), o = S && S.shop && S.shop.it[i]; if (why) return why;
+  if (!o || o.n < 1) return 'sold';
+  if (goldCount() < shopPrice(i)) return 'gold';
+  return freeSlot() < 0 && !stackOf(shopItem(o)) ? 'full' : '';
+}
+function shopBuy(i) {
+  const why = shopBlock(i); if (why) return { ok: false, reason: why, n: why === 'ban' ? S.rlB - S.wn : 0 };
+  const o = S.shop.it[i], cost = shopPrice(i), item = shopItem(o);
+  payGold(cost); S.buyN = (S.buyN || 0) + 1; S.invDirty = true;
+  if (--o.n < 1 && S.shop.hold === i) S.shop.hold = -1;
+  if (hasPact('smuggle') && subG()() < PACT.smuggleMiss) return { ok: true, miss: true, item, cost };   // 밀수: 값만 나가고 사라짐
+  return { ok: true, item, cost, at: putItem(item) };
+}
+function shopReroll() {
+  const why = shopNo(); if (why) return { ok: false, reason: why, n: why === 'ban' ? S.rlB - S.wn : 0 };
+  const c = shopRrCost(); if (goldCount() < c) return { ok: false, reason: 'gold' };
+  payGold(c); S.shop.rr++; shopRoll(false);
+  return { ok: true, cost: c };
+}
+function shopHold(i) { const o = S && S.shop && S.shop.it[i]; if (!o || o.n < 1 || shopNo()) return false; S.shop.hold = S.shop.hold === i ? -1 : i; return true; }
+// 물건을 인벤토리에 넣는다: 쌓이는 것은 있는 무더기에, 아니면 at(주면) 또는 빈 칸에. 반환: 칸 번호 (-1 자리 없음)
+function putItem(it, at) {
+  const st = stackOf(it); if (st) { st.n += it.n; return S.inv.indexOf(st); }
+  const i = at >= 0 && !S.inv[at] ? at : freeSlot(); if (i >= 0) S.inv[i] = it; return i;
+}
+// 파츠 금고의 등급 확률 (일반, 희귀, 영웅, 전설 %)
+const BOX_W = { pbox: [66, 25, 7.5, 1.5], sbox: [0, 54, 37, 9] };
 const PART_W = [66, 25, 7.5, 1.5];   // 파츠 등급 가중치 (일반, 희귀, 영웅, 전설)
-// 등급 굴림. boost 숫자 n(보급 상자 = 생성 n번어치, true = 3)이면 확률 식 P(등급 <= g) = F(g)^n 으로 한 번만 굴리고 일반은 희귀로
+// 등급 굴림. boost 숫자 n(보급 상자 = 보급형 파츠 금고 n개 값, true = 3)이면 확률 식 P(등급 <= g) = F(g)^n 으로 한 번만 굴리고 일반은 희귀로
 // (2026-12-16 사용자: 여러 번 뽑기 대신 식. 용해로와 같은 식이고 값은 예전 n번 뽑아 최고·최소 희귀와 같음)
 function rollPartGrade(boost, r) {
   if (!boost) return wpick(PART_W, r);   // 시간과 무관한 고정 확률
@@ -1242,7 +1301,7 @@ function intrNext() {
   const cap = Math.floor(g * PACT.intrCap);
   return { v: Math.min(Math.floor((S.bank || 0) * PACT.intrRate), cap), cap, full: Math.ceil(cap / PACT.intrRate), bank: Math.floor(S.bank || 0) };
 }
-// 통장 (T48, 이자 거래): 정비 때만 재화를 넣고(v > 0) 뺀다(v < 0). 통장 재화는 생성 등에 못 쓰고, 웨이브를 막으면 이자가 통장에 붙는다
+// 통장 (T48, 이자 거래): 정비 때만 재화를 넣고(v > 0) 뺀다(v < 0). 통장 재화는 상점·강화에 못 쓰고, 웨이브를 막으면 이자가 통장에 붙는다
 function bankOk() { return !!(S && S.pipe && hasPact('interest') && S.prep && S.prep.phase === 'rest' && !S.over); }
 function bankMove(v) {
   if (!bankOk()) return { ok: false, reason: 'busy' };
@@ -1251,31 +1310,6 @@ function bankMove(v) {
   if (!v) return { ok: false, reason: v === 0 && S.gold < 1 ? 'gold' : 'zero' };
   S.gold -= v; S.bank = b + v; S.invDirty = true;
   return { ok: true, v, bank: S.bank };
-}
-function genBan() { return hasPact('relic') && S.rlB != null && S.wn < S.rlB; }   // 유물 거래: 생성 못 하는 동안
-function generate() {
-  if (!S || S.over || S.pendingAug || S.pendingPact || S.fcP) return { ok: false, reason: 'busy' };
-  const c = genCost(), pay = genPay();
-  if (genBan()) return { ok: false, reason: 'ban', n: S.rlB - S.wn };
-  if (goldCount() < pay) return { ok: false, reason: 'gold' };
-  if (freeSlot() < 0) return { ok: false, reason: 'full' };
-  if (!(S.cheat && S.cheat.gold)) S.gold -= pay;
-  S.gen++;
-  const nW = weaponCount();
-  // 무기를 많이 가질수록 연속적으로 줄어든다. 연결 모드는 무기가 나오지 않는다 (무기는 교체로만 바꾼다, 사용자 결정 2026-11-28. 나머지는 파츠 18% · 조각 82% 그대로의 비율)
-  const pw = S.pipe ? 0 : nW < 1 ? 1 : 0.08 + 0.92 * Math.exp(-(nW - 1) / 1.8);
-  const rg = subG(), r = rg();
-  if (S.tutG && S.tutG.length) {   // 튜토리얼 (T50): 처음 두 번은 정해 둔 결과 (파츠 -> 강화 조각)
-    if (S.tutG.shift() === 'p') { const item = { kind: 'p', id: TUT.part, g: 0 }; addItem(item); return { ok: true, item }; }
-    const n = BAL.bundle(c, rg); addShards(n); return { ok: true, item: { kind: 's', n } };
-  }
-  if (hasPact('smuggle') && rg() < PACT.smuggleMiss) return { ok: true, item: { kind: 'x' }, miss: true };   // 밀수: 비용만 나가고 꽝
-  let item;
-  if (r < pw) item = randomWeapon(nW < 4, rg);
-  else if (r < pw + (1 - pw) * 0.18 && !hasPact('forge')) item = newPart(false, rg);   // 용광로의 축복: 파츠 대신 조각
-  else { const n = BAL.bundle(c, rg); addShards(n); return { ok: true, item: { kind: 's', n } }; }
-  addItem(item);
-  return { ok: true, item };
 }
 function bossDrop(type) {   // type: 처치한 보스 종류 (전설 파츠가 나오면 SP_LEGEND 확률로 그 보스의 전리품, 연결 모드만. T18)
   const nW = weaponCount();
@@ -1312,15 +1346,19 @@ const ITEMS = {
   flare:  { name: '보급 신호탄',       g: 2, d: () => `쓰면 다음 웨이브에 보급 상자가 ${ITEM.flare}번 날아옵니다.` },
   reaug:  { name: '증강 재선택권',      g: 2, to: 'slot', d: () => '무기의 지금 단계로 증강을 다시 고릅니다.' },
   pouch:  { name: '황금 블록 주머니',   g: 1, stack: 1, d: () => '쓰면 다음 웨이브 블록판에 황금 블록이 놓입니다. 쓸 개수를 고릅니다.' },
-  safe:   { name: '보급형 꾸러미 금고',  g: 1, d: () => '열면 아이템 하나가 나옵니다.' },
+  safe:   { name: '보급형 꾸러미 금고',  g: 1, stack: 1, d: () => '열면 아이템 하나가 나옵니다.' },
+  pbox:   { name: '보급형 파츠 금고',   g: 0, stack: 1, d: () => `열면 파츠 하나가 나옵니다. ${boxOdds('pbox')}` },
+  sbox:   { name: '특제형 파츠 금고',   g: 1, stack: 1, d: () => `열면 파츠 하나가 나옵니다. ${boxOdds('sbox')}` },
   stone:  { name: '승급석',           g: 0, stack: 1, d: () => `파츠를 다음 등급으로 올립니다. 일반 ${ITEM.need[0]}개 · 희귀 ${ITEM.need[1]}개 · 영웅 ${ITEM.need[2]}개` },
 };
+const boxOdds = (id) => BOX_W[id].map((v, g) => (v ? `${GRADES[g]} ${v}%` : '')).filter(Boolean).join(' / ');
 const ITEM = {
   need: [1, 2, 6],            // 승급석: 파츠 등급마다 필요한 수 (오르는 가치의 비. 등급 배수 0.25/0.5/1/2.5 의 차이, 용해로 게이지 차이도 거의 같다)
   stone: [2, 4, 8, 16],       // 보상 등급(일반~전설)마다 주는 승급석. 하나 ≈ 웨이브 재화 0.19개치 (등급 값 0.4/0.8/1.6/3.2, 2026-12-16 도전 보상 다시 맞춤, docs/tasks.md T43)
   pouch: [4, 8, 16, 32],      // 황금 블록 주머니: 보상 등급마다 받는 황금 블록 수 (한 칸에 쌓이고 n = 황금 블록 개수). 하나 ≈ 0.1개치
   board: 25,                  // 블록판 칸 수 (5x5)
   flare: 2,                   // 보급 신호탄: 그 웨이브의 보급 상자 수 (보통 확률은 굴리지 않는다)
+  pbox: 3, sbox: 2,           // 도전 보상 카드(일반·희귀)와 보급 상자가 주는 파츠 금고 수
   safeW: [92, 6, 2],          // 보급형 꾸러미 금고: 희귀·영웅·전설 확률 (기대값 약 0.9개치 = 희귀 카드쯤)
 };
 // 보급형 꾸러미 금고에서 나오는 것 (등급마다). 새 아이템은 뽑기로 나와도 어색하지 않으면 여기에 더한다. 'gold' = 황금 티켓
@@ -1332,22 +1370,27 @@ function mkItem(id, q) {   // q: 보상 등급 (1 희귀, 2 영웅, 3 전설). �
   const D = ITEMS[id]; if (!D) return null;
   if (id === 'stone') return { kind: 'i', id, g: 0, n: ITEM.stone[Math.min(3, q || 0)] };
   if (id === 'pouch') return { kind: 'i', id, g: 1, blk: 1, n: ITEM.pouch[Math.min(3, q || 0)] };
-  return { kind: 'i', id, g: D.g, n: 1 };
+  return { kind: 'i', id, g: D.g, n: id === 'pbox' || id === 'sbox' ? ITEM[id] : 1 };
 }
 const stackOf = (it) => (it && it.kind === 'i' && ITEMS[it.id] && ITEMS[it.id].stack ? S.inv.find((o) => o && o !== it && o.kind === 'i' && o.id === it.id) : null);   // 이미 있는 같은 물건 무더기
 // 주머니로 지금 더 놓을 수 있는 황금 블록 수: 새 판의 25칸에서 이미 정해진 황금 블록(만능 주형·병주고 약주고·이미 쓴 주머니)과 돌 자리를 뺀다
 function pouchRoom() { return Math.max(0, ITEM.board - (S.pch || 0) - (S && bstats().mold || 0) - (hasPact('mixed') ? PACT.mixGold + PACT.mixStone : 0)); }
 function pouchMax(i) { const it = S && S.inv[i]; return it && it.id === 'pouch' ? Math.min(it.n, pouchRoom()) : 0; }
+// 여는 금고 (T53b2: 한 칸에 쌓이고 여러 개를 한 번에 연다). 한 번에 여는 수는 나온 것이 들어갈 빈 칸까지 (다 열면 금고가 있던 칸도 빈다)
+const BOXES = { safe: 1, vault: 1, pbox: 1, sbox: 1 };
+function boxMax(i) { const it = S && S.inv[i]; if (!it || !BOXES[it.id]) return 0; let f = 0; for (const o of S.inv) if (!o) f++; return it.n <= f + 1 ? it.n : f; }
 const stoneN = () => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id === 'stone' ? o.n : 0), 0);
 // 지금 쓸 수 있나. 반환: '' 또는 이유
 function itemBlock(i, arg) {
   const it = S && S.inv[i], P = S && S.prep;
   if (!it || it.kind !== 'i' || !ITEMS[it.id]) return 'none';
-  if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
+  if (P ? P.phase !== 'rest' : !BOXES[it.id]) return 'busy';                          // 정비 때만. 예전 방식(도구)은 정비가 없어 금고만 연다
+  if (S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
   if (it.id === 'deal') return bossSetBy() || (PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none');
   if (it.id === 'flare') return S.flr ? 'dup' : '';
   if (it.id === 'pouch') return pouchMax(i) < 1 ? 'full' : '';
+  if (BOXES[it.id]) return boxMax(i) < 1 ? 'full' : '';
   if (it.id === 'wanted') return bossSetBy() || (arg == null || WANTED.indexOf(arg) >= 0 ? '' : 'none');
   if (it.id === 'reaug') {
     if (arg == null) return '';
@@ -1364,28 +1407,32 @@ function useItem(i, arg) {
   if (ITEMS[it.id].to && arg == null) return { ok: false, reason: 'target' };
   let pn = 0;
   if (it.id === 'pouch') { pn = Math.max(1, Math.min(arg == null ? 1 : Math.floor(arg), pouchMax(i))); arg = null; }
+  if (BOXES[it.id]) { pn = Math.max(1, Math.min(arg == null ? 1 : Math.floor(arg), boxMax(i))); arg = null; }
   const out = { ok: true, id: it.id, n: pn };
   if (it.id === 'reaug') {
     const w = S.slots[arg], lv = reaugLv(w), options = rollAugs(w.augs, AUG_POOL[w.type], lv);
     if (!options.length) return { ok: false, reason: 'none' };
     S.pendingAug = { slot: arg, lv, re: 1, options };
   }
-  if (it.id === 'pouch' && it.n > pn) it.n -= pn; else S.inv[i] = null;
+  if (pn && it.n > pn) it.n -= pn; else S.inv[i] = null;
   S.invDirty = true;
   if (it.id === 'deal') S.dT = 1;
   else if (it.id === 'flare') S.flr = 1;
   else if (it.id === 'pouch') S.pch = (S.pch || 0) + pn;
   else if (it.id === 'wanted') S.wd = arg;
-  else if (it.id === 'safe' || it.id === 'vault') {
-    const r = subG(); let got;
-    if (it.id === 'vault') {                                  // 아직 없는 보스 파츠부터
-      const own = {}; for (const o of S.inv.concat(S.drops, S.base.parts, ...S.slots.map((w) => (w ? w.parts : [])))) if (o && PARTS[o.id]) own[o.id] = 1;
-      const all = WANTED.map(bossPart), fresh = all.filter((id) => !own[id]);
-      out.can = fresh.length ? fresh : all; got = { kind: 'p', id: pick(out.can, r), g: 3 };
-    } else { const q = 1 + wpick(ITEM.safeW, r); got = mkItem(pick(SAFE_POOL[q], r), q); out.q = q; }
-    const st = stackOf(got);
-    if (st) { st.n += got.n; out.at = S.inv.indexOf(st); } else { S.inv[i] = got; out.at = i; }
-    out.item = got;
+  else if (BOXES[it.id]) {                                    // 나온 것들 out.got: [{ item, q 등급, at 들어간 칸 }]. item·q·at 은 그중 가장 높은 것 (연출용)
+    out.got = [];
+    for (let k = 0; k < pn; k++) {
+      const r = subG(); let item, q = 3;
+      if (it.id === 'vault') {                                  // 아직 없는 보스 파츠부터
+        const own = {}; for (const o of S.inv.concat(S.drops, S.base.parts, ...S.slots.map((w) => (w ? w.parts : [])))) if (o && PARTS[o.id]) own[o.id] = 1;
+        const all = WANTED.map(bossPart), fresh = all.filter((id) => !own[id]);
+        out.can = fresh.length ? fresh : all; item = { kind: 'p', id: pick(out.can, r), g: 3 };
+      } else if (it.id === 'safe') { q = 1 + wpick(ITEM.safeW, r); item = mkItem(pick(SAFE_POOL[q], r), q); }
+      else { q = wpick(BOX_W[it.id], r); item = newPart(false, r, q); }
+      out.got.push({ item, q, n: item.n || 1, at: putItem(item, i) });   // n: 이번에 나온 수 (쌓이면 item.n 은 무더기가 된다)
+    }
+    const b = out.got.reduce((a, o) => (o.q > a.q ? o : a)); out.item = b.item.kind === 'i' ? Object.assign({}, b.item, { n: b.n }) : b.item; out.q = b.q; out.at = b.at;
   }
   return out;
 }
@@ -1566,18 +1613,18 @@ function upgradeInfo(t) { // t: 무기 또는 기지
   let rate = Math.max(PACT.minSucc, Math.min(1, BAL.success(next) + bstats().luck + pactSucc()));   // 하한 3% (기존 곡선은 10% 이상이라 거래 없이는 그대로)
   if (hasPact('grit')) rate = Math.min(1, rate + PACT.gritSucc * (S.grit || 0));   // 불굴: 실패할 때마다 쌓인 성공률
   if (S.cheat && S.cheat.succ) rate = 1;   // 테스트: 강화 100% 성공
-  let cost = t.evo ? CFG.evoCostAdd + CFG.evoCostMul * next : next;
-  if (hasPact('grit')) cost = Math.ceil(cost * PACT.gritCost);   // 불굴: 강화 비용 +10%
-  return { cost, rate, have: shardCount(), max: t.lv >= CFG.maxLv, grit: hasPact('grit') ? S.grit || 0 : 0 };   // 진화한 무기는 300 + 5 x 일반 비용, 성공률은 진화 단계 기준 그대로
+  let cost = t.evo ? CFG.evoUp : CFG.upCost;
+  if (hasPact('grit')) cost = Math.round(cost * PACT.gritCost);   // 불굴: 강화 비용 +10%
+  return { cost, rate, have: goldCount(), max: t.lv >= CFG.maxLv, grit: hasPact('grit') ? S.grit || 0 : 0 };   // 비용은 재화 고정 (T53b2), 느려지는 역할은 성공률이 한다
 }
 function tryUpgrade(t) {
   const info = upgradeInfo(t);
   if (info.max) return { ok: false, reason: 'max' };
-  if (info.have < info.cost) return { ok: false, reason: 'shards' };
+  if (info.have < info.cost) return { ok: false, reason: 'gold' };
   const bs = bstats();
   const u1 = rndG(), u2 = rndG();      // 절약 파츠가 있든 없든 항상 두 번 뽑아, 성공 굴림이 같은 순서에 놓이게 한다
   const saved = bs.save > 0 && u1 < bs.save;
-  if (!saved) takeShards(info.cost);
+  if (!saved) payGold(info.cost);
   const success = (S.cheat && S.cheat.succ) || u2 < info.rate;   // 테스트: 뽑는 횟수는 그대로 두고 판정만 덮어쓴다
   if (hasPact('grit')) S.grit = success ? 0 : (S.grit || 0) + 1;   // 불굴: 무기·기지 강화가 함께 쓰는 하나
   let drop = false;
@@ -1664,8 +1711,8 @@ function skipAug(force) { if (!force && hasPact('sage')) return false; S.pending
 // 정비 때 진화하지 않은 lv 강 이상 무기를 재화를 내고 다른 종류로 바꾼다 (지금과 다른 7종, 이미 장착한 종류도 된다).
 // 새 무기(newWeapon)에 강화 단계 −loss 와 파츠를 옮긴다 (맞지 않는 파츠는 플레이어가 옮긴다). 처치·피해 기록은 새 무기라 0부터.
 // 증강은 비우고, 새 단계까지 augEvery 강마다(10, 20, …) 그 단계 기준의 rollAugs 로 차례로 다시 고른다 (보통으로 그 단계까지 올린 무기와 기대값이 같다).
-// hi = 새 단계라 다시 올리면 그 위에서 증강을 받는다. 비용은 재화 고정 cost (사용자 결정 2026-11-28: 진화 비용처럼 고정)
-const SWAP = { lv: 30, loss: 10, cost: 3000 };
+// hi = 새 단계라 다시 올리면 그 위에서 증강을 받는다. 비용은 재화 고정 cost (사용자 결정 2026-11-28)
+const SWAP = { lv: 30, loss: 10, cost: 500 };   // cost 3000 -> 500 (T53b2: 재화 고정. 예전 30강 즈음(웨이브 7)의 웨이브 재화 0.5개치 그대로)
 function swapCost() { return SWAP.cost; }
 function canSwap(slot, type) {
   const w = S && S.slots[slot];
@@ -1683,7 +1730,7 @@ function swapWeapon(slot, type) {
   if (type == null) return { ok: false, reason: 'type' };
   const c = canSwap(slot, type); if (!c.ok) return c;
   const old = S.slots[slot], lv = old.lv - SWAP.loss, w = newWeapon(type);
-  if (!(S.cheat && S.cheat.gold)) S.gold -= c.cost;
+  payGold(c.cost);
   w.lv = lv; w.hi = lv; w.parts = old.parts;
   S.slots[slot] = w; S.slotDirty = true; S.invDirty = true;
   const n = Math.floor(lv / CFG.augEvery);
@@ -1739,7 +1786,7 @@ function choosePact(i) {
       S.slotDirty = true; S.invDirty = true;
     }
   }
-  if (id === 'relic') {                        // 전설 무기 파츠 relicN 개 (가득 차면 게이지로), 다음 relicBan 웨이브 동안 생성 못 함 (T47g, 사용자: 강화 단계를 깎던 것 대신)
+  if (id === 'relic') {                        // 전설 무기 파츠 relicN 개 (가득 차면 게이지로), 다음 relicBan 웨이브 동안 상점 못 씀 (T47g, 사용자: 강화 단계를 깎던 것 대신)
     const r = subG(), ids = WEAPON_PART_IDS.filter(pid => gradeOk(PARTS[pid], 3));
     res.items = [];
     for (let n = 0; n < PACT.relicN; n++) {
@@ -1747,21 +1794,21 @@ function choosePact(i) {
       if (f >= 0) { S.inv[f] = item; o.got = 'inv'; } else { const pts = CFG.meltPts[3]; S.melt = (S.melt || 0) + pts; o.got = 'melt'; o.pts = pts; }
       res.items.push(o);
     }
-    S.rlB = S.wn + PACT.relicBan;               // 웨이브 번호가 여기 닿을 때까지 생성 못 함 (정비 때 S.wn = 막은 웨이브)
+    S.rlB = S.wn + PACT.relicBan;               // 웨이브 번호가 여기 닿을 때까지 상점 못 씀 (정비 때 S.wn = 막은 웨이브)
     S.invDirty = true;
   }
   pactDirty();
   return res;
 }
 function skipPact() { S.pendingPact = null; }
-// 집중 (T47g): 그 무기에 든 강화 조각의 기대값 (단계마다 비용 / 성공률, 진화했으면 진화 비용과 진화 뒤 단계까지)
+// 집중 (T47g): 그 무기에 든 강화 재화의 기대값 (단계마다 비용 / 성공률, 진화했으면 진화 비용과 진화 뒤 단계까지)
 function upSpent(w) {
   let v = 0; const top = w.evo ? CFG.maxLv : w.lv;
-  for (let L = 1; L <= top; L++) v += L / BAL.success(L);
-  if (w.evo) { v += CFG.evoCost; for (let L = 1; L <= w.lv; L++) v += (CFG.evoCostAdd + CFG.evoCostMul * L) / BAL.success(L); }
+  for (let L = 1; L <= top; L++) v += CFG.upCost / BAL.success(L);
+  if (w.evo) { v += CFG.evoCost; for (let L = 1; L <= w.lv; L++) v += CFG.evoUp / BAL.success(L); }
   return Math.round(v);
 }
-// 집중: 고른 무기 칸 k 의 무기가 사라진다. 파츠는 인벤토리로(자리가 없으면 게이지), 강화 조각은 돌려받고, 오른쪽 무기들이 한 칸씩 당겨져 5번 칸이 빈다
+// 집중: 고른 무기 칸 k 의 무기가 사라진다. 파츠는 인벤토리로(자리가 없으면 게이지), 강화에 쓴 재화는 돌려받고, 오른쪽 무기들이 한 칸씩 당겨져 5번 칸이 빈다
 function focusPick(k) {
   if (!S.fcP) return { ok: false };
   const w = S.slots[k]; if (!w) return { ok: false };
@@ -1769,13 +1816,13 @@ function focusPick(k) {
   let pts = 0, np = 0;
   for (const p of w.parts) if (p) { const i = freeSlot(); if (i >= 0) { S.inv[i] = { kind: 'p', id: p.id, g: p.g }; np++; } else pts += CFG.meltPts[p.g]; }
   S.melt = (S.melt || 0) + pts;
-  const sh = upSpent(w); addShards(sh);
+  const back = upSpent(w); S.gold += back;
   for (let j = k; j < S.slots.length - 1; j++) S.slots[j] = S.slots[j + 1];
   S.slots[S.slots.length - 1] = null;
   S.locks = {}; S.corr = null; S.fcP = 0;
   for (const x of S.slots) if (x) dirty(x);
   S.slotDirty = true; S.invDirty = true;
-  return { ok: true, type: w.type, lv: effLv(w), np, pts, sh };
+  return { ok: true, type: w.type, lv: effLv(w), np, pts, back };
 }
 
 /* ---------- 효과 표시용 ---------- */
@@ -1785,9 +1832,7 @@ function snd(name) { if (S.snd && S.snd.length < 24) S.snd.push(name); }
 // 보스 능력이 발동한 순간을 화면에 알린다 (번쩍임용)
 function abfx(kind, i) { if (S.abfx && S.abfx.length < 8) S.abfx.push({ kind, i }); }
 function fx(o) { if (S.fx.length < 200) { o.t = o.d; S.fx.push(o); return o; } return null; }
-// 피해 숫자. c: 0 일반, 1 치명타, 2 지속 피해, 3 강화 조각 획득, 4 망령 회복, 5 천칭 무적(IMMUNE)
-// 처치로 강화 조각을 얻음 (T32b, 자석 코어·강화 공명기 공용): 숫자 + 쓰러진 자리에서 튀어 오르는 조각 (전투 난수는 안 씀)
-function shardFx(e, n) { fx({ k: 'shd', d: 0.9, x: e.x, y: e.y, r: e.r, n, sd: (e.x * 0.137 + e.y * 0.071 + S.t * 3.1) % 1 }); }
+// 피해 숫자. c: 0 일반, 1 치명타, 2 지속 피해, 4 망령 회복, 5 천칭 무적(IMMUNE)
 function fxNum(x, y, v, c) { if (S.fx.length < 270) S.fx.push({ k: 'num', d: 0.6, t: 0.6, x, y, v, c }); }
 // 천칭이 단단할 때(피해 0): 숫자 대신 IMMUNE (0.5초에 한 번만)
 function immuneFx(e) { if (S.t - (e.imT == null ? -1 : e.imT) < 0.5) return; e.imT = S.t; fxNum(e.x + (rnd() - 0.5) * e.r * 0.6, e.y - e.r * 0.5, 0, 5); }
@@ -1804,7 +1849,7 @@ function spawn(type, lane, x, y) {
   const cx = (lane + 0.5) * LW;
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
-    r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * BAL.goldMul(tD()),
+    r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * (d.boss ? BAL.bossG : BAL.goldMul(tD())),
     boss: !!d.boss, born: S.t, f0: -1, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
     fT: 0, fDps: 0, fSt: null, fcB: null, fcN: 0, fcT: 0, chT: -9,   // 스킬: 화염 화상, 초점 누적, 전기 사슬 기절
   };
@@ -1886,15 +1931,12 @@ function startWave() {
   }
   if (!S.prep && !boss && S.spawnAcc > -1e6) { S.fx = S.fx.filter(f => f.k !== 'wave'); fx({ k: 'wave', d: 2, n: S.wn, text: D.name, v }); snd('wave'); }   // 앞 웨이브 이름이 남아 있으면 지운다 (테스트로 건너뛸 때)   // 도구가 등장을 끈 장면에서는 알리지 않는다
 }
-// 보통 웨이브 하나가 주는 재화 (startWave 의 gk 로 맞춘 양과 같다. 처치 보너스는 빼고). 연결 모드는 지금 웨이브 (t 는 쓰지 않는다)
-function waveGold(t) {
-  if (S && S.prep) { const tm = tD(); return BAL.spawnRate(tm) * PREP.span * evHp(BAL.spawnWeights(tm), SWARM_GRP, 'gold') * BAL.goldMul(tm); }
-  const tm = t + CFG.waveT / 2; return BAL.spawnRate(tm) * CFG.waveT * evHp(BAL.spawnWeights(tm), SWARM_GRP, 'gold') * BAL.goldMul(t + CFG.waveSpawnT / 2);
-}
+// 보통 웨이브 하나가 주는 처치 재화 (보스와 재화 보너스는 빼고). 웨이브 번호와 상관없이 같다 (T53b2). 예전 방식(도구)은 웨이브가 짧은 만큼
+function waveGold() { return BAL.waveG * (S && S.prep ? 1 : CFG.waveT / PREP.span); }
 // 황금체가 나타남: 체력 배수, 받을 재화 (이동 속도는 다른 보스와 같이 ENEMIES.gold.speed 에 보스 배수. 2026-12-05 기지까지 고정 시간에서 바꿈)
 function goldInit(e) {
   e.hp *= GOLD.hp; e.maxHp *= GOLD.hp;
-  e.gd = { G: waveGold(S.t) * (S.prep ? GOLD.waves : GOLD.old), bt: GOLD.blk0, got: 0, acc: 0 };
+  e.gd = { G: waveGold() * (S.prep ? GOLD.waves : GOLD.old), bt: GOLD.blk0, got: 0, acc: 0 };
 }
 // 황금 블록 (연결 모드): GOLD.blk 초마다 판의 보통 블록 하나(굳은 칸, 이미 황금인 블록 빼고)를 황금 블록으로 바꾼다
 function goldBlk(e, dt) {
@@ -1961,10 +2003,9 @@ function crateOpen(e) {
   e.dead = true; S.crN = (S.crN || 0) + 1;
   const rg = subG();
   let k = Math.floor(rg() * 3), v = 0, it = null;
-  const wg = waveGold(S.t) * (S.prep ? CRATE.waves : CRATE.old), n = S.prep ? Math.max(CRATE.gens, Math.round(wg / genCost())) : CRATE.gens;   // 예전 방식(도구)은 예전 값 그대로
+  const wg = waveGold() * (S.prep ? CRATE.waves : CRATE.old);
   if (k === 0) { v = wg * (1 + bstats().goldAll); S.gold += v; }
-  else if (k === 1) { for (let i = 0; i < n; i++) v += BAL.bundle(genCost(), rg); addShards(v); }
-  else { it = newPart(S.prep ? n : CRATE.partN, rg); S.drops.push(it); S.rewq.push({ item: it, x: e.x, y: e.y, k: 0, n: 1, crate: 1 }); }
+  else { it = k === 1 ? mkItem('pbox') : newPart(wg / SHOP.price[0], rg); S.drops.push(it); S.rewq.push({ item: it, x: e.x, y: e.y, k: 0, n: 1, crate: 1 }); if (k === 1) v = it.n; }   // 보급형 파츠 금고 ITEM.pbox 개 / 희귀 이상 파츠 (같은 값의 보급형 금고 수만큼 굴린 식)
   const o = { k: 'cropen', d: 1.3, t: 1.3, x: e.x, y: e.y, r: e.r, c: k, v, g: it ? it.g : -1 }; S.fx.push(o);   // 보상 표시는 효과 수 제한과 상관없이
   snd('crateopen');
   return o;
@@ -2095,7 +2136,7 @@ function kill(e, st) {
   if (st && st.hunt && st.w) { const w = st.w; w.hnN = Math.min(HUNT.n, (w.hnT > S.t ? w.hnN || 0 : 0) + 1); w.hnT = S.t + HUNT.t; }   // 사냥 본능 (T33c): 겹마다 시간은 함께 새로
   if (snipeW && st && st.w === snipeW) { snipeN++; if (st.stk) fx({ k: 'hkx', d: 0.9, x: e.x, y: e.y, r: e.r, c: st.color }); }   // 연속 사냥: 이 저격으로 처치 (✕ 자국)
   const bs = bstats();
-  S.gold += e.gold * (1 + (st ? st.goldPct : 0) + bs.goldAll) * killGoldMul();
+  S.gold += e.gold * (1 + (st ? st.goldPct + (st.reso && resoTie(st.w) ? RESO.gold : 0) : 0) + bs.goldAll) * killGoldMul();   // 강화 공명기 (T32a·T53b2): 가장 높은 단계와 같으면 재화 더
   if (hasPact('blood') && ++S.bloodN >= PACT.bloodEvery) { S.bloodN = 0; S.hp = Math.min(S.maxHp, S.hp + S.maxHp * PACT.bloodHeal * healMul()); }
   if (bs.heal && rndH() < bs.heal && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.01 * healMul());   // 수리 장치: 최대 체력의 1%
   if (st && st.soul && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * st.soul * healMul());   // 흡혼 장치 (T18)
@@ -2105,8 +2146,6 @@ function kill(e, st) {
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
   if (e.boss) fx({ k: 'bosskill', d: 1.1, x: e.x, y: e.y, r: e.r, type: e.type });   // 보스 처치 연출 (화면 흔들림 포함)
   snd(e.boss ? 'bossdie' : 'kill');
-  if (bs.magnet && rnd() < bs.magnet) { const n = killShards(); addShards(n); shardFx(e, n); }
-  if (st && st.reso && rnd() < RESO.p && resoTie(st.w)) { const n = killShards(); addShards(n); shardFx(e, n); }   // 강화 공명기 (T32a 다시): 가장 높은 단계와 같으면 처치마다 조각
   for (let i = 0; i < LANES; i++) {           // 조준 레이저: 고정한 적이 죽으면 고정이 풀린다. 표식 이전: 다음 표적 (체력이 가장 많은 적)으로 옮겨 가며 겹 일부를 이어받는다
     const w = S.slots[i]; if (!w || w.mk !== e) continue;
     const ms = stats(w); let nx = null;
@@ -2132,7 +2171,7 @@ function kill(e, st) {
     const hT = hn === hL ? ((S.wave && S.wave.hbT) || [e.type]).filter((t) => WANTED.indexOf(t) >= 0) : null;
     const rn = hn && hn < hL ? 0 : 1;
     for (let k = 0; k < rn; k++) {           // rewq: 화면에 보여 줄 보상 사건. 황금체는 보스 보상 대신 전설 파츠
-      const d = e.gd ? newPart(false, subG(), 3) : e.wd && !k ? { kind: 'p', id: bossPart(e.type), g: 3 } : hT && hT.length ? { kind: 'p', id: bossPart(hT[Math.floor(subG()() * hT.length)]), g: 3 } : bossDrop(e.type); if (d.kind === 's') addShards(d.n); else S.drops.push(d); S.rewq.push({ item: d, x: e.x, y: e.y, k, n: rn, gold: !!e.gd });
+      const d = e.gd ? newPart(false, subG(), 3) : e.wd && !k ? { kind: 'p', id: bossPart(e.type), g: 3 } : hT && hT.length ? { kind: 'p', id: bossPart(hT[Math.floor(subG()() * hT.length)]), g: 3 } : bossDrop(e.type); S.drops.push(d); S.rewq.push({ item: d, x: e.x, y: e.y, k, n: rn, gold: !!e.gd });
     }
     if (e.type === 'scale') offerPact();
     if (e.type === 'split' && S.pipe) splitOff(e, 1);
@@ -4885,12 +4924,12 @@ function m3Fill(b, fy) {   // 판을 새로 채운다 (아무렇게나 깐다)
 // 튜토리얼 (T50): 따로 하는 판 (기록 없음). 무기는 TUT.ws 고정, 첫 판은 TUT.grid (무기 칸 번호, 0행이 무기 바로 아래).
 // 처음엔 어느 무기도 이어져 있지 않다. 가운데 블래스터: (1,2)를 위로 → 1개, (1,1)을 오른쪽으로 → 2개, (3,2)를 위로 → 3개 (TUT.moves).
 // 왼쪽 둘·오른쪽 둘은 0행의 두 블록을 맞바꾸면 함께 켜진다. 웨이브 1은 보스 없이 짧게(spawn 초), 준비 시간 ready 초, 기지 체력은 1 아래로 안 내려간다
-const TUT = { ws: ['shotgun', 'laser', 'blaster', 'pulse', 'tesla'], k: 2, part: 'heat', spawn: 25, ready: 20,
+const TUT = { ws: ['shotgun', 'laser', 'blaster', 'pulse', 'tesla'], k: 2, part: 'heat', gold: 400, spawn: 25, ready: 20,
   grid: [1, 0, 3, 4, 3,  4, 2, 2, 1, 0,  0, 4, 1, 3, 4,  3, 1, 2, 0, 1,  4, 0, 4, 1, 0],
   moves: [{ i: 7, dx: 0, dy: -1 }, { i: 6, dx: 1, dy: 0 }, { i: 17, dx: 0, dy: -1 }] };
 function tutGame(h) {
   newGame(h, 'pipe', TUT.ws);
-  S.tut = 1; S.tutG = ['p', 's'];
+  S.tut = 1;
   const b = S.m3; for (let i = 0; i < b.g.length; i++) b.g[i].s = TUT.ws[TUT.grid[i]];
   return S;
 }
@@ -5103,7 +5142,7 @@ function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)
 const PREP = { spawnT: 60, span: 90, fill: 2 / 3, bossAt: 30, ready0: 12, ready: 5, readyN: 10 };
 // 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 다음 웨이브를 시작할 때 제안(조건 2개 중 하나만 보임, wait 초 안에 안 고르면 보통 웨이브, 2026-12-03). 받으면 그 웨이브 n 이 도전(준비 시간이 연출만큼 rdyUp 초 길고, 그동안 조건을 다 보임):
 // 난이도 수치가 웨이브 n+up 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
-// 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
+// 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // T47f(사용자 2026-12-17): 조건마다 세기가 조건 평균 ±10% (시험장 tools/chal_cand.js·ctab.js). 급습 60초 → 30초 + 일반 적 속도 x0.5(적 수는 그대로: 몰려오는 컨셉), 선봉 보스 체력 x1.5(일찍 나오기만 하면 조건 없을 때보다 쉬움), 잡석 4 → 3
 // 조건: rush 급습(적이 rush 초 동안, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율로 당김), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin, 보스 체력 x vanHp), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
@@ -5232,6 +5271,8 @@ function prepStep(dt) {
     if (hasPact('interest')) { const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)); S.bank = (S.bank || 0) + v; S.intr = { n: dn, v }; }   // 이자 (T47g, T48 통장): 통장 재화로, 막으면 통장에 붙음(웨이브 중에는 통장이 그대로). 도전 웨이브도 한 번   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
     if (hasPact('long')) { S.longK = (S.longK || 0) + nw; pactDirty(); }   // 장기전: 막은 웨이브 수   // 화면은 판이 가라앉은 뒤 인벤토리로 바뀐다 (ui prepSync)
     chalAfter(dn, nw > 1);
+    if (S.tut) S.gold = Math.max(S.gold, TUT.gold);   // 튜토리얼: 적을 놓쳤어도 파츠를 사고 강화할 수 있게
+    shopRoll(true);
   }
 }
 // 웨이브를 막은 뒤 도전 웨이브의 일: 도전을 막았으면 카드 보상, 연속 수를 세고 다음 웨이브에 도전을 제안한다
@@ -5257,18 +5298,15 @@ function chalConds(r, pre) {
   return out.slice(0, 2);
 }
 // 도전 웨이브를 막은 보상: 뒷면 카드 10장 (T25). 카드 등급 q: 일반 4 · 희귀 3 · 영웅 2 · 전설 1, 섞은 순서.
-// 재화·조각 카드의 값은 웨이브 CHAL.card0(일반)·card1(희귀) 개치. 지금 정한다 (웨이브를 넘긴 뒤라 n+2 수준, waveGold). 조각은 생성 k 번 분량(생성 횟수·비용은 오르지 않는다).
+// 재화 카드의 값은 웨이브 재화 CHAL.card0(일반)·card1(희귀) 개치. 조각 카드 자리는 파츠 금고 (T53b2: 일반 보급형 ITEM.pbox 개, 희귀 특제형 ITEM.sbox 개)
 // 전설은 CHAL.spP 확률로 도전 파츠, 아니면 전설 아이템. 파츠와 아이템은 보스 보상처럼 S.drops 로
 // 등급 값(웨이브 재화 몇 개치) 0.4 / 0.8 / 1.6 / 3.2, 3장 기대 약 3.2 (2026-12-16 사용자와 다시 맞춤, docs/tasks.md T43). 아이템 값: 승급석 0.19 · 황금 블록 0.1 · 신호탄 1.0 · 꾸러미 금고 0.9
 //   · 재선택권 2.0 · 거래 티켓 1.8 · 수배서 2.3 · 파츠 금고·도전 파츠 2.8 · 황금 티켓 3.3 (파츠 하나 = 생성 약 5.5번, 전설 ≈ 1.9, 보스·도전 파츠는 그 1.5배)
-const CARD_POOL = [['g', 's', 'stone', 'pouch'], ['g', 's', 'stone', 'pouch', 'flare', 'safe'], ['stone', 'reaug', 'deal', 'wanted'], ['vault', 'gold', 'stone']];
+const CARD_POOL = [['g', 'pbox', 'stone', 'pouch'], ['g', 'sbox', 'stone', 'pouch', 'flare', 'safe'], ['stone', 'reaug', 'deal', 'wanted'], ['vault', 'gold', 'stone']];
 function chalReward() {
-  const rg = subG(), gc = genCost(), cards = [];
+  const rg = subG(), cards = [];
   const make = (id, q) => {
-    if (id === 'g' || id === 's') {
-      const v = (q ? CHAL.card1 : CHAL.card0) * waveGold(); if (id === 'g') return { k: 'g', q, v: Math.round(v) };
-      let n = 0; for (let j = Math.max(1, Math.round(v / gc)); j > 0; j--) n += BAL.bundle(gc, rg); return { k: 's', q, n };
-    }
+    if (id === 'g') return { k: 'g', q, v: Math.round((q ? CHAL.card1 : CHAL.card0) * waveGold()) };
     return { k: 'i', q, items: [mkItem(id, q)] };
   };
   for (let q = 0; q < 3; q++) {                       // 같은 등급 안에서는 되도록 서로 다른 것
@@ -5293,7 +5331,6 @@ function chalPick(i) {
   if (!R || R.done || S.over || !(i >= 0) || i >= R.cards.length || R.picked.indexOf(i) >= 0) return { ok: false };
   const c = R.cards[i]; R.picked.push(i);
   if (c.k === 'g') S.gold += c.v;
-  else if (c.k === 's') addShards(c.n);
   else for (const it of c.items) S.drops.push(Object.assign({}, it));
   if (R.picked.length >= chalPickN()) R.done = true;
   S.invDirty = true;
@@ -5350,7 +5387,7 @@ const TUNE = [
   ['SCALE_T', '다른 보스', '천칭 교대 간격', 1, 20, 0.5, '초', () => SCALE_T, (v) => { SCALE_T = v; }],
   ['SCALE_LT.1', '다른 보스', '천칭 해일 때 속도', 1, 6, 0.25, '배', () => SCALE_LT[1], (v) => { SCALE_LT[1] = v; }],
   ['GOLD.hp', '황금체·보급 상자', '황금체 체력 (거대체의)', 0.2, 8, 0.1, '배', () => GOLD.hp, (v) => { GOLD.hp = v; }],
-  ['CRATE.waves', '황금체·보급 상자', '상자 재화·조각 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CRATE.waves, (v) => { CRATE.waves = v; }],
+  ['CRATE.waves', '황금체·보급 상자', '상자 재화 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CRATE.waves, (v) => { CRATE.waves = v; }],
   ['GOLD.waves', '황금체·보급 상자', '황금체 재화 (웨이브 몇 개치)', 0.5, 20, 0.5, '개', () => GOLD.waves, (v) => { GOLD.waves = v; }],
   ['GOLD.blk0', '황금체·보급 상자', '첫 황금 블록까지', 0, 10, 0.5, '초', () => GOLD.blk0, (v) => { GOLD.blk0 = v; }],
   ['GOLD.blk', '황금체·보급 상자', '황금 블록 간격', 0.5, 10, 0.5, '초', () => GOLD.blk, (v) => { GOLD.blk = v; }],
@@ -5378,7 +5415,9 @@ const TUNE = [
   ['CHAL.guard', '도전', '호위대: 대형 적 수', 1, 10, 1, '마리', () => CHAL.guard, (v) => { CHAL.guard = v; }],
   ['CHAL.rubble', '도전', '잡석: 블록 수', 1, 10, 1, '개', () => CHAL.rubble, (v) => { CHAL.rubble = v; }],
   ['BAL.hpK', '적·재화 식', '적 체력 시간 상수 (작을수록 어려움)', 100, 800, 10, '', () => BAL.hpK, (v) => { BAL.hpK = v; }],
-  ['BAL.goldK', '적·재화 식', '재화 계수', 0.1, 3, 0.05, '', () => BAL.goldK, (v) => { BAL.goldK = v; }],
+  ['BAL.waveG', '적·재화 식', '웨이브 재화', 200, 5000, 50, '', () => BAL.waveG, (v) => { BAL.waveG = v; }],
+  ['CFG.upCost', '적·재화 식', '강화 비용', 5, 200, 5, '', () => CFG.upCost, (v) => { CFG.upCost = v; }],
+  ['SHOP.rr', '적·재화 식', '상점 새로고침 첫 비용', 0, 200, 5, '', () => SHOP.rr, (v) => { SHOP.rr = v; }],
   ['BAL.leakK', '적·재화 식', '기지 피해 시간 상수 (작을수록 아픔)', 120, 3000, 60, '', () => BAL.leakK, (v) => { BAL.leakK = v; }],
 ].map(([id, g, name, min, max, step, u, get, set]) => ({ id, g, name, min, max, step, u, get, set, def: get() }));
 const TUNE_BY = {}; for (const t of TUNE) TUNE_BY[t.id] = t;
@@ -5396,7 +5435,7 @@ function tuneSet(id, v) {
 
 /* ---------- 테스트 모드 ---------- */
 // S.cheat 는 테스트 게임에만 있다. 일반 게임에서는 아래 함수가 아무 일도 하지 않고, 본문의 분기도 `S.cheat &&` 뒤에만 있다.
-const CHEAT_KEYS = ['gold', 'shards', 'succ', 'god', 'melt'];   // 재화 무한, 조각 무한, 강화 100%, 기지 무적, 용해로 무한
+const CHEAT_KEYS = ['gold', 'succ', 'god', 'melt'];   // 재화 무한, 강화 100%, 기지 무적, 용해로 무한
 const SK_TOTAL = CFG.maxLv / CFG.skEvery;                       // 진화 100강까지 받는 스킬 포인트 (20)
 function testOn() { return !!S && !!S.cheat && !S.over; }
 function testIdle() { return testOn() && !S.pendingAug && !S.pendingPact && !S.fcP; }
@@ -5405,7 +5444,7 @@ function nextBossTest() { if (!S.prep) S.nextBoss = (CFG.waves ? S.wt : S.t) + b
 function testTop(w) { w.lv = CFG.maxLv; w.hi = CFG.maxLv; dirty(w); if (effLv(w) > S.maxLv) S.maxLv = effLv(w); }   // hi 를 맞춰 건너뛴 증강은 다시 받지 못한다
 const test = {
   KEYS: CHEAT_KEYS,
-  // 테스트 게임 시작. flags: { gold, shards, succ, god, melt }
+  // 테스트 게임 시작. flags: { gold, succ, god, melt }
   newGame(flags, h, mode, picks) {
     newGame(h, mode, picks);
     S.cheat = {};
@@ -5440,7 +5479,7 @@ const test = {
     if (ks.length) S.slotDirty = true;
     return ks.length;
   },
-  // 모두 진화: 장착한 무기 전부 진화 + 진화 100강 + 스킬 포인트 20 (조각을 쓰지 않는다. 이미 찍은 스킬은 그대로)
+  // 모두 진화: 장착한 무기 전부 진화 + 진화 100강 + 스킬 포인트 20 (재화를 쓰지 않는다. 이미 찍은 스킬은 그대로)
   evolveAll() {
     const ks = testWeapons();
     for (const k of ks) {
@@ -5568,13 +5607,13 @@ const test = {
 const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
-  newGame, setState, setH, step, stats, dirty, generate, genCost, genPay, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
+  newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, KILL_SH, killShards, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, shardCount, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, TREE, SN, LINE, effLv, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
-  crackShape, BOSS_PG, genBan, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
+  crackShape, BOSS_PG, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,

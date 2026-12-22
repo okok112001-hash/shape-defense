@@ -39,8 +39,8 @@ async def start(pg):
         await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(600)
         await pg.evaluate("Core.S.prep && (Core.S.prep.rdy = 0)")
     # 정비로: 적을 다 나오게 하고 지운다. 재화·조각 넉넉히, 강화 100%
-    await pg.evaluate("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.cheat.succ=true;S.cheat.gold=false;S.cheat.shards=false;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];
-      S.gold=1e9;S.shards=1e6;})()""")
+    await pg.evaluate("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.cheat.succ=true;S.cheat.gold=false;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];
+      S.gold=1e9;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(300)
 
@@ -152,13 +152,13 @@ async def checks(b, TH):
     await press(pg, cdp, ux, uy, 100); await pg.wait_for_timeout(300)
     check((await st())['lv'] == 12, f'{TH} 강화 짧게: +1')
     # 조각 부족: 13, 14 만
-    await ev("(()=>{const S=Core.S,w=S.slots[0];const a=Core.upgradeInfo(w).cost;w.lv=13;const b=Core.upgradeInfo(w).cost;w.lv=12;S.shards=a+b+3;})()")
+    await ev("(()=>{const S=Core.S,w=S.slots[0];const a=Core.upgradeInfo(w).cost;w.lv=13;const b=Core.upgradeInfo(w).cost;w.lv=12;S.gold=a+b+3;})()")
     await pg.tap('[data-fw="1"]'); await pg.wait_for_timeout(200); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
     await down(cdp, ux, uy); await pg.wait_for_timeout(1300); s1 = await st(); await up(cdp); await pg.wait_for_timeout(300); s = await st()
     check(s1['lv'] == 14 and s['lv'] == 14, f'{TH} 조각 부족에서 멈춤: {s1["lv"]} (14)')
     check('조각 부족' in s['wm'], f'{TH} 멈춘 까닭: {s["wm"]}')
     # 증강 창: 13 → 14, 15(증강) 에서 멈추고, 창은 손을 뗀 뒤에, 그 누름으로 카드가 골라지지 않음
-    await ev("(()=>{const S=Core.S,w=S.slots[0];S.shards=1e6;w.lv=18;})()")
+    await ev("(()=>{const S=Core.S,w=S.slots[0];S.gold=1e6;w.lv=18;})()")
     await pg.tap('[data-fw="1"]'); await pg.wait_for_timeout(200); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
     await down(cdp, ux, uy); await pg.wait_for_timeout(1400); s1 = await st()
     await up(cdp); await pg.wait_for_timeout(400); s = await st()
@@ -177,7 +177,7 @@ async def checks(b, TH):
     await pg.wait_for_timeout(900)
     check(not (await ev(ST))['demo'], f'{TH} 꾹 누르기를 해 본 뒤에는 시범이 안 뜸')
     # 진화한 무기: 스킬 포인트(5강)에서 멈추고, 손을 뗀 뒤 연출 다음에 스킬 창, 그 누름으로 찍히지 않음 (T14a)
-    await ev("""(()=>{const S=Core.S,w=S.slots[0];S.shards=1e6;w.evo=true;w.sk={};w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
+    await ev("""(()=>{const S=Core.S,w=S.slots[0];S.gold=1e6;w.evo=true;w.sk={};w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
     await pg.tap('#forgeBtn'); await pg.wait_for_timeout(350)
     await pg.tap('[data-fw="1"]'); await pg.wait_for_timeout(200); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
     ux, uy = await ev(CENTER + "('[data-hold=wup]')")

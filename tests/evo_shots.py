@@ -23,7 +23,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
         await pg.click('text=시작'); await pg.wait_for_timeout(4000)   # 적이 조금 내려오게
-        await pg.evaluate(f"""(()=>{{const S=Core.S;S.shards=6000;const w=S.slots[2]||S.slots.find(Boolean);w.type='{WP}';w.lv=100;Core.dirty(w);S.slots[2]=w;S.slotDirty=true;}})()""")
+        await pg.evaluate(f"""(()=>{{const S=Core.S;S.gold=6000;const w=S.slots[2]||S.slots.find(Boolean);w.type='{WP}';w.lv=100;Core.dirty(w);S.slots[2]=w;S.slotDirty=true;}})()""")
         await pg.wait_for_timeout(300)
         await pg.tap('[data-slot="2"]'); await pg.wait_for_timeout(150); await pg.tap('[data-slot="2"]'); await pg.wait_for_timeout(300)   # 두 번 눌러 무기 창
         await pg.tap('[data-act=evoOpen]'); await pg.wait_for_timeout(250)

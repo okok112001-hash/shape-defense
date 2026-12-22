@@ -25,7 +25,7 @@ async def run(b, TH):
     async def shot(tag):
         await pg.screenshot(path=os.path.join(OUT, f'{TH}_{tag}.png'), clip={'x': 0, 'y': y0, 'width': VW, 'height': VH - y0})
     async def setup(k):
-        await ev(f"""(()=>{{const S=Core.S;S.cheat.god=true;S.shards=1e9;
+        await ev(f"""(()=>{{const S=Core.S;S.cheat.god=true;S.gold=1e9;
           const w=Core.newWeapon('mortar');w.lv=100;S.slots[{k}]=w;Core.evolve({k});w.sk={{nukeb:3}};w.parts[0]={{kind:'p',id:'clutch',g:3}};w.nkT=0;w.cb=0;Core.dirty(w);S.slotDirty=true;
           if(S.prep.phase!=='wave')Core.prepGo(); S.prep.rdy=0;}})()""")
     await setup(4); await wait(200)

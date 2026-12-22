@@ -21,7 +21,7 @@ async def run(b, TH):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
     ev = pg.evaluate
     n = [0]
     async def shot(tag):
@@ -32,7 +32,7 @@ async def run(b, TH):
     has = lambda sel_: ev(f"!!document.querySelector({sel_!r})")
     fits = lambda sel_: ev(f"(()=>{{const m=document.querySelector({sel_!r});if(!m)return false;const r=m.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&m.scrollHeight<=m.clientHeight+1;}})()")
     # 정비로: 웨이브 6 (비용이 커지게), 적을 다 나오게 하고 지운다. 0번 33강, 1번 12강, 2번 진화
-    await ev("""(()=>{const S=Core.S;S.cheat.god=true;Core.test.addTime(450);const wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.shards=1e6;
+    await ev("""(()=>{const S=Core.S;S.cheat.god=true;S.prep.rdy=0;Core.test.addTime(450);const wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;
       const w=S.slots[0];w.lv=33;w.hi=35;w.parts=[{id:'heat',g:2},null,{id:'lone',g:1}];w.augs=[{id:'a_dmg',g:3},null,null];Core.dirty(w);
       const v=S.slots[1];v.lv=12;v.hi=10;Core.dirty(v);const e=S.slots[2];e.lv=100;Core.evolve(2);S.invDirty=true;S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
@@ -45,7 +45,7 @@ async def run(b, TH):
     check(await has('.modal.fg') and await has('[data-act=swOpen]'), '33강: 교체 버튼')
     t = await ev("document.querySelector('[data-act=swOpen]').innerText")
     check('강화 −10' in t and '비용' in t and '◆' in t and str(cost) in t.replace(',', ''), '교체 버튼에 강화 −10·비용 ◆ ' + t.replace('\n', ' '))
-    check(cost == 3000, f'비용 3000 ({cost})')
+    check(cost == 500, f'비용 500 ({cost})')
     order = await ev("[...document.querySelectorAll('.modal.fg > .btn')].map(b=>b.dataset.act||'lock')")
     check(order[:2] == ['wup', 'swOpen'], f'강화 버튼 바로 아래 ({order})')
     check(await fits('.modal.fg') or await ev("document.querySelector('.modal.fg').scrollHeight>0"), '대장간 창')
@@ -102,7 +102,7 @@ async def run(b, TH):
             check(await has('[data-act=augOk]') and '단계의 증강' in await ev("document.querySelector('#overlay .modal').innerText"), f'적용 화면 {i + 1}')
             await tap('[data-act=augOk]')
         await pg.wait_for_timeout(200)
-    check(seen == ['1/4', '2/4', '3/4', '4/4'], f'차례 {seen}')
+    check(seen == ['1/2', '2/2'], f'차례 {seen}')
     check(not await ev("!!Core.S.pendingAug") and await has('.modal.fg') and await ev("document.querySelector('.fg-chip.on').dataset.fw") == '0', '다 고르면 그 무기의 대장간')
     na = await ev("Core.S.slots[0].augs.filter(Boolean).length")
     check(1 <= na <= 3, f'증강 {na}개')
