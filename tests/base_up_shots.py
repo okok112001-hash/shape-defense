@@ -28,7 +28,7 @@ async def run(b, TH):
         await pg.tap('[data-act=bup]')
         worst = 0
         for i in range(10):
-            r = await ev("""(()=>{const m=document.querySelector('.modal.fg').getBoundingClientRect(),c=document.querySelector('.fg-card').getBoundingClientRect(),n=document.querySelector('.fg-card .nm').getBoundingClientRect();
+            r = await ev("""(()=>{const m=document.querySelector('.modal.fg').getBoundingClientRect(),c=document.querySelector('.fg-card').getBoundingClientRect(),n=document.querySelector('.modal.fg .fg-name .nm').getBoundingClientRect();
               return [m.left,m.right,c.left,c.right,n.left,n.right,document.querySelector('.fg-card').className]})()""")
             worst = max(worst, r[0]-r[2], r[3]-r[1], r[0]-r[4], r[5]-r[1])
             await pg.screenshot(path=os.path.join(OUT, f'{TH}_{VW}_{tag}_{i}.png'))

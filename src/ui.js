@@ -1569,12 +1569,6 @@ function coreCls() { return lastUp && performance.now() - lastUp.at < 900 ? (las
 const ICON_W = (s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" ${SVG_ATTR}><path d="M4 20.5h16"/><path d="M6.5 20.5V17a5.5 5.5 0 0 1 11 0v3.5"/><path d="M12 11.5V3"/><path d="M9.5 3h5"/></svg>`;   // 무기 탭: 포탑
 const ANVIL = (s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" ${SVG_ATTR}><path d="M3 8.5h12.5c2.4 0 4.4-1.3 5.5-3.5H3z"/><path d="M7 8.5V12h7.5V8.5"/><path d="M8.6 12 7 16.5h9.5L14.9 12"/><path d="M5 20.5h13.5v-4H5z"/></svg>`;   // 대장간: 모루
 const fOpen = () => wmodal >= 0 || bmodal || meltMode;
-function fgHead() {
-  const t = meltMode ? 'm' : bmodal ? 'b' : 'w', has = C.S.slots.some(Boolean);
-  const tab = (id, ic, nm) => `<button type="button" class="${t === id ? 'on' : ''}" data-ft="${id}"${id === 'w' && !has ? ' disabled' : ''}>${ic}<span>${nm}</span></button>`;
-  return `<div class="wm-head fg-head"><span class="nm">${ANVIL(22)}대장간</span><button type="button" class="x" data-act="wclose">닫기</button></div>
-    <div class="fg-tabs">${tab('w', ICON_W(17), '무기')}${tab('b', BASEICON(17), '기지')}${tab('m', FLAME, '용해로')}</div>`;
-}
 function fgChips(k0) {   // 무기 고르기 줄 (무기 칸 5개와 같은 순서)
   return `<div class="fg-chips">${C.S.slots.map((w, k) => w
     ? `<button type="button" class="fg-chip${k === k0 ? ' on' + coreCls() : ''}${w.evo ? ' evo' : ''}" data-fw="${k}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 22, w.evo)}<b style="color:${C.WEAPONS[w.type].color}">${lvTxt(w)}</b></button>`
@@ -1590,17 +1584,17 @@ function partAddable(w) {   // w = 무기 (없으면 기지)
 function fgParts(parts, w) {
   const can = parts.includes(null) && partAddable(w);
   return `<div class="fg-parts n${parts.length}">${parts.map((p, k) => p
-    ? `<button type="button" class="fpt g${p.g}" data-wpart="${k}">${partIcon(p.id, 22)}<small>${C.PARTS[p.id].name}</small></button>`
+    ? `<button type="button" class="fpt g${p.g}" data-wpart="${k}">${partIcon(p.id, 22)}${spMark(p.id)}<small>${C.PARTS[p.id].name}</small></button>`
     : can ? `<button type="button" class="fpt empty can" data-wpart="${k}" aria-label="파츠 장착">${FPT_ADD}</button>`
     : `<button type="button" class="fpt empty" data-wpart="${k}">파츠</button>`).join('')}</div>`;
 }
-// 강화 버튼: 창 너비만큼, 보유 재화 · 비용 · 성공 확률을 함께 적는다
+// 강화 버튼: 비용 · 성공 확률 (보유 재화는 장면 위쪽에)
 function fgUp(t, act) {
   const u = C.upgradeInfo(t);
   if (u.max) return `<button type="button" class="btn fg-up max" data-hold="${act}" disabled><span class="fl">강화</span><span class="fmx">${t !== C.S.base && !t.evo ? '진화하면 이어서 강화' : '최대 강화'}</span></button>`;
   const ok = u.have >= u.cost;
-  return `<div class="fg-upr"><button type="button" class="btn primary fg-up${ok ? '' : ' off'}" data-act="${act}" data-hold="${act}"><span class="fl">강화</span>
-    <span class="fv"><small>재화</small><b>◆ ${fmtInt(u.have)}</b></span><span class="fv${ok ? '' : ' lack'}"><small>비용</small><b>${fmtInt(u.cost)}</b></span><span class="fv"><small>성공 확률</small><b>${Math.round(u.rate * 100)}%</b></span></button>${fgGoal(t, act)}</div>`;
+  return `<div class="fg-upr"><button type="button" class="btn primary fg-up${ok ? '' : ' off'}" data-act="${act}" data-hold="${act}"><svg class="hi" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M11.200 9.800 3.500 17.500a2.100 2.100 0 0 0 3 3l7.700-7.700"/><path d="M9.500 5.500 14 2.500l7.500 7.500-3 4.500-2.500-1-5.500-5.500z" fill="currentColor" fill-opacity=".25"/></svg><span class="fl">강화</span>
+    <span class="fv${ok ? '' : ' lack'}"><small>비용</small><b>◆ ${fmtInt(u.cost)}</b></span><span class="fv"><small>성공 확률</small><b>${Math.round(u.rate * 100)}%</b></span></button>${fgGoal(t, act)}</div>`;
 }
 // 목표 단계까지 (T53b3): 다음 증강(진화한 무기는 스킬 포인트) 단계까지 이어서 강화한다. 이어지는 동안은 '멈춤'
 function fgGoal(t, act) {
@@ -1649,9 +1643,8 @@ function fgSwap(w, k) {
   const c = C.canSwap(k);
   return `<button type="button" class="btn fg-wide swb${c.reason === 'gold' ? ' off' : ''}" data-act="swOpen"><span class="fl">교체</span><span class="fd">다른 무기로 바꿉니다, 강화 −${C.SWAP.loss}<br>비용 <b>◆ ${fmtInt(c.cost)}</b></span></button>`;
 }
-/* 무기 탭·기지 탭 카드 (T16d, 사용자가 고른 안 D: 도면 + 눈금 고리).
-   [이름 · 증강 버튼] [도면: 눈금 고리에 감싼 무기(기지) → 고리 바깥 장착 테의 볼트에서 오른쪽 파츠 이름표로 지시선] [표제란: 수치 / 기록]
-   눈금 20칸은 5강마다 하나씩 무기 색, 증강을 고르는 10강마다 긴 눈금. 증강 버튼(육각 보석을 세 쪽으로 나눈 문장, 쪽 = 증강 칸)을 누르면 카드 위에 증강 목록이 펼쳐진다 (augOpen) */
+/* 무기 탭·기지 탭 카드: 파츠 한 줄(fgParts) + 수치 / 기록 표(fwTable). 이름·단계·증강 버튼은 위쪽 장면에 있다 (fgHead).
+   증강 버튼(육각 보석을 세 쪽으로 나눈 문장, 쪽 = 증강 칸)을 누르면 카드 위에 증강 목록이 펼쳐진다 (augOpen) */
 const FW_STI = {
   dmg: '<path d="M12 2.5c3 3 4 6.5 4 10v8H8v-8c0-3.5 1-7 4-10z"/><path d="M8 16.5h8"/>',
   cd: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.6M9.8 2.8h4.4M12 3v3"/><path d="M18.2 6.6l1.4-1.4"/>',
@@ -1680,43 +1673,105 @@ function fwAugPop(augs) {
     ? `<span class="fw-pr g${a.g}"><span class="chip g${a.g}">${GR[a.g]}</span><b>${C.AUGS[a.id].name}</b><span class="ds">${fxHtml(C.augDesc(a))}</span></span>`
     : '<span class="fw-pr empty">빈 증강 칸</span>').join('')}</button>`;
 }
-// 파츠 이름표 하나 (T16b 규칙 그대로: 비었고 달 수 있는 파츠가 인벤토리에 있으면 .can)
-function fwTag(parts, k, can) {
-  const p = parts[k];
-  if (p) return `<button type="button" class="fpt fw-s g${p.g}" data-wpart="${k}">${partIcon(p.id, 18)}${spMark(p.id)}<small>${C.PARTS[p.id].name}</small><em>${GR[p.g]}</em></button>`;
-  if (can) return `<button type="button" class="fpt fw-s empty can" data-wpart="${k}" aria-label="파츠 장착">${FPT_ADD}</button>`;
-  return `<button type="button" class="fpt fw-s empty" data-wpart="${k}"><small>파츠</small></button>`;
+/* ---------- 대장간과 상점의 장면 ----------
+   창 위쪽은 어두운 방 안 그림 하나다 (모든 테마에서 같은 색: 짙은 남색 벽, 강철, 불빛. 파츠 금고 그림과 같은 말투). 아래 조작부는 테마 색 그대로.
+   대장간: 화덕 불빛을 등지고 모루 위에 놓인 무기. 화덕 아치의 돌 20개 = 강화 단계 5강마다 하나, 무기 색으로 켜진다. 기지 탭은 돌 받침 위의 기지, 용해로 탭은 화덕 입에 게이지만큼 찬 쇳물.
+   상점: 차양 아래 등불과 진열 선반. 계산대의 종은 새로고침할 때 울린다 */
+const SCN = { w: 374, h: 182, cx: 187, ay: 114 };   // 대장간 장면 크기, 가운데, 모루 윗면
+const LGT = (id, cx, cy, r, st) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}">${st.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`;
+const BRK = (l) => l.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="8" rx="2"/>`).join('');
+const FIRE = ['M123 154C119 138 129 130 128 114C138 121 141 129 139 138C147 127 151 112 147 97C160 107 165 119 163 131C172 118 174 101 168 86C187 96 195 111 193 126C200 117 202 107 199 96C212 107 216 121 213 133C221 126 224 115 222 105C233 114 238 125 235 136C241 131 243 126 243 119C253 131 256 142 251 154Z',
+  'M133 154C130 144 137 138 137 129C144 136 146 142 145 148C152 139 155 129 152 118C162 127 165 137 163 146C172 135 175 124 171 112C184 121 190 133 188 144C196 136 199 127 197 117C207 127 210 137 207 147C214 141 217 134 216 126C225 135 228 146 224 154Z'];
+const ANVP = 'M264 114V127C264 132 261 134 256 134H234C224 134 218 139 218 146C218 152 223 155 230 156C236 157 239 160 239 165V171H135V165C135 160 138 157 144 156C151 155 156 152 156 146C156 139 149 134 138 133C120 131 104 126 95 114Z';
+function forgeRoom(arch, front) {           // 벽 · 굴뚝 · 아치(돌과 불) · 바닥 + 앞에 놓인 것
+  return `<svg class="sc-bg" viewBox="0 0 374 182" preserveAspectRatio="xMidYMax slice" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>
+    ${LGT('scA', 187, 132, 190, [[0, '#ff9440', .62], [.34, '#d9622a', .3], [.7, '#7a3424', .1], [1, '#7a3424', 0]])}${LGT('scF', 187, 164, 130, [[0, '#ffb65c', .5], [.6, '#d9622a', .16], [1, '#d9622a', 0]])}
+    <linearGradient id="scI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1420"/><stop offset=".5" stop-color="#6d2a1e"/><stop offset="1" stop-color="#d8662a"/></linearGradient></defs>
+    <path fill="#1b2238" d="M0 0H374V182H0Z"/><g fill="#242d48">${BRK([[14, 58, 26], [44, 58, 14], [4, 122, 22], [30, 134, 30], [70, 46, 20], [296, 52, 28], [328, 52, 34], [318, 64, 24], [338, 118, 30], [300, 130, 24], [352, 130, 22]])}</g>
+    ${arch}<path fill="#141a2c" d="M0 154H374V182H0Z"/><path fill="url(#scF)" d="M0 154H374V182H0Z"/><path stroke="#0c101c" stroke-width="2" d="M0 154H374"/>${front}</svg>`;
 }
-// 도면 장면. emb: 고리 안 그림, lv·evo: 눈금, parts: 이름표 (3칸 또는 4칸)
-function fwHero(emb, lv, evo, parts, can) {   // evo: 장착 테가 한 겹 더
-  const n = parts.length, Hh = n > 3 ? 112 : 100, cx = 62, cy = Hh / 2, th = n > 3 ? 26 : 30, gap = (Hh - 4 - th * n) / (n - 1);
-  const ty = (k) => 2 + k * (th + gap);
-  const lit = Math.min(20, Math.floor(lv / 5));
-  let g = '';
-  for (let i = 0; i < 20; i++) {
-    const a = -Math.PI / 2 + (i + .5) / 20 * Math.PI * 2, r0 = 33, r1 = i % 2 ? 40 : 37;
-    g += `<path class="fw-tk${i < lit ? ' on' : ''}" d="M${(cx + Math.cos(a) * r0).toFixed(1)} ${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}"/>`;
+const RACK2 = `<g class="sc-rk" transform="translate(-4 -13)"><g><path d="M24 74H92" stroke="#4d5a7c" stroke-width="5"/><path d="M36 74V80M56 74V80M80 74V80" stroke="#4d5a7c" stroke-width="2.500"/>
+  <g class="hm2"><path d="M80 84V120" stroke="#6b4a38" stroke-width="5"/><path d="M69 80H89L94 84V91L89 94H69Z" fill="#5d6b8d"/><path d="M71 82.500H88" stroke="#8a99bb" stroke-width="2"/></g>
+  <path d="M51 119C51 106 60 101 60 91C60 86 58 83 56 80M61 119C61 106 52 101 52 91C52 86 54 83 56 80" stroke="#5d6b8d" stroke-width="3.400"/><path d="M36 82V119" stroke="#5d6b8d" stroke-width="3.400"/><path d="M36 82a4 4 0 1 0 .1 0M31 119h10" stroke="#5d6b8d" stroke-width="3"/></g>
+  <g><path d="M288 74H350" stroke="#4d5a7c" stroke-width="5"/><path d="M300 74V84M338 74V84" stroke="#4d5a7c" stroke-width="2"/><path d="M300 84L311 104H289Z" stroke="#5d6b8d" stroke-width="3" fill="#2a3452"/><path d="M338 84l10 5.800v11.600l-10 5.800-10-5.800V89.800z" stroke="#5d6b8d" stroke-width="3" fill="#2a3452"/></g></g>`;
+const ARCHS = (() => {                      // 아치 돌 20개: 왼쪽 아래에서 시작해 한 바퀴. 안쪽 반지름 62, 바깥 80, 10강마다 조금 두껍게
+  const cx = 187, cy = 98, L = [], legs = 3, n = 14, g = .9;
+  const leg = (s, i) => { const y0 = cy + 18.500 * (legs - 1 - i) + g, y1 = y0 + 18.500 - 2 * g; return `M${cx + s * 62} ${y0}H${cx + s * 80}V${y1}H${cx + s * 62}Z`; };
+  for (let i = 0; i < legs; i++) L.push(leg(-1, i));
+  for (let i = 0; i < n; i++) {
+    const a0 = Math.PI - Math.PI * i / n - .013, a1 = Math.PI - Math.PI * (i + 1) / n + .013, r1 = (i + legs) % 2 ? 82.500 : 80, p = (r, a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy - r * Math.sin(a)).toFixed(1)}`;
+    L.push(`M${p(62, a0)}L${p(r1, a0)}A${r1} ${r1} 0 0 1 ${p(r1, a1)}L${p(62, a1)}A62 62 0 0 0 ${p(62, a0)}Z`);
   }
-  const angs = n > 3 ? [-51, -17, 17, 51] : [-40, 0, 40];
-  let ld = '';
-  angs.forEach((dg, k) => {   // 장착 테(r 46)의 볼트에서 꺾여 이름표 왼쪽 끝으로
-    const a = dg * Math.PI / 180, x = (cx + Math.cos(a) * 46).toFixed(1), y = (cy + Math.sin(a) * 46).toFixed(1), on = parts[k] ? ' on' : '';
-    ld += `<path class="fw-ld${on}" d="M${x} ${y}L118 ${(ty(k) + th / 2).toFixed(1)}H134"/><circle class="fw-bolt${on}" cx="${x}" cy="${y}" r="2.3"/>`;
-  });
-  const pc = (x, y, w, h) => `left:${(x / 3).toFixed(2)}%;top:${(y / Hh * 100).toFixed(2)}%;width:${(w / 3).toFixed(2)}%;height:${(h / Hh * 100).toFixed(2)}%`;
-  const tags = parts.map((_, k) => `<div class="fw-t" style="${pc(136, ty(k), 162, th)}"><span class="fw-n">${k + 1}</span>${fwTag(parts, k, can)}</div>`).join('');
-  return `<div class="fw-hero" style="aspect-ratio:300/${Hh}">
-    <svg class="fw-bg" viewBox="0 0 300 ${Hh}" aria-hidden="true">
-      <path class="fw-fr" d="M3 12V3H12M3 ${Hh - 12}V${Hh - 3}H12M110 3H119M110 ${Hh - 3}H119"/>
-      <path class="fw-cl" d="M${cx} 3V${Hh - 3}M8 ${cy}H116"/>
-      <circle class="fw-mt${evo ? ' evo' : ''}" cx="${cx}" cy="${cy}" r="46"/>
-      ${ld}<circle class="fw-ring" cx="${cx}" cy="${cy}" r="30"/>${g}
-    </svg>
-    <span class="fw-w" style="${pc(42, cy - 20, 40, 40)}">${emb}</span>${tags}</div>`;
+  for (let i = legs - 1; i >= 0; i--) L.push(leg(1, i));
+  return L;
+})();
+function archHtml(lit) {
+  const HD = 'M92 154V66C92 54 104 34 118 22L126 0H248L256 22C270 34 282 54 282 66V154Z';
+  return `<path fill="#262f4c" d="${HD}"/><path fill="#2f3a5b" d="M126 0H248L250.500 7H123.500Z"/><g fill="#2f3a5b">${BRK([[136, 10, 20], [214, 10, 22], [98, 72, 9], [267, 84, 9]])}</g><path fill="url(#scA)" d="M0 0H374V182H0Z"/>
+    <path fill="#0f1424" d="M103 154V98A84 84 0 0 1 271 98V154Z"/>${ARCHS.map((d, i) => `<path class="sc-st${i < lit ? ' on' : ''}" d="${d}"/>`).join('')}
+    <path fill="url(#scI)" d="M127 154V98A60 60 0 0 1 247 98V154Z"/><g class="sc-fr"><path class="fl1" fill="#e8702a" d="${FIRE[0]}"/><path class="fl2" fill="#ffc65c" d="${FIRE[1]}"/></g><g class="sc-em">${[[142, 104], [160, 88], [214, 92], [232, 108], [198, 78], [175, 70]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1.2 + i % 3 * .4}" style="--i:${i}"/>`).join('')}</g>`;
 }
-function fwBig(type, c, evo) {   // 고리 안의 무기 그림 (가는 선). 진화한 무기는 한 겹 더
-  const o = evo ? `<g opacity=".42">${wOutline(type, `fill="none" stroke="${c}" stroke-width="3.4" stroke-linejoin="round"`)}</g>` : '';
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${o}${wShape(type, `fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.15" stroke-linejoin="round"`, c)}</svg>`;
+const ANVIL2 = `<path fill="#5a3d30" d="M134 163H240V182H134Z"/><path fill="#7a5340" d="M134 163H240V168H134Z"/><path fill="#46526f" d="M134 172H240V177H134Z"/><g transform="translate(187 114) scale(.87) translate(-183 -114)"><path fill="#66749a" stroke="#0c101c" stroke-width="7" d="${ANVP}"/><path fill="#66749a" d="${ANVP}"/>
+  <path fill="#46526f" d="M264 124V127C264 132 261 134 256 134H234C224 134 218 139 218 146C218 152 223 155 230 156C236 157 239 160 239 165V171H200C206 160 196 150 200 138C203 130 212 126 222 124Z"/><path fill="#46526f" d="M135 165H239V171H135Z"/><path fill="#aebbd6" d="M95 114H264V120.500H100.500C98.500 118.500 96.600 116.500 95 114Z"/><path stroke="#ffb871" stroke-width="2" d="M97 114.600H262.500"/></g>`;
+const PLINTH = `<path fill="#66749a" stroke="#0c101c" stroke-width="7" d="M118 114H256V127H244V171H130V127H118Z"/><path fill="#66749a" d="M118 114H256V127H244V171H130V127H118Z"/><path fill="#46526f" d="M205 127H244V171H190C200 156 205 142 205 127ZM130 127H244V131H130Z"/><path fill="#aebbd6" d="M118 114H256V120.500H118Z"/><path stroke="#ffb871" stroke-width="2" d="M119 114.600H255"/><path stroke="#35405c" stroke-width="2" d="M130 145H244M130 158H244M168 131V145M206 131V145M150 145V158M188 145V158M226 145V158M168 158V171M206 158V171"/>`;
+const CASTLE = `<g transform="translate(151 50) scale(3)"><g class="fw-w" stroke-linejoin="round"><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#0c101c" stroke="#0c101c" stroke-width="3.200"/><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#2c6a60" stroke="#7af0c1" stroke-width="1.500"/><path d="M10 21v-5h4v5" fill="#1b2238" stroke="#7af0c1" stroke-width="1.500"/></g></g>`;
+// 모루 위의 무기: 굵은 먹선 + 짙은 바탕 + 무기 색 두 단계. WBOT = 그림의 아랫면 (모루에 닿게)
+const WBOT = { blaster: 21, shotgun: 21, laser: 22, pulse: 21.5, mortar: 22.3, tesla: 22, rail: 22, acid: 22 };
+function sceneW(type, evo) {
+  const c = WC0[type], z = 2.35, d = WBOT[type] || 22;
+  return `<g transform="translate(${(187 - 12 * z).toFixed(1)} ${(113 - d * z).toFixed(1)}) scale(${z})"><g class="fw-w">${evo ? wOutline(type, `fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="5"`) : ''}${wOutline(type, 'fill="#0c101c" stroke="#0c101c" stroke-width="3.200"')}${wOutline(type, 'fill="#1b2238"')}${wShape(type, `fill="${c}" fill-opacity=".42" stroke="${c}" stroke-width="1.700" stroke-linejoin="round"`, c)}</g></g>`;
+}
+function fgHead(scene, left, right, sc) {       // 장면 + 머리(이름 · 재화 · 닫기) + 장면 아래쪽 글, 그 밑에 탭
+  const t = meltMode ? 'm' : bmodal ? 'b' : 'w', has = C.S.slots.some(Boolean);
+  const tab = (id, ic, nm) => `<button type="button" class="${t === id ? 'on' : ''}" data-ft="${id}"${id === 'w' && !has ? ' disabled' : ''}>${ic}<span>${nm}</span></button>`;
+  return `<div class="scn fgs"${sc ? ` style="--sc:${sc}"` : ''}>${scene}<div class="wm-head fg-head"><span class="nm">대장간</span><span class="sc-g">◆ ${fmtInt(C.goldCount())}</span><button type="button" class="x" data-act="wclose">닫기</button></div>${left}${right}</div>
+    <div class="fg-tabs">${tab('w', ICON_W(17), '무기')}${tab('b', BASEICON(17), '기지')}${tab('m', FLAME, '용해로')}</div>`;
+}
+const litOf = (lv) => Math.min(20, Math.floor(lv / 5));   // 5강마다 돌 하나 (진화해도 단계가 이어진다, T53c)
+const sceneName = (nm, lv, form) => `<div class="fg-name sc-nm"><span class="nm"><u>${nm}</u><i>${lv}</i>${form ? `<span class="skltag on">${form}</span>` : ''}</span></div>`;   // form: 진화한 형태 이름 (T53c)
+// 용해로 탭: 화덕 입에 쇳물이 게이지만큼. 지난번 값에서 이어서 차오른다
+let furP = 0;
+function furScene(pct, tx) {
+  const Y = (p) => 156 - 92 * Math.min(100, p) / 100, y1 = Y(pct), d0 = Y(furP) - y1; furP = pct;
+  const IN = 'M62 154V104C62 76 118 58 187 58S312 76 312 104V154Z', OUT = 'M42 154V100C42 62 108 40 187 40S332 62 332 100V154Z';
+  let v = ''; for (const [a, b, c, d] of [[62, 128, 42, 126], [62, 104, 42, 98], [78, 84, 60, 69], [110, 68, 98, 50], [147, 60, 141, 42], [187, 58, 187, 40], [227, 60, 233, 42], [264, 68, 276, 50], [296, 84, 314, 69], [312, 104, 332, 98], [312, 128, 332, 126]]) v += `M${a} ${b}L${c} ${d}`;
+  let w = 'M0 0'; for (let i = 0; i < 12; i++) w += 'q20 ' + (i % 2 ? 5 : -5) + ' 40 0';
+  const arch = `<defs><clipPath id="scM"><path d="${IN}"/></clipPath></defs><path fill="#262f4c" d="M20 154V90C20 66 70 26 118 14L126 0H248L256 14C304 26 354 66 354 90V154Z"/><path fill="url(#scA)" d="M0 0H374V182H0Z"/>
+    <path fill="#4a587c" stroke="#0f1424" stroke-width="4" d="${OUT}"/><path stroke="#0f1424" stroke-opacity=".7" stroke-width="2.200" d="${v}"/><path fill="#1d1018" stroke="#0f1424" stroke-width="4" d="${IN}"/>
+    <g clip-path="url(#scM)">${pct > 0 ? `<g transform="translate(0 ${y1.toFixed(1)})"><g class="mlv" style="--d0:${d0.toFixed(1)}px"><path fill="#e8702a" fill-opacity=".22" d="M0 -26H374V0H0Z"/><path fill="#e8702a" fill-opacity=".25" d="M0 -12H374V0H0Z"/><g class="mw"><path fill="#b9481c" d="${w}V120H0Z" transform="translate(12 -5)"/><path fill="#ee7d2a" d="${w}V120H0Z"/><path stroke="#ffd884" stroke-width="3.500" d="${w}"/></g><path stroke="#ffb14e" stroke-width="3" d="M84 22h34M132 34h12M242 26h38M212 42h14M96 56h18M262 58h16"/></g></g>` : ''}</g>`;
+  return forgeRoom(arch, '<path fill="#66749a" stroke="#0c101c" stroke-width="3.500" d="M34 152H340V164H34Z"/><path fill="#aebbd6" d="M36 154H338V157H36Z"/><path fill="#46526f" d="M46 166H328V182H46Z"/>') + `<div class="fur-t"><small>게이지</small><b>${tx}</b></div>`;
+}
+// 강화할 때 망치가 내려침: (x, y) = 무기 꼭대기. 성공은 불티와 불길, 실패는 튕김. 꾹 누르기 반복 중에는 짧게
+function forgeStrike(add, run, x, y, s, ok, h) {
+  const T = h ? 150 : 420, hit = h ? 0.4 : 0.26, z = 1.35 * s;
+  run(elO.querySelector('.hm2'), [{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], { duration: T + 60 });
+  const m = add(`<svg class="ufx-hm" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" width="1" height="1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="scale(${z.toFixed(2)})"><path stroke="#0c101c" stroke-width="10" d="M6 -14H50"/><path stroke="#a06a45" stroke-width="5.500" d="M6 -14H50"/><path stroke="#c98f62" stroke-width="1.800" d="M12 -15.500H48"/><path fill="#8191b5" stroke="#0c101c" stroke-width="3.200" d="M-9 -27H9V-3L6 0H-6L-9 -3Z"/><path fill="#5d6b8d" d="M1.500 -25.400H7.400V-3.600L5.400 -1.600H1.500Z"/><path stroke="#d5deef" stroke-width="2.200" d="M-5.500 -23V-6"/></g></svg>`, T + 40);
+  m.style.transformOrigin = `${(54 * z).toFixed(1)}px ${(-14 * z).toFixed(1)}px`;
+  const up = h ? 24 : 56, bk = ok ? 10 : 24;
+  m.animate([{ transform: `rotate(${up}deg)`, opacity: h ? 1 : 0, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: 'rotate(0deg)', opacity: 1, offset: hit, easing: 'ease-out' }, { transform: `rotate(${bk}deg)`, opacity: 1, offset: 0.62 }, { transform: `rotate(${bk + 8}deg)`, opacity: 0 }], { duration: T, fill: 'forwards' });
+  if (ok) run(elO.querySelector('.sc-fr'), [{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.32)', offset: 0.3 }, { transform: 'scaleY(1)' }], { duration: h ? 300 : 700, delay: T * hit, easing: 'ease-out' });
+  const n = ok ? (h ? 5 : 14) : 3, sd = performance.now() % 991 / 991;
+  for (let i = 0; i < n; i++) {
+    const r1 = hash(sd * 9 + i * 1.31), r2 = hash(sd * 5 + i * 2.17), r3 = hash(sd * 3 + i * 0.77), a = (i % 2 ? 1 : -1) * (0.2 + 1.25 * r1), v = (ok ? 30 + 46 * r2 : 14) * s;
+    const dx = Math.sin(a) * v, dy = -Math.cos(a) * v * 0.7, L = (ok ? 5 + 8 * r3 : 3) * s, fall = (18 + 22 * r2) * s, rot = Math.atan2(dy, dx) * 57.3, rot2 = Math.atan2(dy + fall, dx * 0.6) * 57.3;
+    const e = add(`<i class="ufx-sp${ok ? '' : ' no'}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${L.toFixed(1)}px"></i>`, T + 800);
+    e.animate([{ opacity: 0, transform: `translate(0,0) rotate(${rot}deg)` }, { opacity: 1, transform: `translate(${dx * 0.15}px,${dy * 0.15}px) rotate(${rot}deg)`, offset: 0.05, easing: 'cubic-bezier(.1,.6,.5,1)' }, { opacity: 1, transform: `translate(${dx}px,${dy}px) rotate(${(rot + rot2) / 2}deg)`, offset: 0.55, easing: 'ease-in' }, { opacity: 0, transform: `translate(${dx * 1.45}px,${dy + fall}px) rotate(${rot2}deg) scaleX(.3)` }], { duration: 360 + 320 * r3, delay: T * hit, fill: 'both' });
+  }
+}
+// 상점 장면: 차양(테마 강조색 줄무늬) · 등불 · 진열 선반의 물건 · 계산대와 종
+function shopScene(ring) {
+  const it = (id, x, y, n) => `<g transform="translate(${x} ${(y - n * .965).toFixed(1)}) scale(${(n / 24).toFixed(3)})" style="--c:${ITCOL[id]}">${ITIC[id]}</g>`;
+  let a = '', b = '', e = '', sh = ''; const w = 34, B = 20, r = 17;
+  for (let i = 0; i < 11; i++) { const d = `M${i * w} 0h${w}V${B}a${r} 12 0 0 1-${w} 0z`; if (i % 2) b += d; else a += d; e += `M${i * w} ${B}a${r} 12 0 0 0 ${w} 0`; sh += `M${i * w} ${B - 5}h${w}V${B}a${r} 12 0 0 1-${w} 0z`; }
+  return `<svg class="sc-bg" viewBox="0 0 374 158" preserveAspectRatio="xMidYMin slice" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${LGT('shA', 187, 66, 190, [[0, '#ffcf7a', .5], [.3, '#e59a4a', .24], [.75, '#7a4a34', .08], [1, '#7a4a34', 0]])}</defs>
+    <path fill="#1b2238" d="M0 0H374V158H0Z"/><path stroke="#222b46" stroke-width="2" d="M46 0V158M92 0V158M138 0V158M236 0V158M282 0V158M328 0V158"/>
+    <path fill="#151b2e" d="M14 78H360V122H14Z"/><path fill="url(#shA)" d="M0 0H374V158H0Z"/><path fill="#0c101c" fill-opacity=".45" d="M14 78H360V84H14Z"/>
+    ${it('safe', 24, 122, 32)}${it('stone', 68, 122, 28)}${it('pouch', 107, 122, 31)}${it('sbox', 150, 123, 39)}${it('reaug', 201, 122, 28)}${it('flare', 238, 121, 32)}${it('pbox', 280, 122, 35)}
+    <path fill="#8a5c42" d="M8 121H366V128H8Z"/><path fill="#b57f58" d="M8 121H366V123.500H8Z"/><path fill="#0c101c" fill-opacity=".35" d="M14 128H360V133H14Z"/>
+    <path stroke="#0c101c" stroke-width="2.500" d="M187 24V44"/><path fill="#ffe2a0" d="M178 56a9 9 0 0 0 18 0z"/><path fill="#46526f" stroke="#0c101c" stroke-width="2.500" d="M172 57C173 49 179 44 187 44S201 49 202 57Z"/><path stroke="#8a99bb" stroke-width="2" d="M178.500 53c1-2.500 3-4.500 6-5.200"/>
+    <path fill="#6b4635" d="M0 142H374V158H0Z"/><path fill="#a87350" d="M0 138H374V145H0Z"/><path fill="#cf9a6e" d="M0 138H374V140.500H0Z"/>
+    <g transform="translate(25 0)"><g class="sc-bl${ring ? ' ring' : ''}"><path class="wv" stroke="#ffd98a" stroke-width="2" d="M299 124c-1.500-3-1-6 1-8.500M335 124c1.500-3 1-6-1-8.500"/><g class="bd"><path stroke="#0c101c" stroke-width="4" d="M317 117V113M313.500 112.500h7"/><path fill="#ffc83d" stroke="#0c101c" stroke-width="2.600" d="M304.500 134a12.500 16 0 0 1 25 0Z"/><path fill="#d9912a" d="M319 119.500c5 1.500 8.500 6.500 9.200 13.200H320C322 128 321.500 123.500 319 119.500Z"/><path stroke="#fff1c4" stroke-width="2.200" d="M309 129.500c.6-3 2-5.200 4-6.500"/></g><path fill="#66749a" stroke="#0c101c" stroke-width="2.600" d="M301 134H333V139H301Z"/></g></g>
+    <path fill="#f4ecdd" d="${b}"/><path fill="var(--accent)" d="${a}"/><path fill="#0c101c" fill-opacity=".1" d="${sh}"/><path fill="#0c101c" fill-opacity=".1" d="M0 0H374V4H0Z"/><path stroke="#0c101c" stroke-width="3" d="${e}"/></svg>`;
 }
 const fwCell = (k, lab, val) => `<div class="fw-tc" data-fs="${k}"><span class="fw-ti">${fwSv(k, 17)}</span><span class="fw-tt"><small>${lab}</small><b>${val}</b></span></div>`;
 const fwRec = (lab, val) => `<div class="fw-r"><small>${lab}</small><b>${val}</b></div>`;
@@ -1728,11 +1783,9 @@ function wmHtml(w) {
   const dealt = w.dealt || 0, share = S.dealt > 0 ? Math.round(dealt / S.dealt * 100) : 0;
   const cells = [fwCell('dmg', '공격력', fmt(st.dmg)), fwCell('cd', '간격', st.cd.toFixed(2) + '<i>초</i>'), fwCell('crit', '치명', Math.round(st.crit * 100) + '<i>%</i>')];
   if (st.capOn) cells.push(fwCell('cap', '최대', st.cap < C.CAP_NONE ? st.cap + '<i>마리</i>' : '∞'));
-  return `<div class="modal wm fg">${fgHead()}${fgChips(wmodal)}
+  return `<div class="modal wm fg">${fgHead(forgeRoom(archHtml(litOf(w.lv)), RACK2 + ANVIL2 + sceneW(w.type, w.evo)), sceneName(d.name, lvTxt(w), w.evo ? skForm(w).name : ''), fwAugBtn(w.augs), WC0[w.type])}${fgChips(wmodal)}
     <div class="fg-card fw" style="--wc:${c}">
-      <div class="fg-name fw-name"><span class="nm" style="color:${c}">${d.name}<i>${lvTxt(w)}</i>${w.evo ? `<span class="skltag on">${skForm(w).name}</span>` : ''}</span>
-        ${S.pipe ? '' : '<button type="button" class="btn sm" data-act="wunequip">장착 해제</button>'}${fwAugBtn(w.augs)}</div>
-      ${fwHero(fwBig(w.type, c, w.evo), w.lv, w.evo, w.parts, w.parts.includes(null) && partAddable(w))}
+      ${S.pipe ? '' : '<button type="button" class="btn sm" data-act="wunequip">장착 해제</button>'}${fgParts(w.parts, w)}
       ${fwTable(cells, [fwRec('처치', fmtInt(w.kills || 0)), fwRec('준 피해', fmt(dealt)), fwRec('전체 피해 중', share + '<i>%</i>')])}
       ${fwAugPop(w.augs)}
       <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
@@ -1745,10 +1798,9 @@ function bmHtml() {
   const cells = [fwCell('hp', '최대 체력', fmtInt(bs.maxHp)), fwCell('red', '받는 피해', red > 0 ? '−' + Math.round(red * 100) + '<i>%</i>' : '0<i>%</i>')];   // 회복·강화 성공은 있을 때만
   if (bs.regenPct) cells.push(fwCell('regen', '초당 회복', +(bs.regenPct * 100).toFixed(2) + '<i>%</i>'));
   if (bs.luck) cells.push(fwCell('luck', '강화 성공', '+' + +(bs.luck * 100).toFixed(1) + '<i>%p</i>'));
-  return `<div class="modal wm fg bm">${fgHead()}
+  return `<div class="modal wm fg bm">${fgHead(forgeRoom(archHtml(litOf(b.lv)), RACK2 + PLINTH + CASTLE), sceneName('기지', '+' + b.lv), fwAugBtn(b.augs), '#7af0c1')}
     <div class="fg-card fw" style="--wc:var(--ok)">
-      <div class="fg-name fw-name"><span class="nm bcol">기지<i>+${b.lv}</i></span>${fwAugBtn(b.augs)}</div>
-      ${fwHero(`<span class="fw-base">${BASEICON('100%')}</span>`, b.lv, false, b.parts, b.parts.includes(null) && partAddable(null))}
+      ${fgParts(b.parts, null)}
       ${fwTable(cells, [fwRec('체력', `${Math.ceil(S.hp)}<i>/${S.maxHp}</i>`), fwRec('처치', fmtInt(b.kills || 0)), fwRec('준 피해', fmt(b.dealt || 0))])}
       <p class="fg-note">기지 파츠의 효과는 모든 무기와 기지에 적용됩니다.</p>
       ${pactListHtml()}
@@ -1762,10 +1814,8 @@ function fmHtml() {
   const S = C.S, cc = C.craftCost(), m = C.meltCount(), pct = Math.min(100, m / cc * 100), od = oddsPct();
   const n = meltSet.size, v = n ? [...meltSet].reduce((a, i) => a + C.meltValue(S.inv[i]), 0) : C.meltAllValue().pts;
   const label = n ? `선택 분해 ${n}개` : meltAllArm ? '정말 모두 분해' : '모두 분해';
-  return `<div class="modal wm fg fgm">${fgHead()}
+  return `<div class="modal wm fg fgm">${fgHead(furScene(pct, `${fmtInt(m)} / ${fmtInt(cc)}`), '', '')}
     <div class="fg-card">
-      <div class="fg-gauge"><span>게이지</span><b>${fmtInt(m)} / ${fmtInt(cc)}</b></div>
-      <span class="gbar"><i style="width:${pct}%"></i></span>
       <span class="odds">제조하면 <span class="g1">희귀 ${od[1]}%</span> · <span class="g2">영웅 ${od[2]}%</span> · <span class="g3">전설 ${od[3]}%</span></span>
     </div>
     <div class="wm-sec">${S.pipe ? '녹일 파츠를 누르세요' : '녹일 파츠·무기를 누르세요'}</div>
@@ -3285,11 +3335,6 @@ const shopNew = () => { const S = C.S; return !!S && !!S.shop && !S.shop.seen &&
 let shopAn = null;                          // 다음에 그릴 때 한 번만 하는 움직임: 'roll' 새로고침, 'pin' 찜, { buy: 칸 }
 const PIN = (() => { const H = 'M13.200 3.300l7.500 7.500-2 .9-2.900 2.900.3 3.700-1.900 1.900-8.500-8.500L7.600 9.800l3.700.3 2.900-2.900z';
   return `<svg class="pin" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path class="pe" d="${H}M11 13 4 20.500"/><path d="M11 13 4 20.500" stroke="currentColor" stroke-width="2.200"/><path class="ph" d="${H}"/><path class="pl" d="M13.600 6.400 17 9.800"/></svg>`; })();
-const AWN = (() => {                        // 차양: 줄무늬 물결 끝 (360 x 33)
-  const n = 10, w = 36, T = 5, B = 18, r = 18; let a = '', b = '', e = `M1.500 ${B}`, v = '';
-  for (let i = 0; i < n; i++) { const d = `M${i * w} ${T}h${w}V${B}a${r} 13.500 0 0 1-${w} 0z`, q = i === 0 || i === n - 1 ? 1.5 : 0; if (i % 2) b += d; else a += d; e += `a${r - q / 2} 13.500 0 0 0 ${w - q} 0`; if (i) v += `M${i * w} ${T}V${B}`; }
-  return `<svg class="awn" viewBox="0 0 360 33" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${a}${b}" fill="var(--panel)"/><path d="${a}" fill="var(--accent)" fill-opacity=".62"/><path d="M0 ${T}h360v5H0z" fill="currentColor" fill-opacity=".14"/><path d="${v}" stroke="currentColor" stroke-opacity=".28" stroke-width="1.200"/><path d="${e}V${T}H1.500z" stroke="currentColor" stroke-width="2.200"/><path d="M1.500 ${T}V2h357v3z" fill="var(--panel)" stroke="currentColor" stroke-width="2.200"/></svg>`;
-})();
 const RR_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.700 3.500v4.300h-4.300"/></svg>';
 function shopHtml() {
   const S = C.S, B = S.shop, ban = C.shopBan(), rc = C.shopRrCost(), g = C.goldCount(), used = S.inv.filter(Boolean).length, an = shopAn; shopAn = null;
@@ -3304,7 +3349,7 @@ function shopHtml() {
       ${sold ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-h${held ? ' on' : ''}" data-shh="${i}" aria-label="${nm} 찜" aria-pressed="${held}">${PIN}</button>
       <button type="button" class="sh-p${g < cost || ban ? ' off' : ''}" data-shb="${i}" aria-label="${nm} 사기"><b>◆ ${fmtInt(cost)}</b></button>`}</div>`;   // 품절도 글을 남겨 높이가 그대로: 연달아 누를 때 버튼 자리가 안 바뀐다
   }).join('');
-  return `<div class="modal shop">${AWN}<div class="wm-head"><span class="nm">상점</span><span class="sh-g"><b>◆ ${fmtInt(g)}</b><small>인벤토리 ${used}/${S.inv.length}</small></span><button type="button" class="x" data-act="shopNo">닫기</button></div>
+  return `<div class="modal shop"><div class="scn shs">${shopScene(an === 'roll')}<div class="wm-head"><span class="nm">상점</span><span class="sh-g"><b>◆ ${fmtInt(g)}</b><small>인벤토리 ${used}/${S.inv.length}</small></span><button type="button" class="x" data-act="shopNo">닫기</button></div></div>
     ${ban ? '<p class="warn">유물 거래: 다음 웨이브를 막을 때까지 상점을 쓸 수 없습니다.</p>' : ''}
     <div class="sh-w"><div class="sh-l">${rows}</div></div><div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
     <button type="button" class="btn sh-r${g < rc || ban ? ' off' : ''}" data-act="shopRr">${RR_IC}<span>새로고침</span><b>◆ ${fmtInt(rc)}</b></button></div>`;
@@ -3457,37 +3502,33 @@ function doBaseUpgrade(h) {
   return r;
 }
 /* ---------- 대장간 강화 결과 연출 (무기·기지 같음) ----------
-   성공: 도면 고리 안 그림이 한 번 맥박, 눈금 고리를 따라 빛이 한 바퀴 돌고 사라짐, 이름 옆 단계가 튀어 오름,
+   성공: 망치가 내려쳐 불티와 불길(forgeStrike), 모루 위 무기가 한 번 맥박, 켜진 아치 돌을 따라 빛이 훑음, 이름 옆 단계가 튀어 오름,
    오른 수치 칸(무기 공격력, 기지 최대 체력)이 잠깐 초록 + 늘어난 값이 떠오름.
-   실패: 고리가 짧게 붉게 깜빡이고 그림이 살짝 흔들리며 옅은 연기 한 줄기. 도박사로 단계가 내려가면 줄어든 값이 붉게.
+   실패: 망치가 튕기고 아치가 잠깐 붉어지며 무기가 살짝 흔들리며 옅은 연기 한 줄기. 도박사로 단계가 내려가면 줄어든 값이 붉게.
    꾹 누르기 반복 중에는 성공 때 맥박과 수치만. 움직임 줄이기면 색만 (빛이 돌거나 흔들리거나 연기 없음, 값은 제자리에서 흐려짐).
    고리 위 빛·연기·값은 창을 다시 그려도 끊기지 않게 #app 위 겹(#ufx)에, 창 안 요소는 el.animate 로 (꾹 누르기 중 다시 그리기는 요소를 그대로 둔다) */
 let ufx = null, ufxDv = null;
 function forgeUpFx(ok, v0, v1, sk, h) {   // v0 → v1: 오른 수치 칸(sk)의 강화 전후 값
-  const card = elO.querySelector('.fg-card.fw'), hero = card && card.querySelector('.fw-hero'); if (!hero) return;
+  const card = elO.querySelector('.fg-card.fw'), hero = elO.querySelector('.fgs'); if (!card || !hero) return;
   if (!ufx) { ufx = document.createElement('div'); ufx.id = 'ufx'; $('#app').appendChild(ufx); }
-  const rm = RM.matches, a = $('#app').getBoundingClientRect(), r = hero.getBoundingClientRect(), s = r.width / 300;
-  const cx = r.left - a.left + 62 * s, cy = r.top - a.top + r.height / 2;
+  const rm = RM.matches, a = $('#app').getBoundingClientRect(), r = hero.getBoundingClientRect(), s = Math.max(r.width / SCN.w, r.height / SCN.h);   // 장면은 아래 끝을 맞춰 자른다 (slice)
+  const cx = r.left - a.left + r.width / 2, cy = r.bottom - a.top - (SCN.h - SCN.ay + 24) * s;
   const cs = getComputedStyle(card), cv = (n) => cs.getPropertyValue(n).trim();
-  const wc = cv('--wc') || cv('--ok'), okc = cv('--ok'), bad = cv('--danger');
+  const wc = sk === 'dmg' ? WC0[C.S.slots[wmodal].type] : '#7af0c1', okc = cv('--ok'), bad = cv('--danger');
   const add = (html, ms) => { const t = document.createElement('template'); t.innerHTML = html; const e = t.content.firstElementChild; ufx.appendChild(e); setTimeout(() => e.remove(), ms); return e; };
   const run = (el, kf, o) => { if (!el) return null; if (el._ua) el._ua.cancel(); el._ua = el.animate(kf, o); return el._ua; };
   const ico = hero.querySelector('.fw-w'), sz = 100 * s, box = `left:${(cx - sz / 2).toFixed(1)}px;top:${(cy - sz / 2).toFixed(1)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;
+  if (!rm) forgeStrike(add, run, cx, cy - 27 * s, s, ok, h);
   if (ok) {
     if (!rm) run(ico, [{ transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' }, { transform: 'scale(1.14)', filter: `drop-shadow(0 0 ${(5 * s).toFixed(1)}px ${wc})`, offset: 0.3 }, { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' }], { duration: h ? 380 : 640, easing: 'ease-out' });
     if (!rm && !h) {
-      const seg = [[28, 7, 0.2], [14, 3.6, 0.45], [5, 2.2, 0.95]];   // 꼬리 [길이, 굵기, 진하기]: 넓고 옅은 빛 위에 가늘고 밝은 머리
-      const e = add(`<svg class="ufx-sw" style="${box}" viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(-90)">${seg.map(([L, w, al]) =>
-        `<circle r="36.5" pathLength="100" fill="none" stroke="${wc}" stroke-opacity="${al}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${L}"/>`).join('')}</g></svg>`, 900);
-      e.querySelectorAll('circle').forEach((c, i) => { const L = seg[i][0]; c.animate([{ strokeDashoffset: L + 'px' }, { strokeDashoffset: (L - 112) + 'px' }], { duration: 760, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }); });
-      e.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.68 }, { opacity: 0 }], { duration: 800, fill: 'forwards' });
+      hero.querySelectorAll('.sc-st.on').forEach((e, i, L) => e.animate([{ fill: wc }, { fill: '#ffffff', offset: 0.35 }, { fill: wc }], { duration: 360, delay: 110 + i * 300 / L.length, easing: 'ease-out' }));   // 켜진 돌을 따라 빛이 훑는다
       const gl = add(`<i class="ufx-gl" style="${box};--c:${wc}"></i>`, 700);
       gl.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(.9)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 650, easing: 'ease-out', fill: 'forwards' });
-      run(card.querySelector('.fw-name .nm i'), [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 560, easing: 'ease-out' });
+      run(hero.querySelector('.sc-nm .nm i'), [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 560, easing: 'ease-out' });
     }
   } else {
-    const e = add(`<svg class="ufx-sw" style="${box}" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="30" fill="none" stroke="${bad}" stroke-width="2.2"/><circle r="36.5" fill="none" stroke="${bad}" stroke-opacity=".4" stroke-width="6"/></svg>`, 600);
-    e.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.18 }, { opacity: 0 }], { duration: 480, easing: 'ease-out', fill: 'forwards' });
+    hero.querySelectorAll('.sc-st').forEach((e) => e.animate([{ fill: '#a5434e' }, { fill: '#a5434e', offset: 0.2 }, {}], { duration: 380, delay: rm ? 0 : 100, easing: 'ease-out' }));
     if (!rm) {
       run(ico, [{ transform: 'none' }, { transform: 'translateX(-3px) rotate(-3deg)', offset: 0.18 }, { transform: 'translateX(3px) rotate(2deg)', offset: 0.4 }, { transform: 'translateX(-2px)', offset: 0.62 }, { transform: 'translateX(1px)', offset: 0.82 }, { transform: 'none' }], { duration: 380, easing: 'linear' });
       const sd = performance.now() % 997 / 997;

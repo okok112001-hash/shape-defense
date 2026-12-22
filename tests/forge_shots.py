@@ -52,7 +52,7 @@ async def run(b, TH, full):
     # 대장간 열기: 첫 무기, 무기 탭
     await tap('#forgeBtn')
     check(await has('.modal.fg') and await ev("document.querySelector('.fg-tabs .on').dataset.ft") == 'w', '대장간 버튼: 무기 탭으로 열림')
-    t = await ev("document.querySelector('.fg-up').innerText")
+    t = await ev("document.querySelector('.fg-up').innerText+(document.querySelector('.fgs .sc-g').innerText.includes('◆')?' 재화':'')")   # 보유 재화는 장면 위쪽에
     check('재화' in t and '비용' in t and '성공 확률' in t, '강화 버튼에 재화·비용·성공 확률 ' + t.replace('\n', ' '))
     check(await ev("!!document.querySelector('.fg-tabs [data-ft=w] svg') && !!document.querySelector('.fg-tabs [data-ft=b] svg') && !!document.querySelector('.fg-tabs [data-ft=m] svg')"), '탭 세 개에 그림')
     check(not await ev("/게이지|조각 \\d/.test(document.querySelector('.fg-head').innerText)"), '머리에 조각·게이지 숫자 없음')
@@ -136,7 +136,7 @@ async def run(b, TH, full):
     check(await ev("document.querySelector('.fg-tabs .on').dataset.ft") == 'b', '다시 열면 기지 탭')
     # 용해로 탭: 게이지, 고르기, 선택 분해, 모두 분해(두 번), 제조
     await tap('[data-ft=m]')
-    check(await has('.fgm .gbar') and '게이지' in await ev("document.querySelector('.fgm .fg-card').innerText"), '용해로 탭에 게이지')
+    check(await has('.fgm .fur-t') and '게이지' in await ev("document.querySelector('.fgm .fur-t').innerText"), '용해로 탭에 게이지')
     cells = await ev("[...document.querySelectorAll('#overlay .cell.meltable')].map(e=>e.dataset.inv)")
     await tap(f'#overlay [data-inv="{cells[0]}"]')
     check(await ev("document.querySelectorAll('#overlay .cell.msel').length") == 1, '녹일 것 고르기')

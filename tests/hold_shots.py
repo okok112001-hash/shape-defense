@@ -85,7 +85,7 @@ async def checks(b, TH):
       return [r.left-a.left,a.right-r.right,r.top-a.top,a.bottom-r.bottom]})()""")
     check(ext is not None and min(ext) >= 0, f'{TH} 손가락이 화면 안 {ext and [round(v) for v in ext]}')
     u1 = (await st())['up']
-    await pg.tap('.fg-card .fg-name .nm'); await pg.wait_for_timeout(300)
+    await pg.tap('.modal.fg .fg-name .nm'); await pg.wait_for_timeout(300)
     s = await st(); check(not s['demo'] and s['up'] == u1, f'{TH} 다른 곳을 누르면 시범이 사라짐, 실행은 안 됨 (demo {s["demo"]})')
     for i in range(6):
         await press(pg, cdp, gx, gy, 60); await pg.wait_for_timeout(140)
