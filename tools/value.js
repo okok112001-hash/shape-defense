@@ -76,7 +76,7 @@ function statsOf(type, o) {
   const w = Core.newWeapon(type); w.lv = o.lv != null ? o.lv : 40;
   (o.p || []).forEach((q, i) => { w.parts[i] = { id: q[0], g: q[1] }; });
   (o.a || []).forEach((q, i) => { w.augs[i] = { id: q[0], g: q[1] }; });
-  if (o.evo) { w.evo = true; w.lv = 0; w.hi = 0; Core.skLines(w, o.sk || zeroSk()); w.skp = 20; }
+  if (o.evo) { w.evo = true; w.lv = w.hi = CFG.maxLv; Core.skLines(w, o.sk || zeroSk()); w.skp = 20; }
   if (o.base) (o.base.p || []).forEach((q, i) => { S.base.parts[i] = { id: q[0], g: q[1] }; });
   if (o.base) (o.base.a || []).forEach((q, i) => { S.base.augs[i] = { id: q[0], g: q[1] }; });
   S.base._s = null;

@@ -86,7 +86,7 @@ function play0(spec, seed) {
       }
     }
   }
-  const mx = Math.max(...S.slots.map((w) => (w ? Core.effLv(w) : 0)));   // 진화한 무기는 100 + 단계
+  const mx = Math.max(...S.slots.map((w) => (w ? w.lv : 0)));
   const r = { T: S.t, mx };
   Core.seed(null);
   return r;

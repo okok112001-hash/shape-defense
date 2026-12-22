@@ -55,8 +55,8 @@ function runSim(spec, sk, seed, M, jit) {
     w.lv = sc.lv;
     (o.p || []).forEach((q, i) => { w.parts[i] = { id: q[0], g: q[1] }; });
     (o.a || []).forEach((q, i) => { w.augs[i] = { id: q[0], g: q[1] }; });
-    if (o.evo) {                              // 진화한 무기 (0강). sk = [[가지의 노드 랭크…] x 가지] 스킬 랭크
-      w.evo = true; w.lv = 0; w.hi = 0; w.skp = 0; w.sk = {};
+    if (o.evo) {                              // 진화한 무기 (100강, 형태 없이: 어느 노드든 넣을 수 있음). sk = [[가지의 노드 랭크…] x 가지] 스킬 랭크
+      w.evo = true; w.lv = w.hi = Core.CFG.maxLv; w.skp = 0; w.sk = {};
       if (o.sk) { if (Array.isArray(o.sk)) Core.skLines(w, o.sk); else w.sk = Object.assign({}, o.sk); w.skp = 1e9; w.skp = Core.skillPoints(w).spent; }   // 배열 = 가지마다 목록 순서의 랭크, 객체 = {노드 id: 랭크} (T33d)
     }
     Core.dirty(w);

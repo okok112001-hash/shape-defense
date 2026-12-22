@@ -65,7 +65,7 @@ if (!isMainThread && require.main === module) {
         const w = S.slots[2];
         if (t.w) {
           for (let k = 0; k < 5; k++) if (k !== 2) S.slots[k] = null;
-          if (t.evo) { w.evo = true; w.lv = 0; w.hi = 0; w.skp = 0; w.sk = Object.assign({}, t.sk || {}); }
+          if (t.evo) { w.evo = true; w.lv = w.hi = C.CFG.evoLv ? 100 : 0; w.skp = 0; w.sk = Object.assign({}, t.sk || {}); }
           if (t.part) w.parts = [t.part, null, null];
           if (t.aug) w.augs = [t.aug];
         }

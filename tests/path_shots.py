@@ -22,6 +22,7 @@ async def run(b, TH, fly):
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)
     ev = pg.evaluate
     n = [0]
     async def shot(tag, clip=None, wait=300):

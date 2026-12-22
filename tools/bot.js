@@ -22,17 +22,17 @@ function makeBot(Core, seed, o) {
   const order = [2, 1, 3, 0, 4];
   const acct = { goldSpent: 0, gens: 0, log: [], shopT: -1, shopLeft: 0 };   // gens: 상점에서 산 횟수, log: 산 것 기록(결정성 검사용)
 
-  // 진화: 100강이 되고 재화가 CFG.evoCost 모이면 바로 진화한다. 스킬 포인트는 즉시 쓴다 (결정적 순서: 0번 줄 아래에서 위로, 다음 1번 줄, 2번 줄)
+  // 진화: 50강(CFG.evoLv)이 되고 재화가 CFG.evoCost 모이면 바로 진화한다. 스킬 포인트는 즉시 쓴다 (형태는 짝수 칸 첫째·홀수 칸 둘째, 노드는 목록 순서로: 늘 같은 결과)
   function evoStep() {
     if (NOEVO) return;
     const S = s();
-    for (let k = 0; k < 5; k++) { if (S.slots[k] && Core.canEvolve(k).ok) { Core.evolve(k); acct.evolved = (acct.evolved || 0) + 1; } }
+    for (let k = 0; k < 5; k++) { if (S.slots[k] && Core.canEvolve(k).ok) { Core.evolve(k, k % 2); acct.evolved = (acct.evolved || 0) + 1; } }
     for (let k = 0; k < 5; k++) {
       const w = S.slots[k]; if (!w || !w.evo) continue;
       for (const n of Core.SKILLS[w.type].nodes) while (Core.skillUp(k, n.id).ok) acct.skills = (acct.skills || 0) + 1;
     }
   }
-  const saving = () => !NOEVO && s().slots.some((w, k) => w && !w.evo && w.lv >= 100);   // 진화할 수 있는 무기가 있으면 재화를 모은다
+  const saving = () => !NOEVO && s().slots.some((w, k) => w && !w.evo && w.lv >= Core.CFG.evoLv);   // 진화할 수 있는 무기가 있으면 재화를 모은다
   function tick() {
     const S = s();
     if (S.pendingPact) Core.skipPact();   // 천칭의 거래 제안이 떠 있으면 건너뛴다 (멈추지 않게)
@@ -78,7 +78,7 @@ function makeBot(Core, seed, o) {
     evoStep();
     for (let n = 0; n < U; n++) {
       if (saving() && S.gold < Core.CFG.evoCost) break;   // 진화 비용을 모으는 동안은 다른 강화를 미룬다
-      const ws = S.slots.map((w, k) => ({ w, k, e: w ? Core.effLv(w) - (k === 2 ? 12 : 0) : 0 })).filter((x) => x.w && x.w.lv < 100);
+      const ws = S.slots.map((w, k) => ({ w, k, e: w ? w.lv - (k === 2 ? 12 : 0) : 0 })).filter((x) => x.w && !Core.upgradeInfo(x.w).max);
       if (BASEF > 0 && S.base.lv < 100) ws.push({ base: true, e: S.base.lv / BASEF });
       if (!ws.length) break;
       ws.sort((a, b) => a.e - b.e);

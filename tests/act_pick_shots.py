@@ -20,13 +20,14 @@ async def run(b, TH):
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)
     ev, wait = pg.evaluate, pg.wait_for_timeout
     y0 = await ev("document.getElementById('weapons').getBoundingClientRect().top") - 150
     async def shot(tag):
         await pg.screenshot(path=os.path.join(OUT, f'{TH}_{tag}.png'), clip={'x': 0, 'y': y0, 'width': VW, 'height': VH - y0})
     async def setup(k):
         await ev(f"""(()=>{{const S=Core.S;S.cheat.god=true;S.gold=1e9;
-          const w=Core.newWeapon('mortar');w.lv=100;S.slots[{k}]=w;Core.evolve({k});w.sk={{nukeb:3}};w.parts[0]={{kind:'p',id:'clutch',g:3}};w.nkT=0;w.cb=0;Core.dirty(w);S.slotDirty=true;
+          const w=Core.newWeapon('mortar');w.lv=100;S.slots[{k}]=w;Core.evolve({k},0);w.sk={{nukeb:3}};w.parts[0]={{kind:'p',id:'clutch',g:3}};w.nkT=0;w.cb=0;Core.dirty(w);S.slotDirty=true;
           if(S.prep.phase!=='wave')Core.prepGo(); S.prep.rdy=0;}})()""")
     await setup(4); await wait(200)
     # 적이 하나 있어야 핵탄두를 겨눈다: 잠깐 흘려 적을 부른다

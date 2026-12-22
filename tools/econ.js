@@ -1,7 +1,7 @@
 'use strict';
 /* 보상 환산식 (T47c, T53b2 에서 재화 고정에 맞춰 다시): 재화 -> 강화 단계 -> 팀 공격력 %. 측정 없이 core 의 식만 쓴다.
    단위: W = 웨이브 재화 1개치 (core BAL.waveG, 웨이브 번호와 상관없이 같다).
-   기준 플레이어(가정): 들어오는 재화의 UPS 를 무기 5자루에 고르게 강화(기지 강화 없음, 100강에서 CFG.evoCost 로 진화해 이어 감, 스킬 값은 안 셈), 나머지는 상점.
+   기준 플레이어(가정): 들어오는 재화의 UPS 를 무기 5자루에 고르게 강화(기지 강화 없음, CFG.evoLv 강에서 CFG.evoCost 로 진화해 이어 감, 스킬 값은 안 셈), 나머지는 상점.
      UPS 0.67 = 웨이브마다 무기 하나에 약 7번 시도 (설계서 docs/overhaul.md 3절). 실패해도 재화는 나간다(core tryUpgrade).
    들어오는 재화(웨이브 하나) = 1 W(처치) + 보스 처치 재화 + 보급 상자 CRATE.p x CRATE.waves + 황금체 GOLD.waves x 나올 확률
      (황금체 확률 = 보스 11종 중 하나(천칭 차례 빼고) 6/7 x 1/11).
@@ -26,20 +26,16 @@ function incomeW(n) {
   const gold = (1 - 1 / C.SCALE_EVERY) / C.BOSS_IDS.length * C.GOLD.waves;
   return { kill: 1, boss, crate, gold, sum: 1 + boss + crate + gold };
 }
-// 강화 단계는 진화까지 이어서 센다: E = 0~100 은 강화 단계, 100 에서 재화 CFG.evoCost 로 진화(값 ev 0~1 = 낸 몫), 그 뒤 E = 100 + 진화 단계 (core effLv 와 같음)
-function stepCost(E) {                                                 // E -> E+1 기대 재화
-  const C = core(), M = C.CFG.maxLv;
-  return E < M ? C.CFG.upCost / C.BAL.success(E + 1) : C.CFG.evoUp / C.BAL.success(E - M + 1);
-}
+// 강화 단계 E (진화해도 이어 셈, T53c): CFG.evoLv 에서 재화 CFG.evoCost 로 진화(값 ev 0~1 = 낸 몫)해야 그 위로 오른다
+function stepCost(E) { const C = core(); return C.CFG.upCost / C.BAL.success(E + 1); }   // E -> E+1 기대 재화
 const atkLn = (E) => { const M = core().CFG.maxLv; return Math.min(E, M) * Math.log(1.05) + Math.max(0, E - M) * Math.log(1.03); };
 // 무기 하나에 재화 x 를 쓴 뒤의 상태 {E, ev}
 function lvUp(st, x) {
-  const C = core(), M = C.CFG.maxLv, top = 2 * M;
+  const C = core(), M = C.CFG.evoLv, top = 2 * C.CFG.maxLv;
   let E = st.E, ev = st.ev || 0;
   while (x > 1e-9 && E < top) {
-    if (E >= M && ev < 1) { const left = (1 - ev) * C.CFG.evoCost; if (x >= left) { x -= left; ev = 1; } else { ev += x / C.CFG.evoCost; x = 0; } continue; }
+    if (E >= M - 1e-9 && ev < 1) { const left = (1 - ev) * C.CFG.evoCost; if (x >= left) { x -= left; ev = 1; } else { ev += x / C.CFG.evoCost; x = 0; } continue; }
     const fl = Math.floor(E + 1e-9), c = stepCost(fl), left = (fl + 1 - E) * c;
-    if (E < M && fl + 1 > M) { E = M; continue; }
     if (x >= left) { x -= left; E = fl + 1; } else { E += x / c; x = 0; }
   }
   return { E: Math.min(E, top), ev };
@@ -55,7 +51,7 @@ function roll(n) {
   return ROWS[n - 1];
 }
 function refSt(n) { return roll(Math.max(1, n)).st; }
-function refLv(n) { return refSt(n).E; }                              // 진화 뒤는 100 + 진화 단계 (시험장은 100 까지만 씀: 진화 무기는 따로 안 잼)
+function refLv(n) { return refSt(n).E; }                              // 시험장은 100 까지만 씀 (진화 무기의 스킬은 안 셈)
 // 웨이브 n 에서 w 개치 W 를 모두 강화에 쓸 때의 값: 오른 단계(다섯 자루에 고르게 / 한 자루에 몰아), 팀 공격력 %
 function wVal(n, w) {
   const r = roll(n), gold = w * W();
@@ -66,7 +62,7 @@ function wVal(n, w) {
 // 파츠 하나의 W: 보급형 파츠 금고(BOX_W.pbox)에서 나오는 파츠의 상점 값 평균
 function partW() { const C = core(), w = C.BOX_W.pbox, t = w.reduce((a, b) => a + b, 0); return w.reduce((a, x, g) => a + x / t * C.SHOP.price[g], 0) / W(); }
 
-const lvTxt = (st) => { const M = core().CFG.maxLv; return st.E < M ? st.E.toFixed(1) : st.ev < 1 ? `100 진화${Math.round(st.ev * 100)}%` : '진화 ' + (st.E - M).toFixed(1); };
+const lvTxt = (st) => { const M = core().CFG.evoLv; return st.E < M - 1e-9 ? st.E.toFixed(1) : st.ev < 1 ? `${M} 진화${Math.round(st.ev * 100)}%` : '★' + st.E.toFixed(1); };
 // 적 체력 배수가 웨이브 하나에 오르는 몫 (웨이브 n -> n+1, 난이도 시간 tD 기준)
 function hpGrow(n) { const C = core(), t = (k) => C.PREP.span * (k - 0.5); return C.BAL.hpMul(t(n + 1)) / C.BAL.hpMul(t(n)) - 1; }
 function table(to) {
@@ -82,7 +78,7 @@ function table(to) {
     L.push([String(n).padStart(4), r.inW.toFixed(1).padStart(9), r.shop.toFixed(0).padStart(12), lvTxt(r.st).padStart(14), v.lv5.toFixed(2).padStart(16), ('+' + (v.atk * 100).toFixed(1) + '%').padStart(13), ('+' + (hpGrow(n) * 100).toFixed(1) + '%').padStart(11)].join(''));
   }
   L.push('');
-  L.push('기준 강화 = 그 웨이브를 시작할 때 무기마다의 강화 단계(기대값, 100 에서 진화). 시험장(tools/arena.js)의 기본 강화 단계로 쓴다(100 까지).');
+  L.push(`기준 강화 = 그 웨이브를 시작할 때 무기마다의 강화 단계(기대값, ${core().CFG.evoLv} 에서 진화한 뒤 ★). 시험장(tools/arena.js)의 기본 강화 단계로 쓴다(100 까지).`);
   L.push('적 체력 + = 웨이브 n -> n+1 에 적 체력 배수가 오르는 몫. 팀 공격력 = 1 W 를 모두 강화에 쓸 때.');
   L.push(`파츠 하나(보급형 파츠 금고의 평균 상점 값) = ${partW().toFixed(2)} W`);
   L.push('한계: 기지 강화·스킬·거래·보스 보상 파츠는 안 셈. 실제 플레이는 강화를 더 고르지 않게 하고 파츠로 화력이 더 큼.');

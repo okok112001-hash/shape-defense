@@ -85,7 +85,7 @@ function econ(C, IW, id, n0, h, smart, fire) {
   const tk = C.GOLD.ticket, bossRew = (coin) => (coin ? P.coinTicket : tk) * IW.gold + (1 - (coin ? P.coinTicket : tk)) * pv(C.BOSS_PG[coin ? 'coin' : 'base']);
   const MG = { gen: PART_W.reduce((a, w, g) => a + w / tot * C.CFG.meltPts[g], 0), boss: (() => { const t = C.BOSS_PG.base, s = t.reduce((a, b) => a + b, 0); return t.reduce((a, w, g) => a + w / s * C.CFG.meltPts[g], 0); })() };
   const craftGV = (m) => { const cw = C.CFG.craftW, ct = cw.reduce((a, b) => a + b, 0); let acc = 0, prev = 0, e = 0; for (let g = 0; g < 4; g++) { acc += cw[g] / ct; const c = Math.pow(acc, m); e += (c - prev) * GV[g]; prev = c; } return e; };
-  const M = C.CFG.maxLv, top = 2 * M;
+  const M = C.CFG.evoLv, top = 2 * C.CFG.maxLv;
   // 강화 한 단계(E -> E+1) 기대 재화. succ(p): 거래로 바뀐 성공률, 도박사는 실패에 하락, 불굴은 실패마다 오름
   const p = { kill: 1, boss: 1, rew: bossRew(false), crate: C.CRATE.p, gen: 1, miss: 0, nW: 5, gold0: 0, side0: 0, succ: 0, drop: 0, grit: 0, upC: 1, intr: false, atk: 1 };
   const sw = {
@@ -106,7 +106,7 @@ function econ(C, IW, id, n0, h, smart, fire) {
     sage: () => { p.atk = sageMul(C); },
   };
   const cost = (E0, q) => {   // 기대 재화
-    const lv = E0 < M ? E0 + 1 : E0 - M + 1, c = (E0 < M ? C.CFG.upCost : C.CFG.evoUp) * q.upC;
+    const lv = E0 + 1, c = C.CFG.upCost * q.upC;
     const b = Math.max(P.minSucc, Math.min(1, C.BAL.success(lv) + q.succ));
     let n;
     if (q.grit) { n = 0; let s = 1; for (let k = 0; k < 200 && s > 1e-6; k++) { n += s; s *= 1 - Math.min(1, b + q.grit * k); } }
@@ -116,9 +116,8 @@ function econ(C, IW, id, n0, h, smart, fire) {
   const lvUp = (st, x, q) => {
     let E0 = st.E, ev = st.ev || 0;
     while (x > 1e-9 && E0 < top) {
-      if (E0 >= M && ev < 1) { const left = (1 - ev) * C.CFG.evoCost; if (x >= left) { x -= left; ev = 1; } else { ev += x / C.CFG.evoCost; x = 0; } continue; }
+      if (E0 >= M - 1e-9 && ev < 1) { const left = (1 - ev) * C.CFG.evoCost; if (x >= left) { x -= left; ev = 1; } else { ev += x / C.CFG.evoCost; x = 0; } continue; }
       const fl = Math.floor(E0 + 1e-9), c = cost(fl, q), left = (fl + 1 - E0) * c;
-      if (E0 < M && fl + 1 > M) { E0 = M; continue; }
       if (x >= left) { x -= left; E0 = fl + 1; } else { E0 += x / c; x = 0; }
     }
     return { E: Math.min(E0, top), ev };

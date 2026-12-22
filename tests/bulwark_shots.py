@@ -13,7 +13,7 @@ INIT = '''(() => { const q = []; window.requestAnimationFrame = (cb) => { q.push
   window.__tick = (n) => { for (let i = 0; i < n; i++) { window.__ts += 1000 / 60; const run = q.splice(0); for (const cb of run) cb(window.__ts); } }; })();'''
 SETUP = '''(mode)=>{const S=Core.S,H=Core.H;S.cheat.god=false;S.hp=S.maxHp=1e9;S.spawnAcc=-1e12;S.enemies.length=0;
   const SK=mode==='ag'?{fieldb:3,well:2,antigrav:1}:{buffer:3,guard:2,timewarp:1};
-  S.slots.forEach((w,i)=>{const n=Core.newWeapon(i===2?'pulse':['blaster','laser','pulse','rail','tesla'][i]);S.slots[i]=n;if(i===2){n.evo=true;n.lv=0;n.hi=0;n.skp=20;n.sk=Object.assign({},SK);}n.cd=1e9;Core.dirty(n);});
+  S.slots.forEach((w,i)=>{const n=Core.newWeapon(i===2?'pulse':['blaster','laser','pulse','rail','tesla'][i]);S.slots[i]=n;if(i===2){n.evo=true;n.lv=100;n.hi=100;n.skp=20;n.sk=Object.assign({},SK);}n.cd=1e9;Core.dirty(n);});
   S.slotDirty=true;S.invDirty=true;
   const add=(t,lane,x,y,sp)=>{const e=Core.spawn(t,lane,x,y);e.speed=sp||0;e.hp=e.maxHp=1e15;return e;};
   if(mode==='ag'){for(const [x,y] of [[250,450],[222,410],[278,410],[250,370],[195,440],[305,440],[160,390],[340,395]])add('basic',2,x,y);for(const [x,y] of [[250,268],[228,252],[272,252],[206,236],[250,236],[294,236],[184,220],[228,220],[272,220],[316,220]])add('runner',2,x,y,0.02);add('heavy',1,120,300);add('basic',3,390,290);add('basic',4,460,340);add('swarm',0,50,350);add('basic',1,150,180);add('heavy',3,350,160);}
@@ -29,6 +29,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.evaluate('window.__tick(30)')
         await pg.locator('[data-act="testStart"]').first.tap(); await pg.evaluate('window.__tick(20)')
+        if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)
         await pg.evaluate("Core.readyGo()"); await pg.evaluate('window.__tick(5)')
         await pg.evaluate("()=>{const c=document.getElementById('readyCard');if(c)c.style.visibility='hidden';}")
         await pg.evaluate(SETUP, MODE)

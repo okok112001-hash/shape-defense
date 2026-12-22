@@ -124,10 +124,9 @@ let mode = 'start';            // start | play | pause | over
 let sel = null;                // 고른 것: {from:'inv', i} 또는 {from:'slot', k}
 let wmodal = -1, wpick = -1;   // 무기 창이 열린 칸, 그 안에서 파츠를 고르는 중인 칸
 let bmodal = false;            // 기지 창
-let evoK = -1;                 // 진화 창이 열린 칸
+let evoK = -1, evoF = -1;      // 진화 창이 열린 칸, 고른 형태 (-1 아직)
 let swK = -1, swT = null;      // 무기 교체 창이 열린 칸, 고른 종류 (T13f)
 let skK = -1, skSel = null, skGot = null, skAsk = null;   // 스킬 창: 칸, 고른 노드 id, 방금 찍은 노드 id, 택일 확인 중인 노드 id
-let skBr = -1, skAnim = 0, skOv = -1;                  // 스킬 창의 가지 (-1 첫 화면, T37), 다음 그리기에 화면이 바뀌는 연출
 const skMem = new WeakMap();                // 무기별로 마지막에 찍은 노드 id. 무기 객체에 묶여 칸을 옮겨도 따라가고, Core.S 에는 남지 않는다
 let skFx = null;                // 강화로 스킬 포인트를 받은 연출 {w, S, t0, D}. 끝나면 스킬 창이 뜬다. 그동안 누름을 받지 않는다 (T14a)
 let skIntro = false, skOpenAt = 0;   // 다음 그리기에 스킬 창이 떠오르며 나타남, 그렇게 뜬 때 (0.4초 동안, 그리고 그 전에 시작한 누름은 찍기·노드를 받지 않는다)
@@ -763,7 +762,7 @@ function renderWeapons() {
         w.parts.map(p => `<i class="pp"${p ? ` style="background:${GHEX[p.g]};border-color:${GHEX[p.g]}"` : ''}></i>`).join('') +
         '</span><span class="pips">' +
         w.augs.map(a => `<i class="pa"${a ? ` style="background:${GHEX[a.g]};border-color:${GHEX[a.g]}"` : ''}></i>`).join('') + '</span>' +
-        (w.evo && C.skillPoints(w).left > 0 ? '<i class="skdot" aria-label="남은 스킬 포인트"></i>' : '') + (ev ? ev.ring : '');
+        (w.evo && C.skLeft(w) > 0 ? '<i class="skdot" aria-label="남은 스킬 포인트"></i>' : '') + (ev ? ev.ring : '');
     } else h += '<span class="plus">+</span>';
     if (w) h += chainHtml(w, (lk && lk.l > 0) || sz, now);
     if (gz) h += `<span class="ghic">${GHOST_SVG(15)}</span>`;
@@ -1049,19 +1048,6 @@ function gaugeFlash() {
   g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
 }
 
-// 진화가 풀릴 때: 붉은 금이 가며 조각이 아래로 흩어진다
-function devoFx(el) {
-  if (!el) return;
-  const a = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(), d = document.createElement('div');
-  d.className = 'devofx';
-  d.style.left = (r.left - a.left) + 'px'; d.style.top = (r.top - a.top) + 'px'; d.style.width = r.width + 'px'; d.style.height = r.height + 'px';
-  let inner = '<i class="glow"></i><u></u>';
-  for (let i = 0; i < 8; i++) inner += `<s style="--dx:${((i - 3.5) * 9).toFixed(0)}px;--dy:${(18 + Math.random() * 18).toFixed(0)}px"></s>`;
-  d.innerHTML = inner;
-  while (fxLayer.children.length > 8) fxLayer.firstChild.remove();
-  fxLayer.appendChild(d);
-  setTimeout(() => d.remove(), 1000);
-}
 /* ---------- 진화하는 순간: 무기 칸에서 약 1.5초 (게임은 멈추지 않는다) ----------
    칸이 어두워지며 아이콘이 빨려 들고(낮은 울림) → 테두리를 따라 무기 색 빛이 한 바퀴 차오르고 → 쿵: 칸이 눌렸다 튀고,
    전장이 아주 약하게 흔들리고, 그 레인에 빛기둥이 솟고, ★ 가 찍힌다. 그 뒤로 칸 둘레에 은은한 빛이 남는다(.slot.evo::after).
@@ -1082,6 +1068,8 @@ function evoStart(w, k) {
   setTimeout(() => {                         // 빛기둥까지 끝나면 연출용 요소를 걷어 낸다 (칸 요소는 그때까지 마지막 모습으로 멈춰 있다. 끄는 중이면 renderWeapons 가 끝날 때까지 미룬다)
     const j = evoRun.findIndex(e => e.w === w && e.t0 === t0); if (j < 0) return;
     evoRun.splice(j, 1); renderWeapons();
+    const S = C.S;   // 진화하며 받은 포인트로 스킬 창이 이어서 뜬다. 그동안 다른 창을 열었으면 두지 않는다 (무기 칸의 점과 대장간 버튼이 알려 줌)
+    if (mode === 'play' && !skFx && elO.hidden && S.slots.includes(w) && C.skLeft(w) > 0) { skFx = { w, S, t0: performance.now(), D: 0 }; skFxEnd(skFx); }
   }, Math.max(D, D * EVO_HIT + P) * 1000 + 60);
 }
 // 무기 칸 안의 연출 요소 (진행 중이면). 어둠, 가운데에 모이는 빛, 빨려 드는 옛 아이콘과 튀어나오는 새 아이콘, 찍히는 ★, 테두리를 도는 빛
@@ -1171,20 +1159,6 @@ function bossRewards(list) {
     setTimeout(() => { finish(); d.remove(); }, 2700);   // 어떤 경우에도 멈춰 남지 않게
   }
 }
-// 화면에 알릴 진화 사건 (진화가 풀림). quiet: 알림 글은 따로 알리므로 효과만
-function drainEvq(quiet) {
-  const S = C.S; if (!S || !S.evq || !S.evq.length) return;
-  for (const e of S.evq.splice(0)) {
-    if (e.k !== 'devo') continue;
-    if (skK === e.slot) { skK = -1; skSel = null; }
-    if (evoK === e.slot) evoK = -1;
-    renderWeapons(); renderOverlay();
-    Snd.play('hitcorr');
-    devoFx(elW.querySelector(`[data-slot="${e.slot}"]`));
-    if (!quiet) say(`<b>진화가 풀렸습니다</b> ${C.WEAPONS[e.type].name} +100`, true, 3200);
-  }
-}
-
 /* ---------- 하단 인벤토리 ---------- */
 function itemInfo(it) {
   if (it.kind === 'w') { const d = C.WEAPONS[it.type]; return `<b style="color:${d.color}">${d.name} ${lvTxt(it)}</b> ${d.desc}`; }
@@ -1401,12 +1375,12 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   return `<button type="button" class="${cls}" data-inv="${i}" aria-label="인벤토리 ${i + 1}번 칸${meltable && meltSet.has(i) ? ' 선택됨' : ''}">${inner}</button>`;
 }
 // 다음 웨이브 확인 창 (사용자 2026-12-16): 아직 할 수 있는 것. 조건마다 설정에서 끌 수 있다 (opts.askUp·askPart·askGen)
-// up: 강화 단계가 가장 높은 무기를 지금 재화로 강화할 수 있음 (100강은 진화 차례라 뺌. 낮은 무기는 일부러 안 할 수 있어 보지 않는다)
+// up: 강화 단계가 가장 높은 무기를 지금 재화로 강화할 수 있음 (50강은 진화 차례라 뺌. 낮은 무기는 일부러 안 할 수 있어 보지 않는다)
 // part: 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음 (무기·기지). gen: 이번 정비의 상점을 아직 안 열었고 살 수 있는 상품이 있음
 function askList() {
   const S = C.S, out = []; if (!S) return out;
   if (opts.askUp) {
-    let k = -1; S.slots.forEach((w, i) => { if (w && (k < 0 || C.effLv(w) > C.effLv(S.slots[k]))) k = i; });
+    let k = -1; S.slots.forEach((w, i) => { if (w && (k < 0 || w.lv > S.slots[k].lv)) k = i; });
     const w = k >= 0 && S.slots[k], u = w && C.upgradeInfo(w);
     if (u && !u.max && u.have >= u.cost) out.push({ id: 'up', k, w, u });
   }
@@ -1608,7 +1582,7 @@ function fgParts(parts, w) {
 // 강화 버튼: 창 너비만큼, 보유 재화 · 비용 · 성공 확률을 함께 적는다
 function fgUp(t, act) {
   const u = C.upgradeInfo(t);
-  if (u.max) return `<button type="button" class="btn fg-up max" data-hold="${act}" disabled><span class="fl">강화</span><span class="fmx">최대 강화</span></button>`;
+  if (u.max) return `<button type="button" class="btn fg-up max" data-hold="${act}" disabled><span class="fl">강화</span><span class="fmx">${t !== C.S.base && !t.evo ? '진화하면 이어서 강화' : '최대 강화'}</span></button>`;
   const ok = u.have >= u.cost;
   return `<button type="button" class="btn primary fg-up${ok ? '' : ' off'}" data-act="${act}" data-hold="${act}"><span class="fl">강화</span>
     <span class="fv"><small>재화</small><b>◆ ${fmtInt(u.have)}</b></span><span class="fv${ok ? '' : ' lack'}"><small>비용</small><b>${fmtInt(u.cost)}</b></span><span class="fv"><small>성공 확률</small><b>${Math.round(u.rate * 100)}%</b></span></button>`;
@@ -1620,8 +1594,8 @@ const EVO_SVG = (inner, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s
 const evoEmbEvo = (type, c, s) => EVO_SVG(`<g opacity=".5">${wOutline(type, `fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"`)}</g>`
   + wShape(type, `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"`, c), s);
 let evoLockN = 0;
-function evoEmbLock(type, c, s, lv) {   // 거푸집에 쇳물이 차오름 (T17f): 회색 무기 틀에 무기 색이 아래에서 강화 단계만큼 찬다 (60강 = 60%). 윗면은 살짝 출렁이고 밝은 띠
-  const p = Math.min(100, lv) / 100, y = 22.6 - 21.2 * p, w = 0.6, id = 'exlk' + (++evoLockN);
+function evoEmbLock(type, c, s, lv) {   // 거푸집에 쇳물이 차오름 (T17f): 회색 무기 틀에 무기 색이 아래에서 진화까지의 강화 단계만큼 찬다 (30강 = 60%). 윗면은 살짝 출렁이고 밝은 띠
+  const p = Math.min(1, lv / C.CFG.evoLv), y = 22.6 - 21.2 * p, w = 0.6, id = 'exlk' + (++evoLockN);
   const top = `M-2 ${y} C3 ${y - w} 7 ${y + w} 12 ${y} S21 ${y - w} 26 ${y}`;
   return EVO_SVG(`<defs><clipPath id="${id}">${wOutline(type, '')}</clipPath></defs>${wOutline(type, 'style="fill:var(--panel-2)"')}`
     + `<g clip-path="url(#${id})"><path d="${top} V26 H-2Z" fill="${c}" fill-opacity=".82"/><path d="${top} V${y + 2.2} H-2Z" fill="#fff" fill-opacity=".22"/>`
@@ -1642,10 +1616,10 @@ function fgEvo(w) {
   const body = (em, nm, ds, vl, vb, lack) => `${EVO_MOTES}<span class="ex-em">${em}</span><span class="ex-tx"><span class="fl">${nm}</span><small>${ds}</small></span><span class="ex-c${lack ? ' lack' : ''}"><small>${vl}</small><b>${vb}</b></span>`;
   if (w.evo) {
     const n = C.skillPoints(w).left;
-    return `<button type="button" class="btn evob skill${n > 0 ? ' has' : ''}" data-act="skOpen" ${st}>${body(evoEmbSkill(c, 30), '스킬', '진화한 무기의 스킬을 찍습니다', '남은 포인트', n)}</button>`;
+    return `<button type="button" class="btn evob skill${C.skLeft(w) > 0 ? ' has' : ''}" data-act="skOpen" ${st}>${body(evoEmbSkill(c, 30), '스킬', `<b class="ex-f">${skForm(w).name}</b> 스킬을 찍습니다`, '남은 포인트', n)}</button>`;
   }
-  if (w.lv >= C.CFG.maxLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', '0강부터 다시, 능력은 그대로<br>스킬이 열립니다', '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
-  return `<button type="button" class="btn evob locked" disabled ${st}>${body(evoEmbLock(w.type, c, 30, w.lv), '진화', '100강이 되면 진화해서<br>스킬을 찍을 수 있습니다', '강화', `${w.lv}<i>/${C.CFG.maxLv}</i>`)}</button>`;
+  if (w.lv >= C.CFG.evoLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', '두 형태 중 하나를 골라<br>스킬을 엽니다', '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
+  return `<button type="button" class="btn evob locked" disabled ${st}>${body(evoEmbLock(w.type, c, 30, w.lv), '진화', `${C.CFG.evoLv}강이 되면 진화해서<br>스킬을 찍을 수 있습니다`, '강화', `${w.lv}<i>/${C.CFG.evoLv}</i>`)}</button>`;
 }
 // 교체 버튼 (T13f): 진화 전에만. 30강 전에는 잠긴 버튼
 function fgSwap(w, k) {
@@ -1693,10 +1667,10 @@ function fwTag(parts, k, can) {
   return `<button type="button" class="fpt fw-s empty" data-wpart="${k}"><small>파츠</small></button>`;
 }
 // 도면 장면. emb: 고리 안 그림, lv·evo: 눈금, parts: 이름표 (3칸 또는 4칸)
-function fwHero(emb, lv, evo, parts, can) {
+function fwHero(emb, lv, evo, parts, can) {   // evo: 장착 테가 한 겹 더
   const n = parts.length, Hh = n > 3 ? 112 : 100, cx = 62, cy = Hh / 2, th = n > 3 ? 26 : 30, gap = (Hh - 4 - th * n) / (n - 1);
   const ty = (k) => 2 + k * (th + gap);
-  const lit = evo ? 20 : Math.min(20, Math.floor(lv / 5));
+  const lit = Math.min(20, Math.floor(lv / 5));
   let g = '';
   for (let i = 0; i < 20; i++) {
     const a = -Math.PI / 2 + (i + .5) / 20 * Math.PI * 2, r0 = 33, r1 = i % 2 ? 40 : 37;
@@ -1735,7 +1709,7 @@ function wmHtml(w) {
   if (st.capOn) cells.push(fwCell('cap', '최대', st.cap < C.CAP_NONE ? st.cap + '<i>마리</i>' : '∞'));
   return `<div class="modal wm fg">${fgHead()}${fgChips(wmodal)}
     <div class="fg-card fw" style="--wc:${c}">
-      <div class="fg-name fw-name"><span class="nm" style="color:${c}">${d.name}<i>${lvTxt(w)}</i></span>
+      <div class="fg-name fw-name"><span class="nm" style="color:${c}">${d.name}<i>${lvTxt(w)}</i>${w.evo ? `<span class="skltag on">${skForm(w).name}</span>` : ''}</span>
         ${S.pipe ? '' : '<button type="button" class="btn sm" data-act="wunequip">장착 해제</button>'}${fwAugBtn(w.augs)}</div>
       ${fwHero(fwBig(w.type, c, w.evo), w.lv, w.evo, w.parts, w.parts.includes(null) && partAddable(w))}
       ${fwTable(cells, [fwRec('처치', fmtInt(w.kills || 0)), fwRec('준 피해', fmt(dealt)), fwRec('전체 피해 중', share + '<i>%</i>')])}
@@ -1779,15 +1753,20 @@ function fmHtml() {
     <button type="button" class="btn ember fg-wide${meltAllArm && !n ? ' danger' : ''}" data-act="meltBulk"><span class="fl">${label}</span><span class="fd">게이지 <b>+${fmtInt(v)}</b>${n ? '' : S.pipe ? '<br>영웅 이상 파츠 제외' : '<br>영웅 이상 파츠, 강화한 무기 제외'}</span></button></div>`;
 }
 /* ---------- 진화 창과 스킬 창 ---------- */
+// 진화 창 (T53c): 두 형태 가운데 하나를 고른다. 위에 형태 칸 둘(큰 가지 문장 + 이름), 아래 칸에 고른 형태의 소개와 스킬 목록(택일은 사이에 '택1')
 function evoHtml() {
-  const w = C.S.slots[evoK], d = C.WEAPONS[w.type], c = C.canEvolve(evoK), ok = c.ok;
-  return `<div class="modal evom"><h2>진화</h2>
-    <div class="evo-w" style="--wc:${d.color}"><span class="evo-ic">${icon(w.type, 40)}</span><span class="evo-arr">${ARROW}</span><span class="evo-ic on">${icon(w.type, 40, true)}</span>
-      <div class="evo-nm"><b style="color:${d.color}">${d.name}</b><span>+100 → ★+0</span></div></div>
+  const w = C.S.slots[evoK], d = C.WEAPONS[w.type], c = C.canEvolve(evoK), T = C.SKILLS[w.type], b = T.br[evoF], ok = c.ok && !!b;
+  const cards = T.br.map((f, j) => `<button type="button" class="evfc${j === evoF ? ' sel' : ''}" data-evf="${j}" aria-pressed="${j === evoF}"><span class="skbe">${skBigEm(T.by[f.root])}</span><b>${f.name}</b></button>`).join('');
+  const node = (n) => `<span class="evn">${skIcon(n)}${n.nw.name}</span>`;
+  const list = b ? b.nodes.map((n, j) => (j && n.alt && b.nodes[j - 1].alt === n.alt ? '<i class="ev1">택1</i>' : '') + node(n)).join('') : '';
+  return `<div class="modal evom evof" style="--wc:${d.color}"><h2>진화</h2>
+    <div class="evo-w"><span class="evo-ic">${icon(w.type, 40)}</span><span class="evo-arr">${ARROW}</span><span class="evo-ic on">${icon(w.type, 40, true)}</span>
+      <div class="evo-nm"><b style="color:${d.color}">${d.name}</b><span>+${w.lv} → ★+${w.lv}</span></div></div>
+    <div class="evfs">${cards}</div>
+    <div class="evfd">${b ? `<p>${SK_BRD[w.type + ':' + b.name]}</p><div class="evns">${list}</div>` : '<p class="dim">형태를 고르세요</p>'}</div>
     <div class="evo-cost${c.reason === 'gold' ? ' short' : ''}"><b>◆ ${fmtInt(c.cost)}</b><span>보유 <b>${fmtInt(c.have)}</b></span></div>
-    <ul class="evo-list"><li>0강으로 돌아가지만 능력은 유지</li><li>강화 비용 ◆ ${C.CFG.evoUp}, ${C.CFG.skEvery}강마다 스킬 포인트</li><li>0강 아래로 떨어지면 진화가 풀림</li></ul>
-    ${c.reason === 'gold' ? `<p class="warn">◆ ${fmtInt(c.cost - c.have)} 모자랍니다.</p>` : ''}
-    <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="evoOk"${ok ? '' : ' disabled'}>진화한다</button><button type="button" class="btn" data-act="evoClose">닫기</button></div></div>`;
+    <ul class="evo-list"><li>강화 단계와 능력은 그대로</li><li>고른 형태는 바꿀 수 없음</li></ul>
+    <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="evoOk"${ok ? '' : ' disabled'}>${c.reason === 'gold' ? `◆ ${fmtInt(c.cost - c.have)} 부족` : b ? euRo(b.name) + ' 진화' : '진화'}</button><button type="button" class="btn" data-act="evoClose">닫기</button></div></div>`;
 }
 // 무기 교체 창 (T13f): 바꿀 종류를 누르고 '교체한다'. 지금 종류는 같은 자리에 흐리게 (고를 수 없음)
 // 집중 (T47g): 거래 뒤 사라질 무기를 고르는 창. 고르고 한 번 더 눌러야 (버리기처럼 두 번)
@@ -1930,9 +1909,9 @@ const SKICON = {
 };
 const skIcon = (n) => `<svg viewBox="0 0 24 24" ${SVG_ATTR}>${SKICON[n.id] || ''}</svg>`;
 const SK_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
-/* 스킬 창 (T15g 안 A 도면, T33a 에서 가지 1~5 x 깊이 1~5 의 갈라지는 나무로 일반화. 사용자가 고른 안 A).
-   머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 아래의 한 뿌리에서 가지가 올라가고 노드에서 다시 갈라질 수 있음(가지 이름은 위, T15h 안 C 문장),
-   설명 칸 [노드 그림 | 이름, 가지 이름표(T15h, 깃발 모양) | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
+/* 스킬 창 (T15g 안 A 도면, T33a 갈라지는 나무. T53c 부터 진화한 형태 하나의 나무만이라 가지 고르는 첫 화면과 탭은 없앰).
+   머리 [진화 무기 문장 | 스킬 / 무기 ★+단계 | 세로줄 뒤 남은 포인트], 나무(본 가지 + 곁가지)는 아래의 형태 이름표(문장 + 이름 + 쓴 포인트)에서 자라 올라감,
+   설명 칸 [노드 그림 | 이름 | 랭크 마디] 아래 '지금 / 다음'(다음은 달라지는 숫자만 굵게).
    노드는 원(랭크형)과 마름모(한 번에 2~3점인 큰 노드). 바깥 고리는 랭크 마디: 찍은 마디는 무기 색 실선, 남은 마디는 점, 다 찍으면 한 겹 더.
    잇는 선은 점선이고 아래 노드의 랭크만큼 아래에서 실선이 자란다. 고른 노드는 도면의 맞춤 꺾쇠.
    택일 갈림: 갈라지는 자리에 작은 마름모와 '택1'. 고르면 마름모가 차고 안 고른 쪽 가지 전체가 옅어짐(자물쇠). 찍기 전에 확인 창(skAsk).
@@ -1960,18 +1939,18 @@ function skNodeSvg(i, t, sz, rb, rr, nw) {   // t 2 = 마름모(큰 노드). rb 
 const skBig = (n) => (n.cost > 1 ? 2 : 0);
 const skSt = (i) => (i.locked ? ' lock' : '') + (i.rank >= i.max ? ' full' : i.rank > 0 ? ' has' : '') + (i.can ? ' can' : '');
 const skExt = (t, sz) => sz * (t === 2 ? 0.546 : 0.455) + 1.5;   // 노드가 그려지는 바깥 끝(고리). 이름표와 잇는 선은 그 밖에서
-// 가지의 포인트: 쓴 점수와 다 찍을 때의 점수(택일 묶음은 고른 쪽, 아직 안 골랐으면 가장 많이 드는 쪽)
-function skBrPts(w, b) {
-  const T = C.SKILLS[w.type], rk = (id) => C.skillRank(w, id);
+// 형태의 포인트: 쓴 점수와 다 찍을 때의 점수(택일 묶음은 고른 쪽, 아직 안 골랐으면 가장 많이 드는 쪽)
+const skForm = (w) => C.formOf(w) || C.SKILLS[w.type].br[0];
+function skBrPts(w) {
+  const T = C.SKILLS[w.type], b = skForm(w), rk = (id) => C.skillRank(w, id);
   const tot = (id) => {
     const n = T.by[id], g = {}; let s = n.max * n.cost;
     for (const k of n.kids) { const a = T.by[k].alt; if (a) (g[a] = g[a] || []).push(k); else s += tot(k); }
     for (const a in g) { const on = g[a].filter((k) => rk(k) > 0); s += Math.max(...(on.length ? on : g[a]).map(tot)); }
     return s;
   };
-  const ids = new Set(); const walk = (id) => { ids.add(id); T.by[id].kids.forEach(walk); }; walk(T.br[b].root);
-  let sp = 0; for (const id of ids) sp += rk(id) * T.by[id].cost;
-  return { sp, T: tot(T.br[b].root), root: T.by[T.br[b].root] };
+  let sp = 0, all = 0; for (const n of b.nodes) { sp += rk(n.id) * n.cost; if (n.par == null) all += tot(n.id); }
+  return { sp, T: all, root: T.by[b.root] };
 }
 // 가지 문장 (T15h 안 C): 뿌리 그림을 담은 육각. 테두리는 그 가지에 쓴 포인트만큼 위에서부터 그려지고(남은 테두리는 점),
 // 다 찍으면 무기 색으로 차고 한 겹 더. 방금 찍은 가지는 테두리가 이어 그려진다(p0 → p1)
@@ -1986,59 +1965,44 @@ function skLineEm(bp, p0) {
 const skPt = (n, cls) => `<svg class="skpt${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${skHex(11)}"/>${n ? `<text x="12" y="12.5">${n}</text>` : ''}</svg>`;
 const skLineSt = (bp) => (bp.sp > 0 ? ' on' : '') + (bp.sp >= bp.T ? ' full' : '');
 const eulReul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
+const euRo = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00, b = c >= 0 && c < 11172 ? c % 28 : 0; return w + (b && b !== 8 ? '으로' : '로'); };
 const unNeun = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '은' : '는'); };
-/* T37 가지 중심 스킬 창 (사용자 2026-12-13): 첫 화면은 가지만(문장 + 이름 + 노드 점), 개수에 따른 도형으로 놓음(3 삼각형, 4 마름모, 5 오각형).
-   가지를 누르면 가지 화면: 위에 가지 탭 줄(맨 왼쪽은 첫 화면으로, 도형 모양 점), 가운데 그 가지의 나무를 크게(열은 많아야 2개라 이름이 늘 보임), 아래 설명 칸.
-   창 높이는 그 무기의 가장 깊은 가지에 맞춰 고정(첫 화면·가지를 바꿔도 출렁이지 않음). 창을 열면 늘 첫 화면 */
-const SK_TAB = 40, SK_GAP = 10, skDetH = () => (innerHeight < 700 ? 128 : 148);   // 가지 화면의 탭 줄 높이(CSS 와 같게), 사이 간격, 설명 칸 높이(작은 화면은 줄임)
-const skCanBr = (w, bi) => C.SKILLS[w.type].br[bi].ids.some((id) => C.skillInfo(w, id).can);
-// 가지 화면에 들어갈 때 고를 노드: 이 무기에서 마지막에 찍은 노드가 이 가지에 있으면 그것, 아니면 찍을 수 있는 첫 노드, 없으면 뿌리
-function skPick(w, bi) {
-  const T = C.SKILLS[w.type], ids = T.br[bi].ids, m = skMem.get(w);
-  if (m && T.by[m] && T.by[m].br === bi) return m;
+const SK_TAB = 34, SK_GAP = 10, skDetH = () => (innerHeight < 700 ? 128 : 148);   // 형태 이름표 줄 높이(CSS .skfoot 과 같게), 사이 간격, 설명 칸 높이(작은 화면은 줄임)
+// 창을 열 때 고를 노드: 이 무기에서 마지막에 찍은 노드, 없으면 찍을 수 있는 첫 노드, 없으면 뿌리
+function skPick(w) {
+  const ids = skForm(w).ids, m = skMem.get(w);
+  if (m && ids.includes(m)) return m;
   return ids.find((id) => C.skillInfo(w, id).can) || ids.find((id) => { const i = C.skillInfo(w, id); return !i.locked && i.rank < i.max; }) || ids[0];
 }
-// 도형 꼭짓점 (단위): 0번이 위 가운데, 시계 방향. 3 = 삼각형, 4 = 마름모, 5 = 오각형
-const skPoly = (n) => Array.from({ length: n }, (_, j) => { const a = (-90 + 360 * j / n) * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; });
-// 첫 화면으로 가는 탭의 그림: 가지 수만큼의 점을 그 도형으로 잇는다
-function skShapeIc(n) {
-  const P = n > 1 ? skPoly(n).map(([x, y]) => [12 + 8.5 * x, 12.6 + 8.5 * y]) : [[12, 12]];
-  const d = P.map((p, j) => (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('') + 'Z';
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="${d}"/>${P.map((p) => `<path class="sk" d="M12 12.6L${p[0].toFixed(1)} ${p[1].toFixed(1)}"/>`).join('')}${P.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}</svg>`;
-}
 const skHexC = (c, r) => { let p = ''; for (let j = 0; j < 6; j++) { const a = (-90 + 60 * j) * Math.PI / 180; p += (j ? 'L' : 'M') + (c + r * Math.cos(a)).toFixed(2) + ' ' + (c + r * Math.sin(a)).toFixed(2); } return p + 'Z'; };
-// 첫 화면의 큰 가지 문장: 작은 문장(skLineEm)과 같은 말투. 찍을 수 있는 노드가 있으면 바깥 점선 테가 숨 쉼(노드의 찍을 수 있음과 같은 말투)
-function skBigEm(bp, can) {
-  const sp = bp.sp, T = bp.T, full = sp >= T, h = skHexC(30, 24);
-  let s = `<svg class="skhx" viewBox="0 0 60 60" aria-hidden="true">${can ? `<path class="hc" d="${skHexC(30, 29)}"/>` : ''}${full ? `<path class="hl" d="${skHexC(30, 28)}"/>` : ''}<path class="hb" d="${h}"/>${full ? `<path class="hf" d="${h}"/>` : ''}<path class="h0" d="${h}"/>`;
-  if (sp > 0) s += `<path class="h1" pathLength="${T}" stroke-dasharray="${sp} ${T}" d="${h}"/>`;
-  return s + `</svg><span class="skic">${skIcon(bp.root)}</span>`;
+// 진화 창의 큰 형태 문장: 작은 문장(skLineEm)과 같은 말투
+function skBigEm(root) {
+  return `<svg class="skhx" viewBox="0 0 60 60" aria-hidden="true"><path class="hb" d="${skHexC(30, 24)}"/><path class="h0" d="${skHexC(30, 24)}"/></svg><span class="skic">${skIcon(root)}</span>`;
 }
-// 배치 (가지 화면): 그 가지의 나무. 높이는 무기 전체의 가장 깊은 가지로 고정하고, 얕은 가지는 줄 간격을 조금 넓혀 가운데에 둔다
-function skLayout(w, bi) {
-  const T = C.SKILLS[w.type], cmp = innerHeight < 700, B = T.br[bi];
+// 배치: 잎(갈래 끝) 수만큼 열을 나누고 부모는 자식들 가운데, 본 가지 옆에 곁가지. 높이는 그 형태의 깊이만큼
+function skLayout(w) {
+  const T = C.SKILLS[w.type], cmp = innerHeight < 700, B = skForm(w), roots = B.ids.filter((id) => T.by[id].par == null);
   const ow = (elO && elO.clientWidth) || (elO && elO.parentElement && elO.parentElement.clientWidth) || innerWidth;
   const W = Math.max(240, Math.min(380, ow - 32) - 27 + 8);   // 창(최대 380, 바깥 여백 16) - 테두리·안쪽 여백 + 나무의 -4px 여백
   const lf = {}, leaves = (id) => (lf[id] = T.by[id].kids.length ? T.by[id].kids.reduce((a, k) => a + leaves(k), 0) : 1);
-  const cols = leaves(B.root), cw = Math.min(W / cols, 150), x0 = (W - cw * cols) / 2;
+  const cols = roots.reduce((a, id) => a + leaves(id), 0), cw = Math.min(W / cols, 150), x0 = (W - cw * cols) / 2;
   const pos = {};
   const place = (id, c0) => { let c = c0; for (const k of T.by[id].kids) { place(k, c); c += lf[k]; } pos[id] = { x: x0 + (c0 + lf[id] / 2) * cw }; };
-  place(B.root, 0);
-  const D = Math.max(...T.nodes.map((n) => n.dp)), Db = Math.max(...B.ids.map((id) => T.by[id].dp));
+  { let c = 0; for (const id of roots) { place(id, c); c += lf[id]; } }
+  const D = Math.max(...B.ids.map((id) => T.by[id].dp));
   let sz = cmp ? 46 : 52, names = true;
   const top = 10 + Math.round(sz * 0.55), bot = Math.round(sz * 0.55) + (cmp ? 36 : 40);
   let sp = sz + (cmp ? 34 : 40);
-  if (D > 1) {   // 창이 화면에 들게: 나무 밖의 창 높이(머리·탭·설명 칸·버튼·여백) 약 336 + 바깥 여백 32
-    const spMax = Math.floor((innerHeight - 220 - skDetH() - top - bot) / (D - 1));   // 나무 밖: 머리·탭·버튼·간격·여백 약 188 + 바깥 여백 32 + 설명 칸
+  if (D > 1) {   // 창이 화면에 들게
+    const spMax = Math.floor((innerHeight - 214 - skDetH() - top - bot) / (D - 1));   // 나무 밖: 머리·이름표·버튼·간격·여백 약 182 + 바깥 여백 32 + 설명 칸
     if (sp > spMax) { sp = Math.max(40, spMax); if (sp < 38 + 26) names = false; sz = Math.max(32, Math.min(sz, sp - (names ? 26 : 12))); }   // 노드를 38 까지 줄여 이름을 지키고, 그래도 안 되면 이름을 뺀다
   }
-  const H = Math.round(top + (D - 1) * sp + bot), yM = H - 10, room = H - top - bot;
-  const spb = Db > 1 ? Math.min(room / (Db - 1), sp * 1.25) : 0, y1 = top + (room - (Db - 1) * spb) / 2;
-  for (const id of B.ids) pos[id].y = y1 + (Db - T.by[id].dp) * spb;
-  return { T, B, W, cw, pos, sz, names, H, yM, cx: W / 2 };
+  const H = Math.round(top + (D - 1) * sp + bot);
+  for (const id of B.ids) pos[id].y = top + (D - T.by[id].dp) * sp;
+  return { T, B, W, cw, pos, sz, names, H };
 }
-function skTree(w, bi) {
-  const L = skLayout(w, bi), T = L.T, B = L.B, P = L.pos, inf = {}, gone = {};
+function skTree(w) {
+  const L = skLayout(w), T = L.T, B = L.B, P = L.pos, inf = {}, gone = {};
   for (const id of B.ids) { const n = T.by[id]; inf[id] = C.skillInfo(w, id); gone[id] = inf[id].reason === 'alt' || (n.par != null && gone[n.par]); }
   const nodes = B.ids.map((id) => T.by[id]);
   const szOf = (n) => L.sz + (skBig(n) ? 2 : 0), ext = (n) => skExt(skBig(n), szOf(n));
@@ -2055,9 +2019,8 @@ function skTree(w, bi) {
   const altMark = (x, y, on) => `<path class="skalt${on ? ' on' : ''}" d="M${f1(x)} ${f1(y - 5)}l5 5l-5 5l-5 -5Z"/>`;
   for (const n of nodes) {
     const p = P[n.id], i = inf[n.id];
-    if (n.par == null) {   // 가지 뿌리: 아래의 뿌리 점으로
-      // 가지 뿌리: 아래의 탭 줄로 내려가 지금 가지 탭에 꽂힌다 (탭 줄이 나무의 뿌리 자리)
-      const y0 = p.y + ext(n) + (L.names ? 20 : 2), yE = L.H + SK_GAP, tx = skTabX(T.br.length, bi, L.W - 8) + 4, yJ = L.H - 8, dx = tx - p.x, r = Math.min(8, Math.abs(dx) / 2);
+    if (n.par == null) {   // 본 가지와 곁가지의 뿌리: 아래의 형태 이름표로 내려가 꽂힌다
+      const y0 = p.y + ext(n) + (L.names ? 20 : 2), yE = L.H + SK_GAP, tx = L.W / 2, yJ = L.H - 8, dx = tx - p.x, r = Math.min(8, Math.abs(dx) / 2);
       br += `<path class="skbrl${i.rank > 0 ? ' on' : ''}${gone[n.id] ? ' gone' : ''}" d="${Math.abs(dx) < 1 ? `M${f1(p.x)} ${f1(y0)}V${yE}` : `M${f1(p.x)} ${f1(y0)}V${f1(yJ - r)}Q${f1(p.x)} ${f1(yJ)} ${f1(p.x + Math.sign(dx) * r)} ${f1(yJ)}H${f1(tx - Math.sign(dx) * r)}Q${f1(tx)} ${f1(yJ)} ${f1(tx)} ${f1(yJ + r)}V${yE}`}"/>`;
       L.rx = tx; L.ry = yE;
     } else {
@@ -2089,112 +2052,30 @@ function skTree(w, bi) {
   }
   return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.rx)}" cy="${L.ry}" r="3.5"/></svg>${nd}</div>`;
 }
-// 탭 줄에서 가지 탭의 가운데 x (탭 줄 기준). CSS 와 같게: 첫 화면 탭 46, 지금 가지 2.8 몫, 다른 가지 1 몫, 사이 4
-function skTabX(n, bi, Wc) {
-  const u = (Wc - 46 - 4 * n) / (n - 1 + 2.8);
-  return 46 + 4 + bi * (u + 4) + u * 1.4;
+// 나무 아래의 형태 이름표: 나무의 뿌리가 꽂히는 자리. 문장 테두리는 쓴 포인트만큼 (방금 찍으면 이어 그려짐)
+function skFoot(w) {
+  const bp = skBrPts(w), n = skGot && C.SKILLS[w.type].by[skGot], p0 = n ? Math.max(0, bp.sp - n.cost) : null;
+  return `<div class="skfoot"><span class="sktb${skLineSt(bp)}${n ? ' nw' : ''}"><span class="skle">${skLineEm(bp, p0)}</span><b>${skForm(w).name}</b><small>${bp.sp}<i>/${bp.T}</i></small></span></div>`;
 }
-// 가지 탭 줄(나무 아래, 엄지가 닿기 쉬운 자리): 맨 왼쪽은 첫 화면(도형 모양 점), 그 뒤로 가지 문장. 지금 가지는 넓어져 이름과 윗줄(나무 뿌리가 꽂힘)(방금 찍으면 문장 테두리가 이어 그려짐), 찍을 수 있는 노드가 있는 가지는 오른쪽 위 작은 점
-function skTabs(w, bi) {
-  const T = C.SKILLS[w.type];
-  return `<div class="sktabs"><button type="button" class="sktb home" data-skb="-1" aria-label="모든 가지">${skShapeIc(T.br.length)}</button>`
-    + T.br.map((b, j) => {
-      const bp = skBrPts(w, j), cur = j === bi, nw = cur && skGot && T.by[skGot].br === j, p0 = nw ? Math.max(0, bp.sp - T.by[skGot].cost) : null;
-      return `<button type="button" class="sktb${skLineSt(bp)}${cur ? ' cur' : ''}${nw ? ' nw' : ''}${skCanBr(w, j) ? ' can' : ''}" data-skb="${j}" aria-label="${b.name}"><span class="skle">${skLineEm(bp, p0)}</span>${cur ? `<b>${b.name}</b>` : ''}</button>`;
-    }).join('') + '</div>';
-}
-// 첫 화면: 가지 칸을 도형 꼭짓점에, 가운데 뿌리 점에서 가지마다 살(쓴 포인트 비율만큼 무기 색으로 참), 꼭짓점끼리 옅은 도형
-function skOver(w, H) {
-  const T = C.SKILLS[w.type], n = T.br.length, cmp = innerHeight < 700, L = skLayout(w, 0), W = L.W;
-  const E = cmp ? 52 : 58, cW = Math.min(112, Math.floor(W / (n > 3 ? 3 : 2.4))), cH = E + 40;   // 칸: 문장 + 이름 + 점 줄
-  const RING = true, Rr = cmp ? 22 : 25;   // 가운데 포인트 고리 (T37. 각성 스킬 버튼이 될 자리, T38)
-  const U = n > 1 ? skPoly(n) : [[0, 0]];
-  const xs = U.map((u) => u[0]), ys = U.map((u) => u[1]), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
-  let rx = n > 1 ? (W - cW) / Math.max(0.01, bx1 - bx0) : 0, ry = n > 1 ? (H - cH - 16) / Math.max(0.01, by1 - by0) : 0;
-  rx = ry = Math.min(rx, ry, 150);   // 정다각형 (가로·세로 반지름 같게)
-  const ox = W / 2 - (bx0 + bx1) / 2 * rx, oy = H / 2 - (by0 + by1) / 2 * ry - (cH - E) / 2;   // 원점(도형의 가운데) 자리. 문장은 칸 위쪽이라 이름·점 몫만큼 올린다
-  const pts = U.map((u) => [ox + u[0] * rx, oy + u[1] * ry]);
-  const f1 = (v) => v.toFixed(1);
-  let sv = `<path class="skovp" d="${pts.map((p, j) => (j ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1])).join('')}Z"/>`, cells = '';
-  T.br.forEach((b, j) => {
-    const bp = skBrPts(w, j), p = pts[j], dx = p[0] - ox, dy = p[1] - oy, dl = Math.hypot(dx, dy), can = skCanBr(w, j);
-    const gone = C.skillInfo(w, b.root).reason === 'alt';
-    // 살은 칸(문장 + 이름 + 점 줄)의 상자에 닿기 전에 멈춘다 (위쪽 칸으로 가는 살이 이름을 지나지 않게)
-    const hw = Math.max(E / 2 + 3, Math.min(cW, b.name.length * 14 + 8) / 2), bx = [p[0] - hw, p[0] + hw], byy = [p[1] - E / 2 - 3, p[1] - E / 2 + cH + 2];
-    const ent = (o, v, r) => (Math.abs(v) < 1e-6 ? -Infinity : Math.min((r[0] - o) / v, (r[1] - o) / v));
-    const te = Math.max(ent(ox, dx, bx), ent(oy, dy, byy)) - 4 / Math.max(1, dl);
-    const ts = RING ? (Rr + 7) / Math.max(1, dl) : 0;
-    if (dl > 1 && (te - ts) * dl > 14) {
-      const k = te, d = `M${f1(ox + dx * ts)} ${f1(oy + dy * ts)}L${f1(ox + dx * k)} ${f1(oy + dy * k)}`, f = bp.T ? bp.sp / bp.T : 0;
-      sv += `<path class="skl0${gone ? ' gone' : ''}" d="${d}"/>${f >= 1 ? `<path class="sklg" d="${d}"/>` : ''}${f > 0 ? `<path class="skl1" pathLength="1" stroke-dasharray="${f.toFixed(2)} 2" d="${d}"/>` : ''}`;
-    }
-    // 점 줄: 깊이마다 하나 (택일은 고른 쪽, 아직 안 골랐으면 앞의 것)
-    const byD = []; for (const id of b.ids) (byD[T.by[id].dp] = byD[T.by[id].dp] || []).push(id);
-    const dots = byD.filter(Boolean).map((g) => { const id = g.find((x) => C.skillRank(w, x) > 0) || g[0], i = C.skillInfo(w, id); return `<i class="${skBig(T.by[id]) ? 'b' : ''}${i.rank >= i.max ? ' full' : i.rank > 0 ? ' on' : ''}"></i>`; }).join('');
-    cells += `<button type="button" class="skbc${skLineSt(bp)}${can ? ' can' : ''}${gone ? ' gone' : ''}${j === skOv ? ' sel' : ''}" data-skc="${j}" aria-label="${b.name} ${bp.sp}/${bp.T}" style="left:${f1(p[0] - cW / 2)}px;top:${f1(p[1] - E / 2)}px;width:${cW}px;--E:${E}px;--i:${j}">`
-      + `<span class="skbe">${skBigEm(bp, can)}</span><b>${b.name}</b><span class="skdots">${dots}</span></button>`;
-  });
-  return `<div class="skov" style="height:${H}px;width:${W}px"><svg class="skln" viewBox="0 0 ${f1(W)} ${H}" aria-hidden="true">${sv}${RING ? skRing(w, ox, oy, Rr) : `<circle class="skroot" cx="${f1(ox)}" cy="${f1(oy)}" r="5"/>`}</svg>${cells}</div>`;
-}
-// 가운데 포인트 고리 (T37 안 2): 다 받을 수 있는 포인트(100강 / 5)만큼 마디. 쓴 포인트는 무기 색, 남은 포인트는 강조색, 아직 못 받은 몫은 점. 가운데에 쓴 포인트
-function skRing(w, cx, cy, R) {
-  const P = C.skillPoints(w), N = Math.floor(C.CFG.maxLv / C.CFG.skEvery), seg = 360 / N, gap = 5, f1 = (v) => v.toFixed(2);
-  const pt = (a) => `${f1(cx + R * Math.cos(a * Math.PI / 180))} ${f1(cy + R * Math.sin(a * Math.PI / 180))}`;
-  let s = `<circle class="skrgb" cx="${f1(cx)}" cy="${f1(cy)}" r="${R - 5}"/>`;
-  for (let j = 0; j < N; j++) {
-    const a0 = -90 + seg * j + gap / 2, a1 = -90 + seg * (j + 1) - gap / 2;
-    s += `<path class="skrg${j < P.spent ? ' sp' : j < P.total ? ' lf' : ''}" d="M${pt(a0)}A${R} ${R} 0 0 1 ${pt(a1)}"/>`;
-  }
-  return s + `<text class="skrgt" x="${f1(cx)}" y="${f1(cy + 1)}">${P.spent}</text>`;
-}
-// 가지 소개 (T37, 사용자 2026-12-13): 첫 화면에서 가지 칸을 누르면 아래 칸에 그 가지의 컨셉. 키는 '무기:가지 이름'
+// 형태 소개 (T37 의 가지 소개에서. 진화 창). 키는 '무기:형태 이름'
 const SK_BRD = {
   'blaster:탄막': '탄띠를 채웠다가 한꺼번에 쏟아붓는 연사. 쉬는 동안 달아오른 포신이 열을 뿜게 하거나, 탄띠를 길게 늘려 오래 쏟아붓습니다.',
-  'blaster:지원 사격': '작은 포탑이 옆에 떠서 옆 레인을 함께 쏩니다. 포탑을 드론으로 바꾸거나, 지원 포탑을 불러 큰 한 방을 날립니다.',
   'blaster:기폭': '탄이 맞을 때마다 빛 파편이 박히고, 가득 차면 터집니다. 파편이 이웃 적에게 옮겨 붙어 연달아 터집니다.',
   'shotgun:강타': '몇 발마다 무거운 슬러그탄이 레인을 꿰뚫고 적을 밀어냅니다. 운이 좋으면 적을 전장 밖으로 날려 버립니다.',
-  'shotgun:용의 숨결': '산탄이 불꽃이 되어 맞은 적을 태우고, 지나간 자리에 불길을 남깁니다. 때때로 용 머리 불길이 레인 끝까지 뻗습니다.',
   'shotgun:함정': '사거리 안에 지뢰를 깔아 다가오는 적을 맞이합니다. 터진 지뢰는 작은 지뢰를 흩뿌리고, 끝에는 크레모아가 됩니다.',
   'laser:끈질긴 빛': '빔이 오래 남아 한 적을 끈질기게 지집니다. 오래 지질수록 세지고, 끝에는 빔이 꺼지지 않습니다.',
-  'laser:프리즘': '빔이 갈라져 옆 레인을 때리고, 하늘의 거울이 먼 레인에 빔을 내리꽂습니다. 끝에는 무지개가 모든 레인을 덮습니다.',
-  'laser:달군 바닥': '빔이 지나간 바닥이 달궈져 위를 지나는 적을 태웁니다. 약해진 적은 빔에 닿는 순간 증발합니다.',
-  'laser:냉동 광선': '빔에 맞을 때마다 냉기가 쌓여 적이 얼어붙습니다. 냉기는 둘레로 번지고, 언 적은 깨지며 파편을 튀깁니다.',
-  'pulse:대폭발': '몇 번에 한 번씩 거대한 파동이 터집니다. 곧바로 한 번 더 터지게 하거나, 지나간 자리에 빛의 고리를 남깁니다.',
-  'pulse:공전': '무기 둘레를 도는 구체가 닿는 적을 때립니다. 파동마다 구체도 작게 울리고, 때로는 날아가 강한 적에게 부딪힙니다.',
+  'laser:프리즘': '빔이 뚫은 적마다 갈라져 옆 레인을 때립니다. 하늘의 거울이 먼 레인에 빔을 내리꽂고, 끝에는 무지개가 모든 레인을 덮습니다.',
   'pulse:특이점': '무기 둘레의 역장이 적을 앞으로 끌어 모읍니다. 모인 적을 한 점으로 짓눌러 터뜨리거나, 직접 튕겨 날려 보냅니다.',
-  'pulse:파문': '파동이 멈추지 않고 전장 위로 멀리 퍼져 나갑니다. 전장 끝에 닿은 물결은 튕겨 내려오며 한 번 더 때립니다.',
   'pulse:보루': '파동 범위에 막을 쳐 기지를 지킵니다. 막이 피해를 막아 주고, 시간 물결로 다른 무기를 빠르게 합니다.',
   'mortar:초토화': '무기 칸을 두 번 눌러 핵탄두를 쏩니다. 충격파로 적을 밀어내고, 더 자주 쏘거나 낙진 구름을 남깁니다.',
-  'mortar:항공 지원': '포탄이 레인을 따라 여러 발로 나뉘어 떨어집니다. 때때로 폭격기가 날아와 레인마다 폭탄을 떨굽니다.',
-  'mortar:미사일': '포탄이 빗나가지 않는 미사일로 바뀝니다. 작은 탄두로 갈라지고, 두 발씩 쏘아 여러 적을 노립니다.',
   'mortar:땅울림': '포탄이 터진 자리에서 땅이 갈라져 넓게 때립니다. 전장 전체를 흔들어 적을 멈춰 세우거나, 박혔다가 늦게 크게 터뜨립니다.',
-  'tesla:폭풍': '공격하다 보면 하늘에서 낙뢰가 떨어지고 그 자리에 전기장이 남습니다. 끝에는 먹구름이 쉬지 않고 낙뢰를 내립니다.',
   'tesla:갈래 번개': '번개가 더 많은 적에게 옮겨 가고, 옮겨 갈 때 덜 약해집니다. 처음부터 여러 적을 노리기도 합니다.',
-  'tesla:전깃줄': '번개가 옮겨 간 적 사이에 전기 줄이 남아 닿는 적을 지집니다. 줄은 길고 굵어지고, 사라질 때 방전합니다.',
   'tesla:떠돌이 번개': '천천히 떠가는 번개 구체를 띄워 둘레를 지집니다. 구체가 둘로 갈라져 터지거나, 적을 삼키며 커집니다.',
-  'rail:연쇄 처치': '적을 잡고 남은 피해가 다음 적에게 넘어갑니다. 잡을수록 다음 저격이 빨라져 잇달아 사냥합니다.',
   'rail:표적': '레이저로 한 적을 고정해 쓰러질 때까지 노립니다. 맞을수록 그 적은 모든 무기에게 약해지고 금이 갑니다.',
-  'rail:겹쳐 쏘기': '한 번 저격할 때 더 많은 발을 쏩니다. 같은 적에게 한 발 더, 다른 적에게도, 끝에는 여럿을 한꺼번에 쏩니다.',
-  'rail:탐지': '표적 앞 바닥에 표지기를 박습니다. 원 안의 적은 모든 무기에게 치명타를 잘 맞고, 표지기는 사라질 때 터집니다.',
+  'rail:연쇄 처치': '적을 잡고 남은 피해가 다음 적에게 넘어갑니다. 잡을수록 다음 저격이 빨라져 잇달아 사냥합니다.',
   'acid:녹아내림': '부식 한 겹마다 받는 피해가 더 커집니다. 약해진 적은 웅덩이에서 녹아 버리고, 무기 칸을 두 번 눌러 왕수를 뿌립니다.',
-  'acid:궂은 날씨': '적이 몰린 레인에 산성비를 내립니다. 비를 맞은 적은 부식이 빨리 쌓이고, 끝에는 비가 두 레인에 내립니다.',
-  'acid:침식': '웅덩이 위의 적을 느리게 합니다. 부식된 적은 모든 무기에게 치명타를 더 잘, 더 아프게 맞습니다.',
   'acid:살아 있는 산': '웅덩이에서 점액 덩이가 기어 나와 적에게 달라붙습니다. 덩이는 번식하고, 모이면 대왕 점액이 됩니다.',
 };
-// 첫 화면에서 고른 가지: 열 때 마지막에 찍은 노드의 가지, 없으면 찍을 수 있는 첫 가지, 없으면 첫 가지
-function skOvPick(w) {
-  const T = C.SKILLS[w.type], m = skMem.get(w);
-  if (m && T.by[m]) return T.by[m].br;
-  const j = T.br.findIndex((b, k) => skCanBr(w, k));
-  return j < 0 ? 0 : j;
-}
-// 첫 화면 아래 칸: 고른 가지의 문장·이름·포인트와 소개. 가지 화면의 설명 칸과 같은 자리·크기
-function skIntroBox(w, j) {
-  const T = C.SKILLS[w.type], b = T.br[j], bp = skBrPts(w, j);
-  return `<div class="skdet skbi" style="height:${skDetH()}px"><div class="skdh"><span class="skbih${skLineSt(bp)}"><span class="skle">${skLineEm(bp, null)}</span></span>`
-    + `<span class="skdn"><b>${b.name}</b><small><span class="skcostl">${skPt(0)}${bp.sp} / ${bp.T}</span></small></span></div>`
-    + `<p class="skbit">${SK_BRD[w.type + ':' + b.name] || ''}</p></div>`;
-}
 // 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
 function skAltIds(w, id) {
   const T = C.SKILLS[w.type], n = T.by[id];
@@ -2226,19 +2107,9 @@ function skDoUp() {   // 고른 노드에 한 랭크 찍기
 }
 function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타나는 첫 그리기 (T14a)
   const w = C.S.slots[skK], d = C.WEAPONS[w.type], P = C.skillPoints(w), T = C.SKILLS[w.type];
-  if (skBr >= T.br.length) skBr = -1;
   const head = `<div class="skhead"><span class="skem">${evoEmbEvo(w.type, d.color, 30)}</span><div class="skti"><h2>스킬</h2><span class="skwn">${d.name}<i>${lvTxt(w)}</i></span></div>
-      <div class="skpts${P.left > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${skPt(0, 'sktok')}${P.left}</b></div></div>`;
-  const BH = SK_TAB + SK_GAP + skLayout(w, 0).H + SK_GAP + skDetH(), an = skAnim ? ' an' : '';   // 가운데 몫의 높이: 첫 화면·가지 화면이 같음
-  skAnim = 0;
-  if (skBr < 0) {   // 첫 화면: 가지만
-    skAsk = null;
-    if (!(skOv >= 0 && skOv < T.br.length)) skOv = skOvPick(w);
-    return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">${head}
-    <div class="skbody ov${an}" style="height:${BH}px">${skOver(w, BH - SK_GAP - skDetH())}${skIntroBox(w, skOv)}</div>
-    <div class="d-acts two"><button type="button" class="btn primary" data-act="skGo">스킬 보기</button><button type="button" class="btn" data-act="skClose">닫기</button></div></div>`;
-  }
-  if (!skSel || !T.by[skSel] || T.by[skSel].br !== skBr) skSel = skPick(w, skBr);
+      <div class="skpts${C.skLeft(w) > 0 ? ' has' : ''}"><small>남은 포인트</small><b>${skPt(0, 'sktok')}${P.left}</b></div></div>`;
+  if (!skSel || !T.by[skSel] || T.by[skSel].br !== T.by[skForm(w).root].br) skSel = skPick(w);
   if (skAsk && (!T.by[skAsk] || !C.skillInfo(w, skAsk).can || !skAltOthers(w, skAsk).length)) skAsk = null;
   const id = skSel, n = T.by[id], t = skBig(n), i = C.skillInfo(w, id), cur = C.skillText(w, id, i.rank), nxt = i.rank < i.max ? C.skillText(w, id, i.rank + 1) : '';
   const prev = n.par != null ? C.skillInfo(w, n.par) : null;
@@ -2250,9 +2121,9 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
   const pips = i.max === 1 ? `<span class="skpips one"><i class="${i.rank ? 'on' : ''}"></i></span>` : `<span class="skpips">${Array.from({ length: i.max }, (_, j) => `<i class="${j < i.rank ? 'on' : ''}"></i>`).join('')}</span>`;
   const noPt = !i.can && !i.locked && i.rank < i.max;   // 포인트가 없을 때는 버튼 글로 알린다 (설명 칸 높이를 고정해 두었으므로 줄을 늘리지 않는다)
   return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">${head}
-    <div class="skbody${an}" style="height:${BH}px">${skTree(w, skBr)}${skTabs(w, skBr)}
+    <div class="skbody">${skTree(w)}${skFoot(w)}
     <div class="skdet" style="height:${skDetH()}px"><div class="skdh"><span class="skdpic t${t}${skSt(i)}">${skNodeSvg(i, t, 40, 15.5, 18.5, false)}<span class="skic">${skIcon(i.node)}</span></span>
-      <span class="skdn"><b>${i.name}</b><small><span class="skltag${skLineSt(skBrPts(w, n.br))}">${T.br[n.br].name}</span>${i.cost > 1 ? `<span class="skcostl">${skPt(i.cost)}한 번에 ${i.cost}점</span>` : ''}</small></span>
+      <span class="skdn"><b>${i.name}</b>${i.cost > 1 ? `<small><span class="skcostl">${skPt(i.cost)}한 번에 ${i.cost}점</span></small>` : ''}</span>
       <span class="skdr">${pips}<small><b>${i.rank}</b>/${i.max}</small></span></div>
       <dl class="skrows">${rows}</dl></div></div>
     <div class="d-acts two"><button type="button" class="btn primary${i.can ? '' : ' off'}" data-act="skUp"${i.can ? '' : ' disabled'}>${noPt ? (P.left > 0 ? `포인트 ${i.cost}점 필요` : '포인트 없음') : (i.cost > 1 ? `찍기 · ${i.cost}점` : '찍기')}</button><button type="button" class="btn" data-act="skClose">닫기</button></div>${skAsk ? skAskHtml(w) : ''}</div>`;
@@ -2536,8 +2407,9 @@ function testHtml() {
     <div class="twp">${ws}</div>
     <div class="wm-sec">장착한 무기 · 기지</div>
     <div class="tgrid">
-      <button type="button" class="btn${off(!any)}" data-act="testMax">모두 100강</button>
+      <button type="button" class="btn${off(!any)}" data-act="testMax">모두 최고 강화</button>
       <button type="button" class="btn${off(!any)}" data-act="testEvo">모두 진화</button>
+      <button type="button" class="btn${off(!(any && S.slots[k].evo))}" data-act="testForm">형태 바꾸기 ${wn}</button>
       <button type="button" class="btn${off(!evo)}" data-act="testSkReset">스킬 초기화</button>
       <button type="button" class="btn${off(!any)}" data-act="testAug">증강 뽑기 ${wn}</button>
       <button type="button" class="btn" data-act="testBMax">기지 100강</button>
@@ -2577,9 +2449,10 @@ function testRun(name, arg) {
       newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500);
       break;
     }
-    case 'testMax': ok = T.maxAll() > 0; m = '모두 100강'; break;
+    case 'testMax': ok = T.maxAll() > 0; m = '모두 최고 강화'; break;
     case 'testEvo': ok = T.evolveAll() > 0; m = '모두 진화'; break;
     case 'testBMax': ok = T.baseMax(); m = '기지 100강'; break;
+    case 'testForm': m = T.form(testSlot()); ok = !!m; break;
     case 'testSkReset': ok = T.resetSkills() > 0; m = '스킬 초기화'; break;
     case 'testT1': case 'testT5': ok = T.addTime(name === 'testT1' ? 60 : 300); m = S.prep ? '웨이브 ' + S.wn : '시간 ' + fmtTime(S.t); break;   // 연결 모드는 웨이브 번호를 올린다
     case 'testBoss': if (S.pendingBoss) return; testBossPick = !testBossPick; Snd.play('tap'); renderOverlay(); return;   // 보스 고르기 목록을 열고 닫는다
@@ -2846,7 +2719,7 @@ function helpWCard(t) {
     <div class="hwt">${icon(t, 30)}<span><b>${d.name}</b><small>${ROLE_LINE[t]}</small></span></div>
     <div class="hwb">${wRangeSvg(t)}<div class="hwd"><p>${d.desc}</p>${d.cap ? `<span class="hwk">한 번에 최대 <b>${d.cap}마리</b></span>` : ''}</div></div>
     <div class="hwr"><i>잘 맞는 파츠</i><span>${fit.length ? fit.map(id => chip(partIcon(id, 15), C.PARTS[id].name)).join('') : '<small>어디에나 비슷함</small>'}</span></div>
-    <div class="hwr"><i>진화 스킬</i><span>${C.SKILLS[t].br.map(l => chip(skIcon(l.nodes[0]), l.name)).join('')}</span></div></div>`;
+    <div class="hwr"><i>진화 형태</i><span>${C.SKILLS[t].br.map(l => chip(skIcon(l.nodes[0]), l.name)).join('')}</span></div></div>`;
 }
 const helpBPick = (t) => `<button type="button" class="hbpb${t === helpB ? ' on' : ''}" data-hb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`;
 // 목차 그림 (묶음마다 하나)
@@ -2909,9 +2782,9 @@ function helpHtml() {
       <p class="hnote">파츠를 고르면 잘 맞는 무기에, 증강을 고를 때는 그 무기와 잘 맞는 증강에 <span class="hfit">${FIT_SVG(12)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
     const up = `<div class="hflow">${hnode('<b class="hgem">◆</b>', `재화 ${C.CFG.upCost}`)}${HARR}${hnode(hbox(icon('blaster', 22) + `<em class="bdg">+${C.CFG.augEvery}</em>`, 'slot'), '강화')}${HARR}${hnode(augs, `${C.CFG.augEvery}강마다 증강`)}</div>
       <p class="hnote">강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다.</p>`;
-    const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '진화' : '100강');
-    const evoH = `<div class="hflow">${evoNode(false, '+100')}${HARR}${evoNode(true, '★+0')}${HARR}${hnode(augs, '5강마다 스킬')}</div>
-      <p class="hnote">100강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 0강으로 돌아가지만 능력은 그대로이고, 강화 비용은 ${C.CFG.evoUp}입니다. 5강마다 스킬 포인트 1개(모두 20개)를 받아 스킬 줄을 키웁니다. 거래로 0강 아래까지 떨어지면 진화가 풀려 100강 무기가 되고, 스킬은 사라집니다.</p>`;
+    const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
+    const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
+      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.maxLv}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
     const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
       <p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
     body = sec('상점', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);
@@ -3050,7 +2923,7 @@ function renderOverlay() {
   }
   if (!h && mode === 'play' && S && evoK >= 0) {        // 진화 창
     const w = S.slots[evoK];
-    if (!w || w.evo || w.lv < C.CFG.maxLv) evoK = -1; else h = evoHtml();
+    if (!w || w.evo || w.lv < C.CFG.evoLv) evoK = -1; else h = evoHtml();
   }
   if (!h && mode === 'play' && S && swK >= 0) {         // 무기 교체 창
     const w = S.slots[swK];
@@ -3361,7 +3234,7 @@ function openForge(t) {
   if (t === 'm') openM(); else if (t === 'b' || k < 0) openB(); else openW(k);
 }
 function closeW() { augOpen = false; wmodal = -1; bmodal = false; wpick = -1; wpickNew = -1; msg = ''; meltMode = false; meltAllArm = false; meltSet.clear(); last = 0; renderAll(); }
-function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 개수는 규칙 쪽 계산을 그대로 쓴다 (진화한 무기는 비용이 다르다)
+function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 재화는 규칙 쪽 계산을 그대로 쓴다
   if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${fmtInt(C.upgradeInfo(t).cost)}이 필요합니다.`, true);
   else if (r.reason === 'max') say('이미 최대 강화입니다.', true);
   updateWInfo();
@@ -3419,8 +3292,7 @@ function doUpgrade(k, h) {   // h: 꾹 누르기 반복 중 (실패는 칩을 �
   renderOverlay();
   if (wmodal >= 0 && (!h || r.success)) forgeUpFx(r.success, v0, C.stats(w).dmg, 'dmg', h);
   if (r.point) skPointFx(k);   // 진화한 무기가 포인트를 받으면 짧은 연출 뒤에 스킬 창이 열린다
-  if (r.drop && !r.devo && !h) { say(`강화 실패. 도박사의 대가로 단계가 1 내려갔습니다. (${r.evo ? '★' : ''}+${r.lv})`, true); updateWInfo(); }
-  drainEvq();
+  if (r.drop && !h) { say(`강화 실패. 도박사의 대가로 단계가 1 내려갔습니다. (${r.evo ? '★' : ''}+${r.lv})`, true); updateWInfo(); }
   return r;
 }
 /* ---------- 스킬 포인트를 받은 순간 (T14a): 짧은 연출 뒤에 스킬 창 ----------
@@ -3445,7 +3317,7 @@ function skFxEnd(fx) {
   skFx = null;
   const S = C.S, k = S === fx.S ? S.slots.indexOf(fx.w) : -1;
   if (k < 0 || !fx.w.evo || S.over || mode === 'over') return;
-  skK = k; skSel = null; skBr = -1; skOv = -1; skIntro = true;
+  skK = k; skSel = null; skIntro = true;
   Snd.play('aug'); renderOverlay();
 }
 const skLock = (ev) => performance.now() - skOpenAt < SKFX.lock || (ev.detail > 0 && downAt < skOpenAt);
@@ -3643,7 +3515,6 @@ function holdStep(now) {
   h.n++;
   const wait = now - h.run < HOLD.fast ? HOLD.i1 : HOLD.i2;
   const r = h.act === 'wup' ? doUpgrade(wmodal, h) : doBaseUpgrade(h);
-  if (r && r.devo) h.why = '';
   h.next += wait;
   if (hkv && hkv.act === h.act) { hkv.bump = 1; hkv.cnt = h.n; }
   if (C.S && C.S.pendingAug) {   // 증강 차례(T17a): 반복을 끝내고 증강 창을 바로 띄운다. 손을 뗄 때의 click 은 버려 증강이 눌리지 않게 한다
@@ -4401,7 +4272,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'opts': optsFrom = mode; Snd.play('tap'); renderOverlay(); return;
@@ -4453,7 +4324,6 @@ function act(name) {
       banner(C.PACTS[r.id].name);
       if (r.id === 'relic' || (r.id === 'focus' && r.moved)) say(pactToast(r));
       if (r.pick) fcSel = -1;   // 집중: 사라질 무기를 고르는 창이 이어서 뜬다
-      drainEvq(r.devo);   // 부수 결과(인벤토리 변화)는 알림으로 따로 알린다
       return;
     }
     case 'fcOk': {                           // 집중: 고른 무기를 보낸다
@@ -4549,7 +4419,7 @@ function act(name) {
     case 'bequip': if (sel && sel.from === 'inv') equipBasePart(sel.i); return;
     case 'bopen': openB(); return;
     case 'bandOpen': bandTap(-1); return;   // 기지 띠 (T44): 고른 물건이 있으면 그것을 놓고, 없으면 대장간 기지 탭
-    case 'evoOpen': if (wmodal >= 0) { evoK = wmodal; Snd.play('tap'); renderOverlay(); } return;
+    case 'evoOpen': if (wmodal >= 0) { evoK = wmodal; evoF = -1; Snd.play('tap'); renderOverlay(); } return;
     case 'evoClose': evoK = -1; Snd.play('tap'); renderOverlay(); return;
     case 'swOpen': if (wmodal >= 0 && S.slots[wmodal]) { swK = wmodal; swT = null; Snd.play('tap'); renderOverlay(); } return;   // 무기 교체 창 (T13f)
     case 'swClose': swK = -1; swT = null; Snd.play('tap'); renderOverlay(); return;
@@ -4563,7 +4433,7 @@ function act(name) {
     }
     case 'evoOk': {
       if (evoK < 0) return;
-      const k = evoK, w = S.slots[k], r = C.evolve(k);
+      const k = evoK, w = S.slots[k], r = C.evolve(k, evoF);
       if (!r.ok) { if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${C.CFG.evoCost}이 필요합니다.`, true); return; }
       evoK = -1;
       closeW();                                 // 무기 창에서 눌렀다면 닫고, 그 무기 칸에서 진화 연출을 한다
@@ -4573,9 +4443,8 @@ function act(name) {
     case 'skOpen': {
       const k = wmodal >= 0 ? wmodal : sel && sel.from === 'slot' ? sel.k : -1;
       if (k < 0 || !S.slots[k] || !S.slots[k].evo) return;
-      skK = k; skSel = null; skBr = -1; skOv = -1; Snd.play('tap'); renderOverlay(); return;
+      skK = k; skSel = null; Snd.play('tap'); renderOverlay(); return;
     }
-    case 'skGo': if (skK < 0 || skBr >= 0 || skOv < 0) return; skBr = skOv; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return;
     case 'skClose': skK = -1; skSel = null; skAsk = null; Snd.play('tap'); renderAll(); return;
     case 'skUp': {
       if (skK < 0 || !skSel) return;
@@ -4643,8 +4512,7 @@ $('#app').addEventListener('click', (ev) => {
   if (b.id === 'speedBtn') { if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
-  if (ds.skc != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skc; if (j === skOv) { skBr = j; skSel = null; skAnim = 1; } else skOv = j; Snd.play('tap'); renderOverlay(); return; }   // 첫 화면의 가지 칸: 누르면 아래에 소개, 한 번 더 누르면 그 가지로 (T37)
-  if (ds.skb != null) { if (skK < 0 || skAsk || skLock(ev)) return; const j = +ds.skb; if (j === skBr) return; if (j < 0) skOv = skBr; skBr = j; skSel = null; skAnim = 1; Snd.play('tap'); renderOverlay(); return; }   // 스킬 창 가지 (T37)
+  if (ds.evf != null) { if (evoK < 0) return; evoF = +ds.evf; Snd.play('tap'); renderOverlay(); return; }   // 진화 창의 형태 (T53c)
   if (ds.ar) {   // 다음 웨이브 확인 창의 줄: 그 일을 하는 곳으로
     const L = prepAsk ? askList() : [], r = L.find(o => o.id === ds.ar); if (!r) return;
     askEnd(); Snd.play('tap');
@@ -4685,7 +4553,7 @@ $('#app').addEventListener('click', (ev) => {
   }
   if (ds.bxi != null) { if (boxRes) { boxSel = +ds.bxi; Snd.play('tap'); renderOverlay(); } return; }
   if (ds.act) {
-    if ((ds.act === 'skUp' || ds.act === 'skClose' || ds.act === 'skGo') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
+    if ((ds.act === 'skUp' || ds.act === 'skClose') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
     if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; }
     if (chHold() && PREP_LOCK.has(ds.act)) return;   // 도전을 막은 연출과 보상 카드 동안: 상점·대장간 등은 카드를 받은 뒤에
     if (ds.act === 'bandOpen') { const q = ev.target.closest('[data-bp]'); bandTap(q ? +q.dataset.bp : -1); return; }
@@ -12669,7 +12537,6 @@ function frame(ts) {
     if (S.slotDirty) { S.slotDirty = false; renderWeapons(); }
     if (S.abfx && S.abfx.length) { for (const a of S.abfx.splice(0)) abHitFx(a.kind, a.i); }
     if (S.notes && S.notes.length) say(S.notes.splice(0).join('<br>'), true);
-    if (S.evq && S.evq.length) drainEvq();
     if (S.revived) { S.revived = false; say('<b>비상 방벽</b>이 기지를 지켰습니다. 방벽 파츠는 사라졌습니다.'); }
     if (S.newDrop && !chR) { S.newDrop = false; legendScan(); }                 // 기다리던 보상이 늦게 들어올 때도 알림 글은 없다
     if (S.over) gameOver();

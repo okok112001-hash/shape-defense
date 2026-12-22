@@ -27,7 +27,9 @@ async def setup(b, TH, SK):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+    if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]')
+    await pg.wait_for_timeout(500)
     await pg.evaluate(f"""(()=>{{const S=Core.S;S.cheat.god=true;const w=S.slots[2];w.type='rail';w.evo=true;w.lv=100;w.hi=100;w.skp=20;w.sk={SK};w.augs=[];w.parts=[null,null,null];const b=S.m3;for(let r=0;r<4;r++){{const o=b.g[r*b.C+2];if(o){{o.s='rail';o.st=0;}}}}Core.dirty(w);S.slotDirty=true;if(S.prep&&S.prep.rdy)S.prep.rdy=0.01;setInterval(()=>{{for(const e of Core.S.enemies)if(!e.__b){{e.__b=1;e.maxHp*=1e6;e.hp=e.maxHp;e.speed*=0.5;}}}},30);
       for(let k=0;k<5;k++)if(k!==2&&S.slots[k])S.slots[k].cd=1e9;}})()""")   # 다른 무기는 쏘지 않게 (적이 남아 있게)
     return c, pg, errs

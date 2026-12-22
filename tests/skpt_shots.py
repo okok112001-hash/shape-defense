@@ -27,10 +27,12 @@ async def setup(b, TH, rm):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
-    # 정비로: 적을 다 나오게 하고 지운다. 강화 100%, 조각 넉넉히. 0번 무기는 진화 +3 (5강에서 포인트)
+    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+    if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]')
+    await pg.wait_for_timeout(700)
+    # 정비로: 적을 다 나오게 하고 지운다. 강화 100%, 재화 넉넉히. 0번 무기는 진화 53강 (55강에서 포인트)
     await pg.evaluate("""(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.cheat.succ=true;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;
-      const w=S.slots[0];w.evo=true;w.sk={};w.lv=3;w.hi=3;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
+      const w=S.slots[0];w.evo=true;w.form=0;w.sk={};w.lv=53;w.hi=53;w.skp=0;Core.dirty(w);S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)
     await pg.tap('#forgeBtn'); await pg.wait_for_timeout(300)
@@ -44,59 +46,56 @@ async def checks(b, TH):
     ev = ev_(pg)
     st = lambda: ev("(()=>{const w=Core.S.slots[0];return {lv:w.lv,skp:w.skp,spent:Object.values(w.sk).reduce((a,b)=>a+b,0),sk:!!document.querySelector('.modal.skm'),fg:!!document.querySelector('.modal.fg:not(.fgout)')}})()")
     D = 0.45 if RM else 0.7
-    # 1) 4강 -> 5강(포인트) 를 누르고 연출 동안 같은 자리를 연타
+    # 1) 54강 -> 55강(포인트) 를 누르고 연출 동안 같은 자리를 연타
     await pg.tap('[data-act=wup]'); await pg.wait_for_timeout(200)
-    check((await st())['lv'] == 4, '4강')
+    check((await st())['lv'] == 54, '54강')
     bx = await ev("(()=>{const r=document.querySelector('[data-act=wup]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
     t0 = await ev("performance.now()")
     await pg.tap('[data-act=wup]')
-    s = await st(); check(s['lv'] == 5 and s['skp'] == 1 and not s['sk'] and s['fg'], f'5강에서 포인트, 스킬 창은 아직 {s}')
+    s = await st(); check(s['lv'] == 55 and s['skp'] == 1 and not s['sk'] and s['fg'], f'55강에서 포인트, 스킬 창은 아직 {s}')
     has_cv = await ev("!!document.getElementById('skFxCv') && !document.getElementById('skFxCv').hidden")
     check(has_cv != RM, '별빛 캔버스 ' + ('없음 (움직임 줄이기)' if RM else '있음'))
     check(await ev("!!document.querySelector('[data-act=skOpen].skglow')"), '스킬 버튼이 밝아짐')
     n = 0
     while await ev(f"performance.now()-{t0}") < D * 1000 - 90:
         await pg.touchscreen.tap(bx[0], bx[1]); n += 1; await pg.wait_for_timeout(40)
-    s = await st(); check(s['lv'] == 5 and not s['sk'], f'연출 중 연타 {n}번: 강화 안 됨, 창 아직 {s}')
+    s = await st(); check(s['lv'] == 55 and not s['sk'], f'연출 중 연타 {n}번: 강화 안 됨, 창 아직 {s}')
     await pg.wait_for_function("!!document.querySelector('.modal.skm')", polling=5, timeout=2000)
     open_ms = await ev(f"performance.now()-{t0}")
     check(D * 1000 - 20 <= open_ms <= D * 1000 + 200, f'스킬 창이 연출 뒤에 뜸 ({open_ms:.0f}ms)')
     check(await ev("!!document.querySelector('.modal.skm.skrise')"), '스킬 창이 떠오르며 나타남')
-    # 2) 창이 뜬 뒤 0.4초 안의 가지 누름은 무시 (T37: 창은 첫 화면(가지만)으로 열림)
+    # 2) 창이 뜬 뒤 0.4초 안의 찍기 누름은 무시
     ctr = lambda q: ev(f"(()=>{{const r=document.querySelector({q!r}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()")
-    nd = await ctr('[data-skc="1"]')   # 좌표로 바로 누른다 (pg.tap 은 떠오르는 연출이 멈출 때까지 기다린다)
+    nd = await ctr('[data-act=skUp]')   # 좌표로 바로 누른다 (pg.tap 은 떠오르는 연출이 멈출 때까지 기다린다)
     ta = await ev("performance.now()")
     k = 0
     while await ev(f"performance.now()-{ta}") < 300:
         await pg.touchscreen.tap(nd[0], nd[1]); k += 1
     el = await ev(f"performance.now()-{ta}")
-    s = await st(); check(s['spent'] == 0 and s['sk'], f'창이 뜬 뒤 {el:.0f}ms 안의 가지 누름 {k}번: 포인트 안 씀 {s}')
-    check(await ev("!!document.querySelector('.skov') && !document.querySelector('[data-act=skUp]') && !document.querySelector('[data-skc=\"1\"].sel')"), '0.4초 안의 가지 누름은 무시 (첫 화면 그대로)')
+    s = await st(); check(s['spent'] == 0 and s['sk'], f'창이 뜬 뒤 {el:.0f}ms 안의 찍기 {k}번: 포인트 안 씀 {s}')
     await pg.wait_for_timeout(450)
-    await pg.tap('[data-act=skGo]'); await pg.wait_for_timeout(150)
     await pg.tap('[data-act=skUp]'); await pg.wait_for_timeout(150)
     s = await st(); check(s['spent'] == 1, f'0.4초 뒤 찍기는 됨 {s}')
     await pg.tap('[data-act=skClose]'); await pg.wait_for_timeout(250)
     check((await st())['fg'], '닫으면 대장간으로')
     # 3) 손가락이 닿아 있으면 뗄 때까지 창이 뜨지 않고, 그 누름의 click 은 아무것도 하지 않음
-    await ev("(()=>{const w=Core.S.slots[0];w.lv=9;w.hi=9;Core.dirty(w);})()")
+    await ev("(()=>{const w=Core.S.slots[0];w.lv=59;w.hi=59;Core.dirty(w);})()")
     await pg.tap('[data-fw="1"]'); await pg.wait_for_timeout(200); await pg.tap('[data-fw="0"]'); await pg.wait_for_timeout(250)
     bx = await ev("(()=>{const r=document.querySelector('[data-act=wup]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
     skx = await ev("(()=>{const r=document.querySelector('[data-act=skOpen]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
     cdp = await c.new_cdp_session(pg)
     await pg.tap('[data-act=wup]'); await pg.wait_for_timeout(150)
-    s = await st(); check(s['lv'] == 10 and s['skp'] == 2 and not s['sk'], f'10강 포인트 {s}')
+    s = await st(); check(s['lv'] == 60 and s['skp'] == 2 and not s['sk'], f'60강 포인트 {s}')
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': bx[0], 'y': bx[1]}]})
     await pg.wait_for_timeout(int(D * 1000) + 400)
     s = await st(); check(not s['sk'], f'손가락이 닿아 있는 동안은 창이 안 뜸 {s}')
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     await pg.wait_for_timeout(250)
-    s = await st(); check(s['sk'] and s['lv'] == 10 and s['spent'] == 1, f'떼면 창이 뜨고 그 누름은 무시됨 {s}')
+    s = await st(); check(s['sk'] and s['lv'] == 60 and s['spent'] == 1, f'떼면 창이 뜨고 그 누름은 무시됨 {s}')
     await pg.wait_for_timeout(400); await pg.tap('[data-act=skClose]'); await pg.wait_for_timeout(250)
     # 4) 스킬 버튼으로 직접 열면 바로 뜨고 바로 찍힘
     await pg.tap('[data-act=skOpen]'); await pg.wait_for_timeout(60)
     s = await st(); check(s['sk'] and not await ev("!!document.querySelector('.modal.skm.skrise')"), '스킬 버튼: 바로 열림 (떠오르는 연출 없음)')
-    await pg.tap('[data-act=skGo]'); await pg.wait_for_timeout(60)
     await pg.tap('[data-act=skUp]'); await pg.wait_for_timeout(100)
     s = await st(); check(s['spent'] == 2, f'스킬 버튼으로 연 창은 바로 찍힘 {s}')
     await pg.wait_for_timeout(300)
@@ -107,7 +106,7 @@ async def checks(b, TH):
 async def shots(b, TH):
     c, pg, errs = await setup(b, TH, RM)
     ev = ev_(pg)
-    await pg.tap('[data-act=wup]'); await pg.wait_for_timeout(300)   # 4강
+    await pg.tap('[data-act=wup]'); await pg.wait_for_timeout(300)   # 54강
     cdp = await c.new_cdp_session(pg)
     await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', {'playbackRate': SLOW})
     await ev(f"""(()=>{{const o=performance.now.bind(performance),b=o();performance.now=()=>b+(o()-b)*{SLOW};
