@@ -56,14 +56,14 @@ async def main():
             await tap('[data-act=shopNo]'); check(await ev("document.querySelector('#overlay').hidden&&!document.querySelector('#shopBtn').classList.contains('hint')"), f'{th}: 닫기, 본 뒤에는 빛 없음'); await shot('inv')
             # 한 번에 열기: 연출 뒤 목록
             await tap(f"[data-inv=\"{await ev('Core.S.inv.findIndex(o=>o&&o.id===`sbox`)')}\"]"); await shot('box_sel'); await tap('[data-act=useItem]', 400); await shot('box_qty')
-            check(await ev("document.querySelector('.qty b').textContent==='2'"), f'{th}: 몇 개 열지, 기본 모두'); await tap('[data-act=pouchOk]', 2000); await shot('box_roll')
-            check(await ev("!document.querySelector('#vlt').hidden"), f'{th}: 금고 연출 하나'); await pg.touchscreen.tap(VW / 2, VH / 2); await pg.wait_for_timeout(2600); await shot('box_pop')
-            await pg.touchscreen.tap(VW / 2, VH / 2); await pg.wait_for_timeout(1600); await shot('box_res')
+            check(await ev("document.querySelector('.qty b').textContent==='2'"), f'{th}: 몇 개 열지, 기본 모두'); await tap('[data-act=pouchOk]', 700); await shot('box_roll')
+            check(await ev("!document.querySelector('#vlt').hidden"), f'{th}: 금고 연출 하나'); await pg.touchscreen.tap(VW / 2, 30); await pg.wait_for_timeout(1300); await shot('box_pop')
+            await pg.wait_for_function("document.querySelector('#vlt').hidden", timeout=6000); await pg.wait_for_timeout(300); await shot('box_res')
             check(await ev("document.querySelectorAll('.bx-c').length===2&&!Core.S.inv.some(o=>o&&o.id==='sbox')"), f'{th}: 결과 목록 2개'); await tap('[data-act=boxNo]')
             # 보급형 셋을 모두 일반으로: 모두 녹이기
             await ev("(()=>{const w=Core.BOX_W.pbox;w._=w.slice();w[1]=w[2]=w[3]=0})()"); await pg.wait_for_timeout(200)
-            await tap(f"[data-inv=\"{await ev('Core.S.inv.findIndex(o=>o&&o.id===`pbox`)')}\"]"); await tap('[data-act=useItem]', 400); await tap('[data-act=pouchOk]', 700)
-            await pg.touchscreen.tap(VW / 2, VH / 2); await pg.wait_for_timeout(2600); await pg.touchscreen.tap(VW / 2, VH / 2); await pg.wait_for_timeout(1600); await shot('box_common')
+            await tap(f"[data-inv=\"{await ev('Core.S.inv.findIndex(o=>o&&o.id===`pbox`)')}\"]"); await tap('[data-act=useItem]', 400); await tap('[data-act=pouchOk]', 500)
+            await pg.wait_for_function("document.querySelector('#vlt').hidden", timeout=6000); await pg.wait_for_timeout(300); await shot('box_common')
             n0 = await ev("Core.S.inv.filter(Boolean).length"); await tap('[data-act=boxMelt]'); check(await ev(f"Core.S.inv.filter(Boolean).length==={n0}-3&&Core.S.melt===60"), f'{th}: 일반 3개 모두 녹이기'); await shot('box_melted')
             await tap('[data-act=boxNo]'); await ev("(()=>{const w=Core.BOX_W.pbox;for(let i=0;i<4;i++)w[i]=w._[i];delete w._})()")
             # 강화는 재화로
