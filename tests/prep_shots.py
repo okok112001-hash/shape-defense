@@ -18,15 +18,15 @@ async def main():
         b = await p.chromium.launch()
         c = await b.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=1, has_touch=True, is_mobile=True,
                                 reduced_motion='reduce' if RM else 'no-preference')
-        await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}')")
+        await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}');localStorage.setItem('shape-defense-tut','1')")
         pg = await c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-        await pg.click('text=시작'); await pg.wait_for_timeout(500)
+        await pg.click('[data-act=start]'); await pg.wait_for_timeout(400); await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(200); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
         # 무기마다 세 칸 잇고, 부식 블록 하나 (판 위 표시가 함께 가라앉는지)
         await pg.evaluate("""(()=>{const S=Core.S,b=S.m3;for(let k=0;k<5;k++){const w=S.slots[k];if(!w)continue;for(let r=0;r<3;r++)b.g[r*5+k].s=w.type;}
-          b.g[11].ru=6;})()""")
+          b.g[11].ru=6;b.g[11].rs=3;S.prep.rdy=0;})()""")
         await pg.wait_for_timeout(3500)
         cdp = await c.new_cdp_session(pg)
         await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', {'playbackRate': SLOW})

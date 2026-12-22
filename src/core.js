@@ -1640,6 +1640,12 @@ function upgradeInfo(t) { // t: 무기 또는 기지
   if (hasPact('grit')) cost = Math.round(cost * PACT.gritCost);   // 불굴: 강화 비용 +10%
   return { cost, rate, have: goldCount(), max: !t.evo && t.lv >= (t === S.base ? CFG.maxLv : CFG.evoLv), grit: hasPact('grit') ? S.grit || 0 : 0 };   // 비용은 재화 고정 (T53b2), 느려지는 역할은 성공률이 한다
 }
+// 목표 단계 (T53b3): 다음에 고르는 것이 생기는 단계 (증강 10강마다, 진화한 무기는 스킬 포인트 5강마다). cost = 거기까지 드는 재화의 기대값 (지금 성공률로)
+function goalInfo(t) {
+  const st = t.evo ? CFG.skEvery : CFG.augEvery, nx = (Math.floor(t.lv / st) + 1) * st, to = t.evo ? nx : Math.min(CFG.maxLv, nx), u = upgradeInfo(t), up = u.rate - BAL.success(t.lv + 1);
+  let n = 0; for (let L = t.lv + 1; L <= to; L++) n += 1 / Math.max(PACT.minSucc, Math.min(1, BAL.success(L) + up));
+  return { to, cost: n * u.cost * (1 - bstats().save) };
+}
 function tryUpgrade(t) {
   const info = upgradeInfo(t);
   if (info.max) return { ok: false, reason: 'max' };
@@ -5633,7 +5639,7 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, orbPos, turretPos, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, meteorPos, CAP_NONE, shellPos, AIR_CD, AIR_WARN, AIR_GAP, AIR_DROP, AIR_ALT, AIR_R, AIR_SLOPE, airTrack, cloudPos, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, RAIN_CD, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, TWIN_N, HALO_T, SLUG_N, DRAGON_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, PUD_SITE, PUD_LOBE, PUD_R, PUD_DRY, puddleR, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,

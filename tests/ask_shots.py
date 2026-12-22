@@ -1,5 +1,5 @@
 """다음 웨이브 확인 창 검사와 캡처 (사용자 2026-12-16): 아직 할 수 있는 것(강화·파츠 장착·상점)이 있을 때 '다음 웨이브'를 누르면 뜨는 창.
-   조건: 강화 단계가 가장 높은 무기를 지금 재화로 강화할 수 있음(100강 제외) / 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음 / 아직 안 본 상점에 살 수 있는 상품이 있음.
+   조건: 이번 정비에 강화를 안 했고 강화 단계가 가장 높은 무기를 지금 재화로 강화할 수 있음(100강 제외) / 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음 / 아직 안 본 상점에 살 수 있는 상품이 있음.
    '위 조건일 때 알림창 띄우지 않기'를 표시하고 닫으면 그때 뜬 조건만 꺼짐(설정 창의 알림 줄).
    실행 (저장소 루트, 먼저 python build.py): python tests/ask_shots.py [테마,…] [가로 세로]
    결과: dist/ask/<테마>_<장면>.png"""
@@ -42,6 +42,10 @@ async def run(p, TH):
     # 뒤로가기
     await tap('[data-act=prepAskNo]')
     check(not await has('.pask') and await ev("Core.S.prep.phase==='rest'"), f'{TH}: 뒤로가기는 정비에 남음')
+    # 이번 정비에 강화를 했으면 재화가 남아도 강화 줄은 안 뜸 (T53b3)
+    await ev("Core.S.prep.up=1"); await tap('#prepBar [data-act=prepGo]', 400)
+    check(await rows() == 'part,gen', f'{TH}: 이번 정비에 강화를 했으면 강화 줄 없음 ({await rows()})')
+    await tap('[data-act=prepAskNo]'); await ev("Core.S.prep.up=0")
     # 가장 높은 무기가 100강: 강화 줄 빠짐 (12강 무기는 강화할 수 있어도 안 봄)
     await ev("Core.S.slots[2].lv=100")
     await tap('#prepBar [data-act=prepGo]', 400)

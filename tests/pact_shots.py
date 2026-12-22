@@ -1,7 +1,7 @@
 """천칭 거래 (T15c 전투 거래, T15d 재화·보상 거래) 화면 검사와 캡처. 거래 제안 카드(긴 문구), 맺은 거래 보기(장기전·불굴·외길의 '지금' 줄),
    외길 대상 무기 칸 표시, 예열 중 무기 칸 꺼짐, 불굴의 강화 버튼 성공 확률.
    T15d: 이자·대출·보급 독점·행운의 동전 카드(대출 카드에 받을 재화), 이자 알림('웨이브 N 막음' 아래), 이자·대출 '지금' 줄, 보급 독점의 보스 보상.
-   T15e: 굵은 물길·병주고 약주고 카드, 두 거래를 맺은 뒤 새 웨이브의 판(만능 블록 2, 돌 2, 연결 3개 미만은 꺼짐·물길 없음, 3개 이상은 공속 표시).
+   T15e: 굵은 물길·병주고 약주고 카드, 두 거래를 맺은 뒤 새 웨이브의 판(만능 블록·돌 수, 연결 3개 미만은 꺼짐·물길 없음, 3개 이상은 공속 표시).
    실행 (저장소 루트, 먼저 python build.py): python tests/pact_shots.py [테마들 쉼표로, 기본 paper,navy]
    결과: dist/pact/<테마>_<번호>.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, sys, pathlib
@@ -44,7 +44,8 @@ async def run(b, TH):
     await pg.wait_for_timeout(600)
     await pg.tap('#pactMark'); await pg.wait_for_timeout(500)
     now = await ev("[...document.querySelectorAll('.pc-row.now > span')].map(e=>e.textContent)")
-    check(len(now) == 3 and '+3%p' not in now[0] and '-16%' in now[0] and '+6%p' in now[1] and '5번 칸' in now[2], f'{TH}: 지금 줄 {now}')
+    lm, gs = await ev("[Math.round((Core.longMul()-1)*100), Math.round(Core.PACT.gritSucc*2*100)]")
+    check(len(now) == 3 and f'{lm:+d}%' in now[0] and f'+{gs}%p' in now[1] and '5번 칸' in now[2], f'{TH}: 지금 줄 {now}')
     await shot('view')
     await pg.evaluate("document.querySelector('.pv-list').scrollTop = 9999"); await shot('view_end')
     await pg.tap('[data-act=pactMarkClose]'); await pg.wait_for_timeout(400)
@@ -59,16 +60,17 @@ async def run(b, TH):
     check(await ev("Core.S.warmOn") is False, f'{TH}: 15초 뒤 예열 끝 {st}')
     await shot('slots_on', {'x': 0, 'y': y0, 'width': VW, 'height': 130})
     # 4. T15d: 이자 알림, 지금 줄, 보급 독점 조각 보상
-    await ev("""(()=>{const S=Core.S;S.pacts=['interest','loan','supply','coin'];S.loanG=12345;S.gold=1000;S.cheat.gold=false;
+    await ev("""(()=>{const S=Core.S;S.pacts=['interest','loan','supply','coin'];S.prep.rdy=0;S.loanG=12345;S.gold=1000;S.bank=1000;S.cheat.gold=false;
       S.wave.bq=[];S.pendingBoss=null;S.wt=S.wave.t0+Core.PREP.spawnT+1;S.enemies=[];})()""")
     await pg.wait_for_timeout(500)
     iv = await ev("Core.S.intr ? Core.S.intr.v : 0")
-    check(iv == 100 and await ev("Core.S.prep.phase") == 'rest', f'{TH}: 이자 100 (1000의 10%, 웨이브 1 상한 137 아래) {iv}')
+    want = await ev("Math.floor(Math.min(1000*Core.PACT.intrRate, Core.waveGold()*Core.PACT.intrCap))")
+    check(iv == want > 0 and await ev("Core.S.bank") == 1000 + want and await ev("Core.S.prep.phase") == 'rest', f'{TH}: 통장 1000 의 이자 {want} 가 통장에 붙음: {iv}')
     await shot('interest', {'x': 0, 'y': 80, 'width': VW, 'height': 260})
     await pg.wait_for_timeout(1600)
     await pg.tap('#pactMark'); await pg.wait_for_timeout(500)
     now = await ev("[...document.querySelectorAll('.pc-row.now > span')].map(e=>e.textContent)")
-    check(len(now) == 2 and '100' in now[0] and '12345' in now[1], f'{TH}: 이자·대출 지금 줄 {now}')
+    check(len(now) == 2 and str(want) in now[0] and '12345' in now[1], f'{TH}: 이자·대출 지금 줄 {now}')
     await shot('view_d')
     await pg.tap('[data-act=pactMarkClose]'); await pg.wait_for_timeout(400)
     await ev("(()=>{const S=Core.S;S.gT=0;Core.seed(7);const e=Core.spawn('giant',2);e.y=300;Core.kill(e);})()"); await pg.wait_for_timeout(500)
@@ -84,7 +86,8 @@ async def run(b, TH):
              "const t=S.slots[0].type;for(const r of [0,1,2,3]){const o=b.g[r*N];if(!o.st&&o.s!=='gold')o.s=t;}})()")   # 0번 무기 열은 길게 이어 공속이 보이게
     await pg.wait_for_timeout(1800)
     bd = await ev("(()=>{const b=Core.S.m3;return [b.g.filter(o=>o.s==='gold').length,b.g.filter(o=>o.st).length,b.g.slice(0,b.C).some(o=>o.st)]})()")
-    check(bd[0] == 2 and bd[1] == 2 and not bd[2], f'{TH}: 판에 만능 2, 돌 2, 0행 돌 없음 {bd}')
+    mg = await ev("[Core.PACT.mixGold, Core.PACT.mixStone]")
+    check(bd[:2] == mg and not bd[2], f'{TH}: 판에 만능 {mg[0]}, 돌 {mg[1]}, 0행 돌 없음 {bd}')
     st = await ev("(()=>{const L=Core.pipeLinks();return [...document.querySelectorAll('#weapons .slot')].map((e,k)=>[L[k][0],e.classList.contains('dormant')])})()")
     check(all((n < 3) == d for n, d in st), f'{TH}: 3개 미만은 꺼짐 {st}')
     await shot('board_thick_mixed')

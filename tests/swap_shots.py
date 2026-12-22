@@ -1,5 +1,5 @@
 """무기 교체 (T13f) 검사와 캡처. 정비 시간에 대장간 무기 탭의 교체 버튼(30강 전 잠김, 진화한 무기는 없음),
-   교체 창(종류 고르기, 지금 무기는 못 고름, 재화 모자람), 교체 뒤 증강 다시 고르기(머리에 1/4 … 4/4, 건너뛰기는 그 번만),
+   교체 창(종류 고르기, 지금 무기는 못 고름, 재화 모자람), 교체 뒤 증강 다시 고르기(10강마다: 23강이면 머리에 1/2, 2/2, 건너뛰기는 그 번만),
    고르는 동안 다음 웨이브가 안 눌림, 끝나면 대장간으로 돌아옴, 바깥을 누르면 교체 창이 닫힘.
    실행 (저장소 루트, 먼저 python build.py): python tests/swap_shots.py [테마들 쉼표로, 기본 paper,navy] [가로 세로]
    결과: dist/swap/shot_<테마>_<가로>_<번호>.png, 실패하면 FAIL 줄과 종료 코드 1"""
@@ -34,7 +34,7 @@ async def run(b, TH):
     # 정비로: 웨이브 6 (비용이 커지게), 적을 다 나오게 하고 지운다. 0번 33강, 1번 12강, 2번 진화
     await ev("""(()=>{const S=Core.S;S.cheat.god=true;S.prep.rdy=0;Core.test.addTime(450);const wv=S.wave;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=1e6;
       const w=S.slots[0];w.lv=33;w.hi=35;w.parts=[{id:'heat',g:2},null,{id:'lone',g:1}];w.augs=[{id:'a_dmg',g:3},null,null];Core.dirty(w);
-      const v=S.slots[1];v.lv=12;v.hi=10;Core.dirty(v);const e=S.slots[2];e.lv=100;Core.evolve(2);S.invDirty=true;S.slotDirty=true;})()""")
+      const v=S.slots[1];v.lv=12;v.hi=10;Core.dirty(v);const e=S.slots[2];e.lv=100;Core.evolve(2,0);S.invDirty=true;S.slotDirty=true;})()""")
     await pg.wait_for_timeout(2600)
     await pg.tap('#fieldWrap', position={'x': 30, 'y': 30}); await pg.wait_for_timeout(200)
     check(await ev("Core.S.prep.phase") == 'rest', '정비 시간')
@@ -46,7 +46,7 @@ async def run(b, TH):
     t = await ev("document.querySelector('[data-act=swOpen]').innerText")
     check('강화 −10' in t and '비용' in t and '◆' in t and str(cost) in t.replace(',', ''), '교체 버튼에 강화 −10·비용 ◆ ' + t.replace('\n', ' '))
     check(cost == 500, f'비용 500 ({cost})')
-    order = await ev("[...document.querySelectorAll('.modal.fg > .btn')].map(b=>b.dataset.act||'lock')")
+    order = await ev("[...document.querySelectorAll('.modal.fg > .btn, .fg-upr > .fg-up')].map(b=>b.dataset.act||'lock')")
     check(order[:2] == ['wup', 'swOpen'], f'강화 버튼 바로 아래 ({order})')
     check(await fits('.modal.fg') or await ev("document.querySelector('.modal.fg').scrollHeight>0"), '대장간 창')
     await shot('forge33')
@@ -80,8 +80,8 @@ async def run(b, TH):
     check(not await has('.modal.swm') and await has('.modal.fg'), '바깥을 누르면 교체 창만 닫힘')
     await tap('[data-act=swOpen]'); await tap(f'[data-swt={to}]'); await tap('[data-act=swOk]')
     check(await ev(f"Core.S.slots[0].type==={to!r} && Core.S.slots[0].lv===23 && Core.S.gold===7"), '교체: 종류, 23강, 재화 빠짐')
-    check(await ev("JSON.stringify(Core.S.slots[0].parts)") == '[{"id":"dmg","g":2},null,{"id":"crit","g":1}]', '파츠는 그대로')
-    # 증강 다시 고르기 1/4 … 4/4 (2번째는 건너뛰기)
+    check(await ev("JSON.stringify(Core.S.slots[0].parts)") == '[{"id":"heat","g":2},null,{"id":"lone","g":1}]', '파츠는 그대로')
+    # 증강 다시 고르기 1/2, 2/2 (2번째는 건너뛰기)
     seen = []
     for i in range(6):
         if not await ev("!!Core.S.pendingAug"): break
@@ -89,7 +89,7 @@ async def run(b, TH):
         h = await ev("document.querySelector('#overlay h2').innerText")
         seen.append(h.split()[-1])
         if i == 0:
-            check('증강 다시 고르기' in h and await ev("Core.S.pendingAug.lv") == 5, '머리 ' + h)
+            check('증강 다시 고르기' in h and await ev("Core.S.pendingAug.lv") == 10, '머리 ' + h)
             await shot('aug1')
             await ev("Core.S.prep.up=1"); await ev("document.querySelector('[data-act=prepGo]').click()"); await pg.wait_for_timeout(150)
             check(await ev("Core.S.prep.phase") == 'rest' and await ev("!!Core.S.pendingAug"), '고르는 동안 다음 웨이브 안 됨')

@@ -1382,11 +1382,12 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   return `<button type="button" class="${cls}" data-inv="${i}" aria-label="인벤토리 ${i + 1}번 칸${meltable && meltSet.has(i) ? ' 선택됨' : ''}">${inner}</button>`;
 }
 // 다음 웨이브 확인 창 (사용자 2026-12-16): 아직 할 수 있는 것. 조건마다 설정에서 끌 수 있다 (opts.askUp·askPart·askGen)
-// up: 강화 단계가 가장 높은 무기를 지금 재화로 강화할 수 있음 (50강은 진화 차례라 뺌. 낮은 무기는 일부러 안 할 수 있어 보지 않는다)
+// up: 강화 단계가 가장 높은 무기를 지금 재화로 강화할 수 있음 (50강은 진화 차례라 뺌. 낮은 무기는 일부러 안 할 수 있어 보지 않는다).
+//     강화 비용이 늘 같아(T53b2) 재화가 조금만 남아도 뜨게 되므로, 이번 정비에 강화를 한 번이라도 했으면 묻지 않는다 (T53b3)
 // part: 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음 (무기·기지). gen: 이번 정비의 상점을 아직 안 열었고 살 수 있는 상품이 있음
 function askList() {
   const S = C.S, out = []; if (!S) return out;
-  if (opts.askUp) {
+  if (opts.askUp && !(S.prep && S.prep.up)) {
     let k = -1; S.slots.forEach((w, i) => { if (w && (k < 0 || w.lv > S.slots[k].lv)) k = i; });
     const w = k >= 0 && S.slots[k], u = w && C.upgradeInfo(w);
     if (u && !u.max && u.have >= u.cost) out.push({ id: 'up', k, w, u });
@@ -1486,6 +1487,13 @@ function holdKeep(root, html) {
   const t = document.createElement('template'); t.innerHTML = html;
   morphKids(root, [...root.childNodes], [...t.content.childNodes], null);
   if (!h.btn.isConnected) { h.dirty = true; h.stop = true; }   // 생기지 않을 일: 버튼을 잃으면 멈추고 뗀 뒤에 다시 그린다
+  return true;
+}
+// 목표 단계까지 강화가 이어지는 동안 (T53b3): 창을 새로 만들지 않고 제자리에서 고친다 (버튼을 누르는 중에 사라지지 않게)
+function goalKeep(root, html) {
+  if (!goal || !html.includes('data-goal=') || !root.querySelector('[data-goal]')) return false;
+  const t = document.createElement('template'); t.innerHTML = html;
+  morphKids(root, [...root.childNodes], [...t.content.childNodes], null);
   return true;
 }
 function morphKids(p, a, b, ref) {
@@ -1591,8 +1599,14 @@ function fgUp(t, act) {
   const u = C.upgradeInfo(t);
   if (u.max) return `<button type="button" class="btn fg-up max" data-hold="${act}" disabled><span class="fl">강화</span><span class="fmx">${t !== C.S.base && !t.evo ? '진화하면 이어서 강화' : '최대 강화'}</span></button>`;
   const ok = u.have >= u.cost;
-  return `<button type="button" class="btn primary fg-up${ok ? '' : ' off'}" data-act="${act}" data-hold="${act}"><span class="fl">강화</span>
-    <span class="fv"><small>재화</small><b>◆ ${fmtInt(u.have)}</b></span><span class="fv${ok ? '' : ' lack'}"><small>비용</small><b>${fmtInt(u.cost)}</b></span><span class="fv"><small>성공 확률</small><b>${Math.round(u.rate * 100)}%</b></span></button>`;
+  return `<div class="fg-upr"><button type="button" class="btn primary fg-up${ok ? '' : ' off'}" data-act="${act}" data-hold="${act}"><span class="fl">강화</span>
+    <span class="fv"><small>재화</small><b>◆ ${fmtInt(u.have)}</b></span><span class="fv${ok ? '' : ' lack'}"><small>비용</small><b>${fmtInt(u.cost)}</b></span><span class="fv"><small>성공 확률</small><b>${Math.round(u.rate * 100)}%</b></span></button>${fgGoal(t, act)}</div>`;
+}
+// 목표 단계까지 (T53b3): 다음 증강(진화한 무기는 스킬 포인트) 단계까지 이어서 강화한다. 이어지는 동안은 '멈춤'
+function fgGoal(t, act) {
+  const g = C.goalInfo(t), u = C.upgradeInfo(t), on = goal && goal.act === act;
+  return on ? `<button type="button" class="btn fg-goal run" data-goal="${act}"><b>멈춤</b><small>${goal.to}강까지</small></button>`
+    : `<button type="button" class="btn fg-goal${u.have >= u.cost ? '' : ' off'}" data-goal="${act}"><b>${g.to}강까지</b><small>약 ◆ ${fmtInt(Math.ceil(g.cost / 5) * 5)}</small></button>`;
 }
 /* 진화 / 스킬 버튼 (T15f, 사용자가 고른 안 C): [문장 | 이름과 짧은 설명 | 오른쪽 값 칸(강화 버튼의 성공 확률 칸과 오른쪽 끝을 맞춤)].
    문장은 ★ 대신 진화 무기 그림(무기 도형 + 한 겹), 스킬은 세 갈래 나무 그림, 잠김은 회색 무기 틀에 무기 색이 강화 단계만큼 차오름(T17f).
@@ -2788,7 +2802,7 @@ function helpHtml() {
       <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
       <p class="hnote">파츠를 고르면 잘 맞는 무기에, 증강을 고를 때는 그 무기와 잘 맞는 증강에 <span class="hfit">${FIT_SVG(12)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
     const up = `<div class="hflow">${hnode('<b class="hgem">◆</b>', `재화 ${C.CFG.upCost}`)}${HARR}${hnode(hbox(icon('blaster', 22) + `<em class="bdg">+${C.CFG.augEvery}</em>`, 'slot'), '강화')}${HARR}${hnode(augs, `${C.CFG.augEvery}강마다 증강`)}</div>
-      <p class="hnote">강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다.</p>`;
+      <p class="hnote">강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다. 옆의 <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 이어서 강화하고, 다시 누르면 멈춥니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
       <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.skEnd}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
@@ -2979,7 +2993,7 @@ function renderOverlay() {
     fade.classList.add('fgout'); fade.scrollTop = st; elO.insertAdjacentHTML('beforeend', h);
     setTimeout(() => fade.remove(), 300);
   } else if (h) {
-    if (!holdKeep(elO, h)) elO.innerHTML = h;
+    if (!holdKeep(elO, h) && !goalKeep(elO, h)) elO.innerHTML = h;
     elO.hidden = false;
     const mv = elO.querySelectorAll('.pv-emb [data-to]');   // 천칭 그림: 이전 기울기에서 새 기울기로
     if (mv.length) { void elO.offsetWidth; for (const e of mv) e.style.transform = e.dataset.to.slice(10); }
@@ -2990,7 +3004,7 @@ function renderOverlay() {
 /* ---------- 조작 ---------- */
 function resetUi() {
   vltEnd(false); cxEnd();
-  hold = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
+  hold = null; goal = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
   pick = null; wantI = -1; pouchI = -1; bankUI = false; shopUI = false; boxRes = null; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
@@ -3563,8 +3577,47 @@ function holdEnd(cancel) {
   if (h.dirty) setTimeout(renderAll, 0);    // 미뤄 둔 화면(증강 창 등): 뗄 때의 click 이 지나간 뒤에
   hkLoop();
 }
+/* 목표 단계까지 (T53b3): 한 번 누르면 다음 증강(스킬 포인트) 단계까지 이어서 강화한다. 처음 초당 8번, 1.5초 뒤 16번.
+   목표에 닿거나 재화가 모자라거나 아무 데나 누르면 멈춘다. 멈추려고 강화 줄을 누른 것은 강화로 치지 않는다. 연출·소리·알림은 꾹 누르기와 같다 */
+const GOAL = { i1: 125, i2: 62, fast: 1500 };
+let goal = null;      // { act, t(무기·기지), to(목표 단계), n, lv0, why, run, next }
+function goalStart(act) {
+  const t = holdTarget(act), why = holdWhy(act); if (!t) return;
+  if (why !== undefined) { if (act === 'wup') doUpgrade(wmodal); else doBaseUpgrade(); return; }   // 못 하면 강화 버튼과 같은 알림
+  const now = performance.now();
+  goal = { act, t, to: C.goalInfo(t).to, n: 0, lv0: t.lv, why: '', run: now, next: now };
+  Snd.play('hrun'); goalDraw(); hkLoop();
+}
+function goalRun(now) {
+  const g = goal, over = holdTarget(g.act) !== g.t ? '' : holdWhy(g.act);
+  if (over !== undefined) { goalStop(over); return; }
+  for (let k = 0; k < 3 && goal === g && now >= g.next; k++) {
+    g.next += now - g.run < GOAL.fast ? GOAL.i1 : GOAL.i2; g.n++;
+    const r = g.act === 'wup' ? doUpgrade(wmodal, g) : doBaseUpgrade(g);
+    if (goal !== g) return;
+    const why = r && r.devo ? '' : holdWhy(g.act);
+    if (why !== undefined || g.t.lv >= g.to) goalStop(why || ''); else holdSay(g);
+  }
+  if (now - g.next > 250) g.next = now;
+}
+function goalStop(why, touch) {   // touch: 손가락이 닿아 멈춤 (버튼 글자는 뗀 뒤에 바꾼다)
+  const g = goal; if (!g) return;
+  goal = null; g.why = why || '';
+  if (g.n && C.S && holdTarget(g.act) === g.t) holdSay(g);
+  if (!touch) goalDraw();
+}
+function goalDraw() {   // 목표 버튼만 새로 (스킬 버튼의 빛 같은 다른 연출이 끊기지 않게)
+  const b = elO.querySelector('[data-goal]'), t = b && C.S && holdTarget(b.dataset.goal); if (!t || C.upgradeInfo(t).max) return;
+  b.outerHTML = fgGoal(t, b.dataset.goal);
+}
 window.addEventListener('pointerdown', (ev) => {
   holdEat = 0; clearTimeout(hkTimer);
+  if (goal) {
+    goalStop('', true);
+    const end = () => { window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', end, true); setTimeout(goalDraw, 0); };
+    window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
+    if (ev.target.closest && ev.target.closest('.fg-upr')) { holdEat = performance.now() + 1e9; return; }
+  }
   if (hkDemo && !hkDemo.kill) hkDemo.kill = performance.now();   // 시범은 아무 데나 누르면 흐려지며 사라진다
   if (hold) { if (ev.pointerId !== hold.id) holdStop(''); return; }   // 다른 손가락이 닿으면 반복을 멈춘다
   const b = ev.target.closest && ev.target.closest('[data-hold]');
@@ -3600,9 +3653,10 @@ function hkFrame() {
   hkRaf = 0;
   const now = performance.now();
   if (hold) holdRun(now);
+  if (goal) goalRun(now);
   if (hkDemo) demoFrame(now);
   if (hkv) hkDraw(now);
-  if (hold || hkv || hkDemo) hkLoop();
+  if (hold || goal || hkv || hkDemo) hkLoop();
 }
 // 버튼 안의 빛: 차오르는 빛(.hkfl), 흐르는 빛 둘(.hkw), 귀퉁이 횟수(.hkn). 버튼 글자 뒤에 깔린다 (style.css [data-hold])
 function hkAttach(act, b) {
@@ -4640,6 +4694,12 @@ $('#app').addEventListener('click', (ev) => {
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
   if (ds.evf != null) { if (evoK < 0) return; evoF = +ds.evf; Snd.play('tap'); renderOverlay(); return; }   // 진화 창의 형태 (T53c)
+  if (ds.goal) {   // 목표 단계까지 (T53b3)
+    if (mode !== 'play' || !S) return;
+    if (prepWave()) { say(PREP_MSG, true); return; }
+    if (goal) goalStop(''); else goalStart(ds.goal);
+    return;
+  }
   if (ds.ar) {   // 다음 웨이브 확인 창의 줄: 그 일을 하는 곳으로
     const L = prepAsk ? askList() : [], r = L.find(o => o.id === ds.ar); if (!r) return;
     askEnd(); Snd.play('tap');
@@ -12409,8 +12469,8 @@ const TUT_KEY = KEY0 + 'tut';
 const tutPct = (n) => { const r = C.pipeRate(n); return Math.abs(r - 1) < 1e-9 ? '보통 속도' : `${r > 1 ? '+' : '−'}${Math.round(Math.abs(r - 1) * 100)}%`; };
 const TUT_TX = {
   b1: () => '무기는 바로 아래 칸부터 같은 블록이 이어져야 쏩니다. 블록을 밀어 가운데 무기를 켜 보세요.',
-  b2: () => `켜졌습니다! 블록 1개면 공격 속도 ${tutPct(1)}입니다. 블록을 하나 더 이어 보세요.`,
-  b3: () => `2개면 ${tutPct(2)}입니다. 하나 더 이어 보세요.`,
+  b2: () => `켜졌습니다! 블록 1개면 공격 속도 ${tutPct(1)}⁠입니다. 블록을 하나 더 이어 보세요.`,
+  b3: () => `2개면 ${tutPct(2)}⁠입니다. 하나 더 이어 보세요.`,
   bOk: () => '3개면 보통 속도이고, 더 이을수록 빨라집니다. 준비 시간에 다른 무기도 이어 보세요.',
   field: () => '적이 위에서 내려옵니다. 무기는 알아서 쏩니다.',
   hp: () => '적이 아래 성벽에 닿으면 기지 체력이 깎입니다.',
@@ -12422,7 +12482,7 @@ const TUT_TX = {
   forge: () => '대장간에서 재화로 무기를 강화합니다.',
   up: () => '강화를 눌러 보세요.',
   close: () => '잘했습니다. 대장간을 닫으세요.',
-  end: () => '준비를 마치면 다음 웨이브를 누릅니다. 눌러 보세요.',
+  end: () => '준비가 끝나면 다음 웨이브를 누르세요.',
   fin: () => tutStash ? '튜토리얼을 마쳤습니다. 하던 게임으로 돌아갑니다.' : '튜토리얼을 마쳤습니다. 이제 실제 게임을 시작해 보세요.',
 };
 let tut = null;        // { st: 단계, key: 그린 말풍선, g0: 단계 시작 때 산 횟수, lv0: 강화 단계 합, item: 정해 둔 파츠, tt: 마지막으로 판을 만진 때, dmAt }
@@ -12512,6 +12572,7 @@ function tutSync(now) {
     tutHole.classList.remove('none', 'all');
     Object.assign(tutHole.style, { left: r.l.toFixed(1) + 'px', top: r.t.toFixed(1) + 'px', width: (r.r - r.l).toFixed(1) + 'px', height: (r.b - r.t).toFixed(1) + 'px' });
   } else { tutHole.classList.toggle('all', !!T.dim); tutHole.classList.toggle('none', !T.dim); }
+  if (r && r.r > W - 100 && r.t < wr.top - app.top + 110 && r.b > wr.top - app.top - 4 && T.fg) tutX.hidden = true;   // 누를 곳이 건너뛰기 바로 옆(창의 닫기 등): 잘못 누르지 않게 잠깐 감춘다 (T53b3)
   // 말풍선: 구멍 위에 자리가 있으면 위, 아니면 아래, 둘 다 없으면 구멍 안 아래쪽 (구멍이 없으면 가운데)
   const bw = tutBub.offsetWidth, bh = tutBub.offsetHeight, m = 10, top0 = wr.top - app.top + 50;   // 건너뛰기 아래부터
   let bx = (W - bw) / 2, by = (H - bh) / 2;
