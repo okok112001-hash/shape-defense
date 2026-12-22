@@ -158,14 +158,14 @@ const PARTS = {
   ramp:   { name: '과열 엔진',       min: 2, v: [0,0,22,66],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
   spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [2, 2, 3, 6], x: [0, 0, 1, 6], ap: (s, v, w, x) => { s.spread += v; s.grp += (x || 0) / 100; }, d: (v, w, x) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (x ? `, 한 번에 맞힌 적 하나마다 피해 +${x}% (최대 ${GRP.n}명)` : '') + ' (범위 무기 전용)' },   // T47k (사용자 2026-12-18): 희귀 개수만, 영웅·전설은 개수 + 한 번에 맞힌 적 수 옵션 (grpM)
   // 무기 묶음의 기능 (T33c, 예전 무기 전용 증강에서)
-  multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 27, 34], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
-  pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail'], min: 1, v: [0, 1, 1, 2], w: [0,83,66,45], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
-  boom:   { name: '폭발탄', abbr: '폭발', ws: ['blaster', 'shotgun', 'tesla', 'rail'], min: 2, v: [0, 0, 21.5, 56], ap: pct('splash'), d: v => `적중 시 주변 적에게 피해의 ${v}% 폭발` },
+  multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun', 'drone'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 27, 34], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
+  pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail', 'drone'], min: 1, v: [0, 1, 1, 2], w: [0,83,66,45], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 저격포는 표적 뒤 일직선)` },
+  boom:   { name: '폭발탄', abbr: '폭발', ws: ['blaster', 'shotgun', 'tesla', 'rail', 'drone'], min: 2, v: [0, 0, 21.5, 56], ap: pct('splash'), d: v => `적중 시 주변 적에게 피해의 ${v}% 폭발` },
   lanes:  { name: '측면 포신', abbr: '측면', ws: ['blaster', 'shotgun', 'laser', 'tesla'], min: 3, v: [0, 0, 0, 1], w: [0, 0, 0, 32], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => `공격 사거리가 양옆 ${v}레인씩 넓어짐` + (w ? `, 공격력 +${w}%` : '') },
   area:   { name: '범위 증폭기', abbr: '증폭', ws: ['pulse', 'mortar', 'acid', 'blade'], min: 0, v: [5.2, 10.3, 19, 43], ap: pct('areaPct'), d: v => `파동·폭발·웅덩이·칼의 피해 범위 +${v}%` },
   knock:  { name: '충격탄', abbr: '밀침', ws: ['shotgun', 'pulse'], min: 0, v: [2.35, 5.1, 12.4, 18.5], w: [0,0,0,33], ap: (s, v, w) => { s.knock += v; s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞은 적을 뒤로 밀어냄 (세기 ${v}, 보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 누적 제어 내성으로 꺾여 전설은 둘째 옵션
   frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [5.2,9.7,19.5,33], w: [70, 95, 130, 180], x: [0, 0, 0, 40], ap: (s, v, w, x) => { s.freeze = 1 - (1 - s.freeze) * (1 - v / 100); s.frzAmp += w / 100; s.onIce += (x || 0) / 100; }, d: (v, w, x) => `맞힐 때 ${v}% 확률로 ${FRZ_T}초 얼림 (보스는 절반. 산성 분사기는 웅덩이 안의 적), 이 무기의 얼림 시간 +${w}%` + (x ? `, 얼린 적에게 주는 피해 +${x}%` : '') },   // T39: 둔화 대신 얼림을 약하게 걸고 키우기. 내성으로 꺾여 전설은 셋째 옵션 얼린 적 추가 피해(onIce, 사용자: 공격력 대신)
-  stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail'], min: 0, v: [9.5, 21, 49, 82], w: [0,0,0,25], ap: (s, v, w) => { s.stun = 1 - (1 - s.stun) * (1 - v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
+  stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'drone'], min: 0, v: [9.5, 21, 49, 82], w: [0,0,0,25], ap: (s, v, w) => { s.stun = 1 - (1 - s.stun) * (1 - v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
   kboom:  { name: '연쇄 폭발', abbr: '연폭', min: 2, v: [0, 0, 25.6, 68], ap: pct('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
   // 새 파츠 (T33b): 무엇에 반응하는 기능
   hunt:   { name: '사냥 본능', abbr: '사냥', min: 0, v: [2.4, 4.8, 8.9, 21], ap: pct('hunt'), d: v => `처치하면 ${HUNT.t}초 동안 공격 속도 +${v}% (최대 ${HUNT.n}번 겹침)` },
@@ -481,7 +481,7 @@ const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.
 //   모함: hvV·hvA: 무거운 드론의 속도·가속. hvCd·hv0·hv: 대형 기체 공격 간격 배수·피해 배수 (hv0 + hv r). tb·tbR: 견인 광선 랭크당 둔화·광선에 드는 반경
 //     hgN·hgT·hgC·hgR·hg: 격납고 작은 드론 수·나와 싸우는 시간·들어가 쉬는 시간·쏘는 간격(본체 기본 간격의 배)·한 발 피해. bmCd·bm·bmR: 폭탄 간격·랭크당 피해·반경. spCd·spT·spK: 보급 간격·이어지는 시간·랭크당 공격 속도 +
 const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
-  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dv: 0.3, dvV: 1.9,
+  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dv: 0.27, dvV: 1.9,
   hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tb: 0.32, tbR: 72, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
 const NEWSK = {
   // 드론 (T53c4): 편대 / 모함

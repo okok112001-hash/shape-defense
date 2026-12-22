@@ -1,11 +1,11 @@
-"""블래스터 진화 연출 캡처 (2026-12-11): 열파(재장전 중 흐름)와 일제 포화 지원 포탑이 떠나며 옅어지는 모습.
-   python tests/blaster_fx_shots.py [테마,…] -> dist/blfx/<테마>_heat.png, <테마>_vol.png (시간 순)"""
+"""블래스터 진화 연출 캡처 (2026-12-11): 열파(재장전 중 흐름). 일제 포화는 드론으로 옮겨 side_fx_shots.py 의 d_volley (T53c4).
+   python tests/blaster_fx_shots.py [테마,…] -> dist/blfx/<테마>_heat.png (시간 순)"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'blfx'); THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper,navy').split(',')
-SK = "{gatling:3,spray:3,heatw:1,turret:3,twinturr:1,volley:1}"
+SK = "{gatling:3,spray:3,heatw:1}"
 def sheet(fs, name, box=(0, 300, 780, 800)):
     ims = [Image.open(f).crop(box) for f in fs]
     sh = Image.new('RGB', (sum(im.width for im in ims) + 10 * (len(ims) - 1), ims[0].height), 'white'); x = 0
@@ -29,15 +29,6 @@ async def run(b, TH):
     for i in range(5):
         f = os.path.join(OUT, f'_{TH}_h{i}.png'); await pg.screenshot(path=f); fs.append(f); await pg.wait_for_timeout(150)
     sheet(fs, os.path.join(OUT, f'{TH}_heat.png'))
-    await ev("(()=>{const w=Core.S.slots[2];w.cd=0.2;})()"); await pg.wait_for_timeout(3000)
-    await ev("Core.S.slots[2].vt=0")
-    for _ in range(100):
-        if await ev("(()=>{const v=Core.S.slots[2].vs;return !!(v&&v.ph===2)})()"): break
-        await pg.wait_for_timeout(20)
-    fs = []
-    for i in range(7):
-        f = os.path.join(OUT, f'_{TH}_v{i}.png'); await pg.screenshot(path=f); fs.append(f); await pg.wait_for_timeout(90)
-    sheet(fs, os.path.join(OUT, f'{TH}_vol.png'), (150, 300, 630, 800))
     print('errs', errs); await c.close()
 async def main():
     os.makedirs(OUT, exist_ok=True)
