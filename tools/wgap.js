@@ -23,7 +23,9 @@ const tk = (t) => t.slice().sort().join(',');
 const GUESS = (wn) => (wn <= 4 ? 25 : wn <= 15 ? 13 : 12);
 const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성', blade: '칼', drone: '드론', cloud: '구름' };
 // 격차 규칙 (사용자 확정 2026-12-22, docs/overhaul.md 1절): ① 전체(상황 기하 평균) avg ② 잘하는 상황(top 위 안)이 good 개 이상, 못하는 상황(뒤에서 top 위 안)이 poor 개 이상 ③ 상황의 all 몫 넘게 top 위 안이면 만능
-const RULE = { avg: [0.9, 1.1], top: 3, good: 2, poor: 1, all: 1 / 2 };
+// near: 3위(뒤에서 3위)와 값 차이가 이 안이면 ② 에서는 3위 안으로 친다 (사용자 2026-12-23: 11종이라 3위 근처가 흔들림보다 촘촘함). ③ 만능은 순위 그대로
+const RULE = { avg: [0.9, 1.1], top: 3, good: 2, poor: 1, all: 1 / 2, near: 0.03 };
+const OWNLANE = ['laser'];  // 자기 레인을 지우는 힘을 잘하는 상황으로 인정 (사용자 2026-12-23). 시험장의 팀 값에는 안 나타난다
 const SUPPORT = ['acid'];   // 서포트 무기: 만능(③)이어도 괜찮다 (사용자 2026-12-17·22). 그래서 못하는 상황이 없어도 괜찮다고 본다
 const VN = { mix: '평소', heavy: '대형', fast: '질주', swarm: '무리', focus: '몰림', line: '일렬', elite: '정예' };
 
@@ -94,10 +96,12 @@ function wstats(J) {
   const F = {};
   for (const s of sits) { const rows = J.res.filter((r) => r.key === s.key && r.lnM != null); if (rows.length >= W.length + 2) F[s.key] = fit(W, rows); }
   const done = sits.filter((s) => F[s.key]);
-  const rank = {}; for (const w of W) rank[w] = { good: [], poor: [], ln: [], wn: {} };
+  const rank = {}; for (const w of W) rank[w] = { good: [], poor: [], top: 0, ln: [], wn: {} };
   for (const s of done) {
     const o = W.slice().sort((x, y) => F[s.key].a[y] - F[s.key].a[x]);
-    o.slice(0, RULE.top).forEach((w) => rank[w].good.push(s)); o.slice(-RULE.top).forEach((w) => rank[w].poor.push(s));
+    const val = (w) => Math.exp(F[s.key].a[w]), hi = val(o[RULE.top - 1]) - RULE.near, lo = val(o[o.length - RULE.top]) + RULE.near;
+    o.slice(0, RULE.top).forEach((w) => rank[w].top++);
+    for (const w of W) { if (val(w) >= hi) rank[w].good.push(s); if (val(w) <= lo) rank[w].poor.push(s); }
     for (const w of W) { rank[w].ln.push(F[s.key].a[w]); (rank[w].wn[s.wn] = rank[w].wn[s.wn] || []).push(F[s.key].a[w]); }
   }
   const out = {}, gm = (xs) => Math.exp(xs.reduce((a, b) => a + b, 0) / xs.length);
@@ -106,9 +110,9 @@ function wstats(J) {
     const g = gm(r.ln), lo = Math.exp(Math.min(...r.ln)), hi = Math.exp(Math.max(...r.ln)), sup = SUPPORT.indexOf(w) >= 0;
     const bad = [];
     if (g < RULE.avg[0] || g > RULE.avg[1]) bad.push(`① 전체 ${g > 1 ? '+' : ''}${((g - 1) * 100).toFixed(0)}%`);
-    if (r.good.length < RULE.good) bad.push(`② 잘하는 상황 ${r.good.length}개`);
+    if (r.good.length < RULE.good && OWNLANE.indexOf(w) < 0) bad.push(`② 잘하는 상황 ${r.good.length}개`);
     if (r.poor.length < RULE.poor) bad.push('② 못하는 상황 없음' + (sup ? '(서포트라 괜찮음)' : ''));
-    if (r.good.length > done.length * RULE.all) bad.push('③ 만능' + (sup ? '(서포트라 괜찮음)' : ''));
+    if (r.top > done.length * RULE.all) bad.push('③ 만능' + (sup ? '(서포트라 괜찮음)' : ''));
     const by = {}; for (const k of Object.keys(r.wn)) by[k] = gm(r.wn[k]);
     out[w] = { g, lo, hi, good: r.good, poor: r.poor, by, n: done.length, bad };
   }
@@ -138,9 +142,9 @@ function report(J) {
     const o = out[w]; if (!o) continue;
     L.push(pad(NAME[w] || w, 9) + lpad(o.g.toFixed(2), 7) + J.wn.map((n) => lpad(o.by[n] ? o.by[n].toFixed(2) : '-', 7)).join('') + lpad(o.lo.toFixed(2), 7) + lpad(o.hi.toFixed(2), 7) + lpad(o.good.length, 6) + lpad(o.poor.length, 6) + '  ' + (o.bad.join(', ') || '안'));
   }
-  L.push(''); L.push(`-- 잘하는 상황 (${RULE.top}위 안) | 못하는 상황 (뒤에서 ${RULE.top}위 안) --`);
+  L.push(''); L.push(`-- 잘하는 상황 (${RULE.top}위 안, 차이 ${RULE.near} 까지) | 못하는 상황 (뒤에서 ${RULE.top}위 안, 차이 ${RULE.near} 까지) --`);
   for (const w of W) if (out[w]) L.push(pad(NAME[w] || w, 9) + ' ' + sn(out[w].good) + '  |  ' + sn(out[w].poor));
-  L.push('규칙(사용자 확정 2026-12-22): ① 전체(상황 기하 평균) 0.9~1.1 ② 잘하는 상황(3위 안) 둘 이상, 못하는 상황(뒤에서 3위 안) 하나 이상 ③ 상황의 절반 넘게 3위 안이면 만능(서포트 산성은 괜찮음)');
+  L.push('규칙(사용자 확정 2026-12-22): ① 전체(상황 기하 평균) 0.9~1.1 ② 잘하는 상황(3위 안) 둘 이상, 못하는 상황(뒤에서 3위 안) 하나 이상 ③ 상황의 절반 넘게 3위 안이면 만능(서포트 산성은 괜찮음). ② 는 3위와 0.03 안이면 3위 안으로 치고, 레이저는 자기 레인을 지우는 힘을 잘하는 상황으로 인정 (사용자 2026-12-23)');
   return L.join('\n');
 }
 
