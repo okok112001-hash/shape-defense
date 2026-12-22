@@ -2235,16 +2235,16 @@ function scene(type, lines, secs, opt) {
     S.prep.rdy = 0; S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); assert(Core.prepGo());
     assert(!Core.gateLock() && S.prep.rdy > 32.9, '다음 웨이브도 준비 33초'); Core.PREP.ready = Core.PREP.ready0 = r0;
   }
-  // 급류: 피해 x1.25, 웨이브 중(준비 뒤) 10초마다 한 줄 예고, 4초 뒤 새 블록. 보스와 상관없다
+  // 급류: 피해 x1.25, 웨이브 중(준비 뒤) rapidEvery 초마다 한 줄 예고, 4초 뒤 새 블록. 보스와 상관없다
   {
     const S = pipe(68); const w = S.slots[1]; const d0 = Core.stats(w).dmg; take('rapid'); near(Core.stats(w).dmg, d0 * Core.PACT.rapidDmg, '피해 x rapidDmg');
     Core.step(1 / 30); S.prep.rdy = 0; S.spawnAcc = -1e9; S.wave.bq = []; S.pendingBoss = null;
     const b = S.m3; let t = 0, at = -1, done = -1; b.ev.length = 0;
     while (t < 15) { Core.step(1 / 30); t += 1 / 30; S.spawnAcc = -1e9; S.enemies = S.enemies.filter((e) => e.cr); if (at < 0 && b.jw) { at = t; assert(b.jw.rp && b.jw.rows.length === 1, '한 줄'); } if (done < 0 && b.ev.some((e) => e.k === 'jumble')) done = t; }
-    assert(Math.abs(at - 10) < 0.1 && Math.abs(done - 14) < 0.1, `예고 ${at.toFixed(2)}, 바뀜 ${done.toFixed(2)}`);
+    assert(Math.abs(at - Core.PACT.rapidEvery) < 0.1 && Math.abs(done - Core.PACT.rapidEvery - Core.AB_WARN) < 0.1, `예고 ${at.toFixed(2)}, 바뀜 ${done.toFixed(2)}`);
   }
 }
-ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 연결 수치와 보스 블록 지속, 만능 주형 황금 블록, 수맥 공격력, 고집 불통 준비 33초·x2·잠금, 급류 피해 x1.25·10초마다 한 줄');
+ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 연결 수치와 보스 블록 지속, 만능 주형 황금 블록, 수맥 공격력, 고집 불통 준비 33초·x2·잠금, 급류 피해 x1.25·8초마다 한 줄');
 // T17d: 테스트 수치 조절. 바꾼 값이 실제로 먹고, 일반 게임은 기본값으로 돌아간다
 {
   const T = Core.test;

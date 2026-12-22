@@ -3160,7 +3160,7 @@ const PACTS = {
   thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +60%', dn: '블록을 3개 이상 이어야 공격함' },
   mixed:    { name: '병주고 약주고',   board: 1, up: '웨이브마다 블록판에 어느 무기와도 이어지는 황금 블록 4개', dn: '웨이브마다 블록판에 옮길 수 없는 돌 1개' },
   // T17l 판 거래 2개 (연결 모드만)
-  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +150%',               dn: '웨이브 중 10초마다 블록판의 한 줄이 새 블록으로 바뀜' },
+  rapid:    { name: '급류',          board: 1, up: '모든 무기 피해 +150%',               dn: '웨이브 중 8초마다 블록판의 한 줄이 새 블록으로 바뀜' },
   gate:     { name: '고집 불통',      board: 1, up: '준비 시간 +30초 · 블록을 하나 더 이을 때마다 오르는 공격 속도 2배', dn: '준비 시간이 끝나면 블록을 옮길 수 없음' },
 };
 const PACT_IDS = Object.keys(PACTS);
@@ -3179,9 +3179,10 @@ const PACT = {   // 수치는 한곳에
   intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanN: 50, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 생성 비용 배수 (조각 묶음은 그대로)
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
   mixGold: 4, mixStone: 1,
+  // rapidEvery 10 -> 8 (T53b1: 60초 웨이브에서 기준값 1.40~1.48 이라 목표 1.3 보다 셌음, 8초 1.34. 흔들림이 커서 T53d 에서 다시)
   // T17l: rapid 급류 (피해 x rapidDmg, 웨이브 중 rapidEvery 초마다 판의 한 줄을 예고(AB_WARN 초) 뒤 새 블록으로. 교란체의 b.jw 를 같이 쓴다),
   //   gate 고집 불통 (준비 시간 + gateReady 초, 이을 때마다 더하는 공격 속도 x gateStep, 준비 시간 뒤 블록을 못 옮김)
-  rapidDmg: 2.5, rapidEvery: 10, gateReady: 30, gateStep: 2,
+  rapidDmg: 2.5, rapidEvery: 8, gateReady: 30, gateStep: 2,
 };
 
 /* ---------- 상태 ---------- */
@@ -7382,10 +7383,11 @@ const PREP = { spawnT: 60, span: 90, fill: 2 / 3, bossAt: 30, ready0: 12, ready:
 // 난이도 수치가 웨이브 n+up 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화·조각 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // T47f(사용자 2026-12-17): 조건마다 세기가 조건 평균 ±10% (시험장 tools/chal_cand.js·ctab.js). 급습 60초 → 30초 + 일반 적 속도 x0.5(적 수는 그대로: 몰려오는 컨셉), 선봉 보스 체력 x1.5(일찍 나오기만 하면 조건 없을 때보다 쉬움), 잡석 4 → 3
+// T53b1(60초 웨이브): 급습 30초 → 20초·속도 x0.5 → x0.65, 밀물 20초 → 13초, 선봉 -30초 → -20초(최소 5). 60초에 급습 x0.5 는 평균의 0.80배로 약했음
 // 조건: rush 급습(적이 rush 초 동안, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율로 당김), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin, 보스 체력 x vanHp), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
 const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.4, card1: 0.8, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
-  rush: 20, rushSpd: 0.5, tide: 13, tideShare: 0.5, van: 20, vanMin: 5, vanHp: 1.5, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 3 };
+  rush: 20, rushSpd: 0.65, tide: 13, tideShare: 0.5, van: 20, vanMin: 5, vanHp: 1.5, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 3 };
 const CHAL_C = {   // desc 는 화면에서 HTML 로 넣는다 (효과 둘이면 <br> 로 줄을 나눔)
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 떼 지어 나옵니다<br>적 이동 속도 ${Math.round((CHAL.rushSpd - 1) * 100)}%`; } },
   tide:   { name: '밀물', g: 'time', get desc() { return `적의 ${Math.round(CHAL.tideShare * 100)}%가 마지막 ${CHAL.tide}초에 나옵니다`; } },
