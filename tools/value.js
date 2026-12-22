@@ -198,11 +198,6 @@ function model(st, ref, c, lay, PP, vr) {
       }
       dir = rate * shot * busy * tf;
       burnN = rate * one * busy * tf;
-      if (st.tur) {   // 보조 포탑 (쌍포탑: 둘, 맞으면 작은 폭발)
-        const n = st.turTwin ? 2 : 1, bs = occ(lam * r) * Math.min(1, sides / n);
-        const per = st.turD * (1 + st.turRate) * bs * (1 + (st.turTwin ? 0.4 * splashN(45) : 0));
-        dir += rate / (1 + st.dbl) * n * per * tf;
-      }
       if (st.warm) dir *= 1 + st.warmR * (vr.stk != null ? vr.stk * 10 : 9 * busy);   // 가열: 최대 10겹 (HEAT_MAX)
       if (st.spray) {   // 난사 (T9c): 탄띠 ON 초어치를 x spray 로 쏘고 RL 초 재장전. 탄띠는 쏠 때만 줄어 재장전이 적 없는 시간과 겹치면 덜 손해 (적이 있을 확률 busy)
         const A = st.spray * Core.SPRAY_ON / (Core.SPRAY_ON + Core.SPRAY_RL * busy), f = Math.pow(A, pw.kr) * pm.spray;
