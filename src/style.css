@@ -286,7 +286,7 @@ b { font-weight: 600; }
 .wm-info { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 17px; color: var(--dim); }
 .wm-info b { color: var(--ink); }
 .wm-info .g0 { color: var(--g0); } .wm-info .g1 { color: var(--g1); } .wm-info .g2 { color: var(--g2); } .wm-info .g3 { color: var(--g3); }
-.wm-info .warn { color: var(--accent-ink); }
+
 .btn.sm { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
 .wm-sec { font-size: 11px; color: var(--dim); margin-bottom: -4px; }
 .wm-augs { display: flex; flex-direction: column; gap: 5px; }
@@ -520,13 +520,30 @@ b { font-weight: 600; }
 }
 
 /* ---- 기지, 알림, 생성 버튼 ---- */
+/* 알림: 밝은 테마는 짙은 바탕에 흰 글자, 어두운 테마는 거꾸로라 전장·카드·버튼과 섞이지 않는다. 앞에 둥근 표식(안 되는 일은 노란 느낌표), 뜰 때 한 번 튀어 오른다.
+   전장에서는 #toast, 창 안(대장간·상점)에서는 #wmInfo 의 .nt 가 같은 모양 (ui say·noteHtml) */
+:root { --ntb: #f3f6fc; }
+:root[data-sch="light"] { --ntb: var(--ink); }
+#toast, .nt {
+  --ink: #17233f; --ok: #0f9d76; --g0: #5f6a7c; --g1: #1f7fe0; --g2: #8a4be0; --g3: #c96a00; --nti: #0f9d76; --ntw: #d98a00; --ntx: #ffffff;
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: fit-content; padding: 7px 14px 7px 8px; border-radius: 17px;
+  background: var(--ntb); color: var(--ink); box-shadow: 0 3px 12px rgba(0, 0, 0, .32); font-size: 14px; font-weight: 600; line-height: 20px; word-break: keep-all;
+}
+:root[data-sch="light"] :is(#toast, .nt) { --ink: #ffffff; --ok: #7af0c1; --g0: #c3ccdc; --g1: #6cc0ff; --g2: #cf9fff; --g3: #ffb055; --nti: #7af0c1; --ntw: #ffd166; --ntx: #17233f; }
 #toast {
-  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; pointer-events: none;
-  padding: 6px 10px; border-radius: 6px; background: var(--toast); border: 1px solid var(--line);
-  font-size: 12px; line-height: 17px; color: var(--dim); opacity: 0; transition: opacity .15s;
+  position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 4; pointer-events: none; margin: 0 auto; max-width: calc(100% - 16px);
+  opacity: 0; transition: opacity .15s;
 }
 #toast.show { opacity: 1; }
-#toast b { color: var(--ink); } #toast.warn { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+#toast.over { top: 8px; bottom: auto; z-index: 13; }   /* 창 위 (ui toastSync) */
+.nt-i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--nti); color: var(--ntx); font: 700 14px/20px var(--font-body); text-align: center; }
+.warn > .nt-i { background: var(--ntw); }
+#toast b, .nt b { color: var(--ink); }
+.ntp { animation: ntpop .34s cubic-bezier(.2, .8, .3, 1); }
+.ntp > .nt-i { animation: ntpopi .5s cubic-bezier(.2, .8, .3, 1); }
+@keyframes ntpop { 0% { transform: translateY(12px) scale(.94); } 55% { transform: translateY(-3px) scale(1.03); } }
+@keyframes ntpopi { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .ntp, .ntp > .nt-i { animation: none; } }
 #toast .g0 { color: var(--g0); } #toast .g1 { color: var(--g1); } #toast .g2 { color: var(--g2); } #toast .g3 { color: var(--g3); }
 .info.bar { display: grid; grid-template-columns: 1fr 1.35fr; gap: 6px; overflow: visible; }
 .bbtn {
@@ -1706,9 +1723,8 @@ b { font-weight: 600; }
 .fpt.g2 { border-color: var(--g2); color: var(--g2); background: color-mix(in srgb, var(--g2) 18%, var(--panel)); }
 .fpt.g3 { border-color: var(--g3); color: var(--g3); background: color-mix(in srgb, var(--g3) 20%, var(--panel)); }
 /* 알림 (T16b): 비어 있으면 자리를 차지하지 않고, 있으면 카드 아래쪽에 겹쳐 뜬다 */
-.fg-card .wm-info { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; min-height: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--toast); pointer-events: none; }
+.fg-card .wm-info { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; min-height: 0; justify-content: center; pointer-events: none; }
 .fg-card .wm-info:empty, .modal.shop > .wm-info:empty { display: none; }
-.fg-card .wm-info:has(.warn), .modal.shop > .wm-info:has(.warn) { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .fg-note { margin: 0; font-size: 11px; line-height: 15px; color: var(--dim); }
 /* 빈 파츠 칸에 달 수 있는 파츠가 인벤토리에 있음: 강조색 점선이 천천히 숨 쉬고 가운데 + */
 .fpt.empty.can { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); animation: fptcan 2.4s ease-in-out infinite; }
@@ -2056,7 +2072,7 @@ b { font-weight: 600; }
 .bfly { position: absolute; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center; }
 .bfly svg > path:first-child { fill: color-mix(in srgb, currentColor 14%, var(--panel)); fill-opacity: 1; }
 /* 정비 때 전장의 카드 (T44): 고른 물건 설명 (지난 웨이브 기록은 정비 카드 #prepBar 에) */
-#fInfo { position: absolute; left: 10px; right: 10px; top: 12px; z-index: 2;   /* T46: 정비 때 전장 위쪽은 비어 있어 위로 올림 (길면 정비 카드 버튼에 가려져도 됨, 사용자) */
+#fInfo { position: absolute; left: 10px; right: 10px; bottom: 111px; z-index: 2;   /* 인벤토리와 가깝게 다음 웨이브 버튼 바로 위 (사용자 2026-12-23, 예전엔 전장 맨 위). 아래 끝이 고정이고 글이 길면 위로 자란다 */
   pointer-events: none;
   padding: 7px 11px; border-radius: 7px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
   font-size: 12.5px; line-height: 18px; color: var(--dim); animation: finfo .32s cubic-bezier(.2, .75, .3, 1) backwards; }
@@ -2146,7 +2162,7 @@ b { font-weight: 600; }
 .modal.shop { position: relative; gap: 8px; padding: 0 12px 12px; overflow: hidden; --lift: clamp(0px, calc(50vh - 325px), 130px); align-self: flex-end; margin-bottom: var(--lift); max-height: calc(100% - var(--lift)); border-top-left-radius: 4px; border-top-right-radius: 4px; }
 .modal.shop > * { flex: none; }
 .modal.shop p.warn { word-break: keep-all; }
-.modal.shop > .wm-info { position: absolute; left: 10px; right: 10px; top: 5px; z-index: 2; min-height: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); box-shadow: 0 2px 8px rgba(0, 0, 0, .14); pointer-events: none; }   /* 알림은 차양 위에: 상품과 버튼을 가리지 않는다 */
+.modal.shop > .wm-info { position: absolute; left: 10px; right: 10px; top: 5px; z-index: 2; min-height: 0; justify-content: center; pointer-events: none; }   /* 알림은 차양 위에: 상품과 버튼을 가리지 않는다 */
 .modal.shop .wm-head { align-items: center; }
 .sh-g { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .sh-g b { font: 19px var(--font-display); font-variant-numeric: tabular-nums; }

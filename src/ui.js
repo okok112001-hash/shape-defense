@@ -8,7 +8,7 @@ let ctx = cv.getContext('2d');             // 웨이브를 건너뛰는 글자�
 const elW = $('#weapons'), elB = $('#bottom'), elO = $('#overlay');
 const fxLayer = document.createElement('div'); fxLayer.id = 'fxLayer'; $('#app').appendChild(fxLayer);
 const fxTop = document.createElement('div'); fxTop.id = 'fxTop'; $('#app').appendChild(fxTop);   // 창(대장간 용해로) 위에도 보이는 연출
-const toastEl = document.createElement('div'); toastEl.id = 'toast'; wrap.appendChild(toastEl);   // 알림은 전장 아래쪽에 잠깐 뜬다
+const toastEl = document.createElement('div'); toastEl.id = 'toast'; wrap.appendChild(toastEl);   // 알림은 전장 아래쪽에 잠깐 뜬다 (창이 열려 있으면 toastSync)
 const prepEl = document.createElement('div'); prepEl.id = 'prepBar'; prepEl.hidden = true;   // 정비 시간 (시간 제한 없음): 지난 웨이브 기록(있으면 카드 위쪽, ui waveRecHtml)과 다음 웨이브 버튼
 prepEl.innerHTML = '<div class="prr"></div><span class="prt">정비 시간</span><button type="button" class="btn primary" data-act="prepGo">다음 웨이브</button>'; wrap.appendChild(prepEl);
 const fInfoEl = document.createElement('div'); fInfoEl.id = 'fInfo'; fInfoEl.hidden = true; wrap.appendChild(fInfoEl);   // 정비 때 전장의 카드: 고른 물건 설명 (T44, ui updateInfo. 지난 웨이브 기록은 정비 카드 #prepBar 에)
@@ -145,7 +145,7 @@ let confirmDrop = false, dropArmI = -1, dropArmAt = 0, armWhat = 'melt';   // ar
 let downOnBtn = true;                       // 마지막 누름이 버튼 위에서 시작했는가 (아니면 그 뒤에 생긴 버튼이 받는 click은 무시한다)
 const incoming = new WeakSet();             // 보스 보상이 날아오는 중인 물건: 도착할 때까지 칸 안을 숨긴다   // 분해: 첫 번째 누름으로 무장하고 두 번째에 실행한다. 3초가 지나면 풀린다
 let eqFx = null;               // 장착 직후 보여 줄 효과 {k: 칸 번호 또는 'base', g: 등급}
-let msg = '', msgWarn = false, msgUntil = 0, newCell = -1;
+let msg = '', msgWarn = false, msgAt = 0, msgUntil = 0, newCell = -1;
 let wpickNew = -1, wpickAt = 0;  // 파츠 고르기 창에서 비교 중인 인벤토리 칸
 let augOpenAt = 0, shownAug = null, lastRec = null, newRec = false;
 let speed = 1, spdLock = false;   // 배속. 잠금 2배(spdLock)가 아니면 웨이브를 막을 때 1배로 돌아간다 (사용자 2026-12-05)
@@ -374,7 +374,7 @@ function applyTheme(th, save) {
   theme = th;
   const rs = document.documentElement.style;
   for (const k in th.v) rs.setProperty('--' + k, th.v[k]);
-  rs.colorScheme = th.scheme || 'dark';
+  rs.colorScheme = th.scheme || 'dark'; document.documentElement.dataset.sch = th.scheme || 'dark';   // 알림(.nt)은 테마의 밝기와 반대로 칠한다
   for (let g = 0; g < 4; g++) GHEX[g] = th.v['g' + g];
   TC = Object.assign({ bg: th.v.bg }, th.cv);
   const tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', th.v.bg);   // 주소창, 상태 표시줄 색
@@ -416,9 +416,20 @@ function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return (rgbaCache[k] = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`);
 }
+// 알림 (전장의 #toast 와 창 안의 #wmInfo 가 같은 모양): 앞의 표식은 안 되는 일이면 느낌표, 나머지는 i
+const noteHtml = () => `<i class="nt-i" aria-hidden="true">${msgWarn ? '!' : 'i'}</i><span class="nt-t">${msg}</span>`;
 function say(text, warn, ms) {
-  msg = text; msgWarn = !!warn; msgUntil = performance.now() + (ms || 2400);
-  toastEl.innerHTML = text; toastEl.classList.toggle('warn', !!warn); toastEl.classList.add('show');
+  msg = text; msgWarn = !!warn; msgAt = performance.now(); msgUntil = msgAt + (ms || 2400);
+  toastEl.innerHTML = noteHtml(); toastEl.classList.toggle('warn', !!warn); toastEl.classList.add('show');
+  toastEl.classList.remove('ntp'); void toastEl.offsetWidth; toastEl.classList.add('ntp');   // 같은 알림이 또 떠도 다시 튀어 오른다
+  queueMicrotask(toastSync);                // 이 누름이 창을 여닫은 뒤에 자리를 정한다
+}
+// 알림을 띄울 곳: 창이 열려 있고 그 창에 알림 칸(#wmInfo)이 없으면 창 위(화면 맨 위)로 옮긴다 (전장에 두면 창에 가려진다)
+function toastSync() {
+  if (!toastEl.classList.contains('show')) return;
+  if (performance.now() > msgUntil) { toastEl.classList.remove('show'); if (msg) { msg = ''; updateWInfo(); } return; }
+  const top = !!msg && !elO.hidden && !$('#wmInfo'), p = top ? $('#app') : wrap;
+  if (toastEl.parentNode !== p) { toastEl.classList.toggle('over', top); p.appendChild(toastEl); }
 }
 function banner(name) {
   bannerEl.innerHTML = `<i class="pb-flash"></i><i class="pb-ring"></i><div class="pb-band"><b class="pb-t">거래 완료</b><i class="pb-line"></i><span class="pb-n">${name}</span></div>`;
@@ -1622,10 +1633,6 @@ function lightUpdate() {
     if (m && it) { m.classList.remove('armed'); m.innerHTML = `분해 <small>+${C.meltValue(it)}</small>`; }
     const d = elB.querySelector('[data-act="dropItem"].armed'); if (d) { d.classList.remove('armed'); d.textContent = '버리기'; }
   }
-  if (toastEl.classList.contains('show') && performance.now() > msgUntil) {
-    toastEl.classList.remove('show');
-    if (msg) { msg = ''; updateWInfo(); }
-  }
   const g = $('#shopBtn');
   if (g) {
     g.classList.toggle('hint', shopNew());
@@ -1638,7 +1645,7 @@ function lightUpdate() {
 /* ---------- 무기 창과 기지 창 ---------- */
 // 대장간의 알림 (T16b): 평소에는 자리를 차지하지 않고, 알림이 있을 때만 카드 아래쪽에 겹쳐 뜬다 (강화 버튼이 밀리지 않게)
 function wInfoHtml() {
-  return msg ? `<span class="${msgWarn ? 'warn' : ''}">${msg}</span>` : '';
+  return msg ? `<span class="nt${msgWarn ? ' warn' : ''}${performance.now() - msgAt < 300 ? ' ntp' : ''}">${noteHtml()}</span>` : '';   // 창을 다시 그려도 뜬 직후가 아니면 다시 튀지 않는다
 }
 function updateWInfo() {
   const el = $('#wmInfo');
@@ -2401,7 +2408,6 @@ function wpickHtml(k) {
     </div>
     ${cur ? `<div class="wm-sec">지금 장착한 파츠</div>
       <div class="curpart g${cur.g}">${picHtml(cur)}<span class="tx">${partLine(cur, 'block')}</span><span class="cpb">${pr && pr.have ? '<button type="button" class="btn sm" data-act="promPart">승급</button>' : ''}<button type="button" class="btn sm" data-act="wdetach">해제</button></span></div>` : ''}
-    ${msg ? `<p class="warn">${msg}</p>` : ''}
     <div class="wm-sec">인벤토리의 ${bmodal ? '기지 ' : ''}파츠 (누르면 ${cur ? '비교 후 교체' : '장착'})</div>
     <div class="plist">${rows || `<p>인벤토리에 ${bmodal ? '기지 ' : '무기 '}파츠가 없습니다.</p>`}</div></div>`;
 }
@@ -12599,7 +12605,7 @@ function frame(ts) {
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
   vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
-  if (ts - lightAt > 120) { lightAt = ts; lightUpdate(); }
+  if (ts - lightAt > 120) { lightAt = ts; toastSync(); lightUpdate(); }
   autoSave(false); backGuard();
   requestAnimationFrame(frame);
 }
