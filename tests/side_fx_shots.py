@@ -1,4 +1,4 @@
-"""곁가지 새 노드 18개의 연출 캡처 (T53c1b). 먼저 python build.py
+"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)의 연출 캡처. 먼저 python build.py
    전장에 움직이지 않는 적을 놓고 무기 하나(가운데 칸)만 쏘게 한 뒤, 시간을 늦춰 차례로 찍어 노드마다 한 줄로 모은다.
    python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL"""
 import asyncio, os, sys, pathlib
@@ -13,6 +13,7 @@ SLOW = """(()=>{const o=performance.now.bind(performance);let rb=o(),sb=rb,k=1;c
 # 적 자리: [x, 위에서의 비율, 종류]
 COL = [[250, .82], [262, .68], [240, .55], [255, .42]]
 SIDE = [[150, .5], [165, .36], [350, .46], [342, .33], [140, .3], [360, .22]]
+KN = [[250, .84], [200, .86], [305, .85], [160, .93], [345, .92], [235, .77]]   # 칼 둘레
 CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
 # 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
 Z = {
@@ -33,6 +34,20 @@ Z = {
   'static': ('tesla', '{ballb:3,static:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.55,vx:0,vy:-20,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0})", "S.enemies.some(e=>e.scT>S.t)", .2, 1),
   'rebound': ('tesla', '{ballb:3,rebound:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.72,vx:0,vy:-10,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0});w.n=0;w.cd=0", "S.fx.some(f=>f.k==='reb')", .04, 0),
   'trail': ('rail', '{overkill:3,trail:3}', [[250, .8], [270, .62], [285, .45], [310, .2, 'heavy']], 'S.enemies[3].hp*=9;w.cd=0', "S.fx.some(f=>f.k==='trl')", .08, 0),
+  # 칼 (T53c3): 기본 3연격과 두 형태
+  'k_left': ('blade', '{}', KN, 'w.kc=0;w.cd=0', "S.fx.some(f=>f.k==='slash')", .03, 0),
+  'k_right': ('blade', '{}', KN, 'w.kc=1;w.cd=0', "S.fx.some(f=>f.k==='slash')", .03, 0),
+  'k_thrust': ('blade', '{}', KN + COL, 'w.kc=2;w.cd=0', "S.fx.some(f=>f.k==='thr')", .026, 0),
+  'k_iai': ('blade', '{iai:3,swave:2}', KN + COL, 'w.cd=.35', "S.fx.some(f=>f.k==='iai')||w.cd<.3", .1, 1),
+  'k_cut': ('blade', '{iai:3}', KN + [[250, .8, 'heavy'], [330, .8, 'runner'], [170, .84, 'swarm']], 'S.enemies.forEach(e=>e.hp=1);w.cd=0', "S.fx.some(f=>f.k==='cutk')", .07, 0),
+  'k_after': ('blade', '{iai:3,afterim:3}', KN, 'w.cd=0', "S.pools.some(p=>p.kind==='aft'&&p.t<.12)", .055, 0),
+  'k_gash': ('blade', '{gash:3}', KN, 'w.kc=0;w.cd=0', "S.fx.some(f=>f.k==='gsh')", .035, 1),
+  'k_dual': ('blade', '{dual:3}', KN, 'w.kc=0;w.cd=0', "S.fx.some(f=>f.k==='slash')", .03, 0),
+  'k_wind': ('blade', '{dual:3,bwind:2}', KN + COL, 'w.kc=0;w.cd=0', "S.bullets.some(b=>b.kb)", .05, 0),
+  'k_whirl': ('blade', '{dual:3,bwind:2,whirl:1}', KN + COL, 'w.n=4;w.kc=0;w.cd=0', "S.pools.some(p=>p.kind==='whl')", .28, 0),
+  'k_parry': ('blade', '{dual:3,bwind:2,parry:1}', [[250, .9], [300, .9], [250, .5]], 'w.cd=1e9;S.enemies.forEach((e,i)=>{if(i<2)e.y=C.H-20})', "S.fx.some(f=>f.k==='pry')", .045, 0),
+  'k_skewer': ('blade', '{dual:3,skewer:3}', KN + COL, 'w.kc=2;w.cd=0', "S.fx.some(f=>f.k==='thr')", .03, 0),
+  'k_brush': ('blade', '{iai:3,swave:2,onestroke:1}', COL + SIDE, "S.enemies.forEach((e,i)=>{if(i%2)e.hp=1});const P=[];for(let i=0;i<=30;i++){const u=i/30;P.push([90+320*u,C.H*(.66-.4*u+.12*Math.sin(u*7))]);}C.brushCut(P,2)", "S.fx.some(f=>f.k==='brush')", .1, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
 }
 ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else list(Z)

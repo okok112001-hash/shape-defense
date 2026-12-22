@@ -124,7 +124,7 @@ const WEAPONS = {
     desc: '정면과 양옆 1.5레인에서 체력이 가장 많은 적을 저격' },
   acid: { name: '산성 분사기', dmg: 2.1, cd: 1.6, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
     desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
-  blade: { name: '칼', dmg: 12, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#ff6b78',
+  blade: { name: '칼', dmg: 12.5, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
     desc: '기지 앞을 왼쪽 베기, 오른쪽 베기, 찌르기 순서로 공격. 베기는 앞쪽 반원, 찌르기는 정면 레인을 따라 길게' },
 };
 const WEAPON_IDS = Object.keys(WEAPONS);
@@ -470,18 +470,22 @@ const AC = { pp: 0.6, ppR: 60, ppP: 0.6, ppT: 3, sa: 0.018, dsv: 0.09, dsR: 70, 
 //   발도: iaCd·iaR·ia0·ia: 기 모으기 공격 간격 배수·반경 배수·피해 배수 (ia0 + ia r)·iaDl: 선이 지나간 뒤 피해까지(초). sw·swV·swW: 검기 랭크당 피해(그 베기의 몫)·빠르기(px/초)·반폭(베기 반경의 배)
 //     br..: 한붓 베기 쿨타임·피해·그을 수 있는 길이·반폭·긋는 시간(실제 초)·그동안의 게임 빠르기·안 그었을 때 남는 쿨타임·그은 뒤 피해까지(초). gs: 베인 자국 랭크당 (자국을 남긴 베기 피해의 몫)
 //   난무: du: 이도류 랭크당 둘째 칼 피해. kwN·kw·kwD: 칼바람 칼날 수·랭크당 피해·날아가는 거리. whN·wh·whR·whV: 회오리 몇 번째 공격마다·초당 피해·반경·빠르기(px/초)
-//     pyCd·py·pyK·pyY: 튕겨내기 간격·피해·되돌려 보내는 거리(px)·기지 앞 몇 px 에서
-const BLD = { thM: 1.6, thL: 2.3, thW: 24,
-  iaCd: 2.4, iaR: 1.25, ia0: 2.4, ia: 0.22, iaDl: 0.2, sw: 0.2, swV: 760, swW: 0.85, brCd: 16, br: 9, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32, gs: 0.09,
-  du: 0.09, kwN: 3, kw: 0.1, kwD: 230, whN: 5, wh: 2.2, whR: 44, whV: 170, pyCd: 5, py: 3, pyK: 190, pyY: 34 };
+//     pyCd·py·pyK·pyV·pyY: 튕겨내기 간격·피해·되돌려 보내는 거리(px)·날아가는 빠르기(px/초)·기지 앞 몇 px 에서
+//   곁가지 (사용자 2026-12-22): ai·aiDl: 잔상 랭크당 피해(그 베기의 몫)·늦는 시간(초). bd·bdN·bdT: 칼춤 겹당 공격 속도(랭크당)·최대 겹·쉬면 풀리는 시간(초). sk·skL·skW: 꿰뚫기 랭크당 찌르기 피해·길이·폭 +
+const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.14, skW: 0.2, thM: 2, thL: 2.3, thW: 24,
+  iaCd: 2.4, iaR: 1.25, ia0: 2.5, ia: 0.24, iaDl: 0.2, sw: 0.065, swV: 760, swW: 0.55, brCd: 14, br: 19, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32, gs: 0.09,
+  du: 0.09, kwN: 3, kw: 0.27, kwD: 230, whN: 5, wh: 4.2, whR: 44, whV: 170, pyCd: 6.5, py: 3, pyK: 180, pyV: 560, pyY: 34 };
 const NEWSK = {
   // 칼 (T53c3): 발도 / 난무
   iai:      { name: '기 모으기', d: (k) => `3연격 대신 힘을 모아 크게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1((BLD.ia0 + BLD.ia * k) * 10) / 10}, 피해 범위 +${pc(BLD.iaR - 1)}%`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
   swave:    { name: '검기', d: (k) => `벤 선이 전장 끝까지 날아가며 닿은 적에게 그 피해의 ${pc(BLD.sw * k)}%`, ap: (s, k) => { s.swv = BLD.sw * k; } },
   onestroke: { name: '한붓 베기', d: () => `무기 칸을 두 번 누르면 시간이 느려짐. 전장에 손가락으로 그은 선에 닿은 적에게 공격력의 ${pc(BLD.br)}% 피해 (쿨타임 ${BLD.brCd}초)`, ap: (s) => { s.br = BLD.br; } },
   gash:     { name: '베인 자국', d: (k) => `칼에 맞은 적에게 자국이 남고, 다음에 베이면 자국이 벌어져 앞서 받은 피해의 ${pc(BLD.gs * k)}%를 더 받음`, ap: (s, k) => { s.gsh = BLD.gs * k; } },
+  afterim:  { name: '잔상', d: (k) => `크게 벤 자리를 잠시 뒤 잔상이 한 번 더 벰 (그 피해의 ${pc(BLD.ai * k)}%)`, ap: (s, k) => { s.aft = BLD.ai * k; } },
   dual:     { name: '이도류', d: (k) => `둘째 칼이 반대쪽에서 같이 공격 (피해의 ${pc(BLD.du * k)}%)`, ap: (s, k) => { s.dual = BLD.du * k; } },
   bwind:    { name: '칼바람', d: (k) => `공격할 때마다 작은 칼날 ${BLD.kwN}개가 앞으로 흩날림 (칼날 하나에 공격력의 ${pc(BLD.kw * k)}%)`, ap: (s, k) => { s.kwd = BLD.kw * k; } },
+  bdance:   { name: '칼춤', d: (k) => `공격할 때마다 공격 속도 +${pc(BLD.bd * k)}% (최대 ${BLD.bdN}번 겹침). ${BLD.bdT}초 쉬면 풀림`, ap: (s, k) => { s.bdn = BLD.bd * k; } },
+  skewer:   { name: '꿰뚫기', d: (k) => `세 번째 찌르기의 길이 +${pc(BLD.skL * k)}%, 폭 +${pc(BLD.skW * k)}%, 피해 +${pc(BLD.sk * k)}%`, ap: (s, k) => { s.skw = k; } },
   whirl:    { name: '회오리', d: () => `${BLD.whN}번째 공격마다 회오리가 정면 레인을 따라 올라감 (닿아 있는 적에게 초당 공격력의 ${pc(BLD.wh)}%)`, ap: (s) => { s.whl = BLD.wh; } },
   parry:    { name: '튕겨내기', d: () => `기지에 닿기 직전의 적을 쳐서 되돌려 보내고 공격력의 ${pc(BLD.py)}% 피해. ${BLD.pyCd}초마다 (보스는 절반만 밀려남)`, ap: (s) => { s.pry = BLD.py; } },
   // 블래스터 (T33e, 사용자와 정함 2026-12-09): 탄막 / 지원 사격 / 기폭. 수치는 BL 한곳
@@ -634,8 +638,8 @@ const SKILLS0 = {
             LINE('연쇄 처치', [SN('overkill', 3), SN('relay', 2), SN('streak', 1, 3), SN('twinsn', 3, 1, SIDE), SN('trail', 3, 1, SIDE)])],
   acid:    [LINE('녹아내림', [SN('strongac', 3), SN('dsvb', 2), SN('wangsu', 1, 3), SN('expose', 3, 1, SIDE), SN('vital', 2)]),
             LINE('살아 있는 산', [SN('blob', 3), SN('breed', 2), SN('kingb', 1, 3), SN('blobpop', 3, 1, { par: 'blob' }), SN('stickac', 3, 1, SIDE)])],
-  blade:   [LINE('발도', [SN('iai', 3), SN('swave', 2), SN('onestroke', 1, 3), SN('gash', 3, 1, SIDE)]),
-            LINE('난무', [SN('dual', 3), SN('bwind', 2), SN('whirl', 1, 3, { alt: 'kA' }), SN('parry', 1, 3, { par: 'bwind', alt: 'kA' })])],
+  blade:   [LINE('발도', [SN('iai', 3), SN('swave', 2), SN('onestroke', 1, 3), SN('afterim', 3, 1, { par: 'iai' }), SN('gash', 3, 1, SIDE)]),
+            LINE('난무', [SN('dual', 3), SN('bwind', 2), SN('whirl', 1, 3, { alt: 'kA' }), SN('parry', 1, 3, { par: 'bwind', alt: 'kA' }), SN('bdance', 3, 1, SIDE), SN('skewer', 3, 1, SIDE)])],
 };
 // 형태에 들지 않은 예전 가지 중 새 무기의 재료로 남겨 둔 것. 게임에서는 찍을 수 없고 기구·그림·검사만 있다
 //   지원 사격은 새 무기 드론(T53c4), 폭풍·궂은 날씨는 새 무기 구름(T53c5)으로 옮기면 지운다.
@@ -1096,8 +1100,8 @@ function blankStats(lanes, chain) {
     carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, mkV: 0, crk: 0, crkY: 0, bst: 0, bstD: 0, bcC: 0, bcD: 0, bcA: 0,
     // 산성 분사기 스킬 (T33l): 용해, 왕수 / 산성비, 폭우 / 약점 노출, 급소
     dsv: 0, ws: 0, rain: 0, rainT: 0, rain2: 0, xp: 0, vt: 0, blob: 0, breed: 0, king: 0,
-    // 칼 스킬 (T53c3): 기 모으기(피해 배수), 검기, 한붓 베기, 베인 자국 / 이도류, 칼바람, 회오리, 튕겨내기
-    iai: 0, swv: 0, br: 0, gsh: 0, dual: 0, kwd: 0, whl: 0, pry: 0,
+    // 칼 스킬 (T53c3): 기 모으기(피해 배수), 검기, 한붓 베기, 베인 자국, 잔상 / 이도류, 칼바람, 회오리, 튕겨내기, 칼춤, 꿰뚫기
+    iai: 0, swv: 0, br: 0, gsh: 0, aft: 0, dual: 0, kwd: 0, whl: 0, pry: 0, bdn: 0, skw: 0,
     };
 }
 // 특별 파츠(T18) 중 다른 무기에 기대는 것: 모방 칩(왼쪽 칸의 첫째 파츠), 강화 공명기(무기 칸의 가장 높은 강화). 그쪽이 바뀌면 능력치 사본을 다시 만든다
@@ -2858,7 +2862,7 @@ function fire(w, slot, st) {
 /* ---------- 칼 (T53c3) ---------- */
 // 베기: 앞쪽 반원 (펄스와 같은 판정), 찌르기: 정면 레인을 따라 길게
 function bladeArc(wx, R) { const a = []; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R + e.r * 0.5)) a.push(e); return a; }
-function bladeLane(wx, L) { const a = []; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && Math.abs(e.x - wx) <= BLD.thW + e.r * 0.5 && H - e.y <= L + e.r * 0.5) a.push(e); return a; }
+function bladeLane(wx, L, wd) { const a = []; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && Math.abs(e.x - wx) <= wd + e.r * 0.5 && H - e.y <= L + e.r * 0.5) a.push(e); return a; }
 // 칼에 베임: 베인 자국이 있으면 벌어지고(자국에 담긴 피해) 새 자국이 남는다
 function bladeHit(e, d, st, noSplash) {
   if (e.dead) return;
@@ -2880,21 +2884,24 @@ function bladeFire(w, slot, st) {
     bladeLater(list.map((e) => [e, sd * 0.35 + (e.x - wx) / R * 0.7]), st.dmg * st.iai, st, BLD.iaDl);
     fx({ k: 'iai', d: 0.46, x: wx, y: H, r: R, s: sd, c: st.color, dl: BLD.iaDl });
     if (st.swv) { const p = { kind: 'swv', wk: w, x: wx, y: H - R * 0.55, w: R * BLD.swW, t: 99, dmg: st.dmg * st.iai * st.swv, st, c: st.color, n: 0, s: sd, dl: BLD.iaDl * 0.5 }; hide(p, 'hs', new Set()); S.pools.push(p); }
+    if (st.aft) S.pools.push({ kind: 'aft', x: wx, t: BLD.aiDl, r: R, s: -sd, dmg: st.dmg * st.iai * st.aft, st });   // 잔상
     return true;
   }
-  let c = w.kc || 0, list = c === 2 ? bladeLane(wx, R * BLD.thL) : bladeArc(wx, R);
+  const tl = Math.min(H, R * BLD.thL * (1 + BLD.skL * st.skw)), tw = BLD.thW * (1 + BLD.skW * st.skw);   // 찌르기 길이·반폭 (꿰뚫기)
+  let c = w.kc || 0, list = c === 2 ? bladeLane(wx, tl, tw) : bladeArc(wx, R);
   if (c === 2 && !list.length) { c = 0; list = bladeArc(wx, R); }   // 찌를 적이 없으면 다시 왼쪽 베기부터
   if (!list.length) return false;
   w.n++; w.kc = (c + 1) % 3;
   capPick(list, st.cap);
-  const d = st.dmg * (c === 2 ? BLD.thM : 1) * grpM(st, list.length);
+  if (st.bdn) { w.bdC = Math.min(BLD.bdN, (w.bdE > S.t ? w.bdC || 0 : 0) + 1); w.bdE = S.t + BLD.bdT; }   // 칼춤
+  const d = st.dmg * (c === 2 ? BLD.thM * (1 + BLD.sk * st.skw) : 1) * grpM(st, list.length);
   for (const e of list) bladeHit(e, d, st);
   if (st.dual) for (const e of list) bladeHit(e, d * st.dual, st);   // 이도류: 둘째 칼이 반대쪽에서
-  if (c === 2) fx({ k: 'thr', d: 0.24, x: wx, y0: H, y1: H - R * BLD.thL, w: BLD.thW, c: st.color, du: st.dual ? 1 : 0, big: st.th3 ? 1 : 0 });
-  else fx({ k: 'slash', d: 0.27, x: wx, y: H, r: R, s: c ? -1 : 1, c: st.color, du: st.dual ? 1 : 0, big: st.th3 ? 1 : 0 });
+  if (c === 2) fx({ k: 'thr', d: 0.24, x: wx, y0: H, y1: H - tl, w: tw, c: st.color, du: st.dual ? 1 : 0, sk: st.skw, big: st.th3 ? 1 : 0 });
+  else fx({ k: 'slash', d: 0.27, x: wx, y: H, r: R, s: c ? -1 : 1, c: st.color, du: st.dual ? 1 : 0, dn: st.bdn ? w.bdC / BLD.bdN : 0, big: st.th3 ? 1 : 0 });
   if (st.kwd) for (let i = 0; i < BLD.kwN; i++) {   // 칼바람
     const a = (i - (BLD.kwN - 1) / 2) * 0.3 + (rnd() - 0.5) * 0.16;
-    bullet(wx + Math.sin(a) * R * 0.45, H - Math.cos(a) * R * 0.45, a, st.dmg * st.kwd, st, BLD.kwD * (0.85 + 0.3 * rnd()), { kb: 1, sp: 520 + 120 * rnd(), r: 7, pierce: 0, rico: 0, split: 0, sd: rnd() });
+    bullet(wx + Math.sin(a) * R * 0.2, H - Math.cos(a) * R * 0.2, a, st.dmg * st.kwd, st, BLD.kwD * (0.85 + 0.3 * rnd()), { kb: 1, sp: 520 + 120 * rnd(), r: 7, pierce: 0, rico: 0, split: 0, sd: rnd() });
   }
   if (st.whl && w.n % BLD.whN === 0) S.pools.push({ kind: 'whl', x: wx, y: H - 30, r: BLD.whR, dps: st.dmg * st.whl, t: (H + BLD.whR) / BLD.whV, st, c: st.color, sd: rnd() });   // 회오리
   return true;
@@ -2902,6 +2909,13 @@ function bladeFire(w, slot, st) {
 // 나중에 들어가는 베기: L = [[적, 갈라지는 방향]…]
 function bladeLater(L, dmg, st, dl) {
   const p = { kind: 'cutl', t: dl, dmg, st }; hide(p, 'L', L); S.pools.push(p);
+}
+// 잔상: 크게 벤 자리(지금 그 안에 있는 적)를 한 번 더
+function aftTick(p) {
+  if (p.t > 0) return;
+  const L = bladeArc(p.x, p.r); capPick(L, p.st.cap);
+  fx({ k: 'iai', d: 0.42, x: p.x, y: H, r: p.r, s: p.s, c: p.st.color, dl: 0.1, im: 1 });
+  if (L.length) bladeLater(L.map((e) => [e, p.s * 0.35 + (e.x - p.x) / p.r * 0.7]), p.dmg, p.st, 0.1);
 }
 function cutTick(p) {
   if (p.t > 0) return;
@@ -2913,7 +2927,7 @@ function cutTick(p) {
 function swvTick(p, dt) {
   if (p.dl > 0) { p.dl -= dt; p.t = 99; return; }
   const y0 = p.y; p.y -= BLD.swV * dt;
-  for (let i = 0, n = S.enemies.length; i < n && p.n < p.st.capBig; i++) {
+  for (let i = 0, n = S.enemies.length; i < n && p.n < p.st.cap; i++) {
     const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0 || p.hs.has(e)) continue;
     if (Math.abs(e.x - p.x) > p.w + e.r * 0.4 || e.y > y0 + e.r * 0.5 || e.y < p.y - e.r * 0.5) continue;
     p.hs.add(e); p.n++; CUT = p.s * 0.25; bladeHit(e, p.dmg, p.st, true); CUT = null;
@@ -2970,7 +2984,9 @@ function parryTick(w, slot, st, dt) {
   for (const e of L) {
     fx({ k: 'pry', d: 0.4, x: e.x, y: e.y, r: e.r, x0: wx, c: st.color });
     bladeHit(e, st.dmg * st.pry, st, true);
-    if (!e.dead && !ghW(st)) knockE(e, BLD.pyK * bcc(e) * chRes());
+    if (!e.dead && !ghW(st)) {               // 되돌아 날아간다 (순간 이동이 아니라 step 의 적 이동에서 e.pyD 만큼). 내성은 밀치기와 같게
+      const d = BLD.pyK * bcc(e) * chRes() * ccMul(e); hide(e, 'cc', e.cc + d / Math.max(1, e.speed * H)); e.pyD = d;
+    }
   }
   snd('parry');
 }
@@ -4575,6 +4591,7 @@ function step(dt) {
         let cd = st.cd;
         if (st.ramp) { w.rp = Math.min(st.ramp, (w.rp || 0) + 0.03); cd /= 1 + w.rp; }
         if (st.hunt && w.hnT > S.t) cd /= 1 + st.hunt * w.hnN;   // 사냥 본능 (T33c)
+        if (st.bdn && w.bdE > S.t) cd /= 1 + st.bdn * w.bdC;     // 칼춤 (T53c3)
         if (st.spray) {                      // 난사: 탄띠를 쏜 시간만큼 줄이고, 다 쓰면 재장전 (발사 간격이 짧아 남은 시간을 넘겨 끊김 없이 쏜다)
           cd /= st.spray;
           if (w.bl == null) w.bl = beltOf(st);
@@ -4715,6 +4732,7 @@ function step(dt) {
       case 'ball': ballTick(p, dt, bSeen || (bSeen = new Map())); if (p.st.devour) dvN++; continue;
       case 'rain': rainTick(p, dt, nSeen || (nSeen = new Map())); continue;
       case 'cutl': cutTick(p); continue;        // 칼: 반 박자 뒤의 피해 (T53c3)
+      case 'aft': aftTick(p); continue;         // 잔상
       case 'swv': swvTick(p, dt); continue;     // 검기
       case 'whl': p.y -= BLD.whV * dt; break;   // 회오리: 레인을 따라 위로
       case 'rip': ripTick(p, dt); continue;   // 물결 (T33h)
@@ -4801,6 +4819,7 @@ function step(dt) {
       e.bn = e.bn.filter((o) => o.t > 0); burnAgg(e);
     }
     if (e.cr) { if (!idle && (e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
+    if (e.pyD > 0) { const mv = Math.min(e.pyD, Math.max(60, BLD.pyV * Math.min(1, e.pyD / 60)) * dt); e.pyD -= mv; e.y = Math.max(-e.r, e.y - mv); continue; }   // 튕겨내기 (칼): 되돌아 날아가는 중
     if (e.stunT > 0) { stunTick(e, dt); continue; }
     if (e.orb && orbStep(e, dt)) continue;    // 소환체의 회전 대형
     if (e.tx != null) { const dx = e.tx - e.x, mv = 150 * dt; if (Math.abs(dx) <= mv) { e.x = e.tx; e.tx = null; } else e.x += Math.sign(dx) * mv; }   // 옆 레인으로 옮겨 가는 적 (분열체, 회전 대형)

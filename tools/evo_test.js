@@ -20,6 +20,9 @@ const Core = require(CORE);
 Core.PREP.ready = Core.PREP.ready0 = 0;   // 웨이브 앞 준비 시간(T17e)은 맨 끝 묶음에서 따로 본다
 const { CFG, BAL, WEAPONS, WEAPON_IDS, SKILLS } = Core;
 // 사거리 모양 (T42): 다른 검사는 예전처럼 전장 전체를 보게 끄고, 사거리 모양 검사에서만 켠다
+// 시드로 뽑는 시작 무기는 처음 8종에서만: 새 무기가 늘어도(T53c3 칼부터) 시드마다의 장면이 그대로다. 새 무기의 검사는 따로 (맨 아래)
+const T0 = { newGame: Core.test.newGame };   // 원래 것 (모든 무기에서 뽑음)
+for (const o of [Core, Core.test]) { const f = o.newGame; o.newGame = function (...a) { if (a.some(Array.isArray)) return f.apply(this, a); const cut = WEAPON_IDS.splice(8); try { return f.apply(this, a); } finally { WEAPON_IDS.push(...cut); } }; }
 const ZONE0 = {}; for (const t of WEAPON_IDS) if (WEAPONS[t].zone) { ZONE0[t] = WEAPONS[t].zone; WEAPONS[t].zone = null; }
 // T33a: 스킬 저장이 노드 id 로 바뀜. 예전 (가지, 단계) 주소를 노드 id 로
 //   T53c: 형태 둘로 줄었지만 검사는 예전 가지 번호를 그대로 쓴다. 빈 줄 [] 은 T53c2 에서 코드째 지운 가지 (번호가 밀리지 않게 자리만 남김)
@@ -32,7 +35,7 @@ const OLD = {
   tesla: [['thunderb', 'efield', 'cloud'], ['chainb', 'multid', 'stepup'], ['arcb', 'longarc'], ['ballb', 'spark', 'twinball', 'devour'], ['static', 'rebound']],
   rail: [['overkill', 'relay', 'streak'], ['laserm', 'markv', 'crack'], ['burst', 'twinsn'], ['beacon'], ['trail']],
   acid: [['strongac', 'dsvb', 'wangsu'], ['rainb', 'downpour'], ['stickac', 'expose', 'vital'], ['blob', 'breed', 'kingb'], ['blobpop']],
-  blade: [['iai', 'swave', 'onestroke'], ['gash'], ['dual', 'bwind', 'whirl', 'parry']],
+  blade: [['iai', 'swave', 'onestroke'], ['gash'], ['afterim'], ['dual', 'bwind', 'whirl', 'parry'], ['bdance'], ['skewer']],
 };   // 무기마다 마지막 줄은 T53c1b 의 새 노드
 for (const t in OLD) assert.deepStrictEqual([].concat(...OLD[t]).sort(), SKILLS[t].all.map((n) => n.id).sort(), t + ': 옛 가지와 노드가 같다');
 const oldBr = (t) => OLD[t].map((ids) => ({ name: ids[0], nodes: ids.map((id) => SKILLS[t].by[id]) }));
@@ -82,7 +85,7 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
 
 /* 1b. 형태 (T53c, 설계서 docs/overhaul.md 1절) */
 {
-  const T = { blaster: ['탄막 14', '기폭 14'], shotgun: ['강타 14', '함정 14'], laser: ['끈질긴 빛 16', '프리즘 14'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 14', '땅울림 14'], tesla: ['갈래 번개 13', '떠돌이 번개 14'], rail: ['표적 14', '연쇄 처치 14'], acid: ['녹아내림 13', '살아 있는 산 14'] };
+  const T = { blaster: ['탄막 14', '기폭 14'], shotgun: ['강타 14', '함정 14'], laser: ['끈질긴 빛 16', '프리즘 14'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 14', '땅울림 14'], tesla: ['갈래 번개 13', '떠돌이 번개 14'], rail: ['표적 14', '연쇄 처치 14'], acid: ['녹아내림 13', '살아 있는 산 14'], blade: ['발도 14', '난무 14'] };
   assert.strictEqual(Core.SK_TOTAL, 10); assert.deepStrictEqual([50, 54, 55, 75, 95, 100, 130].map(Core.skEarn), [1, 1, 2, 6, 10, 10, 10]);
   // 남는 포인트 없음 (사용자 2026-12-22): 10점을 어떤 순서로 찍어도 쓸 데 없이 남지 않는다. 모든 찍기 상태를 훑는다.
   const waste = (N) => { const seen = new Set(), ix = {}; N.forEach((n, i) => { ix[n.id] = i; }); let w = 0;
@@ -2840,5 +2843,42 @@ Core.seed(null);
   { const { S, w, D } = mk('acid', { blob: 3, blobpop: 3 }); const e = foe2(250, 300); S.blobs.push({ wk: w, x: 250, y: 290, t: 0.05, k: 0, sd: 0, ht: 0, hx: 250, hy: 290 }); run(0.1); assert(!S.blobs.length && lost(e) >= D * 3 * AC.pp - 1e-6 && S.pools.some((p) => p.acid && p.sm), '터지는 점액'); }
   Core.CC.C = cc0;
   ok('곁가지 새 노드 18개 (T53c1b): 예광탄·마지막 탄띠·깊이 박힘·연쇄 충돌·영거리·미끼·굵어지는 빔·눈부심·산란·모인 빛·전술핵·불발탄·갈라진 땅·돌기둥·정전기·되받기·탄흔·터지는 점액');
+}
+
+/* 칼 (T53c3): 3연격, 발도, 난무 */
+{
+  const DT = 1 / 60, B = Core.BLD, near = (a, b, m) => assert(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), `${m}: ${a} ≠ ${b}`), lost = (e) => e.maxHp - e.hp;
+  const run = (t, f) => { for (let i = 0; i < Math.round(t * 60); i++) { Core.step(DT); if (f) f(i * DT); } };
+  const mk = (sk) => { game(1); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; const w = put('blade', 2, 100, !!sk); if (sk) w.sk = Object.assign({}, sk); Core.dirty(w); const st = Core.stats(w); st.crit = 0; w.cd = 99; return { S, w, st, D: st.dmg, go: () => { w.cd = 0; Core.step(DT); w.cd = 99; } }; };
+  const far = 9e12, foe = (x, y, o) => foe2(x, y, Object.assign({ hp: far, maxHp: far }, o || {}));
+  // 공격 한 번에 동작 하나: 왼쪽 → 오른쪽 → 찌르기. 베기는 앞쪽 반원, 찌르기는 정면 레인 길게
+  { const { S, w, st, D, go } = mk(); const nr = foe(250, 430), side = foe(340, 470), up = foe(250, 260), out = foe(250, 90); const L = [nr, side, up, out], hp = () => L.map(lost); const seen = [];
+    for (let i = 0; i < 6; i++) { S.fx.length = 0; const a = hp(); go(); const f = S.fx.find((q) => q.k === 'slash' || q.k === 'thr'); seen.push(f.k === 'thr' ? 'T' : f.s > 0 ? 'L' : 'R'); const d = hp().map((v, j) => v - a[j]); near(d[0], D * (f.k === 'thr' ? B.thM : 1), '앞의 적'); near(d[1], f.k === 'thr' ? 0 : D, '옆의 적'); near(d[2], f.k === 'thr' ? D * B.thM : 0, '먼 적은 찌르기만'); assert(!d[3], '사거리 밖'); }
+    assert.strictEqual(seen.join(''), 'LRTLRT'); assert(st.radius * B.thL > 520 - 260);
+    S.enemies = [side]; w.kc = 2; S.fx.length = 0; go(); assert(S.fx.some((q) => q.k === 'slash' && q.s > 0) && w.kc === 1, '찌를 적이 없으면 왼쪽 베기부터'); S.enemies = [up]; w.kc = 0; w.n = 5; go(); assert(w.n === 5, '반원이 비면 베지 않음'); }
+  // 기 모으기: 피해는 반 박자 뒤, 쓰러진 적은 갈라짐. 검기는 위로, 잔상은 한 번 더, 베인 자국은 다음 베기에
+  { const { S, st, D, go } = mk({ iai: 3 }); const a = foe(250, 430), b = foe(200, 440, { hp: 1, maxHp: 1 }); go(); assert(!lost(a) && !b.dead, '선만 지나감'); S.fx.length = 0; run(B.iaDl + 0.02); near(lost(a), D * st.iai, '발도'); assert(b.dead && S.fx.some((q) => q.k === 'cutk'), '갈라짐'); near(st.cd, Core.WEAPONS.blade.cd / BAL.baseRate * B.iaCd, '간격'); }
+  { const { S, st, D, go } = mk({ iai: 3, swave: 2 }); foe(250, 430); const u = foe(250, 100), o = foe(450, 100); go(); run(1.2); near(lost(u), D * st.iai * st.swv, '검기'); assert(!lost(o) && !S.pools.length, '폭 밖, 끝나면 사라짐'); }
+  { const { S, st, D, go } = mk({ iai: 3, afterim: 3 }); const a = foe(250, 430); go(); run(1); near(lost(a), D * st.iai * (1 + 3 * B.ai), '잔상'); assert(!S.pools.length); }
+  { const { D, st, go } = mk({ gash: 3 }); const a = foe(250, 430); go(); near(lost(a), D, '첫 베기'); go(); near(lost(a), D * (2 + st.gsh), '자국이 벌어짐'); go(); near(lost(a), D * (2 + st.gsh + B.thM + st.gsh), '찌르기도'); }
+  // 이도류, 칼바람, 칼춤, 꿰뚫기, 회오리
+  { const { D, st, go } = mk({ dual: 3 }); const a = foe(250, 430); go(); near(lost(a), D * (1 + st.dual), '이도류'); }
+  { const { S, go } = mk({ dual: 3, bwind: 2 }); foe(250, 400); go(); assert.strictEqual(S.bullets.filter((q) => q.kb).length, B.kwN, '칼바람'); run(2); assert(!S.bullets.length); }
+  { const { S, w, go } = mk({ bdance: 3 }); foe(250, 430); w.cd = 0; Core.step(DT); const c1 = w.cd; for (let i = 0; i < 12; i++) { w.cd = 0; Core.step(DT); } near(c1 / w.cd, (1 + B.bd * 3 * B.bdN) / (1 + B.bd * 3), '칼춤 최대'); w.cd = 99; run(B.bdT + 0.1); w.cd = 0; Core.step(DT); near(w.cd, c1, '쉬면 풀림'); assert(w.bdC === 1 && S.t > 0); }
+  { const { w, st, D, go } = mk({ skewer: 3 }); const a = foe(250, 520 - st.radius * B.thL - 40); w.kc = 2; go(); near(lost(a), D * B.thM * (1 + 3 * B.sk), '꿰뚫기'); }
+  { const { S, w, go } = mk({ dual: 3, bwind: 2, whirl: 1 }); foe(250, 430); const u = foe(250, 60); w.n = B.whN - 1; go(); assert(S.pools.some((p) => p.kind === 'whl')); S.bullets.length = 0; run(4); assert(lost(u) > 0 && !S.pools.length, '회오리가 끝까지'); }
+  // 튕겨내기: 기지 직전의 적을 되돌려 보냄 (보스는 절반), 쿨타임
+  for (const boss of [false, true]) { const { S, w } = mk({ dual: 3, bwind: 2, parry: 1 }); const e = foe(250, 520 - B.pyY + 2, { speed: 0.05, boss, type: boss ? 'giant' : 'basic', leak: 1 }), y0 = e.y; let m = y0; run(0.8, () => { m = Math.min(m, e.y); }); assert(!e.dead && lost(e) > 0 && y0 - m > B.pyK * (boss ? 0.42 : 0.85) && y0 - m < B.pyK * (boss ? 0.55 : 1.05), '튕겨내기 ' + (y0 - m)); assert(w.pyT > B.pyCd - 1); }
+  // 한붓 베기: 두 번 누르기(act) → 긋기를 기다림 → 그은 길 위의 적만, 길이 제한, 쿨타임. 안 그으면 짧은 쿨타임
+  { Core.seed(3); Core.newGame(520, 'pipe', ['laser', 'pulse', 'blade', 'rail', 'acid']); const S = Core.S, w = S.slots[2]; w.evo = true; w.form = 0; w.lv = 95; w.skp = 10; w.sk = { iai: 3, swave: 2, onestroke: 1 }; Core.dirty(w);
+    Core.step(DT); assert(!Core.act(2), '준비 시간에는 못 켬'); S.prep.rdy = 0; S.wave.bq = []; for (let r = 0; r < 4; r++) S.m3.g[r * S.m3.C + 2].s = 'blade'; Core.step(DT); S.enemies.length = 0; const st = Core.stats(w); st.crit = 0; w.cd = 99;
+    const on = foe(200, 200), off = foe(420, 200), end = foe(250, 20); assert(Core.actList(2).join() === 'br' && Core.act(2) && S.br && !Core.brReady(2), '긋기를 기다림'); assert(JSON.stringify(S).indexOf('"br":{"w"') < 0, '저장에 안 들어감');
+    Core.brushCut([[100, 200], [300, 200]]); assert(!S.br && !lost(on)); near(w.brT, B.brCd, '쿨타임'); run(B.brDl + 0.03); near(lost(on), st.dmg * st.br, '한붓 베기'); assert(!lost(off) && !lost(end));
+    const T = Core.brushTrim([[0, 0], [300, 0], [300, 9999]]); near(T[2][1], B.brL - 300, '길이 제한');
+    w.brT = 0; assert(Core.act(2)); Core.brushEnd(); near(w.brT, B.brRe, '안 그으면'); w.brT = 0; assert(Core.act(2)); S.slots[2] = Core.newWeapon('rail'); Core.step(DT); assert(!S.br, '무기가 사라지면 끝'); }
+  { const { S, w, D, st } = mk({ iai: 3, swave: 2, onestroke: 1 }); const a = foe(250, 100), b = foe(150, 80); run(0.5); near(lost(a), D * st.br, '도구는 스스로 그음'); near(lost(b), D * st.br, '이어서'); assert(w.brT > 0 && !S.br); }
+  // 연결 판·무작위 뽑기에 새 무기도 나온다, 고를 수 있다
+  { const seen = new Set(); for (let i = 1; i < 60; i++) { Core.seed(i); T0.newGame({}, 520, 'pipe'); Core.S.slots.forEach((w) => seen.add(w.type)); } assert.strictEqual(seen.size, WEAPON_IDS.length, '무작위 시작 무기에 모든 무기'); }
+  ok('칼 (T53c3): 3연격 차례와 사거리, 발도(반 박자, 갈라짐, 검기, 잔상, 자국), 난무(이도류, 칼바람, 칼춤, 꿰뚫기, 회오리, 튕겨내기), 한붓 베기');
 }
 console.log(`\n${n} 묶음 통과`);
