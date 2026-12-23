@@ -2025,6 +2025,25 @@ function evoFly(k, j) {
 // 무기 교체 창 (T13f): 바꿀 종류를 누르고 '교체한다'. 지금 종류는 같은 자리에 흐리게 (고를 수 없음)
 // 집중 (T47g): 거래 뒤 사라질 무기를 고르는 창. 고르고 한 번 더 눌러야 (버리기처럼 두 번)
 let fcSel = -1;
+// 제조한 파츠를 보여 준다 (바로 제조, 설계 도면에서 고른 뒤)
+function crafted(r) {
+  Snd.play('gen');
+  newCell = r.i; const nc = newCell; setTimeout(() => { if (newCell === nc) newCell = -1; }, 500);
+  if (r.item.g === 3) legSeen.add(r.item);
+  if (r.item2 && r.item2.g === 3) legSeen.add(r.item2);
+  renderBottom(); renderOverlay(); legendScan(); if (r.i >= 0) gradeFx(r.i, r.item.g, elO.querySelector('[data-act="craft"]'));
+  if (r.item2) gradeFx(r.i2, r.item2.g, elO.querySelector('[data-act="craft"]'));   // 재련 숙련 (T33m): 하나 더
+  const pl = (it) => (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
+  say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
+}
+// 설계 도면 (T62): 만들 파츠 고르기. 후보는 청사진 위에 놓인다. 게이지는 이미 들었으니 닫기는 없다
+let crSel = -1;
+function crHtml() {
+  const c = C.S.crP;
+  return `<div class="modal wm crw"><div class="wm-head"><div><span class="nm">설계 도면</span><span class="st">만들 파츠를 고르세요</span></div></div>
+    <div class="crs"><div class="plist">${c.ids.map((id, i) => partRow({ kind: 'p', id, g: c.g }, `data-crp="${i}" aria-pressed="${i === crSel}"`, i === crSel)).join('')}</div></div>
+    <div class="d-acts one"><button type="button" class="btn primary${crSel >= 0 ? '' : ' off'}" data-act="crOk"${crSel >= 0 ? '' : ' disabled'}>${crSel >= 0 ? C.PARTS[c.ids[crSel]].name + ' 제조' : '제조'}</button></div></div>`;
+}
 function fcHtml() {
   const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
   return `<div class="modal evom swm"><h2>집중</h2><p class="dim">사라질 무기를 고르세요</p>
@@ -2446,6 +2465,7 @@ const SD_B = [
   ['모든 무기 공격 속도', (s) => s.rateAll, sdP(2)],
   ['상점 가격', (s) => -s.genCut, (v) => (v < 0 ? '−' : '') + +(-v * 100).toFixed(1) + '%', 1],
   ['용해로 게이지', (s) => s.meltUp, sdP(0)],
+  ['제조 후보', (s) => Math.max(1, s.draft), (v) => v + '개'],
 ];
 // all: 늘 보이는 줄은 안 바뀌어도 보임 (파츠 비교). 아니면 바뀐 줄만
 function sdLines(L, a, b, all) {
@@ -2611,10 +2631,11 @@ const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없
   bal: `<path d="M5 3v18M12 3v18M19 3v18"/><circle cx="5" cy="14.500" r="2.600" ${FILL}/><circle cx="12" cy="8.500" r="2.600" ${FILL}/><circle cx="19" cy="14.500" r="2.600" ${FILL}/>`,
   hammer: `<path d="M4 4h11l4.500 3.800L15 11.500H4z" ${FILL}/><path d="M10 11.500V21.500" stroke-width="3"/>`,
   tag: `<path d="M3 12V3.500h8.500L21 13l-8 8z"/><circle cx="7.500" cy="8" r="1.500" ${FILL}/><path d="M10.500 15l4-4"/>`,
+  plan: `<path d="M5.500 3.500h15v13.500h-15z" ${FILL}/><path d="M5.500 3.500a2.200 2.200 0 0 0-2.200 2.200v12.600a2.200 2.200 0 0 0 2.200 2.200h13a2 2 0 0 0 2-2V17h-13a2 2 0 0 0-2 2"/><circle cx="13" cy="10.200" r="3.400"/><path d="M13 5v2.500M13 13v2.500M7.800 10.200h2.500M15.700 10.200h2.500"/>`,
   align: `<rect x="8.700" y="1.800" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="9" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="16.200" width="6.600" height="6" rx="1.200" ${FILL}/><path d="M2 5h3.500M2 12h3.500M2 19h3.500M18.500 5H22M18.500 12H22M18.500 19H22"/>`,
 };
 const AGK = { a_dmg: 'dmg', a_rate: 'rate', a_crit: 'crit', a_critd: 'critd', a_mob: 'mob', a_boss: 'boss', a_close: 'close', a_exec: 'exec', a_first: 'first', a_far: 'far', a_gold: 'gold', a_range: 'range', a_third: 'third', a_dbl: 'dbl', a_bal: 'bal',
-  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_melt: 'gauge', h_align: 'align' };
+  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_draft: 'plan', h_melt: 'gauge', h_align: 'align' };
 const augPic = (id) => { const k = AGK[id]; return AGI[k] || (k === 'gauge' ? FXI.gauge : PICON[k]) || PICON.dmg; };
 const GEMC = [['#77849d', '#a3aec2', '#566178'], ['#2f82d8', '#74b6f5', '#1f5c9f'], ['#8a52da', '#b98cf5', '#6235a3'], ['#e08324', '#ffbd6b', '#a85a10']];   // 등급 색 보석: 가운데 면, 윗면, 그늘 면. 모든 테마에서 같음
 const GEMH = 'M24 3L42.200 13.500V34.500L24 45L5.800 34.500V13.500Z';
@@ -3235,6 +3256,9 @@ function renderOverlay() {
   } else if (S && S.fcP) {
     if (fcSel >= 0 && !S.slots[fcSel]) fcSel = -1;
     h = fcHtml();
+  } else if (S && S.crP) {
+    if (crSel >= S.crP.ids.length) crSel = -1;
+    h = crHtml();
   }
   if (!h && mode === 'play' && S && partSwap) {
     const it = S.inv[partSwap.i], holder = partSwap.k === 'base' ? S.base : S.slots[partSwap.k];
@@ -4911,15 +4935,13 @@ function act(name) {
         else say('인벤토리가 가득 찼습니다. 칸을 비운 뒤 제조하세요.', true);
         return;
       }
-      Snd.play('gen');
-      newCell = r.i; const nc = newCell; setTimeout(() => { if (newCell === nc) newCell = -1; }, 500);
-      if (r.item.g === 3) legSeen.add(r.item);
-      if (r.item2 && r.item2.g === 3) legSeen.add(r.item2);
-      renderBottom(); renderOverlay(); legendScan(); gradeFx(r.i, r.item.g, elO.querySelector('[data-act="craft"]'));
-      if (r.item2) gradeFx(r.i2, r.item2.g, elO.querySelector('[data-act="craft"]'));   // 재련 숙련 (T33m): 하나 더
-      const pl = (it) => (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
-      say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
-      return;
+      if (r.pick) { crSel = -1; Snd.play('aug'); renderOverlay(); return; }   // 설계 도면: 만들 파츠를 고른다
+      crafted(r); return;
+    }
+    case 'crOk': {
+      if (!S || !S.crP || crSel < 0) return;
+      const r = C.craftPick(crSel); if (!r.ok) return;
+      crSel = -1; crafted(r); return;
     }
     case 'meltOne': {                        // 분해: 고른 물건 하나를 녹인다 (등급과 강화 단계와 상관없이, 직접 골랐으므로). 두 번 눌러야 실행
       if (!sel || sel.from !== 'inv') return;
@@ -5129,6 +5151,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.prm != null) { if (prm && prm.at == null) { prm.at = { k: prm.k, p: +ds.prm }; prm.t0 = performance.now(); Snd.play('tap'); renderOverlay(); } return; }   // 승급할 파츠 고르기
   if (ds.wsel) { wantT = ds.wsel; Snd.play('tap'); renderOverlay(); return; }
   if (ds.want) { if (wantI >= 0) useItemAt(wantI, ds.want); return; }   // 보스 수배서
+  if (ds.crp != null) { if (!S.crP) return; crSel = +ds.crp; Snd.play('tap'); renderOverlay(); return; }   // 설계 도면: 만들 파츠
   if (ds.fcw != null) { if (!S.fcP) return; fcSel = +ds.fcw; Snd.play('tap'); renderOverlay(); return; }   // 집중: 사라질 무기 고르기
   if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
   if (swK >= 0) return;

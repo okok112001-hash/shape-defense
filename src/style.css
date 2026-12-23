@@ -1427,8 +1427,8 @@ b { font-weight: 600; }
 .s0 .evs0 .lg path, .s1 .evs1 .lg path { stroke-dashoffset: 0; transition: stroke-dashoffset .26s .36s cubic-bezier(.3, .3, .5, 1); }
 .evx:not(.on) .evb .lg path { animation: evxhp 3.200s ease-in-out infinite; } .evx:not(.on) .evb1 .lg path { animation-delay: 1.600s; }
 @keyframes evxhp { 0%, 50%, 100% { stroke-dashoffset: 101; } 24% { stroke-dashoffset: 56; } }
-.fl { stroke-linecap: round; opacity: 0; }
-.fl { stroke: #fff; stroke-width: 5; stroke-dasharray: 9 91; } .s0 .evb0 .fl, .s1 .evb1 .fl { opacity: .5; animation: evxfl 1.700s .7s linear infinite backwards; }
+.evx .fl { stroke-linecap: round; opacity: 0; }   /* .evx 안만: 범위가 없어 대장간 버튼의 글(.fl)까지 안 보였다 (T62) */
+.evx .fl { stroke: #fff; stroke-width: 5; stroke-dasharray: 9 91; } .s0 .evb0 .fl, .s1 .evb1 .fl { opacity: .5; animation: evxfl 1.700s .7s linear infinite backwards; }
 @keyframes evxfl { from { stroke-dashoffset: 100; opacity: 0; } 15%, 85% { opacity: .5; } to { stroke-dashoffset: 0; opacity: 0; } }
 /* 형태: 돌빛 윤곽(dm) 위에 무기 색(lt)이 켜진다 */
 .evs .dm { opacity: .8; transition: opacity .2s; } .evs .lt, .evs .hal, .evs .bk, .shd { opacity: 0; transition: opacity .22s; }
@@ -2436,3 +2436,8 @@ button.ags:active { transform: scale(.98); }
 @media (max-height: 699px) { .agp { gap: 10px; } .agp .aug { min-height: 196px; } .modal.agw { gap: 7px; padding-bottom: 10px; } .agw > .scn { height: 104px; } .ags { min-height: 52px; padding: 4px 10px 4px 8px; } .agy { padding: 5px 10px 5px 8px; } }
 @media (max-height: 660px) { .modal.agw { gap: 5px; padding-bottom: 8px; } .agw > .scn { height: 98px; } .agw .agx .ds { line-height: 1.25; } .agl { gap: 4px; } .agw .btn { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .agw.sw .gem { animation: none !important; } }
+/* 설계 도면 (T62): 만들 파츠 후보가 청사진 위에 놓인다. 청사진은 모든 테마에서 같은 색 */
+.crs { padding: 14px 12px; border-radius: 10px; border: 2px solid #0c101c; background-color: #24497d; background-image: linear-gradient(#ffffff17 1px, transparent 1px), linear-gradient(90deg, #ffffff17 1px, transparent 1px); background-size: 16px 16px; box-shadow: inset 0 0 0 4px #24497d, inset 0 0 0 5.500px #9cc4f2; }
+.crs .plist { gap: 8px; }
+.crs .prow { background: var(--panel); }
+.crs .prow.sel { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
