@@ -8302,7 +8302,7 @@ const BLUE_CV = {
   ghost: '#8feaf2', ghostN: '170,240,246', ghostB: '#c4f7fb',   // 망령 (T13a): 판의 안개와 테두리, 회복 숫자, 이어진 무기의 탄·빔 (창백한 청록)
 };
 // 밝은 테마는 무기 색을 더 어둡게 (바탕과 겹쳐 보이지 않도록)
-const LIGHT_WC = { blaster: '#0a9fc4', shotgun: '#d99400', laser: '#d8409f', pulse: '#12a579', mortar: '#e56a1f', tesla: '#7257e0', rail: '#4a5568', acid: '#5f9e12', blade: '#2f52d6', drone: '#7f7332', cloud: '#4a7a99' };
+const LIGHT_WC = { blaster: '#0a9fc4', shotgun: '#d99400', laser: '#d8409f', pulse: '#12a579', mortar: '#e56a1f', tesla: '#7257e0', rail: '#4a5568', acid: '#5f9e12', blade: '#2f52d6', drone: '#978427', cloud: '#4a7a99' };
 const DARK_CV = (rgb, g, l) => Object.assign({}, BLUE_CV, { grid: `rgba(${rgb},${g})`, lane: `rgba(${rgb},${l})` });
 const THEMES = [
   { id: 'paper', name: '밝은 종이', scheme: 'light',
@@ -8695,14 +8695,15 @@ function wShape(type, a, c) {
     case 'rail': return `<polygon points="12,2 15.5,10 15.5,22 8.5,22 8.5,10" ${a}/><path d="M12 8v11M3.5 17l5-3.5M20.5 17l-5-3.5" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
     case 'acid': return `<path d="M12 2.5C16.5 8 19 11.5 19 15a7 7 0 0 1-14 0c0-3.5 2.5-7 7-12.5z" ${a}/><circle cx="9.5" cy="15.5" r="1.9" fill="${c}"/>`;
     case 'blade': return `<path d="${KAL.b}" ${a}/><path d="${KAL.g}" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>`;
-    case 'drone': return `<path d="${DRO.a}" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><path d="${DRO.r}" ${a}/><path d="${DRO.b}" ${a}/><path d="M12 6.500V3" stroke="${c}" stroke-width="2.200" stroke-linecap="round"/><circle cx="12" cy="12.300" r="1.900" fill="${c}"/>`;
+    case 'drone': return `<path d="${DRO.a}" stroke="${c}" stroke-width="3"/><path d="${DRO.r}" ${a}/><path d="${DRO.b}" ${a}/><path d="M9.700 13.400L12 10.900L14.300 13.400" fill="none" stroke="${c}" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>`;
     case 'cloud': return `<path d="${CLDP}" ${a}/><path d="M7.4 18.2L6 21.6M12.4 18.2L11 21.600M17.4 18.2L16 21.600" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
   }
   return '';
 }
-// 드론 (T53c4): 위에서 본 네 날개 드론. a 팔, r 날개 넷, b 몸, s 윤곽
-const DRO = { a: 'M5 5.500L8.800 9.800M19 5.500L15.200 9.800M5 19L8.800 14.500M19 19L15.200 14.500', r: [[5, 5.500], [19, 5.500], [5, 19], [19, 19]].map(([x, y]) => `M${x - 3.6} ${y}a3.600 3.600 0 1 0 7.200 0a3.600 3.600 0 1 0-7.200 0z`).join(''), b: 'M12 6.500L16.200 9.500V14.800L12 17.800L7.800 14.800V9.500Z',
-  s: 'M3.900 7.100L17.400 20.100L19.600 17.900L6.100 4.900ZM20.100 7.100L6.600 20.100L4.400 17.900L17.900 4.900ZM10.900 3H13.100V8H10.900Z' };
+// 드론 (T53c4): 위에서 본 네 날개 드론. a 팔, r 날개의 네모 보호틀 넷, b 몸, s 윤곽 (둥근 날개·가는 다리·가운데 점은 날벌레로 읽혀 네모로, 사용자 2026-12-23)
+const SQR = (x, y, h, r) => `M${x - h + r} ${y - h}h${2 * (h - r)}a${r} ${r} 0 0 1 ${r} ${r}v${2 * (h - r)}a${r} ${r} 0 0 1-${r} ${r}h-${2 * (h - r)}a${r} ${r} 0 0 1-${r}-${r}v-${2 * (h - r)}a${r} ${r} 0 0 1 ${r}-${r}z`;   // 모서리가 둥근 정사각형 (가운데, 반 변, 모서리)
+const DRO = { a: 'M6.500 6.500L9 9M17.500 6.500L15 9M6.500 17.500L9 15M17.500 17.500L15 15', r: [[4.6, 4.6], [19.4, 4.6], [4.6, 19.4], [19.4, 19.4]].map(([x, y]) => SQR(x, y, 3.250, 1.5)).join(''), b: SQR(12, 12, 4.500, 1.5),
+  s: 'M5.500 7.700L16.300 18.500L18.500 16.300L7.700 5.500ZM18.500 7.700L7.700 18.500L5.500 16.300L16.300 5.500Z' };
 const CLDP = 'M6.300 15.300A4.600 4.600 0 0 1 5.200 6.300A6.700 6.700 0 0 1 17.700 5.200A5.200 5.200 0 0 1 18.300 15.300Z';   // 구름 (T53c5)
 // 칼 (T53c3): b 날, g 날밑과 손잡이, s 날 + 손잡이의 윤곽 (칼끝이 오른쪽 위)
 const KAL = { b: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z', g: 'M4.600 13.200L10.900 19.500M6.700 17.300L2.800 21.200',
@@ -8771,7 +8772,7 @@ const WEVO = (() => {
   ],
   drone: [   // 드론 (T53c4)
     { y: 23.6, o: DART(12, 6.3, 1.02) + DART(4.4, 16, .92) + DART(19.6, 16, .92), s: DART(12, 6.3, 1.02, 1) + DART(4.4, 16, .92, 1) + DART(19.6, 16, .92, 1), r: [['M12 14V18.500M4.400 21.500V22.500M19.600 21.500V22.500', 2]] },   // 편대: 쐐기꼴로 줄지어 나는 날쌘 드론 셋
-    { y: 23.6, u: [[4, 4.4], [20, 4.4], [4, 19.6], [20, 19.6]].map(([x, y]) => CIR(x, y, 4)).join(''), o: 'M8.500 2.600H15.500L19.200 7.500V16.500L15.500 21.400H8.500L4.800 16.500V7.500Z', s: 'M12 2.600H15.500L19.200 7.500V16.500L15.500 21.400H12Z', k: DART(12, 12.2, 1.02) },   // 모함: 등에 작은 드론을 실은 큰 드론
+    { y: 23.6, u: [[4, 4.4], [20, 4.4], [4, 19.6], [20, 19.6]].map(([x, y]) => SQR(x, y, 3.8, 1.6)).join(''), o: 'M8.500 2.600H15.500L19.200 7.500V16.500L15.500 21.400H8.500L4.800 16.500V7.500Z', s: 'M12 2.600H15.500L19.200 7.500V16.500L15.500 21.400H12Z', k: DART(12, 12.2, 1.02) },   // 모함: 등에 작은 드론을 실은 큰 드론
   ],
   cloud: [   // 구름 (T53c5)
     { y: 23.8, o: 'M5.600 14.600A5 5 0 0 1 4.600 4.900A7.200 7.200 0 0 1 18.200 3.600A5.700 5.700 0 0 1 18.800 14.600Z', s: 'M.8 10.800C6 13 17 12.500 24 8.200A5.700 5.700 0 0 1 18.800 14.600H5.600A5 5 0 0 1 .8 10.800Z', k: 'M13.600 8L6.600 16.600H10.900L8.900 23.800L17.200 14H12.800L15.600 8Z', kk: 1 },   // 폭풍: 벼락을 내리꽂는 먹구름
@@ -16634,36 +16635,37 @@ function chargeMotes(x, y, ch, col, sd, R) {
   VX.add(); VX.glow(x, y, 6 + 10 * ch, col, (L ? 0.5 : 0.45) * ch); hotSpot(x, y, 2.5 + 5.5 * ch * (0.9 + 0.1 * Math.sin(t * 40 + sd * 9)), col, 0.4 + 0.6 * ch); VX.norm();
 }
 /* ---------- 드론 (T53c4) ---------- */
-// 위에서 본 드론 하나: 팔 끝에서 도는 날개, 옅은 면 + 또렷한 선의 몸, 표적을 따라 도는 포신. kd 0 기본 · 1 날쌘(편대) · 2 큰 드론(모함) · 3 격납고의 작은 드론
+// 위에서 본 드론 하나: 네모 보호틀 안에서 도는 날, 꽉 찬 면의 몸, 표적을 따라 도는 포신. kd 0 기본 · 1 날쌘(편대) · 2 큰 드론(모함) · 3 격납고의 작은 드론. r 보호틀의 반 변, v 몸의 앞 불빛 [y, 반 너비, 반 높이]
 const DRP = [
-  { arm: [[-10, -8], [10, -8], [-10, 8], [10, 8]], r: 5.4, b: [[0, -8], [5.4, -3.6], [5.4, 4], [0, 7.4], [-5.4, 4], [-5.4, -3.6]], gun: 13, gw: 3 },
-  { arm: [[-9.5, -1], [9.5, -1], [-6.5, 8.5], [6.5, 8.5]], r: 4.2, b: [[0, -10.5], [5.4, 5.5], [0, 2.8], [-5.4, 5.5]], gun: 14, gw: 2 },
-  { arm: [[-14, -14.5], [14, -14.5], [-21, 2], [21, 2], [-14, 17.5], [14, 17.5]], r: 7.2, b: [[-4.5, -11.5], [4.5, -11.5], [10, -4.5], [10, 8], [5, 14.5], [-5, 14.5], [-10, 8], [-10, -4.5]], gun: 20, gw: 3.2, tw: 3 },
-  { arm: [[-6.6, 1.2], [6.6, 1.2]], r: 3.7, b: [[0, -7.2], [3.9, 3.8], [0, 1.9], [-3.9, 3.8]], gun: 9, gw: 1.7 },
+  { arm: [[-10.8, -10], [10.8, -10], [-10.8, 10], [10.8, 10]], r: 5, b: [[-3.2, -5.6], [3.2, -5.6], [5.8, -3], [5.8, 3], [3.2, 5.6], [-3.2, 5.6], [-5.8, 3], [-5.8, -3]], v: [0, 2.8, 1.1], gun: 12.5, gw: 3 },
+  { arm: [[-9, 4.5], [9, 4.5]], r: 3.8, b: [[0, -12], [6.4, 7.5], [0, 4], [-6.4, 7.5]], v: [-1.5, 0.9, 2.6], gun: 15, gw: 2 },
+  { arm: [[-19.5, -16], [19.5, -16], [-19.5, 17], [19.5, 17]], r: 8.6, b: [[-6, -11.5], [6, -11.5], [12, -5.5], [12, 7.5], [6, 13.5], [-6, 13.5], [-12, 7.5], [-12, -5.5]], v: [-5, 4.6, 1.4], gun: 20, gw: 3.2, tw: 3 },
+  { arm: [[-6.2, 2.8], [6.2, 2.8]], r: 2.6, b: [[0, -8], [4.4, 4.8], [0, 2.6], [-4.4, 4.8]], v: [-1, 0.6, 1.7], gun: 9.5, gw: 1.7 },
 ];
 function dronePic(x, y, kd, o) {             // o: { z 크기, rot 몸 각, g 포신 각, rc 반동, up 떠오른 정도, al, eye }
-  const D = DRP[kd], L = VX.light, col = C.WEAPONS.drone.color, ln = L ? VX.mix(col, -0.22) : col, body = L ? VX.mix(col, 0.72) : VX.mix(col, -0.66), up = o.up == null ? 1 : o.up, z = o.z || 1;
+  const D = DRP[kd], L = VX.light, col = C.WEAPONS.drone.color, ln = L ? VX.mix(col, -0.12) : col, body = L ? VX.mix(col, 0.72) : VX.mix(col, -0.66), hull = L ? VX.mix(col, 0.42) : VX.mix(col, -0.45), up = o.up == null ? 1 : o.up, z = o.z || 1;
   ctx.save(); if (o.al != null) ctx.globalAlpha = o.al; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (up > 0.05) {                           // 바닥의 그림자 (떠오를수록 멀어지고 옅어진다)
     ctx.beginPath(); ctx.ellipse(x + 5 * up, y + (kd === 2 ? 26 : 18) * up, D.arm[1][0] * z * 1.05, D.arm[1][0] * z * 0.5, 0, 0, TAU); ctx.fillStyle = L ? 'rgba(28,39,64,.11)' : 'rgba(0,0,0,.24)'; ctx.fill();
   }
   ctx.translate(x, y); ctx.scale(z, z); ctx.rotate(o.rot || 0);
-  ctx.beginPath(); for (const q of D.arm) { ctx.moveTo(q[0] * 0.25, q[1] * 0.25); ctx.lineTo(q[0], q[1]); } ctx.lineWidth = kd === 2 ? 4 : 2.6; ctx.strokeStyle = ln; ctx.stroke();
-  ctx.beginPath(); for (const q of D.arm) { ctx.moveTo(q[0] + D.r, q[1]); ctx.arc(q[0], q[1], D.r, 0, TAU); }
-  ctx.fillStyle = body; ctx.globalAlpha *= 0.8; ctx.fill(); ctx.globalAlpha = o.al == null ? 1 : o.al; ctx.lineWidth = kd === 2 ? 2 : 1.5; ctx.strokeStyle = ln; ctx.stroke();
+  ctx.beginPath(); for (const q of D.arm) { ctx.moveTo(q[0] * 0.25, q[1] * 0.25); ctx.lineTo(q[0], q[1]); } ctx.lineWidth = kd === 2 ? 6 : kd === 3 ? 2.4 : 3.6; ctx.strokeStyle = ln; ctx.stroke();
+  ctx.beginPath(); for (const q of D.arm) ctx.roundRect(q[0] - D.r, q[1] - D.r, D.r * 2, D.r * 2, D.r * 0.5);
+  ctx.fillStyle = hull; ctx.fill(); ctx.lineWidth = kd === 2 ? 2 : 1.5; ctx.strokeStyle = ln; ctx.stroke();
+  const fr = D.r - (kd === 2 ? 1.9 : 1.2); ctx.beginPath(); for (const q of D.arm) { ctx.moveTo(q[0] + fr, q[1]); ctx.arc(q[0], q[1], fr, 0, TAU); } ctx.fillStyle = L ? VX.mix(col, 0.86) : VX.mix(col, -0.8); ctx.fill();   // 틀 안의 둥근 팬
   ctx.beginPath();                            // 도는 날 (내려앉으면 멈춤)
-  const sp = (kd === 2 ? 19 : 31) * VX.t * up; D.arm.forEach((q, i) => { const a = (i % 2 ? -1 : 1) * sp + i * 1.3, c = Math.cos(a) * (D.r - 1.6), s = Math.sin(a) * (D.r - 1.6); ctx.moveTo(q[0] - c, q[1] - s); ctx.lineTo(q[0] + c, q[1] + s); });
-  ctx.lineWidth = kd === 2 ? 2.4 : 1.7; ctx.strokeStyle = rgba(ln, 0.6); ctx.stroke();
+  const sp = (kd === 2 ? 19 : 31) * VX.t * up; D.arm.forEach((q, i) => { const a = (i % 2 ? -1 : 1) * sp + i * 1.3, c = Math.cos(a) * (fr - 0.5), s = Math.sin(a) * (fr - 0.5); ctx.moveTo(q[0] - c, q[1] - s); ctx.lineTo(q[0] + c, q[1] + s); ctx.moveTo(q[0] + s, q[1] - c); ctx.lineTo(q[0] - s, q[1] + c); });
+  ctx.lineWidth = kd === 2 ? 2.2 : 1.3; ctx.strokeStyle = rgba(ln, 0.62); ctx.stroke();
   const gun = () => {                        // 포신: 몸 각과 상관없이 표적 쪽
     ctx.save(); ctx.rotate((o.g || 0) - (o.rot || 0)); const rc = (o.rc || 0) * (kd === 2 ? 6 : 3.5); ctx.beginPath();
     for (const s of D.tw ? [-D.tw, D.tw] : [0]) { ctx.moveTo(s, -2 + rc); ctx.lineTo(s, -D.gun + rc); } ctx.lineWidth = D.gw + 1.8; ctx.strokeStyle = L ? '#ffffff' : TC.bg; ctx.stroke(); ctx.lineWidth = D.gw; ctx.strokeStyle = ln; ctx.stroke(); ctx.restore();
   };
   gun();
-  ctx.beginPath(); D.b.forEach((q, i) => { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.lineWidth = kd === 2 ? 2.4 : 1.8; ctx.strokeStyle = ln; ctx.stroke();
+  ctx.beginPath(); D.b.forEach((q, i) => { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = hull; ctx.fill(); ctx.lineWidth = kd === 2 ? 2.4 : 1.8; ctx.strokeStyle = ln; ctx.stroke();
   if (kd === 2) {                            // 등의 격납고: 좌우로 열리는 문 (격납고를 찍으면 안이 어둡게 열림)
     if (o.bay) { ctx.fillStyle = ln; ctx.fillRect(-5, 0.5, 10, 10); } ctx.beginPath(); ctx.rect(-5, 0.5, 10, 10); ctx.moveTo(0, 0.5); ctx.lineTo(0, 10.5); ctx.lineWidth = 1.3; ctx.strokeStyle = ln; ctx.stroke();
   }
-  ctx.beginPath(); ctx.arc(0, kd === 2 ? -5 : kd ? -1.5 : 0, (kd === 2 ? 2.4 : kd === 3 ? 1.1 : 1.9) + (o.eye || 0), 0, TAU); ctx.fillStyle = o.hot || ln; ctx.fill();   // 눈
+  const e = o.eye || 0, vw = D.v[1] + e, vh = D.v[2] + e * 0.6; ctx.beginPath(); ctx.roundRect(-vw, D.v[0] - vh, vw * 2, vh * 2, Math.min(vw, vh)); ctx.fillStyle = o.hot || (L ? '#ffffff' : TC.bg); ctx.fill();   // 앞 불빛: 가로로 긴 창 (동그란 점은 눈으로 읽힘)
   ctx.restore();
 }
 const angTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;   // 각을 짧은 쪽으로 k 만큼
