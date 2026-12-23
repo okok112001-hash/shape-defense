@@ -2444,7 +2444,7 @@ button.ags:active { transform: scale(.98); }
 @media (max-height: 699px) { .agp { gap: 10px; } .agp-c { gap: 8px; } .agp .aug { min-height: 74px; padding: 8px 12px 9px 0; } .agp .agt { margin: -8px 0 -9px; } .modal.agw { gap: 7px; padding-bottom: 10px; } .agw > .scn { height: 104px; } .ags { min-height: 52px; padding: 4px 10px 4px 8px; } .agy { padding: 5px 10px 5px 8px; } }
 @media (max-height: 660px) { .modal.agw { gap: 5px; padding-bottom: 8px; } .agw > .scn { height: 98px; } .agw .agx .ds { line-height: 1.25; } .agl { gap: 4px; } .agw .btn { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .agw.sw .gem { animation: none !important; } }
-/* 설계 도면 (T62, 다시 그림 T63): 위아래가 말린 청사진 한 장. 후보는 카드가 아니라 도면 칸. 색은 모든 테마에서 같다 */
+/* 설계 도면 (T62, 다시 그림 T64): 위아래가 말린 청사진 한 장. 후보는 카드가 아니라 도면 칸. 색은 모든 테마에서 같다 */
 #overlay.crwv { padding: 12px; background: rgba(9, 13, 25, .93); }
 .crw { --ink: #f1f7ff; --dim: #b3cff0; --danger: #ffa89f; --ln: #a9cdf6; --g0: #d3dbe8; --g1: #7cd0ff; --g2: #dcb4ff; --g3: #ffbd6b; width: 100%; max-width: 392px; max-height: 100%; overflow: hidden auto; padding: 0 6px; color: var(--ink); }
 .crw.g1 { --gc: var(--g1); } .crw.g2 { --gc: var(--g2); } .crw.g3 { --gc: var(--g3); }
