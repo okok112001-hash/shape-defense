@@ -13,6 +13,7 @@
      quickB 순발 회로: 2초마다 자기 줄 끝(4행)과 오른쪽 무기 줄 끝을 맞바꿈 (두 무기가 4·5개 이음을 오감)
      slab   석판 각인기: 석판 3개를 깨서 자기 줄 끝에 붙인 판 (4행의 다른 무기 세 칸 = 석판, 그 세 무기는 4개 이음, W 는 5 + 3 x SLAB_N)
      cryst  결정 배양기: 할 일 없음 (판 그대로, 결정이 번짐)
+     clutchA·B·C 사신의 서약: 보스가 나타나고 2·6·12초 뒤에 운반 칸 둘을 함께 켬 (clutch0 은 안 켬). 후보는 환경변수 CLUTCH_CAND
      rally·wall·heart 기지 특별 파츠 (heart 는 기지 무적이라 체력 90% 이상이 늘 켜짐 = 위 끝)
    사용: node tools/sp_arena.js 무기[,무기…]|all 안[,안…] [--seeds 6] [--wn 10] [--v mix] [--boss giant] [--tag 이름]
         node tools/sp_arena.js base rally,wall,heart
@@ -45,11 +46,17 @@ const PLAY = {
     tick: (C, S, t, tm, st) => { if (t >= st.nx) { st.nx += 2; const g = S.m3.g; for (const [c, p] of CAR) { const a = g[20 + c], b = g[20 + p], x = a.s; a.s = b.s; b.s = x; } } } },
   slab: { add: (C, S, tm) => { carryOn(C, S, 'slab'); for (const [c, p] of CAR) for (const r of [4, 3, 2].slice(0, C.PARTS.slab.v[3])) { const o = S.m3.g[r * 5 + p]; o.s = tm[c]; o.sv = tm[c]; } } },   // 석판 3개를 짝 열 2~4행에 (운반 열과 맞닿음): 운반 5 + 3 x SLAB_N, 짝 2개 이음
   cryst: { add: (C, S) => carryOn(C, S, 'cryst') },
+  clutchA: clutchP(2), clutchB: clutchP(6), clutchC: clutchP(12),   // 사신의 서약: 보스가 전장에 나타난 뒤 2·6·12초에 켬 (T59)
+  clutch0: { add: (C, S) => carryOn(C, S, 'clutch') },   // 안 켬 (나머지 시간의 손해만)
   rally: { add: (C, S) => basePart(C, S, 'rally') },
   wall: { add: (C, S) => basePart(C, S, 'wall') },
   heart: { add: (C, S) => basePart(C, S, 'heart') },
   medal: { add: (C, S) => basePart(C, S, 'medal') },
 };
+function clutchP(d, c) {   // 사신의 서약: 보스가 처음 보인 때부터 d 초 뒤에 운반 칸 둘을 함께 켠다. c = [켜는 시간, 공격력·공속 배수, 나머지 시간 %] 후보
+  return { add: (C, S) => { if (c) { C.CLUTCH.t = c[0]; C.CLUTCH.m = c[1]; C.PARTS.clutch.v = [c[2], c[2], c[2], c[2]]; } carryOn(C, S, 'clutch'); }, tick: (C, S, t, tm, st) => { if (st.bt == null || t < st.bt) st.bt = S.enemies.some((e) => e.boss && !e.cr) ? t : null; if (st.bt != null && t >= st.bt + d) for (const [c] of CAR) if (C.clutchReady(c)) C.clutch(c); } };
+}
+if (process.env.CLUTCH_CAND) for (const [id, a] of Object.entries(JSON.parse(process.env.CLUTCH_CAND))) PLAY[id] = clutchP(a[0], a.slice(1));   // 사신의 서약 후보: {"이름": [보스 뒤 초, 켜는 시간, 배수, 나머지 %]}
 function coilT(S, t, tm, per, off) {   // 충전 코일: 주기 per 초 중 앞 off 초 동안 운반 칸 바로 아래 블록을 팀에 없는 종류로
   const X = POOL.find((x) => tm.indexOf(x) < 0);
   for (const [c] of CAR) S.m3.g[c].s = (t % per) < off ? X : tm[c];
