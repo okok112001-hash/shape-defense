@@ -2641,7 +2641,17 @@ Core.seed(null);
   // 단골 장부·밀수: 상점 가격 (남는 몫을 곱함), 새로고침 비용은 그대로
   { const S = pipe(301); Core.shopRoll(true); const c0 = S.shop.it[0].price; setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * (1 - A.h_gen.v[3] / 100)), '단골 장부');
     S.pacts.push('smuggle'); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * Core.PACT.smuggleCost * (1 - A.h_gen.v[3] / 100)), '밀수 + 단골 장부'); assert.strictEqual(Core.shopRrCost(), Core.SHOP.rr);
-    S.prep.phase = 'rest'; let miss = 0, n = 0; for (let i = 0; i < 1500; i++) { S.gold = 1e9; S.inv.fill(null); Core.shopRoll(true); const r = Core.shopBuy(0); assert(r.ok && S.gold === 1e9 - r.cost); n++; if (r.miss) { miss++; assert(!S.inv.some(Boolean)); } } assert(Math.abs(miss / n - Core.PACT.smuggleMiss) < 0.025, '밀수 사라짐 ' + miss / n); }
+    S.prep.phase = 'rest'; let out = 0, n = 0; for (let i = 0; i < 1500; i++) { S.gold = 1e9; S.inv.fill(null); S.shop.hold = -1; Core.shopRoll(true);   // 밀수 (T69): 칸마다 입고 안 됨, 산 물건은 늘 들어옴
+      S.shop.it.forEach((o, k) => { n++; if (o.out) { out++; assert(o.n === 0 && Core.shopBlock(k) === 'out' && Core.shopBuy(k).reason === 'out' && !Core.shopHold(k) && Core.shopMax(k) === 0, '입고 안 된 칸은 못 삼'); } });
+      const k = S.shop.it.findIndex((o) => !o.out); if (k >= 0) { const r = Core.shopBuy(k); assert(r.ok && !r.miss && S.gold === 1e9 - r.cost && S.inv.some(Boolean), '산 물건은 들어옴'); } }
+    assert(Math.abs(out / n - Core.PACT.smuggleOut) < 0.025, '밀수 입고 안 됨 ' + out / n);
+    for (let i = 0; i < 300; i++) { Core.shopRoll(true); const k = S.shop.it.findIndex((o) => !o.out); if (k < 0) continue; assert(Core.shopHold(k)); const keep = S.shop.it[k]; S.gold = 1e9; Core.shopReroll(); assert(S.shop.it[k] === keep && S.shop.hold === k, '찜한 칸은 그대로'); Core.shopHold(k); }
+    const roll2 = (sm) => { S.pacts = S.pacts.filter((x) => x !== 'smuggle'); if (sm) S.pacts.push('smuggle'); S.shop = null; Core.seed(777); Core.shopRoll(true); const a = S.shop.it; Core.shopRoll(true); return [a, S.shop.it]; };   // 밀수가 없으면 굴림 순서 그대로, 있어도 들어온 칸의 상품과 다음 굴림은 같음
+    const p0 = roll2(false), p1 = roll2(true); assert(p0.every((r, j) => r.every((o) => !o.out) && r.every((o, k) => p1[j][k].out || JSON.stringify(o) === JSON.stringify(p1[j][k]))), '밀수는 상품 굴림 순서를 안 바꿈');
+    const PO = Core.PACT.smuggleOut; Core.PACT.smuggleOut = 1; const rg = () => 0.5;   // 암시장용 (T68b): 적어도 keep 칸은 들어옴
+    assert(Core.stockOut(2, rg, 1).filter(Boolean).length === 1 && Core.stockOut(5, rg).every(Boolean) && Core.stockOut(1, rg, 3).filter(Boolean).length === 0, 'stockOut keep');
+    Core.shopRoll(true); assert(S.shop.it.every((o) => o.out), '모두 빈칸'); const J = JSON.parse(JSON.stringify(S)); Core.setState(J); assert(Core.S.shop.it.every((o, k) => o.out && Core.shopBlock(k) === 'out'), '이어하기에도 빈칸 그대로');
+    Core.PACT.smuggleOut = PO; Core.S.pacts = Core.S.pacts.filter((x) => x !== 'smuggle'); assert(Core.stockOut(5, () => { throw new Error('rg'); }).every((x) => !x), '밀수 없으면 rg 안 씀'); }
   // 재련 숙련: 게이지 +%, 제조 하나 더(같은 등급 다른 종류), 전설 +%p
   { const S = pipe(302); const raw = Core.meltValue({ kind: 'p', id: 'wire', g: 1 }); setB(S, [], [{ id: 'h_melt', g: 3 }]);
     assert.strictEqual(Core.meltValue({ kind: 'p', id: 'wire', g: 1 }), Math.round(raw * (1 + A.h_melt.v[3] / 100)), '게이지 +%');
@@ -3000,6 +3010,9 @@ Core.seed(null);
   for (const T of [Core.PACTS, Core.ITEMS, Core.WAVES, Core.CHAL_C]) for (const id in T) for (const k of ['up', 'dn', 'd', 'desc']) if (T[id][k]) add(`${T[id].name} ${k}`, () => (typeof T[id][k] === 'function' ? T[id][k]({ kind: 'i', id, g: 0, n: 1 }) : T[id][k]));
   const bad = L.filter(([, t]) => /\d\.\d{3}|\de-\d|undefined|NaN/.test(t));
   assert(L.length > 400, '글 수 ' + L.length); assert(!bad.length, '\n' + bad.map((b) => b.join(': ')).join('\n'));
+  const old = L.filter(([, t]) => /보스는 절반|배 많은|두 번 누르/.test(t)); assert(!old.length, '설명글 지침(docs/writing_guide.md)에 어긋남
+' + old.map((b) => b.join(': ')).join('
+'));
   ok(`설명 글의 숫자 (T55b): ${L.length}개에 긴 소수점·빠진 값 없음`);
 }
 console.log(`\n${n} 묶음 통과`);

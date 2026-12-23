@@ -63,11 +63,14 @@ async def main():
             await ev("document.querySelector('.sh-l').scrollTop=40"); sc = await ev("document.querySelector('.sh-l').scrollTop"); pb = await ev(POS); await tap('[data-act=shqOk]', 500); check(await ev(POS) == pb and await ev("document.querySelector('.sh-l').scrollTop") == sc, f'{th}: 사도 버튼 자리와 내려 본 자리 그대로 {sc}'); await shot('bought3')
             await tap('[data-shb="4"]', 420); await tap('[data-act=shqP]'); await tap('[data-act=shqOk]', 500); check(await ev("Core.S.shop.it[4].n===1&&document.querySelectorAll('.sh-lf').length===2"), f'{th}: 특제형 둘, 하나 남음'); await shot('boxes')
             check(await ev("Core.S.gold===5000-450-900&&Core.S.inv.find(o=>o&&o.id==='pbox').n===3&&Core.S.inv.find(o=>o&&o.id==='sbox').n===2"), f'{th}: 파츠 금고는 한 칸에 쌓임')
-            # 밀수: 하나마다 따로 사라짐
-            await ev("(()=>{const S=Core.S;S._s=JSON.stringify([S.inv,S.gold,S.shop]);S.pacts.push('smuggle');Core.PACT.smuggleMiss=.5;Core.seed(3);S.shop.it[4]={k:'i',id:'stone',price:150,n:3}})()"); await tap('[data-act=shopRr]', 50); await ev("Core.S.shop.it[4]={k:'i',id:'stone',price:150,n:3}"); await pg.wait_for_timeout(300)
-            await tap('[data-shh="1"]'); await tap('[data-shb="4"]', 420); await tap('[data-act=shqX]'); await tap('[data-act=shqOk]', 300); await shot('smuggle')
-            n = await ev("(Core.S.inv.find(o=>o&&o.id==='stone')||{n:0}).n"); m = await ev("document.querySelector('#wmInfo').innerText"); check(('개 중' in m and f'{3 - n}개가' in m) if 0 < n < 3 else ('획득' in m if n == 3 else '모두' in m), f'{th}: 밀수 3개 중 {3 - n}개 사라짐 알림 {m!r}')
-            await ev("(()=>{const S=Core.S,a=JSON.parse(S._s);delete S._s;S.inv=a[0];S.gold=a[1];S.shop=a[2];S.pacts=S.pacts.filter(x=>x!=='smuggle');Core.PACT.smuggleMiss=.08})()")
+            # 밀수 (T69): 칸마다 입고 안 됨 (품절과 다른 빈칸), 산 물건은 모두 들어옴
+            await ev("(()=>{const S=Core.S;S._s=JSON.stringify([S.inv,S.gold,S.shop]);S.pacts.push('smuggle');Core.PACT.smuggleOut=.5;Core.seed(3)})()"); await tap('[data-act=shopRr]', 50)
+            await ev("(()=>{const it=Core.S.shop.it;it[0]={out:1,n:0};it[2]={out:1,n:0};if(it[1].out)it[1]={k:'i',id:'pouch',price:300,n:1};it[4]={k:'i',id:'stone',price:150,n:3}})()"); await pg.wait_for_timeout(300)
+            await tap('[data-shh="1"]'); await shot('smuggle_out')
+            check(await ev("(()=>{const r=[...document.querySelectorAll('.modal.shop .shr')],o=Core.S.shop.it;return r.length===5&&r.every((e,i)=>e.classList.contains('out')===!!o[i].out)&&r.filter(e=>e.classList.contains('out')).every(e=>!e.querySelector('[data-shb],[data-shh]')&&/입고 안 됨/.test(e.innerText)&&/밀수/.test(e.innerText)&&e.querySelector('.cell.smg svg'))})()"), f'{th}: 밀수 빈칸 (천칭, 입고 안 됨, 버튼 없음)')
+            await tap('[data-shb="4"]', 420); await tap('[data-act=shqX]'); await tap('[data-act=shqOk]', 300); await shot('smuggle')
+            n = await ev("(Core.S.inv.find(o=>o&&o.id==='stone')||{n:0}).n"); m = await ev("document.querySelector('#wmInfo').innerText"); check(n == 3 and '획득' in m, f'{th}: 밀수여도 산 3개 모두 받음 {m!r}')
+            await ev("(()=>{const S=Core.S,a=JSON.parse(S._s);delete S._s;S.inv=a[0];S.gold=a[1];S.shop=a[2];S.pacts=S.pacts.filter(x=>x!=='smuggle');Core.PACT.smuggleOut=.25})()")
             await tap('[data-act=shopNo]'); check(await ev("document.querySelector('#overlay').hidden&&!document.querySelector('#shopBtn').classList.contains('hint')"), f'{th}: 닫기, 본 뒤에는 빛 없음'); await shot('inv')
             # 한 번에 열기: 연출 뒤 목록
             await tap(f"[data-inv=\"{await ev('Core.S.inv.findIndex(o=>o&&o.id===`sbox`)')}\"]"); await shot('box_sel'); await tap('[data-act=useItem]', 400); await shot('box_qty')
