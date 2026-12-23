@@ -288,6 +288,9 @@ const Snd = (function () {
     hitlock: [200, () => { tone('square', 140, 90, 0.12, 0.13); hiss(0.1, 0.16, 2500, 2, 'bandpass'); tone('triangle', 1200, 700, 0.1, 0.06, 0.05); }],   // 잠기는 철컹 소리
     hitjumble: [250, () => { for (let i = 0; i < 6; i++) hiss(0.035, 0.09, 1400 + 380 * ((i * 5) % 6), 2.2, 'bandpass', i * 0.045); tone('triangle', 520, 300, 0.2, 0.04, 0.02); }],   // 교란: 패를 섞는 사르륵
     hitstone: [200, () => { tone('sine', 110, 52, 0.28, 0.16); hiss(0.3, 0.12, 700, 0.9, 'bandpass', 0.01); hiss(0.12, 0.06, 3200, 1.5, 'highpass', 0.05); }],   // 석화: 묵직하게 굳고 돌가루
+    straw: [120, () => { hiss(0.1, 0.09, 2600, 1.1, 'bandpass'); hiss(0.07, 0.06, 3800, 1.2, 'bandpass', 0.06); }],   // 짚 부스럭 (T68e)
+    strawhit: [150, () => { hiss(0.16, 0.16, 1900, 0.9, 'bandpass'); tone('triangle', 210, 110, 0.12, 0.1); hiss(0.12, 0.06, 4200, 1, 'highpass', 0.05); }],   // 인형이 대신 맞음·허수아비가 부서짐
+    hatch: [300, () => { for (let i = 0; i < 4; i++) { hiss(0.03, 0.1 + 0.03 * i, 2400 - 200 * i, 2, 'bandpass', 0.18 * i); tone('triangle', 320 + 60 * i, 200, 0.05, 0.05, 0.18 * i); } tone('sine', 90, 45, 0.5, 0.2, 0.85); hiss(0.35, 0.16, 800, 0.8, 'lowpass', 0.85); }],   // 화석 알이 갈라짐
     smash: [100, () => { tone('triangle', 260, 80, 0.12, 0.14); hiss(0.22, 0.14, 1800, 1.1, 'bandpass', 0.005); hiss(0.1, 0.06, 4200, 1.5, 'highpass', 0.03); }],   // 망치로 돌을 깸: 딱 하고 부서지는 소리
     rally: [300, () => { for (const d of [0, 0.32]) { tone('sine', 150, 48, 0.34, 0.42, d); tone('triangle', 92, 50, 0.2, 0.16, d); hiss(0.09, 0.16, 520, 0.8, 'lowpass', d); } }],   // 결전의 북: 둥 둥 (T33n)
     unhook: [150, () => { hiss(0.03, 0.12, 2900, 2, 'bandpass'); tone('triangle', 784, 1175, 0.09, 0.05, 0.015); }],   // 걸린 블록을 줄에서 뗌: 탁 (T45)
@@ -755,7 +758,8 @@ const ITIC = (() => {
     const e = [-90, 30, 150].map((a) => [12 + Math.cos(a * Math.PI / 180) * r, 12.2 + Math.sin(a * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ')), sp = e.map((q) => 'M12 12.200L' + q).join(''), kn = e.map((q) => `M${q}h.01`).join('');
     return sl(sp, k, 2.700) + sl(kn, k, 3.700) + sl(sp, c, .950) + sl(kn, c, 1.700) + `<circle cx="12" cy="12.200" r="2.050" fill="${c}" stroke="${k}" stroke-width="1.250"/>`;
   };
-  const JAR = 'M8.300 6.500C4.900 8.600 3.300 11.400 3.300 14.500c0 4.400 2.900 7.500 6.700 7.500h4c3.800 0 6.700-3.100 6.700-7.500 0-3.100-1.600-5.900-5-8z', MSK = 'M3.800 4.500C8 2.800 16 2.800 20.200 4.500c.8 7.500-2.200 14.200-8.200 17.500C6 18.700 3 12 3.800 4.500z', BKK = 'M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1 3-1.900 7-1.900 10-1V5.500c-3-.9-7-.9-10 1z', CATH = 'M4.500 2.500 9 6.500h6l4.500-4V13.500c0 5-3.200 8.500-7.500 8.500s-7.500-3.500-7.500-8.500z';   // 골동품 (임시)
+  const JAR = 'M8.300 6.500C4.900 8.600 3.300 11.400 3.300 14.500c0 4.400 2.900 7.500 6.700 7.500h4c3.800 0 6.700-3.100 6.700-7.500 0-3.100-1.600-5.900-5-8z', MSK = 'M3.800 4.500C8 2.800 16 2.800 20.200 4.500c.8 7.500-2.200 14.200-8.200 17.500C6 18.700 3 12 3.800 4.500z', BKK = 'M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1 3-1.900 7-1.900 10-1V5.500c-3-.9-7-.9-10 1z', CATH = 'M4.500 2.500 9 6.500h6l4.500-4V13.500c0 5-3.200 8.500-7.500 8.500s-7.500-3.500-7.500-8.500z',   // 골동품 (임시)
+    DLL = 'M9.700 9.200 2.500 10.300v3.400l6.200-.5L6.500 22h11l-2.200-8.800 6.200.5v-3.400l-7.200-1.100z', SCR = 'M2.500 11h19v3.300l-4-.4-.500 5.600-2.500-1.500-2.500 2-2.500-2-2.500 1.500-.500-5.600-4 .4z', EGG = 'M12 1.600c4.600 0 7.800 6.700 7.800 11.700a7.800 8.700 0 0 1-15.600 0C4.200 8.300 7.400 1.600 12 1.600z';
   const ARCH = 'M2.300 19.700V10.500C2.300 5.200 6.400 1.700 12 1.700s9.700 3.500 9.700 8.800v9.200z';
   return {
     gold: yl(TK, .42) + yl(TKL, .3) + ln(PERF, .9, .5) + yl('M9 7.600h6l3 3.100-6 6.700-6-6.700z', .8) + cf('M12 7.600h3l3 3.100-6 6.700z', .28) + cl('M9 7.600h6l3 3.100-6 6.700-6-6.700zM6 10.700h12', 1.3) + cl('M9 7.600l1.500 3.100L12 7.600l1.500 3.100L15 7.600M10.500 10.700 12 17.400l1.500-6.700', .7, .8) + ln(TK),
@@ -778,10 +782,14 @@ const ITIC = (() => {
     book: sh(BKK, .07) + cf('M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1z', .2) + ln(BKK) + ln('M12 6.500v14') + cl('M4.800 11.500c1.500-1.700 3.500-1.700 5 0-1.500 1.700-3.500 1.700-5 0zM7.300 11.500h.01', 1.300) + ln('M14.500 9.500l4.500-.6M14.500 13l4.500-.6M14.500 16.500l4.500-.6', 1, .6),
     flute: ln('M4 20.500 19 5.500', 6.200) + P('M4 20.500 19 5.500', 'stroke="var(--panel)" stroke-width="3"') + P('M4 20.500 19 5.500', `stroke="${V}" stroke-width="3" stroke-opacity=".45"`) + ln('M9 15.500h.01M12 12.500h.01M15 9.500h.01', 1.900) + cl('M5 11V4.500l4-1V10M5 11a1.400 1.400 0 1 1-.01 0zM9 10a1.400 1.400 0 1 1-.01 0z', 1.300),
     invite: sh('M2 6.500h20V21H2z', .08) + cf('M2 6.500h20l-10 8z', .22) + ln('M2 6.500h20V21H2zM2 6.500l10 8 10-8') + `<circle cx="12" cy="14.500" r="3.700" fill="${V}" stroke="${K}" stroke-width="1.300"/>` + ln('M9.700 11.700 8.800 8.700M14.300 11.700l.9-3', 1.500),
+    // 웨이브 중에 쓰는 골동품 (T68e): 임시 그림 (T68-그림2)
+    doll: sh(DLL, .08) + cf(DLL, .5) + cf('M12 9.200h2.300l1 4L17.500 22H12z', .4) + ln(DLL) + `<circle cx="12" cy="5.300" r="3.700" fill="${V}" fill-opacity=".6" stroke="${K}" stroke-width="1.700"/>` + P('M9.300 13.400h5.400M5 10.300v3.400M19 10.300v3.400', 'stroke="var(--danger)" stroke-width="1.800"') + ln('M10.500 5.300h.01M13.500 5.300h.01', 1.500),
+    scare: ln('M12 13v9.800', 2.600) + sh(SCR, .1) + cf(SCR, .3) + ln(SCR) + `<circle cx="12" cy="8.200" r="2.900" fill="var(--panel)" stroke="${K}" stroke-width="1.500"/>` + cf('M9 5.400 9.900 1.300h4.200l.9 4.100z', .9) + ln('M9 5.400 9.900 1.300h4.200l.9 4.100zM5.800 5.800h12.400'),
+    egg: sh(EGG, .1) + cf(EGG, .32) + cf('M14.500 2.800c3 1.900 5.300 6.600 5.300 10.500A7.800 8.700 0 0 1 9.500 21.500c5-1.500 7.500-9 5-18.700z', .4) + ln(EGG) + cl('M12.200 13.700c.9-.7 1.900.2 1.400 1.300-.7 1.500-3.400 1.200-3.800-.8-.5-2.400 1.900-4.300 4.200-3.500 2.700.9 3.500 4.200 1.900 6.600', 1.400) + ln('M6.300 7.800l2.300 1.200.8-2.300', 1.200),
     cat: sh(CATH, .1) + cf(CATH, .2) + cf('M4.700 11.500h14.600l-.6 3.700H5.300z', .75) + ln(CATH) + ln('M8.900 13.300h.01M15.100 13.300h.01', 2.600) + ln('M10.800 17.500 12 18.300l1.200-.8', 1.300),
   };
 })();
-const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690' };
+const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690', doll: '#a8893a', scare: '#7d6bb0', egg: '#7f8a78' };
 const itemPic = (it, n) => { const id = it.kind === 't' ? 'gold' : it.id; return `<svg class="iti" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" style="--c:${ITCOL[id]}" aria-hidden="true">${ITIC[id]}</svg>`; };
 // 수가 있는 아이템: 그림 크기는 그대로, 수는 오른쪽 아래에 바탕색 외곽선을 둘러 살짝 겹친다
 const itemPicN = (it, n, pre = '') => { const k = itemNum(it), t = pre + k; return k ? `<span class="itn">${itemPic(it, n)}<b data-t="${t}">${t}</b></span>` : itemPic(it, n); };
@@ -1618,7 +1626,7 @@ function invHtml() {
     if (it && isBasePart(it)) { cols = up ? ' three2' : ' two2'; acts = '<button type="button" class="btn primary" data-act="bequip">기지에 장착</button>' + up + melt; }
     else if (it && it.kind === 't') { cols = ' two2'; acts = '<button type="button" class="btn primary gold" data-act="useTicket">사용</button>' + dropBtn(sel.i); }
     else if (it && it.kind === 'i') {          // 아이템 (T25): 승급석은 파츠 쪽에서, 증강 재선택권은 무기 칸을 눌러 쓴다. 버리기는 두 번 눌러야 실행 (사용자 2026-12-08)
-      const t = it.id === 'stone' ? PROM_LB[promAny()] : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : AQ_PAS[it.id] || '';
+      const t = it.id === 'stone' ? PROM_LB[promAny()] : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : AQ_PAS[it.id] || faBtnTx(it);
       cols = ' two2';
       acts = (t ? `<button type="button" class="btn off" disabled>${t}</button>` : `<button type="button" class="btn primary" data-act="useItem">${C.BOXES[it.id] || it.id === 'jar' ? '열기' : it.id === 'invite' && inviteOn() ? '초대 거두기' : '사용'}</button>`);
       if (it.id === 'stone' && promAts('base').some(promCan)) { cols = ' three2'; acts += '<button type="button" class="btn" data-act="promBase">기지 파츠</button>'; }
@@ -4001,7 +4009,7 @@ const MCVB = { barter: '-43 -73 78 78', black: '-51 -101 102 106', smith: '-40 -
 const MC_IC = (n, id) => `<svg viewBox="${MCVB[id = id || C.S.mc.id]}" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${MCM[id](1)}</svg>`;
 /* 장면 (창 위쪽): 374 x 170, 가운데에 주인공. 바탕은 양옆으로 더 그려 두고 meet 로 맞춰, 낮은 창에서는 장면이 통째로 작아지고 옆 풍경이 더 보인다 (왼쪽 위는 이름, 오른쪽 위는 닫기 자리로 비움) */
 const mcSvg = (defs, body, cls = '') => `<svg class="sc-bg mc-sv ${cls}" viewBox="0 0 374 170" preserveAspectRatio="xMidYMax meet" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
-const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
+const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800, doll: 22, scare: 22.800, egg: 22 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
 const GDK = ['#c3ccdc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 어두운 장면 위의 등급 색
 // 장면 속 물건 하나: (x, y) = 아랫면 가운데, n = 크기. 파츠는 등급 색 판, 아이템은 그림 그대로
 function mcThing(it, x, y, n) {
@@ -4223,6 +4231,7 @@ const fateOn = () => { const S = C.S; return !!S && !!S.prep && (C.fateSee().len
 const DVI = (n) => `<svg class="ft-dv" viewBox="-36 -46 72 86" width="${n}" height="${n}" aria-hidden="true">${DMN}</svg>`;
 function aqMark(it) {   // 인벤토리 칸: 항아리·고양이는 지난 웨이브만큼 점, 예약한 초대장은 표시
   if (it.kind !== 'i') return '';
+  if (C.ITEMS[it.id].wv) return faDots(it);   // T68e
   const n = it.id === 'jar' ? C.jarLv(it) : it.id === 'cat' ? it.t || 0 : -1, m = it.id === 'jar' ? C.ANT.jar.t.length - 1 : C.ANT.cat.life;
   return n >= 0 ? `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>` : it.id === 'invite' && inviteOn() ? '<span class="aqon" aria-label="예약됨">✓</span>' : '';
 }
@@ -4281,7 +4290,8 @@ function antSay(S) {
   if (S.flB) { const nm = (cp) => S.flB.filter((o) => !!o.cp === cp).map((o) => (C.PARTS[o.id] ? C.PARTS[o.id].name : '')).join(', '), a = nm(false), b = nm(true); S.flB = null; bad = true;
     if (a) out.push(`흠집 난 파츠가 부서졌습니다: <b>${a}</b>`); if (b) out.push(`거울의 복제품이 깨졌습니다: <b>${b}</b>`); }
   for (const o of S.anN || []) {
-    if (o.k === 'jar') { bad = true; out.push(`<b>봉인된 항아리</b>가 깨졌습니다.`); }
+    if (o.k === 'doll') { bad = true; out.push('<b>짚 인형</b>이 다 해졌습니다.'); } else if (o.k === 'egg') out.push('<b>화석 알</b>을 다 품었습니다.');   // T68e
+    else if (o.k === 'jar') { bad = true; out.push(`<b>봉인된 항아리</b>가 깨졌습니다.`); }
     else if (o.k === 'key') out.push('<b>녹슨 열쇠</b>로 상자의 보상을 모두 받았습니다.');
     else if (o.k === 'invite') out.push('<b>악마의 초대장</b>은 그대로 남았습니다.');
     else if (o.k === 'cat' || o.k === 'catx') { out.push(`<b>도둑고양이</b>: ${o.evs.map(C.catEv).join(' · ')}`);
@@ -4297,6 +4307,179 @@ function drawFlute(S, H, now) {
   ctx.lineWidth = 2.4; ctx.lineCap = 'round';
   for (const s of [-1, 1]) { ctx.strokeStyle = rgba(col, .6); ctx.beginPath(); for (let y = 0; y <= H; y += 8) { const x = cx + s * (8 + 13 * Math.sin((y - ph) / 26)); if (y) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
   ctx.lineCap = 'butt';
+}
+/* ---------- 웨이브 중 골동품 (T68e, core '웨이브 중에 쓰는 골동품') ----------
+   짚 인형·허수아비·화석 알의 사용 버튼과 그림. 통째로 빼려면 이 절과 'T68e' 로 표시한 줄, style.css 의 #faBox 묶음을 지운다.
+   버튼 #faBox: 전장 오른쪽 가장자리, 쓸 수 있는 물건이 있을 때만(core faList). 누르면 왼쪽으로 물건이 펼쳐지고, 고르면 바로 쓴다. 허수아비는 이어서 레인을 누른다(faL).
+     무기 칸에서 떨어져 있어 두 번 누르기·블록 밀기와 겹치지 않고, 한붓 베기를 긋는 동안은 숨는다. 다른 곳을 누르면 닫히며 그 누름은 하던 대로 듣는다(블록 밀기·상자·무기 칸).
+     요소는 처음에 한 번만 만들고 보이고 숨기기만 한다. 버튼에 손가락이 닿아 있는 동안은 그것도 미룬다
+   누름의 차례(#app pointerdown): 한붓 베기 → 레인 고르기 → 보급 상자 → 서 있는 짚 인형(다시 넣기) → 나머지. 그림은 임시 (마무리는 T68-그림2·그림3) */
+const FA_IDS = ['doll', 'scare', 'egg'];
+const faBox = document.createElement('div'); faBox.id = 'faBox'; faBox.hidden = true;
+faBox.innerHTML = `<div class="fa-pk" hidden>${FA_IDS.map((id) => `<button type="button" class="fa-i" data-act="faUse" data-fa="${id}" style="--c:${ITCOL[id]}">${itemPic({ kind: 'i', id }, 34)}<b class="n"></b><span>${C.ITEMS[id].name}</span></button>`).join('')}</div>`
+  + `<button type="button" class="fa-b" data-act="faOpen" aria-label="골동품 쓰기">${FA_IDS.map((id) => `<i data-fi="${id}">${itemPic({ kind: 'i', id }, 28)}</i>`).join('')}<i class="x"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i><b class="n"></b></button>`;
+wrap.appendChild(faBox);
+const faPk = faBox.firstChild, faBtn = faBox.lastChild;
+let faOn = false, faL = null, faHold = false, faKey = '';   // faOn 펼침, faL 레인 고르는 중 { id 손가락, k 레인(-1 밖) }, faHold 버튼에 손가락이 닿아 있음
+function faSync() {
+  const S = C.S, L = mode === 'play' && S && !S.br && !S.over ? C.faList() : [];
+  if (faHold) { if (ptrs.size) return; faHold = false; }
+  if (faL && !L.some((o) => o.id === 'scare')) faL = null;
+  if (faOn && !L.length) faOn = false;
+  const key = L.map((o) => o.id + o.n).join() + (faOn ? '+' : '') + (faL ? 'L' : ''); if (key === faKey) return; faKey = key;
+  faBox.hidden = !L.length; faPk.hidden = !faOn; faBtn.classList.toggle('on', faOn); faBtn.classList.toggle('ln', !!faL);
+  faBtn.setAttribute('aria-label', faL ? '레인 고르기 취소' : '골동품 쓰기');
+  for (const id of FA_IDS) {
+    const o = L.find((x) => x.id === id), b = faPk.querySelector(`[data-fa="${id}"]`); b.hidden = !o; b.querySelector('.n').textContent = o && o.n > 1 ? o.n : '';
+    faBtn.querySelector(`[data-fi="${id}"]`).hidden = !L.length || L[0].id !== id;
+  }
+  const n = L.reduce((a, o) => a + o.n, 0); faBtn.querySelector('.n').textContent = n > 1 ? n : '';
+}
+function faAct(act, id) {
+  if (mode !== 'play') return;
+  if (act === 'faOpen') { Snd.play('tap'); if (faL) faL = null; else faOn = !faOn; return; }
+  const o = C.faList().find((x) => x.id === id); faOn = false; if (!o) return;
+  if (id === 'scare') { faL = { id: null, k: -1 }; Snd.play('tap'); say('허수아비를 세울 레인을 누르세요', false, 2000); return; }
+  C.useItem(o.i);
+}
+const faPos = (ev) => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / sc, (ev.clientY - r.top) / sc]; };
+const faLane = (ev) => { const [x, y] = faPos(ev); return x < 0 || x >= C.W || y < 0 || y > C.H ? -1 : Math.floor(x / C.LW); };
+function faDown(ev) {   // 이 누름을 여기서 받았나
+  if (faBox.contains(ev.target)) { faHold = true; return false; }
+  const f = wrap.contains(ev.target) && !(ev.target.closest && ev.target.closest('button'));
+  if (faL && f) { if (faL.id == null) { faL.id = ev.pointerId; faL.k = faLane(ev); } return true; }
+  if (faL && faL.id == null) { faL = null; Snd.play('tap'); }
+  faOn = false; return false;
+}
+function faTap(ev) {   // 서 있는 짚 인형을 누르면 다시 넣는다
+  if (!C.S.prep || C.dollAt() < 0 || !wrap.contains(ev.target)) return false;
+  const [x, y] = faPos(ev), D = C.ANT.doll; return Math.hypot(x - D.x, y - (C.H - D.y - 26)) < 44 && C.dollBack();
+}
+window.addEventListener('pointermove', (ev) => { if (faL && ev.pointerId === faL.id) faL.k = faLane(ev); });
+window.addEventListener('pointerup', (ev) => {   // 손을 뗀 레인에 세운다 (전장 밖에서 떼면 취소)
+  if (!faL || ev.pointerId !== faL.id) return;
+  const k = faLane(ev), o = C.faList().find((x) => x.id === 'scare'); if (k < 0 || !o || mode !== 'play') { faL = null; return; }
+  const r = C.useItem(o.i, k); if (!r.ok && r.reason === 'dup') { faL.id = null; faL.k = -1; say('이미 허수아비가 있는 레인입니다.', true); return; }
+  faL = null; if (msg) { msg = ''; msgUntil = 0; }
+});
+window.addEventListener('pointercancel', (ev) => { if (faL && ev.pointerId === faL.id) { faL.id = null; faL.k = -1; } });
+const faDots = (it) => { const m = it.id === 'doll' ? C.ANT.doll.n : C.ANT.egg.w, n = it.id === 'doll' ? it.u : it.t || 0; return it.id === 'scare' ? '' : `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>`; };   // 인벤토리 칸: 인형은 남은 횟수, 알은 품은 웨이브
+const faBtnTx = (it) => (!C.ITEMS[it.id].wv ? '' : it.id === 'egg' && (it.t || 0) < C.ANT.egg.w ? `${C.ANT.egg.w - (it.t || 0)}웨이브 더 품어야 함` : '웨이브 중에 씀');   // 정비 때 사용 버튼 자리의 글
+/* 전장 그림. 적은 옅은 면 + 붉은 선, 이쪽 물건은 상인처럼 꽉 찬 두 단계 면 + 먹선이라 한눈에 갈린다 */
+const FAC = { straw: '#dcc67f', strawD: '#b0924a', ink: '#3b2f18', cloth: '#7f8fae', clothD: '#5c6a88', hat: '#8a5f3a', hatD: '#64431f', st: '#b4b5ad', stD: '#8b8d84', stL: '#d6d7cf', stK: '#34352f' };
+function faPoly(P, fill, lw) { ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = FAC.ink; ctx.stroke(); } }
+const faShade = (x, y, w) => { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.26, 0, 0, TAU); ctx.fillStyle = `rgba(0,0,0,${VX.light ? 0.16 : 0.35})`; ctx.fill(); };
+function strawBits(x, y, n, k) { if (!RM.matches) for (; n > 0; n--) VX.spark(x + (Math.random() - 0.5) * 22, y + (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 150 * k, -40 - 110 * Math.random() * k, 0.35 + 0.35 * Math.random(), 1.3 + Math.random(), FAC.straw, 320, 1.5); }
+let dollJ = -9;   // 맞은 때 (VX.t)
+function drawDoll(S, H) {
+  const i = C.dollAt(); if (i < 0) return;
+  const D = C.ANT.doll, x = D.x, y = H - D.y, j = Math.max(0, 1 - (VX.t - dollJ) / 0.4), rm = RM.matches; let pop = 1;
+  for (const f of S.fx) if (f.k === 'dollin' && !f.out) pop = Math.min(1, 0.4 + 0.75 * VX.ease(1 - f.t / f.d, 2));
+  faShade(x, y, 17);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rm ? 0 : 0.03 * Math.sin(VX.t * 1.7) + 0.28 * j * Math.sin(j * 15)); ctx.scale(pop, pop); ctx.lineJoin = ctx.lineCap = 'round';
+  faPoly([[-6, -27], [-23, -32], [-23, -23], [-6, -20]], FAC.straw, 2.4); faPoly([[6, -27], [23, -32], [23, -23], [6, -20]], FAC.strawD, 2.4);   // 팔
+  faPoly([[-6, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [0, -3], [-4, 1], [-8.5, -3], [-14, 0], [-8, -18]], FAC.straw, 0); faPoly([[1, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [1, -3]], FAC.strawD, 0);
+  faPoly([[-6, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [0, -3], [-4, 1], [-8.5, -3], [-14, 0], [-8, -18]], null, 2.4);
+  ctx.beginPath(); for (const [x0, y0, x1, y1] of [[-3, -48, -7, -56], [0, -49, 1, -58], [3, -48, 8, -55], [-23, -30, -29, -33], [-23, -27.5, -30, -27], [-23, -25, -28, -21], [23, -30, 29, -33], [23, -27.5, 30, -27], [23, -25, 28, -21]]) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }   // 삐죽 나온 짚
+  ctx.lineWidth = 4; ctx.strokeStyle = FAC.ink; ctx.stroke(); ctx.lineWidth = 1.7; ctx.strokeStyle = FAC.straw; ctx.stroke();
+  ctx.beginPath(); for (const [x0, y0, x1, y1] of [[-5, -15, -9, -5], [-1.5, -15, -2.5, -4], [3, -15, 5, -5], [6, -14, 9.5, -5], [-3, -28, -3.5, -21], [2, -28, 2.5, -21]]) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }   // 짚 결
+  ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(FAC.ink, 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -40, 10, 0, TAU); ctx.fillStyle = FAC.straw; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = FAC.ink; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8.5, -18.5); ctx.lineTo(8.5, -18.5); ctx.moveTo(-6, -30.5); ctx.lineTo(6, -30.5); ctx.moveTo(-18, -30.5); ctx.lineTo(-18, -22.5); ctx.moveTo(18, -30.5); ctx.lineTo(18, -22.5); ctx.lineWidth = 3; ctx.strokeStyle = '#c4473a'; ctx.stroke();   // 붉은 끈
+  ctx.beginPath(); ctx.moveTo(-6, -42.5); ctx.lineTo(-2, -38.5); ctx.moveTo(-2, -42.5); ctx.lineTo(-6, -38.5); ctx.moveTo(2, -42.5); ctx.lineTo(6, -38.5); ctx.moveTo(6, -42.5); ctx.lineTo(2, -38.5); ctx.lineWidth = 1.7; ctx.strokeStyle = FAC.ink; ctx.stroke();   // ✕ 눈
+  ctx.restore();
+  for (let k = 0; k < D.n; k++) { ctx.beginPath(); ctx.arc(x + (k - (D.n - 1) / 2) * 12, y - 68, 4.2, 0, TAU); ctx.fillStyle = k < S.inv[i].u ? FAC.straw : theme.v.panel; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = VX.light ? FAC.ink : '#f0e4bd'; ctx.stroke(); }   // 남은 횟수
+}
+// 허수아비: 기둥 위에 해진 옷과 밀짚모자. 깎일수록 기울고, 맞는 동안 떨며 지푸라기가 튄다. c 없이 부르면 레인 고르기의 자리 표시
+function scareBody(x, y, rot, dmg) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -52); ctx.moveTo(-31, -43); ctx.lineTo(31, -43); ctx.lineWidth = 7.4; ctx.strokeStyle = FAC.ink; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = FAC.hat; ctx.stroke();   // 십자 기둥
+  const t = 4 * dmg, B = [[-27, -51], [27, -51], [28, -36], [15, -37 + t], [16, -13 - t], [9, -18 - t], [4, -10], [-2, -17 - 2 * t], [-8, -11], [-15, -16 - t], [-15, -37], [-28, -36]];
+  faPoly(B, FAC.cloth, 0); faPoly([[4, -51], [27, -51], [28, -36], [15, -37 + t], [16, -13 - t], [9, -18 - t], [4, -10]], FAC.clothD, 0); faPoly(B, null, 2.6);
+  for (const s of [-1, 1]) { ctx.beginPath(); for (const d of [-4, 0, 4]) { ctx.moveTo(s * 28, -43 + d * 0.5); ctx.lineTo(s * 37, -43 + d * 1.3); } ctx.lineWidth = 2; ctx.strokeStyle = FAC.strawD; ctx.stroke(); }   // 소매 끝 지푸라기
+  ctx.beginPath(); ctx.arc(0, -62, 11, 0, TAU); ctx.fillStyle = FAC.straw; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = FAC.ink; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-5, -62); ctx.lineTo(-3.5, -62); ctx.moveTo(3.5, -62); ctx.lineTo(5, -62); ctx.moveTo(-5, -56.5); ctx.lineTo(-2, -55.5); ctx.lineTo(1, -57); ctx.lineTo(5, -55.5); ctx.lineWidth = 1.8; ctx.stroke();
+  faPoly([[-10, -69], [-7, -83], [6, -84], [10, -69]], FAC.hat, 2.6); faPoly([[-19, -68], [0, -72], [19, -68], [16, -65], [-16, -65]], FAC.hatD, 2.4);
+  ctx.restore();
+}
+const SC_FT = 62;   // 발은 적이 멈추는 선보다 아래: 적이 몸을 가리지 않고 앞에서 들이받게
+function drawScares(S, H) {
+  if (!S.fa) return; const y = C.scareY() + SC_FT;
+  for (const c of S.fa.sc) {
+    const x = (c.k + 0.5) * C.LW, q = Math.max(0, c.hp / C.ANT.scare.hp), u = VX.ui(c), on = S.t - c.ht < 0.08 && !RM.matches; if (u.n) u.t0 = VX.t;
+    const pop = RM.matches ? 0 : Math.max(0, 1 - (VX.t - u.t0) / 0.22);
+    faShade(x, y + 2, 20); scareBody(x + (on ? Math.sin(VX.t * 60) * 1.6 : 0), y - 34 * pop * pop, 0.2 * (1 - q) + (on ? 0.03 * Math.sin(VX.t * 37) : 0), 1 - q); if (on && VX.rate(7) > 0) strawBits(x, y - 50, 1, 1);
+    const w = 52; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x - w / 2, y + 7, w, 5); ctx.fillStyle = theme.v.ok; ctx.fillRect(x - w / 2, y + 7, w * q, 5);
+  }
+}
+const scareLunge = (e) => (RM.matches ? 0 : 3.5 * Math.max(0, Math.sin(VX.t * 11 + e.x)));   // 허수아비를 때리는 적: 앞으로 툭툭 들이받는다
+function drawFaLane(S, H) {   // 레인 고르기: 세울 수 있는 레인마다 옅은 띠와 허수아비 자리, 누르고 있는 레인은 또렷하게
+  if (!faL) return; const col = theme.v.accent, y = C.scareY() + SC_FT, b = RM.matches ? 0.5 : 0.5 + 0.5 * Math.sin(VX.t * 5);
+  for (let k = 0; k < C.LANES; k++) {
+    if (S.fa && S.fa.sc.some((c) => c.k === k)) continue; const on = faL.k === k && faL.id != null, x = k * C.LW;
+    ctx.fillStyle = rgba(col, on ? 0.3 : 0.08 + 0.05 * b); ctx.fillRect(x + 2, 0, C.LW - 4, H); ctx.lineWidth = on ? 3 : 1.6; ctx.strokeStyle = rgba(col, on ? 0.95 : 0.55); ctx.setLineDash([9, 7]); ctx.strokeRect(x + 4, 4, C.LW - 8, H - 8); ctx.setLineDash([]);
+    ctx.globalAlpha = on ? 0.95 : 0.3 + 0.12 * b; scareBody(x + C.LW / 2, y, 0, 0); ctx.globalAlpha = 1;
+  }
+}
+// 돌 아군: 그 보스의 모양을 돌로 깎은 몸 (꽉 찬 회색 두 면 + 먹선 + 깎인 만큼 금). 넋 고리·꼬리·승천은 없고, 다 쓰면 돌덩이와 돌가루로 부서진다
+const stoneAs = (a, y) => (a.kid ? { type: a.ty === 'split' ? 'heavy' : 'swarm', by: a.ty === 'split' ? 'split' : '', sp: 2 } : { type: a.ty, _cs: { pre: 0 } });
+function stoneBody(a, x, y, s, dmg, sd) {
+  const e = Object.assign(stoneAs(a), { x, y, r: a.r * s, lane: 0, born: sd }), r = e.r;
+  ctx.lineJoin = ctx.lineCap = 'round'; enemyPath(e); ctx.fillStyle = FAC.st; ctx.fill();
+  ctx.save(); enemyPath(e); ctx.clip();
+  ctx.fillStyle = FAC.stD; ctx.beginPath(); ctx.moveTo(x + r * 0.25, y - r * 1.3); ctx.lineTo(x + r * 1.4, y - r * 1.3); ctx.lineTo(x + r * 1.4, y + r * 1.4); ctx.lineTo(x - r * 0.9, y + r * 1.4); ctx.lineTo(x + r * 0.1, y + r * 0.35); ctx.closePath(); ctx.fill();   // 그늘 면
+  ctx.fillStyle = FAC.stL; for (let i = 0; i < 4; i++) { const h = hash(sd * 9 + i), g = hash(sd * 17 + i * 3); ctx.fillRect(x + (h - 0.75) * r * 1.1, y + (g - 0.6) * r * 1.2, r * (0.1 + 0.1 * g), Math.max(1.5, r * 0.05)); }   // 끌 자국
+  if (!a.kid) {
+    ctx.strokeStyle = FAC.stK; ctx.lineWidth = Math.max(1.6, r * 0.035); const n = 2 + Math.round(5 * dmg);   // 금: 가장자리에서 안으로, 깎일수록 많고 길게
+    for (let i = 0; i < n; i++) { let q = (i * 2.4 + sd * 6) % TAU, d = r * 1.05, px = x + Math.cos(q) * d, py = y + Math.sin(q) * d; ctx.beginPath(); ctx.moveTo(px, py); for (let k = 1; k <= 3; k++) { d -= r * (0.14 + 0.13 * dmg); const v = q + (hash(sd * 5 + i * 7 + k) - 0.5) * 0.7; ctx.lineTo(x + Math.cos(v) * d, y + Math.sin(v) * d); } ctx.stroke(); }
+  }
+  ctx.restore(); enemyPath(e); ctx.lineWidth = a.kid ? 2.4 : 4; ctx.strokeStyle = FAC.stK; ctx.stroke();
+  if (!a.kid) {   // 그 보스로 알아보게 하는 무늬를 파낸 자국으로
+    if (a.ty === 'giant') drawHelmMark(e, FAC.stK); else if (a.ty === 'charge') drawBullMark(e, FAC.stK);
+    else if (a.ty === 'summon') { ctx.lineWidth = 2.6; ctx.strokeStyle = FAC.stK; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, TAU); ctx.stroke(); for (let i = 0; i < 3; i++) { const v = i * TAU / 3 - Math.PI / 2, mx = x + Math.cos(v) * r * 0.55, my = y + Math.sin(v) * r * 0.55, z = r * 0.17; faPoly([[mx, my - z], [mx + z, my], [mx, my + z], [mx - z, my]], FAC.stL, 0); ctx.lineWidth = 2; ctx.strokeStyle = FAC.stK; ctx.stroke(); } }
+  }
+}
+function drawEgg(x, y, u) {   // 부화: 바닥에서 떨며 금이 가고 틈으로 빛이 샌다 (임시, 그림3)
+  const sh = RM.matches ? 0 : Math.sin(VX.t * 40) * (0.6 + 2.6 * u), r = 27; faShade(x, y + r * 1.1, 24); ctx.save(); ctx.translate(x + sh, y); ctx.lineJoin = 'round';
+  const egg = () => { ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.bezierCurveTo(r * 1.1, -r * 1.3, r * 1.35, r, 0, r); ctx.bezierCurveTo(-r * 1.35, r, -r * 1.1, -r * 1.3, 0, -r * 1.3); };
+  egg(); ctx.fillStyle = FAC.st; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = FAC.stD; ctx.beginPath(); ctx.ellipse(r * 0.75, r * 0.2, r * 0.75, r * 1.5, 0.2, 0, TAU); ctx.fill(); ctx.restore(); egg();
+  ctx.lineWidth = 3.4; ctx.strokeStyle = FAC.stK; ctx.stroke();
+  ctx.beginPath(); [[-0.95, -0.1], [-0.5, -0.4], [-0.2, 0], [0.2, -0.35], [0.5, 0.05], [0.95, -0.2]].slice(0, 2 + Math.round(4 * u)).forEach((p, i) => (i ? ctx.lineTo(p[0] * r, p[1] * r) : ctx.moveTo(p[0] * r, p[1] * r)));
+  ctx.lineWidth = 2 + 5 * u; ctx.strokeStyle = FAC.stK; ctx.stroke(); ctx.lineWidth = 1 + 3 * u; ctx.strokeStyle = '#ffd98a'; ctx.stroke(); ctx.restore();
+}
+function drawStones(S) {
+  if (!S.fa) return;
+  for (const a of S.fa.al) {
+    if (a.wt > 0) { drawEgg(a.x, a.y, 1 - a.wt / a.w0); continue; }
+    const u = VX.ui(a), sd = (a.b * 0.37 + a.r * 0.011) % 1; if (u.t0 == null) { u.t0 = VX.t; if (!a.kid) for (let i = 0; i < 12 && !RM.matches; i++) VX.spark(a.x, a.y, (Math.random() - 0.5) * 260, -60 - 160 * Math.random(), 0.4 + 0.3 * Math.random(), 2 + 1.5 * Math.random(), FAC.stL, 420, 1); }
+    const g = a.kid || RM.matches ? 1 : 0.35 + 0.65 * VX.ease(Math.min(1, (VX.t - u.t0) / 0.28), 2), ht = S.t - (a.ht == null ? -9 : a.ht) < 0.1 && !RM.matches, dx = ht ? Math.sin(VX.t * 70) * 2.2 : 0;
+    if (VX.rate(a.kid ? 2 : 9) > 0) VX.spark(a.x + (Math.random() - 0.5) * a.r * 1.3, a.y + a.r * 0.8, (Math.random() - 0.5) * 24, 20 + 30 * Math.random(), 0.4 + 0.3 * Math.random(), 1.4 + 1.4 * Math.random(), VX.light ? FAC.stD : FAC.st, 0, 2);   // 발밑의 돌가루
+    stoneBody(a, a.x + dx, a.y, g, 1 - Math.max(0, a.hp / a.h0), sd);
+  }
+}
+function drawStoneBreak(f, p) {   // 돌덩이로 갈라져 떨어지고 돌가루가 낮게 번진다
+  const q = 1 - p, T = q * f.d, r = f.r, n = f.kid ? 4 : 9, u = VX.ui(f), al = Math.min(1, p * 2.2);
+  if (u.n && !RM.matches) for (let i = f.kid ? 4 : 16; i > 0; i--) VX.spark(f.x + (Math.random() - 0.5) * r, f.y + (Math.random() - 0.5) * r, (Math.random() - 0.5) * 220, -90 * Math.random(), 0.35 + 0.35 * Math.random(), 1.4 + 1.6 * Math.random(), VX.light ? FAC.stD : FAC.stL, 380, 1.5);
+  ctx.globalAlpha = 0.3 * p; ctx.fillStyle = FAC.st; for (const s of [-1, 0.2, 1]) { ctx.beginPath(); ctx.ellipse(f.x + s * r * (0.4 + 0.5 * VX.ease(q, 2)), f.y + r * 0.75, r * (0.35 + 0.45 * q), r * 0.16, 0, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = al; ctx.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + f.sd * 6, h = hash(f.sd * 31 + i * 1.7), d = r * (0.25 + 0.45 * h), z = r * (0.2 + 0.16 * hash(f.sd * 11 + i)), rm = RM.matches ? 0 : 1;
+    const x = f.x + Math.cos(a) * d * (1 + 1.1 * q * rm), y = f.y + Math.sin(a) * d + rm * (-50 * T + 260 * T * T) * (0.7 + 0.6 * h), w = a + rm * q * (h - 0.5) * 5, P = [];
+    for (let k = 0; k < 5; k++) { const v = w + k * TAU / 5, m = z * (0.75 + 0.45 * hash(i * 3.1 + k + f.sd)); P.push([x + Math.cos(v) * m, y + Math.sin(v) * m]); }
+    ctx.beginPath(); P.forEach((c, k) => (k ? ctx.lineTo(c[0], c[1]) : ctx.moveTo(c[0], c[1]))); ctx.closePath(); ctx.fillStyle = i % 2 ? FAC.st : FAC.stD; ctx.fill(); ctx.lineWidth = f.kid ? 1.6 : 2.6; ctx.strokeStyle = FAC.stK; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawFaFx(f, p, H) {   // fx 넷: 인형 꺼내고 넣기 dollin, 대신 맞음 dollx, 허수아비 부서짐 scx, 돌 아군 부서짐 stx
+  const u = VX.ui(f), D = C.ANT.doll, dx = D.x, dy = H - D.y - 26;
+  if (f.k === 'stx') return drawStoneBreak(f, p);
+  if (f.k === 'dollin') { if (u.n) strawBits(dx, dy, f.out ? 9 : 5, 0.8); return; }
+  if (f.k === 'scx') { if (u.n) strawBits(f.x, f.y, 22, 1.5); ctx.globalAlpha = p; scareBody(f.x, f.y + SC_FT + 6 * (1 - p), 0.2 + 1.3 * VX.ease(1 - p, 2) * (RM.matches ? 0 : 1), 1); ctx.globalAlpha = 1; return; }
+  // 보스 몸에서 인형으로 능력 색 빛줄기, 닿으면 번지고 지푸라기가 튄다
+  if (u.n) { dollJ = VX.t; strawBits(dx, dy, f.u > 0 ? 9 : 24, f.u > 0 ? 1.1 : 1.6); }
+  const col = f.c === 'jb' ? '#ff4fa3' : abCol(f.c), q = 1 - p, a = Math.pow(p, 0.8), l = Math.hypot(dx - f.x, dy - f.y) || 1, sx = f.x + (dx - f.x) / l * f.r * 0.9, sy = f.y + (dy - f.y) / l * f.r * 0.9, mx = (sx + dx) / 2 + (dx > f.x ? 34 : -34), my = (sy + dy) / 2;
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, dx, dy); ctx.lineWidth = 9 * a; ctx.strokeStyle = rgba(col, 0.28 * a); ctx.stroke(); ctx.lineWidth = 3.4 * a; ctx.strokeStyle = rgba(VX.light ? VX.mix(col, -0.2) : VX.mix(col, 0.45), 0.95 * a); ctx.stroke(); ctx.lineCap = 'butt';
+  VX.glow(dx, dy, 30 + 34 * VX.ease(q, 2), col, 0.75 * a);
 }
 function blackTapInv(i) {   // 쌓인 것은 처음 누르면 모두, 그다음 하나씩 덜, 0 이면 내림. 하나짜리는 고름·내림
   const it = C.S.inv[i]; if (!it || !C.mcUnit(it)) return;
@@ -5596,7 +5779,9 @@ $('#app').addEventListener('pointerdown', (ev) => {
   if (vlt) { vltTap(); return; }           // 금고를 여는 중: 누르면 건너뛴다
   if (brDown(ev)) return;                  // 한붓 베기: 전장에 긋는다 (T53c3)
   if (mode !== 'play' || !C.S || C.S.pendingAug || C.S.pendingPact || fOpen() || partSwap || skK >= 0 || evoK >= 0 || swK >= 0) return;
+  if (faDown(ev)) return;                  // 허수아비를 세울 레인 고르기 (T68e)
   if (C.S.crate && !downOnBtn && crateTap(ev)) return;   // 날고 있는 보급 상자: 그 자리에 떨군다
+  if (!downOnBtn && faTap(ev)) return;     // 서 있는 짚 인형: 다시 넣는다 (T68e)
   if (sel && !ev.target.closest('button')) {   // 다른 곳(전장, 빈 공간)을 누르면 선택 취소
     sel = null; confirmDrop = false; msg = '';
     renderWeapons(); renderBottom(); return;
@@ -6026,6 +6211,7 @@ $('#app').addEventListener('click', (ev) => {
     if ((ds.act === 'skUp' || ds.act === 'skClose') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
     if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; }
     if (chHold() && PREP_LOCK.has(ds.act)) return;   // 도전을 막은 연출과 보상 카드 동안: 상점·대장간 등은 카드를 받은 뒤에
+    if (ds.act === 'faOpen' || ds.act === 'faUse') { faAct(ds.act, ds.fa); return; }   // 웨이브 중 골동품 (T68e)
     if (ds.act === 'bandOpen') { const q = ev.target.closest('[data-bp]'); bandTap(q ? +q.dataset.bp : -1); return; }
     act(ds.act); return;
   }
@@ -10726,6 +10912,7 @@ function drawFx(f, H) {
     case 'smx': drawSplitFx(f, p); break;   // 분열 탄창: 갈라지는 순간
     case 'als': drawAllySummon(f, p); break;   // 사령 나팔: 소환
     case 'rally': drawRally(f, H); break;   // 결전의 북: 보스가 나타나 북이 두 번 울림 (T33n)
+    case 'dollin': case 'dollx': case 'scx': case 'stx': drawFaFx(f, p, H); break;   // 웨이브 중 골동품 (T68e)
     case 'alx': drawAllyExit(f, p); break;     // 사령 나팔: 아군이 체력을 다 써 승천 (T32g)
     case 'chip': drawChip(f, p); break;         // 균열: 떨어져 나가는 조각
     case 'dsv': drawDissolve(f, p); break;      // 용해: 녹아 가라앉는 몸과 거품
@@ -11331,6 +11518,7 @@ function drawAll() {
     if (dw && dw.kind === 'w') drawRange(dw, +drag.over.dataset.slot);
   }
   drawFlute(S, H, performance.now());        // 홀리는 피리: 고른 레인 (T68d)
+  if (S.prep) { drawFaLane(S, H); drawDoll(S, H); drawScares(S, H); }   // 웨이브 중 골동품 (T68e)
   const bs = C.bstats(), nowT = performance.now();
   if (bs.nearSlow) {                         // 감속 철조망 구역
     ctx.fillStyle = 'rgba(110,200,255,.06)'; ctx.fillRect(0, H * 0.75, W, H * 0.25);
@@ -11386,6 +11574,7 @@ function drawAll() {
   let dsvP = null;                           // 용해를 찍은 무기의 웅덩이 (녹기 시작하는 적)
   for (const p of S.pools) if (p.acid && p.st.dsv && p.r >= 1) (dsvP || (dsvP = [])).push(p);
   for (const e of S.enemies) {
+    const lg = S.fa && S.t - (e.hdT == null ? -9 : e.hdT) < 0.05 ? scareLunge(e) : 0; if (lg) ctx.translate(0, lg);   // 허수아비를 때리는 적 (T68e)
     const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvP && !e.boss && !e.dead ? meltOf(e, dsvP) : 0;
     if (age < 0.3) {                         // 보스 등장: 작게 시작해 살짝 넘쳤다가 제 크기로 (보이는 효과만)
       const u = age / 0.3, k = Math.max(0.05, 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2));
@@ -11397,6 +11586,7 @@ function drawAll() {
     if (e.scT > S.t && !e.dead) drawStatic(e);   // 정전기 (T53c1b)
     if (e.rdT > S.t && !e.dead) drawRod(e);      // 피뢰침 (T53c5)
     if (e.gs > 0 && !e.dead) drawGash(e);   // 베인 자국 (T53c3)
+    if (lg) ctx.translate(0, -lg);
   }
   if (S.blobs) for (const b of S.blobs) if (b.on) drawBlob(b, 1);   // 적에게 붙은 점액 덩이 (T33l-그림)
   for (const b of S.beams) {                // 지속 빔: 꺼질 때는 가늘어지며 사라진다
@@ -11419,6 +11609,7 @@ function drawAll() {
     if (st.bf) drawBuffer(x, st.radius, st, w, k);   // 완충막·방호막 (보루)
     if (st.tw) drawTwBoss(st);                       // 시간 왜곡이 걸린 보스
   }
+  drawStones(S);                             // 화석 알의 돌 아군 (T68e)
   ctx.lineCap = 'round';
   for (const b of S.bullets) {
     const ev = b.st && b.st.evo, k = ev ? 1.2 : 1;   // 진화한 무기의 탄은 20% 크고 더 밝다
@@ -13841,7 +14032,7 @@ function frame(ts) {
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
-  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
+  vltSync(); spSync(dt); apSync(); faSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
   if (ts - lightAt > 120) { lightAt = ts; toastSync(); lightUpdate(); }
   autoSave(false); backGuard();
   requestAnimationFrame(frame);

@@ -2726,6 +2726,22 @@ button.ags:active { transform: scale(.98); }
 .aq-dv { display: block; font-size: 11.5px; font-weight: 700; color: var(--danger); } .aq-x { justify-content: center; padding: 6px; border-radius: 9px; background: var(--shade); }
 .aq-pg .sm-h { flex: none; }
 @media (max-height: 699px) { #prepBar.wr:has(.wr-ft):has(.wr-mc + .wr-bk) { padding: 6px 8px; } #prepBar.wr:has(.wr-ft):has(.wr-mc + .wr-bk) .wr-bk { margin-top: 3px; padding-top: 2px; padding-bottom: 2px; } #prepBar.wr:has(.wr-ft):has(.wr-mc + .wr-bk) .btn { margin-top: 6px; } }   /* 작은 화면에 앞날·상인·통장 줄이 모두 있을 때 */
+/* 웨이브 중 골동품 (T68e, ui '웨이브 중 골동품'): 전장 오른쪽 가장자리의 사용 버튼과 펼친 칸 */
+#faBox { position: absolute; right: 0; bottom: 76px; z-index: 3; display: flex; align-items: center; gap: 7px; pointer-events: none; }
+#faBox[hidden], #faBox [hidden] { display: none; }
+#faBox button { pointer-events: auto; font-family: var(--font-display); color: var(--ink); }
+.fa-b { position: relative; width: 46px; height: 50px; padding: 0; border: 1.5px solid var(--accent); border-right: 0; border-radius: 14px 0 0 14px; background: var(--panel); box-shadow: 0 2px 10px rgba(0, 0, 0, .22); display: grid; place-items: center; }
+.fa-b::before { content: ''; position: absolute; inset: -8px 0 -8px -8px; }   /* 누르는 자리는 조금 더 넓게 */
+.fa-b i { display: grid; place-items: center; } .fa-b i.x, .fa-b.ln i[data-fi], .fa-b.ln .n { display: none; } .fa-b.ln i.x { display: grid; }
+.fa-b.on, .fa-b.ln { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+#faBox .n { position: absolute; right: 3px; bottom: 2px; min-width: 15px; height: 15px; border-radius: 8px; background: var(--accent); color: var(--on-accent, #fff); font: 12px/15px var(--font-display); text-align: center; }
+#faBox .n:empty { display: none; }
+.fa-pk { display: flex; gap: 7px; padding: 7px 7px 9px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); animation: faIn .16s ease-out; pointer-events: auto; }
+@keyframes faIn { from { opacity: 0; transform: translateX(14px); } }
+.fa-i { position: relative; width: 66px; padding: 6px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 13px; line-height: 1.1; white-space: nowrap; border: 1.5px solid var(--c); border-radius: 12px; background: color-mix(in srgb, var(--c) 14%, var(--panel)); box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 70%, #000); }
+.fa-i:active { transform: translateY(3px); box-shadow: none; }
+#faBox .fa-i .n { right: 4px; top: 4px; bottom: auto; }
+@media (prefers-reduced-motion: reduce) { .fa-pk { animation: none; } }
 
 </style>
 </head>
@@ -4281,6 +4297,7 @@ const stoneN = () => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id ===
 function itemBlock(i, arg) {
   const it = S && S.inv[i], P = S && S.prep;
   if (!it || it.kind !== 'i' || !ITEMS[it.id]) return 'none';
+  if (ITEMS[it.id].wv) return faNo(it, arg);                                         // 웨이브 중에 쓰는 골동품 (T68e)
   if (P ? P.phase !== 'rest' : !BOXES[it.id]) return 'busy';                          // 정비 때만. 예전 방식(도구)은 정비가 없어 금고만 연다
   if (S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
@@ -4495,6 +4512,119 @@ const ANT = {
   // 도둑고양이: 웨이브를 막을 때마다 선물·잠·훔침 = w. 선물은 gift 중 하나(같은 확률), 훔칠 일반 파츠가 없으면 재화 gold. life 웨이브 뒤 떠남
   cat: { v: 500, st: () => ({ t: 0, st: [] }), life: 6, w: [70, 20, 10], gift: [['stone', 1], ['pouch', 2], ['pbox', 1], ['gold', 120]], gold: 80 },
 };
+/* ---------- 웨이브 중에 쓰는 골동품 (T68e, 사용자 2026-12-23) ---------- */
+// 짚 인형·허수아비·화석 알. 사용자가 게임이 복잡해지면 이 셋을 빼겠다고 해서 한곳에 모았다. 통째로 빼려면: 이 절과 ui '웨이브 중 골동품' 절을 지우고, 두 파일에서 'T68e' 로 표시한 줄을 되돌린다
+// (core: itemBlock · ANT_DO 의 FA_DO · antWave · antFix · boardAb 와 bossStep 의 dollHit · step 의 scareHold·faStep · prepStep 의 faEnd · test.antique. 예전 저장에 남은 물건은 setState 에서 지워야 함)
+// ITEMS 의 wv: 1 = 정비가 아니라 웨이브 중(준비 시간이 끝난 뒤)에만 씀. 전장에 나가 있는 것은 S.fa = { sc: 허수아비, al: 돌 아군 } (저장에 그대로 들어감. 없으면 null 이라 전투에 아무 영향이 없다)
+// 나가 있는 짚 인형은 물건이 인벤토리 칸에 그대로 있고 out: 1 표시만 한다 (칸이 비지 않으니 다른 물건이 못 들어온다). 웨이브가 끝나면 인형은 돌아오고 허수아비·돌 아군은 사라진다 (faEnd)
+Object.assign(ITEMS, {
+  doll:  { name: '짚 인형',   g: 1, ant: 1, wv: 1, d: (it) => (it && it.u != null ? `꺼내 두면 보스의 블록판 능력을 앞으로 ${it.u}번 대신 맞음` : `웨이브 중에 꺼내 두면 보스의 블록판 능력을 대신 맞음 (모두 ${ANT.doll.n}번). 누르면 다시 넣음`) },
+  scare: { name: '허수아비',  g: 1, ant: 1, wv: 1, d: () => '웨이브 중에 레인 하나에 세움. 그 레인의 적이 멈춰 서서 허수아비를 때림 (부서지거나 웨이브가 끝나면 사라짐)' },
+  egg:   { name: '화석 알',   g: 2, ant: 1, wv: 1, d: (it) => { const n = ANT.egg.w - (it && it.t || 0); return `${!it || it.t == null ? `${n}웨이브를 품으면 준비됨` : n > 0 ? `${n}웨이브 더 품으면 준비됨` : '준비됨'}. 웨이브 중에 쓰면 보스 모양 돌 아군이 적을 부수며 올라감`; } },
+});
+Object.assign(ANT, {
+  // 짚 인형: n 번 막음. x·y 는 서는 자리 (전장 왼쪽에서, 기지에서)
+  doll: { v: 300, n: 3, st: () => ({ u: ANT.doll.n }), x: 400, y: 32 },
+  // 허수아비: 체력 hp, 닿은 적이 기지 피해(leak)만큼 초마다 깎음. 아무도 안 때려도 life 초면 다 낡음 (웨이브가 안 끝나는 일이 없게). y: 기지에서의 거리 (펄스·블레이드도 닿는 곳)
+  scare: { v: 250, hp: 150, life: 30, y: 120 },
+  // 화석 알: w 웨이브를 품음. 아군의 체력 = 그 웨이브 보스(소환체) 체력 x hp x 종류 배수. wt: 부화하는 시간. ty: r 크기, sp 오르는 빠르기, kid 갈라지거나 부르는 작은 아군의 체력(본체 기준 배수와 같은 단위)
+  egg: { v: 500, w: 3, st: () => ({ t: 0 }), hp: 2, wt: 0.9, ty: {
+    giant:  { hp: 1.3,  r: 84, sp: 50 },
+    charge: { hp: 1,    r: 50, sp: 74, every: 1.4, side: 260 },     // every 초마다 앞에 적이 가장 많은(체력 합) 레인으로
+    split:  { hp: 0.7,  r: 50, sp: 60, kid: 0.3, kr: 33 },
+    summon: { hp: 0.75, r: 48, sp: 56, every: 1.3, kid: 0.06, kr: 13, ks: 120 } } },
+});
+const EGG_TY = Object.keys(ANT.egg.ty);
+const faOk = () => { const P = S && S.prep; return !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !S.pendingAug && !S.pendingPact && !S.fcP; };
+const faS = () => S.fa || (S.fa = { sc: [], al: [] });
+const dollAt = () => S.inv.findIndex((o) => o && o.kind === 'i' && o.id === 'doll' && o.out);   // 나가 있는 인형의 인벤토리 칸 (-1 없음)
+const scareY = () => H - ANT.scare.y;
+// 지금 쓸 수 있나: '' 또는 이유 (wave 정비·준비 시간, egg 아직 품는 중, dup 인형이 나가 있음·그 레인에 허수아비가 있음, none 없는 레인)
+function faNo(it, arg) {
+  if (!faOk()) return S && S.prep && !S.over && offDuty() ? 'wave' : 'busy';
+  if (it.id === 'egg') return (it.t || 0) >= ANT.egg.w ? '' : 'egg';
+  if (it.id === 'doll') return dollAt() >= 0 ? 'dup' : '';
+  if (arg == null) return '';
+  return !(arg >= 0 && arg < LANES && arg === Math.floor(arg)) ? 'none' : S.fa && S.fa.sc.some((c) => c.k === arg) ? 'dup' : '';
+}
+// 지금 쓸 수 있는 것: 종류마다 [{ id, i 칸, n 수 }] (사용 버튼이 이것만 보고 뜬다)
+function faList() {
+  const L = []; if (!faOk()) return L;
+  for (let i = 0; i < S.inv.length; i++) {
+    const it = S.inv[i]; if (!it || it.kind !== 'i' || !ITEMS[it.id] || !ITEMS[it.id].wv || faNo(it)) continue;
+    const o = L.find((x) => x.id === it.id); if (!o) L.push({ id: it.id, i, n: 1 }); else { o.n++; if (it.id === 'doll' && it.u < S.inv[o.i].u) o.i = i; }   // 인형은 덜 남은 것부터
+  }
+  return L;
+}
+const FA_DO = {
+  doll: { no: faNo, use(it) { it.out = 1; fx({ k: 'dollin', d: 0.35, x: ANT.doll.x, y: H - ANT.doll.y }); snd('straw'); } },
+  scare: { arg: 1, no: faNo, use(it, i, k) { useUp(i); faS().sc.push({ k, hp: ANT.scare.hp, b: S.t, ht: -9 }); snd('straw'); } },
+  egg: { no: faNo, use(it, i, arg, out) {
+    useUp(i); const ty = EGG_TY[Math.floor(rnd() * EGG_TY.length)], E = ANT.egg.ty[ty]; out.ty = ty;
+    faS().al.push(stoneMk(ty, (laneMost(H) + 0.5) * LW, H - 46, ENEMIES.summon.hp * BAL.bossHp * BAL.hpMul(tD()) * ANT.egg.hp, E.hp, E.r, E.sp, ANT.egg.wt)); snd('hatch');
+  } },
+};
+function dollBack() { const i = dollAt(); if (i < 0) return false; S.inv[i].out = 0; fx({ k: 'dollin', d: 0.3, x: ANT.doll.x, y: H - ANT.doll.y, out: 1 }); snd('straw'); return true; }   // 서 있는 인형을 누름
+// 짚 인형이 서 있으면 보스 e 의 판 능력 c (ru 부식·sl 봉쇄·gh 망령·st 석화·jb 교란)를 대신 맞는다. 능력이 실제로 걸리는 순간(예고가 끝난 때)에 부른다. 이미 걸린 블록과 그 번짐, 급류 거래는 상관없음
+function dollHit(e, c) {
+  const i = dollAt(); if (i < 0) return false;
+  const it = S.inv[i]; it.u--; fx({ k: 'dollx', d: 0.7, x: e.x, y: e.y, r: e.r, c, u: it.u }); snd('strawhit');
+  if (it.u <= 0) { S.inv[i] = null; antNote({ k: 'doll' }); }
+  return true;
+}
+// 허수아비: 닿은 적의 이동 배수. 이동 방해라 보스는 절반만 막히고(bcc), 저항(도전 웨이브)이면 그 절반(chRes). 황금체·천칭도 보스, 보급 상자는 원래 안 움직임.
+// 누적 제어 내성(CC)은 쌓지도 받지도 않는다: 한 번 쓰는 물건이고 체력과 수명이 있어 끝없이 묶는 일이 없다. 이미 지나간 적은 그대로 간다
+function scareHold(e, dt) {
+  const y = scareY();
+  for (const c of S.fa.sc) if (c.hp > 0 && e.y < y && e.y + e.r >= y && Math.floor(e.x / LW) === c.k) { c.hp -= e.leak * dt; c.ht = S.t; hide(e, 'hdT', S.t); return 1 - bcc(e) * chRes(); }
+  return 1;
+}
+// 돌 아군: 부딪친 적의 남은 체력만큼 자기 체력을 쓴다 (사령 나팔의 아군과 같은 규칙). 피해 기록은 기지, 사령 나팔의 소환 횟수(w.alN)와 상관없고 쓰러뜨린 적이 아군이 되지도 않는다
+// hp: 단위 체력 u x 배수 m. 단단한 천칭(피해 0)은 체력을 쓰지 않고 지나간다
+function stoneMk(ty, x, y, u, m, r, sp, wt, kid) { return { ty, x, y, u, hp: u * m, h0: u * m, r, sp, wt: wt || 0, w0: wt || 0, t: 0, kid: kid ? 1 : 0, b: S.t }; }
+function laneMost(y0) {   // y0 보다 위에 있는 적의 체력 합이 가장 큰 레인 (없으면 가운데)
+  const v = new Array(LANES).fill(0); for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && e.y < y0) v[Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW)))] += e.hp;
+  let b = 2; for (let k = 0; k < LANES; k++) if (v[k] > v[b]) b = k; return b;
+}
+const stoneFx = (a) => fx({ k: 'stx', d: 0.9, x: a.x, y: a.y, r: a.r, ty: a.ty, kid: a.kid, sd: (a.x * 0.137 + a.y * 0.071) % 1 });
+function stoneStep(a, dt) {   // 반환: 살아 있나
+  if (a.wt > 0) { a.wt -= dt; return true; }
+  const E = ANT.egg.ty[a.ty] || {}, lx = (k) => (k + 0.5) * LW;
+  a.y -= a.sp * dt; if (a.y < -a.r) return false;
+  if (!a.kid && a.ty === 'charge' && (a.t -= dt) <= 0) { a.t = E.every; a.tx = lx(laneMost(a.y)); }
+  if (!a.kid && a.ty === 'summon' && (a.t -= dt) <= 0) { a.t = E.every; for (const d of [-1, 1]) { const q = stoneMk('summon', a.x + d * a.r * 0.7, a.y - a.r * 0.4, a.u, E.kid, E.kr, E.ks, 0, 1); q.tx = Math.max(E.kr, Math.min(W - E.kr, a.x + d * LW * 0.8)); S.fa.al.push(q); } }
+  if (a.tx != null) { const dx = a.tx - a.x, mv = (E.side || 170) * dt; if (Math.abs(dx) <= mv) { a.x = a.tx; a.tx = null; } else a.x += Math.sign(dx) * mv; }
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const o = S.enemies[i]; if (o.dead || o.dmgMul === 0 || o.y + o.r <= 0 || Math.hypot(o.x - a.x, o.y - a.y) > o.r + a.r * 0.8) continue;
+    const v = Math.min(a.hp, o.hp); a.ht = S.t; hit(o, v, bstats().st, true, true, true);
+    if ((a.hp -= v) > 1e-9) continue;
+    if (!a.kid && a.ty === 'split') { const L = Math.max(0, Math.min(LANES - 1, Math.floor(a.x / LW))); for (const d of [-1, 1]) { const q = stoneMk('split', a.x + d * 14, a.y, a.u, E.kid, E.kr, a.sp * 1.15, 0, 1); q.tx = lx(Math.max(0, Math.min(LANES - 1, L + d))); S.fa.al.push(q); } }
+    return false;
+  }
+  return true;
+}
+function faStep(dt) {
+  const F = S.fa, D = ANT.scare, gone = [];
+  for (const c of F.sc) { c.hp -= D.hp / D.life * dt; if (c.hp <= 0) { fx({ k: 'scx', d: 0.8, x: (c.k + 0.5) * LW, y: scareY() }); snd('strawhit'); } }
+  F.sc = F.sc.filter((c) => c.hp > 0);
+  for (let i = 0, n = F.al.length; i < n; i++) if (!stoneStep(F.al[i], dt)) gone.push(F.al[i]);   // 이번에 새로 생긴 작은 아군은 다음 걸음부터
+  if (gone.length) { F.al = F.al.filter((a) => gone.indexOf(a) < 0); for (const a of gone) if (a.y >= -a.r) { stoneFx(a); snd(a.kid ? 'stonetap' : 'smash'); } }
+  if (!F.sc.length && !F.al.length) S.fa = null;
+}
+function faEnd() {   // 웨이브가 끝남: 인형은 돌아오고, 허수아비와 돌 아군은 그 자리에서 사라진다
+  dollBack(); if (!S.fa) return;
+  for (const c of S.fa.sc) fx({ k: 'scx', d: 0.8, x: (c.k + 0.5) * LW, y: scareY() });
+  for (const a of S.fa.al) stoneFx(a);
+  S.fa = null;
+}
+function faWave(it, nw) { if (it.id !== 'egg') return; const t = it.t || 0; it.t = Math.min(ANT.egg.w, t + nw); if (it.t >= ANT.egg.w && t < ANT.egg.w) antNote({ k: 'egg' }); S.invDirty = true; }   // 웨이브를 막을 때마다 (도전 웨이브는 항아리·고양이처럼 셋)
+function faFix() {   // 저장을 불러올 때
+  const on = !!S.prep && S.prep.phase === 'wave', num = (v) => typeof v === 'number' && isFinite(v); let out = 0;
+  for (const it of S.inv) if (it && it.kind === 'i') { if (it.id === 'doll') { if (!(it.u >= 1)) it.u = ANT.doll.n; if (it.out && (!on || out++)) it.out = 0; } else if (it.id === 'egg') it.t = it.t || 0; }
+  const F = S.fa; if (!F) return;
+  if (!on || !Array.isArray(F.sc) || !Array.isArray(F.al)) { S.fa = null; return; }
+  F.sc = F.sc.filter((c) => c && num(c.hp) && c.k >= 0 && c.k < LANES); F.al = F.al.filter((a) => a && ANT.egg.ty[a.ty] && [a.x, a.y, a.u, a.hp, a.h0, a.r, a.sp].every(num));
+}
 const ANT_IDS = Object.keys(ITEMS).filter((id) => ITEMS[id].ant);
 const invN = (id) => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id === id ? o.n : 0), 0);
 const invAt = (id) => S.inv.findIndex((o) => o && o.kind === 'i' && o.id === id);
@@ -4528,6 +4658,7 @@ const ANT_DO = {
   // 초대장: 쓰면 다음 웨이브의 도전 제안을 예약만 한다(S.chOff.iv, 물건은 인벤토리에 남음). 받아들이면 그때 없어지고(chalAnswer), 거절하면 그대로 남는다. 다시 쓰면 예약을 거둔다.
   // 이미 다른 도전 제안이 정해져 있으면 못 씀 (초대장 없이도 도전이 오므로)
   invite: { no: () => (S.chOff && !S.chOff.iv ? 'chal' : ''), use(it, i, arg, out) { if (S.chOff) { S.chOff = null; out.off = 1; } else S.chOff = { c: chalConds(subG()), t: 0, iv: 1 }; S.invDirty = true; } },
+  ...FA_DO,   // 웨이브 중에 쓰는 것 (T68e)
 };
 function antNo(it, i, arg) { const D = ANT_DO[it.id]; return !D ? 'pas' : D.no ? D.no(it, arg) : ''; }
 function antUse(it, i, arg) {   // useItem 이 itemBlock 을 본 뒤에 부른다
@@ -4577,6 +4708,7 @@ function antWave(nw) {
     const it = S.inv[i]; if (!it || it.kind !== 'i') continue;
     if (it.id === 'jar') { it.lv = Math.min(ANT.jar.t.length - 1, (it.lv || 0) + nw); S.invDirty = true; }
     else if (it.id === 'cat') catWave(it, i, nw, subG());
+    else if (ITEMS[it.id] && ITEMS[it.id].wv) faWave(it, nw);   // T68e
   }
 }
 const antGive = (item, at) => { const k = putItem(item, at); if (k < 0) S.drops.push(item); return k; };   // 자리가 없으면 보스 보상처럼 빈 칸이 날 때 들어온다
@@ -4614,6 +4746,7 @@ function antFix() {
   if (S.flute != null && !(S.flute >= 0 && S.flute < LANES)) S.flute = null;
   for (const it of S.inv) if (it && it.kind === 'i' && it.id === 'cat' && !Array.isArray(it.st)) { it.st = []; it.t = it.t || 0; }
   if (S.mc && S.mc.id === 'antique') for (const o of S.mc.g) if (!ITEMS[o.id] || !ANT[o.id]) o.done = 1;
+  faFix();   // T68e
 }
 // 골동품상: 서로 다른 goods 개, 저마다 하나씩
 MC_NEW.antique = function (rg) { const L = ANT_IDS.slice(), g = []; while (g.length < ANT.goods && L.length) { const id = L.splice(Math.floor(rg() * L.length), 1)[0]; g.push({ id, v: ANT[id].v }); } return { g }; };
@@ -7896,7 +8029,8 @@ function bossStep(dt) {
   // 교란: 예고한 줄의 블록을 모두 새 블록으로 (굳은 칸은 그대로). 교란체가 없어지면 예고도 사라진다
   if (b && b.jw) {
     if (!alive.jumble && !b.jw.rp) b.jw = null;   // 급류(rp)의 예고는 보스와 상관없다
-    else if ((b.jw.t -= dt) <= 0) {
+    else if ((b.jw.t -= dt) <= 0 && !b.jw.rp && dollHit(alive.jumble, 'jb')) b.jw = null;   // 짚 인형이 대신 맞음 (T68e)
+    else if (b.jw.t <= 0) {
       const old = [];
       for (let i = 0; i < b.g.length; i++) {
         const o = b.g[i]; if (!o || o.st || !jwHas(b, i)) continue;
@@ -7909,8 +8043,8 @@ function bossStep(dt) {
   if (b && b.sw) {
     if (!alive.stone) b.sw = null;
     else {
-      let hit = false;
-      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; o.pt = 1; delete o.hm; if (o.sv) { o.svx = o.sv; delete o.sv; } b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸으로 옮겨 온 망치 블록도 굳고, 그 망치는 없어진다. 깬 석판이 굳으면 석화체 돌이 되고(svx), 다시 깨면 석판 블록으로 돌아온다
+      let hit = false, dl = null;   // dl: 짚 인형이 대신 맞음 (T68e, 같은 때 걸리는 칸은 한 번에)
+      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st && !(dl == null ? dl = dollHit(alive.stone, 'st') : dl)) { o.st = 1; o.pt = 1; delete o.hm; if (o.sv) { o.svx = o.sv; delete o.sv; } b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸으로 옮겨 온 망치 블록도 굳고, 그 망치는 없어진다. 깬 석판이 굳으면 석화체 돌이 되고(svx), 다시 깨면 석판 블록으로 돌아온다
       b.sw = b.sw.filter(w => w.t > 0); if (!b.sw.length) b.sw = null;
       if (hit) snd('hitstone');
     }
@@ -7927,12 +8061,13 @@ function bossStep(dt) {
   // 망령 예고 (T17c): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 망령 블록이 된다. 굳거나 보스가 없어지면 예고도 사라진다
   if (b) { const i = blkAt(b, 'ghw'); if (i >= 0) { const o = b.g[i];
     if (!alive.ghost || o.st) delete o.ghw;
-    else if ((o.ghw -= dt) <= 0) { delete o.ghw; o.gh = GHOST.dur * (1 - bstats().blkCut); b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
+    else if ((o.ghw -= dt) <= 0 && dollHit(alive.ghost, 'gh')) { delete o.ghw; alive.ghost.abT = GHOST.gap + GHOST.dur * (1 - bstats().blkCut); }   // 짚 인형 (T68e): 다음 능력은 블록이 있었을 때와 같은 때에
+    else if (o.ghw <= 0) { delete o.ghw; o.gh = GHOST.dur * (1 - bstats().blkCut); b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
   } }
   // 부식 예고 (망령 예고와 같은 방식, 2026-12-05): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 부식 블록이 된다
   if (b) { const i = blkAt(b, 'ruw'); if (i >= 0) { const o = b.g[i];
     if (!alive.corrode || o.st || o.s === 'gold') delete o.ruw;
-    else if ((o.ruw -= dt) <= 0) { delete o.ruw; rustOn(b, i); snd('hitcorr'); }
+    else if ((o.ruw -= dt) <= 0) { delete o.ruw; if (!dollHit(alive.corrode, 'ru')) { rustOn(b, i); snd('hitcorr'); } }   // 짚 인형 (T68e)
   } }
   // 부식: 예고한 칸의 무기 강화 단계를 5 낮춘다. 0 아래로 내려가면 무기가 파괴된다 (판이 없는 예전 방식)
   if (S.corr) {
@@ -8282,6 +8417,7 @@ function step(dt) {
     snd('bosskill');
   }
 
+  if (S.fa) faStep(dt);                      // 허수아비·돌 아군 (T68e)
   // 적 이동
   for (let i = 0, n = S.enemies.length; i < n; i++) {
     const e = S.enemies[i]; if (e.dead) continue;
@@ -8304,6 +8440,7 @@ function step(dt) {
     if (e.spdMul != null) sp *= e.spdMul;   // 천칭의 교대, 돌격체의 멈춤(0)과 돌진
     if (e.slowT > 0) { sp *= 1 - e.slowPct; slowTick(e, dt); }
     if (bs.nearSlow && e.y > H * 0.75) sp *= 1 - bs.nearSlow * bcc(e) * chRes();
+    if (S.fa && S.fa.sc.length) sp *= scareHold(e, dt);   // 허수아비 (T68e)
     e.y += sp * H * dt;
     if (e.y + e.r * 0.3 >= H) {
       e.dead = true;
@@ -8444,6 +8581,7 @@ function boardAb(e, dt, b, k, P, sound) {
   e.abT = P.gap;
   if (bstats().blkCut >= 1) return;   // 전설 정화 필터: 봉쇄·망령 블록이 생기지 않음
   const i = boardPick(b); if (i < 0) return;
+  if (!P.warn && dollHit(e, k)) { e.abT = P.gap + P.dur * (1 - bstats().blkCut); return; }   // 짚 인형 (T68e): 예고가 없는 봉쇄는 거는 순간에. 다음 봉쇄는 블록이 있었을 때와 같은 때에
   castEv(b, e, i, k);
   if (P.warn) { b.g[i][k + 'w'] = P.warn; snd('alert'); return; }
   b.g[i][k] = P.dur * (1 - bstats().blkCut); b.ev.push({ k: BOARD_EV[k], i }); snd(sound);   // 정화 필터: 지속 감소
@@ -8746,6 +8884,7 @@ function prepStep(dt) {
     if (S.tut) S.gold = Math.max(S.gold, TUT.gold);   // 튜토리얼: 적을 놓쳤어도 파츠를 사고 강화할 수 있게
     shopRoll(true);
     mcRoll();                                 // 찾아오는 상인 (T68): 상점 다음에 굴려 상점 상품의 난수는 그대로
+    faEnd();                                  // 웨이브 중에 쓰는 골동품 (T68e)
     antWave(nw);                              // 골동품 (T68d): 항아리·고양이의 한 웨이브
   }
 }
@@ -9066,7 +9205,8 @@ const test = {
   // 골동품 하나 받기 (T68d). 반환: 칸 번호 (-1 자리 없음·모르는 것)
   antique(id) {
     if (!testOn() || !ANT[id] || !S.pipe) return -1;
-    const i = addItem(mkItem(id, 0)); if (i >= 0) S.invDirty = true; return i;
+    const it = mkItem(id, 0); if (id === 'egg') it.t = ANT.egg.w;   // 화석 알은 바로 쓸 수 있게 (T68e)
+    const i = addItem(it); if (i >= 0) S.invDirty = true; return i;
   },
   ticket() {
     if (!testOn()) return -1;
@@ -9106,6 +9246,7 @@ const Core = {
   crackShape, BOSS_PG, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  faList, faOk, dollAt, dollBack, dollHit, scareY, laneMost,   // 웨이브 중에 쓰는 골동품 (T68e)
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
@@ -9404,6 +9545,9 @@ const Snd = (function () {
     hitlock: [200, () => { tone('square', 140, 90, 0.12, 0.13); hiss(0.1, 0.16, 2500, 2, 'bandpass'); tone('triangle', 1200, 700, 0.1, 0.06, 0.05); }],   // 잠기는 철컹 소리
     hitjumble: [250, () => { for (let i = 0; i < 6; i++) hiss(0.035, 0.09, 1400 + 380 * ((i * 5) % 6), 2.2, 'bandpass', i * 0.045); tone('triangle', 520, 300, 0.2, 0.04, 0.02); }],   // 교란: 패를 섞는 사르륵
     hitstone: [200, () => { tone('sine', 110, 52, 0.28, 0.16); hiss(0.3, 0.12, 700, 0.9, 'bandpass', 0.01); hiss(0.12, 0.06, 3200, 1.5, 'highpass', 0.05); }],   // 석화: 묵직하게 굳고 돌가루
+    straw: [120, () => { hiss(0.1, 0.09, 2600, 1.1, 'bandpass'); hiss(0.07, 0.06, 3800, 1.2, 'bandpass', 0.06); }],   // 짚 부스럭 (T68e)
+    strawhit: [150, () => { hiss(0.16, 0.16, 1900, 0.9, 'bandpass'); tone('triangle', 210, 110, 0.12, 0.1); hiss(0.12, 0.06, 4200, 1, 'highpass', 0.05); }],   // 인형이 대신 맞음·허수아비가 부서짐
+    hatch: [300, () => { for (let i = 0; i < 4; i++) { hiss(0.03, 0.1 + 0.03 * i, 2400 - 200 * i, 2, 'bandpass', 0.18 * i); tone('triangle', 320 + 60 * i, 200, 0.05, 0.05, 0.18 * i); } tone('sine', 90, 45, 0.5, 0.2, 0.85); hiss(0.35, 0.16, 800, 0.8, 'lowpass', 0.85); }],   // 화석 알이 갈라짐
     smash: [100, () => { tone('triangle', 260, 80, 0.12, 0.14); hiss(0.22, 0.14, 1800, 1.1, 'bandpass', 0.005); hiss(0.1, 0.06, 4200, 1.5, 'highpass', 0.03); }],   // 망치로 돌을 깸: 딱 하고 부서지는 소리
     rally: [300, () => { for (const d of [0, 0.32]) { tone('sine', 150, 48, 0.34, 0.42, d); tone('triangle', 92, 50, 0.2, 0.16, d); hiss(0.09, 0.16, 520, 0.8, 'lowpass', d); } }],   // 결전의 북: 둥 둥 (T33n)
     unhook: [150, () => { hiss(0.03, 0.12, 2900, 2, 'bandpass'); tone('triangle', 784, 1175, 0.09, 0.05, 0.015); }],   // 걸린 블록을 줄에서 뗌: 탁 (T45)
@@ -9871,7 +10015,8 @@ const ITIC = (() => {
     const e = [-90, 30, 150].map((a) => [12 + Math.cos(a * Math.PI / 180) * r, 12.2 + Math.sin(a * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ')), sp = e.map((q) => 'M12 12.200L' + q).join(''), kn = e.map((q) => `M${q}h.01`).join('');
     return sl(sp, k, 2.700) + sl(kn, k, 3.700) + sl(sp, c, .950) + sl(kn, c, 1.700) + `<circle cx="12" cy="12.200" r="2.050" fill="${c}" stroke="${k}" stroke-width="1.250"/>`;
   };
-  const JAR = 'M8.300 6.500C4.900 8.600 3.300 11.400 3.300 14.500c0 4.400 2.900 7.500 6.700 7.500h4c3.800 0 6.700-3.100 6.700-7.500 0-3.100-1.600-5.900-5-8z', MSK = 'M3.800 4.500C8 2.800 16 2.800 20.200 4.500c.8 7.500-2.200 14.200-8.200 17.500C6 18.700 3 12 3.800 4.500z', BKK = 'M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1 3-1.900 7-1.900 10-1V5.500c-3-.9-7-.9-10 1z', CATH = 'M4.500 2.500 9 6.500h6l4.500-4V13.500c0 5-3.200 8.500-7.500 8.500s-7.500-3.500-7.500-8.500z';   // 골동품 (임시)
+  const JAR = 'M8.300 6.500C4.900 8.600 3.300 11.400 3.300 14.500c0 4.400 2.900 7.500 6.700 7.500h4c3.800 0 6.700-3.100 6.700-7.500 0-3.100-1.600-5.900-5-8z', MSK = 'M3.800 4.500C8 2.800 16 2.800 20.200 4.500c.8 7.500-2.200 14.200-8.200 17.500C6 18.700 3 12 3.800 4.500z', BKK = 'M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1 3-1.900 7-1.900 10-1V5.500c-3-.9-7-.9-10 1z', CATH = 'M4.500 2.500 9 6.500h6l4.500-4V13.500c0 5-3.200 8.500-7.500 8.500s-7.500-3.500-7.500-8.500z',   // 골동품 (임시)
+    DLL = 'M9.700 9.200 2.500 10.300v3.400l6.200-.5L6.500 22h11l-2.200-8.800 6.200.5v-3.400l-7.200-1.100z', SCR = 'M2.500 11h19v3.300l-4-.4-.500 5.600-2.500-1.500-2.500 2-2.500-2-2.500 1.500-.500-5.600-4 .4z', EGG = 'M12 1.600c4.600 0 7.800 6.700 7.800 11.700a7.800 8.700 0 0 1-15.600 0C4.200 8.300 7.400 1.600 12 1.600z';
   const ARCH = 'M2.300 19.700V10.500C2.300 5.200 6.400 1.700 12 1.700s9.700 3.500 9.700 8.800v9.200z';
   return {
     gold: yl(TK, .42) + yl(TKL, .3) + ln(PERF, .9, .5) + yl('M9 7.600h6l3 3.100-6 6.700-6-6.700z', .8) + cf('M12 7.600h3l3 3.100-6 6.700z', .28) + cl('M9 7.600h6l3 3.100-6 6.700-6-6.700zM6 10.700h12', 1.3) + cl('M9 7.600l1.500 3.100L12 7.600l1.500 3.100L15 7.600M10.500 10.700 12 17.400l1.500-6.700', .7, .8) + ln(TK),
@@ -9894,10 +10039,14 @@ const ITIC = (() => {
     book: sh(BKK, .07) + cf('M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1z', .2) + ln(BKK) + ln('M12 6.500v14') + cl('M4.800 11.500c1.500-1.700 3.500-1.700 5 0-1.500 1.700-3.500 1.700-5 0zM7.300 11.500h.01', 1.300) + ln('M14.500 9.500l4.500-.6M14.500 13l4.500-.6M14.500 16.500l4.500-.6', 1, .6),
     flute: ln('M4 20.500 19 5.500', 6.200) + P('M4 20.500 19 5.500', 'stroke="var(--panel)" stroke-width="3"') + P('M4 20.500 19 5.500', `stroke="${V}" stroke-width="3" stroke-opacity=".45"`) + ln('M9 15.500h.01M12 12.500h.01M15 9.500h.01', 1.900) + cl('M5 11V4.500l4-1V10M5 11a1.400 1.400 0 1 1-.01 0zM9 10a1.400 1.400 0 1 1-.01 0z', 1.300),
     invite: sh('M2 6.500h20V21H2z', .08) + cf('M2 6.500h20l-10 8z', .22) + ln('M2 6.500h20V21H2zM2 6.500l10 8 10-8') + `<circle cx="12" cy="14.500" r="3.700" fill="${V}" stroke="${K}" stroke-width="1.300"/>` + ln('M9.700 11.700 8.800 8.700M14.300 11.700l.9-3', 1.500),
+    // 웨이브 중에 쓰는 골동품 (T68e): 임시 그림 (T68-그림2)
+    doll: sh(DLL, .08) + cf(DLL, .5) + cf('M12 9.200h2.300l1 4L17.500 22H12z', .4) + ln(DLL) + `<circle cx="12" cy="5.300" r="3.700" fill="${V}" fill-opacity=".6" stroke="${K}" stroke-width="1.700"/>` + P('M9.300 13.400h5.400M5 10.300v3.400M19 10.300v3.400', 'stroke="var(--danger)" stroke-width="1.800"') + ln('M10.500 5.300h.01M13.500 5.300h.01', 1.500),
+    scare: ln('M12 13v9.800', 2.600) + sh(SCR, .1) + cf(SCR, .3) + ln(SCR) + `<circle cx="12" cy="8.200" r="2.900" fill="var(--panel)" stroke="${K}" stroke-width="1.500"/>` + cf('M9 5.400 9.900 1.300h4.200l.9 4.100z', .9) + ln('M9 5.400 9.900 1.300h4.200l.9 4.100zM5.800 5.800h12.400'),
+    egg: sh(EGG, .1) + cf(EGG, .32) + cf('M14.500 2.800c3 1.900 5.300 6.600 5.300 10.500A7.800 8.700 0 0 1 9.500 21.500c5-1.500 7.500-9 5-18.700z', .4) + ln(EGG) + cl('M12.200 13.700c.9-.7 1.900.2 1.400 1.300-.7 1.500-3.400 1.200-3.800-.8-.5-2.400 1.900-4.300 4.200-3.500 2.700.9 3.500 4.200 1.900 6.600', 1.400) + ln('M6.300 7.800l2.300 1.200.8-2.300', 1.200),
     cat: sh(CATH, .1) + cf(CATH, .2) + cf('M4.700 11.500h14.600l-.6 3.700H5.300z', .75) + ln(CATH) + ln('M8.900 13.300h.01M15.100 13.300h.01', 2.600) + ln('M10.800 17.500 12 18.300l1.200-.8', 1.300),
   };
 })();
-const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690' };
+const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690', doll: '#a8893a', scare: '#7d6bb0', egg: '#7f8a78' };
 const itemPic = (it, n) => { const id = it.kind === 't' ? 'gold' : it.id; return `<svg class="iti" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" style="--c:${ITCOL[id]}" aria-hidden="true">${ITIC[id]}</svg>`; };
 // 수가 있는 아이템: 그림 크기는 그대로, 수는 오른쪽 아래에 바탕색 외곽선을 둘러 살짝 겹친다
 const itemPicN = (it, n, pre = '') => { const k = itemNum(it), t = pre + k; return k ? `<span class="itn">${itemPic(it, n)}<b data-t="${t}">${t}</b></span>` : itemPic(it, n); };
@@ -10734,7 +10883,7 @@ function invHtml() {
     if (it && isBasePart(it)) { cols = up ? ' three2' : ' two2'; acts = '<button type="button" class="btn primary" data-act="bequip">기지에 장착</button>' + up + melt; }
     else if (it && it.kind === 't') { cols = ' two2'; acts = '<button type="button" class="btn primary gold" data-act="useTicket">사용</button>' + dropBtn(sel.i); }
     else if (it && it.kind === 'i') {          // 아이템 (T25): 승급석은 파츠 쪽에서, 증강 재선택권은 무기 칸을 눌러 쓴다. 버리기는 두 번 눌러야 실행 (사용자 2026-12-08)
-      const t = it.id === 'stone' ? PROM_LB[promAny()] : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : AQ_PAS[it.id] || '';
+      const t = it.id === 'stone' ? PROM_LB[promAny()] : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : AQ_PAS[it.id] || faBtnTx(it);
       cols = ' two2';
       acts = (t ? `<button type="button" class="btn off" disabled>${t}</button>` : `<button type="button" class="btn primary" data-act="useItem">${C.BOXES[it.id] || it.id === 'jar' ? '열기' : it.id === 'invite' && inviteOn() ? '초대 거두기' : '사용'}</button>`);
       if (it.id === 'stone' && promAts('base').some(promCan)) { cols = ' three2'; acts += '<button type="button" class="btn" data-act="promBase">기지 파츠</button>'; }
@@ -13117,7 +13266,7 @@ const MCVB = { barter: '-43 -73 78 78', black: '-51 -101 102 106', smith: '-40 -
 const MC_IC = (n, id) => `<svg viewBox="${MCVB[id = id || C.S.mc.id]}" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${MCM[id](1)}</svg>`;
 /* 장면 (창 위쪽): 374 x 170, 가운데에 주인공. 바탕은 양옆으로 더 그려 두고 meet 로 맞춰, 낮은 창에서는 장면이 통째로 작아지고 옆 풍경이 더 보인다 (왼쪽 위는 이름, 오른쪽 위는 닫기 자리로 비움) */
 const mcSvg = (defs, body, cls = '') => `<svg class="sc-bg mc-sv ${cls}" viewBox="0 0 374 170" preserveAspectRatio="xMidYMax meet" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
-const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
+const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800, doll: 22, scare: 22.800, egg: 22 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
 const GDK = ['#c3ccdc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 어두운 장면 위의 등급 색
 // 장면 속 물건 하나: (x, y) = 아랫면 가운데, n = 크기. 파츠는 등급 색 판, 아이템은 그림 그대로
 function mcThing(it, x, y, n) {
@@ -13339,6 +13488,7 @@ const fateOn = () => { const S = C.S; return !!S && !!S.prep && (C.fateSee().len
 const DVI = (n) => `<svg class="ft-dv" viewBox="-36 -46 72 86" width="${n}" height="${n}" aria-hidden="true">${DMN}</svg>`;
 function aqMark(it) {   // 인벤토리 칸: 항아리·고양이는 지난 웨이브만큼 점, 예약한 초대장은 표시
   if (it.kind !== 'i') return '';
+  if (C.ITEMS[it.id].wv) return faDots(it);   // T68e
   const n = it.id === 'jar' ? C.jarLv(it) : it.id === 'cat' ? it.t || 0 : -1, m = it.id === 'jar' ? C.ANT.jar.t.length - 1 : C.ANT.cat.life;
   return n >= 0 ? `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>` : it.id === 'invite' && inviteOn() ? '<span class="aqon" aria-label="예약됨">✓</span>' : '';
 }
@@ -13397,7 +13547,8 @@ function antSay(S) {
   if (S.flB) { const nm = (cp) => S.flB.filter((o) => !!o.cp === cp).map((o) => (C.PARTS[o.id] ? C.PARTS[o.id].name : '')).join(', '), a = nm(false), b = nm(true); S.flB = null; bad = true;
     if (a) out.push(`흠집 난 파츠가 부서졌습니다: <b>${a}</b>`); if (b) out.push(`거울의 복제품이 깨졌습니다: <b>${b}</b>`); }
   for (const o of S.anN || []) {
-    if (o.k === 'jar') { bad = true; out.push(`<b>봉인된 항아리</b>가 깨졌습니다.`); }
+    if (o.k === 'doll') { bad = true; out.push('<b>짚 인형</b>이 다 해졌습니다.'); } else if (o.k === 'egg') out.push('<b>화석 알</b>을 다 품었습니다.');   // T68e
+    else if (o.k === 'jar') { bad = true; out.push(`<b>봉인된 항아리</b>가 깨졌습니다.`); }
     else if (o.k === 'key') out.push('<b>녹슨 열쇠</b>로 상자의 보상을 모두 받았습니다.');
     else if (o.k === 'invite') out.push('<b>악마의 초대장</b>은 그대로 남았습니다.');
     else if (o.k === 'cat' || o.k === 'catx') { out.push(`<b>도둑고양이</b>: ${o.evs.map(C.catEv).join(' · ')}`);
@@ -13413,6 +13564,179 @@ function drawFlute(S, H, now) {
   ctx.lineWidth = 2.4; ctx.lineCap = 'round';
   for (const s of [-1, 1]) { ctx.strokeStyle = rgba(col, .6); ctx.beginPath(); for (let y = 0; y <= H; y += 8) { const x = cx + s * (8 + 13 * Math.sin((y - ph) / 26)); if (y) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
   ctx.lineCap = 'butt';
+}
+/* ---------- 웨이브 중 골동품 (T68e, core '웨이브 중에 쓰는 골동품') ----------
+   짚 인형·허수아비·화석 알의 사용 버튼과 그림. 통째로 빼려면 이 절과 'T68e' 로 표시한 줄, style.css 의 #faBox 묶음을 지운다.
+   버튼 #faBox: 전장 오른쪽 가장자리, 쓸 수 있는 물건이 있을 때만(core faList). 누르면 왼쪽으로 물건이 펼쳐지고, 고르면 바로 쓴다. 허수아비는 이어서 레인을 누른다(faL).
+     무기 칸에서 떨어져 있어 두 번 누르기·블록 밀기와 겹치지 않고, 한붓 베기를 긋는 동안은 숨는다. 다른 곳을 누르면 닫히며 그 누름은 하던 대로 듣는다(블록 밀기·상자·무기 칸).
+     요소는 처음에 한 번만 만들고 보이고 숨기기만 한다. 버튼에 손가락이 닿아 있는 동안은 그것도 미룬다
+   누름의 차례(#app pointerdown): 한붓 베기 → 레인 고르기 → 보급 상자 → 서 있는 짚 인형(다시 넣기) → 나머지. 그림은 임시 (마무리는 T68-그림2·그림3) */
+const FA_IDS = ['doll', 'scare', 'egg'];
+const faBox = document.createElement('div'); faBox.id = 'faBox'; faBox.hidden = true;
+faBox.innerHTML = `<div class="fa-pk" hidden>${FA_IDS.map((id) => `<button type="button" class="fa-i" data-act="faUse" data-fa="${id}" style="--c:${ITCOL[id]}">${itemPic({ kind: 'i', id }, 34)}<b class="n"></b><span>${C.ITEMS[id].name}</span></button>`).join('')}</div>`
+  + `<button type="button" class="fa-b" data-act="faOpen" aria-label="골동품 쓰기">${FA_IDS.map((id) => `<i data-fi="${id}">${itemPic({ kind: 'i', id }, 28)}</i>`).join('')}<i class="x"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i><b class="n"></b></button>`;
+wrap.appendChild(faBox);
+const faPk = faBox.firstChild, faBtn = faBox.lastChild;
+let faOn = false, faL = null, faHold = false, faKey = '';   // faOn 펼침, faL 레인 고르는 중 { id 손가락, k 레인(-1 밖) }, faHold 버튼에 손가락이 닿아 있음
+function faSync() {
+  const S = C.S, L = mode === 'play' && S && !S.br && !S.over ? C.faList() : [];
+  if (faHold) { if (ptrs.size) return; faHold = false; }
+  if (faL && !L.some((o) => o.id === 'scare')) faL = null;
+  if (faOn && !L.length) faOn = false;
+  const key = L.map((o) => o.id + o.n).join() + (faOn ? '+' : '') + (faL ? 'L' : ''); if (key === faKey) return; faKey = key;
+  faBox.hidden = !L.length; faPk.hidden = !faOn; faBtn.classList.toggle('on', faOn); faBtn.classList.toggle('ln', !!faL);
+  faBtn.setAttribute('aria-label', faL ? '레인 고르기 취소' : '골동품 쓰기');
+  for (const id of FA_IDS) {
+    const o = L.find((x) => x.id === id), b = faPk.querySelector(`[data-fa="${id}"]`); b.hidden = !o; b.querySelector('.n').textContent = o && o.n > 1 ? o.n : '';
+    faBtn.querySelector(`[data-fi="${id}"]`).hidden = !L.length || L[0].id !== id;
+  }
+  const n = L.reduce((a, o) => a + o.n, 0); faBtn.querySelector('.n').textContent = n > 1 ? n : '';
+}
+function faAct(act, id) {
+  if (mode !== 'play') return;
+  if (act === 'faOpen') { Snd.play('tap'); if (faL) faL = null; else faOn = !faOn; return; }
+  const o = C.faList().find((x) => x.id === id); faOn = false; if (!o) return;
+  if (id === 'scare') { faL = { id: null, k: -1 }; Snd.play('tap'); say('허수아비를 세울 레인을 누르세요', false, 2000); return; }
+  C.useItem(o.i);
+}
+const faPos = (ev) => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / sc, (ev.clientY - r.top) / sc]; };
+const faLane = (ev) => { const [x, y] = faPos(ev); return x < 0 || x >= C.W || y < 0 || y > C.H ? -1 : Math.floor(x / C.LW); };
+function faDown(ev) {   // 이 누름을 여기서 받았나
+  if (faBox.contains(ev.target)) { faHold = true; return false; }
+  const f = wrap.contains(ev.target) && !(ev.target.closest && ev.target.closest('button'));
+  if (faL && f) { if (faL.id == null) { faL.id = ev.pointerId; faL.k = faLane(ev); } return true; }
+  if (faL && faL.id == null) { faL = null; Snd.play('tap'); }
+  faOn = false; return false;
+}
+function faTap(ev) {   // 서 있는 짚 인형을 누르면 다시 넣는다
+  if (!C.S.prep || C.dollAt() < 0 || !wrap.contains(ev.target)) return false;
+  const [x, y] = faPos(ev), D = C.ANT.doll; return Math.hypot(x - D.x, y - (C.H - D.y - 26)) < 44 && C.dollBack();
+}
+window.addEventListener('pointermove', (ev) => { if (faL && ev.pointerId === faL.id) faL.k = faLane(ev); });
+window.addEventListener('pointerup', (ev) => {   // 손을 뗀 레인에 세운다 (전장 밖에서 떼면 취소)
+  if (!faL || ev.pointerId !== faL.id) return;
+  const k = faLane(ev), o = C.faList().find((x) => x.id === 'scare'); if (k < 0 || !o || mode !== 'play') { faL = null; return; }
+  const r = C.useItem(o.i, k); if (!r.ok && r.reason === 'dup') { faL.id = null; faL.k = -1; say('이미 허수아비가 있는 레인입니다.', true); return; }
+  faL = null; if (msg) { msg = ''; msgUntil = 0; }
+});
+window.addEventListener('pointercancel', (ev) => { if (faL && ev.pointerId === faL.id) { faL.id = null; faL.k = -1; } });
+const faDots = (it) => { const m = it.id === 'doll' ? C.ANT.doll.n : C.ANT.egg.w, n = it.id === 'doll' ? it.u : it.t || 0; return it.id === 'scare' ? '' : `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>`; };   // 인벤토리 칸: 인형은 남은 횟수, 알은 품은 웨이브
+const faBtnTx = (it) => (!C.ITEMS[it.id].wv ? '' : it.id === 'egg' && (it.t || 0) < C.ANT.egg.w ? `${C.ANT.egg.w - (it.t || 0)}웨이브 더 품어야 함` : '웨이브 중에 씀');   // 정비 때 사용 버튼 자리의 글
+/* 전장 그림. 적은 옅은 면 + 붉은 선, 이쪽 물건은 상인처럼 꽉 찬 두 단계 면 + 먹선이라 한눈에 갈린다 */
+const FAC = { straw: '#dcc67f', strawD: '#b0924a', ink: '#3b2f18', cloth: '#7f8fae', clothD: '#5c6a88', hat: '#8a5f3a', hatD: '#64431f', st: '#b4b5ad', stD: '#8b8d84', stL: '#d6d7cf', stK: '#34352f' };
+function faPoly(P, fill, lw) { ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = FAC.ink; ctx.stroke(); } }
+const faShade = (x, y, w) => { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.26, 0, 0, TAU); ctx.fillStyle = `rgba(0,0,0,${VX.light ? 0.16 : 0.35})`; ctx.fill(); };
+function strawBits(x, y, n, k) { if (!RM.matches) for (; n > 0; n--) VX.spark(x + (Math.random() - 0.5) * 22, y + (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 150 * k, -40 - 110 * Math.random() * k, 0.35 + 0.35 * Math.random(), 1.3 + Math.random(), FAC.straw, 320, 1.5); }
+let dollJ = -9;   // 맞은 때 (VX.t)
+function drawDoll(S, H) {
+  const i = C.dollAt(); if (i < 0) return;
+  const D = C.ANT.doll, x = D.x, y = H - D.y, j = Math.max(0, 1 - (VX.t - dollJ) / 0.4), rm = RM.matches; let pop = 1;
+  for (const f of S.fx) if (f.k === 'dollin' && !f.out) pop = Math.min(1, 0.4 + 0.75 * VX.ease(1 - f.t / f.d, 2));
+  faShade(x, y, 17);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rm ? 0 : 0.03 * Math.sin(VX.t * 1.7) + 0.28 * j * Math.sin(j * 15)); ctx.scale(pop, pop); ctx.lineJoin = ctx.lineCap = 'round';
+  faPoly([[-6, -27], [-23, -32], [-23, -23], [-6, -20]], FAC.straw, 2.4); faPoly([[6, -27], [23, -32], [23, -23], [6, -20]], FAC.strawD, 2.4);   // 팔
+  faPoly([[-6, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [0, -3], [-4, 1], [-8.5, -3], [-14, 0], [-8, -18]], FAC.straw, 0); faPoly([[1, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [1, -3]], FAC.strawD, 0);
+  faPoly([[-6, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [0, -3], [-4, 1], [-8.5, -3], [-14, 0], [-8, -18]], null, 2.4);
+  ctx.beginPath(); for (const [x0, y0, x1, y1] of [[-3, -48, -7, -56], [0, -49, 1, -58], [3, -48, 8, -55], [-23, -30, -29, -33], [-23, -27.5, -30, -27], [-23, -25, -28, -21], [23, -30, 29, -33], [23, -27.5, 30, -27], [23, -25, 28, -21]]) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }   // 삐죽 나온 짚
+  ctx.lineWidth = 4; ctx.strokeStyle = FAC.ink; ctx.stroke(); ctx.lineWidth = 1.7; ctx.strokeStyle = FAC.straw; ctx.stroke();
+  ctx.beginPath(); for (const [x0, y0, x1, y1] of [[-5, -15, -9, -5], [-1.5, -15, -2.5, -4], [3, -15, 5, -5], [6, -14, 9.5, -5], [-3, -28, -3.5, -21], [2, -28, 2.5, -21]]) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }   // 짚 결
+  ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(FAC.ink, 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -40, 10, 0, TAU); ctx.fillStyle = FAC.straw; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = FAC.ink; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8.5, -18.5); ctx.lineTo(8.5, -18.5); ctx.moveTo(-6, -30.5); ctx.lineTo(6, -30.5); ctx.moveTo(-18, -30.5); ctx.lineTo(-18, -22.5); ctx.moveTo(18, -30.5); ctx.lineTo(18, -22.5); ctx.lineWidth = 3; ctx.strokeStyle = '#c4473a'; ctx.stroke();   // 붉은 끈
+  ctx.beginPath(); ctx.moveTo(-6, -42.5); ctx.lineTo(-2, -38.5); ctx.moveTo(-2, -42.5); ctx.lineTo(-6, -38.5); ctx.moveTo(2, -42.5); ctx.lineTo(6, -38.5); ctx.moveTo(6, -42.5); ctx.lineTo(2, -38.5); ctx.lineWidth = 1.7; ctx.strokeStyle = FAC.ink; ctx.stroke();   // ✕ 눈
+  ctx.restore();
+  for (let k = 0; k < D.n; k++) { ctx.beginPath(); ctx.arc(x + (k - (D.n - 1) / 2) * 12, y - 68, 4.2, 0, TAU); ctx.fillStyle = k < S.inv[i].u ? FAC.straw : theme.v.panel; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = VX.light ? FAC.ink : '#f0e4bd'; ctx.stroke(); }   // 남은 횟수
+}
+// 허수아비: 기둥 위에 해진 옷과 밀짚모자. 깎일수록 기울고, 맞는 동안 떨며 지푸라기가 튄다. c 없이 부르면 레인 고르기의 자리 표시
+function scareBody(x, y, rot, dmg) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -52); ctx.moveTo(-31, -43); ctx.lineTo(31, -43); ctx.lineWidth = 7.4; ctx.strokeStyle = FAC.ink; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = FAC.hat; ctx.stroke();   // 십자 기둥
+  const t = 4 * dmg, B = [[-27, -51], [27, -51], [28, -36], [15, -37 + t], [16, -13 - t], [9, -18 - t], [4, -10], [-2, -17 - 2 * t], [-8, -11], [-15, -16 - t], [-15, -37], [-28, -36]];
+  faPoly(B, FAC.cloth, 0); faPoly([[4, -51], [27, -51], [28, -36], [15, -37 + t], [16, -13 - t], [9, -18 - t], [4, -10]], FAC.clothD, 0); faPoly(B, null, 2.6);
+  for (const s of [-1, 1]) { ctx.beginPath(); for (const d of [-4, 0, 4]) { ctx.moveTo(s * 28, -43 + d * 0.5); ctx.lineTo(s * 37, -43 + d * 1.3); } ctx.lineWidth = 2; ctx.strokeStyle = FAC.strawD; ctx.stroke(); }   // 소매 끝 지푸라기
+  ctx.beginPath(); ctx.arc(0, -62, 11, 0, TAU); ctx.fillStyle = FAC.straw; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = FAC.ink; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-5, -62); ctx.lineTo(-3.5, -62); ctx.moveTo(3.5, -62); ctx.lineTo(5, -62); ctx.moveTo(-5, -56.5); ctx.lineTo(-2, -55.5); ctx.lineTo(1, -57); ctx.lineTo(5, -55.5); ctx.lineWidth = 1.8; ctx.stroke();
+  faPoly([[-10, -69], [-7, -83], [6, -84], [10, -69]], FAC.hat, 2.6); faPoly([[-19, -68], [0, -72], [19, -68], [16, -65], [-16, -65]], FAC.hatD, 2.4);
+  ctx.restore();
+}
+const SC_FT = 62;   // 발은 적이 멈추는 선보다 아래: 적이 몸을 가리지 않고 앞에서 들이받게
+function drawScares(S, H) {
+  if (!S.fa) return; const y = C.scareY() + SC_FT;
+  for (const c of S.fa.sc) {
+    const x = (c.k + 0.5) * C.LW, q = Math.max(0, c.hp / C.ANT.scare.hp), u = VX.ui(c), on = S.t - c.ht < 0.08 && !RM.matches; if (u.n) u.t0 = VX.t;
+    const pop = RM.matches ? 0 : Math.max(0, 1 - (VX.t - u.t0) / 0.22);
+    faShade(x, y + 2, 20); scareBody(x + (on ? Math.sin(VX.t * 60) * 1.6 : 0), y - 34 * pop * pop, 0.2 * (1 - q) + (on ? 0.03 * Math.sin(VX.t * 37) : 0), 1 - q); if (on && VX.rate(7) > 0) strawBits(x, y - 50, 1, 1);
+    const w = 52; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x - w / 2, y + 7, w, 5); ctx.fillStyle = theme.v.ok; ctx.fillRect(x - w / 2, y + 7, w * q, 5);
+  }
+}
+const scareLunge = (e) => (RM.matches ? 0 : 3.5 * Math.max(0, Math.sin(VX.t * 11 + e.x)));   // 허수아비를 때리는 적: 앞으로 툭툭 들이받는다
+function drawFaLane(S, H) {   // 레인 고르기: 세울 수 있는 레인마다 옅은 띠와 허수아비 자리, 누르고 있는 레인은 또렷하게
+  if (!faL) return; const col = theme.v.accent, y = C.scareY() + SC_FT, b = RM.matches ? 0.5 : 0.5 + 0.5 * Math.sin(VX.t * 5);
+  for (let k = 0; k < C.LANES; k++) {
+    if (S.fa && S.fa.sc.some((c) => c.k === k)) continue; const on = faL.k === k && faL.id != null, x = k * C.LW;
+    ctx.fillStyle = rgba(col, on ? 0.3 : 0.08 + 0.05 * b); ctx.fillRect(x + 2, 0, C.LW - 4, H); ctx.lineWidth = on ? 3 : 1.6; ctx.strokeStyle = rgba(col, on ? 0.95 : 0.55); ctx.setLineDash([9, 7]); ctx.strokeRect(x + 4, 4, C.LW - 8, H - 8); ctx.setLineDash([]);
+    ctx.globalAlpha = on ? 0.95 : 0.3 + 0.12 * b; scareBody(x + C.LW / 2, y, 0, 0); ctx.globalAlpha = 1;
+  }
+}
+// 돌 아군: 그 보스의 모양을 돌로 깎은 몸 (꽉 찬 회색 두 면 + 먹선 + 깎인 만큼 금). 넋 고리·꼬리·승천은 없고, 다 쓰면 돌덩이와 돌가루로 부서진다
+const stoneAs = (a, y) => (a.kid ? { type: a.ty === 'split' ? 'heavy' : 'swarm', by: a.ty === 'split' ? 'split' : '', sp: 2 } : { type: a.ty, _cs: { pre: 0 } });
+function stoneBody(a, x, y, s, dmg, sd) {
+  const e = Object.assign(stoneAs(a), { x, y, r: a.r * s, lane: 0, born: sd }), r = e.r;
+  ctx.lineJoin = ctx.lineCap = 'round'; enemyPath(e); ctx.fillStyle = FAC.st; ctx.fill();
+  ctx.save(); enemyPath(e); ctx.clip();
+  ctx.fillStyle = FAC.stD; ctx.beginPath(); ctx.moveTo(x + r * 0.25, y - r * 1.3); ctx.lineTo(x + r * 1.4, y - r * 1.3); ctx.lineTo(x + r * 1.4, y + r * 1.4); ctx.lineTo(x - r * 0.9, y + r * 1.4); ctx.lineTo(x + r * 0.1, y + r * 0.35); ctx.closePath(); ctx.fill();   // 그늘 면
+  ctx.fillStyle = FAC.stL; for (let i = 0; i < 4; i++) { const h = hash(sd * 9 + i), g = hash(sd * 17 + i * 3); ctx.fillRect(x + (h - 0.75) * r * 1.1, y + (g - 0.6) * r * 1.2, r * (0.1 + 0.1 * g), Math.max(1.5, r * 0.05)); }   // 끌 자국
+  if (!a.kid) {
+    ctx.strokeStyle = FAC.stK; ctx.lineWidth = Math.max(1.6, r * 0.035); const n = 2 + Math.round(5 * dmg);   // 금: 가장자리에서 안으로, 깎일수록 많고 길게
+    for (let i = 0; i < n; i++) { let q = (i * 2.4 + sd * 6) % TAU, d = r * 1.05, px = x + Math.cos(q) * d, py = y + Math.sin(q) * d; ctx.beginPath(); ctx.moveTo(px, py); for (let k = 1; k <= 3; k++) { d -= r * (0.14 + 0.13 * dmg); const v = q + (hash(sd * 5 + i * 7 + k) - 0.5) * 0.7; ctx.lineTo(x + Math.cos(v) * d, y + Math.sin(v) * d); } ctx.stroke(); }
+  }
+  ctx.restore(); enemyPath(e); ctx.lineWidth = a.kid ? 2.4 : 4; ctx.strokeStyle = FAC.stK; ctx.stroke();
+  if (!a.kid) {   // 그 보스로 알아보게 하는 무늬를 파낸 자국으로
+    if (a.ty === 'giant') drawHelmMark(e, FAC.stK); else if (a.ty === 'charge') drawBullMark(e, FAC.stK);
+    else if (a.ty === 'summon') { ctx.lineWidth = 2.6; ctx.strokeStyle = FAC.stK; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, TAU); ctx.stroke(); for (let i = 0; i < 3; i++) { const v = i * TAU / 3 - Math.PI / 2, mx = x + Math.cos(v) * r * 0.55, my = y + Math.sin(v) * r * 0.55, z = r * 0.17; faPoly([[mx, my - z], [mx + z, my], [mx, my + z], [mx - z, my]], FAC.stL, 0); ctx.lineWidth = 2; ctx.strokeStyle = FAC.stK; ctx.stroke(); } }
+  }
+}
+function drawEgg(x, y, u) {   // 부화: 바닥에서 떨며 금이 가고 틈으로 빛이 샌다 (임시, 그림3)
+  const sh = RM.matches ? 0 : Math.sin(VX.t * 40) * (0.6 + 2.6 * u), r = 27; faShade(x, y + r * 1.1, 24); ctx.save(); ctx.translate(x + sh, y); ctx.lineJoin = 'round';
+  const egg = () => { ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.bezierCurveTo(r * 1.1, -r * 1.3, r * 1.35, r, 0, r); ctx.bezierCurveTo(-r * 1.35, r, -r * 1.1, -r * 1.3, 0, -r * 1.3); };
+  egg(); ctx.fillStyle = FAC.st; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = FAC.stD; ctx.beginPath(); ctx.ellipse(r * 0.75, r * 0.2, r * 0.75, r * 1.5, 0.2, 0, TAU); ctx.fill(); ctx.restore(); egg();
+  ctx.lineWidth = 3.4; ctx.strokeStyle = FAC.stK; ctx.stroke();
+  ctx.beginPath(); [[-0.95, -0.1], [-0.5, -0.4], [-0.2, 0], [0.2, -0.35], [0.5, 0.05], [0.95, -0.2]].slice(0, 2 + Math.round(4 * u)).forEach((p, i) => (i ? ctx.lineTo(p[0] * r, p[1] * r) : ctx.moveTo(p[0] * r, p[1] * r)));
+  ctx.lineWidth = 2 + 5 * u; ctx.strokeStyle = FAC.stK; ctx.stroke(); ctx.lineWidth = 1 + 3 * u; ctx.strokeStyle = '#ffd98a'; ctx.stroke(); ctx.restore();
+}
+function drawStones(S) {
+  if (!S.fa) return;
+  for (const a of S.fa.al) {
+    if (a.wt > 0) { drawEgg(a.x, a.y, 1 - a.wt / a.w0); continue; }
+    const u = VX.ui(a), sd = (a.b * 0.37 + a.r * 0.011) % 1; if (u.t0 == null) { u.t0 = VX.t; if (!a.kid) for (let i = 0; i < 12 && !RM.matches; i++) VX.spark(a.x, a.y, (Math.random() - 0.5) * 260, -60 - 160 * Math.random(), 0.4 + 0.3 * Math.random(), 2 + 1.5 * Math.random(), FAC.stL, 420, 1); }
+    const g = a.kid || RM.matches ? 1 : 0.35 + 0.65 * VX.ease(Math.min(1, (VX.t - u.t0) / 0.28), 2), ht = S.t - (a.ht == null ? -9 : a.ht) < 0.1 && !RM.matches, dx = ht ? Math.sin(VX.t * 70) * 2.2 : 0;
+    if (VX.rate(a.kid ? 2 : 9) > 0) VX.spark(a.x + (Math.random() - 0.5) * a.r * 1.3, a.y + a.r * 0.8, (Math.random() - 0.5) * 24, 20 + 30 * Math.random(), 0.4 + 0.3 * Math.random(), 1.4 + 1.4 * Math.random(), VX.light ? FAC.stD : FAC.st, 0, 2);   // 발밑의 돌가루
+    stoneBody(a, a.x + dx, a.y, g, 1 - Math.max(0, a.hp / a.h0), sd);
+  }
+}
+function drawStoneBreak(f, p) {   // 돌덩이로 갈라져 떨어지고 돌가루가 낮게 번진다
+  const q = 1 - p, T = q * f.d, r = f.r, n = f.kid ? 4 : 9, u = VX.ui(f), al = Math.min(1, p * 2.2);
+  if (u.n && !RM.matches) for (let i = f.kid ? 4 : 16; i > 0; i--) VX.spark(f.x + (Math.random() - 0.5) * r, f.y + (Math.random() - 0.5) * r, (Math.random() - 0.5) * 220, -90 * Math.random(), 0.35 + 0.35 * Math.random(), 1.4 + 1.6 * Math.random(), VX.light ? FAC.stD : FAC.stL, 380, 1.5);
+  ctx.globalAlpha = 0.3 * p; ctx.fillStyle = FAC.st; for (const s of [-1, 0.2, 1]) { ctx.beginPath(); ctx.ellipse(f.x + s * r * (0.4 + 0.5 * VX.ease(q, 2)), f.y + r * 0.75, r * (0.35 + 0.45 * q), r * 0.16, 0, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = al; ctx.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + f.sd * 6, h = hash(f.sd * 31 + i * 1.7), d = r * (0.25 + 0.45 * h), z = r * (0.2 + 0.16 * hash(f.sd * 11 + i)), rm = RM.matches ? 0 : 1;
+    const x = f.x + Math.cos(a) * d * (1 + 1.1 * q * rm), y = f.y + Math.sin(a) * d + rm * (-50 * T + 260 * T * T) * (0.7 + 0.6 * h), w = a + rm * q * (h - 0.5) * 5, P = [];
+    for (let k = 0; k < 5; k++) { const v = w + k * TAU / 5, m = z * (0.75 + 0.45 * hash(i * 3.1 + k + f.sd)); P.push([x + Math.cos(v) * m, y + Math.sin(v) * m]); }
+    ctx.beginPath(); P.forEach((c, k) => (k ? ctx.lineTo(c[0], c[1]) : ctx.moveTo(c[0], c[1]))); ctx.closePath(); ctx.fillStyle = i % 2 ? FAC.st : FAC.stD; ctx.fill(); ctx.lineWidth = f.kid ? 1.6 : 2.6; ctx.strokeStyle = FAC.stK; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawFaFx(f, p, H) {   // fx 넷: 인형 꺼내고 넣기 dollin, 대신 맞음 dollx, 허수아비 부서짐 scx, 돌 아군 부서짐 stx
+  const u = VX.ui(f), D = C.ANT.doll, dx = D.x, dy = H - D.y - 26;
+  if (f.k === 'stx') return drawStoneBreak(f, p);
+  if (f.k === 'dollin') { if (u.n) strawBits(dx, dy, f.out ? 9 : 5, 0.8); return; }
+  if (f.k === 'scx') { if (u.n) strawBits(f.x, f.y, 22, 1.5); ctx.globalAlpha = p; scareBody(f.x, f.y + SC_FT + 6 * (1 - p), 0.2 + 1.3 * VX.ease(1 - p, 2) * (RM.matches ? 0 : 1), 1); ctx.globalAlpha = 1; return; }
+  // 보스 몸에서 인형으로 능력 색 빛줄기, 닿으면 번지고 지푸라기가 튄다
+  if (u.n) { dollJ = VX.t; strawBits(dx, dy, f.u > 0 ? 9 : 24, f.u > 0 ? 1.1 : 1.6); }
+  const col = f.c === 'jb' ? '#ff4fa3' : abCol(f.c), q = 1 - p, a = Math.pow(p, 0.8), l = Math.hypot(dx - f.x, dy - f.y) || 1, sx = f.x + (dx - f.x) / l * f.r * 0.9, sy = f.y + (dy - f.y) / l * f.r * 0.9, mx = (sx + dx) / 2 + (dx > f.x ? 34 : -34), my = (sy + dy) / 2;
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, dx, dy); ctx.lineWidth = 9 * a; ctx.strokeStyle = rgba(col, 0.28 * a); ctx.stroke(); ctx.lineWidth = 3.4 * a; ctx.strokeStyle = rgba(VX.light ? VX.mix(col, -0.2) : VX.mix(col, 0.45), 0.95 * a); ctx.stroke(); ctx.lineCap = 'butt';
+  VX.glow(dx, dy, 30 + 34 * VX.ease(q, 2), col, 0.75 * a);
 }
 function blackTapInv(i) {   // 쌓인 것은 처음 누르면 모두, 그다음 하나씩 덜, 0 이면 내림. 하나짜리는 고름·내림
   const it = C.S.inv[i]; if (!it || !C.mcUnit(it)) return;
@@ -14712,7 +15036,9 @@ $('#app').addEventListener('pointerdown', (ev) => {
   if (vlt) { vltTap(); return; }           // 금고를 여는 중: 누르면 건너뛴다
   if (brDown(ev)) return;                  // 한붓 베기: 전장에 긋는다 (T53c3)
   if (mode !== 'play' || !C.S || C.S.pendingAug || C.S.pendingPact || fOpen() || partSwap || skK >= 0 || evoK >= 0 || swK >= 0) return;
+  if (faDown(ev)) return;                  // 허수아비를 세울 레인 고르기 (T68e)
   if (C.S.crate && !downOnBtn && crateTap(ev)) return;   // 날고 있는 보급 상자: 그 자리에 떨군다
+  if (!downOnBtn && faTap(ev)) return;     // 서 있는 짚 인형: 다시 넣는다 (T68e)
   if (sel && !ev.target.closest('button')) {   // 다른 곳(전장, 빈 공간)을 누르면 선택 취소
     sel = null; confirmDrop = false; msg = '';
     renderWeapons(); renderBottom(); return;
@@ -15142,6 +15468,7 @@ $('#app').addEventListener('click', (ev) => {
     if ((ds.act === 'skUp' || ds.act === 'skClose') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
     if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; }
     if (chHold() && PREP_LOCK.has(ds.act)) return;   // 도전을 막은 연출과 보상 카드 동안: 상점·대장간 등은 카드를 받은 뒤에
+    if (ds.act === 'faOpen' || ds.act === 'faUse') { faAct(ds.act, ds.fa); return; }   // 웨이브 중 골동품 (T68e)
     if (ds.act === 'bandOpen') { const q = ev.target.closest('[data-bp]'); bandTap(q ? +q.dataset.bp : -1); return; }
     act(ds.act); return;
   }
@@ -19842,6 +20169,7 @@ function drawFx(f, H) {
     case 'smx': drawSplitFx(f, p); break;   // 분열 탄창: 갈라지는 순간
     case 'als': drawAllySummon(f, p); break;   // 사령 나팔: 소환
     case 'rally': drawRally(f, H); break;   // 결전의 북: 보스가 나타나 북이 두 번 울림 (T33n)
+    case 'dollin': case 'dollx': case 'scx': case 'stx': drawFaFx(f, p, H); break;   // 웨이브 중 골동품 (T68e)
     case 'alx': drawAllyExit(f, p); break;     // 사령 나팔: 아군이 체력을 다 써 승천 (T32g)
     case 'chip': drawChip(f, p); break;         // 균열: 떨어져 나가는 조각
     case 'dsv': drawDissolve(f, p); break;      // 용해: 녹아 가라앉는 몸과 거품
@@ -20447,6 +20775,7 @@ function drawAll() {
     if (dw && dw.kind === 'w') drawRange(dw, +drag.over.dataset.slot);
   }
   drawFlute(S, H, performance.now());        // 홀리는 피리: 고른 레인 (T68d)
+  if (S.prep) { drawFaLane(S, H); drawDoll(S, H); drawScares(S, H); }   // 웨이브 중 골동품 (T68e)
   const bs = C.bstats(), nowT = performance.now();
   if (bs.nearSlow) {                         // 감속 철조망 구역
     ctx.fillStyle = 'rgba(110,200,255,.06)'; ctx.fillRect(0, H * 0.75, W, H * 0.25);
@@ -20502,6 +20831,7 @@ function drawAll() {
   let dsvP = null;                           // 용해를 찍은 무기의 웅덩이 (녹기 시작하는 적)
   for (const p of S.pools) if (p.acid && p.st.dsv && p.r >= 1) (dsvP || (dsvP = [])).push(p);
   for (const e of S.enemies) {
+    const lg = S.fa && S.t - (e.hdT == null ? -9 : e.hdT) < 0.05 ? scareLunge(e) : 0; if (lg) ctx.translate(0, lg);   // 허수아비를 때리는 적 (T68e)
     const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvP && !e.boss && !e.dead ? meltOf(e, dsvP) : 0;
     if (age < 0.3) {                         // 보스 등장: 작게 시작해 살짝 넘쳤다가 제 크기로 (보이는 효과만)
       const u = age / 0.3, k = Math.max(0.05, 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2));
@@ -20513,6 +20843,7 @@ function drawAll() {
     if (e.scT > S.t && !e.dead) drawStatic(e);   // 정전기 (T53c1b)
     if (e.rdT > S.t && !e.dead) drawRod(e);      // 피뢰침 (T53c5)
     if (e.gs > 0 && !e.dead) drawGash(e);   // 베인 자국 (T53c3)
+    if (lg) ctx.translate(0, -lg);
   }
   if (S.blobs) for (const b of S.blobs) if (b.on) drawBlob(b, 1);   // 적에게 붙은 점액 덩이 (T33l-그림)
   for (const b of S.beams) {                // 지속 빔: 꺼질 때는 가늘어지며 사라진다
@@ -20535,6 +20866,7 @@ function drawAll() {
     if (st.bf) drawBuffer(x, st.radius, st, w, k);   // 완충막·방호막 (보루)
     if (st.tw) drawTwBoss(st);                       // 시간 왜곡이 걸린 보스
   }
+  drawStones(S);                             // 화석 알의 돌 아군 (T68e)
   ctx.lineCap = 'round';
   for (const b of S.bullets) {
     const ev = b.st && b.st.evo, k = ev ? 1.2 : 1;   // 진화한 무기의 탄은 20% 크고 더 밝다
@@ -22957,7 +23289,7 @@ function frame(ts) {
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
-  vltSync(); spSync(dt); apSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
+  vltSync(); spSync(dt); apSync(); faSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
   if (ts - lightAt > 120) { lightAt = ts; toastSync(); lightUpdate(); }
   autoSave(false); backGuard();
   requestAnimationFrame(frame);

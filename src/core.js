@@ -1792,7 +1792,7 @@ const FA_DO = {
   scare: { arg: 1, no: faNo, use(it, i, k) { useUp(i); faS().sc.push({ k, hp: ANT.scare.hp, b: S.t, ht: -9 }); snd('straw'); } },
   egg: { no: faNo, use(it, i, arg, out) {
     useUp(i); const ty = EGG_TY[Math.floor(rnd() * EGG_TY.length)], E = ANT.egg.ty[ty]; out.ty = ty;
-    faS().al.push(stoneMk(ty, (laneMost(H) + 0.5) * LW, H - 24, ENEMIES.summon.hp * BAL.bossHp * BAL.hpMul(tD()) * ANT.egg.hp, E.hp, E.r, E.sp, ANT.egg.wt)); snd('hatch');
+    faS().al.push(stoneMk(ty, (laneMost(H) + 0.5) * LW, H - 46, ENEMIES.summon.hp * BAL.bossHp * BAL.hpMul(tD()) * ANT.egg.hp, E.hp, E.r, E.sp, ANT.egg.wt)); snd('hatch');
   } },
 };
 function dollBack() { const i = dollAt(); if (i < 0) return false; S.inv[i].out = 0; fx({ k: 'dollin', d: 0.3, x: ANT.doll.x, y: H - ANT.doll.y, out: 1 }); snd('straw'); return true; }   // 서 있는 인형을 누름
