@@ -2438,6 +2438,47 @@ button.ags:active { transform: scale(.98); }
 @media (max-height: 699px) { .agp { gap: 10px; } .agp-c { gap: 8px; } .agp .aug { min-height: 74px; padding: 8px 12px 9px 0; } .agp .agt { margin: -8px 0 -9px; } .modal.agw { gap: 7px; padding-bottom: 10px; } .agw > .scn { height: 104px; } .ags { min-height: 52px; padding: 4px 10px 4px 8px; } .agy { padding: 5px 10px 5px 8px; } }
 @media (max-height: 660px) { .modal.agw { gap: 5px; padding-bottom: 8px; } .agw > .scn { height: 98px; } .agw .agx .ds { line-height: 1.25; } .agl { gap: 4px; } .agw .btn { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .agw.sw .gem { animation: none !important; } }
+/* 설계 도면 (T62, 다시 그림 T64): 위아래가 말린 청사진 한 장. 후보는 카드가 아니라 도면 칸. 색은 모든 테마에서 같다 */
+#overlay.crwv { padding: 12px; background: rgba(9, 13, 25, .93); }
+.crw { --ink: #f1f7ff; --dim: #b3cff0; --danger: #ffa89f; --ln: #a9cdf6; --g0: #d3dbe8; --g1: #7cd0ff; --g2: #dcb4ff; --g3: #ffbd6b; width: 100%; max-width: 392px; max-height: 100%; overflow: hidden auto; padding: 0 6px; color: var(--ink); }
+.crw.g1 { --gc: var(--g1); } .crw.g2 { --gc: var(--g2); } .crw.g3 { --gc: var(--g3); }
+.cr-s { position: relative; padding: 9px 0; }
+.cr-r { position: absolute; z-index: 2; left: -6px; right: -6px; top: 0; height: 18px; border: 2.500px solid #0c101c; border-radius: 6px; background: linear-gradient(#8fb8ea 0 3px, #4d80c2 3px 9px, #2b5590 9px); }
+.cr-r::before, .cr-r::after { content: ''; position: absolute; top: 2px; bottom: 2px; width: 5px; border-radius: 3px; background: #17345f; } .cr-r::before { left: 2px; } .cr-r::after { right: 2px; }
+.cr-b { position: absolute; inset: 9px 0; pointer-events: none; } .cr-b .cr-r { top: auto; bottom: -9px; }
+.cr-m { overflow: hidden; border: solid #0c101c; border-width: 0 2.500px; }
+.cr-p { padding: 16px 7px; background-color: #1d4a88; background-image: linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px), linear-gradient(#ffffff09 1px, transparent 1px), linear-gradient(90deg, #ffffff09 1px, transparent 1px); background-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px; box-shadow: inset 0 14px 0 -4px #163a6d, inset 0 -14px 0 -4px #163a6d; }
+.cr-f { border: 2px solid var(--ln); }
+.cr-h { display: flex; border-bottom: 2px solid var(--ln); }
+.cr-h > div { padding: 8px 11px 7px; display: flex; flex-direction: column; gap: 3px; } .cr-h > div:first-child { flex: 1; }
+.cr-h b { font: 25px/1 var(--font-display); } .cr-h span, .cr-h small { font-size: 12.5px; line-height: 1.2; color: var(--dim); }
+.cr-g { min-width: 74px; border-left: 1.500px solid var(--ln); align-items: center; flex-direction: column-reverse !important; justify-content: flex-end; } .cr-g b { color: var(--gc); }
+.cr-l { display: grid; grid-template-columns: 1fr 1fr; }
+.cr-c { display: flex; flex-direction: column; align-items: center; min-width: 0; margin: 0; padding: 7px 7px 11px; border: 0 solid var(--ln); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: center; transition: background-color .2s; -webkit-tap-highlight-color: transparent; }
+.cr-c:nth-child(even) { border-left-width: 1.500px; } .cr-c:nth-child(n + 3) { border-top-width: 1.500px; }
+.cr-c.sel { background: #ffffff1f; }
+.cr-c .nm { margin: 1px 0 4px; font: 18px/1.1 var(--font-display); } .cr-c.sel .nm { color: var(--gc); }
+.cr-c .ds { font-size: 12.5px; line-height: 1.38; word-break: keep-all; } .cr-c .fx { white-space: normal; }
+.crd { width: 100%; max-width: 168px; fill: none; stroke: var(--ln); stroke-linecap: round; stroke-linejoin: round; transition: opacity .2s; }
+.crw.on .cr-c:not(.sel) .crd { opacity: .5; }
+.crd .g { stroke-width: 1; opacity: .75; stroke-dasharray: 100; } .crd .cc { opacity: .45; } .crd .dm { opacity: 1; }
+.crd .cl { stroke-width: .9; stroke-dasharray: 11 3 2 3; opacity: .6; } .crd .ah { fill: var(--ln); stroke: none; }
+.crd .ic { color: #fff; transition: color .2s; } .crd .ic * { vector-effect: non-scaling-stroke; } .crd .ic [stroke]:not([stroke="none"]), .crd .ic path, .crd .ic circle, .crd .ic rect { stroke-width: 1.700px; }
+.crd .ic [fill="currentColor"] { fill: url(#crHt); fill-opacity: 1; stroke: currentColor; stroke-width: 1.300px; }
+.cr-c.sel .crd .ic { color: var(--gc); } .cr-c.sel .crd .ic [fill="currentColor"] { fill: currentColor; fill-opacity: .38; }
+.crd .ic [fill-opacity=".13"] { fill: none; } .cr-c.sel .crd .ic [fill-opacity=".13"] { fill-opacity: .16; }   /* 기지 파츠의 방패: 빗금은 안쪽 부품에만 */
+.crd .mk { stroke: #ffe27a; stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 101; opacity: 0; } .cr-c.sel .crd .mk { stroke-dashoffset: 0; opacity: .95; transition: stroke-dashoffset .34s ease-out; }
+.crw .cr-ok { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; margin: 12px 0 0; padding: 0; font-size: 18px; line-height: 1; }
+@media (max-height: 700px) { .crd { max-width: 116px; } .cr-h > div { padding: 6px 10px 5px; } .cr-h b { font-size: 22px; } .cr-c { padding: 5px 6px 7px; } .cr-c .ds { font-size: 12px; line-height: 1.34; } .cr-p { padding: 14px 6px; } .crw .cr-ok { position: sticky; bottom: 0; z-index: 3; margin-top: 9px; } }
+/* 펼치기: 가리는 틀은 위에서 내려오고 종이는 그만큼 거꾸로 움직여 제자리에 (transform 만) */
+.crw.in .cr-m { animation: crdn .46s cubic-bezier(.3, .1, .3, 1) both; } .crw.in .cr-p { animation: crup .46s cubic-bezier(.3, .1, .3, 1) both; } .crw.in .cr-b { animation: crdn .46s cubic-bezier(.3, .1, .3, 1) both; }
+@keyframes crdn { from { transform: translateY(-100%); } } @keyframes crup { from { transform: translateY(100%); } }
+.crw.in .crd .g { animation: crln .42s ease-out both; animation-delay: calc(.3s + var(--i) * 80ms); } @keyframes crln { from { stroke-dashoffset: 101; } }
+.crw.in .crd :is(.ah, .cl) { animation: crfd .25s linear both; animation-delay: calc(.4s + var(--i) * 80ms); } .crw.in .crd .ic { animation: crfd .3s ease-out both; animation-delay: calc(.56s + var(--i) * 80ms); } .crw.in .cr-ok { animation: crfd .25s linear .4s both; }
+@keyframes crfd { from { opacity: 0; } }
+.crw.go .cr-m, .crw.go .cr-b { transform: translateY(-100%); transition: transform .3s cubic-bezier(.6, 0, .8, .5); } .crw.go .cr-p { transform: translateY(100%); transition: transform .3s cubic-bezier(.6, 0, .8, .5); } .crw.go .cr-ok { opacity: 0; transition: opacity .15s; }
+@media (prefers-reduced-motion: reduce) { .crw *, .crw { animation: none !important; transition: none !important; } }
+
 /* 설계 도면 (T62): 만들 파츠 후보가 청사진 위에 놓인다. 청사진은 모든 테마에서 같은 색 */
 .crs { padding: 14px 12px; border-radius: 10px; border: 2px solid #0c101c; background-color: #24497d; background-image: linear-gradient(#ffffff17 1px, transparent 1px), linear-gradient(90deg, #ffffff17 1px, transparent 1px); background-size: 16px 16px; box-shadow: inset 0 0 0 4px #24497d, inset 0 0 0 5.500px #9cc4f2; }
 .crs .plist { gap: 8px; }

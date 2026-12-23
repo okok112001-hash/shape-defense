@@ -48,7 +48,8 @@ const PACT_BEST = 1.5;
 //   many  전체 측정 뒤 추정·빠른 측정으로 넘어간 무기가 이만큼이면 전체 측정을 권함
 const TIER = { est: 0.1, quick: 0.3, edge: 0.01, many: 4 }, CNT = ['cap', 'chain', 'x.max'];
 // 피해 기울기: 피해가 ln 으로 1 오를 때 무기 값이 ln 으로 오르는 몫 (웨이브 3·10 평균). d = 피해, c = 공격 빈도(1/cd, 없으면 d 와 같음). 근거 tools/balance_log.md T63
-const SLOPE = { blaster: { d: 0.12 }, shotgun: { d: 0.26 }, laser: { d: 0.065 }, pulse: { d: 0.18 }, mortar: { d: 0.13 }, rail: { d: 0.28, c: 0.31 }, drone: { d: 0.23 }, cloud: { d: 0.2 } };
+const SLOPE = { blaster: { d: 0.12 }, shotgun: { d: 0.26 }, laser: { d: 0.065 }, pulse: { d: 0.18 }, mortar: { d: 0.13 }, rail: { d: 0.28, c: 0.31 }, drone: { d: 0.23 }, cloud: { d: 0.2 },
+  tesla: { d: 0.25 }, blade: { d: 0.2 }, acid: { d: 0.09, c: 0.17 } };
 // 정의 사본에 드는 수치 (도전 조건 = CHAL 의 키, 거래 = PACT 의 키 앞머리)
 const CHAL_K = { raid: ['rush'], tide: ['tide', 'tideShare'], van: ['van', 'vanMin'], regen: ['regenDelay', 'regenRate'], resist: ['resist'], guard: ['guard'], rubble: ['rubble'] };
 const PACT_K = { glass: 'glass', overheat: 'heat', greed: 'greed', rush: 'rush', hunt: 'hunt', forge: 'forge', focus: 'focus', gamble: 'gamble', relic: 'relic', blood: 'blood', smuggle: 'smuggle',
