@@ -1,5 +1,6 @@
 """찾아오는 상인 (T68a): 웨이브를 막으면 정비 카드에 상인 줄, 다음 웨이브 확인 창, 물물교환 창(고르기·올리기·바꾸기·보자기), 이어하기, 다음 웨이브에 떠남.
    암시장 (T68b): 사기(흠집 난 것 반값), 팔기, 밀수 빈칸, 흠집 표식과 설명, 정비 두 번 머묾(이어하기 포함).
+   장인 (T68c): 작업 셋, 위험한 작업의 무작위 표시, 형태 바꾸기 → 스킬 창, 파츠 셋 중 하나(닫기·확인 창·이어하기), 맞바꾸기.
    실행 (먼저 python build.py): python tests/merchant_shots.py [테마,…=paper] [가로 세로=390 844]
    결과: dist/merchant/<테마>_NN_이름.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, pathlib, sys
@@ -64,8 +65,8 @@ async def main():
             await tap('[data-act=mcNo]'); await ev("Core.S.prep.up=1;Core.S.shop.seen=1"); await tap('[data-act=prepGo]', 400)
             if await ev("!!document.querySelector('[data-act=prepAskGo]')"): await tap('[data-act=prepAskGo]', 400)
             check(await ev("Core.S.prep.phase==='wave'&&!Core.S.mc"), f'{th}: 다음 웨이브를 시작하면 떠남')
-            # 암시장 (T68b): 웨이브 8 을 막으면 (물물교환은 만났으므로) 암시장
-            await ev("(()=>{Core.MERCH.p=1;const S=Core.S;S.hp=S.maxHp;S.wn=8;S.mcMet=['barter'];S.gold=4000;S.inv.fill(null);S.inv[0]=Core.mkItem('stone');S.inv[0].n=6;S.inv[1]={kind:'p',id:'heat',g:2};S.inv[2]=Core.mkItem('pbox');S.inv[2].n=2;S.invDirty=true})()")
+            # 암시장 (T68b): 웨이브 8 을 막으면 (물물교환·장인은 만났으므로) 암시장
+            await ev("(()=>{Core.MERCH.p=1;const S=Core.S;S.hp=S.maxHp;S.wn=8;S.mcMet=['barter','smith'];S.gold=4000;S.inv.fill(null);S.inv[0]=Core.mkItem('stone');S.inv[0].n=6;S.inv[1]={kind:'p',id:'heat',g:2};S.inv[2]=Core.mkItem('pbox');S.inv[2].n=2;S.invDirty=true})()")
             await ev(END); await pg.wait_for_timeout(2800)
             check(await ev("!!Core.S.mc&&Core.S.mc.id==='black'&&Core.S.mc.stay===1"), f'{th}: 웨이브 8 을 막으면 암시장')
             check(await ev("/암시장 상인이 찾아왔습니다/.test(document.querySelector('#prepBar .wr-mc').innerText)"), f'{th}: 정비 카드에 암시장 줄'); await shot('bk_rest')
@@ -105,6 +106,44 @@ async def main():
                 await ev("(()=>{const S=Core.S;S.chOff=null;S.chS=0;Core.prepGo()})()"); await pg.wait_for_timeout(200); await ev(END); await pg.wait_for_timeout(2600 if k == 3 else 1600)
             check(await ev("!Core.S.slots.some(w=>w&&w.parts.some(p=>p&&p.id==='coil'))"), f'{th}: 5웨이브 뒤 장착한 흠집 파츠가 부서짐')
             check(await ev("/부서졌습니다/.test(document.body.innerText)"), f'{th}: 부서짐 알림'); await shot('bk_broke')
+            # 장인 (T68c): 작업 셋, 위험한 작업은 '종류 무작위'가 누르기 전에 보임, 형태 바꾸기 → 스킬 창, 파츠 셋 중 하나(닫기·확인 창·이어하기에도 남음), 맞바꾸기
+            SM = "(jobs)=>{const S=Core.S;S.mc={id:'smith',seen:0,jobs,done:'',pend:null};S.invDirty=true;S.slotDirty=true}"
+            await ev("(()=>{const S=Core.S,w=S.slots[0];S.gold=3000;w.lv=77;w.hi=77;w.evo=true;w.form=0;w.skp=Core.skEarn(77);w.sk={};w.augs=[{id:'a_dmg',g:0},{id:'a_rate',g:1},null];S.slots[1].augs=[{id:'a_crit',g:2},null,null];S.slots[1].parts=[{id:'heavy',g:2},null,null];S.inv[5]={kind:'p',id:'light',g:1};Core.dirty(w)})()")
+            await ev(f"({SM})(['form','part','gamble'])"); await pg.wait_for_timeout(400)
+            check(await ev("/장인이 찾아왔습니다/.test(document.querySelector('#prepBar .wr-mc').innerText)"), f'{th}: 정비 카드에 장인 줄'); await shot('sm_rest')
+            await tap('#prepBar .wr-mc', 400); await shot('sm_open')
+            ov = await ev("(()=>{const m=document.querySelector('.modal.mc.sm');return [m.scrollHeight-m.clientHeight,Math.max(...[...m.querySelectorAll('.mcr,.sh-t,.wm-head')].map(e=>e.scrollWidth-e.clientWidth)),m.querySelectorAll('.sm-j').length,/종류는 무작위로 바뀜/.test(m.querySelector('.sm-j.risk').innerText)&&!!m.querySelector('.sm-j.risk .sm-tag')]})()")
+            check(ov[1] <= 1 and ov[2] == 3 and ov[3], f'{th}: 장인 작업 셋, 위험한 작업에 무작위 표시, 가로 넘침 {ov[1]}, 세로 넘침 {ov[0]}')
+            await tap('[data-smj=gamble]'); await tap('[data-sma="0|0"]'); await shot('sm_gamble')
+            check(await ev("!!document.querySelector('.sm-pv.sm-risk')&&/무작위/.test(document.querySelector('.sm-pv').innerText)&&/무작위로 올리기/.test(document.querySelector('[data-act=smGo]').innerText)&&!!document.querySelector('[data-sma=\"1|0\"][disabled]')"), f'{th}: 위험: 미리 보기·버튼에 무작위, 영웅 증강은 막힘')
+            await tap('[data-smj=form]'); await tap('[data-smw="0"]'); await shot('sm_form')
+            check(await ev("/→/.test(document.querySelector('.sm-pv').innerText)&&!!document.querySelector('[data-smw=\"1\"][disabled]')"), f'{th}: 형태: 지금 → 바뀔 형태, 진화 전 무기는 막힘')
+            await tap('[data-act=smGo]', 800); await shot('sm_form_sk')
+            check(await ev("Core.S.slots[0].form===1&&!Object.keys(Core.S.slots[0].sk).length&&Core.S.gold===2700&&Core.S.mc.done==='form'&&!!document.querySelector('.modal.skm')"), f'{th}: 형태를 바꾸면 재화 300, 스킬 창이 이어서 뜸')
+            await pg.wait_for_timeout(600); await tap('[data-act=skClose]', 400); await shot('sm_done')
+            check(await ev("/오늘 작업은 끝났습니다/.test(document.querySelector('.modal.mc.sm').innerText)&&!!document.querySelector('[data-act=smSk]')"), f'{th}: 스킬 창을 닫으면 장인 창 (끝, 스킬 찍기 버튼)')
+            await tap('[data-act=mcNo]')
+            # 파츠 셋 중 하나: 값을 낸 뒤 닫아도, 다음 웨이브 확인 창·이어하기에서도 고를 수 있음
+            await ev(f"({SM})(['aup','aswap','part'])"); await pg.wait_for_timeout(300); await tap('#prepBar .wr-mc', 400)
+            await tap('[data-smj=part]'); await tap('[data-smp="5"]'); await shot('sm_part')
+            check(await ev("!!document.querySelector('[data-smp=\"5\"].mc-on')&&/파츠 셋 중 하나/.test(document.querySelector('.sm-pv').innerText)"), f'{th}: 파츠 고르기와 미리 보기')
+            await tap('[data-act=smGo]', 400); await shot('sm_part_opts')
+            check(await ev("Core.S.gold===2400&&!!Core.S.mc.pend&&!Core.S.inv[5]&&document.querySelectorAll('[data-smo]').length===3"), f'{th}: 맡기면 후보 셋')
+            await tap('[data-act=mcNo]'); check(await ev("/맡긴 파츠를 고르세요/.test(document.querySelector('#prepBar .wr-mc').innerText)"), f'{th}: 닫으면 정비 카드에 고르라는 줄')
+            await ev("Core.S.prep.up=1;Core.S.shop.seen=1"); await tap('[data-act=prepGo]', 400)
+            check(await ev("Core.S.prep.phase==='rest'&&/맡긴 파츠를 아직 안 골랐습니다/.test((document.querySelector('[data-ar=mc]')||{innerText:''}).innerText)"), f'{th}: 다음 웨이브 확인 창에 맡긴 파츠'); await shot('sm_ask')
+            await tap('[data-ar=mc]', 400); await tap('[data-act=mcNo]')
+            await ev("window.dispatchEvent(new Event('pagehide'));document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(2300)
+            await pg.reload(); await pg.wait_for_timeout(900); await tap('[data-act=resume]', 600)
+            opts = await ev("Core.S.mc&&Core.S.mc.pend?Core.S.mc.pend.opts:null"); check(bool(opts) and len(opts) == 3, f'{th}: 이어하기에도 후보가 남음 {opts}')
+            await tap('#prepBar .wr-mc', 400); await tap('[data-smo="1"]'); await shot('sm_part_sel'); await tap('[data-act=smPick]', 400); await shot('sm_part_done')
+            check(bool(opts) and await ev(f"Core.S.inv[5]&&Core.S.inv[5].id==='{opts[1] if opts else ''}'&&Core.S.inv[5].g===1&&Core.S.mc.done==='part'"), f'{th}: 고른 파츠가 원래 칸에')
+            await tap('[data-act=mcNo]')
+            # 맞바꾸기: 다른 두 무기에서 하나씩
+            await ev(f"({SM})(['aswap'])"); await pg.wait_for_timeout(300); await tap('#prepBar .wr-mc', 400)
+            await tap('[data-smj=aswap]'); await tap('[data-sma="0|1"]'); await tap('[data-sma="1|0"]'); await shot('sm_swap')
+            check(await ev("/⇄/.test(document.querySelector('.sm-pv').innerText)"), f'{th}: 맞바꾸기 미리 보기')
+            await tap('[data-act=smGo]', 400); check(await ev("Core.S.slots[0].augs[1].id==='a_crit'&&Core.S.slots[1].augs[0].id==='a_rate'"), f'{th}: 맞바꿈'); await tap('[data-act=mcNo]')
             await c.close()
         await b.close()
         check(not errs, f'페이지 오류 {errs[:3]}')

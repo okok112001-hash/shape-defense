@@ -2575,4 +2575,43 @@ button.ags:active { transform: scale(.98); }
 .flm { position: absolute; left: -1px; bottom: -1px; z-index: 1; display: flex; align-items: center; gap: 1px; height: 15px; min-width: 15px; padding: 0 3px 0 2px; border-top-right-radius: 8px; background: var(--danger); color: #fff; font: 700 10px/1 var(--font-body); pointer-events: none; }
 .flm svg { display: block; width: 10px; height: 10px; }
 .pp.fl { box-shadow: 0 0 0 1.5px var(--danger); }
+/* 장인 (T68c): 작업 셋 → 대상 고르기 → 맡기기. 위험한 작업은 붉은 꼬리표와 '종류는 무작위' */
+.sm .sm-j .sh-d { display: block; }
+.sm .sm-ic { display: grid; place-items: center; color: var(--ink); }
+.sm-tag { padding: 0 5px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); font: 700 11px/16px var(--font-body); }
+.sm-rw { color: var(--danger); font-weight: 600; }
+.sm .mcr.risk.on { background: color-mix(in srgb, var(--danger) 10%, transparent); box-shadow: inset 0 0 0 1.5px var(--danger); }
+.sm .btn.primary.risk { background: var(--danger); border-color: var(--danger); color: #fff; }
+.mc-w b.g1 { color: var(--g1); } .mc-w b.g2 { color: var(--g2); } .mc-w b.g3 { color: var(--g3); }
+.sm-ag, .sm-pg { display: flex; flex-direction: column; gap: 4px; }
+.sm-h { display: flex; align-items: center; gap: 5px; min-height: 44px; }
+.sm-w { flex: none; display: grid; place-items: center; width: 30px; color: var(--ink); }
+.sm-w.sm-l { font-size: 11px; color: var(--dim); }
+.sm-bs { display: grid; color: var(--ink); }
+.sm-a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 2px; border-radius: 8px; color: var(--ink); }
+.sm-a small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; }
+.sm-a i { font-style: normal; font-size: 9.5px; line-height: 1.1; color: var(--dim); }
+.sm-a.no { opacity: .38; }
+.sm-a.on { opacity: 1; background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sm-pg .cell { width: 44px; height: 44px; flex: none; }
+.sm-pg .cell.dim { opacity: .3; }
+.sm-pg .cell.mc-on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sm-inv { flex-wrap: wrap; }
+.sm-wg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.sm-wb { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; background: var(--shade); color: var(--ink); }
+.sm-wb small { font-size: 10.5px; line-height: 1.15; text-align: center; word-break: keep-all; }
+.sm-wb.no { opacity: .35; }
+.sm-wb.on { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sm-pv { margin: 0; padding: 7px 9px; border-radius: 8px; background: var(--shade); font-size: 12.5px; line-height: 1.4; }
+.sm-pv .nm { font-weight: 700; }
+.sm-pv .fxl { font-size: 12px; }
+.sm-to { white-space: nowrap; }
+.sm-risk { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--danger) 55%, transparent); }
+.sm-risk .sm-rw { display: block; margin-top: 2px; }
+.sm .mcr.g1, .sm .mcr.g2, .sm .mcr.g3 { color: var(--ink); }
+.sm-done { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--shade); }
+.sm-done b { display: block; font-size: 15px; }
+.sm-r { display: block; margin-top: 2px; font-size: 13px; }
+.sm-r .nm { font-weight: 700; }
+@media (max-height: 699px) { .sm-h { min-height: 40px; } .sm-pg .cell { width: 38px; height: 38px; } .sm-wb { padding: 4px 2px; } }
 @media (max-height: 699px) { .modal.mc { gap: 6px; } .mcr { min-height: 46px; padding: 3px 6px; } .mcr > .cell { height: 38px; } .mc-inv .cell { height: 38px; } }
