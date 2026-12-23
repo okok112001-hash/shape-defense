@@ -726,6 +726,16 @@ b { font-weight: 600; }
 .spm svg { display: block; width: 13px; height: 13px; color: var(--panel); }
 .fpt .spm ~ em { margin-right: 13px; }
 .rw-ic { position: relative; overflow: hidden; }
+/* 액티브 표시 (T70-그림): 그림 ui ACT_SVG 하나. acx 글 속(표시 + 23초마다), acm 그림의 왼쪽 위 */
+.acs { display: inline-block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.acs circle { fill: currentColor; stroke: none; }
+.acs .o { opacity: .6; }
+.acx { white-space: nowrap; }
+.acx .acs { width: 1.12em; height: 1.12em; margin: 0 .3em 0 .1em; vertical-align: -.2em; }
+.skm .acx .acs { color: var(--wc); }
+.acm { position: absolute; left: 3px; top: 3px; z-index: 1; width: 14px; height: 14px; border-radius: 50%; background: inherit; pointer-events: none; }   /* 칸 바탕색으로 모서리의 볼트를 가린다 */
+.acm .acs { display: block; width: 100%; height: 100%; }
+.pic .acm { display: none; }   /* 이름 옆의 작은 그림: 바로 옆 설명 글에 표시가 있고 그림과 겹친다 */
 .rw-ic .spm { width: 20px; height: 20px; padding-left: 4px; } .rw-ic .spm svg { width: 15px; height: 15px; }
 .cell.kp.g3::after, .pic.g3::after, .prow.g3::after, .pt.g3::after, .aug.g3::after, .arow.g3::after, .cbox.g3::after, .curpart.g3::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%; pointer-events: none; opacity: .35;
@@ -935,6 +945,7 @@ b { font-weight: 600; }
 /* 개념 낱말 + 글 (ui hnt) */
 .hnt { display: flex; flex-direction: column; gap: 2px; word-break: keep-all; }
 .hnt b { font: 14px/1.3 var(--font-display); color: var(--accent-ink); }
+.hnt b .acs { width: 17px; height: 17px; margin-right: 6px; vertical-align: -3px; }
 .hnt span { font-size: 13px; line-height: 1.5; color: var(--ink); }
 
 /* ---- 기록 이미지 보기 (공유와 저장이 모두 안 될 때) ---- */
@@ -1316,6 +1327,9 @@ b { font-weight: 600; }
 .skpts:not(.has) .sktok path { fill: none; stroke: var(--dim); }
 .skcost { position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; pointer-events: none; }
 .skcost path { stroke: var(--panel); stroke-width: 2.6; paint-order: stroke; }
+.sknd .acm, .skapic .acm { left: -3px; top: -2px; width: 17px; height: 17px; color: var(--wc); background: var(--panel); box-shadow: 0 0 0 2px var(--panel); }
+.sknd.lock .acm { color: color-mix(in srgb, var(--ink) 45%, var(--panel)); }
+.skac.no .acm { color: var(--dim); }
 .sknd.can .skcost path { fill: var(--accent); }
 .sknd.lock .skcost path { fill: color-mix(in srgb, var(--ink) 45%, var(--panel)); }
 .sknd.full .skcost { opacity: .55; }
