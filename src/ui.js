@@ -2036,7 +2036,7 @@ function fcHtml() {
   const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
   return `<div class="modal evom swm"><h2>집중</h2><p class="dim">사라질 무기를 고르세요</p>
     <div class="sw-grid fc-grid">${S.slots.map((x, k) => x ? `<button type="button" class="sw-t${k === fcSel ? ' on' : ''}" data-fcw="${k}" style="--wc:${C.WEAPONS[x.type].color}">${icon(x.type, 28, evN(x))}<small>${C.WEAPONS[x.type].name} ${lvTxt(x)}</small></button>` : '').join('')}</div>
-    <ul class="evo-list"><li>파츠는 인벤토리로, 강화에 쓴 재화${w ? ` <b>◆ ${fmtInt(C.upSpent(w))}</b>` : ''}는 돌려받습니다</li><li>오른쪽 무기가 한 칸씩 당겨집니다</li></ul>
+    <ul class="evo-list"><li>파츠는 인벤토리로, 강화에 쓴 재화의 ${Math.round(C.PACT.focusBack * 100)}%${w ? ` <b>◆ ${fmtInt(C.upSpent(w))}</b>` : ''}는 돌려받습니다</li><li>오른쪽 무기가 한 칸씩 당겨집니다</li></ul>
     <div class="d-acts"><button type="button" class="btn primary${w ? '' : ' off'}" data-act="fcOk"${w ? '' : ' disabled'}>${w ? C.WEAPONS[w.type].name + ' 보내기' : '무기를 고르세요'}</button></div></div>`;
 }
 function swHtml() {

@@ -1,0 +1,8 @@
+[{"tag":"focus125","id":"focus","ev":"Core.PACT.focusDmg=1.25"},
+{"tag":"fat140","id":"fat","ev":"Core.PACT.fatHp=1.4"},{"tag":"fat145","id":"fat","ev":"Core.PACT.fatHp=1.45"},
+{"tag":"greed120","id":"greed","ev":"Core.PACT.greedHp=1.2"},{"tag":"greed125","id":"greed","ev":"Core.PACT.greedHp=1.25"},
+{"tag":"warm12","id":"warm","ev":"Core.PACT.warmT=12"},
+{"tag":"giant80","id":"giant","ev":"Core.PACT.giantMob=0.8"},
+{"tag":"hunt90","id":"hunt","ev":"Core.PACT.huntHp=0.9"},{"tag":"hunt80","id":"hunt","ev":"Core.PACT.huntHp=0.8"},
+{"tag":"sweep120","id":"sweep","ev":"Core.PACT.sweepHp=1.2"},{"tag":"sweep110","id":"sweep","ev":"Core.PACT.sweepHp=1.1"},
+{"tag":"rush75","id":"rush","ev":"Core.PACT.rushHp=0.75"},{"tag":"rushs15","id":"rush","ev":"Core.PACT.rushSpd=1.15"}]

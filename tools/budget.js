@@ -180,12 +180,12 @@ function sync(C) {
   });
   take(path.join(__dirname, 'btab.json'), 'boss', (J, dof, at) => {
     const r = require('./btab.js').report(J);
-    for (const b of Object.keys(r.bo)) if (r.bo[b] != null && b !== 'none') put('boss.' + b, r.bo[b], `btab.json 웨이브 ${J.wn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('boss.' + b));
-    for (const v of Object.keys(r.vo)) if (r.vo[v] != null && v !== 'mix') put('wave.' + v, r.vo[v], `btab.json 웨이브 ${J.wn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('wave.' + v));
+    for (const b of Object.keys(r.bo)) if (r.bo[b] != null && b !== 'none') put('boss.' + b, r.bo[b], `btab.json 웨이브 ${J.wn.join('·')}, 팀 ${require('./btab.js').TEAMS.length}, 시드 ${J.seeds}`, at, dof('boss.' + b));
+    for (const v of Object.keys(r.vo)) if (r.vo[v] != null && v !== 'mix') put('wave.' + v, r.vo[v], `btab.json 웨이브 ${J.wn.join('·')}, 팀 ${require('./btab.js').TEAMS.length}, 시드 ${J.seeds}`, at, dof('wave.' + v));
   });
   take(path.join(__dirname, 'ctab.json'), 'chal', (J, dof, at) => {
     const T = require('./ctab.js'), st = T.stats(J, C);
-    for (const id of Object.keys(st.chal)) { const x = st.chal[id]; if (T.NOMEAS.indexOf(id) >= 0) { Object.assign(B.items['chal.' + id], { lo: null, hi: null, val: null, def: dof('chal.' + id), at, src: 'ctab.json', note: '시험장은 기본 무기만이라 상태이상이 없어 못 잼 (판단)' }); continue; } put('chal.' + id, x.rel, `ctab.json 도전 웨이브 ${J.chWn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('chal.' + id), { raw: +x.g.toFixed(3), span: [+x.lo.toFixed(2), +x.hi.toFixed(2)] }); }
+    for (const id of Object.keys(st.chal)) { const x = st.chal[id]; if (T.NOMEAS.indexOf(id) >= 0) { Object.assign(B.items['chal.' + id], { lo: null, hi: null, val: null, def: dof('chal.' + id), at, src: 'ctab.json', note: '시험장은 기본 무기만이라 상태이상이 없어 못 잼 (판단)' }); continue; } put('chal.' + id, x.rel, `ctab.json 도전 웨이브 ${J.chWn.join('·')}, 팀 ${require('./btab.js').TEAMS.length}, 시드 ${J.seeds}`, at, dof('chal.' + id), { raw: +x.g.toFixed(3), span: [+x.lo.toFixed(2), +x.hi.toFixed(2)] }); }
     for (const id of Object.keys(st.pact)) {
       const x = st.pact[id];
       put('pact.' + id, x.std, `ctab.json 기준값(값 / ${T.PT.base}) ${x.measured ? '전투 웨이브 ' + J.paWn + ' x ' : ''}성장(환산식)${id === 'sage' ? ', 판단' : ''}`, at, dof('pact.' + id),

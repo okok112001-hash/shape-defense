@@ -846,7 +846,7 @@ const BOSS_AB = { sumEvery: 4, sumN: 3, shield: 0.2, split: 3 };   // 판이 없
 // 연결 모드의 초창기 보스 (T30). 거대체: 체력 배수와 반지름(세 레인에 걸쳐 옆 레인 무기도 맞힌다)
 const GIANT = { hp: 1.3, r: 126 };   // hp 2.6 -> 1.3 (T47b: 시험장에서 보스 평균의 1.38배)
 // 연결 모드 보스 체력 배수 (T47b, 사용자 2026-12-17: 보스 세기는 tools/btab.js 의 기준(황금체를 뺀 10종 평균) ±10%. 거대체는 GIANT.hp, 황금체는 쉬운 보스로 둠). 없는 보스는 1
-const BOSS_HPP = { shield: 0.8, jumble: 1.4, scale: 0.33 };   // 처음 잰 세기(바꾸기 전): 방패체 1.12, 교란체 0.86, 천칭 1.72 (천칭은 일식 동안 무적이라 웨이브 3 에서 2.5배)
+const BOSS_HPP = { shield: 0.8, jumble: 1.2, corrode: 0.9, scale: 0.33 };   // T53d4(무기 11종): 교란체 1.4 -> 1.2 (1.15 -> 1.09), 부식체 0.9 (1.10 -> 1.07). 처음 잰 세기(바꾸기 전): 방패체 1.12, 교란체 0.86, 천칭 1.72 (천칭은 일식 동안 무적이라 웨이브 3 에서 2.5배)
 // 분열체: 죽으면 옆 레인 둘로(중간), 중간이 죽으면 또 둘로(작은 것). 체력은 대형 적의 배수
 const SPLIT = { hp: [1.7, 0.7], r: [1.15, 0.72], leak: [1, 0.5], gold: [0.7, 0.4] };
 // 소환체: every 초마다 소환 대형 셋(화살촉, 뱀, 회전) 중 하나(같은 것이 이어지지 않게). n: 졸개 수, hp: 졸개 체력 배수, orb: 회전 시간(초), dash: 흩어질 때 속도 배수
@@ -865,12 +865,12 @@ const WAVES = {
   mix:   { name: '',     p: 2, desc: '여러 적이 섞여 나옵니다' },                                // 평소
   heavy: { name: '대형', w: [1, 0, 0, 4], k: 0.8, p: 1, desc: '크고 단단한 적이 많이 나옵니다' },
   fast:  { name: '질주', w: [1, 6, 0, 0], k: 1.19, p: 1, desc: '빠른 적이 많이 나옵니다' },      // 빠른 적이 많은 웨이브의 세기는 waveK 의 속도 보정이 맞춘다 (T40. 예전 k 0.8 -> 0.6)
-  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, p: 1, desc: '작은 적이 떼 지어 나옵니다' },   // (T40. 예전 k 0.65)
-  focus: { name: '몰림', k: 0.72, p: 1, desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (T40: 예전 k 0.7. wave_eq.js 에서 같은 세기면 평소보다 쉬워 1로)
+  swarm: { name: '무리', w: [0.6, 0, 5, 0], grp: 6, k: 1.15, p: 1, desc: '작은 적이 떼 지어 나옵니다' },   // (T40. 예전 k 0.65)
+  focus: { name: '몰림', k: 0.85, p: 1, desc: '한두 레인으로만 몰려옵니다' },                       // 한두 레인에만 (T40: 예전 k 0.7. wave_eq.js 에서 같은 세기면 평소보다 쉬워 1로)
   line:  { name: '일렬', p: 1, desc: '다섯 레인에 가로 한 줄씩 나옵니다' },                               // 다섯 레인에 같은 적이 가로 한 줄로
   elite: { name: '정예', k: 0.79, p: 1, desc: '수는 적지만 단단한 적이 나옵니다' },                       // 수는 적고 단단하다 (T40: 예전 k 0.9 -> 1)
 };   // desc: 연결 모드의 준비 시간(PREP.ready)에 뜨는 한 줄 (T17e). 그림은 ui WVIC
-// k (T47b): 시험장(tools/btab.js)에서 평소 웨이브 ±10% 가 되게 맞춘 배수. 처음 잰 세기(k 1): 대형 1.08(거대체를 약하게 한 뒤 1.18), 질주 0.84, 몰림 1.39, 정예 1.13(뒤 1.12)
+// k (T47b): 시험장(tools/btab.js)에서 평소 웨이브 ±10% 가 되게 맞춘 배수. 처음 잰 세기(k 1): 대형 1.08(거대체를 약하게 한 뒤 1.18), 질주 0.84, 몰림 1.39, 정예 1.13(뒤 1.12). T53d4(무기 11종): 무리 0.86 -> k 1.15, 몰림 0.81 -> k 0.85 (스콜이 몰림을 잘 막음)
 const WAVE_IDS = Object.keys(WAVES);
 const ELITE_HP = 3, ELITE_R = 1.15, ELITE_LEAK = 2;            // 정예: 체력(과 재화) x3, 크기, 기지 피해 배수
 const SWARM_GRP = 4;                                           // 보통 무리 크기
@@ -904,29 +904,29 @@ Object.defineProperty(ENEMIES, 'scale', { enumerable: false, value: { hp: ENEMIE
 const PACTS = {
   glass:    { name: '배수진',        up: '모든 무기 피해 +30%',               dn: '기지 최대 체력 -30%' },
   overheat: { name: '과열',          up: '모든 무기 공격 속도 +40%',           dn: '공격의 15%가 헛방 (나가지 않음)' },
-  greed:    { name: '탐욕',          up: '재화 획득 +60%',                   dn: '적 체력 +15%' },
-  rush:     { name: '속전속결',       up: '적 체력 -20%',                    dn: '적 이동 속도 +18%' },
-  hunt:     { name: '사냥철',        up: '웨이브의 마지막 보스를 잡으면 그 웨이브 보스 중 하나의 보스 파츠', dn: '보스가 웨이브마다 2마리 더 나옴 · 앞의 두 보스는 보상 없음' },
-  forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −70%',          dn: '상점에 파츠와 파츠 금고가 나오지 않음' },
-  focus:    { name: '집중',          up: '남은 무기 피해 +35%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠와 강화에 쓴 재화는 돌려받음)' },
+  greed:    { name: '탐욕',          up: '재화 획득 +60%',                   dn: '적 체력 +25%' },
+  rush:     { name: '속전속결',       up: '적 체력 -25%',                    dn: '적 이동 속도 +18%' },
+  hunt:     { name: '사냥철',        up: '웨이브의 마지막 보스를 잡으면 그 웨이브 보스 중 하나의 보스 파츠 · 보스 체력 -10%', dn: '보스가 웨이브마다 2마리 더 나옴 · 앞의 두 보스는 보상 없음' },
+  forge:    { name: '용광로의 축복',   up: '용해로 제작 비용 −50%',          dn: '상점에 파츠와 파츠 금고가 나오지 않음' },
+  focus:    { name: '집중',          up: '남은 무기 피해 +25%',               dn: '무기 칸 하나 영구 폐쇄, 고른 무기가 사라짐 (파츠와 강화에 쓴 재화의 50%는 돌려받음)' },
   gamble:   { name: '도박사',        up: '모든 강화 성공률 +15%p',            dn: '강화 실패 시 10% 확률로 1단계 하락' },
   relic:    { name: '유물 거래',      up: '전설 무기 파츠 2개 즉시 획득',        dn: '다음 웨이브까지 상점을 쓸 수 없음', instant: true },
   blood:    { name: '피의 계약',      up: '적 20마리 처치마다 기지 체력 최대치의 2% 회복', dn: '기지가 받는 피해 +50%' },
   sage:     { name: '현자의 눈',      up: '증강 선택지 등급 +1단계 (최대 전설)',   dn: '증강 선택지 2개, 건너뛸 수 없음' },
-  smuggle:  { name: '밀수',          up: '상점 가격 -25%',                   dn: '산 물건이 8% 확률로 사라짐' },
+  smuggle:  { name: '밀수',          up: '상점 가격 -40%',                   dn: '산 물건이 8% 확률로 사라짐' },
   // T15c 전투 거래 8개
   long:     { name: '장기전',        up: '웨이브를 막을 때마다 모든 무기 피해 +7%씩 쌓임', dn: '모든 무기 피해 -15%' },
-  giant:    { name: '거인 사냥꾼',    up: '보스와 대형 적에게 주는 피해 +50%',    dn: '일반 적에게 주는 피해 -15%' },
-  sweep:    { name: '소탕전',        up: '웨이브에 나오는 적 수 -30% (재화는 그대로)', dn: '보스 체력 +30%' },
+  giant:    { name: '거인 사냥꾼',    up: '보스와 대형 적에게 주는 피해 +50%',    dn: '일반 적에게 주는 피해 -20%' },
+  sweep:    { name: '소탕전',        up: '웨이브에 나오는 적 수 -30% (재화는 그대로)', dn: '보스 체력 +10%' },
   brink:    { name: '벼랑 끝',       up: '기지 체력이 30% 아래면 모든 무기 피해 +55%', dn: '기지 회복 효과 절반' },
   path:     { name: '외길',          up: '강화가 가장 높은 무기 피해 +100%',      dn: '나머지 무기 피해 -10%' },
-  fat:      { name: '비만화',        up: '적 이동 속도 -50%',                  dn: '적 체력 +25%' },
+  fat:      { name: '비만화',        up: '적 이동 속도 -50%',                  dn: '적 체력 +40%' },
   grit:     { name: '불굴',          up: '강화에 실패할 때마다 성공률 +15%p 쌓임 (성공하면 처음부터)', dn: '강화 비용 +10%' },
-  warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 10초 동안 무기가 쏘지 않음' },
+  warm:     { name: '예열',          up: '모든 무기 공격 속도 +30%',            dn: '웨이브 시작 12초 동안 무기가 쏘지 않음' },
   // T15d 재화·보상 거래 4개
   interest: { name: '이자',          up: '웨이브가 끝날 때마다 30%의 이자를 받는 통장이 생김 (한 번에 최대 ◆ 1200)', dn: '적을 쓰러뜨려 받는 재화 -10%' },
-  loan:     { name: '대출',          up: '재화 ◆ 4500을 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -15%' },
-  supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '상점 가격 +17%' },
+  loan:     { name: '대출',          up: '재화 ◆ 4500을 바로 받음',   dn: '적을 쓰러뜨려 받는 재화 -30%' },
+  supply:   { name: '보급 독점',      up: '보급 상자가 웨이브마다 2개 나옴',       dn: '상점 가격 +50%' },
   coin:     { name: '행운의 동전',    up: '보스 보상의 황금 티켓 확률 4% → 20%',   dn: '보스 보상 파츠 등급이 낮아짐 (보스 파츠 4.4% → 1.5%, 영웅 20.2% → 7.5%)' },
   // T15e 판 거래 2개 (연결 모드의 판에만 닿는다. 예전 방식(도구)에는 효과가 없다)
   thick:    { name: '굵은 물길',      board: 1, up: '3개 넘게 이은 블록 하나마다 공격 속도 +60%', dn: '블록을 3개 이상 이어야 공격함' },
@@ -937,18 +937,18 @@ const PACTS = {
 };
 const PACT_IDS = Object.keys(PACTS);
 const PACT = {   // 수치는 한곳에
-  glassDmg: 1.3, glassHp: 0.7, heatRate: 1.4, heatMiss: 0.15, minSucc: 0.03, greedGold: 0.6, greedHp: 1.15, rushHp: 0.8, rushSpd: 1.18,
-  huntEvery: 45, huntWaves: 2, huntAt: [10, 30, 50], huntHp: 1,   // T47g 사냥철: 웨이브의 보스 시각 셋 (60초를 셋으로 나눈 가운데, T53b1), 보스 체력 배수 (맞추는 손잡이)
-  forgeMul: 0.3, focusDmg: 1.35, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 상점 못 씀 (도전 웨이브는 넘어간 웨이브만큼)
+  glassDmg: 1.3, glassHp: 0.7, heatRate: 1.4, heatMiss: 0.15, minSucc: 0.03, greedGold: 0.6, greedHp: 1.25, rushHp: 0.75, rushSpd: 1.18,
+  huntEvery: 45, huntWaves: 2, huntAt: [10, 30, 50], huntHp: 0.9,   // T47g 사냥철: 웨이브의 보스 시각 셋 (60초를 셋으로 나눈 가운데, T53b1), 보스 체력 배수 (맞추는 손잡이)
+  forgeMul: 0.5, focusDmg: 1.25, focusBack: 0.5, focusSlot: 4, gambleSucc: 0.15, gambleDrop: 0.1, relicN: 2, relicBan: 1,   // 유물 거래 (T47g): 전설 파츠 relicN 개, 웨이브 번호가 relicBan 오를 때까지 상점 못 씀 (도전 웨이브는 넘어간 웨이브만큼)
  
-  bloodEvery: 20, bloodHeal: 0.02, bloodDmg: 1.5, smuggleCost: 0.75, smuggleMiss: 0.08,
+  bloodEvery: 20, bloodHeal: 0.02, bloodDmg: 1.5, smuggleCost: 0.6, smuggleMiss: 0.08,
   // T15c (처음 안에서 surv.js --pact 로 맞춤: giantMob 0.8→0.85, brinkDmg 1.6→1.35, pathRest 0.85→0.9, gritCost 1.25→1.1. balance_log 의 T15c)
   // long: x(longBase + longStep·k), k = 받은 뒤 막은 웨이브 수 (예전 방식은 받은 뒤 PREP.span 초마다 1). brink: 기지 체력 brinkHp 아래
-  longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.85, sweepMob: 1, sweepHp: 1.3, sweepMobHp: 1, sweepN: 0.7,   // 소탕전 (T47g): 웨이브 적 수 x sweepN (시험장 1.03, 사용자: 정수로 딱 떨어지는 값). 일반 적 피해 sweepMob·체력 sweepMobHp 는 안 씀 (체력 -50% 도 0.91)
+  longBase: 0.85, longStep: 0.07, giantBoss: 1.5, giantMob: 0.8, sweepMob: 1, sweepHp: 1.1, sweepMobHp: 1, sweepN: 0.7,   // 소탕전 (T47g): 웨이브 적 수 x sweepN (시험장 1.03, 사용자: 정수로 딱 떨어지는 값). 일반 적 피해 sweepMob·체력 sweepMobHp 는 안 씀 (체력 -50% 도 0.91)
   brinkHp: 0.3, brinkDmg: 1.55, brinkHeal: 0.5,
-  pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.25, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 10, warmOld: 1 / 6,
-  // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (재화 loanG. T53b2: 예전 생성 50번 값 ≈ 웨이브 재화 4.5개치), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
-  intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanG: 4500, loanKill: 0.85, coinTicket: 0.2, supplyN: 2, supplyCost: 1.17,   // 보급 독점 (T47g): 상자 수, 상점 가격 배수
+  pathTop: 2, pathRest: 0.9, fatSpd: 0.5, fatHp: 1.4, gritSucc: 0.15, gritCost: 1.1, warmRate: 1.3, warmT: 12, warmOld: 1 / 6,
+  // T15d: interest 이자 (정비 시작에 재화 x intrRate, 한 번에 waveGold() x intrCap 까지), loan 대출 (재화 loanG), 처치 재화 배수 intrKill·loanKill, coin 황금 티켓 확률
+  intrRate: 0.3, intrCap: 1.2, intrKill: 0.9, loanG: 4500, loanKill: 0.7, coinTicket: 0.2, supplyN: 2, supplyCost: 1.5,   // 보급 독점 (T47g): 상자 수, 상점 가격 배수
   // T15e: mixed 병주고 약주고 (웨이브 시작 때 판에 만능(황금) 블록 mixGold 개, 돌 mixStone 개). thick 굵은 물길의 연결 수치는 PIPE_THICK
   mixGold: 4, mixStone: 1,
   // rapidEvery 10 -> 8 (T53b1: 60초 웨이브에서 기준값 1.40~1.48 이라 목표 1.3 보다 셌음, 8초 1.34. 흔들림이 커서 T53d 에서 다시)
@@ -1055,7 +1055,7 @@ function pathTop() {   // 외길의 대상: 강화가 가장 높은 무기 칸 (
   let k = -1; for (let i = 0; i < S.slots.length; i++) { const w = S.slots[i]; if (w && (k < 0 || w.lv > S.slots[k].lv)) k = i; }
   return k;
 }
-function warmT() { return S.prep ? PACT.warmT : CFG.waveT * PACT.warmOld; }   // 예열 시간: 연결 모드 10초 (T53b1: 15 -> 10), 예전 방식은 웨이브 길이의 1/6
+function warmT() { return S.prep ? PACT.warmT : CFG.waveT * PACT.warmOld; }   // 예열 시간: 연결 모드 12초 (T53b1: 15 -> 10, T53d4: 12), 예전 방식은 웨이브 길이의 1/6
 function pactStats(w, s) {
   if (hasPact('long')) s.dmg *= longMul();
   if (hasPact('giant')) { s.bossM *= PACT.giantBoss; s.mobM *= PACT.giantMob; }
@@ -1887,9 +1887,9 @@ function skipPact() { S.pendingPact = null; }
 function upSpent(w) {
   let v = w.evo ? CFG.evoCost : 0;
   for (let L = 1; L <= w.lv; L++) v += CFG.upCost / BAL.success(L);
-  return Math.round(v);
+  return Math.round(v * PACT.focusBack);
 }
-// 집중: 고른 무기 칸 k 의 무기가 사라진다. 파츠는 인벤토리로(자리가 없으면 게이지), 강화에 쓴 재화는 돌려받고, 오른쪽 무기들이 한 칸씩 당겨져 5번 칸이 빈다
+// 집중: 고른 무기 칸 k 의 무기가 사라진다. 파츠는 인벤토리로(자리가 없으면 게이지), 강화에 쓴 재화는 focusBack 몫(T53d4: 절반)만 돌려받고, 오른쪽 무기들이 한 칸씩 당겨져 5번 칸이 빈다
 function focusPick(k) {
   if (!S.fcP) return { ok: false };
   const w = S.slots[k]; if (!w) return { ok: false };
@@ -5340,7 +5340,7 @@ const PREP = { spawnT: 60, span: 90, fill: 2 / 3, bossAt: 30, ready0: 12, ready:
 // 조건: rush 급습(적이 rush 초 동안, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율로 당김), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin, 보스 체력 x vanHp), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
 const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.4, card1: 0.8, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
-  rush: 20, rushSpd: 0.65, tide: 13, tideShare: 0.5, van: 20, vanMin: 5, vanHp: 1.5, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 3 };
+  rush: 20, rushSpd: 0.75, tide: 13, tideShare: 0.5, van: 20, vanMin: 5, vanHp: 1.4, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 2 };
 const CHAL_C = {   // desc 는 화면에서 HTML 로 넣는다 (효과 둘이면 <br> 로 줄을 나눔)
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 떼 지어 나옵니다<br>적 이동 속도 ${Math.round((CHAL.rushSpd - 1) * 100)}%`; } },
   tide:   { name: '밀물', g: 'time', get desc() { return `적의 ${Math.round(CHAL.tideShare * 100)}%가 마지막 ${CHAL.tide}초에 나옵니다`; } },
