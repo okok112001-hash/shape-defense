@@ -2044,7 +2044,7 @@ function crafted(r) {
   say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
 }
 /* 설계 도면 (T62, 다시 그림 T64): 만들 파츠 고르기. 창 전체가 펼친 청사진 한 장이다. 위아래가 말린 종이가 풀리면서 후보마다 중심선·작도 원·치수선이 그어지고 부품 도면이 나타난다.
-   고르면 색연필로 동그라미를 치고 그 도면만 등급 색으로 칠해진다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
+   부품은 흰 원판 위에 등급 색으로, 설명은 흰 이름표에 (T65: 파란 종이에 흰 선·흰 글만으로는 묻혔음). 고르면 색연필로 동그라미를 친다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
    한 번 만든 뒤에는 클래스와 글만 바꾼다 (crPaint). 색은 모든 테마에서 같다 */
 let crSel = -1, crIntro = false, crGo = false;
 function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아래와 옆을 번갈아
@@ -2056,13 +2056,12 @@ function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아�
     ${ln(`M${x0} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x1} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x0} ${y1 + 19}H${x1}`, 'dm')}${ah(x0, y1 + 19, 0)}${ah(x1, y1 + 19, 180)}
     ${ln(`M${cx + d * (r - 3)} ${y0}H${sx + d * 4}`)}${ln(`M${cx + d * (r - 3)} ${y1}H${sx + d * 4}`)}${ln(`M${sx} ${y0}V${y1}`, 'dm')}${ah(sx, y0, 90)}${ah(sx, y1, -90)}
     <g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
-    <path class="mk" pathLength="100" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
+    <path class="mk" pathLength="100" transform="translate(${cx} ${cy}) scale(1.06) translate(${-cx} ${-cy})" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
 }
 const crBtnTx = () => (crSel >= 0 ? C.PARTS[C.S.crP.ids[crSel]].name + ' 제조' : '제조');
 function crHtml() {
   const c = C.S.crP, on = crSel >= 0;
   return `<div class="crw g${c.g}${crIntro ? ' in' : ''}${on ? ' on' : ''}">
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="crHt" width="1.500" height="1.500" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M.4 0V1.500" stroke="#fff" stroke-width=".42"/></pattern></defs></svg>
     <div class="cr-s"><i class="cr-r"></i><div class="cr-m"><div class="cr-p"><div class="cr-f">
       <div class="cr-h"><div><b>설계 도면</b><span>만들 파츠를 고르세요</span></div><div class="cr-g"><small>등급</small><b>${GR[c.g]}</b></div></div>
       <div class="cr-l">${c.ids.map((id, i) => `<button type="button" class="cr-c${i === crSel ? ' sel' : ''}" data-crp="${i}" aria-pressed="${i === crSel}" style="--i:${i}">${crDraw(id, i)}<span class="nm">${C.PARTS[id].name}</span><span class="ds">${pDesc({ id, g: c.g })}</span></button>`).join('')}</div>
