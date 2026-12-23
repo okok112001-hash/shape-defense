@@ -249,7 +249,7 @@ const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - wid(s)));
 const lpad = (s, n) => ' '.repeat(Math.max(0, n - wid(s))) + String(s);
 const f1 = (x) => (x == null || isNaN(x) ? '-' : Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2));
 const HOW = { 측정: '', 옮김: '~', 잡음: '!', '다시 잼': '?', 정의: '=', 계산기: 'c', 판단: 'j', 시험장: 'a' };
-const ABBR = { blaster: '블래', shotgun: '산탄', laser: '레이', pulse: '펄스', mortar: '박격', tesla: '전격', rail: '저격', acid: '산성', blade: '칼', drone: '드론', cloud: '구름' };
+const ABBR = { blaster: '블래', shotgun: '샷건', laser: '레이', pulse: '펄스', mortar: '캐논', tesla: '스파', rail: '스나', acid: '애시', blade: '블레', drone: '드론', cloud: '스콜' };
 
 function report() {
   const out = [], flags = [], remeasure = new Set();
