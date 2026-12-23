@@ -12,6 +12,7 @@ const toastEl = document.createElement('div'); toastEl.id = 'toast'; wrap.append
 const prepEl = document.createElement('div'); prepEl.id = 'prepBar'; prepEl.hidden = true;   // 정비 시간 (시간 제한 없음): 지난 웨이브 기록(있으면 카드 위쪽, ui waveRecHtml)과 다음 웨이브 버튼
 prepEl.innerHTML = '<div class="prr"></div><span class="prt">정비 시간</span><button type="button" class="btn primary" data-act="prepGo">다음 웨이브</button>'; wrap.appendChild(prepEl);
 const fInfoEl = document.createElement('div'); fInfoEl.id = 'fInfo'; fInfoEl.hidden = true; wrap.appendChild(fInfoEl);   // 정비 때 전장의 카드: 고른 물건 설명 (T44, ui updateInfo. 지난 웨이브 기록은 정비 카드 #prepBar 에)
+const guestEl = document.createElement('button'); guestEl.id = 'mcGuest'; guestEl.type = 'button'; guestEl.dataset.act = 'mcOpen'; guestEl.hidden = true; wrap.appendChild(guestEl);   // 정비 카드 위에 자리를 편 상인 (T68-그림1, ui guestSync)
 const bandEl = $('#band');                 // 정비 때 무기 칸 위의 기지 띠 (T44, ui renderBand·bandSync)
 const readyEl = document.createElement('div'); readyEl.id = 'readyCard'; readyEl.hidden = true; wrap.appendChild(readyEl);   // 웨이브 앞 준비 시간의 설명 (T17e, ui readySync)
 const rewLayer = document.createElement('div'); rewLayer.id = 'rewLayer'; $('#app').appendChild(rewLayer);   // 보스 보상 연출 (거래 창 위에도 보인다, 입력을 막지 않는다)
@@ -1566,7 +1567,7 @@ function askHtml(L) {
     let ic, t, d;
     if (r.id === 'up') { ic = `<span class="cell kw${r.w.evo ? ' evo' : ''}">${icon(r.w.type, 20, evN(r.w))}<b>${lvTxt(r.w)}</b></span>`; t = '강화'; d = `◆ ${fmtInt(r.u.have)} <small>비용 ${fmtInt(r.u.cost)}</small>`; }
     else if (r.id === 'part') { const it = S.inv[r.i]; ic = `<span class="cell kp g${it.g}${isBasePart(it) ? ' kb' : ''}">${partIcon(it.id, 26)}${spMark(it.id)}</span>`; t = '파츠 장착'; d = `빈 칸에 달 수 있는 파츠 ${r.n}개`; }
-    else if (r.id === 'mc') { ic = `<span class="cell kg">${MC_IC(26)}</span>`; t = MC_NAME[S.mc.id]; d = S.mc.pend ? '맡긴 파츠를 아직 안 골랐습니다' : '찾아와 기다립니다'; }
+    else if (r.id === 'mc') { ic = `<span class="cell kg">${MC_IC(38)}</span>`; t = MC_NAME[S.mc.id]; d = S.mc.pend ? '맡긴 파츠를 아직 안 골랐습니다' : '찾아와 기다립니다'; }
     else { ic = `<span class="cell kg">${SHOP_IC(26)}</span>`; t = '상점'; d = '새 상품이 있습니다'; }
     return `<button type="button" class="pa-row" data-ar="${r.id}">${ic}<span class="pa-tx"><b>${t}</b><span>${d}</span></span><i class="pa-go"></i></button>`;
   }).join('');
@@ -3609,6 +3610,27 @@ const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase =
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
 const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'mcOpen', 'mcGo', 'bkSell', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
 const PREP_MSG = '웨이브 중에는 무기만 옮길 수 있습니다. 나머지는 정비 때 하세요.';
+/* 찾아온 상인 (T68-그림1): 정비 카드 바로 위에 자리를 편다. 처음 올 때만 옆에서 걸어 들어오고, 웨이브를 시작하면 떠난다. 물건 설명 카드(#fInfo)나 상인 창이 떠 있는 동안은 비켜 준다(투명).
+   카드 위가 좁으면(작은 화면) 작아지고, 발밑은 카드 뒤로 조금 가려진다. 그것도 안 되면(통장 줄까지 있는 작은 화면) 줄만 */
+let gstM = null, gstK = '', gstOut = 0;
+function guestSync(on) {
+  const S = C.S, M = on && !pOut && prepPh === 'rest' && S.mc && !S.mc.away && MCS[S.mc.id] ? S.mc : null, now = performance.now();   // prepPh: 웨이브를 막은 바로 그 순간(pOut 이 정해지기 전)에는 아직
+  if (!M) {
+    if (!guestEl.hidden && !gstOut && mode === 'play' && (!S.mc || S.mc.away)) { gstOut = now; gstM = null; guestEl.classList.remove('in'); guestEl.classList.add('out'); }
+    else if (!guestEl.hidden && (!gstOut || now - gstOut > 420)) { guestEl.hidden = true; gstOut = 0; guestEl.classList.remove('out'); }
+    gstK = ''; return;
+  }
+  const top = prepEl.offsetTop, sel1 = prepEl.classList.contains('isel') || mcUI, k = `${M.id}|${wrap.clientHeight}|${wrap.clientWidth}|${sel1 ? gstK.split('|')[3] : top}|${sel1 ? 1 : 0}`;
+  if (guestEl.hidden || gstOut || gstM !== M) {
+    if (gstM !== M || gstOut || !guestEl.firstChild) { guestEl.innerHTML = `<svg viewBox="-120 -124 240 134" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${MCS[M.id]()}</svg>`; guestEl.setAttribute('aria-label', MC_NAME[M.id] + ' 열기'); }
+    guestEl.classList.toggle('in', gstM !== M); guestEl.classList.remove('out'); guestEl.hidden = false; gstOut = 0; gstM = M; gstK = '';
+  }
+  if (k === gstK) return; gstK = k;
+  guestEl.classList.toggle('off', sel1);
+  if (sel1) return;
+  const h = Math.max(Math.min(128, top - 8), Math.min(56, top + 8)), hide = top < 36;   // 카드 위의 빈 높이에 맞춘 크기 (좁으면 56 까지만 줄이고 발밑은 카드 뒤로)
+  guestEl.classList.toggle('none', hide); guestEl.style.height = h + 'px'; guestEl.style.top = Math.max(top - h + 2, 1) + 'px';
+}
 let prepPh = '', prepOutAt = 0, prepRec = '';
 function prepSync() {                     // 정비 막대와 단계가 바뀔 때의 정리 (가볍게 자주 부른다)
   const S = C.S, P = S && S.prep, now = performance.now(), T = outT();
@@ -3626,6 +3648,7 @@ function prepSync() {                     // 정비 막대와 단계가 바뀔 �
   if (prepOutAt && now - prepOutAt > 240) { prepOutAt = 0; prepEl.classList.remove('out'); prepEl.hidden = true; }
   if (on && !prepOutAt) { const h = S.pipe ? waveRecHtml() : ''; if (h !== prepRec) { prepRec = h; prepEl.querySelector('.prr').innerHTML = h; prepEl.classList.toggle('wr', !!h); if (BK.bank != null) bkPaint(); } }   // 사라지는 동안은 그대로
   if (on && pOut && pOut.iv && !pOut.ivGo && pOut.sw && now - pOut.sw > T.bar + 220) { if (now - pOut.t0 < outMsg() - 150) bkInterest(); else { pOut.ivGo = true; bkStop(); } }   // 이자: 카드가 내려온 뒤 동전이 통장으로 (T48-그림)
+  guestSync(on);
   const ph = P ? P.phase : '';
   if (ph === prepPh) return;
   const was = prepPh; prepPh = ph;
@@ -3901,16 +3924,167 @@ function shopTake(i, n) {
 }
 const shopQNo = () => { shopQ = null; shopQAt = performance.now(); };
 function shopRr() { const r = C.shopReroll(); if (!r.ok) { shopFail(r); return; } Snd.play('swap'); shopAn = 'roll'; renderBottom(); renderOverlay(); }
+/* ---------- 상인 그림 (T68-그림1, 안 A 는 사용자가 고름) ----------
+   상인은 적처럼 도형 몸에 눈만 있고, 모자와 짐으로 갈린다. 적은 옅은 면 + 붉은 계열 선, 상인은 속이 꽉 찬 두 단계 면 + 굵은 먹선이라 섞이지 않는다.
+   MCM[상인](): 몸 하나 (발밑 가운데가 0,0, 키 약 100, 위가 −). 창의 장면, 정비 화면에 찾아온 모습, 줄의 작은 얼굴이 모두 이 그림을 쓴다 */
+const MC_NAME = { barter: '물물교환 상인', black: '암시장 상인', smith: '장인', antique: '골동품상' };
+const MK = '#0c101c';
+const mf = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`;                                   // 면
+const ml = (d, c, w, x = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" ${x}/>`;           // 선
+const mo = (d, f, w = 6) => `<path d="${d}" fill="${f}" stroke="${MK}" stroke-width="${w}"/>${mf(d, f)}`;   // 먹선을 두른 면 (선은 바깥 반만 보임)
+const meye = (x, y, rx = 3.1, ry = 4.7) => `<g class="mc-ey" style="transform-origin:${x}px ${y}px"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${MK}"/><circle cx="${x + rx * .3}" cy="${y - ry * .42}" r="${rx * .4}" fill="#fff"/></g>`;
+const MCE = { black: (x, y, z, c = '#a6ffbf') => `<g transform="translate(${x} ${y}) scale(${z})"><g class="mc-ey"><path fill="${c}" d="M-14.500 -4.500H-4C-3.500 1.500 -6 4.800 -9.200 4.800S-14.800 1.500 -14.500 -4.500ZM14.500 -4.500H4C3.500 1.500 6 4.800 9.200 4.800S14.800 1.500 14.500 -4.500Z"/><path fill="#fff" d="M-11.500 -4.500h4c0 1.800-.8 2.800-2 2.800s-2-1-2-2.800ZM11.500 -4.500h-4c0 1.800.8 2.800 2 2.800s2-1 2-2.800Z"/></g></g>` };   // 두건 속의 빛나는 눈
+const MCM = {
+  // 물물교환: 둥근 몸, 밀짚모자, 제 몸보다 큰 봇짐
+  barter(hd) {   // hd: 봇짐 없이 (작은 얼굴 아이콘)
+    const PK = 'M-26 -3C-42 -18 -45 -46 -34 -64C-22 -82 44 -86 58 -66C71 -47 67 -18 54 -3Z', BD = 'M21 -25A25 25 0 1 1 -29 -25A25 25 0 1 1 21 -25Z';
+    const RL = 'M-20 -99H46A9.500 9.500 0 0 1 46 -80H-20A9.500 9.500 0 0 1 -20 -99Z', HT = 'M-38 -40C-30 -47 -22 -48 -20 -49C-19 -62 -13 -67 -4 -67S11 -62 12 -49C15 -48 24 -46 30 -40C22 -33 -28 -33 -38 -40Z';
+    return `${hd ? '' : `<g class="mc-pk">${mo(RL, '#d9a978')}${mf('M-20 -89.500H55.500A9.500 9.500 0 0 1 46 -80H-20A9.500 9.500 0 0 1 -29.500 -89.500Z', '#a87350')}${ml('M-20 -94.500a5 5 0 1 0 5 5', '#6b4635', 2.4)}
+      ${mo(PK, '#5f9184')}${mf('M58 -66C71 -47 67 -18 54 -3H22C43 -20 50 -50 38 -79.300C47 -77 54 -72 58 -66Z', '#456d66')}
+      ${ml('M-6 -81V-99M34 -81V-99', '#ead09b', 4.5)}${ml('M30 -78C42 -56 40 -26 28 -4', '#ead09b', 4)}${ml('M-38 -56C-8 -47 34 -47 63 -56', '#ead09b', 4)}
+      ${mf('M44 -40L58 -43L60 -28L47 -26Z', '#d9a55e')}${ml('M44 -40L58 -43L60 -28L47 -26Z', '#7d5a34', 1.6, 'stroke-dasharray="2.500 2.500"')}</g>`}
+      ${mo(BD, '#f6e3bd')}${mf('M16.500 -39.300A25 25 0 0 1 -20.100 -5.800A33 33 0 0 0 16.500 -39.300Z', '#dcbf8c')}${mf('M-28.600 -29C-18 -33 10 -33 20.600 -29A25 25 0 0 0 16.500 -39.300L-24.500 -39.300A25 25 0 0 0 -28.600 -29Z', '#dcbf8c')}
+      ${ml('M-24.500 -33C-20.500 -24 -20.500 -14 -21.500 -9M16.500 -33C12.500 -24 12.500 -14 13.500 -9', '#456d66', 4.5)}
+      ${meye(-13, -24)}${meye(4, -24)}
+      ${mo(HT, '#f0c65f')}${mf('M-38 -40C-28 -33 22 -33 30 -40C27 -42.600 24 -44 21 -45.300C12 -40.500 -20 -40.500 -29 -45.300C-32 -44 -35 -42.400 -38 -40Z', '#cf9632')}${mf('M-20 -49C-14 -44.500 6 -44.500 12 -49L11.300 -55C5 -51.500 -13 -51.500 -19.300 -55Z', '#a5533c')}${ml('M-13 -61.500C-11 -63 -8.500 -63.800 -6 -64', '#fff1c4', 2)}`;
+  },
+  // 암시장: 세모 두건을 눌러써 눈만 빛남. 외투 자락은 닫힌 모습 (창에서는 장면이 자락을 펼쳐 그린다)
+  black() {
+    const CO = 'M-2 -96C6 -97 10 -92 14 -86C24 -66 38 -30 43 -8C44 -3 42 0 38 0H-38C-42 0 -44 -3 -43 -8C-38 -34 -20 -74 -8 -92C-6.500 -94.500 -4.500 -96 -2 -96Z', FC = 'M0 -66C11 -66 19 -52 20 -42C20.500 -35 12 -31 0 -31S-20.500 -35 -20 -42C-19 -52 -11 -66 0 -66Z';
+    return `${mo(CO, '#46557f')}${mf('M-2 -96C6 -97 10 -92 14 -86C24 -66 38 -30 43 -8C44 -3 42 0 38 0H12C22 -20 22 -60 -2 -96Z', '#323e61')}
+      ${mf('M0 -72C14 -72 24 -55 25 -42C25.500 -33 14 -26 0 -26S-25.500 -33 -25 -42C-24 -55 -14 -72 0 -72Z', '#5b6b98')}${mf(FC, MK)}
+      ${ml('M0 -25V-1', MK, 2.6)}${ml('M-37 -9C-22 -4 -10 -3 0 -4C10 -3 22 -4 37 -9', '#2a3452', 2)}<circle cx="0" cy="-21" r="4.200" fill="#8ff0ae" stroke="${MK}" stroke-width="2"/>${MCE.black(0, -45, 1)}`;
+  },
+  // 장인: 네모난 몸, 외알 돋보기, 앞치마
+  smith() {
+    const BD = 'M-27 -60H27A5 5 0 0 1 32 -55V-4A4 4 0 0 1 28 0H-28A4 4 0 0 1 -32 -4V-55A5 5 0 0 1 -27 -60Z', CP = 'M-35 -57C-37 -70 -24 -78 -4 -78C16 -78 34 -72 35 -61C35 -57 30 -55 24 -55H-28C-32 -55 -34.500 -55 -35 -57Z';
+    return `${mo(BD, '#a9b8d3')}${mf('M14 -60H27A5 5 0 0 1 32 -55V-4A4 4 0 0 1 28 0H8C16 -16 18 -40 14 -60Z', '#8092b5')}
+      ${mf('M-22 -24H22L25 0H-25Z', '#a06a45')}${mf('M12 -24H22L25 0H9C11.500 -8 12.500 -16 12 -24Z', '#7c4f35')}${ml('M-22 -24L-32 -33M22 -24L32 -33', '#7c4f35', 4)}${mf('M-14 -15H12V-3H-14Z', '#8a5a3c')}${ml('M-7 -15V-22M-2 -15V-19', '#d5deef', 2.6)}${ml('M5 -15V-23', '#ffc83d', 2.6)}
+      ${mo(CP, '#7a5340')}${mf('M35 -61C35 -57 30 -55 24 -55H-28C-32 -55 -34.500 -55 -35 -57C-20 -61 14 -60 24 -75C31 -72 34.500 -67 35 -61Z', '#5a3d30')}${ml('M-4 -78V-81', MK, 5)}
+      ${ml('M31 -48L22 -44', MK, 4.4)}${ml('M31 -48L22 -44', '#d9912a', 2)}<circle cx="12" cy="-41" r="11" fill="#dff1ff" stroke="${MK}" stroke-width="7"/><circle cx="12" cy="-41" r="11" fill="#dff1ff" stroke="#ffc83d" stroke-width="3"/>
+      ${meye(-13, -40)}${meye(12, -41, 5, 6.6)}${ml('M5.500 -46.500C6.500 -48 8 -49 9.500 -49.400', '#fff', 1.800)}`;
+  },
+  // 골동품상: 길쭉한 육각 몸, 긴 수염, 작은 안경
+  antique() {
+    const BD = 'M0 -98L23 -84V-10L0 0L-23 -10V-84Z', BR = 'M-19 -56C-10 -61 10 -61 19 -56C21 -40 14 -20 2 -6C1 -5 -1 -5 -2 -6C-14 -20 -21 -40 -19 -56Z', HT = 'M-15 -92L-12 -111C-7 -114.500 7 -114.500 12 -111L15 -92C8 -87.500 -8 -87.500 -15 -92Z';
+    return `${mo(BD, '#a898c4')}${mf('M0 -98L23 -84V-10L0 0C8 -20 10 -70 0 -98Z', '#7f6f9e')}
+      ${mo(BR, '#f3eee2', 4.6)}${mf('M12 -58.700C15 -58 17.500 -57 19 -56C21 -40 14 -20 2 -6C1 -5 -1 -5 -2 -6C8 -22 13 -40 12 -58.700Z', '#d2c8b6')}${ml('M-8 -48C-8 -38 -5 -28 -1 -20M4 -49C4 -42 3 -36 1 -30', '#c4b8a3', 1.8)}
+      ${mf('M-1 -57C-5 -61 -12 -60 -15 -54C-10 -51 -4 -52 -1 -55C2 -52 8 -51 13 -54C10 -60 3 -61 -1 -57Z', '#fff')}
+      <g fill="#fff6dc" stroke="${MK}" stroke-width="5"><circle cx="-9.500" cy="-68" r="6.600"/><circle cx="9.500" cy="-68" r="6.600"/></g><g fill="#fff6dc" stroke="#ffc83d" stroke-width="2.200"><circle cx="-9.500" cy="-68" r="6.600"/><circle cx="9.500" cy="-68" r="6.600"/></g>${ml('M-2.900 -69C-1 -70.500 1 -70.500 2.900 -69', '#ffc83d', 2.2)}
+      ${meye(-9.5, -67.5, 2.3, 3.3)}${meye(9.5, -67.5, 2.3, 3.3)}${ml('M-16 -79C-13 -82 -8 -82 -5 -79.500M16 -79C13 -82 8 -82 5 -79.500', '#f3eee2', 3.4)}
+      ${mo(HT, '#5b3f7a')}${mf('M4 -113.500C8 -113 10.500 -112 12 -111L15 -92C12 -90 8 -89 4 -88.700C7 -96 7 -106 4 -113.500Z', '#432d5e')}${ml('M0 -113C6 -118 14 -116 17 -106', MK, 4)}${ml('M0 -113C6 -118 14 -116 17 -106', '#ffc83d', 1.8)}${mo('M14.500 -107H19.500L20.500 -97H13.500Z', '#ffc83d', 4)}`;
+  },
+};
+const MCVB = { barter: '-43 -73 78 78', black: '-51 -101 102 106', smith: '-40 -86 80 80', antique: '-35 -121 70 70' };   // 작은 얼굴로 자르는 자리
+const MC_IC = (n, id) => `<svg viewBox="${MCVB[id = id || C.S.mc.id]}" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${MCM[id](1)}</svg>`;
+/* 장면 (창 위쪽): 374 x 170, 가운데에 주인공. 바탕은 양옆으로 더 그려 두고 meet 로 맞춰, 낮은 창에서는 장면이 통째로 작아지고 옆 풍경이 더 보인다 (왼쪽 위는 이름, 오른쪽 위는 닫기 자리로 비움) */
+const mcSvg = (defs, body, cls = '') => `<svg class="sc-bg mc-sv ${cls}" viewBox="0 0 374 170" preserveAspectRatio="xMidYMax meet" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
+const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
+const GDK = ['#c3ccdc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 어두운 장면 위의 등급 색
+// 장면 속 물건 하나: (x, y) = 아랫면 가운데, n = 크기. 파츠는 등급 색 판, 아이템은 그림 그대로
+function mcThing(it, x, y, n) {
+  const at = `translate(${(x - n / 2).toFixed(1)} ${(y - n).toFixed(1)})`;
+  if (it.bd) return `<g transform="translate(${(x - n / 2).toFixed(1)} ${(y - n * .95).toFixed(1)}) scale(${(n / 24).toFixed(3)})" style="color:#0c101c">${BDL(it.bd)}</g>`;   // 보자기
+  if (it.kind === 'p') { const c = GDK[it.g], z = n / 24; return `<g transform="${at}" style="color:${c}"><rect x="0" y="0" width="${n}" height="${n}" rx="${n * .16}" fill="${MK}" stroke="${MK}" stroke-width="5"/><rect x="0" y="0" width="${n}" height="${n}" rx="${n * .16}" fill="#232c48"/><rect x="0" y="0" width="${n}" height="${n}" rx="${n * .16}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2"/><g transform="translate(${n * .14} ${n * .14}) scale(${(z * .72).toFixed(3)})">${partIcon(it.id, 24)}</g></g>`; }
+  const id = it.kind === 't' ? 'gold' : it.id; return `<g transform="translate(${(x - n / 2).toFixed(1)} ${(y - n * (ITBOT[id] || 23) / 24).toFixed(1)}) scale(${(n / 24).toFixed(3)})" style="--c:${ITCOL[id]}">${ITIC[id]}</g>`;
+}
+// 물물교환: 노을 진 언덕길의 돗자리, 투박한 장터 접시저울. a: 저울 기울기(도, + 는 상인 쪽이 무거움), a0: 앞의 기울기 (거기서 이어 움직임)
+function barterScene(left, right, a, a0, full) {
+  const P = [[0, 0, 40]], L2 = [[-20, 0, 33], [19, 0, 33]], L3 = [[-24, 0, 29], [24, 0, 29], [0, 0, 32]], n = right.length, at = n === 1 ? P : n === 2 ? L2 : L3;
+  const pan = (x, s, inner) => `<g class="mc-pn" style="--y1:${(-s * 84 * Math.sin(a * Math.PI / 180)).toFixed(1)}px;--y0:${(-s * 84 * Math.sin(a0 * Math.PI / 180)).toFixed(1)}px"><g transform="translate(${x} 0)">${ml('M0 118V104', MK, 11)}${ml('M0 118V104', '#8a5c42', 5)}${inner}${mo('M-41 95H41C38 106 24 111 0 111S-38 106 -41 95Z', '#b57f58')}${mf('M41 95C38 106 24 111 0 111C-6 111 -11 110.700 -16 110C8 109 20 104 24 95Z', '#7d5340')}${mf('M-41 95H41L40 98.500H-40Z', '#e0ac7c')}</g></g>`;
+  return mcSvg(`<linearGradient id="mbS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2140"/><stop offset=".42" stop-color="#43315a"/><stop offset=".74" stop-color="#9a5054"/><stop offset="1" stop-color="#e59457"/></linearGradient>${LGT('mbL', 58, 92, 200, [[0, '#ffc277', .55], [.35, '#ff9a55', .22], [1, '#ff9a55', 0]])}`,
+    `<path fill="url(#mbS)" d="M-300 -60H674V108H-300Z"/><circle cx="58" cy="90" r="25" fill="#ffdf9b"/><path fill="#5a3b56" d="M-300 104C-180 78 -90 84 -10 92C60 100 120 84 200 80S340 86 420 78S600 90 674 84V120H-300Z"/><circle cx="58" cy="90" r="200" fill="url(#mbL)"/>
+     <path fill="#33293f" d="M-300 108C-160 112 -60 112 40 105S250 100 374 110S560 116 674 106V260H-300Z"/><path fill="#4b3a49" d="M330 105C300 108 306 113 268 118S80 140 60 260H330C300 200 290 140 330 124S352 104 330 105Z"/>
+     <path fill="#0c101c" fill-opacity=".3" d="M70 143H304L322 160H52Z"/><path fill="#d2a26f" d="M74 136H300L318 154H56Z"/><path fill="#a87350" d="M56 154H318V157.500H56Z"/><path fill="#5f9184" d="M74 136H86L70 154H56ZM300 136H288L304 154H318Z"/><path stroke="#b9875a" stroke-width="1.600" d="M80 141.500H294M75 147H299"/>
+     <g transform="translate(188 113)">${MCM.barter()}</g>
+     ${mo('M158 152L166 124H208L216 152Z', '#a87350')}${mf('M208 124L216 152H190C197 144 200 134 199 124Z', '#6b4635')}${mf('M166 124H208L209 128H165Z', '#cf9a6e')}${mf('M175 130H199L202 148H172Z', '#2b2233')}${ml('M187 147v-3M177.500 145l1.600-2.600M196.500 145l-1.600-2.600', '#e0ac7c', 1.8)}
+     <g class="mc-bm" style="--a1:${(-a).toFixed(2)}deg;--a0:${(-a0).toFixed(2)}deg">${ml('M187 120V139', full ? '#7af0c1' : '#ffc83d', 3)}${mo('M96 115.500L187 113L278 115.500V122.500L187 125L96 122.500Z', '#8a5c42')}${mf('M96 119.500H278V122.500L187 125L96 122.500Z', '#5e3f31')}<circle cx="187" cy="119" r="6.500" fill="#66749a" stroke="${MK}" stroke-width="2.600"/><path d="M184.500 117.500l3-1.200" stroke="#d5deef" stroke-width="1.800"/></g>
+     ${pan(103, -1, left ? mcThing(left, 0, 95, 40) : '')}${pan(271, 1, right.slice(0, 3).map((it, i) => mcThing(it, at[i][0], 95 - at[i][1], at[i][2])).join(''))}`);
+}
+// 등불: (x, y) = 바닥 가운데. c 불빛 색
+const mcLamp = (x, y, z, c, hang) => `<g transform="translate(${x} ${y}) scale(${z})">${hang ? ml('M0 -34V-46', MK, 3) : ''}${ml('M-7 -30C-7 -40 7 -40 7 -30', MK, 5)}${ml('M-7 -30C-7 -40 7 -40 7 -30', '#66749a', 2)}${mo('M-9 -26H9L11 -5H-11Z', c, 5)}${mf('M-4.500 -8C-6 -15 0 -17 0 -23C4 -18 7 -13 4 -8Z', '#fff')}${ml('M-4.700 -26L-5.500 -5M4.700 -26L5.500 -5', MK, 1.6)}${mo('M-11 -31H11L9 -25H-9Z', '#66749a', 5)}${mo('M-12 -6H12V0H-12Z', '#46526f', 5)}</g>`;
+// 암시장: 좁은 뒷골목, 초록 등불 하나. 펼친 외투 안쪽에 파는 파츠 둘 (o: { it, done 팔림, out 입고 안 됨, fl 흠집 })
+function blackScene(goods) {
+  const wing = (s, lin) => `<g transform="translate(187 0) scale(${s} 1)">${mo('M16 72C36 60 70 54 104 57C108 86 116 122 130 146C98 160 46 163 14 159Z', '#46557f')}${mf('M20 79C38 68 68 62 97 65C101 92 108 118 119 141C92 151 48 154 18 151Z', lin)}${mf('M20 79C38 68 68 62 97 65L98 73C68 70 40 76 19 88Z', '#0c101c', 'fill-opacity=".28"')}${ml('M112 143C90 151 52 154 20 152', '#0c101c', 1.6, 'stroke-opacity=".35"')}</g>`;
+  const hung = (o, x) => {
+    const n = 46, y0 = 72, y = 84, hook = `${ml(`M${x} ${y0}V${y - 1}`, MK, 4.4)}${ml(`M${x} ${y0}V${y - 1}`, '#ead09b', 2)}`, pin = `<circle cx="${x}" cy="${y0}" r="3.200" fill="#ffc83d" stroke="${MK}" stroke-width="2"/>`;
+    if (!o) return '';
+    if (o.done) return `${ml(`M${x} ${y0}C${x + 2} 80 ${x - 3} 86 ${x} 92C${x + 3} 98 ${x + 9} 94 ${x + 6} 90`, MK, 4.4)}${ml(`M${x} ${y0}C${x + 2} 80 ${x - 3} 86 ${x} 92C${x + 3} 98 ${x + 9} 94 ${x + 6} 90`, '#ead09b', 2)}${pin}`;   // 팔림: 빈 끈만
+    const box = `M${x - n / 2 + 7} ${y}h${n - 14}a7 7 0 0 1 7 7v${n - 14}a7 7 0 0 1-7 7h-${n - 14}a7 7 0 0 1-7-7v-${n - 14}a7 7 0 0 1 7-7z`;
+    if (o.out) return `<g opacity=".8">${ml(box, '#9fc9bd', 1.8, 'stroke-dasharray="5 4.500"')}<g transform="translate(${x - 12} ${y + 10})" style="color:#9fc9bd">${BRINK_SVG(24)}</g></g>${pin}`;   // 밀수로 안 들어옴: 점선 자리에 천칭 (목록의 빈칸과 같은 표시)
+    return `<g class="mc-hg" style="transform-origin:${x}px ${y0}px;--h:${o.fl ? 5 : 0}deg">${hook}${mcThing(o.it, x, y + n, n)}${o.fl ? ml(`M${x + 9} ${y - 1}L${x + 1} ${y + 15}L${x + 10} ${y + 23}L${x - 4} ${y + 47}`, MK, 5) + ml(`M${x + 9} ${y}L${x + 1} ${y + 15}L${x + 10} ${y + 23}L${x - 4} ${y + 46}`, '#ff5d5d', 2) : ''}</g>${pin}`;   // 흠집: 기울고 금이 감
+  };
+  const HD = 'M185 12C193 11 197 16 201 22C213 40 224 60 230 80C214 90 160 90 144 80C151 60 164 34 177 16C179 13.500 182 12 185 12Z';
+  return mcSvg(`${LGT('mkL', 24, 100, 210, [[0, '#7ff0a6', .55], [.3, '#4fbf86', .24], [.7, '#2f7a68', .08], [1, '#2f7a68', 0]])}${LGT('mkE', 187, 62, 34, [[0, '#a6ffbf', .4], [1, '#a6ffbf', 0]])}<linearGradient id="mkS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2440"/><stop offset="1" stop-color="#34406a"/></linearGradient>`,
+    `<path fill="url(#mkS)" d="M-300 -60H674V140H-300Z"/><path fill="#202842" d="M60 -60H134V140H60ZM246 -60H320V140H246Z"/><path fill="#2a3452" d="M134 40H160V140H134ZM218 58H246V140H218Z"/><path fill="#171d31" d="M-300 -60H72L96 142H-300ZM674 -60H304L282 142H674Z"/>
+     <g fill="#212942">${BRK([[8, 52, 22], [-30, 64, 26], [34, 66, 18], [318, 48, 24], [330, 62, 30], [312, 92, 20], [346, 106, 26], [-64, 96, 30], [-104, 60, 24], [390, 74, 26], [424, 98, 24]])}</g>
+     <path fill="#10152a" d="M-300 140H674V260H-300Z"/><path fill="#1a2138" d="M96 140H282L330 260H40Z"/><circle cx="24" cy="100" r="210" fill="url(#mkL)"/>
+     ${mo('M-4 126H52V158H-4Z', '#6b4a38')}${mf('M-4 126H52V131H-4Z', '#a6825a')}${mf('M30 131H52V158H30Z', '#4c3327')}${ml('M-2 144H50', '#4c3327', 2)}${mcLamp(24, 126, 1.05, '#8ff0ae')}
+     ${wing(-1, '#3b7a6d')}${wing(1, '#2a5a58')}${mo('M158 78H216L226 160H148Z', '#2a3452')}${mf('M196 78H216L226 160H192Z', '#1f2741')}${ml('M187 92V158', MK, 2.4)}<path fill="#ffc83d" d="M183 104h8v4h-8zM183 122h8v4h-8zM183 140h8v4h-8z"/>
+     ${mo(HD, '#46557f')}${mf('M185 12C193 11 197 16 201 22C213 40 224 60 230 80C222 85 207 87.300 192 87.700C208 70 208 36 185 12Z', '#323e61')}${mf('M187 34C202 34 213 52 214 66C214.500 76 202 82 187 82S159.500 76 160 66C161 52 172 34 187 34Z', '#5b6b98')}${mf('M187 40C199 40 208 54 209 65C209.500 73 200 77 187 77S164.500 73 165 65C166 54 175 40 187 40Z', MK)}<circle cx="187" cy="62" r="34" fill="url(#mkE)"/>${MCE.black(187, 62, 1.12)}
+     ${hung(goods[0], 120)}${hung(goods[1], 254)}<circle cx="82" cy="58" r="8.500" fill="#5b6b98" stroke="${MK}" stroke-width="3"/><circle cx="292" cy="58" r="8.500" fill="#46557f" stroke="${MK}" stroke-width="3"/>`);
+}
+// 장인: 작업대 위 스탠드 불빛 하나, 맡긴 것이 그 아래. inner: 불빛 아래 놓을 그림 (가운데 x 236, 바닥 y 130)
+function smithScene(inner) {
+  const dr = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) dr.push([-34 + c * 26, 60 + r * 22]);
+  return mcSvg(`${LGT('msL', 236, 100, 190, [[0, '#ffe3a0', .42], [.35, '#e8b468', .18], [1, '#e8b468', 0]])}<linearGradient id="msC" gradientUnits="userSpaceOnUse" x1="0" y1="72" x2="0" y2="132"><stop offset="0" stop-color="#ffedbd" stop-opacity=".6"/><stop offset="1" stop-color="#ffedbd" stop-opacity=".16"/></linearGradient>`,
+    `<path fill="#1b2238" d="M-300 -60H674V260H-300Z"/><path fill="#232c48" d="M-40 52H74V128H-40Z"/><path fill="#2c3657" d="${dr.map(([x, y]) => `M${x} ${y}h22v18h-22z`).join('')}"/><path fill="#4d5a7c" d="${dr.map(([x, y]) => `M${x + 8} ${y + 8}h6v2.500h-6z`).join('')}"/>
+     <circle cx="236" cy="100" r="190" fill="url(#msL)"/><g transform="translate(112 141) scale(1.14)">${MCM.smith()}</g>
+     <path fill="#6b4635" d="M-300 128H674V260H-300Z"/><path fill="#a87350" d="M-300 124H674V142H-300Z"/><path fill="#cf9a6e" d="M-300 124H674V127H-300Z"/><path stroke="#0c101c" stroke-width="3" d="M-300 124H674"/><path fill="#0c101c" fill-opacity=".22" d="M-300 142H674V146H-300Z"/>
+     <path fill="#0c101c" fill-opacity=".22" d="M170 139H304L307 142H167Z"/><path fill="#3f7565" d="M182 126H290L302 139H170Z"/><path stroke="#5f9184" stroke-width="1.500" d="M188 129H284L292 136H180Z"/>
+     <path fill="url(#msC)" d="M221 73L262 70L300 134H172Z"/>${inner}
+     ${mo('M292 118H324V125H292Z', '#46526f')}${ml('M309 116L328 88L262 56', MK, 9.5)}${ml('M309 116L328 88L262 56', '#8191b5', 4)}<circle cx="328" cy="88" r="5" fill="#ffc83d" stroke="${MK}" stroke-width="2.600"/>
+     ${mf('M221 74C229 79 256 77 263 70L258 68L226 71Z', '#fff1c4')}${mo('M218 74C220 58 232 47 246 46C258 46 266 57 266 70C250 68 232 69 218 74Z', '#66749a')}${mf('M246 46C258 46 266 57 266 70C260 69.200 254 69 248 69.200C253 62 252 52 246 46Z', '#46526f')}${ml('M226 64C228 58 232 54 237 52', '#aebbd6', 2.2)}`);
+}
+/* 골동품상의 수레 (장면 좌표: 계산대 윗면 y 104, 칸 셋의 가운데 x 180 · 234 · 288). arts: 물건 그림 셋 (24 단위 그림의 SVG 글자, 아랫면 y 22. 없으면 MCJ 의 잡동사니, null 이면 팔린 자리 = 빈 방석) */
+const MCJ = [
+  `${mo('M9 5H15L14.300 8C18.500 9.500 20 12.500 20 15C20 19 17.500 22 15 22H9C6.500 22 4 19 4 15C4 12.500 5.500 9.500 9.700 8Z', '#6a9cc0', 2.4)}${mf('M14.300 8C18.500 9.500 20 12.500 20 15C20 19 17.500 22 15 22H12.500C16.500 18 16.500 12 13 8Z', '#46708f')}${ml('M4.600 13.500C8 15.500 16 15.500 19.400 13.500', '#f3eee2', 1.600)}`,
+  `${mo('M6 19.500H18L19.500 22H4.500Z', '#a87350', 2.4)}${mo('M12 3.500A8 8 0 1 1 11.900 3.500Z', '#d9a24a', 2.4)}<circle cx="12" cy="11.500" r="5.200" fill="#f6eedb"/>${ml('M12 8.300V11.500L14.300 13', MK, 1.400)}`,
+  `${mo('M10.500 9H13.500V19H10.500Z', '#c98f3c', 2.4)}${mo('M7 19H17L18.500 22H5.500Z', '#d9a24a', 2.4)}${mo('M9 7H15V9.500H9Z', '#d9a24a', 2.4)}${mf('M12 1C14 3.500 14 5.500 12 6.500C10 5.500 10 3.500 12 1Z', '#ffe2a0')}`,
+];
+function mcCart(arts) {
+  const wheel = (x) => `<g transform="translate(${x} 148)"><circle r="15" fill="#3a2a35" stroke="${MK}" stroke-width="9"/><circle r="15" fill="#3a2a35" stroke="#a87350" stroke-width="4"/>${ml('M-13 0H13M0 -13V13M-9 -9L9 9M-9 9L9 -9', '#a87350', 2.6)}<circle r="4" fill="#d9a24a" stroke="${MK}" stroke-width="2"/></g>`;
+  let aw = '', cr = '', ed = ''; const X = [132, 166.700, 201.400, 236, 270.700, 305.400, 340], top = [146, 175.300, 204.700, 234, 263.300, 292.700, 322];
+  for (let i = 0; i < 6; i++) { const d = `M${top[i]} 38H${top[i + 1]}L${X[i + 1]} 60a17.300 9 0 0 1-34.700 0Z`; if (i % 2) cr += d; else aw += d; ed += `M${X[i]} 60a17.300 9 0 0 0 34.700 0`; }
+  const it = [0, 1, 2].map((i) => { const x = 180 + i * 54, a = arts === undefined || arts[i] === undefined ? MCJ[i] : arts[i];
+    return `${mo(`M${x - 17} 105C${x - 19} 98 ${x - 16} 96.500 ${x - 13} 97H${x + 13}C${x + 16} 96.500 ${x + 19} 98 ${x + 17} 105Z`, '#8c4a63', 4)}${mf(`M${x - 14} 98H${x + 14}V100H${x - 14}Z`, '#b56b83')}${a ? `<g transform="translate(${x - 17.4} 67) scale(1.450)">${a}</g>` : ''}`; }).join('');
+  return `${wheel(172)}${wheel(296)}${mo('M146 108H322L316 142H152Z', '#8a5c42')}${mf('M262 108H322L316 142H256Z', '#6b4635')}${ml('M150 125H318', '#5a3d30', 2)}
+    ${mf('M150 56H318V106H150Z', MK)}${mf('M154 56H314V104H154Z', '#2c2145')}${mf('M154 56H314V70H154Z', '#1f1733')}${mo('M146 50H153V106H146ZM315 50H322V106H315Z', '#a87350', 5)}${it}
+    ${mo('M136 103H332V110H136Z', '#cf9a6e')}${mf('M136 106.500H332V110H136Z', '#a87350')}
+    <path fill="none" stroke="${MK}" stroke-width="6" d="${aw}${cr}"/><path fill="#6f4f97" d="${aw}"/><path fill="#efe4cf" d="${cr}"/><path fill="${MK}" fill-opacity=".14" d="M132.900 54H339.100L340 60H132Z"/><path stroke="${MK}" stroke-width="2.600" d="${ed}"/>${mo('M142 33H326V39H142Z', '#a87350', 5)}`;
+}
+// 골동품상 (T68d 에서 씀): 달밤에 문을 연 포장마차 수레, 보랏빛 등
+function antiqueScene(arts) {
+  return mcSvg(`<linearGradient id="maS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a32"/><stop offset="1" stop-color="#37406e"/></linearGradient>${LGT('maL', 132, 88, 160, [[0, '#c9a2ff', .6], [.3, '#9a70e0', .26], [1, '#7a55c0', 0]])}${LGT('maM', 166, 40, 84, [[0, '#ffe7b8', .4], [1, '#ffe7b8', 0]])}`,
+    `<path fill="url(#maS)" d="M-300 -60H674V140H-300Z"/><path fill="#56648c" d="M30 52l1.800 2.700-1.800 2.700-1.800-2.700zM52 84l1.400 2-1.400 2-1.400-2zM350 62l1.800 2.700-1.800 2.700-1.800-2.700zM128 14l1.500 2.200-1.500 2.200-1.500-2.200zM-30 40l1.800 2.700-1.800 2.700-1.800-2.700zM400 34l1.800 2.700-1.800 2.700-1.800-2.700zM364 96l1.300 2-1.300 2-1.300-2z"/>
+     <circle cx="132" cy="88" r="160" fill="url(#maL)"/><circle cx="166" cy="40" r="84" fill="url(#maM)"/><circle cx="166" cy="40" r="25" fill="#f7ecce"/><path fill="#e2d3ab" d="M174.500 16.500A25 25 0 0 1 146.500 55.600A31 31 0 0 0 174.500 16.500Z"/>
+     <path fill="#252d50" d="M-300 118C-160 96 -60 98 40 112S260 104 374 112S560 100 674 116V200H-300Z"/><path fill="#1a2038" d="M-300 138C-100 130 60 132 187 134S480 132 674 138V260H-300Z"/>
+     <path fill="#0c101c" fill-opacity=".34" d="M56 157C80 152 330 152 346 158C330 166 80 166 56 157Z"/>
+     <g transform="translate(24.500 23) scale(.868)">${mcCart(arts)}${ml('M142 50H126V58', MK, 6)}${ml('M142 50H126V58', '#a87350', 2.6)}${mcLamp(126, 96, .95, '#c9a2ff')}<g transform="translate(84 158) scale(.97)">${MCM.antique()}</g></g>`);
+}
+/* 정비 화면에 찾아온 모습: 240 x 134 (가운데 0, 바닥 0). 짐을 풀어 자리를 폈다 */
+const MCS = {
+  barter: () => `${mf('M-104 2H104L112 9H-112Z', MK, 'fill-opacity=".16"')}${mo('M-96 -9H96L108 5H-108Z', '#d2a26f', 5)}${mf('M-96 -9H-84L-95 5H-108ZM96 -9H84L95 5H108Z', '#5f9184')}${ml('M-88 -4.500H88M-92 .500H92', '#b9875a', 1.500)}<g transform="translate(-26 -2)"><g class="mc-bo">${MCM.barter()}</g></g><g transform="translate(47 -38) scale(1.600)" style="color:${MK}">${BDL('heavy')}</g><g transform="translate(76 -23) scale(1.080)">${MCJ[0]}</g>`,
+  black: () => `${mf('M-96 0C-90 -5 92 -5 98 1C92 9 -90 9 -96 0Z', MK, 'fill-opacity=".16"')}<defs>${LGT('mgB', -66, -44, 58, [[0, '#4fe08a', .5], [.45, '#4fe08a', .2], [1, '#4fe08a', 0]])}</defs><circle cx="-66" cy="-44" r="58" fill="url(#mgB)"/>${mo('M-90 -26H-42V3H-90Z', '#8a5c42')}${mf('M-90 -26H-42V-21H-90Z', '#cf9a6e')}${mf('M-60 -21H-42V3H-60Z', '#6b4635')}${ml('M-88 -9H-44', '#5a3d30', 2)}${mcLamp(-66, -26, 1.05, '#8ff0ae')}<g class="mc-bo">${MCM.black()}</g>
+    ${ml('M64 -28V-34H82V-28', MK, 7)}${ml('M64 -28V-34H82V-28', '#d9912a', 2.6)}${mo('M50 -28H96V3H50Z', '#6d4a63')}${mf('M80 -28H96V3H76C80 -8 82 -18 80 -28Z', '#50344a')}${mf('M50 -28H56V3H50ZM90 -28H96V3H90Z', '#a87350')}${mf('M69 -16H77V-9H69Z', '#ffc83d')}`,
+  smith: () => `${mf('M-92 1C-86 -4 100 -4 108 1C100 9 -86 9 -92 1Z', MK, 'fill-opacity=".16"')}<g transform="translate(-50 2)"><g class="mc-bo">${MCM.smith()}</g></g>
+    ${ml('M18 0L46 -34M94 0L66 -34', MK, 9)}${ml('M18 0L46 -34M94 0L66 -34', '#8a5c42', 4)}<path fill="#ffe3a0" fill-opacity=".5" d="M41 -74L62 -77L84 -40H22Z"/>${mo('M6 -40H106V-32H6Z', '#cf9a6e')}${mf('M6 -35.500H106V-32H6Z', '#a87350')}
+    <g transform="translate(37 -65) scale(1.150)"><path d="${GEAR_D}" fill="#8191b5" fill-rule="evenodd" stroke="${MK}" stroke-width="4"/><path d="${GEAR_D}" fill="#aebbd6" fill-rule="evenodd"/></g>
+    ${mo('M84 -46H102V-41H84Z', '#46526f', 5)}${ml('M93 -46L102 -66L64 -86', MK, 8)}${ml('M93 -46L102 -66L64 -86', '#8191b5', 3.200)}<circle cx="102" cy="-66" r="3.600" fill="#ffc83d" stroke="${MK}" stroke-width="2.200"/>${mo('M38 -72C40 -84 47 -91 56 -91C64 -91 68 -84 68 -75C58 -77 46 -76 38 -72Z', '#66749a', 5)}${mf('M56 -91C64 -91 68 -84 68 -75C64.500 -75.700 61 -76 57 -75.900C60 -81 60 -87 56 -91Z', '#46526f')}`,
+  antique: () => `${mf('M-104 1C-98 -4 100 -4 108 1C100 9 -98 9 -104 1Z', MK, 'fill-opacity=".16"')}<defs>${LGT('mgA', -47, -50, 52, [[0, '#a071ff', .5], [.45, '#a071ff', .2], [1, '#a071ff', 0]])}</defs><circle cx="-47" cy="-50" r="52" fill="url(#mgA)"/><g transform="translate(-146 -112) scale(.780 .760)">${mcCart()}${ml('M142 50H126V58', MK, 6)}${ml('M142 50H126V58', '#a87350', 2.6)}${mcLamp(126, 96, .95, '#c9a2ff')}</g><g transform="translate(-80 4) scale(.930)"><g class="mc-bo">${MCM.antique()}</g></g>`,
+};
+// 보자기 (24 단위, 아이템 그림 ITIC 와 같은 말투): 겉모양 셋 = 울퉁불퉁 · 묵직함 · 짤랑거림
+const BDL = (() => {
+  const B = { lump: 'M4.300 13C2.100 15.200 2 19.600 4.700 21.300C7 22.600 9 21.300 12 22C15.400 22.600 18.600 22.700 20.200 20.400C21.900 17.900 21.500 15.400 19.700 13.700C20 11.300 17.600 9.900 15.500 10.600L12 8.700L8.700 10.500C6.400 9.500 4.500 10.800 4.300 13Z', heavy: 'M6.500 10.600C3.200 12 1.700 16.800 1.800 20.400C1.900 21.600 2.700 22.200 3.900 22.200H20.100C21.300 22.200 22.100 21.600 22.200 20.400C22.300 16.800 20.800 12 17.500 10.600L12 8.700Z', jingle: 'M12 8.700C7.400 9.600 5 13 5.100 16.400C5.300 20.100 8.100 22.200 12 22.200S18.700 20.100 18.900 16.400C19 13 16.600 9.600 12 8.700Z' };
+  const S = { lump: 'M15.500 10.600C17.600 9.900 20 11.300 19.700 13.700C21.500 15.400 21.900 17.900 20.200 20.400C18.600 22.700 15.400 22.600 12 22C16.500 19.500 17.300 15 15.500 10.600Z', heavy: 'M17.500 10.600C20.800 12 22.300 16.800 22.200 20.400C22.100 21.600 21.300 22.200 20.100 22.200H14C17.500 19 18.500 14.500 17.500 10.600Z', jingle: 'M14.800 9.700C17.500 11 19 13.700 18.900 16.400C18.700 20.100 15.900 22.200 12 22.200C16 19.500 16.800 14 14.800 9.700Z' };
+  const X = { lump: ml('M7 15.500c.6-1.400 1.800-2 3.200-1.800M12.500 18.500c1-.8 2.200-.9 3.200-.2', '#2c4a45', 1.1), heavy: ml('M5 18.700C9 20 15 20 19 18.700', '#2c4a45', 1.1), jingle: ml('M2.600 12.700C1.700 15 1.700 17.500 2.600 19.800M21.400 12.700C22.300 15 22.300 17.500 21.400 19.800', '#ffc83d', 1.500) };
+  const EAR = 'M12 8.700C10.500 9 7.700 8 6.700 6.800C5.500 5.200 6.200 3 8 2.600C10 2.300 11.500 4.700 12 8.700C12.500 4.700 14 2.300 16 2.600C17.800 3 18.500 5.200 17.300 6.800C16.300 8 13.500 9 12 8.700Z';
+  return (k) => `${ml(B[k] + EAR, 'currentColor', 3)}${mf(B[k], '#6aa294')}${mf(S[k], '#456d66')}${X[k]}${mf(EAR, '#6aa294')}${ml('M9 4.800C10.200 5.600 11.200 7 12 8.700C12.800 7 13.800 5.600 15 4.800', '#2c4a45', 1)}<ellipse cx="12" cy="9" rx="2.300" ry="1.600" fill="#ead09b" stroke="#2c4a45" stroke-width="1"/>`;
+})();
+const BUNDLE_IC = (n, k = 'lump') => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${BDL(k)}</svg>`;
 /* ---------- 찾아오는 상인 (T68, core MERCH) ----------
-   웨이브를 막은 뒤 가끔 정비 화면에 찾아온다: 정비 카드에 줄 하나(누르면 창). 그림은 그림1 태스크에서 (지금은 임시 아이콘).
+   웨이브를 막은 뒤 가끔 정비 화면에 찾아온다: 정비 카드 위에 상인이 자리를 펴고(ui guestSync) 카드에 줄 하나, 누르면 창. 창 위쪽은 상인마다 장면 하나 (그림은 위의 '상인 그림').
    물물교환 (T68a, core BARTER): 위는 상인의 물건(고르기), 아래는 내 인벤토리(눌러 올리기: 쌓인 것은 처음에 모자란 만큼, 그다음 하나씩, 다 올렸으면 내림), 올린 값이 차면 바꾸기 */
-const MC_NAME = { barter: '물물교환 상인', black: '암시장 상인', smith: '장인' };
-const MC_IC = (n, id) => (id = id || (C.S && C.S.mc && C.S.mc.id)) === 'smith'
-  ? `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M4 20l9-9M11 5l4-2 6 6-2 4z" fill="currentColor" fill-opacity=".16"/><path d="M11 5l8 8"/></svg>`   // 임시: 망치 (장인)
-  : id === 'black'
-  ? `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M15.500 3.500a8.500 8.500 0 1 0 5 14.500 7 7 0 0 1-5-14.500z" fill="currentColor" fill-opacity=".16"/><path d="M14 10.500l2 2.500-2 2.500-2-2.500z"/></svg>`   // 임시: 초승달과 ◆ (암시장)
-  : `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M4 9h13l-3.500-3.500M20 15H7l3.500 3.500"/></svg>`;   // 임시: 주고받는 두 화살 (그림1 에서 바꿈)
-const BUNDLE_IC = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M5.500 11c-1.500 2.500-1.500 7 1 8.500 3 1.500 8 1.500 11 0 2.500-1.500 2.500-6 1-8.500z" fill="currentColor" fill-opacity=".16"/><path d="M8.500 11 12 8l3.500 3M12 8 9.500 4.500M12 8l2.500-3.500"/></svg>`;   // 임시: 매듭 지은 보자기
 const MC_LOOK = { lump: ['울퉁불퉁한 보자기', '만져 보면 울퉁불퉁합니다.', 'stonetap'], heavy: ['묵직한 보자기', '들어 보면 묵직합니다.', 'vlock'], jingle: ['짤랑거리는 보자기', '흔들면 짤랑거립니다.', 'coin'] };   // 겉모양 (종류만 짐작): 이름, 한 줄, 흔들 때 소리
 const MC_Q = ['시시한', '괜찮은', '대박'];
 let mcUI = false, mcSel = -1, mcOff = {};   // 창, 고른 상인의 물건 (번호 또는 'b' 보자기, -1 없음), 올린 물건 { 인벤토리 칸: 수 }
@@ -3918,7 +4092,7 @@ const mcNew = () => { const S = C.S; return !!S && !!S.mc && !S.mc.seen && !C.mc
 function mcRow() {   // 정비 카드의 줄
   const S = C.S; if (!S || !S.mc || C.mcNo()) return '';
   const tx = S.mc.pend ? '에게 맡긴 파츠를 고르세요' : S.mc.id === 'black' && !S.mc.stay ? '이 이번 정비까지 머뭅니다' : '이 찾아왔습니다';   // 암시장 (T68b): 정비 두 번. 장인 (T68c): 값을 내고 아직 안 고름
-  return `<button type="button" class="wr-bk wr-mc${S.mc.seen && !S.mc.pend ? '' : ' new'}" data-act="mcOpen" aria-label="${MC_NAME[S.mc.id]} 열기"><span class="mc-ic">${MC_IC(16)}</span><span><b>${MC_NAME[S.mc.id]}</b>${tx}</span><i aria-hidden="true">›</i></button>`;
+  return `<button type="button" class="wr-bk wr-mc${S.mc.seen && !S.mc.pend ? '' : ' new'}" data-act="mcOpen" aria-label="${MC_NAME[S.mc.id]} 열기"><span class="mc-ic">${MC_IC(24)}</span><span><b>${MC_NAME[S.mc.id]}</b>${tx}</span><i aria-hidden="true">›</i></button>`;
 }
 function mcOffList() { const S = C.S, L = []; for (const k in mcOff) { const i = +k, it = S.inv[i], n = Math.min(mcOff[k], it ? C.mcCnt(it) : 0); if (n >= 1 && C.mcUnit(it)) L.push([i, n]); } return L; }
 function mcOffVal() { return mcOffList().reduce((a, [i, n]) => a + C.barterVal(C.S.inv[i], n), 0); }
@@ -3926,19 +4100,25 @@ const mcGood = (k) => { const M = C.S.mc; return k === 'b' ? M.b : k >= 0 ? M.g[
 function mcPic(o, n) { const it = C.mcGoodItem(o); return o.k === 'p' ? partIcon(o.id, n - 4) + spMark(o.id) : itemPicN(it, n); }
 const mcItName = (it) => (it.kind === 'p' ? C.PARTS[it.id].name : itemName(it));
 const mcWantName = (k) => (k[0] === 'p' && k.length === 2 ? `${GR[+k[1]]} 파츠` : itemName({ kind: 'i', id: k }));
+// 창의 머리: 장면 + 이름 · 재화 · 닫기 (T68-그림1). 알림(#wmInfo)은 장면 아래 끝에 겹쳐 떠서 버튼 자리를 밀지 않는다
+const mcHead = (id, scene, gold) => `<div class="scn mcs">${scene}<div class="wm-head"><span class="nm">${MC_NAME[id]}</span>${gold ? `<span class="sc-g">◆ ${fmtInt(C.goldCount())}</span>` : ''}<button type="button" class="x" data-act="mcNo">닫기</button></div><div class="wm-info" id="wmInfo">${wInfoHtml()}</div></div>`;
+let mcTilt = 0;                             // 저울의 지금 기울기 (다시 그릴 때 여기서 이어 움직인다)
 function mcHtml() {
   if (C.S.mc.id === 'black') return blackHtml();
   if (C.S.mc.id === 'smith') return smithHtml();
+  if (C.S.mc.id === 'antique') return antiqueHtml(C.S.mc.g);
   const S = C.S, M = S.mc, sg = mcGood(mcSel), v = mcOffVal(), need = sg && !sg.done ? sg.v : 0;
-  const row = (o, k) => {
-    const on = mcSel === k, b = k === 'b', it = b ? null : C.mcGoodItem(o), part = !b && o.k === 'p';
-    const L = b ? MC_LOOK[o.kind] : null, nm = b ? L[0] : mcItName(it) + (it.kind === 'i' && o.n > 1 && !itemNum(it) ? ` ${o.n}개` : '');
-    const cell = b ? `<span class="cell ki mc-bd">${BUNDLE_IC(30)}</span>` : `<span class="cell ${part ? `kp g${o.g}${isBasePart(it) ? ' kb' : ''}` : 'ki'}">${mcPic(o, 30)}</span>`;
-    const got = b && o.done ? `<span class="mc-got">${MC_Q[o.q]} · ${mcItName(o.item)}${o.item.kind === 'i' && o.item.n > 1 ? ` ${o.item.n}개` : ''}</span>` : '';
-    const d = !on || o.done ? '' : `<div class="sh-d">${b ? `${L[1]} ${nte('풀어 봐야 무엇인지 압니다')}` : part ? pDesc(it) : it.kind === 't' ? '다음 보스가 황금체가 됨' : fxHtml(C.ITEMS[it.id].d(it))}</div>`;
-    return `<button type="button" class="mcr${part ? ' g' + o.g : ''}${on ? ' on' : ''}${o.done ? ' done' : ''}${b ? ' bd' : ''}" data-mcg="${k}"${o.done ? ' disabled' : ''}>${cell}
-      <span class="sh-t"><span class="sh-n"><b>${nm}</b>${got}</span>${d}</span><span class="mc-v">${o.done ? '바꿈' : `◆ ${fmtInt(o.v)}`}</span></button>`;
+  const good = (o, k) => {   // 상인의 물건 한 칸: 그림 · 이름 · 값. 설명은 아래 칸(.mc-dt)에 (고를 때 높이가 안 바뀌게)
+    const on = mcSel === k, b = k === 'b', it = b ? o.done ? o.item : null : C.mcGoodItem(o), part = !!it && it.kind === 'p', got = b && o.done;
+    const nm = b && !got ? MC_LOOK[o.kind][0] : mcItName(it);
+    const cell = b && !got ? `<span class="cell ki mc-bd">${BUNDLE_IC(38, o.kind)}</span>` : `<span class="cell ${part ? `kp g${it.g}${isBasePart(it) ? ' kb' : ''}` : 'ki'}">${part ? partIcon(it.id, 26) + spMark(it.id) : itemPicN(it.kind === 'i' ? Object.assign({}, it, { n: got ? it.n : o.n }) : it, 30)}</span>`;
+    return `<button type="button" class="mcg${part ? ' g' + it.g : ''}${on ? ' on' : ''}${o.done ? ' done' : ''}${b ? ' bd' : ''}" data-mcg="${k}"${o.done ? ' disabled' : ''}>${cell}<small class="${got ? 'mc-got' : ''}">${nm}</small><b>${got ? MC_Q[o.q] : o.done ? '바꿈' : `◆ ${fmtInt(o.v)}`}</b></button>`;
   };
+  let dt = `<span class="mc-hint">바꿀 물건을 고르세요</span>`;
+  if (need) {
+    const b = mcSel === 'b', it = b ? null : C.mcGoodItem(sg), part = !!it && it.kind === 'p', L = b ? MC_LOOK[sg.kind] : null;
+    dt = `<b class="mc-dn${part ? ' g' + it.g : ''}">${b ? L[0] : mcItName(it) + (it.kind === 'i' && sg.n > 1 ? ` ${sg.n}개` : '')}</b><div class="sh-d">${b ? `${L[1]} ${nte('풀어 봐야 무엇인지 압니다')}` : part ? pDesc(it) : it.kind === 't' ? '다음 보스가 황금체가 됨' : fxHtml(C.ITEMS[it.id].d(it))}</div>`;
+  }
   const cells = S.inv.map((it, i) => {
     const u = C.mcUnit(it), n = mcOff[i] || 0, w = it && M.want === C.mcKey(it);
     let inner = '', cls = 'cell';
@@ -3950,30 +4130,31 @@ function mcHtml() {
     if (w) inner += '<span class="mc-x2">x2</span>';
     return `<button type="button" class="${cls}" data-mci="${i}"${it && u ? '' : ' disabled'} aria-label="인벤토리 ${i + 1}번 칸${n ? ' 올림' : ''}">${inner}</button>`;
   }).join('');
-  const pct = need ? Math.min(100, v / need * 100) : 0, okv = need && v >= need;
-  const bar = !sg || sg.done ? `<div class="mc-bar"><span class="mc-hint">바꿀 물건을 고르세요</span></div>`
-    : `<div class="mc-bar${okv ? ' full' : ''}"><i style="width:${pct.toFixed(1)}%"></i><span>올린 값 <b>◆ ${fmtInt(v)}</b> / ${fmtInt(need)}</span></div>${okv && v > need ? `<p class="mc-ov">${nte(`넘친 ◆ ${fmtInt(v - need)}은 돌려받지 못합니다`)}</p>` : ''}`;
-  return `<div class="modal mc"><div class="wm-head"><span class="nm">${MC_NAME[M.id]}</span><button type="button" class="x" data-act="mcNo">닫기</button></div>
+  const pct = need ? Math.min(100, v / need * 100) : 0, okv = need && v >= need, over = okv && v > need;
+  const bar = `<div class="mc-bar${okv ? ' full' : ''}${over ? ' ov' : ''}"><i style="width:${pct.toFixed(1)}%"></i><span>올린 값 <b>◆ ${fmtInt(v)}</b>${need ? ` / ${fmtInt(need)}` : ''}</span>${over ? `<small class="mc-ov">넘친 ◆ ${fmtInt(v - need)}은 돌려받지 못합니다</small>` : ''}</div>`;
+  // 저울: 상인 쪽 = 고른 물건, 내 쪽 = 올린 물건. 값이 차면 수평, 넘치면 내 쪽으로 조금 기운다
+  const offs = mcOffList(), a0 = mcTilt, a = mcTilt = need ? 9 * Math.max(-0.4, Math.min(1, 1 - v / need)) : offs.length ? -6 : 0;
+  const scene = barterScene(need ? mcSel === 'b' ? { bd: sg.kind } : C.mcGoodItem(sg) : null, offs.map(([i]) => S.inv[i]), a, a0, okv);
+  return `<div class="modal mc bt">${mcHead('barter', scene)}
     <p class="mc-w">오늘 찾는 물건 <b>${mcWantName(M.want)}</b> ${nte('값 2배')}</p>
-    <div class="mc-l">${M.g.map(row).join('')}${row(M.b, 'b')}</div>
-    <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
+    <div class="mc-gs">${M.g.map(good).join('')}${good(M.b, 'b')}</div><div class="mc-dt">${dt}</div>
     <div class="wm-sec">내 물건 ${nte('눌러서 올리기 · 상점 값')}</div>
     <div class="inv mc-inv">${cells}</div>${bar}
-    <div class="acts two2"><button type="button" class="btn" data-act="mcClr"${mcOffList().length ? '' : ' disabled'}>비우기</button><button type="button" class="btn primary${okv ? '' : ' off'}" data-act="mcGo">바꾸기</button></div></div>`;
+    <div class="acts two2"><button type="button" class="btn" data-act="mcClr"${offs.length ? '' : ' disabled'}>비우기</button><button type="button" class="btn primary${okv ? '' : ' off'}" data-act="mcGo">바꾸기</button></div></div>`;
 }
 /* 암시장 (T68b, core BLACK): 위는 아직 없는 보스·도전 파츠(가격표를 누르면 삼, 흠집 난 것은 반값), 아래는 내 물건 팔기(상점 값의 50%).
    팔 것 고르기는 mcOff 를 같이 씀: 쌓인 것은 처음 누르면 모두, 그다음 하나씩 덜, 0 이 되면 내림. 할인(밀수·단골 장부)은 사고파는 값 모두에 듦 */
 function blackSellVal() { return Math.floor(mcOffList().reduce((a, [i, n]) => a + C.blackVal(C.S.inv[i], n), 0) + 1e-9); }
 function blackHtml() {
   const S = C.S, M = S.mc, g = C.goldCount(), B = C.BLACK, mul = C.blackMul();
-  const rows = M.g.map((o, i) => {
-    if (o.out) return `<div class="mcr bkr out"><span class="cell empty smg">${BRINK_SVG(22)}</span><span class="sh-t"><span class="sh-n"><b>입고 안 됨</b></span><span class="sh-d nte">밀수 거래로 물건이 안 들어왔습니다.</span></span><span class="sh-x">밀수</span></div>`;
+  const rows = M.g.map((o, i) => {   // 그림 · 이름 · 가격표 한 줄, 설명은 그 아래 넓게
+    if (o.out) return `<div class="mcr bkr out"><span class="cell empty smg">${BRINK_SVG(22)}</span><span class="sh-n"><b>입고 안 됨</b></span><span class="sh-x">밀수</span><span class="sh-d nte">밀수 거래로 물건이 안 들어왔습니다.</span></div>`;
     const it = { kind: 'p', id: o.id, g: 3 }, nm = C.PARTS[o.id] ? C.PARTS[o.id].name : '', cost = C.blackPrice(o), bs = isBasePart(it);
     const cell = `<span class="cell kp g3${bs ? ' kb' : ''}">${partIcon(o.id, 26)}${spMark(o.id)}${o.fl ? flMark(0) : ''}</span>`;
     return `<div class="mcr bkr g3${o.done ? ' done' : ''}${o.fl ? ' fl' : ''}">${o.done ? '<span class="cell empty"></span>' : cell}
-      <span class="sh-t"><span class="sh-n"><b>${nm}</b>${bs ? '<small class="btag">기지</small>' : ''}${o.fl ? '<small class="bk-fl">흠집</small>' : ''}</span>
-      <span class="sh-d">${pDesc(it)}${o.fl ? `<span class="fxl fl-d">흠집: 반값, 산 뒤 ${B.flW}웨이브가 지나면 부서짐</span>` : ''}</span></span>
-      ${o.done ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-p${g < cost ? ' off' : ''}" data-bkb="${i}" aria-label="${nm} 구매하기"><b>◆ ${fmtInt(cost)}</b><small>구매하기</small></button>`}</div>`;
+      <span class="sh-n"><b>${nm}</b>${bs ? '<small class="btag">기지</small>' : ''}${o.fl ? '<small class="bk-fl">흠집</small>' : ''}</span>
+      ${o.done ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-p${g < cost ? ' off' : ''}" data-bkb="${i}" aria-label="${nm} 구매하기"><b>◆ ${fmtInt(cost)}</b><small>구매하기</small></button>`}
+      <span class="sh-d">${pDesc(it)}${o.fl ? `<span class="fxl fl-d">흠집: 반값, 산 뒤 ${B.flW}웨이브가 지나면 부서짐</span>` : ''}</span></div>`;
   }).join('') || `<p class="bk-none nte">팔 파츠가 없습니다.</p>`;
   const cells = S.inv.map((it, i) => {
     const u = C.mcUnit(it), n = mcOff[i] || 0;
@@ -3987,14 +4168,21 @@ function blackHtml() {
     return `<button type="button" class="${cls}" data-bki="${i}"${it && u ? '' : ' disabled'} aria-label="인벤토리 ${i + 1}번 칸${n ? ' 고름' : ''}">${inner}</button>`;
   }).join('');
   const v = blackSellVal(), any = mcOffList().length;
-  const bar = any ? `<div class="mc-bar full"><span>받을 재화 <b>◆ ${fmtInt(v)}</b></span></div>` : `<div class="mc-bar"><span class="mc-hint">팔 물건을 누르세요</span></div>`;
-  return `<div class="modal mc bk"><div class="wm-head"><span class="nm">${MC_NAME.black}</span><span class="sh-g"><b>◆ ${fmtInt(g)}</b></span><button type="button" class="x" data-act="mcNo">닫기</button></div>
+  const scene = blackScene([0, 1].map((i) => { const o = M.g[i]; return o && (o.out ? { out: 1 } : { it: { kind: 'p', id: o.id, g: 3 }, done: o.done, fl: o.fl }); }));
+  return `<div class="modal mc bk">${mcHead('black', scene, 1)}
     <p class="mc-w">${M.stay ? '다음 정비까지 머뭅니다' : '이번 정비가 끝나면 떠납니다'}${mul < 0.999 ? ` ${nte(`할인 −${Math.round((1 - mul) * 100)}%, 파는 값에도`)}` : ''}</p>
     <div class="mc-l">${rows}</div>
-    <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
-    <div class="wm-sec">내 물건 팔기 ${nte(`상점 값의 ${Math.round(B.buy * 100)}%`)}</div>
-    <div class="inv mc-inv">${cells}</div>${bar}
-    <div class="acts two2"><button type="button" class="btn" data-act="mcClr"${any ? '' : ' disabled'}>비우기</button><button type="button" class="btn primary${any ? '' : ' off'}" data-act="bkSell">팔기</button></div></div>`;
+    <div class="wm-sec">내 물건 팔기 ${nte(`눌러서 고르기 · 상점 값의 ${Math.round(B.buy * 100)}%`)}</div>
+    <div class="inv mc-inv">${cells}</div>
+    <div class="acts two2"><button type="button" class="btn" data-act="mcClr"${any ? '' : ' disabled'}>비우기</button><button type="button" class="btn primary${any ? '' : ' off'}" data-act="bkSell">팔기${any ? ` <b class="bk-v">◆ +${fmtInt(v)}</b>` : ''}</button></div></div>`;
+}
+/* 골동품상 창의 틀 (T68d 가 이어서 씀. 지금은 core 가 이 상인을 부르지 않아 게임에 안 나옴). L = 파는 골동품 셋: { ic 그림(24 단위 SVG 글자, 아랫면 y 22, 어두운 바탕에서도 보이게), nm 이름, d 설명(fxHtml 을 거친 글), v 값, done 팔림 }.
+   장면만 필요하면 antiqueScene([그림 | null(팔림), …]). 누름은 data-aqb="번호" */
+function antiqueHtml(L) {
+  const g = C.goldCount(), svg = (ic) => `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ic}</svg>`;
+  const rows = L.map((o, i) => `<div class="mcr bkr${o.done ? ' done' : ''}">${o.done ? '<span class="cell empty"></span>' : `<span class="cell ki">${svg(o.ic || MCJ[i])}</span>`}<span class="sh-n"><b>${o.nm || ''}</b></span>
+      ${o.done ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-p${g < o.v ? ' off' : ''}" data-aqb="${i}" aria-label="${o.nm || ''} 구매하기"><b>◆ ${fmtInt(o.v || 0)}</b><small>구매하기</small></button>`}<span class="sh-d">${o.d || ''}</span></div>`).join('');
+  return `<div class="modal mc aq">${mcHead('antique', antiqueScene(L.map((o, i) => (o.done ? null : o.ic || MCJ[i]))), 1)}<div class="mc-l">${rows}</div></div>`;
 }
 function blackTapInv(i) {   // 쌓인 것은 처음 누르면 모두, 그다음 하나씩 덜, 0 이면 내림. 하나짜리는 고름·내림
   const it = C.S.inv[i]; if (!it || !C.mcUnit(it)) return;
@@ -4052,7 +4240,8 @@ function mcGo() {
   mcOff = {}; mcSel = -1; renderBottom(); renderOverlay();
 }
 /* 장인 (T68c, core SMITH): 오늘 할 수 있는 작업 셋(올 때 정해 둠) 중 하나를 고르고 → 대상(무기·증강·파츠)을 고르고 → 맡기기(재화).
-   파츠 바꾸기는 값을 내면 장인이 파츠를 들고 후보 셋을 보여 준다(창을 닫아도 이어서 고름). 하루에 하나만. 그림은 그림1 태스크에서 (지금은 임시 아이콘) */
+   파츠 바꾸기는 값을 내면 장인이 파츠를 들고 후보 셋을 보여 준다(창을 닫아도 이어서 고름). 하루에 하나만.
+   창 높이는 늘 같다(.modal.sm): 작업 카드 셋 → 가운데 칸(.sm-bx: 고르기 전엔 작업 설명, 고르면 대상 고르기) → 미리 보기 → 맡기기. 무엇을 눌러도 버튼 자리가 안 바뀐다 (T68-그림1) */
 const SM_JOB = {   // 이름, 짧은 설명(훑는 글), 할 수 없을 때, 대상 고르기 안내
   skill: ['스킬 다시 찍기', '진화한 무기의 스킬을 모두 비움. 포인트는 그대로', '찍은 스킬이 있는 진화 무기가 없음', '무기'],
   form: ['진화 형태 바꾸기', '다른 진화 형태로. 스킬 포인트를 모두 돌려받음 (단계·파츠·증강은 그대로)', '진화한 무기가 없음', '무기'],
@@ -4062,15 +4251,18 @@ const SM_JOB = {   // 이름, 짧은 설명(훑는 글), 할 수 없을 때, 대
   gamble: ['증강 두 등급 올리기', '증강 하나의 등급 +2', '일반·희귀 증강이 없음', '증강'],
 };
 const SM_WHY = { none: '', empty: '찍은 스킬이 없음', max: '더 못 올림', same: '같은 무기', dup: '한 무기에 같은 증강이 둘이 됨', noop: '바뀌는 것이 없음', sp: '특별 파츠', fl: '흠집 난 파츠', pool: '바꿀 것이 없음' };
-const SM_IC = (n, k) => {   // 작업 그림 (임시)
-  const P = { skill: '<path d="M12 20V11M12 11 7 6M12 11l5-5M5 20h14"/><circle cx="7" cy="5" r="1.600" fill="currentColor"/><circle cx="17" cy="5" r="1.600" fill="currentColor"/>',
-    form: '<path d="M12 20v-7M12 13 6 6M12 13l6-7M4 9l2-3 3 1M20 9l-2-3-3 1"/>', aup: '<path d="M12 19V6M7 11l5-5 5 5"/>',
-    aswap: '<path d="M5 9h13l-3-3M19 15H6l3 3"/>', part: '<path d="M8 4h8l4 8-4 8H8l-4-8z" fill="currentColor" fill-opacity=".16"/><path d="M10 12h4"/>',
-    gamble: '<path d="M12 20V8M8 12l4-4 4 4M8 7l4-4 4 4"/><path d="M18.500 15.500a2 2 0 1 1 2 2v1"/>' };
+const SM_IC = (n, k) => {   // 작업 그림: 무기 아이콘과 같은 말투 (선 + 옅은 면)
+  const F = 'fill="currentColor" fill-opacity=".18"', HX = (x, y, z) => `M${x} ${y - 5.200 * z}L${x + 4.500 * z} ${y - 2.600 * z}V${y + 2.600 * z}L${x} ${y + 5.200 * z}L${x - 4.500 * z} ${y + 2.600 * z}V${y - 2.600 * z}Z`;
+  const P = { skill: `<path d="M9 14.500V11L4.500 7.800M9 11l4.500-3.200"/><circle cx="9" cy="17" r="2.400" fill="currentColor"/><circle cx="4" cy="5.400" r="2.200" ${F}/><circle cx="14" cy="5.400" r="2.200" ${F}/><path d="M14.300 20.400A5.300 5.300 0 1 0 15.600 12.800M14.300 10.400l.900 2.800 2.900-.6"/>`,
+    form: `<path d="M12 21.500V16.500M12 16.500C12 13 6 14.500 6 10.800M12 16.500C12 13 18 14.500 18 10.800"/><path d="M6 2.500l3.600 4.100L6 10.700 2.400 6.600z" stroke-dasharray="2 2"/><path d="M18 2.500l3.600 4.100-3.600 4.100-3.600-4.100z" fill="currentColor" fill-opacity=".45"/>`,
+    aup: `<path ${F} d="${HX(12, 12, 1.900)}"/><path d="M8.300 12.500 12 8.800l3.700 3.700M12 9v7.500" stroke-width="2.200"/>`,
+    aswap: `<path ${F} d="${HX(6.200, 12, .95)}"/><path ${F} d="${HX(17.800, 12, .95)}"/><path d="M7.500 3.800h9.500l-2.200-2.200M16.500 20.200H7l2.200 2.200"/>`,
+    part: `<rect ${F} x="7" y="7" width="10" height="10" rx="2"/><path d="M9.700 9.700h.01M14.300 14.300h.01" stroke-width="2.400"/><path d="M3 13.500A9 9 0 0 1 18.500 5.800M21 10.500A9 9 0 0 1 5.500 18.200M18.800 2.700v3.300h-3.300M5.200 21.300V18h3.300"/>`,
+    gamble: `<path ${F} d="${HX(10, 14, 1.500)}"/><path d="M8 12.700a2 2 0 1 1 2.900 1.800c-.7.300-.9.700-.9 1.300M10 18.100h.01" stroke-width="1.900"/><path d="M16.800 6.200l2.600-2.600L22 6.200M16.800 10.800l2.600-2.600 2.600 2.600" stroke-width="2.200"/>` };
   return `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}>${P[k] || ''}</svg>`;
 };
 let smJob = '', smT = null, smPk = -1;   // 고른 작업, 대상 (skill·form: 무기 칸 / aup·gamble: {k, j} / aswap: {a, b} / part: 인벤토리 칸 또는 {k, p}), 파츠 후보 번호
-const smReset = () => { smJob = ''; smT = null; smPk = -1; };
+const smReset = () => { smJob = ''; smT = null; smPk = -1; smBx = 0; };
 const smKey = (t) => JSON.stringify(t);
 const smWName = (k) => (k === 'base' ? '기지' : C.WEAPONS[C.S.slots[k].type].name);
 const smWIc = (k, n) => (k === 'base' ? `<span class="sm-bs">${BASE_PIC(n)}</span>` : icon(C.S.slots[k].type, n, evN(C.S.slots[k])));
@@ -4089,7 +4281,7 @@ function smAugGrid() {   // 증강 고르기: 무기 다섯 (+ 기지) 줄마다
         if (A && !B && A.k !== k) why = C.smithWhy('aswap', { a: A, b: t }); else if (!A && !a) why = 'none';
       } else { on = smT && smKey(smT) === ky; why = C.smithWhy(smJob, t); }
       if (why) cls += ' no'; if (on) cls += ' on';
-      return `<button type="button" class="${cls}" data-sma="${k}|${j}"${why && !on ? ' disabled' : ''} aria-label="${smWName(k)} 증강 ${j + 1}">${augGem(a, 30)}<small>${a ? augName(a) : '빈 칸'}</small>${why && a && SM_WHY[why] ? `<i>${SM_WHY[why]}</i>` : ''}</button>`;
+      return `<button type="button" class="${cls}" data-sma="${k}|${j}"${why && !on ? ' disabled' : ''} aria-label="${smWName(k)} 증강 ${j + 1}">${augGem(a, 28)}<small>${why && !on && a && SM_WHY[why] ? SM_WHY[why] : a ? augName(a) : '빈 칸'}</small></button>`;   // 고를 수 없으면 이름 대신 까닭 (줄 높이가 그대로)
     }).join('');
     return `<div class="sm-h"><span class="sm-w">${smWIc(k, 22)}</span>${cells}</div>`;
   }).join('')}</div>`;
@@ -4110,33 +4302,52 @@ function smWeapGrid() {   // 무기 고르기 (스킬·형태)
   return `<div class="sm-wg">${[0, 1, 2, 3, 4].map((k) => {
     const w = S.slots[k]; if (!w) return '';
     const why = C.smithWhy(smJob, k), on = smT === k;
-    return `<button type="button" class="sm-wb${why ? ' no' : ''}${on ? ' on' : ''}" data-smw="${k}"${why ? ' disabled' : ''}>${icon(w.type, 26, evN(w))}<small>${w.evo ? skForm(w).name : '진화 전'}</small></button>`;
+    return `<button type="button" class="sm-wb${why ? ' no' : ''}${on ? ' on' : ''}" data-smw="${k}"${why ? ' disabled' : ''}>${icon(w.type, 34, evN(w))}<small>${w.evo ? skForm(w).name : '진화 전'}</small></button>`;
   }).join('')}</div>`;
 }
-function smPreview() {   // 고른 대상이 어떻게 바뀌나
-  const S = C.S; if (!smTargetOk()) return '';
-  if (smJob === 'skill') { const w = S.slots[smT]; return `<p class="sm-pv">${C.WEAPONS[w.type].name} · ${skForm(w).name}: 스킬 포인트 ${C.skillPoints(w).total}점을 다시 찍음</p>`; }
-  if (smJob === 'form') { const w = S.slots[smT], T = C.SKILLS[w.type].br; return `<p class="sm-pv">${C.WEAPONS[w.type].name}: ${T[w.form].name} <b class="sm-to">→ ${T[1 - w.form].name}</b></p>`; }
+function smPreview() {   // 고른 대상이 어떻게 바뀌나 (칸 높이는 늘 같음)
+  const S = C.S, pv = (h, c = '') => `<div class="sm-pv${c}"><div>${h}</div></div>`;
+  if (!smTargetOk()) return pv(smJob ? `${SM_ASK[smJob]}${smJob === 'gamble' ? ` ${nte('종류는 무작위로 바뀜')}` : ''}` : '작업을 고르세요', ' sm-hint');
+  if (smJob === 'skill') { const w = S.slots[smT]; return pv(`${C.WEAPONS[w.type].name} · ${skForm(w).name}: 스킬 포인트 ${C.skillPoints(w).total}점을 다시 찍음`); }
+  if (smJob === 'form') { const w = S.slots[smT], T = C.SKILLS[w.type].br; return pv(`${C.WEAPONS[w.type].name}: ${T[w.form].name} <b class="sm-to">→ ${T[1 - w.form].name}</b>`); }
   if (smJob === 'aup') { const h = smT.k === 'base' ? S.base : S.slots[smT.k], a = h.augs[smT.j], b = { id: a.id, g: a.g + 1 };
-    return `<div class="sm-pv"><span class="nm g${a.g}">${augName(a)}</span> <b class="sm-to g${b.g}">→ ${GR[b.g]}</b>${fxHtml(C.augDesc(b), 'block', C.augDesc(a))}</div>`; }
+    return pv(`<span class="nm g${a.g}">${augName(a)}</span> <b class="sm-to g${b.g}">→ ${GR[b.g]}</b>${fxHtml(C.augDesc(b), 'block', C.augDesc(a))}`); }
   if (smJob === 'gamble') { const h = smT.k === 'base' ? S.base : S.slots[smT.k], a = h.augs[smT.j];
-    return `<div class="sm-pv sm-risk"><span class="nm g${a.g}">${augName(a)}</span> <b class="sm-to g${a.g + 2}">→ ? ${GR[a.g + 2]}</b><span class="sm-rw">종류는 ${C.smGamblePool(smT).length}종 중 무작위로 바뀝니다</span></div>`; }
+    return pv(`<span class="nm g${a.g}">${augName(a)}</span> <b class="sm-to g${a.g + 2}">→ ? ${GR[a.g + 2]}</b><span class="sm-rw">종류는 ${C.smGamblePool(smT).length}종 중 무작위로 바뀝니다</span>`, ' sm-risk'); }
   if (smJob === 'aswap') { const A = S.slots[smT.a.k].augs[smT.a.j], B = S.slots[smT.b.k].augs[smT.b.j], nm = (x) => (x ? `<span class="nm g${x.g}">${augName(x)}</span>` : '빈 칸');
-    return `<p class="sm-pv">${smWName(smT.a.k)} ${nm(A)} ⇄ ${smWName(smT.b.k)} ${nm(B)}</p>`; }
+    return pv(`${smWName(smT.a.k)} ${nm(A)} ⇄ ${smWName(smT.b.k)} ${nm(B)}`); }
   if (smJob === 'part') { const p = typeof smT === 'number' ? S.inv[smT] : (smT.k === 'base' ? S.base : S.slots[smT.k]).parts[smT.p];
-    return `<div class="sm-pv"><span class="nm g${p.g}">${C.PARTS[p.id].name}</span> <b class="sm-to">→ ${GR[p.g]} 파츠 셋 중 하나</b></div>`; }
+    return pv(`<span class="nm g${p.g}">${C.PARTS[p.id].name}</span> <b class="sm-to">→ ${GR[p.g]} 파츠 셋 중 하나</b>`); }
   return '';
 }
+const SM_ASK = { skill: '무기를 고르세요', form: '무기를 고르세요', aup: '증강을 고르세요', aswap: '다른 두 무기에서 증강을 하나씩 고르세요', part: '파츠를 고르세요', gamble: '증강을 고르세요' };
+// 불빛 아래 놓인 것 (장면 가운데 x 236, 바닥 y 130)
+const smGem = (a, x, n) => `<g transform="translate(${x - n / 2} ${131 - n * .93})">${a ? `<path transform="scale(${(n / 24).toFixed(3)})" d="${GEMH}" fill="${MK}" stroke="${MK}" stroke-width="5"/>` : ''}${augGem(a, n)}</g>`;
+function smOnTable() {
+  const S = C.S, M = S.mc, R = M.done ? M.res || {} : null, hold = (k) => (k === 'base' ? S.base : S.slots[k]), weap = (k) => (S.slots[k] ? `<g transform="translate(75.200 33.800) scale(.860)">${sceneW(S.slots[k].type, evN(S.slots[k]))}</g>` : ''), part = (p) => (p ? mcThing({ kind: 'p', id: p.id, g: p.g }, 236, 130, 44) : '');
+  const two = (t) => smGem(t.a && hold(t.a.k).augs[t.a.j], 208, 38) + (t.b ? smGem(hold(t.b.k).augs[t.b.j], 264, 38) : '');
+  if (M.pend) return part(smPk >= 0 ? { id: M.pend.opts[smPk], g: M.pend.old.g } : M.pend.old);
+  if (R) return R.kind === 'part' ? part(R.part) : R.kind === 'aup' || R.kind === 'gamble' ? smGem(R.aug, 236, 46) : R.kind === 'form' || R.kind === 'skill' ? weap(R.at) : R.at && R.at.a ? two(R.at) : '';
+  if (smT == null) return '';
+  if (smJob === 'skill' || smJob === 'form') return weap(smT);
+  if (smJob === 'aswap') return two(smT);
+  if (smJob === 'part') return part(typeof smT === 'number' ? S.inv[smT] : hold(smT.k).parts[smT.p]);
+  return smGem(hold(smT.k).augs[smT.j], 236, 46);
+}
+let smBx = 0;                               // 가운데 칸 높이: 창을 열 때 가장 긴 작업에 맞춰 정하고 닫을 때까지 그대로 (일찍 만나면 빈 곳이 크지 않게)
+function smRows() {   // 대상 고르기의 줄 수
+  const S = C.S, hs = S.slots.filter(Boolean).concat([S.base]), n = (k) => (k === 'aswap' ? 5 : k === 'aup' || k === 'gamble' ? hs.filter((h) => h.augs.some(Boolean)).length : k === 'part' ? hs.filter((h) => h.parts.some(Boolean)).length + Math.ceil(S.inv.filter((p) => p && p.kind === 'p').length / 6) : 2);
+  return Math.max(3, ...(S.mc.jobs || []).map(n));
+}
+let smAt = 0;                               // 맡기거나 고른 때: 빠르게 두 번 눌러도 같은 자리에 바뀌어 뜬 버튼이 눌리지 않게
 function smithHtml() {
-  const S = C.S, M = S.mc, g = C.goldCount(), cost = C.SMITH.cost;
-  const head = `<div class="wm-head"><span class="nm">${MC_NAME.smith}</span><span class="sh-g"><b>◆ ${fmtInt(g)}</b></span><button type="button" class="x" data-act="mcNo">닫기</button></div>`;
+  const S = C.S, M = S.mc, g = C.goldCount(), cost = C.SMITH.cost, head = mcHead('smith', smithScene(smOnTable()), 1), bx = `style="--bh:${smBx = smBx || Math.min(306, Math.max(192, 51 * smRows()))}px"`;
   if (M.pend) {   // 파츠 바꾸기: 셋 중 하나 고르기 (값은 이미 냄)
     const P = M.pend, old = P.old, rows = P.opts.map((id, i) => { const it = { kind: 'p', id, g: old.g }, bs = isBasePart(it);
       return `<button type="button" class="mcr g${old.g}${smPk === i ? ' on' : ''}" data-smo="${i}"><span class="cell kp g${old.g}${bs ? ' kb' : ''}">${partIcon(id, 26)}</span>
         <span class="sh-t"><span class="sh-n"><b>${C.PARTS[id].name}</b>${bs ? '<small class="btag">기지</small>' : ''}</span><span class="sh-d">${pDesc(it)}</span></span></button>`; }).join('');
     return `<div class="modal mc sm">${head}<p class="mc-w">맡긴 파츠 <b class="g${old.g}">${C.PARTS[old.id].name}</b> · 셋 중 하나를 고르세요</p>
-      <div class="mc-l">${rows}</div><div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
-      <div class="acts"><button type="button" class="btn primary${smPk >= 0 ? '' : ' off'}" data-act="smPick">이것으로</button></div></div>`;
+      <div class="sm-bx mc-l pd" ${bx}>${rows}</div><div class="acts"><button type="button" class="btn primary${smPk >= 0 ? '' : ' off'}" data-act="smPick">이것으로</button></div></div>`;
   }
   if (M.done) {   // 오늘 작업은 끝
     const R = M.res || {}, j = SM_JOB[M.done];
@@ -4146,26 +4357,21 @@ function smithHtml() {
     else if ((R.kind === 'form' || R.kind === 'skill') && S.slots[R.at] && S.slots[R.at].evo) tx = `${C.WEAPONS[S.slots[R.at].type].name} · ${skForm(S.slots[R.at]).name}`;
     const sk = (R.kind === 'form' || R.kind === 'skill') && S.slots[R.at] && S.slots[R.at].evo && C.skillPoints(S.slots[R.at]).left > 0;
     return `<div class="modal mc sm">${head}<p class="mc-w">오늘 작업은 끝났습니다</p>
-      <div class="sm-done"><span class="sm-ic">${SM_IC(26, M.done)}</span><span><b>${j ? j[0] : ''}</b>${tx ? `<span class="sm-r">${tx}</span>` : ''}</span></div>
-      <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
+      <div class="sm-bx" ${bx}><div class="sm-done"><span class="sm-ic">${SM_IC(40, M.done)}</span><b>${j ? j[0] : ''}</b>${tx ? `<span class="sm-r">${tx}</span>` : ''}</div></div>
       <div class="acts">${sk ? `<button type="button" class="btn primary" data-act="smSk">스킬 찍기</button>` : `<button type="button" class="btn" data-act="mcNo">닫기</button>`}</div></div>`;
   }
-  const rows = M.jobs.map((k) => {
-    const J = SM_JOB[k], can = C.smithTargets(k).length > 0, on = smJob === k;
-    return `<button type="button" class="mcr sm-j${on ? ' on' : ''}${can ? '' : ' done'}${k === 'gamble' ? ' risk' : ''}" data-smj="${k}"${can ? '' : ' disabled'}><span class="cell ki sm-ic">${SM_IC(26, k)}</span>
-      <span class="sh-t"><span class="sh-n"><b>${J[0]}</b>${k === 'gamble' ? '<small class="sm-tag">종류 무작위</small>' : ''}</span><span class="sh-d">${can ? fxHtml(J[1]) + (k === 'gamble' ? '<span class="fxl sm-rw">종류는 무작위로 바뀜</span>' : '') : `<span class="fxl nte">${J[2]}</span>`}</span></span>
-      <span class="mc-v">◆ ${fmtInt(cost)}</span></button>`;
-  }).join('') || `<p class="bk-none nte">지금 할 수 있는 작업이 없습니다.</p>`;
-  const pick = !smJob ? '' : `<div class="wm-sec">${SM_JOB[smJob][3]} 고르기${smJob === 'aswap' ? ` ${nte('다른 두 무기에서 하나씩')}` : ''}</div>${smJob === 'skill' || smJob === 'form' ? smWeapGrid() : smJob === 'part' ? smPartGrid() : smAugGrid()}${smPreview()}`;
+  const J = M.jobs.map((k) => ({ k, can: C.smithTargets(k).length > 0, risk: k === 'gamble' }));
+  const cards = J.map(({ k, can, risk }) => `<button type="button" class="sm-j${smJob === k ? ' on' : ''}${can ? '' : ' done'}${risk ? ' risk' : ''}" data-smj="${k}"${can ? '' : ' disabled'}><span class="sm-ic">${SM_IC(30, k)}</span><b>${SM_JOB[k][0]}</b>${risk ? '<small class="sm-tag">종류 무작위</small>' : ''}</button>`).join('');
+  const list = J.map(({ k, can, risk }) => `<button type="button" class="sm-dl${can ? '' : ' done'}" data-smj="${k}"${can ? '' : ' disabled'}><span class="sm-ic">${SM_IC(20, k)}</span><span class="sh-d">${can ? fxHtml(SM_JOB[k][1]) + (risk ? '<span class="fxl sm-rw">종류는 무작위로 바뀜</span>' : '') : `<span class="fxl nte">${SM_JOB[k][2]}</span>`}</span></button>`).join('') || `<p class="bk-none nte">지금 할 수 있는 작업이 없습니다.</p>`;
+  const pick = !smJob ? list : smJob === 'skill' || smJob === 'form' ? smWeapGrid() : smJob === 'part' ? smPartGrid() : smAugGrid();
   const ok = smTargetOk(), go = smJob === 'gamble' ? '무작위로 올리기' : '맡기기';
   return `<div class="modal mc sm">${head}<p class="mc-w">작업 하나를 해 드립니다</p>
-    <div class="mc-l">${rows}</div>${pick}
-    <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
-    <div class="acts"><button type="button" class="btn primary${ok && g >= cost ? '' : ' off'}${smJob === 'gamble' ? ' risk' : ''}" data-act="smGo">${go} ◆ ${fmtInt(cost)}</button></div></div>`;
+    <div class="sm-js">${cards}</div><div class="sm-bx${smJob ? '' : ' ls'}" ${bx}>${pick}</div>${smPreview()}
+    <div class="acts"><button type="button" class="btn primary${ok && g >= cost ? '' : ' off'}${smJob === 'gamble' ? ' risk' : ''}" data-act="smGo"><span>${go} ◆ ${fmtInt(cost)}</span></button></div></div>`;
 }
 function smTap(ds) {
   const S = C.S, M = S.mc;
-  if (ds.smj != null) { const k = ds.smj; if (smJob === k) smReset(); else { smJob = k; smT = null; } Snd.play('tap'); renderOverlay(); return; }
+  if (ds.smj != null) { const k = ds.smj; if (smJob === k) { smJob = ''; smT = null; } else { smJob = k; smT = null; } Snd.play('tap'); renderOverlay(); return; }
   if (ds.smw != null) { const k = +ds.smw; smT = smT === k ? null : k; Snd.play('tap'); renderOverlay(); return; }
   if (ds.smp != null) { const t = JSON.parse(ds.smp); smT = smT != null && smKey(smT) === smKey(t) ? null : t; Snd.play('tap'); renderOverlay(); return; }
   if (ds.smo != null) { if (M.pend) { smPk = smPk === +ds.smo ? -1 : +ds.smo; Snd.play('tap'); renderOverlay(); } return; }
@@ -4192,6 +4398,7 @@ function smGo() {
     else say('지금은 할 수 없습니다.', true);
     return;
   }
+  smAt = performance.now();
   if (r.kind === 'part') { smPk = -1; Snd.play('swap'); }
   else if (r.kind === 'gamble') { Snd.play(r.aug.g === 3 ? 'legend' : 'hero'); say(`<b>${augName(r.old)}</b> → <b>${augName(r.aug)}</b>`, false, 1800); }
   else if (r.kind === 'aup') { Snd.play('aug'); say(`<b>${augName(r.aug)}</b> ${GR[r.aug.g]}`, false, 1400); }
@@ -4205,7 +4412,7 @@ function smPickGo() {
   const S = C.S; if (smPk < 0) { say('셋 중 하나를 고르세요.', true); return; }
   const r = C.smithPick(smPk); if (!r.ok) { say('지금은 고를 수 없습니다.', true); return; }
   if (r.item) { Snd.play(r.item.g === 3 ? 'legend' : 'swap'); say(`<b>${C.PARTS[r.item.id].name}</b>${r.where === 'drop' ? ' · 칸이 비면 들어옵니다' : r.where === 'inv' ? ' · 인벤토리로' : ''}`, false, 1600); }
-  smPk = -1; renderAll();
+  smAt = performance.now(); smPk = -1; renderAll();
 }
 function doUpgrade(k, h) {   // h: 꾹 누르기 반복 중 (실패는 칩을 흔들지 않고, 도박사 알림은 합친 줄에 맡긴다)
   const S = C.S, w = S.slots[k]; if (!w) return null;
@@ -5341,13 +5548,13 @@ function act(name) {
     case 'pickRnd': if (pick) { pickRnd(); Snd.play('tap'); } return;
     case 'pickGo': if (pick && pickGo()) Snd.play('pick'); return;
     case 'pickBack': if (pick) { pick = null; Snd.play('tap'); renderOverlay(); } return;
-    case 'mcOpen': if (mode === 'play' && !C.mcNo()) { mcUI = true; mcSel = -1; mcOff = {}; smJob = ''; smT = null; smPk = -1; sel = null; msg = ''; Snd.play('tap'); renderAll(); } return;
-    case 'mcNo': mcUI = false; mcOff = {}; mcSel = -1; smReset(); Snd.play('tap'); renderOverlay(); return;
+    case 'mcOpen': if (mode === 'play' && !C.mcNo()) { mcUI = true; mcTilt = 0; mcSel = -1; mcOff = {}; smReset(); sel = null; msg = ''; Snd.play('tap'); renderAll(); } return;
+    case 'mcNo': if (performance.now() - smAt < SHQ_GAP) return; mcUI = false; mcOff = {}; mcSel = -1; smReset(); Snd.play('tap'); renderOverlay(); return;
     case 'mcClr': mcOff = {}; Snd.play('tap'); renderOverlay(); return;
     case 'mcGo': if (mcUI && !C.mcNo()) mcGo(); return;
-    case 'smGo': if (mcUI && !C.mcNo()) smGo(); return;   // 장인 (T68c)
-    case 'smPick': if (mcUI && !C.mcNo()) smPickGo(); return;
-    case 'smSk': { const R = C.S.mc && C.S.mc.res; if (R && C.S.slots[R.at] && C.S.slots[R.at].evo) { skK = R.at; skSel = null; Snd.play('tap'); renderOverlay(); } return; }
+    case 'smGo': if (mcUI && !C.mcNo() && performance.now() - smAt >= SHQ_GAP) smGo(); return;   // 장인 (T68c)
+    case 'smPick': if (mcUI && !C.mcNo() && performance.now() - smAt >= SHQ_GAP) smPickGo(); return;
+    case 'smSk': { if (performance.now() - smAt < SHQ_GAP) return; const R = C.S.mc && C.S.mc.res; if (R && C.S.slots[R.at] && C.S.slots[R.at].evo) { skK = R.at; skSel = null; Snd.play('tap'); renderOverlay(); } return; }
     case 'bkSell': if (mcUI && !C.mcNo()) blackSellGo(); return;
     case 'bankOpen': if (mode === 'play' && C.bankOk()) { bankUI = true; sel = null; Snd.play('tap'); renderOverlay(); } return;
     case 'bankNo': bankUI = false; Snd.play('tap'); renderOverlay(); return;
