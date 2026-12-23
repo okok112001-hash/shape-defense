@@ -2628,9 +2628,9 @@ function pactListHtml() {
   return `<div class="wm-sec">거래</div><div class="plist">${S.pacts.map(id => `<div class="pdone"><b>${C.PACTS[id].name}</b>${pactLines(id)}</div>`).join('')}</div>`;
 }
 /* 증강 고르기와 교체 (T58, 사용자 2026-12-23: 처음 하는 사람은 글을 다 읽지 않고 누르고 본다. 창 모양만 봐도 하는 일이 다르게)
-   고르기 = 받는 창: 창틀 없이 어두운 화면에 세로 카드 셋이 떠 있다 (augPickHtml).
-   적용·교체 = 무기에 끼우는 창: 대장간의 무기 아래 홈 세 개에 증강 보석이 박혀 있다 (augSetHtml). 뺄 것을 고를 때는 홈마다 붉은 빼기 표시,
-   누르면 그 보석이 위로 빠져나오고 새 보석이 그 홈에 들어간다 (아래 줄은 늘 '끝난 뒤의 모습'). */
+   고르기 = 받는 창: 창틀 없이 어두운 화면에 카드 셋이 떠 있다 (왼쪽 그림, 오른쪽 이름과 능력) (augPickHtml).
+   적용·교체 = 무기에 끼우는 창: 대장간의 무기 아래 칸 세 개에 증강이 들어 있다 (augSetHtml). 뺄 것을 고를 때는 칸마다 붉은 빼기 표시,
+   누르면 그 증강이 위로 빠져나오고 새 증강이 그 칸에 들어간다 (아래 줄은 늘 '끝난 뒤의 모습'). */
 const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없는 것만 여기서
   close: `<path d="M2.500 20.500h19"/><path d="M8 10h8l-4 7z" ${FILL}/><path d="M12 2.500v4M6 4.500v3M18 4.500v3"/>`,
   far: `<path d="M2.500 21h19M12 18v-6.500M9 14l3-3 3 3"/><path d="M8.500 2h7L12 8z" ${FILL}/>`,
@@ -2644,13 +2644,11 @@ const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없
 const AGK = { a_dmg: 'dmg', a_rate: 'rate', a_crit: 'crit', a_critd: 'critd', a_mob: 'mob', a_boss: 'boss', a_close: 'close', a_exec: 'exec', a_first: 'first', a_far: 'far', a_gold: 'gold', a_range: 'range', a_third: 'third', a_dbl: 'dbl', a_bal: 'bal',
   h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_draft: 'plan', h_melt: 'gauge', h_align: 'align' };
 const augPic = (id) => { const k = AGK[id]; return AGI[k] || (k === 'gauge' ? FXI.gauge : PICON[k]) || PICON.dmg; };
-const GEMC = [['#77849d', '#a3aec2', '#566178'], ['#2f82d8', '#74b6f5', '#1f5c9f'], ['#8a52da', '#b98cf5', '#6235a3'], ['#e08324', '#ffbd6b', '#a85a10']];   // 등급 색 보석: 가운데 면, 윗면, 그늘 면. 모든 테마에서 같음
-const GEMH = 'M24 3L42.200 13.500V34.500L24 45L5.800 34.500V13.500Z';
-function augGem(a, n) {   // 육각 보석 (증강 문장 augEmblem 과 같은 모양). a 가 없으면 빈 홈
-  if (!a) return `<svg class="gem no" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="${GEMH}" fill="#0d1220" fill-opacity=".55" stroke="#8b98bb" stroke-width="2.200" stroke-dasharray="4 3.500" stroke-linejoin="round"/></svg>`;
-  const [m, l, d] = GEMC[a.g];
-  return `<svg class="gem" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="${GEMH}" fill="${m}" stroke="#0c101c" stroke-width="4.500" stroke-linejoin="round"/><path fill="${l}" d="M24 3L42.200 13.500L36.500 16.800L24 9.600L11.500 16.800L5.800 13.500Z"/><path fill="${d}" d="M5.800 34.500L11.500 31.200L24 38.400L36.500 31.200L42.200 34.500L24 45Z"/>
-    <g transform="translate(13 13) scale(.917)" color="#fff" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${augPic(a.id)}</g></svg>`;
+const GEMH = 'M12 1.800L20.800 6.900V17.100L12 22.200L3.200 17.100V6.900Z';
+function augGem(a, n) {   // 증강 그림: 육각 틀(증강 문장 augEmblem 과 같은 모양)에 기호. 무기 아이콘처럼 또렷한 선 + 옅은 면, 색은 등급(CSS .gem). a 가 없으면 빈 칸
+  const svg = (b) => `<svg class="gem ${a ? 'q' + a.g : 'no'}" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
+  if (!a) return svg(`<path d="${GEMH}" stroke="#8b98bb" stroke-width="1.300" stroke-dasharray="2.400 2.200"/>`);
+  return svg(`<path d="${GEMH}" fill="var(--gb)"/><path d="${GEMH}" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.500"/><g transform="translate(5.520 5.520) scale(.54)" stroke="currentColor" stroke-width="2.300">${augPic(a.id)}</g>`);
 }
 const augName = (a) => C.AUGS[a.id].name;
 function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
@@ -2662,7 +2660,7 @@ function augPickHtml(pa, t, full) {
   const q = pa.q, nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
   const card = (o, i) => {
     const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type);
-    return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 58)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
+    return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 46)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
   };
   return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:${col}">
     <div class="agp-h">${augWho(pa, t, 46)}<h2>새 증강 선택${q ? ` <span class="aq">${q[0]}/${q[1]}</span>` : ''}</h2><p><b>${nm} +${pa.lv}</b> · 하나를 고르세요</p></div>
