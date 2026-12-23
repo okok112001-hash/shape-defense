@@ -1756,11 +1756,11 @@ function scene(type, lines, secs, opt) {
   };
   assert(Core.PARTS.mob && Core.AUGS.a_mob && Core.AUGS.a_mob.for === 'all', '소탕 모듈, 제압 사격');
   for (const wt of ['blaster', 'acid']) {
-    const pm = Core.PARTS.mob.v[2] / 100, am = Core.AUGS.a_mob.v[1] / 100;
+    const pm = Core.PARTS.mob.v[2] / 100, am = Core.AUGS.a_mob.v[1] / 100, aw = 1 + Core.AUGS.a_mob.w[1] / 100;   // aw: 둘째 옵션 공격력은 모든 적에게
     for (const kind in KINDS) {
       const d0 = dealt(wt, kind), d1 = dealt(wt, kind, { p: 2 }), d2 = dealt(wt, kind, { a: 1 });
       assert(d0 > 0, `${wt} ${kind}: 피해 0`);
-      const mob = kind === '일반' || kind === '정예', x1 = mob ? 1 + pm : 1, x2 = mob ? 1 + am : 1;
+      const mob = kind === '일반' || kind === '정예', x1 = mob ? 1 + pm : 1, x2 = (mob ? 1 + am : 1) * aw;
       assert(Math.abs(d1 / d0 - x1) < 1e-6, `${wt} ${kind} 소탕 모듈: x${(d1 / d0).toFixed(4)} != x${x1}`);
       assert(Math.abs(d2 / d0 - x2) < 1e-6, `${wt} ${kind} 제압 사격: x${(d2 / d0).toFixed(4)} != x${x2}`);
     }
