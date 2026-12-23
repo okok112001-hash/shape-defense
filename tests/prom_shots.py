@@ -30,7 +30,7 @@ async def main():
                 f = os.path.join(OUT, f'{th}_{len(fs):02d}_{n}.png'); await pg.screenshot(path=f); fs.append(f)
             async def tap(s, ms=300): await pg.tap(s); await pg.wait_for_timeout(ms)
             spd = lambda: ev("(()=>{const b=document.querySelector('#speedBtn');return b.textContent+(b.classList.contains('lk')?' 잠금':'')})()")
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400); await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
+            await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400); await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
             check(11 < await ev('Core.readyT()') <= 12 and await ev('Core.S.prep.rdy>10'), f'{th}: 웨이브 1 준비 12초')
             # 배속: 1 → 2 → 잠금 2 → 1, 그냥 2배는 웨이브를 막으면 1배로, 잠금은 그대로
             s = [await spd()]

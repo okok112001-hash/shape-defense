@@ -23,7 +23,7 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             shot = lambda n: pg.screenshot(path=os.path.join(OUT, f'{TH}_{n}.png'))
             await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(400)
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+            await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
             await pg.click('[data-pw=blade]'); await pg.click('[data-pw=blade]'); await pg.wait_for_timeout(150); await shot('pick')
             await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
             types = await pg.evaluate('Core.S.slots.map(w=>w.type)'); check('blade' in types, f'{TH}: 칼을 고르고 시작 {types}')

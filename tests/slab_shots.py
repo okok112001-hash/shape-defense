@@ -28,7 +28,7 @@ async def main():
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             await pg.add_init_script(f"localStorage.setItem('shape-defense-theme','{th}');localStorage.setItem('shape-defense-mute','1')")
             await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+            await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
             if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(300)
             await pg.evaluate(SET); await pg.wait_for_timeout(1800)
             bx = await pg.evaluate("(()=>{const q=document.querySelector('#m3cv').getBoundingClientRect();return {x:q.x,y:q.y,width:q.width,height:q.height}})()")

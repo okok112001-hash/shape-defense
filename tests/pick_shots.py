@@ -64,9 +64,9 @@ async def run(b, TH, first):
     if first:   # 테스트 모드
         await tap('[data-act=resume]') if await ev("!!document.querySelector('[data-act=resume]')") else None
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-        st = await ev("!!document.querySelector('[data-act=testStart]')")
+        st = await ev("!!document.querySelector('[data-act=start]')")
         if st:
-            await tap('[data-act=testStart]')
+            await tap('[data-act=opts]'); await tap('[data-act=testStart]')
             check(await ev("!!document.querySelector('.modal.wpk')"), f'{TH}: 테스트 모드도 고르기')
             await tap('[data-act=pickGo]')
             check(await ev("__game.mode") == 'play' and await ev("!!document.querySelector('#testBtn:not([hidden])')"), f'{TH}: 테스트 게임 시작')

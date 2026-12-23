@@ -28,7 +28,7 @@ async def setup(b, TH, rm):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
     if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]')
     await pg.wait_for_timeout(700)
     # 정비로: 적을 다 나오게 하고 지운다. 강화 100%, 재화 넉넉히. 0번 무기는 진화 53강 (55강에서 포인트)

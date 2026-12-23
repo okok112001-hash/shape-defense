@@ -15,7 +15,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-        await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+        await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
         ev = pg.evaluate
         await ev("""(()=>{const S=Core.S;S.cheat.god=true;
           ['laser','blaster','shotgun','blaster','pulse'].forEach((t,k)=>{const w=Core.newWeapon(t);w.lv=w.hi=40;S.slots[k]=w;});

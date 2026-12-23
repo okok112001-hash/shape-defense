@@ -29,7 +29,7 @@ async def run(p, theme, first):
         await pg.screenshot(path=os.path.join(OUT, f'{theme}_{VW}x{VH}_{name}.png'))
     await ev("() => localStorage.removeItem('shape-defense-tune')")
     async def test():   # 테스트 게임 시작 (시작 무기는 무작위)
-        await tap('[data-act="testStart"]'); await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]'); await pg.wait_for_timeout(300)
+        await pg.click('[data-act=opts]'); await tap('[data-act="testStart"]'); await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]'); await pg.wait_for_timeout(300)
     d = await ev("() => [Core.JUMBLE.every, Core.GHOST.warn]"); J, G = d[0] + 2, d[1] - 0.5   # 기본값과 바꿀 값
     await test(); await tap('#testBtn'); await shot('test')
     await tap('[data-act="tuneOpen"]'); await shot('tune')
@@ -54,7 +54,7 @@ async def run(p, theme, first):
     await tap('[data-act="tuneBack"]'); await tap('[data-act="testClose"]')
     await tap('[data-act="testExit"]') if await pg.locator('[data-act="testExit"]').count() else None
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
-    if await pg.locator('[data-act="testStart"]').count(): await test()
+    if await pg.locator('[data-act=start]').count(): await test()
     v = await ev("() => [Core.JUMBLE.every, Core.GHOST.warn, !!Core.S.cheat]")
     check(v == [J, G, True], f'새 테스트 게임에도 들어감 {v}')
     await ev("() => Core.newGame(undefined, 'pipe')")
@@ -62,7 +62,7 @@ async def run(p, theme, first):
     check(v == d, f'일반 게임은 기본값 {v}')
     # 두 번 눌러 기본값으로
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
-    if await pg.locator('[data-act="testStart"]').count(): await test()
+    if await pg.locator('[data-act=start]').count(): await test()
     await tap('#testBtn'); await tap('[data-act="tuneOpen"]')
     await tap('[data-act="tuneReset"]'); await shot('arm')
     v = await ev("() => Core.JUMBLE.every"); check(v == J, f'한 번 눌러서는 그대로 {v}')

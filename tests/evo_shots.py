@@ -23,7 +23,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-        await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+        await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
         await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(200); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
         # 정비 시간으로 (진화는 정비 때만), 가운데 칸에 50강 무기
         await pg.evaluate(f"""(()=>{{const S=Core.S,wv=S.wave;S.cheat.god=true;S.prep.rdy=0;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=6000;
