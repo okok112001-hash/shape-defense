@@ -163,7 +163,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');   // 움직임 줄이
 let drag = null, suppressClick = 0, needRender = false;   // 끌어서 옮기기
 let pauseView = '';              // 일시정지 화면의 하위 화면: '' | confirm | quit | tut
 let testTune = false, tuneArm = false, tuneOut = '';   // 테스트 창의 수치 조절 페이지, 기본값 되돌리기를 한 번 눌렀는가, 복사하지 못한 내보내기 글 (T17d)
-let testView = false, testMsg = '', testBossPick = false, testPactPick = false, testMcPick = false;   // 테스트 창 (열려 있는 동안 mode 는 pause), 방금 한 일, 보스 고르기 목록이 열렸는가
+let testView = false, testMsg = '', testBossPick = false, testPactPick = false, testMcPick = false, testAntPick = false;   // 테스트 창 (열려 있는 동안 mode 는 pause), 방금 한 일, 보스 고르기 목록이 열렸는가
 let helpFrom = '';               // 도움말을 연 화면: '' | start | pause (뒤로를 누르면 그 화면으로 돌아간다)
 let helpPg = -1, helpW = 'blaster', helpB = 'giant';   // 도움말 페이지(-1 목차, 0~4 묶음 HELP_PG), 무기·적 페이지에서 고른 무기와 보스 (T16a, 다시 열면 목차부터)
 let optsFrom = '';               // 설정 창·화면 테마 창을 연 화면 (도움말과 같다)
@@ -755,6 +755,7 @@ const ITIC = (() => {
     const e = [-90, 30, 150].map((a) => [12 + Math.cos(a * Math.PI / 180) * r, 12.2 + Math.sin(a * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ')), sp = e.map((q) => 'M12 12.200L' + q).join(''), kn = e.map((q) => `M${q}h.01`).join('');
     return sl(sp, k, 2.700) + sl(kn, k, 3.700) + sl(sp, c, .950) + sl(kn, c, 1.700) + `<circle cx="12" cy="12.200" r="2.050" fill="${c}" stroke="${k}" stroke-width="1.250"/>`;
   };
+  const JAR = 'M8.300 6.500C4.900 8.600 3.300 11.400 3.300 14.500c0 4.400 2.900 7.500 6.700 7.500h4c3.800 0 6.700-3.100 6.700-7.500 0-3.100-1.600-5.900-5-8z', MSK = 'M3.800 4.500C8 2.800 16 2.800 20.200 4.500c.8 7.500-2.200 14.200-8.200 17.500C6 18.700 3 12 3.800 4.500z', BKK = 'M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1 3-1.900 7-1.900 10-1V5.500c-3-.9-7-.9-10 1z', CATH = 'M4.500 2.500 9 6.500h6l4.500-4V13.500c0 5-3.200 8.500-7.500 8.500s-7.500-3.500-7.500-8.500z';   // 골동품 (임시)
   const ARCH = 'M2.300 19.700V10.500C2.300 5.200 6.400 1.700 12 1.700s9.700 3.500 9.700 8.800v9.200z';
   return {
     gold: yl(TK, .42) + yl(TKL, .3) + ln(PERF, .9, .5) + yl('M9 7.600h6l3 3.100-6 6.700-6-6.700z', .8) + cf('M12 7.600h3l3 3.100-6 6.700z', .28) + cl('M9 7.600h6l3 3.100-6 6.700-6-6.700zM6 10.700h12', 1.3) + cl('M9 7.600l1.500 3.100L12 7.600l1.500 3.100L15 7.600M10.500 10.700 12 17.400l1.500-6.700', .7, .8) + ln(TK),
@@ -769,9 +770,18 @@ const ITIC = (() => {
     pbox: st(PB, '#93a7c4', .42) + st('M17 4h3.700a2 2 0 0 1 2 2v10.600a2 2 0 0 1-2 2H9c5-1.500 8-6 8-14.600z', '#93a7c4', .4) + ln('M5.600 6.500h12.800v9.700H5.600z', .8, .4) + wheel(4.300, 'var(--panel)', K) + ln('M3.600 6.300h.01M20.400 6.300h.01M3.600 16.300h.01M20.400 16.300h.01', 1.500) + hi('M8 5.250h3', .9) + ln(PB) + ln('M5.300 18.800v2.300M18.700 18.800v2.300', 2),
     sbox: st(SB, '#46536f') + st('M16.500 3.400h2.800l3.400 3.300v9.200l-3.400 3.300H9c4.500-2 7.500-7 7.500-15.800z', BXD, .38) + st('M4.300 3.800h2.800v15H4.300zM16.900 3.800h2.800v15h-2.800z', '#c9d4e4') + sl('M4.300 4v14.600M7.100 3.800v15M16.900 3.800v15M19.700 4v14.600', BXD, .8, .8) + sl('M5.700 6h.01M5.700 16.600h.01M18.300 6h.01M18.300 16.600h.01', BXD, 1.400) + wheel(4.500, '#ffc83d', BXD) + hi('M9.300 5.100h2.600', .9) + ln(SB) + ln('M5.300 19.300v1.800M18.700 19.300v1.800', 2),
     stone: cf(HEX, .16) + cf('M12 1.800l7.200 5.700v9L12 22.200z', .2) + hi('M6.900 8.500 9.800 6.200', 1) + cl('M8.300 12.200 12 8.600l3.700 3.600M8.300 16.500 12 12.900l3.700 3.600', 2.200) + ln(HEX),
+    // 골동품 (T68d): 임시 그림. 진짜 그림은 T68-그림2 에서 (아랫면 y 22)
+    jar: sh(JAR, .1) + cf(JAR, .24) + cf('M9.800 6.500h4.400v8.500l-2.200 1.600-2.200-1.600z', .9) + ln(JAR) + ln('M8 3h8v3.500H8zM4 12.500h5.500M14.500 12.500H20', 1.500),
+    twin: cf('M8.500 2.500a5.800 6.500 0 1 0 .01 0z', .3) + ln('M8.500 2.500a5.800 6.500 0 1 0 .01 0zM8.500 15.500V22') + P('M16.500 6a4.800 5.500 0 1 0 .01 0zM16.500 17v5', `stroke="${V}" stroke-width="1.700" stroke-dasharray="2.200 2"`) + hi('M5.600 8.500c.3-1.400 1-2.300 2.200-2.800'),
+    key: cf('M6.800 5.200a4.700 4.700 0 1 0 .01 0z', .3) + ln('M6.800 5.200a4.700 4.700 0 1 0 .01 0zM11.500 10H22M18 10v4.500M21.300 10v3.500', 2) + cl('M6.800 8.300a1.700 1.700 0 1 0 .01 0z', 1.500),
+    mask: sh(MSK, .08) + cf(MSK, .22) + ln(MSK) + cf('M6.800 9.500c1.600-1.200 3.200-1 4 .6-1.500.9-3 .7-4-.6zM17.200 9.500c-1.600-1.200-3.200-1-4 .6 1.500.9 3 .7 4-.6z') + cl('M8.700 15c2 1.700 4.600 1.700 6.600 0', 1.600),
+    book: sh(BKK, .07) + cf('M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1z', .2) + ln(BKK) + ln('M12 6.500v14') + cl('M4.800 11.500c1.500-1.700 3.500-1.700 5 0-1.500 1.700-3.500 1.700-5 0zM7.300 11.500h.01', 1.300) + ln('M14.500 9.500l4.500-.6M14.500 13l4.500-.6M14.500 16.500l4.500-.6', 1, .6),
+    flute: ln('M4 20.500 19 5.500', 6.200) + P('M4 20.500 19 5.500', 'stroke="var(--panel)" stroke-width="3"') + P('M4 20.500 19 5.500', `stroke="${V}" stroke-width="3" stroke-opacity=".45"`) + ln('M9 15.500h.01M12 12.500h.01M15 9.500h.01', 1.900) + cl('M5 11V4.500l4-1V10M5 11a1.400 1.400 0 1 1-.01 0zM9 10a1.400 1.400 0 1 1-.01 0z', 1.300),
+    invite: sh('M2 6.500h20V21H2z', .08) + cf('M2 6.500h20l-10 8z', .22) + ln('M2 6.500h20V21H2zM2 6.500l10 8 10-8') + `<circle cx="12" cy="14.500" r="3.700" fill="${V}" stroke="${K}" stroke-width="1.300"/>` + ln('M9.700 11.700 8.800 8.700M14.300 11.700l.9-3', 1.500),
+    cat: sh(CATH, .1) + cf(CATH, .2) + cf('M4.700 11.500h14.600l-.6 3.700H5.300z', .75) + ln(CATH) + ln('M8.900 13.300h.01M15.100 13.300h.01', 2.600) + ln('M10.800 17.500 12 18.300l1.200-.8', 1.300),
   };
 })();
-const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d' };
+const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690' };
 const itemPic = (it, n) => { const id = it.kind === 't' ? 'gold' : it.id; return `<svg class="iti" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" style="--c:${ITCOL[id]}" aria-hidden="true">${ITIC[id]}</svg>`; };
 // 수가 있는 아이템: 그림 크기는 그대로, 수는 오른쪽 아래에 바탕색 외곽선을 둘러 살짝 겹친다
 const itemPicN = (it, n, pre = '') => { const k = itemNum(it), t = pre + k; return k ? `<span class="itn">${itemPic(it, n)}<b data-t="${t}">${t}</b></span>` : itemPic(it, n); };
@@ -783,7 +793,7 @@ const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".28" d="M3 10.6h3.6v10H3z"/><path fill="currentColor" fill-opacity=".28" d="M6.6 11.2 9.9 4.6c.5-1 1.4-1.4 2.3-1.1 1.2.4 1.7 1.6 1.4 2.8l-.8 3.3h5.5c1.3 0 2.3 1.2 2 2.5l-1.5 7c-.2 1-1.1 1.7-2.1 1.7H6.6z"/></svg>`;   // 따봉 (손목 띠 + 엄지 든 주먹)
 // 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 칸 모서리의 그림은 spMark
-function pDesc(p, prev = null, mode = 'block') { const tg = C.partTag(p.id); return (tg ? `<span class="ptg">${tg}</span> ` : '') + fxHtml(C.partDesc(p), mode, prev ? C.partDesc(prev) : null) + (p.fl ? `<span class="fxl fl-d">흠집: ${flTxt(C.flLeft(p))}</span>` : ''); }   // 흠집 난 파츠 (T68b)
+function pDesc(p, prev = null, mode = 'block') { const tg = C.partTag(p.id); return (tg ? `<span class="ptg">${tg}</span> ` : '') + fxHtml(C.partDesc(p), mode, prev ? C.partDesc(prev) : null) + (p.fl ? `<span class="fxl fl-d">${p.cp ? `복제품: ${flTxt(C.flLeft(p)).replace('부서짐', '깨짐')} (팔기·분해·승급 안 됨)` : `흠집: ${flTxt(C.flLeft(p))}`}</span>` : ''); }   // 흠집 난 파츠 (T68b), 거울의 복제품 (T68d)
 const flTxt = (n) => (n <= 1 ? '이번 웨이브를 막으면 부서짐' : `${n}웨이브 뒤 부서짐`);   // T46: 핵심 수치 강조 (fxHtml)
 function partLine(p, mode = 'line') { return `<b class="g${p.g}">[${GR[p.g]}] ${C.PARTS[p.id].name}</b> ${pDesc(p, null, mode)}`; }   // 알림·전장 설명 카드는 한 줄 글 (높이)
 /* ---------- 설명 강조 (T46, 사용자 2026-12-16): 글은 그대로 두고 '무엇을 얼마나'만 눈에 띄게 ----------
@@ -1370,6 +1380,7 @@ function waveRecHtml() {
     + cell(fmtInt(r.k), WR_KILL, '처치')
     + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
     + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>'
+    + fateRow()   // 정해 둔 앞날: 예언서·가면·피리·초대장 (T68d)
     + mcRow()   // 찾아온 상인 (T68)
     + (C.intrNext() ? `<button type="button" class="wr-bk" data-act="bankOpen" aria-label="통장 열기">${bankPic(18, 'bk-row')}<span id="intrNext">${intrTxt(true)}</span><i aria-hidden="true">›</i></button>` : '');   // 이자 거래 (T47g, T48 통장): 통장 재화와 다음 이자, 누르면 통장 창
 }
@@ -1528,7 +1539,7 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   if (!it) cls += ' empty';
   else if (it.kind === 'w') { inner = icon(it.type, 20, evN(it)) + `<b>${lvTxt(it)}</b>`; cls += ' kw' + (it.evo ? ' evo' : ''); }
   else if (it.kind === 'p') { inner = partIcon(it.id, 26) + spMark(it.id, it); cls += ' kp g' + it.g + (isBasePart(it) ? ' kb' : ''); }
-  else { inner = itemPicN(it, 26); cls += ' ki'; }
+  else { inner = itemPicN(it, 26) + aqMark(it); cls += ' ki'; }
   const meltable = mv && C.meltable(it);
   if (mv) cls += meltable ? ' meltable' : ' dim';
   if (meltable && meltSet.has(i)) { cls += ' msel'; inner += `<span class="mchk"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg></span>`; }
@@ -1602,14 +1613,14 @@ function invHtml() {
   } else if (sel.from === 'inv') {
     const it = S.inv[sel.i];
     const marm = confirmDrop && dropArmI === sel.i && armWhat === 'melt';
-    const melt = it && (it.kind === 'p' || it.kind === 'w') ? `<button type="button" class="btn ember${marm ? ' armed' : ''}" data-act="meltOne">${marm ? '한 번 더 누르면 분해' : `분해 <small>+${C.meltValue(it)}</small>`}</button>` : '';
+    const melt = it && it.cp ? dropBtn(sel.i) : it && (it.kind === 'p' || it.kind === 'w') ? `<button type="button" class="btn ember${marm ? ' armed' : ''}" data-act="meltOne">${marm ? '한 번 더 누르면 분해' : `분해 <small>+${C.meltValue(it)}</small>`}</button>` : '';
     const pr = C.promoteInfo(sel.i), up = pr && pr.have ? `<button type="button" class="btn${pr.have < pr.need ? ' off' : ''}" data-act="promote">승급 <small>승급석 ${pr.need}</small></button>` : '';
     if (it && isBasePart(it)) { cols = up ? ' three2' : ' two2'; acts = '<button type="button" class="btn primary" data-act="bequip">기지에 장착</button>' + up + melt; }
     else if (it && it.kind === 't') { cols = ' two2'; acts = '<button type="button" class="btn primary gold" data-act="useTicket">사용</button>' + dropBtn(sel.i); }
     else if (it && it.kind === 'i') {          // 아이템 (T25): 승급석은 파츠 쪽에서, 증강 재선택권은 무기 칸을 눌러 쓴다. 버리기는 두 번 눌러야 실행 (사용자 2026-12-08)
-      const t = it.id === 'stone' ? PROM_LB[promAny()] : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : '';
+      const t = it.id === 'stone' ? PROM_LB[promAny()] : it.id === 'reaug' ? '무기 칸을 고르세요' : it.id === 'pouch' && C.pouchMax(sel.i) < 1 ? '놓을 자리가 없습니다' : AQ_PAS[it.id] || '';
       cols = ' two2';
-      acts = (t ? `<button type="button" class="btn off" disabled>${t}</button>` : `<button type="button" class="btn primary" data-act="useItem">${C.BOXES[it.id] ? '열기' : '사용'}</button>`);
+      acts = (t ? `<button type="button" class="btn off" disabled>${t}</button>` : `<button type="button" class="btn primary" data-act="useItem">${C.BOXES[it.id] || it.id === 'jar' ? '열기' : it.id === 'invite' && inviteOn() ? '초대 거두기' : '사용'}</button>`);
       if (it.id === 'stone' && promAts('base').some(promCan)) { cols = ' three2'; acts += '<button type="button" class="btn" data-act="promBase">기지 파츠</button>'; }
       acts += dropBtn(sel.i);
     }
@@ -2801,18 +2812,19 @@ function testHtml() {
       <button type="button" class="btn${off(!!S.pendingBoss)}" data-act="testGold">황금체 부르기</button>
       <button type="button" class="btn${off(full)}" data-act="testTicket">티켓 받기</button>
       <button type="button" class="btn${off(full)}" data-act="testSp">특별 파츠</button>
-      <button type="button" class="btn${off(full)}" data-act="testItems">아이템</button>
+      <button type="button" class="btn${off(full)}${testAntPick ? ' on' : ''}" data-act="testItems" aria-expanded="${testAntPick}">아이템</button>
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
       <button type="button" class="btn${testPactPick ? ' on' : ''}" data-act="testPact" aria-expanded="${testPactPick}">거래 맺기</button>
       ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest')}" data-act="testChal">도전 제안</button>` : ''}
       ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest' || !!S.tut)}" data-act="testMc" aria-expanded="${testMcPick}">상인 부르기</button>` : ''}
     </div>
+    ${testAntPick && !full ? `<div class="tgrid tpp"><button type="button" class="btn" data-tan="all">보통 아이템 모두</button>${C.ANT_IDS.map(id => `<button type="button" class="btn" data-tan="${id}">${C.ITEMS[id].name}</button>`).join('')}</div>` : ''}
     ${testMcPick && S.prep && S.prep.phase === 'rest' ? `<div class="tgrid tpp">${C.MERCH.ids.map(id => `<button type="button" class="btn" data-tmc="${id}">${MC_NAME[id]}</button>`).join('')}</div>` : ''}
     ${testPactPick ? `<div class="tgrid tpp">${C.PACT_IDS.filter(id => !C.PACTS[id].board || S.m3).map(id => `<button type="button" class="btn${off(S.pacts.indexOf(id) >= 0)}" data-tpa="${id}">${C.PACTS[id].name}</button>`).join('')}</div>` : ''}
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
     <div class="d-acts two"><button type="button" class="btn tune-open" data-act="tuneOpen">수치 조절${tuneN() ? ` <small>${tuneN()}</small>` : ''}</button><button type="button" class="btn primary" data-act="testClose">닫기</button></div></div>`;
 }
-function testClose() { testView = false; testMsg = ''; testBossPick = false; testPactPick = false; testMcPick = false; testTune = false; tuneArm = false; tuneOut = ''; if (mode === 'pause') { mode = 'play'; last = 0; } }
+function testClose() { testView = false; testMsg = ''; testBossPick = false; testPactPick = false; testMcPick = false; testAntPick = false; testTune = false; tuneArm = false; tuneOut = ''; if (mode === 'pause') { mode = 'play'; last = 0; } }
 // 테스트 창의 바로 실행 버튼 (Core.test 가 실제 일을 한다)
 function testRun(name, arg) {
   const S = C.S, T = C.test;
@@ -2844,7 +2856,8 @@ function testRun(name, arg) {
     case 'testChal': if (!T.chal()) return; testClose(); renderAll(); return;   // 바로 묻는다
     case 'testMc': testMcPick = !testMcPick; Snd.play('tap'); renderOverlay(); return;   // 상인 고르기 목록을 열고 닫는다
     case 'mc': ok = !!T.merchant(arg); m = MC_NAME[arg]; testMcPick = false; break;   // 상인 부르기 (T68): 정비 카드에 찾아온다
-    case 'testItems': ok = T.items() > 0; m = '아이템 받음'; break;
+    case 'testItems': testAntPick = !testAntPick; Snd.play('tap'); renderOverlay(); return;   // 보통 아이템 모두 / 골동품 하나씩 (T68d)
+    case 'ant': ok = arg === 'all' ? T.items() > 0 : T.antique(arg) >= 0; m = (arg === 'all' ? '아이템' : C.ITEMS[arg].name) + ' 받음'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
     case 'testBAug': {                       // 기지 증강: 무기 증강과 같은 흐름
@@ -3368,6 +3381,9 @@ function renderOverlay() {
     const mx = useMax(pouchI); if (!mx || prepWave()) pouchI = -1; else { pouchN = Math.max(1, Math.min(pouchN, mx)); h = pouchHtml(mx); }
   }
   if (!h && mode === 'play' && S && boxRes) { if (prepWave()) boxRes = null; else h = boxResHtml(); }   // 금고 여러 개를 연 결과
+  if (!h && mode === 'play' && S && aqW) {             // 골동품 창 (T68d)
+    const it = aqW.i >= 0 ? S.inv[aqW.i] : null; if (prepWave() || (aqW.i >= 0 && (!it || it.id !== aqW.id)) || (aqW.id === 'see' && !fateOn())) aqW = null; else h = aqHtml();
+  }
   if (!h && mode === 'play' && S && mcUI) {            // 찾아온 상인 (T68)
     if (C.mcNo()) { mcUI = false; mcOff = {}; mcSel = -1; smReset(); } else { S.mc.seen = 1; h = mcHtml(); }
   }
@@ -3586,7 +3602,7 @@ function resetUi() {
   vltEnd(false); cxEnd();
   hold = null; goal = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
-  pick = null; wantI = -1; pouchI = -1; bankUI = false; mcUI = false; mcSel = -1; mcOff = {}; smJob = ''; smT = null; smPk = -1; shopUI = false; shopQ = null; boxRes = null; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
+  pick = null; wantI = -1; pouchI = -1; aqW = null; bankUI = false; mcUI = false; mcSel = -1; mcOff = {}; smJob = ''; smT = null; smPk = -1; shopUI = false; shopQ = null; boxRes = null; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise'); bkStop();
@@ -3614,7 +3630,7 @@ const outBoard = () => !!pOut && !pOut.sw;  // 판이 가라앉는 중
 const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / (RM.matches ? 200 : 260)) : 1;   // 물길과 연결 표시가 꺼진다
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
-const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'mcOpen', 'mcGo', 'bkSell', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
+const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'mcOpen', 'mcGo', 'bkSell', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk', 'aqOk', 'fateOpen']);
 const PREP_MSG = '웨이브 중에는 무기만 옮길 수 있습니다. 나머지는 정비 때 하세요.';
 /* 찾아온 상인 (T68-그림1): 정비 카드 바로 위에 자리를 편다. 처음 올 때만 옆에서 걸어 들어오고, 웨이브를 시작하면 떠난다. 물건 설명 카드(#fInfo)나 상인 창이 떠 있는 동안은 비켜 준다(투명).
    카드 위가 좁으면(작은 화면) 작아지고, 발밑은 카드 뒤로 조금 가려진다. 그것도 안 되면(통장 줄까지 있는 작은 화면) 줄만 */
@@ -3985,7 +4001,7 @@ const MCVB = { barter: '-43 -73 78 78', black: '-51 -101 102 106', smith: '-40 -
 const MC_IC = (n, id) => `<svg viewBox="${MCVB[id = id || C.S.mc.id]}" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${MCM[id](1)}</svg>`;
 /* 장면 (창 위쪽): 374 x 170, 가운데에 주인공. 바탕은 양옆으로 더 그려 두고 meet 로 맞춰, 낮은 창에서는 장면이 통째로 작아지고 옆 풍경이 더 보인다 (왼쪽 위는 이름, 오른쪽 위는 닫기 자리로 비움) */
 const mcSvg = (defs, body, cls = '') => `<svg class="sc-bg mc-sv ${cls}" viewBox="0 0 374 170" preserveAspectRatio="xMidYMax meet" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
-const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
+const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
 const GDK = ['#c3ccdc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 어두운 장면 위의 등급 색
 // 장면 속 물건 하나: (x, y) = 아랫면 가운데, n = 크기. 파츠는 등급 색 판, 아이템은 그림 그대로
 function mcThing(it, x, y, n) {
@@ -4112,7 +4128,7 @@ let mcTilt = 0;                             // 저울의 지금 기울기 (다�
 function mcHtml() {
   if (C.S.mc.id === 'black') return blackHtml();
   if (C.S.mc.id === 'smith') return smithHtml();
-  if (C.S.mc.id === 'antique') return antiqueHtml(C.S.mc.g);
+  if (C.S.mc.id === 'antique') return antiqueHtml(C.S.mc.g.map((o) => (C.ITEMS[o.id] ? { ic: `<g style="--c:${ITCOL[o.id]}">${ITIC[o.id]}</g>`, nm: C.ITEMS[o.id].name, d: fxHtml(C.ITEMS[o.id].d({ id: o.id })), v: o.v, done: o.done } : { done: 1 })));   // 상품 설명은 갖기 전의 글
   const S = C.S, M = S.mc, sg = mcGood(mcSel), v = mcOffVal(), need = sg && !sg.done ? sg.v : 0;
   const good = (o, k) => {   // 상인의 물건 한 칸: 그림 · 이름 · 값. 설명은 아래 칸(.mc-dt)에 (고를 때 높이가 안 바뀌게)
     const on = mcSel === k, b = k === 'b', it = b ? o.done ? o.item : null : C.mcGoodItem(o), part = !!it && it.kind === 'p', got = b && o.done;
@@ -4182,13 +4198,105 @@ function blackHtml() {
     <div class="inv mc-inv">${cells}</div>
     <div class="acts two2"><button type="button" class="btn" data-act="mcClr"${any ? '' : ' disabled'}>비우기</button><button type="button" class="btn primary${any ? '' : ' off'}" data-act="bkSell">팔기${any ? ` <b class="bk-v">◆ +${fmtInt(v)}</b>` : ''}</button></div></div>`;
 }
-/* 골동품상 창의 틀 (T68d 가 이어서 씀. 지금은 core 가 이 상인을 부르지 않아 게임에 안 나옴). L = 파는 골동품 셋: { ic 그림(24 단위 SVG 글자, 아랫면 y 22, 어두운 바탕에서도 보이게), nm 이름, d 설명(fxHtml 을 거친 글), v 값, done 팔림 }.
-   장면만 필요하면 antiqueScene([그림 | null(팔림), …]). 누름은 data-aqb="번호" */
+/* 골동품상 창 (T68d, core ANT). L = 파는 골동품 셋: { ic 그림(24 단위 SVG 글자, 아랫면 y 22, 어두운 바탕에서도 보이게), nm 이름, d 설명(fxHtml 을 거친 글), v 값, done 팔림 }.
+   장면만 필요하면 antiqueScene([그림 | null(팔림), …]). 누름은 data-aqb="번호" (antBuyAt) */
 function antiqueHtml(L) {
   const g = C.goldCount(), svg = (ic) => `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ic}</svg>`;
   const rows = L.map((o, i) => `<div class="mcr bkr${o.done ? ' done' : ''}">${o.done ? '<span class="cell empty"></span>' : `<span class="cell ki">${svg(o.ic || MCJ[i])}</span>`}<span class="sh-n"><b>${o.nm || ''}</b></span>
       ${o.done ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-p${g < o.v ? ' off' : ''}" data-aqb="${i}" aria-label="${o.nm || ''} 구매하기"><b>◆ ${fmtInt(o.v || 0)}</b><small>구매하기</small></button>`}<span class="sh-d">${o.d || ''}</span></div>`).join('');
   return `<div class="modal mc aq">${mcHead('antique', antiqueScene(L.map((o, i) => (o.done ? null : o.ic || MCJ[i]))), 1)}<div class="mc-l">${rows}</div></div>`;
+}
+function antBuyAt(i) {
+  const S = C.S, r = C.antBuy(i);
+  if (!r.ok) { say(r.reason === 'gold' ? '재화가 부족합니다.' : r.reason === 'full' ? '인벤토리가 가득 찼습니다. 칸을 비운 뒤 사세요.' : '지금은 살 수 없습니다.', true); updateWInfo(); return; }
+  Snd.play('swap'); say(`구매: <b>${itemName(r.item)}</b>`, false, 1400); renderBottom(); renderOverlay();
+}
+/* ---------- 골동품 (T68d, core ANT·ANT_DO) ----------
+   정비 때 쓰는 물건. '사용'을 누르면 창(aqW = { id, i 인벤토리 칸, sel 고른 것 })이 뜨고 고른 뒤 확인하면 쓴다. 바로 쓰는 것(예언서·초대장)은 창 없이.
+   새 골동품을 더하려면 AQ_WIN 에 한 줄: h 창 몸통(sel) , ok 확인 버튼 글, no 닫기 버튼 글, ask 고르기 전 안내, done 쓴 뒤 할 일(결과 r, 고른 것). 저절로 되는 것은 AQ_PAS 에 버튼 자리의 글 */
+let aqW = null, aqAt = 0;
+const AQ_PAS = { key: '갖고 있으면 저절로 쓰임', cat: '제멋대로 지내는 중' };
+const AQ_NO = { chal: '다음 웨이브에 이미 도전이 기다립니다.', fate: '아직 남은 예언이 있습니다.', nopart: '복제할 파츠가 없습니다.' };
+const wvName = (v) => C.WAVES[v].name || '평소';
+const inviteOn = () => !!(C.S.chOff && C.S.chOff.iv);
+const fateOn = () => { const S = C.S; return !!S && !!S.prep && (C.fateSee().length > 0 || S.flute != null || inviteOn()); };
+const DVI = (n) => `<svg class="ft-dv" viewBox="-36 -46 72 86" width="${n}" height="${n}" aria-hidden="true">${DMN}</svg>`;
+function aqMark(it) {   // 인벤토리 칸: 항아리·고양이는 지난 웨이브만큼 점, 예약한 초대장은 표시
+  if (it.kind !== 'i') return '';
+  const n = it.id === 'jar' ? C.jarLv(it) : it.id === 'cat' ? it.t || 0 : -1, m = it.id === 'jar' ? C.ANT.jar.t.length - 1 : C.ANT.cat.life;
+  return n >= 0 ? `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>` : it.id === 'invite' && inviteOn() ? '<span class="aqon" aria-label="예약됨">✓</span>' : '';
+}
+function fateRow() {   // 정비 카드의 줄: 정해진 앞날 (누르면 자세히)
+  const S = C.S; if (!fateOn()) return '';
+  const L = C.fateSee(), iv = inviteOn();
+  const b = L.map((o, j) => `<span class="ft-c"><small>${o.n}</small>${!j && iv ? DVI(17) : ''}${waveIc(o.v, 21)}${(o.b || []).map((t) => `<i class="ft-b${o.b.length > 1 ? ' s' : ''}">${bossSvg(t)}</i>`).join('')}</span>`).join('') || (iv ? `<span class="ft-c"><small>${S.wn + 1}</small>${DVI(17)}도전</span>` : '');
+  return `<button type="button" class="wr-bk wr-ft" data-act="fateOpen" aria-label="정해진 다음 웨이브 보기">${b}${S.flute != null ? `<span class="ft-c">${itemPic({ kind: 'i', id: 'flute' }, 17)}${S.flute + 1}번 레인</span>` : ''}<i aria-hidden="true">›</i></button>`;
+}
+const aqThing = ([id, n]) => (id === 'p' ? `<span class="cell kp g${n} aq-q">?</span><small class="g${n}">${GR[n]} 파츠</small>` : `<span class="cell ki">${itemPicN({ kind: 'i', id, n }, 28)}</span><small>${itemName({ kind: 'i', id })}</small>`);
+const AQ_WIN = {
+  jar: { ok: '열기', no: '더 두기', h(it) {
+    const k = C.jarLv(it), T = C.ANT.jar.t, row = (t, L, c) => `<div class="aq-j${c}"><b>${t}</b><div>${L.map((x) => `<span class="aq-t">${aqThing(x)}</span>`).join('<em>또는</em>')}</div></div>`;
+    return `${row('지금 열면', T[k], ' on')}${k < T.length - 1 ? row('다음 웨이브를 막으면', T[k + 1], '') : '<div class="aq-j"><b>더 좋아지지 않습니다</b></div>'}<p class="aq-n">기지가 피해를 입으면 깨집니다</p>`; } },
+  twin: { ok: '복제하기', no: '닫기', ask: '복제할 파츠를 고르세요', h(it, s) { return `<div class="aq-pg">${partGrid(C.twinWhy, s, 'aqs')}</div>`; },
+    pv(s) { const p = typeof s === 'number' ? C.S.inv[s] : (s.k === 'base' ? C.S.base : C.S.slots[s.k]).parts[s.p]; return `<b class="g${p.g}">${C.PARTS[p.id].name}</b> 복제품 ${nte(`${C.ANT.twin.w}웨이브 뒤 깨짐, 팔기·분해·승급 안 됨`)}`; },
+    done(r) { say(`복제: <b>${C.PARTS[r.item.id].name}</b>`); sel = { from: 'inv', i: r.at }; } },
+  mask: { ok: '쓰기', no: '닫기', ask: '다음 웨이브의 종류를 고르세요', h(it, s) { return `<div class="aq-ws">${Object.keys(C.WAVES).map((v) => `<button type="button" class="aq-w${s === v ? ' on' : ''}" data-aqs='"${v}"'>${waveIc(v, 42)}<small>${wvName(v)}</small></button>`).join('')}</div>`; },
+    pv: (s) => `<b>${wvName(s)}</b> ${C.WAVES[s].desc}`, done(r, s) { say(`다음 웨이브는 <b>${wvName(s)}</b>입니다.`); } },
+  flute: { ok: '불기', no: '닫기', ask: '적을 홀릴 레인을 고르세요', h(it, s) { const S = C.S; return `<div class="aq-ls">${S.slots.map((w, k) => `<button type="button" class="aq-l${s === k ? ' on' : ''}" data-aqs="${k}" aria-label="${k + 1}번 레인"><b>${k + 1}</b>${w ? icon(w.type, 28, evN(w)) : '<i></i>'}</button>`).join('')}</div>`; },
+    pv: (s) => `다음 웨이브의 일반 적 절반이 <b>${s + 1}번 레인</b>으로 몰림`, done(r, s) { say(`다음 웨이브의 적 절반이 <b>${s + 1}번 레인</b>으로 몰립니다.`); } },
+  see: { no: '확인', h() {
+    const S = C.S, L = C.fateSee(), iv = inviteOn();
+    const rows = L.map((o, j) => `<div class="aq-f"><b class="n">${o.n}</b><span class="w">${waveIc(o.v, 38)}<span>${wvName(o.v)}${!j && iv ? '<small class="aq-dv">도전</small>' : ''}</span></span><span class="b">${o.b ? o.b.map((t) => `<span>${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></span>`).join('') : '<small class="nte">보스는 모름</small>'}</span></div>`).join('');
+    const ex = [iv && !L.length ? `${DVI(26)}<span>다음 웨이브는 <b>도전 웨이브</b></span>` : '', S.flute != null ? `${itemPic({ kind: 'i', id: 'flute' }, 26)}<span>다음 웨이브의 적 절반이 <b>${S.flute + 1}번 레인</b>으로</span>` : ''].filter(Boolean).map((x) => `<div class="aq-x">${x}</div>`).join('');
+    return rows + ex; } },
+};
+function aqHtml() {
+  const S = C.S, W = AQ_WIN[aqW.id], it = aqW.i >= 0 ? S.inv[aqW.i] : null, s = aqW.sel;
+  const pv = W.ask ? `<div class="aq-pv${s == null ? ' h' : ''}"><div>${s == null ? W.ask : W.pv(s)}</div></div>` : '';
+  return `<div class="modal aqw aqw-${aqW.id}"><h2>${it ? `${itemPic(it, 28)}${itemName(it)}` : '정해진 앞날'}</h2>${W.h(it, s)}${pv}
+    <div class="d-acts ${W.ok ? 'two' : 'one'}">${W.ok ? `<button type="button" class="btn primary${W.ask && s == null ? ' off' : ''}" data-act="aqOk">${W.ok}</button>` : ''}<button type="button" class="btn${W.ok ? '' : ' primary'}" data-act="aqNo">${W.no}</button></div></div>`;
+}
+const aqWhy = (r) => { const m = AQ_NO[r] || ITEM_NO[r]; if (m) say(typeof m === 'function' ? m() : m, true); };
+function aqUse(i) {   // '사용' 버튼
+  const it = C.S.inv[i], why = C.itemBlock(i); if (why) return aqWhy(why);
+  if (AQ_WIN[it.id]) { aqW = { id: it.id, i, sel: null }; aqAt = performance.now(); Snd.play('tap'); renderOverlay(); return; }
+  const r = C.useItem(i); if (!r.ok) return aqWhy(r.reason);
+  Snd.play(r.off ? 'tap' : 'ticket'); if (r.id !== 'invite') sel = null;
+  if (r.id === 'book') { aqW = { id: 'see', i: -1, sel: null }; aqAt = performance.now(); }
+  else if (r.id === 'invite') say(r.off ? '초대를 거두었습니다.' : '다음 웨이브에 <b>도전</b>이 기다립니다.');
+  renderWeapons(); renderBottom(); renderOverlay();
+}
+function aqGo() {
+  const i = aqW.i, s = aqW.sel, W = AQ_WIN[aqW.id]; if (W.ask && s == null) { say(`${W.ask}.`, true); return; }
+  const r = C.useItem(i, s); if (!r.ok) return aqWhy(r.reason);
+  aqW = null; sel = null; msg = '';
+  if (r.got) { boxRes = { id: r.id, got: r.got }; boxArm = false; boxSel = 0; Snd.play(r.q === 3 ? 'legend' : 'ticket'); if (r.q === 3 && r.item.kind === 'p') legSeen.add(r.item); }
+  else Snd.play('ticket');
+  if (W.done) W.done(r, s);
+  renderWeapons(); renderBottom(); renderOverlay();
+}
+// 골동품 소식과 깨진 파츠 (core S.anN·S.flB): 한 알림에 모아 보인다
+function antSay(S) {
+  const out = []; let bad = false;
+  if (S.flB) { const nm = (cp) => S.flB.filter((o) => !!o.cp === cp).map((o) => (C.PARTS[o.id] ? C.PARTS[o.id].name : '')).join(', '), a = nm(false), b = nm(true); S.flB = null; bad = true;
+    if (a) out.push(`흠집 난 파츠가 부서졌습니다: <b>${a}</b>`); if (b) out.push(`거울의 복제품이 깨졌습니다: <b>${b}</b>`); }
+  for (const o of S.anN || []) {
+    if (o.k === 'jar') { bad = true; out.push(`<b>봉인된 항아리</b>가 깨졌습니다.`); }
+    else if (o.k === 'key') out.push('<b>녹슨 열쇠</b>로 상자의 보상을 모두 받았습니다.');
+    else if (o.k === 'invite') out.push('<b>악마의 초대장</b>은 그대로 남았습니다.');
+    else if (o.k === 'cat' || o.k === 'catx') { out.push(`<b>도둑고양이</b>: ${o.evs.map(C.catEv).join(' · ')}`);
+      if (o.k === 'catx') out.push(`고양이가 떠나며 ${o.back.length ? `<b>${o.back.map((id) => C.PARTS[id].name).join(', ')}</b> ${nte('희귀')}, ` : ''}${C.thingTx([o.last[1], o.last[2]])}${o.last[1] === 'gold' ? '을' : '를'} 남겼습니다.`); }
+  }
+  S.anN = null; if (out.length) say(out.join('<br>'), bad, 2400 + 900 * (out.length - 1));
+}
+// 홀리는 피리: 고른 레인에 옅은 띠와 아래로 흐르는 소리 물결. 정비 때와 그 웨이브의 준비 시간 (임시 그림, T68-그림2)
+function drawFlute(S, H, now) {
+  const P = S.prep, wv = S.wave, k = !P ? null : P.phase === 'rest' ? S.flute : P.rdy > 0 && wv ? wv.fl : null; if (k == null) return;
+  const L = C.LW, x0 = k * L, cx = x0 + L / 2, col = theme.v.accent, rm = RM.matches, ph = rm ? 0 : now / 26;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rgba(col, .3)); g.addColorStop(1, rgba(col, .08)); ctx.fillStyle = g; ctx.fillRect(x0 + 2, 0, L - 4, H);
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  for (const s of [-1, 1]) { ctx.strokeStyle = rgba(col, .6); ctx.beginPath(); for (let y = 0; y <= H; y += 8) { const x = cx + s * (8 + 13 * Math.sin((y - ph) / 26)); if (y) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
+  ctx.lineCap = 'butt';
 }
 function blackTapInv(i) {   // 쌓인 것은 처음 누르면 모두, 그다음 하나씩 덜, 0 이면 내림. 하나짜리는 고름·내림
   const it = C.S.inv[i]; if (!it || !C.mcUnit(it)) return;
@@ -4292,10 +4400,11 @@ function smAugGrid() {   // 증강 고르기: 무기 다섯 (+ 기지) 줄마다
     return `<div class="sm-h"><span class="sm-w">${smWIc(k, 22)}</span>${cells}</div>`;
   }).join('')}</div>`;
 }
-function smPartGrid() {   // 파츠 고르기: 무기·기지에 단 파츠와 인벤토리 파츠
+const smPartGrid = () => partGrid((t) => C.smithWhy('part', t), smT, 'smp');
+function partGrid(whyOf, selT, attr) {   // 파츠 고르기: 무기·기지에 단 파츠와 인벤토리 파츠 (장인, 쌍둥이 거울 T68d)
   const S = C.S, cell = (p, t, lab) => {
-    const why = C.smithWhy('part', t), on = smT != null && smKey(smT) === smKey(t), bs = isBasePart(Object.assign({ kind: 'p' }, p));
-    return `<button type="button" class="cell kp g${p.g}${bs ? ' kb' : ''}${why ? ' dim' : ''}${on ? ' mc-on' : ''}" data-smp='${smKey(t)}'${why ? ' disabled' : ''} aria-label="${lab} ${C.PARTS[p.id].name}">${partIcon(p.id, 24)}${spMark(p.id, p)}${p.fl ? flMark(0) : ''}</button>`;
+    const why = whyOf(t), on = selT != null && smKey(selT) === smKey(t), bs = isBasePart(Object.assign({ kind: 'p' }, p));
+    return `<button type="button" class="cell kp g${p.g}${bs ? ' kb' : ''}${why ? ' dim' : ''}${on ? ' mc-on' : ''}" data-${attr}='${smKey(t)}'${why ? ' disabled' : ''} aria-label="${lab} ${C.PARTS[p.id].name}">${partIcon(p.id, 24)}${spMark(p.id, p)}${p.fl ? flMark(0) : ''}</button>`;
   };
   const rows = [0, 1, 2, 3, 4].filter((k) => S.slots[k] && S.slots[k].parts.some(Boolean)).map((k) => `<div class="sm-h"><span class="sm-w">${smWIc(k, 22)}</span>${S.slots[k].parts.map((p, j) => (p ? cell(p, { k, p: j }, smWName(k)) : '')).join('')}</div>`);
   if (S.base.parts.some(Boolean)) rows.push(`<div class="sm-h"><span class="sm-w">${smWIc('base', 22)}</span>${S.base.parts.map((p, j) => (p ? cell(p, { k: 'base', p: j }, '기지') : '')).join('')}</div>`);
@@ -4999,7 +5108,7 @@ function tapInv(i) {                      // 누르면 고르기만 한다. 다�
   const S = C.S, it = S.inv[i];
   confirmDrop = false; msg = ''; meltAllArm = false;
   if (meltMode) {                          // 대장간의 용해로 탭: 누르면 녹일 물건으로 고르거나 푼다 (몇 개든). 녹이기는 아래 버튼으로
-    if (!C.meltable(it)) return say(S.pipe ? '용해로에는 파츠만 넣을 수 있습니다.' : '용해로에는 파츠와 무기만 넣을 수 있습니다.', true);
+    if (!C.meltable(it)) return say(it && it.cp ? '복제품은 녹일 수 없습니다.' : S.pipe ? '용해로에는 파츠만 넣을 수 있습니다.' : '용해로에는 파츠와 무기만 넣을 수 있습니다.', true);
     if (meltSet.has(i)) meltSet.delete(i); else meltSet.add(i);
     Snd.play('tap'); renderOverlay(); return;
   }
@@ -5345,7 +5454,7 @@ function boxResHtml() {
   const S = C.S, L = boxRes.got, ml = boxRes.ml, cm = boxCommon(), pts = cm.reduce((a, i) => a + C.meltValue(S.inv[i]), 0), o = L[boxSel] || L[0];
   const cell = (x, i) => { const p = x.item.kind === 'p', gone = p && S.inv.indexOf(x.item) < 0, it = p ? x.item : Object.assign({}, x.item, { n: x.n });
     return `<button type="button" class="bx-c g${x.q}${i === boxSel ? ' sel' : ''}${gone ? ' gone' : ''}${gone && an ? ' mlt' : ''}" data-bxi="${i}">${p ? picHtml(it) : `<span class="pic ip">${itemPicN(it, 26)}</span>`}<small>${p ? C.PARTS[it.id].name : itemName(it)}</small></button>`; };
-  return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name} ${L.length}개</h2><div class="bx-l">${L.map(cell).join('')}</div>
+  return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name}${C.ITEMS[boxRes.id].ant ? '' : ` ${L.length}개`}</h2><div class="bx-l">${L.map(cell).join('')}</div>
     <div class="bx-d">${o.item.kind === 'p' ? `<span class="chip g${o.item.g}">${GR[o.item.g]}</span> <b>${C.PARTS[o.item.id].name}</b><div>${pDesc(o.item)}</div>` : `<b>${itemName(o.item)}</b><div>${fxHtml(C.ITEMS[o.item.id] ? C.ITEMS[o.item.id].d(o.item) : '다음 보스가 황금체가 됨')}</div>`}</div>
     ${cm.length ? `<button type="button" class="btn ember bx-m${boxArm ? ' danger' : ''}" data-act="boxMelt">${boxArm ? '정말 모두 녹이기' : `일반 ${cm.length}개 모두 녹이기`} <small>게이지 +${fmtInt(pts)}</small></button>` : ml ? boxVat(ml, an) : ''}
     <button type="button" class="btn primary" data-act="boxNo">확인</button></div>`;
@@ -5708,7 +5817,7 @@ function act(name) {
     }
     case 'meltOne': {                        // 분해: 고른 물건 하나를 녹인다 (등급과 강화 단계와 상관없이, 직접 골랐으므로). 두 번 눌러야 실행
       if (!sel || sel.from !== 'inv') return;
-      const it = S.inv[sel.i]; if (!it || (it.kind !== 'p' && it.kind !== 'w')) return;
+      const it = S.inv[sel.i]; if (!it || !C.meltable(it)) return;
       if (!(confirmDrop && dropArmI === sel.i && armWhat === 'melt')) { confirmDrop = true; armWhat = 'melt'; dropArmI = sel.i; dropArmAt = performance.now(); Snd.play('tap'); renderBottom(); return; }
       const ce = elB.querySelector(`[data-inv="${sel.i}"]`), rc = ce && ce.getBoundingClientRect(), pic = svgOf(ce);
       const pts = C.meltPart(sel.i); sel = null; confirmDrop = false; msg = ''; Snd.play('melt');
@@ -5717,9 +5826,9 @@ function act(name) {
     }
     case 'dropItem': {                       // 아이템·티켓 버리기: 두 번 눌러야 실행 (쌓인 것은 통째로)
       if (!sel || sel.from !== 'inv') return;
-      const it = S.inv[sel.i]; if (!it || (it.kind !== 'i' && it.kind !== 't')) return;
+      const it = S.inv[sel.i]; if (!it || (it.kind !== 'i' && it.kind !== 't' && !it.cp)) return;   // 거울의 복제품은 분해가 안 되어 버리기로 (T68d)
       if (!(confirmDrop && dropArmI === sel.i && armWhat === 'drop')) { confirmDrop = true; armWhat = 'drop'; dropArmI = sel.i; dropArmAt = performance.now(); Snd.play('tap'); renderBottom(); return; }
-      const nm = itemName(it), n = it.n > 1 ? ` ${it.n}개` : '';
+      const nm = mcItName(it), n = it.n > 1 ? ` ${it.n}개` : '';
       C.discard(sel.i); sel = null; confirmDrop = false; msg = ''; Snd.play('tap');
       renderWeapons(); renderBottom();
       return say(`<b>${nm}</b>${n} 버렸습니다.`);
@@ -5727,6 +5836,7 @@ function act(name) {
     case 'useItem': {
       if (!sel || sel.from !== 'inv') return;
       const it = C.S.inv[sel.i];
+      if (it && it.kind === 'i' && C.ITEMS[it.id].ant) { aqUse(sel.i); return; }   // 골동품 (T68d)
       if (it && it.id === 'pouch') { if (C.pouchMax(sel.i) < 1) return say('놓을 자리가 없습니다.', true); pouchI = sel.i; pouchN = C.pouchMax(sel.i); Snd.play('tap'); renderOverlay(); return; }
       if (it && C.BOXES[it.id] && it.n > 1 && C.boxMax(sel.i) > 1) { pouchI = sel.i; pouchN = C.boxMax(sel.i); Snd.play('tap'); renderOverlay(); return; }   // 금고가 여럿: 몇 개 열지
       useItemAt(sel.i); return;
@@ -5734,6 +5844,9 @@ function act(name) {
     case 'pouchM': case 'pouchP': { if (pouchI < 0) return; pouchN += name === 'pouchP' ? 1 : -1; Snd.play('tap'); renderOverlay(); return; }
     case 'pouchNo': pouchI = -1; Snd.play('tap'); renderOverlay(); return;
     case 'pouchOk': if (pouchI >= 0) useItemAt(pouchI, pouchN); return;
+    case 'aqNo': aqW = null; Snd.play('tap'); renderOverlay(); return;
+    case 'aqOk': if (aqW && performance.now() - aqAt >= SHQ_GAP) aqGo(); return;
+    case 'fateOpen': if (mode === 'play' && S && S.prep && S.prep.phase === 'rest' && !C.chalOpen()) { aqW = { id: 'see', i: -1, sel: null }; aqAt = performance.now(); sel = null; Snd.play('tap'); renderAll(); } return;
     case 'wantNo': wantI = -1; Snd.play('tap'); renderOverlay(); return;
     case 'promote': if (sel && sel.from === 'inv' && C.promoteInfo(sel.i)) promOpen(sel.i); return;   // 승급 창
     case 'promBase': promPick('base'); return;
@@ -5824,6 +5937,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ev.target === elO && mode === 'play' && S && boxRes && !S.pendingAug) { boxRes = null; renderBottom(); renderOverlay(); return; }
   if (shopUI && shopQ && (ev.target === elO || ev.target.classList.contains('shq'))) { if (performance.now() - shopQAt >= SHQ_GAP) { shopQNo(); renderOverlay(); } return; }   // 수량 칸의 바깥: 그 칸만 닫는다
   if (ev.target === elO && mode === 'play' && S && shopUI && !tut) { shopUI = false; renderBottom(); renderOverlay(); return; }
+  if (ev.target === elO && mode === 'play' && S && aqW) { if (performance.now() - aqAt >= SHQ_GAP) { aqW = null; renderOverlay(); } return; }
   if (ev.target === elO && mode === 'play' && S && bankUI) { bankUI = false; renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && mcUI) { mcUI = false; mcOff = {}; mcSel = -1; smReset(); renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && prm) { promClose(); return; }
@@ -5890,6 +6004,9 @@ $('#app').addEventListener('click', (ev) => {
     if (ds.shb != null) shopBuyAt(+ds.shb); else if (C.shopHold(+ds.shh)) { Snd.play('tap'); shopAn = 'pin'; renderOverlay(); }
     return;
   }
+  if (ds.aqb != null) { if (mcUI && mode === 'play' && !C.mcNo()) antBuyAt(+ds.aqb); return; }   // 골동품상 (T68d)
+  if (ds.aqs != null) { if (aqW && mode === 'play') { aqW.sel = JSON.parse(ds.aqs); Snd.play('tap'); renderOverlay(); } return; }   // 골동품 창에서 고르기
+  if (ds.tan) { testRun('ant', ds.tan); return; }
   if (ds.bkb != null || ds.bki != null) {   // 암시장 (T68b): 사기, 팔 물건 고르기
     if (!mcUI || mode !== 'play' || C.mcNo()) return;
     if (ds.bkb != null) blackBuyAt(+ds.bkb); else blackTapInv(+ds.bki);
@@ -11213,6 +11330,7 @@ function drawAll() {
     const sr = drag.src, dw = sr.from === 'slot' ? S.slots[sr.k] : S.inv[sr.i];
     if (dw && dw.kind === 'w') drawRange(dw, +drag.over.dataset.slot);
   }
+  drawFlute(S, H, performance.now());        // 홀리는 피리: 고른 레인 (T68d)
   const bs = C.bstats(), nowT = performance.now();
   if (bs.nearSlow) {                         // 감속 철조망 구역
     ctx.fillStyle = 'rgba(110,200,255,.06)'; ctx.fillRect(0, H * 0.75, W, H * 0.25);
@@ -13711,7 +13829,7 @@ function frame(ts) {
     if (S.slotDirty) { S.slotDirty = false; renderWeapons(); }
     if (S.abfx && S.abfx.length) { for (const a of S.abfx.splice(0)) abHitFx(a.kind, a.i); }
     if (S.notes && S.notes.length) say(S.notes.splice(0).join('<br>'), true);
-    if (S.flB) { const L = S.flB; S.flB = null; say(`흠집 난 파츠가 부서졌습니다: <b>${L.map((o) => (C.PARTS[o.id] ? C.PARTS[o.id].name : '')).join(', ')}</b>`, true); }   // 흠집 난 파츠 (T68b)
+    if (S.flB || (S.anN && S.anN.length)) antSay(S);   // 흠집 난 파츠·복제품이 깨짐 (T68b), 골동품 소식 (T68d)
     if (S.revived) { S.revived = false; say('<b>비상 방벽</b>이 기지를 지켰습니다. 방벽 파츠는 사라졌습니다.'); }
     if (S.newDrop && !chR) { S.newDrop = false; legendScan(); }                 // 기다리던 보상이 늦게 들어올 때도 알림 글은 없다
     if (S.over) gameOver();

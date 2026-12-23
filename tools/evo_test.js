@@ -3199,6 +3199,104 @@ Core.seed(null);
   M.p = p0; M.ids = ids0;
   ok('장인 (T68c): 할 수 있는 작업만(없으면 안 옴)·하루 하나, 스킬 다시 찍기, 형태 바꾸기(포인트 모두, 단계·파츠·증강 그대로, 싸움 상태 지움, 11종), 증강 올리기(min~max)·맞바꾸기(중복)·위험(두 등급 무작위), 파츠 셋(partOn·one·특별·흠집, 닫기·저장·웨이브 시작)');
 }
+/* 골동품 (T68d): 골동품상(셋, 원하는 만큼), 다른 뽑기에 안 나옴, 팔기·교환·용해로·승급 막힘, 물건 8개의 규칙, 앞날(예언서)이 실제와 같음, 저장 */
+{
+  const DT = 1 / 30, A = Core.ANT, M = Core.MERCH, p0 = M.p, IDS = Core.ANT_IDS;
+  const clr = (S) => { S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; S.crF = null; S.crate = null; S.pendingBoss = null; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
+  const at = (sd, wn, f) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = wn; if (f) f(S); clr(S); S.chOff = null; S.mc = null; S.inv.fill(null); S.gold = 5000; return S; };
+  const next = (S) => { S.chOff = S.chOff && S.chOff.iv ? S.chOff : null; assert(Core.prepGo()); S.prep.rdy = 0; }, has = (S, id) => S.inv.findIndex((o) => o && o.id === id), give = (S, id, i) => { S.inv[i] = Core.mkItem(id); return i; };
+  M.p = 0;
+  // 목록: 모두 ant, 값·수치가 있고 다른 뽑기에는 없음. 팔기·물물교환·용해로·승급에 못 넣음
+  { const S = at(1, 8), src = JSON.stringify([Core.SAFE_POOL, Core.CARD_POOL, Core.SHOP, Core.BARTER.pool, Core.BARTER.wantIds, Core.BARTER.bundle]);
+    assert(IDS.length >= 8); for (const id of IDS) { assert(Core.ITEMS[id].ant && A[id].v > 0 && src.indexOf(`"${id}"`) < 0, id); S.inv[0] = Core.mkItem(id);
+      assert(Core.mcUnit(S.inv[0]) === 0 && !Core.meltable(S.inv[0]) && Core.meltPart(0) === 0 && S.inv[0] && !Core.promoteInfo(0), '못 넣는 곳 ' + id); }
+    assert(Core.test.items && Core.test.antique('jar') === -1, '일반 게임에서는 테스트로 받을 수 없음'); }
+  // 골동품상: 서로 다른 셋, 하나씩 원하는 만큼, 재화·가득 참·품절, 떠남, 저장
+  { M.p = 1; const ids0 = M.ids; M.ids = ['antique']; const cnt = {};
+    for (let sd = 1; sd <= 200; sd++) { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = 5; clr(S); assert(S.mc.id === 'antique' && S.mc.g.length === 3 && new Set(S.mc.g.map((o) => o.id)).size === 3); for (const o of S.mc.g) { assert.strictEqual(o.v, A[o.id].v); cnt[o.id] = 1; } }
+    assert.strictEqual(Object.keys(cnt).length, IDS.length, '모두 나옴');
+    const S = Core.S; S.chOff = null; S.inv.fill(null); S.gold = S.mc.g[0].v - 1; assert.strictEqual(Core.antBuy(0).reason, 'gold'); S.gold = 5000; S.inv.fill({ kind: 't' }); assert.strictEqual(Core.antBuy(0).reason, 'full'); S.inv.fill(null);
+    let g = S.gold; for (let i = 0; i < 3; i++) { const r = Core.antBuy(i); assert(r.ok && r.cost === S.mc.g[i].v && S.inv[r.at].id === S.mc.g[i].id); g -= r.cost; } assert(S.gold === g && Core.antBuy(1).reason === 'sold' && Core.antBuy(9).reason === 'sold');
+    const J = JSON.parse(JSON.stringify(S)); Core.setState(JSON.parse(JSON.stringify(J))); assert.deepStrictEqual(Core.S.mc, S.mc); J.mc.g[0] = { id: 'gone', v: 1 }; Core.setState(J); assert(Core.S.mc.g[0].done === 1);
+    next(Core.S); assert(!Core.S.mc && Core.antBuy(0).reason === 'busy', '다음 웨이브에 떠남'); M.p = 0; M.ids = ids0; }
+  // 항아리: 막을 때마다 한 단계(여럿이면 모두, 끝이 있음), 도전 웨이브는 3단계, 피해를 입는 순간 깨짐(회복해도), 막아 낸 피해는 괜찮음
+  { const S = at(2, 8); give(S, 'jar', 0); give(S, 'jar', 4); const val = ([id, n]) => (id === 'p' ? Core.SHOP.price[n] : Core.mcUnit(Core.mkItem(id, 0)) * n);
+    A.jar.t.forEach((L, k) => { assert(L.every((x) => val(x) === val(L[0])), '같은 단계는 같은 값'); if (k) assert(val(L[0]) > val(A.jar.t[k - 1][0]), '점점 좋아짐'); }); assert(val(A.jar.t[0][0]) < A.jar.v);
+    for (let k = 1; k <= 6; k++) { next(S); clr(S); S.mc = null; assert(S.inv[0].lv === Math.min(4, k) && S.inv[4].lv === Math.min(4, k), '한 웨이브에 한 단계'); }
+    for (let lv = 0; lv < 5; lv++) for (let q = 0; q < 12; q++) { S.inv.fill(Core.mkItem('flare')); give(S, 'jar', 3); S.inv[3].lv = lv; const r = Core.useItem(3), it = r.item; assert(r.ok && r.at === 3 && S.inv[3] === it, '가득 차도 그 칸에');
+      assert(A.jar.t[lv].some(([id, n]) => (id === 'p' ? it.kind === 'p' && it.g === n && !Core.PARTS[it.id].sp : it.id === id && it.n === n)), '적힌 것이 나옴'); }
+    const T = at(3, 8); give(T, 'jar', 0); T.ch = { c: ['guard', 'rubble'], n: 9 }; T.prep.phase = 'rest'; next(T); T.ch = { c: ['guard', 'rubble'], n: 9 }; clr(T); T.chRw = null; assert(T.wn === 11 && T.inv[0].lv === 3, '도전 웨이브는 세 단계 ' + T.wn + ' ' + T.inv[0].lv);
+    give(T, 'jar', 5); next(T); const hp = T.hp; T.enemies.push(Object.assign(Core.spawn('basic', 2), { y: 519 })); T.enemies.length = 1; for (let i = 0; i < 40 && T.hp >= hp; i++) Core.step(DT);
+    assert(T.hp < hp && has(T, 'jar') < 0 && T.anN.some((o) => o.k === 'jar' && o.n === 2), '맞는 순간 모두 깨짐'); T.hp = T.maxHp; clr(T); assert(has(T, 'jar') < 0, '회복해도 깨진 채'); }
+  // 거울: 인벤토리·무기·기지의 파츠, 복제품은 팔기·교환·분해·승급·재복제·장인 모두 막힘, 옮겨도 표시가 남고 3웨이브(도전이면 번호로) 뒤 깨짐, 버리기는 됨
+  { const S = at(4, 8), sp = Core.SP_IDS[0]; S.inv[1] = { kind: 'p', id: 'heat', g: 3 }; S.inv[2] = { kind: 'p', id: sp, g: 3 }; give(S, 'twin', 0); S.slots[0].parts = [{ id: 'heat', g: 2 }, null, null];
+    assert(Core.useItem(0).reason === 'target' && Core.useItem(0, 2).reason === 'sp' && Core.useItem(0, 0).reason === 'none' && Core.useItem(0, 9).reason === 'none' && S.inv[0].id === 'twin', '못 쓰면 그대로');
+    let r = Core.useItem(0, 1); const c = S.inv[0]; assert(r.ok && c.id === 'heat' && c.g === 3 && c.cp === 1 && Core.flLeft(c) === A.twin.w && S.inv[1].g === 3 && !S.inv[1].cp);
+    c.g = 0; give(S, 'stone', 5); assert(Core.mcUnit(c) === 0 && !Core.meltable(c) && Core.meltValue(c) === 0 && Core.meltList([0]).n === 0 && !Core.promoteInfo(0) && !Core.promote(0).ok && Core.twinWhy(0) === 'fl' && Core.smithWhy('part', 0) === 'fl', '막힌 것'); c.g = 3;
+    { const n0 = Core.meltAllValue().n; c.g = 0; assert.strictEqual(Core.meltAllValue().n, n0, '모두 분해에서도 빠짐'); c.g = 3; }
+    assert(Core.attachPart(0, 1).ok && S.slots[1].parts[0].cp === 1 && Core.detachPart(1, 0) && S.inv[0].cp === 1 && Core.attachPart(0, 1).ok, '옮겨도 복제품');
+    give(S, 'twin', 6); r = Core.useItem(6, { k: 0, p: 0 }); assert(r.ok && S.inv[6].g === 2 && S.slots[0].parts[0].g === 2, '장착한 파츠도');
+    for (let k = 1; k <= 3; k++) { assert(S.slots[1].parts[0] && S.inv[6], '아직 ' + k); next(S); clr(S); S.mc = null; } assert(!S.slots[1].parts[0] && !S.inv[6] && S.flB.length === 2 && S.flB.every((o) => o.cp) && S.inv[1].g === 3, '3웨이브 뒤 복제품만 깨짐');
+    S.inv.fill(null); give(S, 'twin', 0); assert.strictEqual(Core.itemBlock(0) === '', S.slots.concat(S.base).some((h) => h.parts.some((p) => p && !Core.twinWhy({ k: 0, p: h.parts.indexOf(p) }))), '복제할 파츠가 없으면 막힘'); S.slots[0].parts = [null, null, null]; assert.strictEqual(Core.itemBlock(0), 'nopart'); }
+  // 열쇠: 상자를 깨면 셋 다, 열쇠 하나만 씀, 못 깨면 남음, 가득 차면 받을 보상으로 기다림. 열쇠가 없으면 예전처럼 하나
+  { const S = at(5, 8); give(S, 'key', 0); give(S, 'key', 1); assert.strictEqual(Core.itemBlock(0), 'pas'); next(S); const e = () => ({ x: 100, y: 100, r: 20, cr: { t: 1, id: 1 } });
+    const g0 = S.gold; Core.crateOpen(e()); assert(S.gold > g0 && S.drops.length === 2 && S.drops[0].id === 'pbox' && S.drops[1].kind === 'p' && S.drops[1].g >= 1 && !S.inv[0] && S.inv[1].id === 'key', '셋 모두, 열쇠 하나만');
+    S.drops = []; S.inv.fill(Core.mkItem('deal')); S.inv[1] = Core.mkItem('key'); Core.crateOpen(e()); Core.step(DT); assert(S.drops.length === 1 && S.inv.every(Boolean) && S.inv[1].id === 'pbox', '가득: 열쇠 자리에 하나, 나머지는 기다림'); S.inv[3] = null; Core.step(DT); assert(!S.drops.length && S.inv[3].kind === 'p', '칸이 나면 들어옴');
+    give(S, 'key', 2); const c = Core.spawn('crate', 1, 150, 200); c.cr = { t: 0.01, id: 9 }; S.prep.rdy = 0; Core.step(DT); Core.step(DT); assert(!S.enemies.some((o) => o.cr) && S.inv[2].id === 'key', '못 깨면 남음');
+    S.inv[2] = null; S.drops = []; const g1 = S.gold; Core.crateOpen(e()); assert((S.gold > g1 ? 1 : 0) + S.drops.length === 1, '열쇠가 없으면 하나'); }
+  // 앞날: 예언서로 본 것 = 실제. 그 뒤에 수배서·거래 티켓·황금 티켓·가면·도전·천칭 차례·사냥철이 끼어들어도 표시가 따라 바뀌고 늘 같다. 같은 보스·종류가 잇달아 나오지 않음
+  { let seen = 0, mix = {};
+    for (let sd = 1; sd <= 154; sd++) { const S = at(sd, 6 + (sd % 9)); S.bossN = sd % 7; if (sd % 5 === 0) S.pacts = ['hunt']; if (sd % 4 === 1) { give(S, 'mask', 1); assert(Core.useItem(1, 'heavy').ok); }
+      give(S, 'book', 0); assert(Core.useItem(0).ok && Core.fateSee().length === 3 && !S.inv[0]);
+      const first = JSON.stringify(Core.fateSee()); assert.strictEqual(JSON.stringify(Core.fateSee()), first, '보기만 해서는 안 바뀜');
+      for (let k = 0; k < 3; k++) { const q = (sd * 7 + k * 3) % 11; let ch = false;
+        if (q === 0) { give(S, 'wanted', 2); const r = Core.useItem(2, 'stone'); if (r.ok) mix.wanted = 1; } else if (q === 1) { give(S, 'deal', 2); if (Core.useItem(2).ok) mix.deal = 1; } else if (q === 2) { S.inv[2] = { kind: 't' }; if (Core.useTicket(2).ok) mix.gold = 1; }
+        else if (q === 3 && !S.mask) { give(S, 'mask', 2); assert(Core.useItem(2, ['mix', 'line', 'elite'][sd % 3]).ok); mix.mask = 1; } else if (q === 4) { give(S, 'invite', 2); assert(Core.useItem(2).ok); ch = true; mix.invite = 1; } else if (q === 5) { S.pacts = ['hunt']; mix.hunt = 1; }
+        const F = Core.fateSee(), w = F[0]; assert.strictEqual(F.length, 3 - k); assert.strictEqual(w.n, S.wn + 1); if (ch && F[1]) assert.strictEqual(F[1].n, S.wn + 1 + Core.CHAL.skip, '초대장: 다음 번호가 넘어감');
+        for (let j = 0; j + 1 < F.length; j++) { const a = F[j].b.filter((x) => x !== 'scale').pop(); if (a && !(F[j + 1].b[0] === 'gold' && S.gT) && !S.wd) assert.notStrictEqual(F[j + 1].b[0], a, '잇달아 같은 보스'); }
+        next(S); if (ch) { assert(Core.chalOpen() && Core.chalAnswer(true)); S.prep.rdy = 0; assert(S.ch && has(S, 'invite') < 0); }
+        assert.strictEqual(S.wave.v, w.v, '종류'); const got = []; S.wave.sT = 0; S.crF = null; S.crQ = 0; S.crate = null;
+        for (let i = 0; i < 6000 && (S.wave.bq.length || S.pendingBoss); i++) { S.enemies = []; if (S.pendingBoss && got.length < S.wave.bt.length - S.wave.bq.length) got.push(S.pendingBoss.type); Core.step(DT); S.hp = S.maxHp; }
+        assert.deepStrictEqual(got, w.b, `보스 ${sd}/${k}`); if (w.b[0] === 'scale') mix.scale = 1; seen++;
+        clr(S); S.mc = null; S.chRw = null; S.pendingPact = null; S.chOff = null; S.inv.fill(null);
+        if (k === 0) { Core.setState(JSON.parse(JSON.stringify(S))); assert.deepStrictEqual(Core.fateSee(), (Core.setState(S), Core.fateSee()), '이어하기'); } }
+      assert(!S.fate && !Core.fateSee().length); }
+    assert(seen === 462 && ['wanted', 'deal', 'gold', 'mask', 'invite', 'hunt', 'scale'].every((k) => mix[k]), '끼어든 것 ' + Object.keys(mix)); }
+  // 예언서: 남아 있으면 또 못 봄. 예언이 보통 웨이브와 같은 비율로 나옴. 못 알아보는 저장은 버림
+  { const S = at(7, 8); give(S, 'book', 0); give(S, 'book', 1); Core.useItem(0); assert(Core.useItem(1).reason === 'fate' && S.inv[1]); const J = JSON.parse(JSON.stringify(S)); J.fate[1].b[0][0] = 'nobody'; J.flute = 9; J.mask = 'x'; Core.setState(J); assert(!Core.S.fate && Core.S.flute == null && !Core.S.mask);
+    Core.setState(S); const v = {}; for (let i = 0; i < 1500; i++) { S.fate = null; S.wLast = 'line'; S.inv[0] = Core.mkItem('book'); Core.useItem(0); const F = Core.fateSee(); v[F[0].v] = (v[F[0].v] || 0) + 1; assert(F[0].v !== 'line' && F[1].v !== F[0].v && F[2].v !== F[1].v); } assert(Math.abs(v.mix / 1500 - 2 / 7) < 0.045 && Math.abs(v.fast / 1500 - 1 / 7) < 0.035, JSON.stringify(v)); }
+  // 가면: 다음 웨이브만, 예약돼 있으면 또 못 씀, 난수열은 그대로
+  { const run = (m) => { const S = at(8, 8); if (m) { give(S, 'mask', 0); assert(Core.useItem(0).reason === 'target' && Core.useItem(0, 'x').reason === 'none' && Core.useItem(0, m).ok); give(S, 'mask', 1); assert.strictEqual(Core.useItem(1, 'mix').reason, 'dup'); assert.deepStrictEqual(Core.fateSee(), [{ n: 9, v: m, b: null }]); } next(S); return S; };
+    for (const m of Core.WAVE_IDS) { const S = run(m); assert(S.wave.v === m && S.wLast === m && !S.mask); } const a = run(''), v0 = a.wave.v, q = a.crQ, b = run(v0); assert(b.crQ === q && b.wave.rate === a.wave.rate, '난수 순서 그대로'); }
+  // 피리: 일반 적의 절반이 그 레인으로 (일렬·무리·몰림 포함), 보스·호위대·분열·소환은 그대로, 한 웨이브만
+  { for (const v of Core.WAVE_IDS) for (const k of [0, 4]) { const S = at(9, 9); S.mask = v; give(S, 'flute', 0); assert(Core.useItem(0).reason === 'target' && Core.useItem(0, 7).reason === 'none' && Core.useItem(0, k).ok); next(S); const wv = S.wave; assert(wv.fl === k && S.flute == null); S.enemies = []; for (let i = 0; i < 200; i++) Core.waveSpawn(wv);
+      const n = S.enemies.length, c = wv.flC; assert(c[1] === n && Math.abs(c[0] / n - 0.5) < 0.03, v + ' 절반 ' + c); const inL = S.enemies.filter((e) => e.lane === k).length; assert(inL >= c[0] && inL <= n * (v === 'focus' ? 1 : 0.72), v + ' ' + inL / n); assert(S.enemies.every((e) => Math.floor(e.x / Core.LW) === e.lane), '제 레인 안');
+      if (v === 'mix') { S.enemies = []; Core.spawnBoss('split'); S.prep.rdy = 0; const b = S.pendingBoss; assert(b.lane >= 1 && b.lane <= 3); } clr(S); next(S); assert(S.wave.fl == null, '한 웨이브만'); } }
+  // 초대장: 예약(물건은 남음)·거두기, 이미 제안이 있으면 못 씀, 거절·시간 초과면 남음, 받으면 없어짐, 버리면 도전도 없던 일
+  { const S = at(10, 8); give(S, 'invite', 2); S.chOff = { c: ['guard', 'rubble'], t: 0 }; assert(Core.useItem(2).reason === 'chal' && S.inv[2]); S.chOff = null;
+    assert(Core.useItem(2).ok && S.chOff.iv && S.chOff.c.length === 2 && S.inv[2]); assert(Core.useItem(2).off === 1 && !S.chOff && S.inv[2], '거두기'); Core.useItem(2); Core.discard(2); assert(!S.chOff, '버리면 취소');
+    give(S, 'invite', 2); Core.useItem(2); assert(Core.prepGo() && Core.chalOpen() && Core.chalAnswer(false) && !S.ch && S.inv[2].id === 'invite' && S.anN.some((o) => o.k === 'invite') && S.prep.phase === 'wave', '거절: 보통 웨이브, 초대장은 남음'); clr(S); S.chOff = null; S.mc = null;
+    Core.useItem(2); Core.setState(JSON.parse(JSON.stringify(S))); const T = Core.S; assert(T.chOff.iv); Core.prepGo(); for (let i = 0; i < 16 / DT && Core.chalOpen(); i++) Core.step(DT); assert(!T.ch && T.inv[2], '시간이 다 되어도 남음'); clr(T); T.chOff = null; T.mc = null;
+    Core.useItem(2); Core.prepGo(); assert(Core.chalAnswer(true) && T.ch.n === T.wn && !T.inv[2], '받으면 없어짐'); clr(T); assert(T.chRw && T.chRw.cards.length === 10, '도전 보상'); }
+  // 고양이: 선물 70·잠 20·훔침 10%, 장착한 것·희귀 이상·복제품은 안 건드림, 6웨이브 뒤 희귀로 돌려주고 떠남, 가득 차면 기다림, 도전 웨이브는 세 번, 저장
+  { const c = { gift: 0, nap: 0, steal: 0 }; let N = 0;
+    for (let sd = 1; sd <= 500; sd++) { const S = at(sd, 8); give(S, 'cat', 0); S.inv[1] = { kind: 'p', id: 'heat', g: 0 }; S.inv[2] = { kind: 'p', id: 'heat', g: 1 }; S.inv[3] = { kind: 'p', id: 'lone', g: 0, fl: 99, cp: 1 }; S.slots[0].parts[0] = { id: 'heat', g: 0 };
+      for (let k = 1; k <= 6; k++) { if (sd % 9 === 0 && k === 2) S.inv = JSON.parse(JSON.stringify(S.inv)); next(S); clr(S); S.mc = null; S.chOff = null; const it = S.inv[0]; if (k < 6) { assert(it.id === 'cat' && it.t === k); c[it.ev[0]]++; N++; } }
+      assert(has(S, 'cat') < 0 && S.anN.some((o) => o.k === 'catx') && S.inv.some((p) => p && p.g === 1 && p.id === 'heat') && S.inv.filter((p) => p && p.id === 'heat').length === 2 && S.inv.some((p) => p && p.cp) && S.slots[0].parts[0].g === 0, '떠난 뒤 ' + sd); }
+    assert(Math.abs(c.gift / N - 0.7) < 0.03 && Math.abs(c.nap / N - 0.2) < 0.03 && Math.abs(c.steal / N - 0.1) < 0.03, JSON.stringify(c));
+    const w0 = A.cat.w; A.cat.w = [0, 0, 1]; let S = at(3, 8); give(S, 'cat', 0); S.gold = 1000; next(S); clr(S); assert(S.inv[0].ev[1] === 'gold' && S.inv[0].ev[2] === A.cat.gold, '훔칠 파츠가 없으면 재화'); S.gold = 0; next(S); S.gold = 0; clr(S); assert(S.inv[0].ev[0] === 'nap' && S.gold === 0);
+    // 희귀가 없는 파츠를 훔쳤으면 다른 희귀 파츠로 (지금은 그런 파츠가 없어 등급 범위를 잠깐 바꿔 봄)
+    { const D = Core.PARTS.heat, m0 = D.max; S = at(3, 8); give(S, 'cat', 0); S.inv[0].t = 5; S.inv[0].st = ['gone_part', 'heat']; D.max = 0; next(S); clr(S); D.max = m0; const L = S.inv.filter((p) => p && p.kind === 'p' && p.g === 1); assert(L.length === 2 && L.every((p) => p.id !== 'heat' && !Core.PARTS[p.id].base && !Core.PARTS[p.id].sp), '희귀로'); }
+    A.cat.w = [1, 0, 0]; S = at(4, 8); S.inv.fill(Core.mkItem('deal')); give(S, 'cat', 7); const g0 = A.cat.gift; A.cat.gift = [['stone', 1]]; next(S); clr(S); assert(S.drops.length === 1, '가득 차면 기다림'); S.inv[2] = null; Core.step(DT); assert(S.inv[2].id === 'stone' && !S.drops.length); next(S); clr(S); assert(S.inv[2].n === 2, '있으면 쌓임');
+    S.ch = null; next(S); S.ch = { c: ['guard', 'rubble'], n: S.wn }; clr(S); assert(S.inv[7].t === 5 && S.inv[2].n === 5, '도전 웨이브는 세 번'); A.cat.w = w0; A.cat.gift = g0; }
+  // 골동품이 없으면 난수 순서가 그대로: 웨이브를 막을 때 rndG 를 더 쓰지 않음
+  { const S = at(11, 8); next(S); clr(S); const a = JSON.stringify(S.shop); S.inv[0] = null; const T = at(11, 8); give(T, 'jar', 0); next(T); clr(T); assert.strictEqual(JSON.stringify(T.shop), a); }
+  // 튜토리얼·예전 방식 제외, 테스트 모드에서 하나씩
+  { Core.seed(3); Core.newGame(520); Core.S.inv[0] = Core.mkItem('mask'); assert.strictEqual(Core.useItem(0, 'mix').reason, 'busy', '예전 방식'); Core.test.newGame({}, 520); assert(Core.test.antique('jar') === -1);
+    Core.test.newGame({}, 520, 'pipe'); for (const id of IDS) { const i = Core.test.antique(id); assert(i >= 0 && Core.S.inv[i].id === id); } assert(Core.test.antique('stone') === -1); Core.S.inv.fill(null); Core.test.items(); assert(!Core.S.inv.some((o) => o && Core.ITEMS[o.id] && Core.ITEMS[o.id].ant)); }
+  M.p = p0;
+  ok('골동품 (T68d): 골동품상(셋, 하나씩), 다른 뽑기·팔기·교환·용해로·승급 제외, 항아리·거울·열쇠·가면·예언서(실제와 같음, 끼어드는 것 7가지)·피리·초대장·고양이, 저장');
+}
 /* 설명 글의 숫자 (T55b): 모든 파츠·증강(등급마다)·스킬(랭크마다)·거래·아이템·무기·웨이브·도전 조건의 글에 소수점 셋째 자리 아래가 없고, 빠진 값(undefined·NaN)이 없다 */
 {
   const L = [], add = (id, f) => { let t; try { t = f(); } catch (e) { t = 'NaN ' + e.message; } if (typeof t === 'string') L.push([id, t]); };
