@@ -1856,6 +1856,111 @@ function faFix() {   // 저장을 불러올 때
   if (!on || !Array.isArray(F.sc) || !Array.isArray(F.al)) { S.fa = null; return; }
   F.sc = F.sc.filter((c) => c && num(c.hp) && c.k >= 0 && c.k < LANES); F.al = F.al.filter((a) => a && ANT.egg.ty[a.ty] && [a.x, a.y, a.u, a.hp, a.h0, a.r, a.sp].every(num));
 }
+/* ---------- 골동품 넷 (T68f, 사용자 2026-12-23): 말굽자석·보물 지도·요술 램프·도깨비방망이 ---------- */
+// 말굽자석 magnet: 고른 무기 종류의 블록을 다음 웨이브 새 판에 n 개 더 (평균 5 -> 9, 다른 종류에서 하나씩 바꿈, 종류마다 하나는 남김). 종류로 기억하므로(S.mag) 같은 무기가 여럿이면 함께 듣고, 칸을 옮겨도 그대로.
+//   새 판에만 듣는다: 웨이브 중 새로 채워지는 블록(교란·급류)은 보통 비율(m3Rand). 황금 블록·돌·석판·잡석을 다 놓은 뒤, 정렬 장치 바로 앞에 (magPut)
+// 보물 지도 tmap: 갖고 있으면 웨이브마다 저절로 도전하는 임무 하나(it.m, 상인이 올 때 정해 둠). 이루는 순간 보물 하나. 못 이루면 그대로 남고 다음 웨이브에 쉬워진다(it.f = 못 이룬 웨이브 수): 기준 a 에서 웨이브마다 up 씩, to 까지.
+//   그래서 천칭·황금체·대형 웨이브처럼 어려운 웨이브를 만나도 막히지 않는다. boss 나타난 뒤 a 초 안에 보스 처치, link 한 무기에 블록 a 개 잇기, combo t 초 안에 일반 적 a 마리 처치
+// 요술 램프 lamp: 소원(gold·part·item) 하나. odd 확률로 엉뚱하게 알아듣지만 값어치는 비슷하다: 재화 -> 황금 블록 oddG, 파츠 -> 일반 파츠 oddP 개, 아이템 -> 다른 골동품 oddI 개.
+//   재화 소원은 산 값과 같다 (재화가 불어나지 않게). part: [보통 등급, 가끔 등급, 그 확률]
+// 도깨비방망이 club: 인벤토리 한 칸(무더기는 통째)을 값(mcUnit, 상점가)이 lo~hi 배인 다른 종류의 물건으로. 하나씩만 있는 것은 가중치 2, 쌓이는 것은 가장 가까운 개수로 가중치 1 (clubPool).
+//   값이 0 인 것(골동품·흠집 난 파츠·복제품)은 못 두드림. 보스·도전 파츠는 아직 없는 다른 것으로 바뀔 수 있음, 황금 티켓도 됨. 용광로의 축복이면 파츠와 파츠 금고는 안 나옴 (상점처럼)
+Object.assign(ITEMS, {
+  magnet: { name: '말굽자석',     g: 1, ant: 1, d: () => `무기 하나를 고름. 다음 웨이브의 새 블록판에 그 무기의 블록 +${ANT.magnet.n}개 (다른 블록은 그만큼 줄어듦)` },
+  tmap:   { name: '보물 지도',    g: 2, ant: 1, pas: 1, d: (it) => `${tmapTx(it)} 보물이 나옴 (${ANT.tmap.t.map(thingTx).join(' · ')} 중 하나). 못 이루면 다음 웨이브에 임무가 쉬워짐` },
+  lamp:   { name: '요술 램프',    g: 2, ant: 1, d: () => `재화·파츠·아이템 중 소원 하나 (${Math.round(ANT.lamp.odd * 100)}% 확률로 엉뚱하게 알아들음)` },
+  club:   { name: '도깨비방망이', g: 1, ant: 1, d: () => '인벤토리 물건 하나를 값이 비슷한 다른 물건으로 바꿈' },
+});
+Object.assign(ANT, {
+  magnet: { v: 250, n: 4 },
+  tmap: { v: 600, st: () => ({ m: 'boss', f: 0 }), t: [['sbox', 2], ['stone', 6], ['pouch', 12]],
+    m: { boss: { a: 15, up: 5, to: 40 }, link: { a: 8, up: -1, to: 4 }, combo: { a: 15, up: -3, to: 5, t: 3 } } },
+  lamp: { v: 600, odd: 0.2, gold: 600, part: [2, 3, 0.3], item: [['stone', 6], ['pouch', 12], ['flare', 1], ['safe', 1]], oddG: ['pouch', 12], oddP: 5, oddI: 2 },
+  club: { v: 250, lo: 0.75, hi: 1.34 },
+});
+const TMAP_M = Object.keys(ANT.tmap.m), LAMP_W = ['gold', 'part', 'item'];
+function antMk(id, rg, m) { const it = mkItem(id, 0); if (id === 'tmap') it.m = ANT.tmap.m[m] ? m : pick(TMAP_M, rg || subG()); return it; }   // 새 골동품 (보물 지도는 임무를 정함)
+// 말굽자석
+const magOk = () => S.slots.some((w) => w && w.type === S.mag);
+function magFix() { if (!S.mag || magOk()) return; S.mag = null; antGive(mkItem('magnet', 0)); antNote({ k: 'mag' }); }   // 고른 무기가 없어졌으면(교체·집중 거래) 돌려받는다
+function magPut(b) {
+  const t = S.mag, n = {}, ok = (o) => !!o && !o.st && !o.rb && !o.hm && !o.sv && o.s !== 'gold' && o.s !== t; S.mag = null;
+  for (const o of b.g) if (ok(o)) n[o.s] = (n[o.s] || 0) + 1;
+  for (let k = 0; k < ANT.magnet.n; k++) {
+    const c = b.g.filter((o) => ok(o) && n[o.s] > 1); if (!c.length) return;
+    const o = c[Math.floor(rndG() * c.length)]; n[o.s]--; o.s = t;
+  }
+}
+// 보물 지도
+function tmapNeed(it) { const M = ANT.tmap.m[it.m], v = M.a + M.up * (it.f || 0); return M.up > 0 ? Math.min(M.to, v) : Math.max(M.to, v); }
+function tmapTx(it) {
+  if (!it || !ANT.tmap.m[it.m]) return '임무를 이루면';
+  const n = tmapNeed(it); return it.m === 'boss' ? `보스를 나타난 뒤 ${n}초 안에 쓰러뜨리면` : it.m === 'link' ? `한 무기에 블록을 ${n}개 이으면` : `${ANT.tmap.m.combo.t}초 안에 일반 적을 ${n}마리 쓰러뜨리면`;
+}
+const tmapBoss = () => S.enemies.reduce((a, e) => (!e.dead && e.boss && e.tm0 != null && !(a >= e.tm0) ? e.tm0 : a), null);   // 가장 늦게 나온 살아 있는 보스가 나타난 때
+function comboN() { const L = S.kl || [], from = Math.max(S.wt - ANT.tmap.m.combo.t, S.wave ? S.wave.t0 : 0); let n = 0; for (let i = L.length - 2; i >= 0 && L[i] >= from; i -= 2) n++; return n; }   // 처치 기록(tipLog)을 같이 씀
+// 웨이브 중의 임무 상황 (화면용): [{ m, need, v 지금 값(보스는 남은 초, 안 나왔으면 null), best 이번 웨이브의 가장 좋은 값, out 이번 웨이브에는 끝남 }]
+function tmapSee() {
+  if (!S || !S.prep || S.prep.phase !== 'wave' || !S.wave) return [];
+  return S.inv.filter((o) => o && o.kind === 'i' && o.id === 'tmap').map((it) => {
+    const need = tmapNeed(it), o = { m: it.m, need, v: null, best: it.b || 0, out: false };
+    if (it.m === 'boss') { const t = tmapBoss(), more = S.pendingBoss || (S.wave.bq && S.wave.bq.length); if (t != null) o.v = Math.max(0, need - (S.t - t)); o.out = !more && !(o.v > 0); }
+    else o.v = it.m === 'link' ? linkMax() : comboN();
+    return o;
+  });
+}
+const linkMax = () => S.slots.reduce((a, w) => Math.max(a, w ? w.lkN || 0 : 0), 0);
+function tmapCheck(m, v, x, y) {   // 임무 m 의 지금 값 v (보스는 걸린 초): 이룬 지도는 보물로 바뀐다
+  for (let i = 0; i < S.inv.length; i++) {
+    const it = S.inv[i]; if (!it || it.kind !== 'i' || it.id !== 'tmap' || it.m !== m) continue;
+    if (m !== 'boss' && v > (it.b || 0)) it.b = v;
+    if (m === 'boss' ? v > tmapNeed(it) : v < tmapNeed(it)) continue;
+    const [id, n] = pick(ANT.tmap.t, subG()), item = Object.assign(mkItem(id, 0), { n });
+    useUp(i); S.drops.push(item); S.rewq.push({ item, x, y, k: 0, n: 1, map: 1 }); antNote({ k: 'tmap', t: [id, n] }); snd('crateopen');
+  }
+}
+function tmapKill(e) { if (e.boss) { if (e.tm0 != null) tmapCheck('boss', S.t - e.tm0, e.x, e.y); } else tmapCheck('combo', comboN(), e.x, e.y); }
+// 요술 램프: 소원 → [물건들, 엉뚱했나]. 재화는 { v }
+function lampWish(k, rg) {
+  const L = ANT.lamp, odd = rg() < L.odd, mk = ([id, n]) => Object.assign(mkItem(id, 0), { n });
+  if (k === 'gold') return odd ? { odd, L: [mk(L.oddG)] } : { odd, v: L.gold, L: [] };
+  if (k === 'part') return { odd, L: odd ? Array.from({ length: L.oddP }, () => newPart(false, rg, 0)) : [newPart(false, rg, L.part[rg() < L.part[2] ? 1 : 0])] };
+  if (!odd) return { odd, L: [mk(pick(L.item, rg))] };
+  const ids = ANT_IDS.filter((id) => id !== 'lamp'), out = []; while (out.length < L.oddI) out.push(antMk(ids.splice(Math.floor(rg() * ids.length), 1)[0], rg));
+  return { odd, L: out };
+}
+// 도깨비방망이: 두드릴 수 있나 ('' 또는 none 없음·ant 골동품·fl 흠집·복제품·cheap 값이 너무 작음), 나올 수 있는 것 [{ k 'p'·'sp'·'t'·'i', id, g, n, v 값, w 가중치 }]
+function clubWhy(i) { const it = S.inv[i]; return !it ? 'none' : it.kind === 'i' && ITEMS[it.id] && ITEMS[it.id].ant ? 'ant' : it.fl ? 'fl' : !mcUnit(it) ? 'none' : clubPool(it).length ? '' : 'cheap'; }
+function clubPool(it) {
+  const v0 = mcUnit(it) * mcCnt(it), me = mcKey(it), forge = hasPact('forge'), C = ANT.club, out = [];
+  const add = (o) => { if (o.v >= v0 * C.lo - 1e-6 && o.v <= v0 * C.hi + 1e-6) out.push(o); };
+  if (!forge) { SHOP.price.forEach((v, g) => add({ k: 'p', g, n: 1, v, w: 2 })); if (blackIds().length) add({ k: 'sp', g: 3, n: 1, v: BARTER.val.sp, w: 2 }); }
+  if (me !== 't') add({ k: 't', id: 'gold', n: 1, v: BARTER.val.t, w: 2 });
+  for (const id in ITEMS) {
+    if (ITEMS[id].ant || id === me || (forge && (id === 'pbox' || id === 'sbox'))) continue;
+    const u = mcUnit({ kind: 'i', id }), st = ITEMS[id].stack, n = st ? Math.max(1, Math.round(v0 / u)) : 1; add({ k: 'i', id, n, v: u * n, w: st ? 1 : 2 });
+  }
+  return out;
+}
+function clubMake(it, rg) {
+  const L = clubPool(it), o = L[wpick(L.map((x) => x.w), rg)];
+  if (o.k === 'p') { let p = newPart(false, rg, o.g); for (let k = 0; k < 30 && p.id === it.id; k++) p = newPart(false, rg, o.g); return p; }   // 파츠는 다른 파츠로
+  return o.k === 'sp' ? { kind: 'p', id: pick(blackIds(), rg), g: 3 } : o.k === 't' ? { kind: 't' } : Object.assign(mkItem(o.id, 0), { n: o.n });
+}
+const AF_DO = {
+  magnet: { arg: 1, no: (it, k) => (S.mag ? 'dup' : k == null || S.slots[k] ? '' : 'none'), use(it, i, k, out) { useUp(i); S.mag = out.ty = S.slots[k].type; } },
+  lamp: { arg: 1, no: (it, k) => (k == null || LAMP_W.indexOf(k) >= 0 ? '' : 'none'), use(it, i, k, out) {
+    const r = lampWish(k, subG()); useUp(i); out.odd = r.odd; out.wish = k; if (r.v) { S.gold += r.v; out.v = r.v; return; }
+    out.got = r.L.map((o) => { const q = o.kind === 'p' ? o.g : 2, n = o.n || 1; return { item: o, q, n, at: antGive(o, i) }; }); out.item = out.got[0].item; out.q = out.got[0].q; out.at = out.got[0].at;
+  } },
+  club: { arg: 1, no: (it, j) => (j != null ? clubWhy(j) : S.inv.some((o, q) => o && !clubWhy(q)) ? '' : 'nothing'), use(it, i, j, out) {
+    const old = S.inv[j], item = clubMake(old, subG()), n = item.n || 1; useUp(i); S.inv[j] = null; out.from = old; out.got = [{ item, q: item.kind === 'p' ? item.g : 2, n, at: putItem(item, j) }]; out.item = item; out.gn = n; out.at = out.got[0].at;
+  } },
+};
+function afFix() {   // 저장을 불러올 때 (antFix)
+  if (S.mag && WEAPON_IDS.indexOf(S.mag) < 0) S.mag = null;
+  for (const it of S.inv.concat(S.drops || [])) if (it && it.kind === 'i' && it.id === 'tmap') { if (!ANT.tmap.m[it.m]) it.m = TMAP_M[0]; if (!(it.f >= 0)) it.f = 0; }
+}
 const ANT_IDS = Object.keys(ITEMS).filter((id) => ITEMS[id].ant);
 const invN = (id) => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id === id ? o.n : 0), 0);
 const invAt = (id) => S.inv.findIndex((o) => o && o.kind === 'i' && o.id === id);
@@ -1890,6 +1995,7 @@ const ANT_DO = {
   // 이미 다른 도전 제안이 정해져 있으면 못 씀 (초대장 없이도 도전이 오므로)
   invite: { no: () => (S.chOff && !S.chOff.iv ? 'chal' : ''), use(it, i, arg, out) { if (S.chOff) { S.chOff = null; out.off = 1; } else S.chOff = { c: chalConds(subG()), t: 0, iv: 1 }; S.invDirty = true; } },
   ...FA_DO,   // 웨이브 중에 쓰는 것 (T68e)
+  ...AF_DO,   // 말굽자석·요술 램프·도깨비방망이 (T68f)
 };
 function antNo(it, i, arg) { const D = ANT_DO[it.id]; return !D ? 'pas' : D.no ? D.no(it, arg) : ''; }
 function antUse(it, i, arg) {   // useItem 이 itemBlock 을 본 뒤에 부른다
@@ -1939,6 +2045,7 @@ function antWave(nw) {
     const it = S.inv[i]; if (!it || it.kind !== 'i') continue;
     if (it.id === 'jar') { it.lv = Math.min(ANT.jar.t.length - 1, (it.lv || 0) + nw); S.invDirty = true; }
     else if (it.id === 'cat') catWave(it, i, nw, subG());
+    else if (it.id === 'tmap') { it.f = (it.f || 0) + 1; it.b = 0; S.invDirty = true; antNote({ k: 'tmapf', it }); }   // 보물 지도 (T68f): 못 이룬 웨이브 (도전 웨이브도 한 번)
     else if (ITEMS[it.id] && ITEMS[it.id].wv) faWave(it, nw);   // T68e
   }
 }
@@ -1978,16 +2085,17 @@ function antFix() {
   for (const it of S.inv) if (it && it.kind === 'i' && it.id === 'cat' && !Array.isArray(it.st)) { it.st = []; it.t = it.t || 0; }
   if (S.mc && S.mc.id === 'antique') for (const o of S.mc.g) if (!ITEMS[o.id] || !ANT[o.id]) o.done = 1;
   faFix();   // T68e
+  afFix();   // T68f
 }
 // 골동품상: 서로 다른 goods 개, 저마다 하나씩
-MC_NEW.antique = function (rg) { const L = ANT_IDS.slice(), g = []; while (g.length < ANT.goods && L.length) { const id = L.splice(Math.floor(rg() * L.length), 1)[0]; g.push({ id, v: ANT[id].v }); } return { g }; };
+MC_NEW.antique = function (rg) { const L = ANT_IDS.slice(), g = []; while (g.length < ANT.goods && L.length) { const id = L.splice(Math.floor(rg() * L.length), 1)[0]; g.push(Object.assign({ id, v: ANT[id].v }, id === 'tmap' ? { m: pick(TMAP_M, rg) } : null)); } return { g }; };
 MC_OK.antique = () => true;
 function antBuy(gi) {   // 반환 { ok, item, at, cost } 또는 { ok: false, reason: busy·sold·gold·full }
   const why = mcNo(); if (why || S.mc.id !== 'antique') return { ok: false, reason: why || 'busy' };
   const o = S.mc.g[gi]; if (!o || o.done || !ANT[o.id]) return { ok: false, reason: 'sold' };
   if (goldCount() < o.v) return { ok: false, reason: 'gold', need: o.v };
   const at = freeSlot(); if (at < 0) return { ok: false, reason: 'full' };
-  payGold(o.v); o.done = 1; S.inv[at] = mkItem(o.id, 0); S.invDirty = true;
+  payGold(o.v); o.done = 1; S.inv[at] = antMk(o.id, null, o.m); S.invDirty = true;
   return { ok: true, item: S.inv[at], at, cost: o.v };
 }
 // 장인 (T68c): 재화 cost 를 내면 작업 하나. 올 때 지금 할 수 있는 작업 종류 jobs 개를 정해 두고(S.mc.jobs, 이어하기에도 그대로), 대상(무기·증강·파츠)은 플레이어가 고른다.
@@ -2433,6 +2541,7 @@ function swapWeapon(slot, type) {
   payGold(c.cost);
   w.lv = lv; w.hi = lv; w.parts = old.parts;
   S.slots[slot] = w; S.slotDirty = true; S.invDirty = true;
+  magFix();   // 말굽자석 (T68f)
   const n = Math.floor(lv / CFG.augEvery);
   if (n > 0) { S.augQ = { slot, type, n, k: 0 }; augNext(); }
   return { ok: true, cost: c.cost, from: old.type, type, lv, n };
@@ -2521,6 +2630,7 @@ function focusPick(k) {
   S.locks = {}; S.corr = null; S.fcP = 0;
   for (const x of S.slots) if (x) dirty(x);
   S.slotDirty = true; S.invDirty = true;
+  magFix();   // 말굽자석 (T68f)
   return { ok: true, type: w.type, lv: w.lv, np, pts, back };
 }
 
@@ -2769,6 +2879,7 @@ function appearBoss() {
   const p = S.pendingBoss; S.pendingBoss = null;
   const e = spawn(p.type, p.lane, p.x, p.y * H);
   if (p.wb != null) e.wb = p.wb;
+  if (S.prep && invAt('tmap') >= 0) e.tm0 = S.t;   // 보물 지도 (T68f)
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
   if (p.hn) { e.hn = p.hn; if (S.wave) (S.wave.hbT = S.wave.hbT || []).push(p.type); }   // 사냥철: 순서와 이 웨이브에 나온 보스 종류
   if (p.type === 'scale') { e.sc = { heavy: true, t: AB_FIRST + 0.5 }; e.dmgMul = SCALE_HV[0]; e.spdMul = SCALE_HV[1]; }
@@ -2847,6 +2958,7 @@ function kill(e, st) {
   if (e.cr) { crateOpen(e); return; }        // 보급 상자: 처치가 아니다
   e.dead = true; S.kills++;
   if (S.prep && !e.boss) tipLog(e);
+  if (S.prep && invAt('tmap') >= 0) tmapKill(e);   // 보물 지도 (T68f)
   if (st && st.w) st.w.kills = (st.w.kills || 0) + 1;
   if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
   if (e.pf > 0 && e.pfS && e.pfS.pfMv) pfMove(e);   // 파편 이동 (T33e)
@@ -6068,6 +6180,7 @@ function waveGo() {
     S.pch = 0;
     slabPut(b);
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
+    if (S.mag) magFix(); if (S.mag) magPut(b);   // 말굽자석 (T68f)
     if (bstats().align) boardAlign(b);   // 정렬 장치 (기지 증강, T33m): 가장 잘 이어진 배치로
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
@@ -6093,6 +6206,7 @@ function prepStep(dt) {
   const wv = S.wave;
   S.wt += dt;
   if (hasPact('rapid')) rapidStep(dt);
+  if (invAt('tmap') >= 0) tmapCheck('link', linkMax(), W / 2, H * 0.6);   // 보물 지도 (T68f)
   const sT = wv.sT || PREP.spawnT, el = S.wt - wv.t0;   // sT: 이 웨이브에서 적이 나오는 시간 (급습이면 짧다. 예전 저장은 sT 가 없다)
   if (el < sT) S.spawnAcc += (wv.tide && el >= wv.tide.at ? wv.tide.rate : wv.rate) * dt;   // 밀물: 마지막 몇 초는 따로 몰려 나온다
   while (S.spawnAcc >= 1) { S.spawnAcc -= 1; waveSpawn(wv); }
@@ -6436,7 +6550,7 @@ const test = {
   // 골동품 하나 받기 (T68d). 반환: 칸 번호 (-1 자리 없음·모르는 것)
   antique(id) {
     if (!testOn() || !ANT[id] || !S.pipe) return -1;
-    const it = mkItem(id, 0); if (id === 'egg') it.t = ANT.egg.w;   // 화석 알은 바로 쓸 수 있게 (T68e)
+    const it = antMk(id); if (id === 'egg') it.t = ANT.egg.w;   // 화석 알은 바로 쓸 수 있게 (T68e)
     const i = addItem(it); if (i >= 0) S.invDirty = true; return i;
   },
   ticket() {
@@ -6477,6 +6591,7 @@ const Core = {
   crackShape, BOSS_PG, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  magPut, magOk, tmapNeed, tmapTx, tmapSee, TMAP_M, LAMP_W, lampWish, clubWhy, clubPool, clubMake, antMk,   // T68f
   faList, faOk, dollAt, dollBack, dollHit, scareY, laneMost,   // 웨이브 중에 쓰는 골동품 (T68e)
   test,
 };
