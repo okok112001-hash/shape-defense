@@ -94,10 +94,10 @@
    "name": "캐논",
    "lo": 0.9,
    "hi": 1.1,
-   "val": 1.012,
+   "val": 1.015,
    "at": "2026-12-23",
-   "src": "wgap.json 웨이브 3·10·20 x 종류 7, 시드 4, 팀 66",
-   "def": "{\"blast\":72,\"cap\":8,\"cd\":2,\"dmg\":46,\"lanes\":5,\"range\":1,\"zone\":{\"r\":2.5}}",
+   "src": "빠른 측정 (wgap_quick.js, 전체 측정 1.012 대비)",
+   "def": "{\"blP\":0.5,\"blast\":72,\"cap\":8,\"cd\":2,\"dmg\":46,\"lanes\":5,\"range\":1,\"zone\":{\"r\":2.5}}",
    "op": null,
    "note": "",
    "flags": [],
@@ -107,7 +107,11 @@
    ],
    "good": 10,
    "poor": 3,
-   "sits": 21
+   "sits": 21,
+   "quick": {
+    "sig": "mwa69s",
+    "d": 0.0033
+   }
   },
   "weapon.tesla": {
    "name": "스파크",

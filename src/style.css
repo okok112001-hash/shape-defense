@@ -2301,7 +2301,7 @@ b { font-weight: 600; }
 .fw-w { transform-box: fill-box; transform-origin: 50% 100%; }
 .sc-nm { position: absolute; left: 14px; bottom: 11px; }
 .sc-nm .nm { display: flex; flex-direction: column; gap: 3px; font: 18px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 var(--sk); }
-.sc-nm .skltag.on { align-self: flex-start; padding: 0; font-size: 13px; color: var(--sc); background: none; box-shadow: none; }   /* 진화한 형태 이름 (T53c) */
+.sc-nm .skltag.on { align-self: flex-start; padding: 0; clip-path: none; font-size: 13px; color: var(--sc); background: none; box-shadow: none; }   /* 진화한 형태 이름 (T53c) */
 .sc-nm .nm u { text-decoration: none; } .sc-nm .nm i { order: -1; align-self: flex-start; font-style: normal; font-size: 28px; color: var(--sc); transform-origin: 20% 80%; }
 .scn .fw-augb { position: absolute; right: 12px; bottom: 11px; height: 36px; border: 0; border-radius: 8px; background: rgba(12, 16, 28, .66); color: #f2f5fc; }
 .scn .fw-augb b i { color: #aab6cc; } .scn .fw-augb svg { color: #c9d4e8; } .scn .fw-augb.on { background: var(--sk); box-shadow: 0 0 0 1.5px #ffc83d; }
