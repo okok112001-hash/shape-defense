@@ -137,6 +137,7 @@ let fTab = 'w', fK = -1;       // 대장간을 다시 열 때의 탭(무기 w, �
 const meltSet = new Set();   // 용해로 모드에서 고른 인벤토리 칸 (여러 개)
 let augSel = -1, augRep = -1, augSkip = false, augIntro = false;   // 증강 비교 창: 고른 선택지, 교체할 칸, 건너뛰기 확인, 처음 뜨는 연출
 let lastUp = null;             // 무기 창 안의 강화 결과 표시
+let augAn = 0;                // 증강이 홈에 들어가고 빠지는 연출을 시작한 때 (T58)
 let augOpen = false;           // 대장간 카드의 증강 목록이 펼쳐짐 (T16d)
 let shopUI = false;                       // 상점 창 (T53b2)
 let boxRes = null, boxSel = 0, boxArm = false, boxAn = false;   // 금고 여러 개를 연 결과 창 { id, got, ml: 녹인 뒤의 게이지 }, 설명을 보는 것, 모두 녹이기 확인, 녹는 연출 한 번
@@ -2597,41 +2598,74 @@ function pactListHtml() {
   const S = C.S; if (!S.pacts || !S.pacts.length) return '';
   return `<div class="wm-sec">거래</div><div class="plist">${S.pacts.map(id => `<div class="pdone"><b>${C.PACTS[id].name}</b>${pactLines(id)}</div>`).join('')}</div>`;
 }
-function augCard(a, key, i, tag, selected, fit) {   // fit: 이 무기와 잘 맞는 증강 (증강 추천, core AUG_FIT)
-  const d = C.AUGS[a.id];
-  return `<button type="button" class="aug g${a.g}${selected ? ' sel' : ''}${fit ? ' fit' : ''}" data-${key}="${i}" style="--i:${i}"${fit ? ` aria-label="${d.name} 잘 맞음"` : ''}><span class="chip g${a.g}">${GR[a.g]}</span><span class="nm">${d.name}</span><span class="ds">${fxHtml(C.augDesc(a))}</span>${tag ? `<span class="tag">${tag}</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
+/* 증강 고르기와 교체 (T58, 사용자 2026-12-23: 처음 하는 사람은 글을 다 읽지 않고 누르고 본다. 창 모양만 봐도 하는 일이 다르게)
+   고르기 = 받는 창: 창틀 없이 어두운 화면에 세로 카드 셋이 떠 있다 (augPickHtml).
+   적용·교체 = 무기에 끼우는 창: 대장간의 무기 아래 홈 세 개에 증강 보석이 박혀 있다 (augSetHtml). 뺄 것을 고를 때는 홈마다 붉은 빼기 표시,
+   누르면 그 보석이 위로 빠져나오고 새 보석이 그 홈에 들어간다 (아래 줄은 늘 '끝난 뒤의 모습'). */
+const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없는 것만 여기서
+  close: `<path d="M2.500 20.500h19"/><path d="M8 10h8l-4 7z" ${FILL}/><path d="M12 2.500v4M6 4.500v3M18 4.500v3"/>`,
+  far: `<path d="M2.500 21h19M12 18v-6.500M9 14l3-3 3 3"/><path d="M8.500 2h7L12 8z" ${FILL}/>`,
+  third: `<path d="M2.500 20v-4.500a1.800 1.800 0 0 1 3.600 0V20zM8.500 20v-4.500a1.800 1.800 0 0 1 3.600 0V20z"/><path d="M14.800 20V8.500c0-3 1.200-4.800 3.100-6 1.900 1.200 3.100 3 3.100 6V20z" ${FILL}/>`,
+  bal: `<path d="M5 3v18M12 3v18M19 3v18"/><circle cx="5" cy="14.500" r="2.600" ${FILL}/><circle cx="12" cy="8.500" r="2.600" ${FILL}/><circle cx="19" cy="14.500" r="2.600" ${FILL}/>`,
+  hammer: `<path d="M4 4h11l4.500 3.800L15 11.500H4z" ${FILL}/><path d="M10 11.500V21.500" stroke-width="3"/>`,
+  tag: `<path d="M3 12V3.500h8.500L21 13l-8 8z"/><circle cx="7.500" cy="8" r="1.500" ${FILL}/><path d="M10.500 15l4-4"/>`,
+  align: `<rect x="8.700" y="1.800" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="9" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="16.200" width="6.600" height="6" rx="1.200" ${FILL}/><path d="M2 5h3.500M2 12h3.500M2 19h3.500M18.500 5H22M18.500 12H22M18.500 19H22"/>`,
+};
+const AGK = { a_dmg: 'dmg', a_rate: 'rate', a_crit: 'crit', a_critd: 'critd', a_mob: 'mob', a_boss: 'boss', a_close: 'close', a_exec: 'exec', a_first: 'first', a_far: 'far', a_gold: 'gold', a_range: 'range', a_third: 'third', a_dbl: 'dbl', a_bal: 'bal',
+  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_melt: 'gauge', h_align: 'align' };
+const augPic = (id) => { const k = AGK[id]; return AGI[k] || (k === 'gauge' ? FXI.gauge : PICON[k]) || PICON.dmg; };
+const GEMC = [['#77849d', '#a3aec2', '#566178'], ['#2f82d8', '#74b6f5', '#1f5c9f'], ['#8a52da', '#b98cf5', '#6235a3'], ['#e08324', '#ffbd6b', '#a85a10']];   // 등급 색 보석: 가운데 면, 윗면, 그늘 면. 모든 테마에서 같음
+const GEMH = 'M24 3L42.200 13.500V34.500L24 45L5.800 34.500V13.500Z';
+function augGem(a, n) {   // 육각 보석 (증강 문장 augEmblem 과 같은 모양). a 가 없으면 빈 홈
+  if (!a) return `<svg class="gem no" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="${GEMH}" fill="#0d1220" fill-opacity=".55" stroke="#8b98bb" stroke-width="2.200" stroke-dasharray="4 3.500" stroke-linejoin="round"/></svg>`;
+  const [m, l, d] = GEMC[a.g];
+  return `<svg class="gem" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="${GEMH}" fill="${m}" stroke="#0c101c" stroke-width="4.500" stroke-linejoin="round"/><path fill="${l}" d="M24 3L42.200 13.500L36.500 16.800L24 9.600L11.500 16.800L5.800 13.500Z"/><path fill="${d}" d="M5.800 34.500L11.500 31.200L24 38.400L36.500 31.200L42.200 34.500L24 45Z"/>
+    <g transform="translate(13 13) scale(.917)" color="#fff" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${augPic(a.id)}</g></svg>`;
+}
+const augName = (a) => C.AUGS[a.id].name;
+function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
+  if (pa.base) return `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#2c6a60" stroke="#7af0c1" stroke-width="1.500" stroke-linejoin="round"/><path d="M10 21v-5h4v5" fill="#1b2238" stroke="#7af0c1" stroke-width="1.500"/></svg>`;
+  const f = evN(t);
+  return `<svg viewBox="0 0 24 24" width="${n}" height="${n}" style="overflow:visible" aria-hidden="true">${f && WEVO[t.type] ? evoArt(t.type, f - 1, WC0[t.type], 1) : wInk(t.type, WC0[t.type])}</svg>`;
+}
+function augPickHtml(pa, t, full) {
+  const q = pa.q, nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
+  const card = (o, i) => {
+    const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type);
+    return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 58)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
+  };
+  return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:${col}">
+    <div class="agp-h">${augWho(pa, t, 46)}<h2>새 증강 선택${q ? ` <span class="aq">${q[0]}/${q[1]}</span>` : ''}</h2><p><b>${nm} +${pa.lv}</b> · 하나를 고르세요</p></div>
+    <div class="agp-c">${pa.options.map(card).join('')}</div>
+    <div class="agp-n"><small>장착 중${full ? ' · 칸이 가득 차 하나를 빼야 합니다' : ''}</small><div>${t.augs.map((a) => `<span>${augGem(a, 26)}${a ? augName(a) : '빈 칸'}</span>`).join('')}</div></div>
+    ${C.hasPact('sage') ? '<p class="cur">현자의 눈: 건너뛸 수 없습니다.</p>' : '<button type="button" class="btn" data-act="skipAug">건너뛰기</button>'}</div>`;
+}
+function augSetHtml(pa, t, o, needRep) {
+  const k = needRep ? (augRep >= 0 && t.augs[augRep] ? augRep : -1) : augSlotOf(t, o, -1), old = k >= 0 ? t.augs[k] : null, q = pa.q;
+  const row = (a, i) => {
+    const now = i === k ? o : a, tx = now ? `<span class="agx">${i === k ? '<small>새 증강</small>' : ''}<span class="nm g${now.g}">${augName(now)}</span><span class="ds">${fxHtml(C.augDesc(now))}</span></span>` : '<span class="agx no">빈 칸</span>';
+    const cls = `ags${i === k ? ' new' : ''}${now ? '' : ' empty'}`, in_ = `<span class="agh">${augGem(now, 40)}</span>${tx}`;
+    return needRep ? `<button type="button" class="${cls}" data-rep="${i}" aria-label="${augName(a)} 빼기" aria-pressed="${i === k}">${in_}${i === k ? '' : '<span class="agm" aria-hidden="true"></span>'}</button>` : `<div class="${cls}">${in_}</div>`;
+  };
+  const tr = k < 0 ? o : old, pv = augPvHtml(pa, t, o, augRep);
+  const tray = tr ? `<div class="agy${k < 0 ? '' : ' out'}"><span class="agh">${augGem(tr, 40)}</span><span class="agx"><small>${k < 0 ? '새 증강' : '사라지는 증강'}</small><span class="nm g${tr.g}">${augName(tr)}</span><span class="ds">${fxHtml(C.augDesc(tr))}</span></span></div>` : '';
+  const scene = forgeRoom(archHtml(litOf(pa.lv)), (pa.base ? PLINTH + CASTLE : ANVIL2 + sceneW(t.type, evN(t))) + '<path fill="#141a2c" d="M-80 154H1V182H-80Z"/><path stroke="#0c101c" stroke-width="2" d="M-80 154H1"/>').replace('0 0 374 182', '-58 46 374 122');   // 제목 자리만큼 장면을 오른쪽으로
+  return `<div class="modal agw${performance.now() - augAn < 500 ? ' sw' : ''}" style="--wc:${pa.base ? '#7af0c1' : WC0[t.type]}">
+    <div class="scn">${scene}<div class="wm-head"><span class="nm">${needRep ? '뺄 증강 선택' : '증강 적용'}</span></div>${sceneName(pa.base ? '기지' : C.WEAPONS[t.type].name, '+' + pa.lv + (q ? ` <s>${q[0]}/${q[1]}</s>` : ''))}</div>
+    ${tray}
+    <div class="agl">${t.augs.map(row).join('')}</div>
+    ${pv ? `<div class="sdelta">${pv}</div>` : needRep && k < 0 ? '<div class="sdelta"></div>' : ''}
+    <div class="d-acts two"><button type="button" class="btn primary${k >= 0 ? '' : ' off'}" data-act="augOk"${k >= 0 ? '' : ' disabled'}>${needRep ? '교체' : '적용'}</button><button type="button" class="btn" data-act="augBack">뒤로</button></div></div>`;
 }
 function augHtml() {
   const S = C.S, pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
-  const who = pa.base ? `<b class="bcol">기지 +${pa.lv}</b>` : `<b style="color:${C.WEAPONS[t.type].color}">${C.WEAPONS[t.type].name} +${pa.lv}</b>`;
   const full = t.augs.every(Boolean), q = pa.q;   // q: 무기 교체 뒤 다시 고르는 차례 [몇 번째, 모두] (T13f)
   if (augSkip) {
     return `<div class="modal"><h2>건너뛰기</h2><p>${q ? '이번 증강만 받지 않고 건너뜁니다' : '증강을 받지 않고 건너뜁니다'}</p>
       <div class="d-acts two"><button type="button" class="btn danger" data-act="skipOk">건너뛰기</button><button type="button" class="btn" data-act="augBack">뒤로</button></div></div>`;
   }
-  if (augSel >= 0 && pa.options[augSel]) {
-    const o = pa.options[augSel], same = t.augs.find(a => a && a.id === o.id), needRep = !same && full;
-    const left = same ? { lab: '교체될 증강', x: augItem(same) }
-      : !full ? { lab: '장착 위치', x: { txt: '빈 칸' } }
-      : { lab: '교체될 증강', x: augRep >= 0 && t.augs[augRep] ? augItem(t.augs[augRep]) : { txt: '아래에서 고르세요' } };
-    const ok = !needRep || (augRep >= 0 && !!t.augs[augRep]);
-    return `<div class="modal"><h2>${needRep ? '증강 교체' : '증강 적용'}</h2>
-      <p>${who} ${q ? `단계의 증강 (${q[0]}/${q[1]})` : pa.re ? '단계의 증강' : '달성'}</p>
-      ${cmpHtml(left, { lab: '새 증강', x: augItem(o) })}
-      ${(() => { const h = augPvHtml(pa, t, o, augRep); return h ? `<div class="sdelta">${h}</div>` : ''; })()}
-      ${needRep ? `<div class="wm-sec">교체할 증강을 고르세요</div>${t.augs.map((a, k) => augCard(a, 'rep', k, '', k === augRep)).join('')}` : ''}
-      <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="augOk"${ok ? '' : ' disabled'}>${needRep ? '교체' : '적용'}</button><button type="button" class="btn" data-act="augBack">뒤로</button></div></div>`;
-  }
-  const cur = t.augs.filter(Boolean).map(a => `<b class="g${a.g}">[${GR[a.g]}] ${C.AUGS[a.id].name}</b>`).join(', ');
-  return `<div class="modal${augIntro ? ' intro' : ''}"><h2>${pa.base ? '기지 증강 선택' : q ? `증강 다시 고르기 <span class="aq">${q[0]}/${q[1]}</span>` : '증강 선택'}</h2>
-    <p>${q || pa.re ? `${who} 단계의 증강입니다. 하나를 고르세요.` : `${who} 달성. 하나를 고르세요. 고르는 동안 게임은 멈춥니다.`}</p>
-    ${pa.options.map((o, i) => {
-      const same = t.augs.find(a => a && a.id === o.id);
-      const tag = same ? `장착 중인 같은 증강([${GR[same.g]}])을 대체합니다` : full ? '칸이 가득 차서 기존 증강 하나와 교체합니다' : '';
-      return augCard(o, 'aug', i, tag, false, !pa.base && !!opts.partTip && C.augFits(o.id, t.type));
-    }).join('')}
-    <p class="cur">장착 중: ${cur || '없음'}</p>
-    ${C.hasPact('sage') ? '<p class="cur">현자의 눈: 건너뛸 수 없습니다.</p>' : '<button type="button" class="btn" data-act="skipAug">건너뛰기</button>'}</div>`;
+  const o = augSel >= 0 ? pa.options[augSel] : null;
+  return o ? augSetHtml(pa, t, o, full && !t.augs.some((a) => a.id === o.id)) : augPickHtml(pa, t, full);
 }
 // 게임 오버: 무기별 결과표
 function resultsHtml() {
@@ -3236,6 +3270,7 @@ function renderOverlay() {
     h = chRwHtml(); chR = C.S.chRw; chRAt = performance.now();
   } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
+  elO.classList.toggle('agpv', !!h && h.startsWith('<div class="agp'));
   elO.classList.toggle('evxv', !!h && h.startsWith('<div class="evx"'));
   elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="modal chrw'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
@@ -5051,7 +5086,7 @@ $('#app').addEventListener('click', (ev) => {
   }
   if (ds.aug != null || ds.rep != null) {
     if (!S || !S.pendingAug || performance.now() - augOpenAt < 400) return; // 연타 중 잘못 누르는 것 방지
-    if (ds.aug != null) { augSel = +ds.aug; augRep = -1; augOpenAt = performance.now(); } else augRep = +ds.rep;
+    if (ds.aug != null) { augSel = +ds.aug; augRep = -1; augOpenAt = augAn = performance.now(); } else { if (augRep === +ds.rep) return; augRep = +ds.rep; augAn = performance.now(); }
     Snd.play('tap'); renderOverlay(); return;
   }
   if (ds.chc != null) { chCard(+ds.chc); return; }   // 도전 보상 카드
