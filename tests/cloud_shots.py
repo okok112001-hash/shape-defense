@@ -25,7 +25,7 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             shot = lambda n: pg.screenshot(path=os.path.join(OUT, f'{TH}_{n}.png'))
             url = pathlib.Path(ROOT, 'next/index.html').as_uri(); await pg.goto(url); await pg.wait_for_timeout(400)
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+            await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
             await pg.click('[data-pw=cloud]'); await pg.click('[data-pw=cloud]'); await pg.wait_for_timeout(150); await shot('pick')
             await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
             types = await ev('Core.S.slots.map(w=>w.type)'); check('cloud' in types, f'{TH}: 구름을 고르고 시작 {types}')

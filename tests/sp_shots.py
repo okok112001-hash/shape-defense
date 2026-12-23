@@ -20,7 +20,7 @@ async def run(b, TH):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
     if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)   # 시작 무기 고르기
     ev, wait = pg.evaluate, pg.wait_for_timeout
     pre = f'{TH}{"_rm" if RM else ""}_'

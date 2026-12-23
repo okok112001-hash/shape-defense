@@ -157,7 +157,7 @@ function findM(spec, seeds, opt) {
     sims += seeds.length; const r = l / nl; memo.set(key, r); return r;
   };
   let x = Math.log((opt.guess || 3) * Math.pow(1.05, lvOf(spec) - 40)),   // 어림값은 강화 40 기준
-     st = Math.log(1.6), lo, hi;
+     st = opt.st || Math.log(1.6), lo, hi;   // opt.st: 어림값이 가까울 때 처음 구간을 좁게 (T53d2 form_gap.js)
   if (f(x) > T) { hi = x; lo = x - st; while (f(lo) > T) { hi = lo; st *= 1.5; lo -= st; if (lo < -8) return { fail: 'low', sims }; } }
   else { lo = x; hi = x + st; while (f(hi) <= T) { lo = hi; st *= 1.5; hi += st; if (hi > 20) return { fail: 'high', sims }; } }
   while (hi - lo > (opt.prec || 0.04)) { const m = (lo + hi) / 2; if (f(m) > T) hi = m; else lo = m; }

@@ -19,7 +19,7 @@ async def run(b, TH):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
     await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)
     ev, wait = pg.evaluate, pg.wait_for_timeout
     async def shot(tag): await pg.screenshot(path=os.path.join(OUT, f'{TH}_{VW}_{tag}.png'))

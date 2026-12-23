@@ -364,7 +364,7 @@ const SPRAY_ON = 1.25, SPRAY_RL = 3.6;
 //   PF_N: 터지는 개수, PF_SR: 확산 반경, PF_CR: 유폭 반경, PF_MR: 이동 반경
 //   T53c1b: sprK: 난사 랭크당 배수 (3랭크가 spray). trN: 예광탄 랭크마다 몇 발에 한 번 (피해는 보통 탄과 같음). lbN·lb: 마지막 탄띠 랭크당 발수·한 발 피해, lbT: 쏟아 내는 시간(초). dpC: 깊이 박힘 랭크당 치명타 확률
 const BL = { sprK: 0.4, trN: [24, 17, 12], lbN: 5, lb: 0.55, lbT: 0.3, dpC: 0.08, gat: 0.07, spray: 5, hw: 0.45, hwB: 0.25, hwTk: 0.15, hwR: 0.5, hwA: 0.55, endT: 0.3, endB: 1.2, endR: 1,
-  pfD: 0.92, pfSp: 2, ubM: [0.035, 0.06, 0.09], mvM: 1.7 };
+  pfD: 1.05, pfSp: 2, ubM: [0.035, 0.06, 0.09], mvM: 1.7 };
 const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 // 샷건 나무 (T33f, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   slug: 슬러그탄 랭크당 피해 (공격력 배수). ag: 2연발 두 번째 발사 피해 배수 (슬러그탄도 다시 나감). hr: 홈런 확률 (슬러그에 맞은 보스 아닌 적)
@@ -377,8 +377,8 @@ const SG = { cs: 0.13, csN: 2, pb: 0.125, bt: 0.35, btR: 110, btP: 0.25, slug: 0
 //   alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당). odCd·odT·odM: 과부하 간격·지속·피해 배수
 //   pr: 굴절 랭크당, 뚫은 적이 낸 갈래 하나 (T53c: 첫 적만 갈라지던 0.065 와 세기가 같게). mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
 //   T53c1b: tk: 굵어지는 빔 랭크당, 앞에서 뚫은 적 하나마다. dz·dzT: 눈부심 랭크당 둔화·시간(초). sc·scN·scR: 산란 랭크당 피해·조각 수·반경. gaN·ga·gaR: 모인 빛 몇 번째 발사마다·랭크당 갈래 피해 배수·모인 자리에서 터지는 반경
-const LS = { tk: 0.05, dz: 0.15, dzT: 1, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.5, gaR: 95, holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.74, odCd: 8, odT: 2.5, odM: 3.5,
-  pr: 0.022, mir: 0.15, rbM: 1.5 };
+const LS = { tk: 0.05, dz: 0.2, dzT: 1, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.74, odCd: 8, odT: 2.5, odM: 3.5,
+  pr: 0.019, mir: 0.11, rbM: 1.7 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   nv·nvR: 초신성 랭크당 피해 배수·범위 배수 (범위 x(1.4 + nvR r), NOVA_N 번째 파동). echo: 이중 파동 랭크당 확률.
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. wlX·wlN·wlV: 중력 우물 '가운데에 모인 적'(무기와 가로 거리 wlX 안)·랭크당 최대 타격 수에 더 드는 수·그 적이 받는 펄스 피해 + (사용자 2026-12-11)
@@ -399,8 +399,8 @@ const PL = { nv: 0.32, nvR: 0.27, echo: 0.16,
 //   eqCd·eq·eqSt: 대지진 간격·피해·기절 (보스 제외, 전장의 모든 적). dlT·dlR·dlM: 지연 신관 늦음(초)·폭발 범위 배수·피해 배수
 //   T53c1b: tnN·tn·tnR: 전술핵 몇 발마다·랭크당 피해 +·폭발 범위 배수 (최대 타격 수 2배). duN·duMx·duT·du: 불발탄 몇 발마다·무기마다 최대 개수·박혀 있는 시간(초)·랭크당 피해
 //   ckS·ckST: 갈라진 땅 랭크당 둔화·금이 남는 시간(초). pl·plN·plR·plKn: 돌기둥 랭크당 피해·개수·반경·밀어 올림
-const MT = { tnN: 5, tn: 0.3, tnR: 1.4, duN: 3, duMx: 6, duT: 30, du: 0.68, ckS: 0.15, ckST: 2.5, pl: 0.06, plN: 3, plR: 38, plKn: 40, nk: 0.15, nkR: 0.1, nkCd: 23, nkB: 0.06, nkSt: 1, sw: 0.3, swKn: 16, rx: 0.48, fo: 0.85, foT: 6, foR: 0.8, foV: 14,
-  ck: 0.08, ckL: 240, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 15, eq: 0.4, eqSt: 1, dlT: 0.6, dlR: 1.35, dlM: 1.35 };
+const MT = { tnN: 5, tn: 0.3, tnR: 1.4, duN: 3, duMx: 6, duT: 30, du: 0.68, ckS: 0.15, ckST: 2.5, pl: 0.06, plN: 3, plR: 38, plKn: 40, nk: 0.15, nkR: 0.1, nkCd: 23, nkB: 0.06, nkSt: 1, sw: 0.3, swKn: 16, rx: 0.48, fo: 1.05, foT: 6, foR: 0.8, foV: 14,
+  ck: 0.08, ckL: 240, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 15, eq: 0.4, eqSt: 1, dlT: 0.6, dlR: 1.35, dlM: 1.25 };
 // 스파크 나무 (T33j, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   ch·cd: 연쇄 증폭 랭크당 연쇄 +·넘어갈 때마다 피해 배수 (원래 x0.8). md: 다중 방전 (랭크 = 처음 노리는 적 +, 더한 적의 연쇄 피해 배수). up: 승압 (넘어갈 때마다 피해 배수)
 //   arc: 전류 사슬 랭크당 줄 초당 피해. laT·laW·la: 긴 방전 랭크당 줄 유지(초)·닿는 폭·피해 +.
@@ -425,8 +425,8 @@ const MARK_MAX = 5;
 //   bcCd·bcT·bcR·bcF·bcC·bcD: 표지기 간격·유지·반경·표적보다 기지 쪽으로 박는 거리·랭크당 치명타 확률 +·랭크당 치명타 피해 +
 //     bcAll: 이 랭크부터는 확률을 더하지 않고 확정 치명타 (사용자 2026-12-10: 기본 치명타 확률이 깎이는 기구가 생겨도 100%). 그것만으로 몫이 차서 치명타 피해 + 는 0
 //   tr: 탄흔 랭크당 피해 (T53c1b)
-const RL = { tr: 0.03, okM: 0.2, ry: 0.6, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckP: 0.01, ckY: 0.06,
-  bs0: 0.1, bs: 0.05, tw: 0.095,
+const RL = { tr: 0.03, okM: 0.2, ry: 0.6, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckP: 0.2, ckY: 0.5,
+  bs0: 0.1, bs: 0.05, tw: 0.15,
   bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.3, bcAll: 3, bcD: 0 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
 //   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 슬러그는 원래 제한이 없다
@@ -467,8 +467,8 @@ const AC = { pp: 0.6, ppR: 60, ppP: 0.6, ppT: 3, sa: 0.018, dsv: 0.09, dsR: 70, 
 //     pyCd·py·pyK·pyV·pyY: 튕겨내기 간격·피해·되돌려 보내는 거리(px)·날아가는 빠르기(px/초)·기지 앞 몇 px 에서
 //   곁가지 (사용자 2026-12-22): ai·aiDl: 잔상 랭크당 피해(그 베기의 몫)·늦는 시간(초). bd·bdN·bdT: 칼춤 겹당 공격 속도(랭크당)·최대 겹·쉬면 풀리는 시간(초). sk·skL·skW: 꿰뚫기 랭크당 찌르기 피해·길이·폭 +
 const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.14, skW: 0.2, thM: 1.7, thL: 2.3, thW: 24,
-  iaCd: 2.4, iaR: 1.25, ia0: 2.5, ia: 0.24, iaDl: 0.2, sw: 0.065, swV: 760, swW: 0.55, brCd: 14, br: 19, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32, gs: 0.09,
-  du: 0.09, kwN: 3, kw: 0.27, kwD: 230, whN: 5, wh: 4.2, whR: 44, whV: 170, pyCd: 6.5, py: 3, pyK: 180, pyV: 560, pyY: 34 };
+  iaCd: 2.4, iaR: 1.15, ia0: 2.45, ia: 0.24, iaDl: 0.2, sw: 0.065, swV: 760, swW: 0.55, brCd: 14, br: 15, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32, gs: 0.09,
+  du: 0.09, kwN: 3, kw: 0.27, kwD: 230, whN: 5, wh: 4.8, whR: 44, whV: 170, pyCd: 7, py: 3, pyK: 180, pyV: 560, pyY: 34 };
 // 드론 나무 (T53c4, 사용자와 정함 2026-12-22) 수치 한곳. 노드마다 tools/skill_eq.js 로 맞춤
 //   기본: v·a: 최고 속도·가속(px/초), rg: 표적과 이 거리(px) 안이면 쏨, hov: 표적 아래로 떨어져 나는 거리, stk: 다른 적이 이만큼(px) 더 기지에 가까워야 표적을 바꿈, gap: 여러 대가 이어서 쏘는 사이(초), sp: 탄 빠르기
 //   편대: fv·fa: 날쌘 드론의 속도·가속. fl: 증편 랭크당 모두 합친 피해 +. sr·srR: 포위 랭크당 같은 적을 함께 쏘는 드론 한 대마다 피해 +·둘러싸는 거리
@@ -486,7 +486,7 @@ const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
 //     rd·rdT: 피뢰침 랭크당 다음 벼락 피해 +·남는 시간. cp·cpR: 천둥 랭크당 기절(초)·반경
 //   궂은 날씨: ac·acF: 산성비 랭크당 부식 겹마다 받는 피해 +·쌓이는 빠르기 배수. dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수
 //     fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리. fog: 짙은 안개 랭크당 둔화. pd·pdE·pdT·pdR: 고인 물 랭크당 초당 피해·생기는 간격·남는 시간·반경 (피해 범위의 비)
-const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, dkR: 1.25, dkN: 2, rd: 0.7, rdT: 5, cp: 0.2, cpR: 62,
+const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, dkR: 1.25, dkN: 2, rd: 1, rdT: 5, cp: 0.2, cpR: 62,
   ac: 0.021, acF: 1, dpCd: 9, dpT: 4, dp: 0.23, dpR: 1.25, fl: 2.7, flV: 270, flK: 70, fog: 0.1, pd: 0.32, pdE: 1.1, pdT: 3, pdR: 0.62 };
 const NEWSK = {
   // 드론 (T53c4): 편대 / 모함

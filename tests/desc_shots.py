@@ -32,7 +32,7 @@ async def main():
             async def aug(js):   # 테스트 창을 열고 증강 차례를 건 뒤 닫아 화면이 증강 창을 그리게 한다
                 await ev("Core.S.pendingAug=null;document.querySelector('[data-act=testOpen]').click()"); await pg.wait_for_timeout(250)
                 await ev(js); await ev("document.querySelector('[data-act=testClose]').click()"); await pg.wait_for_timeout(500)
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+            await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
             if await ev("!!document.querySelector('[data-act=pickGo]')"): await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]', 600)
             await ev("Core.S.cheat.god=true"); await ev(END); await pg.wait_for_timeout(2600)
             await ev("""(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);

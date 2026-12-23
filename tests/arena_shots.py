@@ -21,7 +21,7 @@ async def main():
           const r=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=(f)=>r(()=>f(performance.now()));const st=window.setTimeout;window.setTimeout=(f,t,...a)=>st(f,(t||0)/k,...a);
           const s=()=>{{document.getAnimations&&document.getAnimations().forEach(a=>{{if(a.playbackRate!==k)a.playbackRate=k}});r(s)}};s()}})()""")
         await pg.goto((R/'next/index.html').as_uri()); await pg.wait_for_timeout(500)
-        await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+        await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
         if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)
         await pg.evaluate("(()=>{Core.seed(5);const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11})()")
         await pg.evaluate(END); await pg.wait_for_timeout(2600)

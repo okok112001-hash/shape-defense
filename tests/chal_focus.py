@@ -31,7 +31,7 @@ async def main():
                 await pg.tap('[data-act=chYes]'); await pg.wait_for_timeout(2400); await pg.tap('[data-act=readyGo]'); await pg.evaluate("Core.S.wt+=20"); await pg.wait_for_timeout(2000)
                 await pg.evaluate(END)
             print(th)
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
+            await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400)
             if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(300)
             await pg.evaluate("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11})()")
             await clear()

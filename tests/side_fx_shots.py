@@ -92,7 +92,7 @@ async def one(b, TH, name):
     pg = await c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(400)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
     await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(150); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(400)
     await pg.evaluate("__slow(0.35)")
     await pg.evaluate(f"""(()=>{{const C=Core,S=C.S,H=C.H;S.cheat.god=true;S.prep.rdy=0;S.wave.bq=[];S.wave.sT=-1;S.spawnAcc=0;S.crQ=0;S.pendingBoss=null;S.enemies=[];S.fx=[];

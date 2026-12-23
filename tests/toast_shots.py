@@ -37,7 +37,7 @@ async def run(b, th):
           const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);h.forEach((x,i)=>x.style.pointerEvents=o[i]);
           if(e&&t.contains(e)&&r.left>=0&&r.right<=innerWidth&&r.top>=0)return t.textContent}return ''})()""")
         check(bool(r), f'{th}: {what} 알림이 보임 ({r})')
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
     await ev("document.querySelectorAll('.on[data-pk],.on[data-pick]').forEach(e=>e.click())")
     await ev("document.querySelector('[data-act=pickGo]').click()"); await pg.wait_for_timeout(300); await shot('pick'); await seen('무기 고르기')
     if await ev("!!document.querySelector('[data-act=pickGo]')"): await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]', 600)
