@@ -179,6 +179,14 @@ const key = (r) => r.k + '|' + r.id + '|' + r.wn + '|' + r.t + '|' + (r.x || '')
 function itemW(C) { const E = require('./econ.js'); C = C || E.init(); return { part: E.partW(), gold: C.GOLD.waves + C.SHOP.price[3] / C.BAL.waveG }; }
 // 운용 난이도 (사용자 2026-12-17, T47e): 0 자동·상시(배치 한 번·원래 하던 일 포함) 1 가끔 행동하거나 득을 보기까지 오래 버팀 2 웨이브 중 자주 행동하거나 큰 위험을 늘 안고 감 3 웨이브 중 계속.
 // 근거는 docs/tasks.md T47e. 나머지는 0
+// 목표 밖이지만 그대로 두고 사용자에게 안을 보낸 거래 (T53d4: ±5% 에 맞추면 밋밋해지거나, 사용자가 정한 수라서). 예산표 검사에서 따로 묶는다
+const HOLD = {
+  coin: '안: 티켓 확률 20 → 15% 면 1.02. 실(보상 등급)을 전부 희귀로 낮춰도 1.11',
+  supply: '안: 상점 가격 +100% 면 1.17, 상자 1개·가격 그대로면 1.11',
+  interest: '사용자가 상한을 그대로 두라 함. 안: 상한 1000 이면 1.33, 처치 재화 -20% 면 1.34',
+  forge: '안: 제작 비용 −40% 면 1.04. 실에는 조절할 수치가 없음',
+  relic: '안: 전설 파츠 1개면 0.97. 파츠를 화력으로 치면 지금 1.01',
+};
 const OPS = { gate: 2, interest: 2, thick: 2, rapid: 2, brink: 2, hunt: 2, supply: 1, long: 1 };   // 사냥철 2 (사용자 T47g)
 const NOTE = { focus: '팀마다 사라질 무기를 골라 가장 좋은 것 (남은 넷은 왼쪽으로 당김), 강화에 쓴 재화의 절반을 돌려받음', brink: '켜졌을 때 값 (기지 체력 30% 아래일 때만)', long: `${H}웨이브 막은 뒤로 잼, 성장 칸 = 평생 동안 쌓인 수의 비`, sage: '증강 값으로 판단 (측정 아님)', forge: '맺은 뒤 받는 파츠는 모두 녹여 제조한다고 셈', interest: '판정은 재화를 쌓아 둠 (운용 2단계의 행동). T48 통장: 문구만 바뀌고 셈은 같아 다시 재지 않음', relic: '전설 파츠 둘, 다음 웨이브까지 상점 금지 (재화가 남아 뒤에 쓰므로 실의 값은 거의 0). 하나면 0.97 (T53d4 의 안)', supply: '상자를 다 깸', hunt: '보스 셋(거대체), 마지막 보스만 보스 파츠. 보스 4종 평균 기준값 약 1.23 (ctab_cand)', gate: '판 5개 이음, 보스 11종 웨이브의 평균 (보스는 무작위)', path: '팀마다 대상 칸을 골라 가장 좋은 것 (그 칸 +1강, 기준도 같이)', thick: '판 5개 이음 (기준도)', mixed: '판 5개 이음 (기준도)', rapid: '판 5개 이음 (기준도)', blood: '판단 값 (사용자 T47g: 회복으로는 시험장 값이 거의 안 오름)', sweep: '득 = 적 수 -30% (T47g)' };
 function stats(J, C) {
@@ -297,4 +305,4 @@ if (!isMainThread && require.main === module) {   // 다른 도구가 이 파일
     feed();
   }
 }
-module.exports = { itemW, report, stats, econ, econH, longK, N0S, END, sageMul, spec, vars, perm, OPS, NOTE, PT, TOL, NOMEAS, JUDGE };
+module.exports = { itemW, HOLD, report, stats, econ, econH, longK, N0S, END, sageMul, spec, vars, perm, OPS, NOTE, PT, TOL, NOMEAS, JUDGE };

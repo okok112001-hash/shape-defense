@@ -2365,15 +2365,17 @@ ok('도전 웨이브 (T11④ ①): 제안(연속 3·간격·확률), 난이도 n
   }
   // 강화 공명기 (T32a 부터 도전 파츠): 무기 칸 중 가장 높은 강화로. 다른 무기 강화가 오르면 따라감. 부식은 그대로 받음
   {
-    const S = pipe(83), a = S.slots[0], b = S.slots[1]; a.lv = 0; b.lv = 30; for (const k of [2, 3, 4]) S.slots[k].lv = 0;
+    const S = pipe(83), a = S.slots[0], b = S.slots[1]; a.lv = 0; b.lv = 30; for (const k of [2, 3, 4]) S.slots[k].lv = 10;   // 10: 공명·화음이 안 걸리게
     const d0 = Core.stats(a).dmg; a.parts[0] = { id: 'reso', g: 3 }; Core.dirty(a);
     near(Core.stats(a).dmg / d0, Math.pow(1.05, 30), '공명 30강'); b.lv = 40; near(Core.stats(a).dmg / d0, Math.pow(1.05, 40), '공명 따라감');
     a.rz = 1; Core.dirty(a); near(Core.stats(a).dmg / d0, Math.pow(1.05, 40) * (1 - Core.RUST.cut), '부식은 받음');
     assert(P.reso.sp === 'chal' && !P.reso.boss, '공명기는 도전 파츠');
-    // 같은 단계 공명 (사용자 2026-12-07, T53b2): 가장 높은 단계와 같으면(혼자 가장 높으면 빼고) 이 무기로 처치한 재화 +RESO.gold
-    a.lv = 40; assert(Core.resoTie(a), '같으면 공명'); a.lv = 41; assert(!Core.resoTie(a), '혼자 가장 높으면 없음'); a.lv = 39; assert(!Core.resoTie(a), '낮으면 없음 (단계를 따라감)');
-    const kg = (lv) => { a.lv = lv; a.rz = 0; Core.dirty(a); const e = Core.spawn('basic', 0), g0 = S.gold; Core.kill(e, Core.stats(a)); return S.gold - g0; };
-    near(kg(40) / kg(39), 1 + Core.RESO.gold, '공명 재화');
+    // T62: 다른 무기 하나마다 단계가 같으면 공명, 차이가 RESO.gap 이하면 화음 (공격력 합). 다른 무기의 단계가 바뀌면 따라감
+    a.rz = 0; const L = (x, ...r) => { a.lv = x; r.forEach((v, i) => { S.slots[i + 1].lv = v; }); return Core.stats(a).dmg / d0; }, G = Core.RESO.gap, V = P.reso.v[3] / 100, W2 = P.reso.w[3] / 100, lv = (n) => Math.pow(1.05, n);
+    near(L(40, 40, 40, 40, 40), lv(40) * (1 + 4 * V), '공명 넷'); near(L(40, 40, 40 - G, 40 - G - 1, 0), lv(40) * (1 + V + W2), '공명 하나, 화음 하나');
+    near(L(40, 40 + G, 30, 30, 30), lv(40 + G) * (1 + W2), '낮아도 화음, 단계는 따라감'); near(L(40, 40 + G + 1, 30, 30, 30), lv(40 + G + 1), '멀면 따라가기만'); near(L(40, 0, 0, 0, 0), lv(40), '혼자 높으면 없음');
+    assert.deepStrictEqual(Core.resoN(a), [0, 0]);
+    b.evo = true; near(L(40, 80, 0, 0, 0), lv(80), '진화 전 무기도 진화한 무기의 단계를 그대로 따라감 (T64)'); b.evo = false;
   }
   // 모방 칩: 왼쪽 칸의 첫째 파츠 + 공격력 (v). 왼쪽이 바뀌면 따라감
   {
@@ -2632,13 +2634,13 @@ Core.seed(null);
   const A = Core.AUGS, P = Core.PARTS;
   const pipe = (sd) => { Core.seed(sd); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); return Core.S; };
   const setB = (S, parts, augs) => { S.base.parts = [0, 1, 2, 3].map((i) => parts[i] || null); S.base.augs = [0, 1, 2].map((i) => augs[i] || null); Core.bdirty(); };
-  // 분류: 기지 증강 12 (T53b2 자석 코어 지움), 기지 파츠 16, 지운 것
-  assert.strictEqual(Object.keys(A).filter((k) => A[k].for === 'base').length, 12, '기지 증강 12종');
+  // 분류: 기지 증강 13 (T53b2 자석 코어 지움, T62 설계 도면 더함), 기지 파츠 16, 지운 것
+  assert.strictEqual(Object.keys(A).filter((k) => A[k].for === 'base').length, 13, '기지 증강 13종');
   assert.strictEqual(Core.BASE_PART_IDS.length, 15, '기지 파츠 15종');
   for (const id of ['armor', 'drone', 'luck', 'depot', 'shield', 'save', 'magnet', 'command', 'radar']) assert(!P[id], id + ' 기지 파츠 아님');
-  // 설계 도면·밀수: 상점 가격 (남는 몫을 곱함), 새로고침 비용은 그대로
-  { const S = pipe(301); Core.shopRoll(true); const c0 = S.shop.it[0].price; setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * (1 - A.h_gen.v[3] / 100)), '설계 도면');
-    S.pacts.push('smuggle'); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * Core.PACT.smuggleCost * (1 - A.h_gen.v[3] / 100)), '밀수 + 설계 도면'); assert.strictEqual(Core.shopRrCost(), Core.SHOP.rr);
+  // 단골 장부·밀수: 상점 가격 (남는 몫을 곱함), 새로고침 비용은 그대로
+  { const S = pipe(301); Core.shopRoll(true); const c0 = S.shop.it[0].price; setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * (1 - A.h_gen.v[3] / 100)), '단골 장부');
+    S.pacts.push('smuggle'); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * Core.PACT.smuggleCost * (1 - A.h_gen.v[3] / 100)), '밀수 + 단골 장부'); assert.strictEqual(Core.shopRrCost(), Core.SHOP.rr);
     S.prep.phase = 'rest'; let miss = 0, n = 0; for (let i = 0; i < 1500; i++) { S.gold = 1e9; S.inv.fill(null); Core.shopRoll(true); const r = Core.shopBuy(0); assert(r.ok && S.gold === 1e9 - r.cost); n++; if (r.miss) { miss++; assert(!S.inv.some(Boolean)); } } assert(Math.abs(miss / n - Core.PACT.smuggleMiss) < 0.025, '밀수 사라짐 ' + miss / n); }
   // 재련 숙련: 게이지 +%, 제조 하나 더(같은 등급 다른 종류), 전설 +%p
   { const S = pipe(302); const raw = Core.meltValue({ kind: 'p', id: 'wire', g: 1 }); setB(S, [], [{ id: 'h_melt', g: 3 }]);
@@ -2648,6 +2650,17 @@ Core.seed(null);
       if (r.item2) { X++; assert(r.item2.g === r.item.g && r.item2.id !== r.item.id && S.inv[r.i2] === r.item2, '같은 등급 다른 종류'); } }
     const F = Core.CFG.craftW, p3 = F[3] / F.reduce((a, b) => a + b, 0);
     near(L / N, p3 + A.h_melt.x[3] / 100, '전설 확률 +%p', 0.15); near(X / N, A.h_melt.w[3] / 100, '하나 더 확률', 0.15); }
+  // 설계 도면 (T62): 같은 등급의 서로 다른 후보에서 골라 만든다. 고르는 동안 다시 제조·다음 웨이브 안 됨, 이어하기, 자리가 없으면 기다림, 재련 숙련과 같이
+  { let S = pipe(312); S.prep.phase = 'rest'; S.inv.fill(null);
+    for (const g of [2, 3]) { setB(S, [], [{ id: 'h_draft', g }, { id: 'h_melt', g: 3 }]); let X = 0;
+      for (let k = 0; k < 400; k++) { S.inv.fill(null); S.crafts = 0; S.melt = 1e9; const m0 = S.melt, r = Core.craftPart(); assert(r.ok && r.pick && S.melt < m0 && !S.inv.some(Boolean));
+        const c = S.crP; assert(c.ids.length === A.h_draft.v[g] && new Set(c.ids).size === c.ids.length && c.g >= 1 && !c.ids.some((id) => P[id].sp), '후보');
+        assert(!Core.craftPart().ok && !Core.prepGo() && !Core.craftPick(9).ok, '고르는 중');
+        const id = c.ids[k % c.ids.length], q = Core.craftPick(k % c.ids.length); assert(q.ok && !S.crP && q.item.id === id && q.item.g === c.g && S.inv[q.i] === q.item); if (q.item2) { X++; assert(q.item2.id !== id && q.item2.g === c.g); } }
+      assert(X > 0, '하나 더도 됨'); }
+    S.melt = 1e9; S.inv.fill(null); assert(Core.craftPart().pick); const ids = S.crP.ids.slice(); Core.setState(JSON.parse(JSON.stringify(S))); S = Core.S; assert.deepStrictEqual(S.crP.ids, ids, '이어하기');
+    S.inv = S.inv.map(() => ({ kind: 'p', id: 'wire', g: 0 })); const q = Core.craftPick(1); assert(q.ok && q.i === -1 && S.drops.some((o) => o.id === ids[1]), '자리가 없으면 기다림');
+    setB(S, [], []); S.inv.fill(null); S.drops = []; const r = Core.craftPart(); assert(r.ok && !r.pick && S.inv[r.i] === r.item, '없으면 바로'); }
   // 보물 탐지기: 보스 보상의 전설(보스 파츠) 확률 +%p (표 BOSS_PG)
   { const S = pipe(303), leg = () => { let l = 0, n = 0; for (let k = 0; k < 6000; k++) { const p = Core.bossDrop('giant'); if (p.kind === 'p') { n++; assert(p.g >= 1, '최소 희귀'); if (p.g === 3) l++; } } return l / n; };
     const l0 = leg(); setB(S, [{ id: 'loot', g: 3 }], []); const l1 = leg();

@@ -2032,6 +2032,54 @@ function evoFly(k, j) {
 // 무기 교체 창 (T13f): 바꿀 종류를 누르고 '교체한다'. 지금 종류는 같은 자리에 흐리게 (고를 수 없음)
 // 집중 (T47g): 거래 뒤 사라질 무기를 고르는 창. 고르고 한 번 더 눌러야 (버리기처럼 두 번)
 let fcSel = -1;
+// 제조한 파츠를 보여 준다 (바로 제조, 설계 도면에서 고른 뒤)
+function crafted(r) {
+  Snd.play('gen');
+  newCell = r.i; const nc = newCell; setTimeout(() => { if (newCell === nc) newCell = -1; }, 500);
+  if (r.item.g === 3) legSeen.add(r.item);
+  if (r.item2 && r.item2.g === 3) legSeen.add(r.item2);
+  renderBottom(); renderOverlay(); legendScan(); if (r.i >= 0) gradeFx(r.i, r.item.g, elO.querySelector('[data-act="craft"]'));
+  if (r.item2) gradeFx(r.i2, r.item2.g, elO.querySelector('[data-act="craft"]'));   // 재련 숙련 (T33m): 하나 더
+  const pl = (it) => (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
+  say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
+}
+/* 설계 도면 (T62, 다시 그림 T64): 만들 파츠 고르기. 창 전체가 펼친 청사진 한 장이다. 위아래가 말린 종이가 풀리면서 후보마다 중심선·작도 원·치수선이 그어지고 부품 도면이 나타난다.
+   부품은 짙은 바깥선 + 등급 색 면 + 흰 선 (T66), 설명은 흰 이름표에 (T65). 고르면 색연필로 동그라미를 친다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
+   한 번 만든 뒤에는 클래스와 글만 바꾼다 (crPaint). 색은 모든 테마에서 같다 */
+let crSel = -1, crIntro = false, crGo = false;
+const CR_LN = { lanes: 1, knock: 1 };   // 열린 선이 많아 path 를 채우지 않는 파츠
+function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아래와 옆을 번갈아
+  const cx = i % 2 ? 76 : 84, cy = 47, r = 31, x0 = cx - r, x1 = cx + r, y0 = cy - r, y1 = cy + r, sx = i % 2 ? x1 + 17 : x0 - 17, d = i % 2 ? 1 : -1;
+  const ln = (p, k = '') => `<path class="g ${k}" pathLength="100" d="${p}"/>`, ah = (x, y, a) => `<path class="ah" transform="translate(${x} ${y}) rotate(${a})" d="M0 0L7 -2.300V2.300Z"/>`;
+  return `<svg class="crd" viewBox="0 0 160 104" aria-hidden="true">
+    <path class="cl" d="M${cx - 47} ${cy}H${cx + 47}M${cx} ${cy - 43}V${cy + 43}"/>
+    ${ln(`M${cx + 39} ${cy}A39 39 0 1 1 ${cx + 38.9} ${cy - 1}`, 'cc')}
+    ${ln(`M${x0} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x1} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x0} ${y1 + 19}H${x1}`, 'dm')}${ah(x0, y1 + 19, 0)}${ah(x1, y1 + 19, 180)}
+    ${ln(`M${cx + d * (r - 3)} ${y0}H${sx + d * 4}`)}${ln(`M${cx + d * (r - 3)} ${y1}H${sx + d * 4}`)}${ln(`M${sx} ${y0}V${y1}`, 'dm')}${ah(sx, y0, 90)}${ah(sx, y1, -90)}
+    <g class="ih${CR_LN[id] ? ' ln' : ''}" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g><g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
+    <path class="mk" pathLength="100" transform="translate(${cx} ${cy}) scale(1.06) translate(${-cx} ${-cy})" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
+}
+const crBtnTx = () => (crSel >= 0 ? C.PARTS[C.S.crP.ids[crSel]].name + ' 제조' : '제조');
+function crHtml() {
+  const c = C.S.crP, on = crSel >= 0;
+  return `<div class="crw g${c.g}${crIntro ? ' in' : ''}${on ? ' on' : ''}">
+    <div class="cr-s"><i class="cr-r"></i><div class="cr-m"><div class="cr-p"><div class="cr-f">
+      <div class="cr-h"><div><b>설계 도면</b><span>만들 파츠를 고르세요</span></div><div class="cr-g"><small>등급</small><b>${GR[c.g]}</b></div></div>
+      <div class="cr-l">${c.ids.map((id, i) => `<button type="button" class="cr-c${i === crSel ? ' sel' : ''}" data-crp="${i}" aria-pressed="${i === crSel}" style="--i:${i}">${crDraw(id, i)}<span class="nm">${C.PARTS[id].name}</span><span class="ds">${pDesc({ id, g: c.g })}</span></button>`).join('')}</div>
+    </div></div></div><div class="cr-b"><i class="cr-r"></i></div></div>
+    <button type="button" class="btn primary cr-ok${on ? '' : ' off'}" data-act="crOk"${on ? '' : ' disabled'}>${crBtnTx()}</button></div>`;
+}
+function crPaint() {
+  const w = elO.querySelector('.crw'); if (!w) return renderOverlay();
+  w.classList.toggle('on', crSel >= 0);
+  w.querySelectorAll('.cr-c').forEach((e, i) => { e.classList.toggle('sel', i === crSel); e.setAttribute('aria-pressed', i === crSel); });
+  const b = w.querySelector('.cr-ok'); b.disabled = crSel < 0; b.classList.toggle('off', crSel < 0); b.textContent = crBtnTx();
+}
+function crMake() {   // 종이가 말린 뒤 만든다
+  const w = elO.querySelector('.crw'), k = crSel, done = () => { crGo = false; if (!C.S || !C.S.crP) return; const r = C.craftPick(k); if (r.ok) { crSel = -1; crafted(r); } };
+  if (!w || RM.matches) return done();
+  crGo = true; w.classList.remove('in'); w.classList.add('go'); Snd.play('tap'); setTimeout(done, 340);
+}
 function fcHtml() {
   const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
   return `<div class="modal evom swm"><h2>집중</h2><p class="dim">사라질 무기를 고르세요</p>
@@ -2453,6 +2501,7 @@ const SD_B = [
   ['모든 무기 공격 속도', (s) => s.rateAll, sdP(2)],
   ['상점 가격', (s) => -s.genCut, (v) => (v < 0 ? '−' : '') + +(-v * 100).toFixed(1) + '%', 1],
   ['용해로 게이지', (s) => s.meltUp, sdP(0)],
+  ['제조 후보', (s) => Math.max(1, s.draft), (v) => v + '개'],
 ];
 // all: 늘 보이는 줄은 안 바뀌어도 보임 (파츠 비교). 아니면 바뀐 줄만
 function sdLines(L, a, b, all) {
@@ -2608,9 +2657,9 @@ function pactListHtml() {
   return `<div class="wm-sec">거래</div><div class="plist">${S.pacts.map(id => `<div class="pdone"><b>${C.PACTS[id].name}</b>${pactLines(id)}</div>`).join('')}</div>`;
 }
 /* 증강 고르기와 교체 (T58, 사용자 2026-12-23: 처음 하는 사람은 글을 다 읽지 않고 누르고 본다. 창 모양만 봐도 하는 일이 다르게)
-   고르기 = 받는 창: 창틀 없이 어두운 화면에 세로 카드 셋이 떠 있다 (augPickHtml).
-   적용·교체 = 무기에 끼우는 창: 대장간의 무기 아래 홈 세 개에 증강 보석이 박혀 있다 (augSetHtml). 뺄 것을 고를 때는 홈마다 붉은 빼기 표시,
-   누르면 그 보석이 위로 빠져나오고 새 보석이 그 홈에 들어간다 (아래 줄은 늘 '끝난 뒤의 모습'). */
+   고르기 = 받는 창: 창틀 없이 어두운 화면에 카드 셋이 떠 있다 (왼쪽 그림, 오른쪽 이름과 능력) (augPickHtml).
+   적용·교체 = 무기에 끼우는 창: 대장간의 무기 아래 칸 세 개에 증강이 들어 있다 (augSetHtml). 뺄 것을 고를 때는 칸마다 붉은 빼기 표시,
+   누르면 그 증강이 위로 빠져나오고 새 증강이 그 칸에 들어간다 (아래 줄은 늘 '끝난 뒤의 모습'). */
 const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없는 것만 여기서
   close: `<path d="M2.500 20.500h19"/><path d="M8 10h8l-4 7z" ${FILL}/><path d="M12 2.500v4M6 4.500v3M18 4.500v3"/>`,
   far: `<path d="M2.500 21h19M12 18v-6.500M9 14l3-3 3 3"/><path d="M8.500 2h7L12 8z" ${FILL}/>`,
@@ -2618,18 +2667,17 @@ const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없
   bal: `<path d="M5 3v18M12 3v18M19 3v18"/><circle cx="5" cy="14.500" r="2.600" ${FILL}/><circle cx="12" cy="8.500" r="2.600" ${FILL}/><circle cx="19" cy="14.500" r="2.600" ${FILL}/>`,
   hammer: `<path d="M4 4h11l4.500 3.800L15 11.500H4z" ${FILL}/><path d="M10 11.500V21.500" stroke-width="3"/>`,
   tag: `<path d="M3 12V3.500h8.500L21 13l-8 8z"/><circle cx="7.500" cy="8" r="1.500" ${FILL}/><path d="M10.500 15l4-4"/>`,
+  plan: `<rect x="1.500" y="2.500" width="3.600" height="19" rx="1.800"/><rect x="18.900" y="2.500" width="3.600" height="19" rx="1.800"/><path d="M5.100 5h13.800M5.100 19h13.800"/><path d="M12 7.300l3.800 2.200v4.400L12 16.100l-3.800-2.200V9.500z" ${FILL}/>`,
   align: `<rect x="8.700" y="1.800" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="9" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="16.200" width="6.600" height="6" rx="1.200" ${FILL}/><path d="M2 5h3.500M2 12h3.500M2 19h3.500M18.500 5H22M18.500 12H22M18.500 19H22"/>`,
 };
 const AGK = { a_dmg: 'dmg', a_rate: 'rate', a_crit: 'crit', a_critd: 'critd', a_mob: 'mob', a_boss: 'boss', a_close: 'close', a_exec: 'exec', a_first: 'first', a_far: 'far', a_gold: 'gold', a_range: 'range', a_third: 'third', a_dbl: 'dbl', a_bal: 'bal',
-  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_melt: 'gauge', h_align: 'align' };
+  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_draft: 'plan', h_melt: 'gauge', h_align: 'align' };
 const augPic = (id) => { const k = AGK[id]; return AGI[k] || (k === 'gauge' ? FXI.gauge : PICON[k]) || PICON.dmg; };
-const GEMC = [['#77849d', '#a3aec2', '#566178'], ['#2f82d8', '#74b6f5', '#1f5c9f'], ['#8a52da', '#b98cf5', '#6235a3'], ['#e08324', '#ffbd6b', '#a85a10']];   // 등급 색 보석: 가운데 면, 윗면, 그늘 면. 모든 테마에서 같음
-const GEMH = 'M24 3L42.200 13.500V34.500L24 45L5.800 34.500V13.500Z';
-function augGem(a, n) {   // 육각 보석 (증강 문장 augEmblem 과 같은 모양). a 가 없으면 빈 홈
-  if (!a) return `<svg class="gem no" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="${GEMH}" fill="#0d1220" fill-opacity=".55" stroke="#8b98bb" stroke-width="2.200" stroke-dasharray="4 3.500" stroke-linejoin="round"/></svg>`;
-  const [m, l, d] = GEMC[a.g];
-  return `<svg class="gem" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="${GEMH}" fill="${m}" stroke="#0c101c" stroke-width="4.500" stroke-linejoin="round"/><path fill="${l}" d="M24 3L42.200 13.500L36.500 16.800L24 9.600L11.500 16.800L5.800 13.500Z"/><path fill="${d}" d="M5.800 34.500L11.500 31.200L24 38.400L36.500 31.200L42.200 34.500L24 45Z"/>
-    <g transform="translate(13 13) scale(.917)" color="#fff" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${augPic(a.id)}</g></svg>`;
+const GEMH = 'M12 1.800L20.800 6.900V17.100L12 22.200L3.200 17.100V6.900Z';
+function augGem(a, n) {   // 증강 그림: 육각 틀(증강 문장 augEmblem 과 같은 모양)에 기호. 무기 아이콘처럼 또렷한 선 + 옅은 면, 색은 등급(CSS .gem). a 가 없으면 빈 칸
+  const svg = (b) => `<svg class="gem ${a ? 'q' + a.g : 'no'}" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
+  if (!a) return svg(`<path d="${GEMH}" stroke="#8b98bb" stroke-width="1.300" stroke-dasharray="2.400 2.200"/>`);
+  return svg(`<path d="${GEMH}" fill="var(--gb)"/><path d="${GEMH}" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.500"/><g transform="translate(5.520 5.520) scale(.54)" stroke="currentColor" stroke-width="2.300">${augPic(a.id)}</g>`);
 }
 const augName = (a) => C.AUGS[a.id].name;
 function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
@@ -2641,7 +2689,7 @@ function augPickHtml(pa, t, full) {
   const q = pa.q, nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
   const card = (o, i) => {
     const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type);
-    return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 58)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
+    return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 46)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
   };
   return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:${col}">
     <div class="agp-h">${augWho(pa, t, 46)}<h2>새 증강 선택${q ? ` <span class="aq">${q[0]}/${q[1]}</span>` : ''}</h2><p><b>${nm} +${pa.lv}</b> · 하나를 고르세요</p></div>
@@ -2861,13 +2909,11 @@ function optsHtml() {   // 설정 창: 켬/끔 줄 목록
   return `<div class="modal optm"><h2>설정</h2><div class="olist">${rows}${test}</div>
     <button type="button" class="btn primary" data-act="optsBack">뒤로</button></div>`;
 }
-// 크기로 중요도를 나눈다 (T61): 시작·계속하기만 크게, 도움말은 이름을 적어 중간, 테마·소리·설정은 모서리의 아이콘만
-const helpBtn = () => '<button type="button" class="btn mhelp" data-act="help"><i>?</i>도움말</button>';
+// 창의 차례 (T61b, 사용자 2026-12-23): 제목 → 기록 칸 → 할 일 버튼(같은 크기, 색은 시작·계속하기만) → 맨 아래 이름 붙은 아이콘 한 줄(도움말만 강조색 동그라미)
 const DAYN = `<svg viewBox="0 0 24 24" width="27" height="27" ${SVG_ATTR}><circle cx="8.500" cy="8.800" r="3.300" fill="currentColor" fill-opacity=".3"/><path d="M8.500 1.700v1.500M1.400 8.800h1.500M3.500 3.800l1.050 1.050M13.500 3.800l-1.050 1.050M3.500 13.800l1.050-1.050"/><path d="M22.200 17.300a5.600 5.600 0 1 1-6.500-7.300a4.900 4.900 0 0 0 6.500 7.300z" fill="currentColor" fill-opacity=".3"/></svg>`;
-const mic = (a, n, ic, c) => `<button type="button" class="mic${c || ''}" data-act="${a}" aria-label="${n}">${ic}</button>`;
-const micTheme = () => mic('theme', '화면 테마', DAYN);
-const micSet = () => mic('mute', Snd.muted ? '소리 켜기' : '소리 끄기', Snd.muted ? SND_OFF : SND_ON, Snd.muted ? ' off' : '') + mic('opts', '설정', GEAR);
-const recLine = (r) => `<div class="recl"><span><small>웨이브</small><b class="w">${r.wave}</b></span><span><small>시간</small><b>${fmtTime(r.t)}</b></span><span><small>처치</small><b>${r.kills}</b></span></div>`;   // 기록 한 줄
+const mic = (a, n, ic, x) => `<button type="button" data-act="${a}"${x || ''}><span>${ic}</span>${n}</button>`;
+const micRow = () => `<div class="mst">${mic('help', '도움말', '<i>?</i>')}${mic('theme', '화면 테마', DAYN)}${mic('mute', '소리', Snd.muted ? SND_OFF : SND_ON, ` aria-label="${Snd.muted ? '소리 켜기' : '소리 끄기'}"${Snd.muted ? ' class="off"' : ''}`)}${mic('opts', '설정', GEAR)}</div>`;
+const recLine = (r) => `<div class="recl"><span><small>웨이브</small><b>${r.wave}</b></span><span><small>시간</small><b>${fmtTime(r.t)}</b></span><span><small>처치</small><b>${r.kills}</b></span></div>`;   // 기록: 한 상자 세 칸
 // 화면 테마: 해·달 스위치로 밝기를 고르고, 아래에서 그 밝기의 색을 고른다. 그림은 그 테마로 칠한 작은 게임 화면
 const SUN = `<svg viewBox="0 0 24 24" width="17" height="17" ${SVG_ATTR}><circle cx="12" cy="12" r="4.4" fill="currentColor" fill-opacity=".3"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg>`;
 const MOON = `<svg viewBox="0 0 24 24" width="17" height="17" ${SVG_ATTR}><path d="M19.500 14.600A8.200 8.200 0 0 1 9.400 4.500a8.200 8.200 0 1 0 10.100 10.100z" fill="currentColor" fill-opacity=".3"/></svg>`;
@@ -3195,10 +3241,10 @@ function renderOverlay() {
   } else if ((mode === 'start' || mode === 'pause') && helpFrom) {
     h = helpHtml();
   } else if (mode === 'start') {
-    h = `<div class="modal start"><div class="mtop">${micTheme()}<i></i>${micSet()}</div><h1>도형 <span>디펜스</span></h1>
-      <div class="mrec"><p class="bestl">${best ? '최고 기록' : '기록 없음'}</p>${best ? recLine(best) : ''}</div>
-      <button type="button" class="btn primary mgo" data-act="start">시작</button>
-      ${helpBtn()}</div>`;
+    h = `<div class="modal start"><h1>도형 <span>디펜스</span></h1>
+      <p class="bestl">${best ? '최고 기록' : '기록 없음'}</p>${best ? recLine(best) : ''}
+      <div class="mbs"><button type="button" class="btn primary" data-act="start">시작</button></div>
+      ${micRow()}</div>`;
   } else if (mode === 'pause' && pauseView === 'tut') {
     h = `<div class="modal"><h2>튜토리얼</h2><p>${S && S.tut ? '튜토리얼을 처음부터 다시 합니다.' : '지금 게임은 그대로 두고 튜토리얼을 합니다. 끝나면 이어서 할 수 있습니다.'}</p>
       <button type="button" class="btn primary" data-act="tutOk">시작</button>
@@ -3208,14 +3254,14 @@ function renderOverlay() {
       <button type="button" class="btn danger" data-act="quitOk">그만하기</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause' && pauseView === 'confirm') {
-    h = `<div class="modal"><h2>처음부터 다시</h2><p>지금까지의 진행이 모두 사라지고 새 게임이 시작됩니다. 다시 시작할까요?</p>
+    h = `<div class="modal"><h2>다시하기</h2><p>지금까지의 진행이 모두 사라지고 새 게임이 시작됩니다. 다시 시작할까요?</p>
       <button type="button" class="btn danger" data-act="restartOk">다시 시작</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause') {
-    h = `<div class="modal pausem"><div class="mtop"><h2>일시정지</h2><i></i>${micTheme()}${micSet()}</div>${S ? recLine({ wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills, boss: S.bossKills || 0 }) : ''}
-      <button type="button" class="btn primary mgo" data-act="resume">계속하기</button>
-      ${helpBtn()}
-      ${S && S.tut ? '<button type="button" class="btn" data-act="tutQuit">튜토리얼 끝내기</button>' : `<div class="pexit"><button type="button" data-act="quit">그만하기</button><button type="button" data-act="restart">처음부터 다시</button></div>`}</div>`;
+    h = `<div class="modal pausem"><h2>일시정지</h2>${S ? recLine({ wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills }) : ''}
+      <div class="mbs"><button type="button" class="btn primary" data-act="resume">계속하기</button>
+      ${S && S.tut ? '<button type="button" class="btn" data-act="tutQuit">튜토리얼 끝내기</button>' : '<button type="button" class="btn" data-act="quit">그만하기</button><button type="button" class="btn" data-act="restart">다시하기</button>'}</div>
+      ${micRow()}</div>`;
   } else if (mode === 'over' && shareShow) {
     h = `<div class="modal sharev"><h2>기록 이미지</h2><img class="shimg" src="${shareUrl}" alt="기록 이미지"><p>길게 눌러 저장하세요</p>
       <button type="button" class="btn primary" data-act="shareClose">닫기</button></div>`;
@@ -3225,7 +3271,7 @@ function renderOverlay() {
       ${best && !newRec && !isTest() ? '<p>최고 기록</p>' + recHtml(best) : ''}
       ${resultsHtml()}
       ${lastRes && lastRes.pacts.length ? `<div class="wm-sec">받은 거래</div><p class="pnames">${lastRes.pacts.join(', ')}</p>` : ''}
-      <div class="d-acts one"><button type="button" class="btn primary" data-act="restart">다시 하기</button></div>
+      <div class="d-acts one"><button type="button" class="btn primary" data-act="restart">다시하기</button></div>
       ${isTest() ? '<div class="d-acts one"><button type="button" class="btn" data-act="home">처음으로</button></div>'
         : '<div class="d-acts two"><button type="button" class="btn" data-act="home">처음으로</button><button type="button" class="btn" data-act="share">기록 공유</button></div>'}</div>`;
   } else if (S && S.pendingAug) {
@@ -3247,6 +3293,10 @@ function renderOverlay() {
   } else if (S && S.fcP) {
     if (fcSel >= 0 && !S.slots[fcSel]) fcSel = -1;
     h = fcHtml();
+  } else if (S && S.crP) {
+    if (crGo && elO.querySelector('.crw.go')) return;   // 종이가 말리는 중
+    if (crSel >= S.crP.ids.length) crSel = -1;
+    h = crHtml();
   }
   if (!h && mode === 'play' && S && partSwap) {
     const it = S.inv[partSwap.i], holder = partSwap.k === 'base' ? S.base : S.slots[partSwap.k];
@@ -3305,6 +3355,7 @@ function renderOverlay() {
   } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
   elO.classList.toggle('agpv', !!h && h.startsWith('<div class="agp'));
+  elO.classList.toggle('crwv', !!h && h.startsWith('<div class="crw'));
   elO.classList.toggle('evxv', !!h && h.startsWith('<div class="evx"'));
   elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="modal chrw'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
@@ -4925,15 +4976,12 @@ function act(name) {
         else say('인벤토리가 가득 찼습니다. 칸을 비운 뒤 제조하세요.', true);
         return;
       }
-      Snd.play('gen');
-      newCell = r.i; const nc = newCell; setTimeout(() => { if (newCell === nc) newCell = -1; }, 500);
-      if (r.item.g === 3) legSeen.add(r.item);
-      if (r.item2 && r.item2.g === 3) legSeen.add(r.item2);
-      renderBottom(); renderOverlay(); legendScan(); gradeFx(r.i, r.item.g, elO.querySelector('[data-act="craft"]'));
-      if (r.item2) gradeFx(r.i2, r.item2.g, elO.querySelector('[data-act="craft"]'));   // 재련 숙련 (T33m): 하나 더
-      const pl = (it) => (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
-      say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
-      return;
+      if (r.pick) { crSel = -1; crIntro = true; setTimeout(() => { crIntro = false; }, 1400); Snd.play('aug'); renderOverlay(); return; }   // 설계 도면: 만들 파츠를 고른다
+      crafted(r); return;
+    }
+    case 'crOk': {
+      if (!S || !S.crP || crSel < 0 || crGo) return;
+      crMake(); return;
     }
     case 'meltOne': {                        // 분해: 고른 물건 하나를 녹인다 (등급과 강화 단계와 상관없이, 직접 골랐으므로). 두 번 눌러야 실행
       if (!sel || sel.from !== 'inv') return;
@@ -5143,6 +5191,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.prm != null) { if (prm && prm.at == null) { prm.at = { k: prm.k, p: +ds.prm }; prm.t0 = performance.now(); Snd.play('tap'); renderOverlay(); } return; }   // 승급할 파츠 고르기
   if (ds.wsel) { wantT = ds.wsel; Snd.play('tap'); renderOverlay(); return; }
   if (ds.want) { if (wantI >= 0) useItemAt(wantI, ds.want); return; }   // 보스 수배서
+  if (ds.crp != null) { if (!S.crP || crGo) return; crSel = +ds.crp; Snd.play('tap'); crPaint(); return; }   // 설계 도면: 만들 파츠
   if (ds.fcw != null) { if (!S.fcP) return; fcSel = +ds.fcw; Snd.play('tap'); renderOverlay(); return; }   // 집중: 사라질 무기 고르기
   if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
   if (swK >= 0) return;
@@ -10209,6 +10258,15 @@ function drawRange(w, rk) {
   ctx.fillStyle = rgba(st.color, 0.08); ctx.strokeStyle = rgba(st.color, 0.55); ctx.lineWidth = 1.5;
   const z = st.zone;   // 사거리 모양 (T42): 캐논 원, 스나이퍼 세로 띠, 산성 정사각형, 드론 가로 5레인·세로는 range (core inZone 과 같은 크기)
   if (w.type === 'pulse') { ctx.beginPath(); ctx.arc(wx, H, st.radius, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  else if (w.type === 'blade') {   // 베기 반원 + 정면 레인의 찌르기(core bladeFire 와 같은 크기). 발도의 큰 베기는 찌르기가 없어 반원만
+    const R = st.radius; ctx.beginPath();
+    if (st.iai) ctx.arc(wx, H, R, Math.PI, Math.PI * 2);
+    else {
+      const B = C.BLD, tl = Math.min(H, R * B.thL * (1 + B.skL * st.skw)), tw = B.thW * (1 + B.skW * st.skw), a = Math.asin(Math.min(1, tw / R));
+      ctx.arc(wx, H, R, Math.PI, Math.PI * 1.5 - a); ctx.lineTo(wx - tw, H - tl); ctx.lineTo(wx + tw, H - tl); ctx.arc(wx, H, R, Math.PI * 1.5 + a, Math.PI * 2);
+    }
+    ctx.fill(); ctx.stroke();
+  }
   else if (z && z.r) { ctx.beginPath(); ctx.arc(wx, H, z.r, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   else if (z) {
     const x0 = Math.max(0, wx - z.hw), x1 = Math.min(W, wx + z.hw), y0 = z.h ? Math.max(0, H - z.h) : z.rg ? H - z.rg * H : 0;

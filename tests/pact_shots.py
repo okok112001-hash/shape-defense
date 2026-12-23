@@ -30,7 +30,7 @@ async def run(b, TH):
         await pg.screenshot(path=os.path.join(OUT, f'{TH}_{n[0]:02d}_{tag}.png'), clip=clip)
     await ev("(()=>{const S=Core.S;S.cheat.god=true;S.spawnAcc=-1e9;const st=Core.step;Core.step=function(dt){st(dt);if(window.__pp){Core.S.pendingPact=window.__pp;window.__pp=null;}};})()")   # 걸음 뒤에 거래를 걸어 화면이 창을 열게 한다
     # 1. 거래 제안: 문구가 긴 둘
-    for pair in (['grit', 'brink'], ['long', 'path'], ['giant', 'warm'], ['interest', 'loan'], ['supply', 'coin'], ['thick', 'mixed']):
+    for pair in (['hunt', 'focus'], ['fat', 'greed'], ['rush', 'sweep'], ['forge', 'smuggle'], ['grit', 'brink'], ['long', 'path'], ['giant', 'warm'], ['interest', 'loan'], ['supply', 'coin'], ['thick', 'mixed']):
         await ev(f"(()=>{{window.__pp={pair};}})()"); await pg.wait_for_timeout(1500)
         await pg.tap('#overlay', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(300)   # 등장 연출 건너뛰기
         cards = await ev("[...document.querySelectorAll('.pc')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right,r.bottom,e.scrollHeight<=e.clientHeight+1]})")
