@@ -8,7 +8,7 @@
    값: 상황마다 ln M* = c + 형태 값의 합으로 맞춘 무기의 높이 + 같은 팀에서 형태만 바꾼 짝 차이(잰 것이 바로 견줘져 흔들림이 작다)의 절반. 모든 형태의 기하 평균이 1.
    사용: node tools/form_gap.js screen [--pt 6] [--types mix,swarm] [--only blaster,mortar.1]     찍기 고르기. 같은 팀에서 스킬 없는 그 무기 대비 (진화만 한 것)
          node tools/form_gap.js gap [--pt 6] [--types mix,…] [--nb 1]                            형태 값 (nb 묶음 = 11팀 x (1 + 5) 판). 고른 찍기는 screen 의 결과 파일에서
-         node tools/form_gap.js cand 후보.json [--pt 6] [--types mix]                            후보 [{tag, f: 'mortar.1', ev: 'Core.MT.dlM = 1.2'}]: 그 형태의 고른 찍기 둘을 바꾼 값으로 다시 재어 기준과의 차이
+         node tools/form_gap.js cand 후보.json [--pt 6] [--types mix]                            후보 [{tag, f: 'mortar.1', ev: 'Core.MT.dlM = 1.2'}]: 그 형태의 고른 찍기 둘을 바꾼 값으로 다시 재어 기준과의 차이 (sk: [찍기,…] 를 주면 바꾼 쪽은 그 찍기로)
          node tools/form_gap.js show [--pt 6]                                                    표만
      공통: --res tools/form_gap.json (결과. 같은 판은 다시 안 잼, 이어서 됨) --seeds 4 --cpu 2 --wn 20 --ev "모두에 거는 글" */
 const { Worker, isMainThread, parentPort } = require('worker_threads');
@@ -135,7 +135,7 @@ function main() {
   if (mode === 'gap') { run(plates, () => { const t = table().txt; console.log(t); if (arg('report', '')) fs.writeFileSync(arg('report'), t + '\n'); }); return; }
   if (mode === 'cand') {
     const cs = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), P = [];
-    for (const c of cs) { const [W, f] = c.f.split('.'); T.forEach((t, ti) => { if (!t.includes(W)) return; for (const v of types) { const over = { W, f: +f, sk: pickOf(c.f, ti) }; P.push([c, v, plate(t, ti, v, over), plate(t, ti, v, over, (EV ? EV + ';' : '') + c.ev)]); } }); }
+    for (const c of cs) { const [W, f] = c.f.split('.'); T.forEach((t, ti) => { if (!t.includes(W)) return; for (const v of types) { const pk = pickOf(c.f, ti), over = { W, f: +f, sk: pk }, ov2 = { W, f: +f, sk: c.sk ? c.sk[ti % c.sk.length] : pk }; P.push([c, v, plate(t, ti, v, over), plate(t, ti, v, ov2, (EV ? EV + ';' : '') + c.ev)]); } }); }
     run(P.flatMap((p) => [p[2], p[3]]), () => {
       for (const c of cs) { const by = types.map((v) => P.filter((p) => p[0] === c && p[1] === v).map((p) => { const a = val(p[3]), b = val(p[2]); return a == null || b == null ? null : a - b; }).filter((x) => x != null)), al = by.flat();
         console.log(`${pad(c.tag, 18)} ${pad(c.f, 10)} 지금 대비 ${ex(mean(by.map(mean)))} ±${(sd(al) / Math.sqrt(al.length)).toFixed(2)}  (${types.map((v, i) => VN[v] + ' ' + ex(mean(by[i]))).join(', ')})  ${c.ev}`); }
