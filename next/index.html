@@ -2460,7 +2460,7 @@ button.ags:active { transform: scale(.98); }
 /* 설계 도면 (T62, 다시 그림 T64): 위아래가 말린 청사진 한 장. 후보는 카드가 아니라 도면 칸. 색은 모든 테마에서 같다 */
 #overlay.crwv { padding: 12px; background: rgba(9, 13, 25, .93); }
 .crw { --ink: #f1f7ff; --dim: #b3cff0; --danger: #ffa89f; --ln: #a9cdf6; --g0: #d3dbe8; --g1: #7cd0ff; --g2: #dcb4ff; --g3: #ffbd6b; width: 100%; max-width: 392px; max-height: 100%; overflow: hidden auto; padding: 0 6px; color: var(--ink); }
-/* --gc 어두운 종이 위·이름표 바탕의 등급 색, --gd 흰 원판 위의 부품 색 */
+/* --gc 어두운 종이 위·이름표 바탕의 등급 색, --gd 부품 속을 채우는 짙은 등급 색 */
 .crw.g1 { --gc: var(--g1); --gd: #1f7fe0; } .crw.g2 { --gc: var(--g2); --gd: #8a4be0; } .crw.g3 { --gc: var(--g3); --gd: #d96f00; }
 .cr-s { position: relative; padding: 9px 0; }
 .cr-r { position: absolute; z-index: 2; left: -6px; right: -6px; top: 0; height: 18px; border: 2.500px solid #0c101c; border-radius: 6px; background: linear-gradient(#8fb8ea 0 3px, #4d80c2 3px 9px, #2b5590 9px); }
@@ -2481,19 +2481,24 @@ button.ags:active { transform: scale(.98); }
 .cr-c .nm { align-self: stretch; margin: 3px 0 0; padding: 6px 4px 5px; border-radius: 4px 4px 0 0; background: var(--gc); color: #10233f; font: 18px/1.1 var(--font-display); }
 .cr-c .ds { --ink: #15294a; --danger: #d42f2f; align-self: stretch; flex: 1; padding: 6px 5px 8px; border-radius: 0 0 4px 4px; background: #f4f8ff; color: var(--ink); font-size: 12.5px; font-weight: 500; line-height: 1.38; word-break: keep-all; } .cr-c .fx { white-space: normal; }
 .crd { overflow: visible; width: 100%; max-width: 168px; fill: none; stroke: var(--ln); stroke-linecap: round; stroke-linejoin: round; transition: opacity .2s; }
-.crw.on .cr-c:not(.sel) .crd { opacity: .8; }
-.crd .g { stroke-width: 1; opacity: .6; stroke-dasharray: 100; } .crd .dm { opacity: .85; } .crd .cc { fill: #f4f8ff; stroke: var(--gc); stroke-width: 2.500; opacity: 1; }   /* 작도 원 = 부품이 놓이는 흰 원판 */
-.crd .cl { stroke-width: .9; stroke-dasharray: 11 3 2 3; opacity: .45; } .crd .ah { fill: var(--ln); stroke: none; }
-.crd .ic { color: var(--gd); } .crd .ic * { vector-effect: non-scaling-stroke; } .crd .ic [stroke]:not([stroke="none"]), .crd .ic path, .crd .ic circle, .crd .ic rect { stroke-width: 2.200px; }
-.crd .ic [fill="currentColor"] { fill-opacity: .25; stroke: currentColor; } .crd .ic [fill-opacity=".13"] { fill-opacity: .16; }
+.crw.on .cr-c:not(.sel) .crd { opacity: .85; }
+.crd .g { stroke-width: 1; opacity: .5; stroke-dasharray: 100; } .crd .dm { opacity: .65; } .crd .cc { opacity: .4; }
+.crd .cl { stroke-width: .9; stroke-dasharray: 11 3 2 3; opacity: .35; } .crd .ah { fill: var(--ln); stroke: none; }
+/* 부품 (T66): 뒤 .ih = 짙은 바깥선 + 속을 채운 짙은 등급 색, 앞 .ic = 흰 선 + 원래 찬 면은 밝은 등급 색 */
+.crd :is(.ih, .ic) * { vector-effect: non-scaling-stroke; } .crd svg { overflow: visible; }
+.crd .ih { color: #0b1f40; } .crd .ih :is(path, circle, rect, ellipse) { fill: var(--gd); fill-opacity: 1; stroke: currentColor; stroke-width: 7px; opacity: 1; }
+.crd .ih.ln path { fill: none; }   /* 열린 선은 채우면 선 사이에 색이 찬다 (crDraw 의 CR_LN) */
+.crd .ic { color: #fff; } .crd .ic :is(path, circle, rect, ellipse) { stroke-width: 2.600px; }
+.crd .ih g :is(path, circle, rect, ellipse) { stroke-width: 5px; } .crd .ic g :is(path, circle, rect, ellipse) { stroke-width: 2.100px; }   /* 방패 안의 작은 그림 */
+.crd .ic [fill="currentColor"] { fill: var(--gc); fill-opacity: 1; stroke: currentColor; } .crd .ic [fill-opacity=".13"] { fill: none; }
 .crd .mk { stroke: #ffe27a; stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 101; opacity: 0; } .cr-c.sel .crd .mk { stroke-dashoffset: 0; opacity: .95; transition: stroke-dashoffset .34s ease-out; }
 .crw .cr-ok { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; margin: 12px 0 0; padding: 0; font-size: 18px; line-height: 1; }
-@media (max-height: 700px) { .crd { max-width: 116px; } .cr-h > div { padding: 6px 10px 5px; } .cr-h b { font-size: 22px; } .cr-c { padding: 5px 5px 5px; } .cr-c .nm { padding: 4px 3px 3px; font-size: 17px; } .cr-c .ds { padding: 4px 4px 5px; font-size: 12px; line-height: 1.32; } .cr-p { padding: 14px 6px; } .crw .cr-ok { position: sticky; bottom: 0; z-index: 3; margin-top: 9px; } }
+@media (max-height: 700px) { .crd { max-width: 116px; } .crd .ih :is(path, circle, rect, ellipse) { stroke-width: 5.200px; } .crd .ic :is(path, circle, rect, ellipse) { stroke-width: 2px; } .crd .ih g :is(path, circle, rect, ellipse) { stroke-width: 3.600px; } .crd .ic g :is(path, circle, rect, ellipse) { stroke-width: 1.600px; } .cr-h > div { padding: 6px 10px 5px; } .cr-h b { font-size: 22px; } .cr-c { padding: 5px 5px 5px; } .cr-c .nm { padding: 4px 3px 3px; font-size: 17px; } .cr-c .ds { padding: 4px 4px 5px; font-size: 12px; line-height: 1.32; } .cr-p { padding: 14px 6px; } .crw .cr-ok { position: sticky; bottom: 0; z-index: 3; margin-top: 9px; } }
 /* 펼치기: 가리는 틀은 위에서 내려오고 종이는 그만큼 거꾸로 움직여 제자리에 (transform 만) */
 .crw.in .cr-m { animation: crdn .46s cubic-bezier(.3, .1, .3, 1) both; } .crw.in .cr-p { animation: crup .46s cubic-bezier(.3, .1, .3, 1) both; } .crw.in .cr-b { animation: crdn .46s cubic-bezier(.3, .1, .3, 1) both; }
 @keyframes crdn { from { transform: translateY(-100%); } } @keyframes crup { from { transform: translateY(100%); } }
 .crw.in .crd .g { animation: crln .42s ease-out both; animation-delay: calc(.3s + var(--i) * 80ms); } @keyframes crln { from { stroke-dashoffset: 101; fill-opacity: 0; } }
-.crw.in .crd :is(.ah, .cl) { animation: crfd .25s linear both; animation-delay: calc(.4s + var(--i) * 80ms); } .crw.in .crd .ic { animation: crfd .3s ease-out both; animation-delay: calc(.56s + var(--i) * 80ms); } .crw.in .cr-ok { animation: crfd .25s linear .4s both; }
+.crw.in .crd :is(.ah, .cl) { animation: crfd .25s linear both; animation-delay: calc(.4s + var(--i) * 80ms); } .crw.in .crd :is(.ic, .ih) { animation: crfd .3s ease-out both; animation-delay: calc(.56s + var(--i) * 80ms); } .crw.in .cr-ok { animation: crfd .25s linear .4s both; }
 @keyframes crfd { from { opacity: 0; } }
 .crw.go .cr-m, .crw.go .cr-b { transform: translateY(-100%); transition: transform .3s cubic-bezier(.6, 0, .8, .5); } .crw.go .cr-p { transform: translateY(100%); transition: transform .3s cubic-bezier(.6, 0, .8, .5); } .crw.go .cr-ok { opacity: 0; transition: opacity .15s; }
 @media (prefers-reduced-motion: reduce) { .crw *, .crw { animation: none !important; transition: none !important; } }
@@ -10411,9 +10416,10 @@ function crafted(r) {
   say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
 }
 /* 설계 도면 (T62, 다시 그림 T64): 만들 파츠 고르기. 창 전체가 펼친 청사진 한 장이다. 위아래가 말린 종이가 풀리면서 후보마다 중심선·작도 원·치수선이 그어지고 부품 도면이 나타난다.
-   부품은 흰 원판 위에 등급 색으로, 설명은 흰 이름표에 (T65: 파란 종이에 흰 선·흰 글만으로는 묻혔음). 고르면 색연필로 동그라미를 친다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
+   부품은 짙은 바깥선 + 등급 색 면 + 흰 선 (T66), 설명은 흰 이름표에 (T65). 고르면 색연필로 동그라미를 친다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
    한 번 만든 뒤에는 클래스와 글만 바꾼다 (crPaint). 색은 모든 테마에서 같다 */
 let crSel = -1, crIntro = false, crGo = false;
+const CR_LN = { lanes: 1, knock: 1 };   // 열린 선이 많아 path 를 채우지 않는 파츠
 function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아래와 옆을 번갈아
   const cx = i % 2 ? 76 : 84, cy = 47, r = 31, x0 = cx - r, x1 = cx + r, y0 = cy - r, y1 = cy + r, sx = i % 2 ? x1 + 17 : x0 - 17, d = i % 2 ? 1 : -1;
   const ln = (p, k = '') => `<path class="g ${k}" pathLength="100" d="${p}"/>`, ah = (x, y, a) => `<path class="ah" transform="translate(${x} ${y}) rotate(${a})" d="M0 0L7 -2.300V2.300Z"/>`;
@@ -10422,7 +10428,7 @@ function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아�
     ${ln(`M${cx + 39} ${cy}A39 39 0 1 1 ${cx + 38.9} ${cy - 1}`, 'cc')}
     ${ln(`M${x0} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x1} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x0} ${y1 + 19}H${x1}`, 'dm')}${ah(x0, y1 + 19, 0)}${ah(x1, y1 + 19, 180)}
     ${ln(`M${cx + d * (r - 3)} ${y0}H${sx + d * 4}`)}${ln(`M${cx + d * (r - 3)} ${y1}H${sx + d * 4}`)}${ln(`M${sx} ${y0}V${y1}`, 'dm')}${ah(sx, y0, 90)}${ah(sx, y1, -90)}
-    <g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
+    <g class="ih${CR_LN[id] ? ' ln' : ''}" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g><g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
     <path class="mk" pathLength="100" transform="translate(${cx} ${cy}) scale(1.06) translate(${-cx} ${-cy})" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
 }
 const crBtnTx = () => (crSel >= 0 ? C.PARTS[C.S.crP.ids[crSel]].name + ' 제조' : '제조');
