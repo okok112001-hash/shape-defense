@@ -1,0 +1,6 @@
+정화 필터 시험장 (tools/filter_arena.js) 웨이브 10, 시드 8, 6.3분
+단위: 모든 무기 공격력 +%어치 (기지 파츠 영웅 예산 12, 전설 30)
+팀 a: blaster,shotgun,laser,pulse,tesla
+  corrode  p0 12.7  p1 3.3
+팀 b: rail,mortar,acid,shotgun,pulse
+  corrode  p0 6.4  p1 9.7
