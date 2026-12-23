@@ -2462,11 +2462,46 @@ button.ags:active { transform: scale(.98); }
 @media (max-height: 699px) { .agp { gap: 10px; } .agp-c { gap: 8px; } .agp .aug { min-height: 74px; padding: 8px 12px 9px 0; } .agp .agt { margin: -8px 0 -9px; } .modal.agw { gap: 7px; padding-bottom: 10px; } .agw > .scn { height: 104px; } .ags { min-height: 52px; padding: 4px 10px 4px 8px; } .agy { padding: 5px 10px 5px 8px; } }
 @media (max-height: 660px) { .modal.agw { gap: 5px; padding-bottom: 8px; } .agw > .scn { height: 98px; } .agw .agx .ds { line-height: 1.25; } .agl { gap: 4px; } .agw .btn { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .agw.sw .gem { animation: none !important; } }
-/* 설계 도면 (T62): 만들 파츠 후보가 청사진 위에 놓인다. 청사진은 모든 테마에서 같은 색 */
-.crs { padding: 14px 12px; border-radius: 10px; border: 2px solid #0c101c; background-color: #24497d; background-image: linear-gradient(#ffffff17 1px, transparent 1px), linear-gradient(90deg, #ffffff17 1px, transparent 1px); background-size: 16px 16px; box-shadow: inset 0 0 0 4px #24497d, inset 0 0 0 5.500px #9cc4f2; }
-.crs .plist { gap: 8px; }
-.crs .prow { background: var(--panel); }
-.crs .prow.sel { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+/* 설계 도면 (T62, 다시 그림 T63): 위아래가 말린 청사진 한 장. 후보는 카드가 아니라 도면 칸. 색은 모든 테마에서 같다 */
+#overlay.crwv { padding: 12px; background: rgba(9, 13, 25, .93); }
+.crw { --ink: #f1f7ff; --dim: #b3cff0; --danger: #ffa89f; --ln: #a9cdf6; --g0: #d3dbe8; --g1: #7cd0ff; --g2: #dcb4ff; --g3: #ffbd6b; width: 100%; max-width: 392px; max-height: 100%; overflow: hidden auto; padding: 0 6px; color: var(--ink); }
+.crw.g1 { --gc: var(--g1); } .crw.g2 { --gc: var(--g2); } .crw.g3 { --gc: var(--g3); }
+.cr-s { position: relative; padding: 9px 0; }
+.cr-r { position: absolute; z-index: 2; left: -6px; right: -6px; top: 0; height: 18px; border: 2.500px solid #0c101c; border-radius: 6px; background: linear-gradient(#8fb8ea 0 3px, #4d80c2 3px 9px, #2b5590 9px); }
+.cr-r::before, .cr-r::after { content: ''; position: absolute; top: 2px; bottom: 2px; width: 5px; border-radius: 3px; background: #17345f; } .cr-r::before { left: 2px; } .cr-r::after { right: 2px; }
+.cr-b { position: absolute; inset: 9px 0; pointer-events: none; } .cr-b .cr-r { top: auto; bottom: -9px; }
+.cr-m { overflow: hidden; border: solid #0c101c; border-width: 0 2.500px; }
+.cr-p { padding: 16px 7px; background-color: #1d4a88; background-image: linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px), linear-gradient(#ffffff09 1px, transparent 1px), linear-gradient(90deg, #ffffff09 1px, transparent 1px); background-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px; box-shadow: inset 0 14px 0 -4px #163a6d, inset 0 -14px 0 -4px #163a6d; }
+.cr-f { border: 2px solid var(--ln); }
+.cr-h { display: flex; border-bottom: 2px solid var(--ln); }
+.cr-h > div { padding: 8px 11px 7px; display: flex; flex-direction: column; gap: 3px; } .cr-h > div:first-child { flex: 1; }
+.cr-h b { font: 25px/1 var(--font-display); } .cr-h span, .cr-h small { font-size: 12.5px; line-height: 1.2; color: var(--dim); }
+.cr-g { min-width: 74px; border-left: 1.500px solid var(--ln); align-items: center; flex-direction: column-reverse !important; justify-content: flex-end; } .cr-g b { color: var(--gc); }
+.cr-l { display: grid; grid-template-columns: 1fr 1fr; }
+.cr-c { display: flex; flex-direction: column; align-items: center; min-width: 0; margin: 0; padding: 7px 7px 11px; border: 0 solid var(--ln); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: center; transition: background-color .2s; -webkit-tap-highlight-color: transparent; }
+.cr-c:nth-child(even) { border-left-width: 1.500px; } .cr-c:nth-child(n + 3) { border-top-width: 1.500px; }
+.cr-c.sel { background: #ffffff1f; }
+.cr-c .nm { margin: 1px 0 4px; font: 18px/1.1 var(--font-display); } .cr-c.sel .nm { color: var(--gc); }
+.cr-c .ds { font-size: 12.5px; line-height: 1.38; word-break: keep-all; } .cr-c .fx { white-space: normal; }
+.crd { width: 100%; max-width: 168px; fill: none; stroke: var(--ln); stroke-linecap: round; stroke-linejoin: round; transition: opacity .2s; }
+.crw.on .cr-c:not(.sel) .crd { opacity: .5; }
+.crd .g { stroke-width: 1; opacity: .75; stroke-dasharray: 100; } .crd .cc { opacity: .45; } .crd .dm { opacity: 1; }
+.crd .cl { stroke-width: .9; stroke-dasharray: 11 3 2 3; opacity: .6; } .crd .ah { fill: var(--ln); stroke: none; }
+.crd .ic { color: #fff; transition: color .2s; } .crd .ic * { vector-effect: non-scaling-stroke; } .crd .ic [stroke]:not([stroke="none"]), .crd .ic path, .crd .ic circle, .crd .ic rect { stroke-width: 1.700px; }
+.crd .ic [fill="currentColor"] { fill: url(#crHt); fill-opacity: 1; stroke: currentColor; stroke-width: 1.300px; }
+.cr-c.sel .crd .ic { color: var(--gc); } .cr-c.sel .crd .ic [fill="currentColor"] { fill: currentColor; fill-opacity: .38; }
+.crd .ic [fill-opacity=".13"] { fill: none; } .cr-c.sel .crd .ic [fill-opacity=".13"] { fill-opacity: .16; }   /* 기지 파츠의 방패: 빗금은 안쪽 부품에만 */
+.crd .mk { stroke: #ffe27a; stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 101; opacity: 0; } .cr-c.sel .crd .mk { stroke-dashoffset: 0; opacity: .95; transition: stroke-dashoffset .34s ease-out; }
+.crw .cr-ok { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; margin: 12px 0 0; padding: 0; font-size: 18px; line-height: 1; }
+@media (max-height: 700px) { .crd { max-width: 116px; } .cr-h > div { padding: 6px 10px 5px; } .cr-h b { font-size: 22px; } .cr-c { padding: 5px 6px 7px; } .cr-c .ds { font-size: 12px; line-height: 1.34; } .cr-p { padding: 14px 6px; } .crw .cr-ok { position: sticky; bottom: 0; z-index: 3; margin-top: 9px; } }
+/* 펼치기: 가리는 틀은 위에서 내려오고 종이는 그만큼 거꾸로 움직여 제자리에 (transform 만) */
+.crw.in .cr-m { animation: crdn .46s cubic-bezier(.3, .1, .3, 1) both; } .crw.in .cr-p { animation: crup .46s cubic-bezier(.3, .1, .3, 1) both; } .crw.in .cr-b { animation: crdn .46s cubic-bezier(.3, .1, .3, 1) both; }
+@keyframes crdn { from { transform: translateY(-100%); } } @keyframes crup { from { transform: translateY(100%); } }
+.crw.in .crd .g { animation: crln .42s ease-out both; animation-delay: calc(.3s + var(--i) * 80ms); } @keyframes crln { from { stroke-dashoffset: 101; } }
+.crw.in .crd :is(.ah, .cl) { animation: crfd .25s linear both; animation-delay: calc(.4s + var(--i) * 80ms); } .crw.in .crd .ic { animation: crfd .3s ease-out both; animation-delay: calc(.56s + var(--i) * 80ms); } .crw.in .cr-ok { animation: crfd .25s linear .4s both; }
+@keyframes crfd { from { opacity: 0; } }
+.crw.go .cr-m, .crw.go .cr-b { transform: translateY(-100%); transition: transform .3s cubic-bezier(.6, 0, .8, .5); } .crw.go .cr-p { transform: translateY(100%); transition: transform .3s cubic-bezier(.6, 0, .8, .5); } .crw.go .cr-ok { opacity: 0; transition: opacity .15s; }
+@media (prefers-reduced-motion: reduce) { .crw *, .crw { animation: none !important; transition: none !important; } }
 
 </style>
 </head>
@@ -2698,7 +2733,7 @@ const PARTS = {
   slab:   { sp: 'boss', boss: 'stone', one: 1, board: 1, name: '석판 각인기', min: 3, v: [3, 3, 3, 3], ap: (s, v) => { s.slab = Math.max(s.slab || 0, v); },
     d: v => `웨이브마다 블록 ${v}개가 이 무기 종류의 석판이 됨(망치로 깨면 옮길 수 있음). 석판은 이 무기 종류에만 이어지고 하나를 ${SLAB_N}개로 셈` },
   reso:   { sp: 'chal', one: 1, name: '강화 공명기', min: 3, v: [24, 24, 24, 24], w: [20, 20, 20, 20], ap: (s, v, w) => { s.reso = v / 100; s.reso2 = w / 100; },   // T32a: 부식체 보스 파츠 → 도전 파츠. T62 (사용자 2026-12-23): 처치 재화 대신 공명·화음
-    d: (v, w) => `이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침 (진화 전에는 50강까지) · 공명: 강화 단계가 같은 무기 하나마다 공격력 +${v}% · 화음: 강화 단계 차이가 ${RESO.gap} 이하인 무기 하나마다 공격력 +${w}%` },
+    d: (v, w) => `이 무기의 강화 단계를 무기 칸 중 가장 높은 단계로 침 · 공명: 강화 단계가 같은 무기 하나마다 공격력 +${v}% · 화음: 강화 단계 차이가 ${RESO.gap} 이하인 무기 하나마다 공격력 +${w}%` },
   // T32a (사용자 2026-12-07): 부식체·분열체·소환체 보스 파츠
   cryst:  { sp: 'boss', boss: 'corrode', one: 1, board: 1, name: '결정 배양기', min: 3, v: [20, 20, 20, 20], ap: (s) => { s.cryst = 1; },
     d: v => `웨이브 중 이 무기 바로 아래 블록에서 결정이 돋아 ${RUST.spread}초마다 닿은 같은 종류 블록으로 번짐. 결정 블록 하나마다 이어진 같은 종류 무기 공격력 +${v}%` },
@@ -3633,16 +3668,15 @@ function mimSrc(w) { const k = S.slots.indexOf(w), L = k > 0 ? S.slots[k - 1] : 
 // 강화 공명기 (T62, 사용자 2026-12-23): 자기 단계가 무기 칸의 가장 높은 단계보다 낮으면 그 단계를 따라가고(resoMul), 다른 무기 하나마다 공격력을 더한다(resoD):
 // 실제 단계가 같으면 공명(v), 다르지만 차이가 gap 이하면 화음(w). 단순 공격력이라 측정하지 않음: 넷 모두 공명 +96%, 넷 모두 화음 +80% (목표 90)
 const RESO = { gap: 5 };
-const othMul = (w, o) => BAL.lvMul(w.evo ? o.lv : Math.min(o.lv, CFG.evoLv));   // 진화 전 무기는 자기가 오를 수 있는 단계까지만 따라간다
 function resoN(w) {   // [공명, 화음] 무기 수
   const n = [0, 0]; if (!w || S.slots.indexOf(w) < 0) return n;
   for (const o of S.slots) if (o && o !== w) { const d = Math.abs(o.lv - w.lv); if (!d) n[0]++; else if (d <= RESO.gap) n[1]++; }
   return n;
 }
 function resoD(w, s) { const n = resoN(w); return n[0] * s.reso + n[1] * s.reso2; }
-function resoMul(w) {   // 무기 칸 중 가장 높은 강화 배수 (이 무기가 진화 전이면 50강까지)
+function resoMul(w) {   // 무기 칸 중 가장 높은 강화 배수 (진화와 상관없이 단계 그대로, 사용자 2026-12-23)
   let m = 0;
-  for (const o of S.slots) if (o) m = Math.max(m, othMul(w, o));
+  for (const o of S.slots) if (o) m = Math.max(m, BAL.lvMul(o.lv));
   return m;
 }
 // 코어 증폭기 (공명형, T33c): 양옆 무기 칸에 달린 코어 증폭기의 v 합 (비율). 옆 칸이 바뀌면 능력치 사본을 다시 만든다 (statKey)
@@ -10381,13 +10415,42 @@ function crafted(r) {
   const pl = (it) => (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
   say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
 }
-// 설계 도면 (T62): 만들 파츠 고르기. 후보는 청사진 위에 놓인다. 게이지는 이미 들었으니 닫기는 없다
-let crSel = -1;
+/* 설계 도면 (T62, 다시 그림 T63): 만들 파츠 고르기. 창 전체가 펼친 청사진 한 장이다. 위아래가 말린 종이가 풀리면서 후보마다 중심선·작도 원·치수선이 그어지고 부품 도면이 나타난다.
+   고르면 색연필로 동그라미를 치고 그 도면만 등급 색으로 칠해진다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
+   한 번 만든 뒤에는 클래스와 글만 바꾼다 (crPaint). 색은 모든 테마에서 같다 */
+let crSel = -1, crIntro = false, crGo = false;
+function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아래와 옆을 번갈아
+  const cx = i % 2 ? 76 : 84, cy = 47, r = 31, x0 = cx - r, x1 = cx + r, y0 = cy - r, y1 = cy + r, sx = i % 2 ? x1 + 17 : x0 - 17, d = i % 2 ? 1 : -1;
+  const ln = (p, k = '') => `<path class="g ${k}" pathLength="100" d="${p}"/>`, ah = (x, y, a) => `<path class="ah" transform="translate(${x} ${y}) rotate(${a})" d="M0 0L7 -2.300V2.300Z"/>`;
+  return `<svg class="crd" viewBox="0 0 160 104" aria-hidden="true">
+    <path class="cl" d="M${cx - 47} ${cy}H${cx + 47}M${cx} ${cy - 43}V${cy + 43}"/>
+    ${ln(`M${cx + 39} ${cy}A39 39 0 1 1 ${cx + 38.9} ${cy - 1}`, 'cc')}
+    ${ln(`M${x0} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x1} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x0} ${y1 + 19}H${x1}`, 'dm')}${ah(x0, y1 + 19, 0)}${ah(x1, y1 + 19, 180)}
+    ${ln(`M${cx + d * (r - 3)} ${y0}H${sx + d * 4}`)}${ln(`M${cx + d * (r - 3)} ${y1}H${sx + d * 4}`)}${ln(`M${sx} ${y0}V${y1}`, 'dm')}${ah(sx, y0, 90)}${ah(sx, y1, -90)}
+    <g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
+    <path class="mk" pathLength="100" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
+}
+const crBtnTx = () => (crSel >= 0 ? C.PARTS[C.S.crP.ids[crSel]].name + ' 제조' : '제조');
 function crHtml() {
-  const c = C.S.crP;
-  return `<div class="modal wm crw"><div class="wm-head"><div><span class="nm">설계 도면</span><span class="st">만들 파츠를 고르세요</span></div></div>
-    <div class="crs"><div class="plist">${c.ids.map((id, i) => partRow({ kind: 'p', id, g: c.g }, `data-crp="${i}" aria-pressed="${i === crSel}"`, i === crSel)).join('')}</div></div>
-    <div class="d-acts one"><button type="button" class="btn primary${crSel >= 0 ? '' : ' off'}" data-act="crOk"${crSel >= 0 ? '' : ' disabled'}>${crSel >= 0 ? C.PARTS[c.ids[crSel]].name + ' 제조' : '제조'}</button></div></div>`;
+  const c = C.S.crP, on = crSel >= 0;
+  return `<div class="crw g${c.g}${crIntro ? ' in' : ''}${on ? ' on' : ''}">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="crHt" width="1.500" height="1.500" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M.4 0V1.500" stroke="#fff" stroke-width=".42"/></pattern></defs></svg>
+    <div class="cr-s"><i class="cr-r"></i><div class="cr-m"><div class="cr-p"><div class="cr-f">
+      <div class="cr-h"><div><b>설계 도면</b><span>만들 파츠를 고르세요</span></div><div class="cr-g"><small>등급</small><b>${GR[c.g]}</b></div></div>
+      <div class="cr-l">${c.ids.map((id, i) => `<button type="button" class="cr-c${i === crSel ? ' sel' : ''}" data-crp="${i}" aria-pressed="${i === crSel}" style="--i:${i}">${crDraw(id, i)}<span class="nm">${C.PARTS[id].name}</span><span class="ds">${pDesc({ id, g: c.g })}</span></button>`).join('')}</div>
+    </div></div></div><div class="cr-b"><i class="cr-r"></i></div></div>
+    <button type="button" class="btn primary cr-ok${on ? '' : ' off'}" data-act="crOk"${on ? '' : ' disabled'}>${crBtnTx()}</button></div>`;
+}
+function crPaint() {
+  const w = elO.querySelector('.crw'); if (!w) return renderOverlay();
+  w.classList.toggle('on', crSel >= 0);
+  w.querySelectorAll('.cr-c').forEach((e, i) => { e.classList.toggle('sel', i === crSel); e.setAttribute('aria-pressed', i === crSel); });
+  const b = w.querySelector('.cr-ok'); b.disabled = crSel < 0; b.classList.toggle('off', crSel < 0); b.textContent = crBtnTx();
+}
+function crMake() {   // 종이가 말린 뒤 만든다
+  const w = elO.querySelector('.crw'), k = crSel, done = () => { crGo = false; if (!C.S || !C.S.crP) return; const r = C.craftPick(k); if (r.ok) { crSel = -1; crafted(r); } };
+  if (!w || RM.matches) return done();
+  crGo = true; w.classList.remove('in'); w.classList.add('go'); Snd.play('tap'); setTimeout(done, 340);
 }
 function fcHtml() {
   const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
@@ -11605,6 +11668,7 @@ function renderOverlay() {
     if (fcSel >= 0 && !S.slots[fcSel]) fcSel = -1;
     h = fcHtml();
   } else if (S && S.crP) {
+    if (crGo && elO.querySelector('.crw.go')) return;   // 종이가 말리는 중
     if (crSel >= S.crP.ids.length) crSel = -1;
     h = crHtml();
   }
@@ -11665,6 +11729,7 @@ function renderOverlay() {
   } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
   elO.classList.toggle('agpv', !!h && h.startsWith('<div class="agp'));
+  elO.classList.toggle('crwv', !!h && h.startsWith('<div class="crw'));
   elO.classList.toggle('evxv', !!h && h.startsWith('<div class="evx"'));
   elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="modal chrw'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
@@ -13285,13 +13350,12 @@ function act(name) {
         else say('인벤토리가 가득 찼습니다. 칸을 비운 뒤 제조하세요.', true);
         return;
       }
-      if (r.pick) { crSel = -1; Snd.play('aug'); renderOverlay(); return; }   // 설계 도면: 만들 파츠를 고른다
+      if (r.pick) { crSel = -1; crIntro = true; setTimeout(() => { crIntro = false; }, 1400); Snd.play('aug'); renderOverlay(); return; }   // 설계 도면: 만들 파츠를 고른다
       crafted(r); return;
     }
     case 'crOk': {
-      if (!S || !S.crP || crSel < 0) return;
-      const r = C.craftPick(crSel); if (!r.ok) return;
-      crSel = -1; crafted(r); return;
+      if (!S || !S.crP || crSel < 0 || crGo) return;
+      crMake(); return;
     }
     case 'meltOne': {                        // 분해: 고른 물건 하나를 녹인다 (등급과 강화 단계와 상관없이, 직접 골랐으므로). 두 번 눌러야 실행
       if (!sel || sel.from !== 'inv') return;
@@ -13501,7 +13565,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.prm != null) { if (prm && prm.at == null) { prm.at = { k: prm.k, p: +ds.prm }; prm.t0 = performance.now(); Snd.play('tap'); renderOverlay(); } return; }   // 승급할 파츠 고르기
   if (ds.wsel) { wantT = ds.wsel; Snd.play('tap'); renderOverlay(); return; }
   if (ds.want) { if (wantI >= 0) useItemAt(wantI, ds.want); return; }   // 보스 수배서
-  if (ds.crp != null) { if (!S.crP) return; crSel = +ds.crp; Snd.play('tap'); renderOverlay(); return; }   // 설계 도면: 만들 파츠
+  if (ds.crp != null) { if (!S.crP || crGo) return; crSel = +ds.crp; Snd.play('tap'); crPaint(); return; }   // 설계 도면: 만들 파츠
   if (ds.fcw != null) { if (!S.fcP) return; fcSel = +ds.fcw; Snd.play('tap'); renderOverlay(); return; }   // 집중: 사라질 무기 고르기
   if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
   if (swK >= 0) return;

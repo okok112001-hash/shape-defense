@@ -2043,13 +2043,42 @@ function crafted(r) {
   const pl = (it) => (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);
   say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
 }
-// 설계 도면 (T62): 만들 파츠 고르기. 후보는 청사진 위에 놓인다. 게이지는 이미 들었으니 닫기는 없다
-let crSel = -1;
+/* 설계 도면 (T62, 다시 그림 T63): 만들 파츠 고르기. 창 전체가 펼친 청사진 한 장이다. 위아래가 말린 종이가 풀리면서 후보마다 중심선·작도 원·치수선이 그어지고 부품 도면이 나타난다.
+   고르면 색연필로 동그라미를 치고 그 도면만 등급 색으로 칠해진다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
+   한 번 만든 뒤에는 클래스와 글만 바꾼다 (crPaint). 색은 모든 테마에서 같다 */
+let crSel = -1, crIntro = false, crGo = false;
+function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아래와 옆을 번갈아
+  const cx = i % 2 ? 76 : 84, cy = 47, r = 31, x0 = cx - r, x1 = cx + r, y0 = cy - r, y1 = cy + r, sx = i % 2 ? x1 + 17 : x0 - 17, d = i % 2 ? 1 : -1;
+  const ln = (p, k = '') => `<path class="g ${k}" pathLength="100" d="${p}"/>`, ah = (x, y, a) => `<path class="ah" transform="translate(${x} ${y}) rotate(${a})" d="M0 0L7 -2.300V2.300Z"/>`;
+  return `<svg class="crd" viewBox="0 0 160 104" aria-hidden="true">
+    <path class="cl" d="M${cx - 47} ${cy}H${cx + 47}M${cx} ${cy - 43}V${cy + 43}"/>
+    ${ln(`M${cx + 39} ${cy}A39 39 0 1 1 ${cx + 38.9} ${cy - 1}`, 'cc')}
+    ${ln(`M${x0} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x1} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x0} ${y1 + 19}H${x1}`, 'dm')}${ah(x0, y1 + 19, 0)}${ah(x1, y1 + 19, 180)}
+    ${ln(`M${cx + d * (r - 3)} ${y0}H${sx + d * 4}`)}${ln(`M${cx + d * (r - 3)} ${y1}H${sx + d * 4}`)}${ln(`M${sx} ${y0}V${y1}`, 'dm')}${ah(sx, y0, 90)}${ah(sx, y1, -90)}
+    <g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
+    <path class="mk" pathLength="100" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
+}
+const crBtnTx = () => (crSel >= 0 ? C.PARTS[C.S.crP.ids[crSel]].name + ' 제조' : '제조');
 function crHtml() {
-  const c = C.S.crP;
-  return `<div class="modal wm crw"><div class="wm-head"><div><span class="nm">설계 도면</span><span class="st">만들 파츠를 고르세요</span></div></div>
-    <div class="crs"><div class="plist">${c.ids.map((id, i) => partRow({ kind: 'p', id, g: c.g }, `data-crp="${i}" aria-pressed="${i === crSel}"`, i === crSel)).join('')}</div></div>
-    <div class="d-acts one"><button type="button" class="btn primary${crSel >= 0 ? '' : ' off'}" data-act="crOk"${crSel >= 0 ? '' : ' disabled'}>${crSel >= 0 ? C.PARTS[c.ids[crSel]].name + ' 제조' : '제조'}</button></div></div>`;
+  const c = C.S.crP, on = crSel >= 0;
+  return `<div class="crw g${c.g}${crIntro ? ' in' : ''}${on ? ' on' : ''}">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="crHt" width="1.500" height="1.500" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M.4 0V1.500" stroke="#fff" stroke-width=".42"/></pattern></defs></svg>
+    <div class="cr-s"><i class="cr-r"></i><div class="cr-m"><div class="cr-p"><div class="cr-f">
+      <div class="cr-h"><div><b>설계 도면</b><span>만들 파츠를 고르세요</span></div><div class="cr-g"><small>등급</small><b>${GR[c.g]}</b></div></div>
+      <div class="cr-l">${c.ids.map((id, i) => `<button type="button" class="cr-c${i === crSel ? ' sel' : ''}" data-crp="${i}" aria-pressed="${i === crSel}" style="--i:${i}">${crDraw(id, i)}<span class="nm">${C.PARTS[id].name}</span><span class="ds">${pDesc({ id, g: c.g })}</span></button>`).join('')}</div>
+    </div></div></div><div class="cr-b"><i class="cr-r"></i></div></div>
+    <button type="button" class="btn primary cr-ok${on ? '' : ' off'}" data-act="crOk"${on ? '' : ' disabled'}>${crBtnTx()}</button></div>`;
+}
+function crPaint() {
+  const w = elO.querySelector('.crw'); if (!w) return renderOverlay();
+  w.classList.toggle('on', crSel >= 0);
+  w.querySelectorAll('.cr-c').forEach((e, i) => { e.classList.toggle('sel', i === crSel); e.setAttribute('aria-pressed', i === crSel); });
+  const b = w.querySelector('.cr-ok'); b.disabled = crSel < 0; b.classList.toggle('off', crSel < 0); b.textContent = crBtnTx();
+}
+function crMake() {   // 종이가 말린 뒤 만든다
+  const w = elO.querySelector('.crw'), k = crSel, done = () => { crGo = false; if (!C.S || !C.S.crP) return; const r = C.craftPick(k); if (r.ok) { crSel = -1; crafted(r); } };
+  if (!w || RM.matches) return done();
+  crGo = true; w.classList.remove('in'); w.classList.add('go'); Snd.play('tap'); setTimeout(done, 340);
 }
 function fcHtml() {
   const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
@@ -3267,6 +3296,7 @@ function renderOverlay() {
     if (fcSel >= 0 && !S.slots[fcSel]) fcSel = -1;
     h = fcHtml();
   } else if (S && S.crP) {
+    if (crGo && elO.querySelector('.crw.go')) return;   // 종이가 말리는 중
     if (crSel >= S.crP.ids.length) crSel = -1;
     h = crHtml();
   }
@@ -3327,6 +3357,7 @@ function renderOverlay() {
   } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
   elO.classList.toggle('agpv', !!h && h.startsWith('<div class="agp'));
+  elO.classList.toggle('crwv', !!h && h.startsWith('<div class="crw'));
   elO.classList.toggle('evxv', !!h && h.startsWith('<div class="evx"'));
   elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="modal chrw'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
@@ -4947,13 +4978,12 @@ function act(name) {
         else say('인벤토리가 가득 찼습니다. 칸을 비운 뒤 제조하세요.', true);
         return;
       }
-      if (r.pick) { crSel = -1; Snd.play('aug'); renderOverlay(); return; }   // 설계 도면: 만들 파츠를 고른다
+      if (r.pick) { crSel = -1; crIntro = true; setTimeout(() => { crIntro = false; }, 1400); Snd.play('aug'); renderOverlay(); return; }   // 설계 도면: 만들 파츠를 고른다
       crafted(r); return;
     }
     case 'crOk': {
-      if (!S || !S.crP || crSel < 0) return;
-      const r = C.craftPick(crSel); if (!r.ok) return;
-      crSel = -1; crafted(r); return;
+      if (!S || !S.crP || crSel < 0 || crGo) return;
+      crMake(); return;
     }
     case 'meltOne': {                        // 분해: 고른 물건 하나를 녹인다 (등급과 강화 단계와 상관없이, 직접 골랐으므로). 두 번 눌러야 실행
       if (!sel || sel.from !== 'inv') return;
@@ -5163,7 +5193,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.prm != null) { if (prm && prm.at == null) { prm.at = { k: prm.k, p: +ds.prm }; prm.t0 = performance.now(); Snd.play('tap'); renderOverlay(); } return; }   // 승급할 파츠 고르기
   if (ds.wsel) { wantT = ds.wsel; Snd.play('tap'); renderOverlay(); return; }
   if (ds.want) { if (wantI >= 0) useItemAt(wantI, ds.want); return; }   // 보스 수배서
-  if (ds.crp != null) { if (!S.crP) return; crSel = +ds.crp; Snd.play('tap'); renderOverlay(); return; }   // 설계 도면: 만들 파츠
+  if (ds.crp != null) { if (!S.crP || crGo) return; crSel = +ds.crp; Snd.play('tap'); crPaint(); return; }   // 설계 도면: 만들 파츠
   if (ds.fcw != null) { if (!S.fcP) return; fcSel = +ds.fcw; Snd.play('tap'); renderOverlay(); return; }   // 집중: 사라질 무기 고르기
   if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
   if (swK >= 0) return;
