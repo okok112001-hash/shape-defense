@@ -54,6 +54,12 @@ async def theme(b, th, errs):
         if id == 'antigrav':
             await tap('[data-act=skUp]'); await shot('ask'); check(await ev("document.querySelectorAll('.skac .acm').length===1&&!!document.querySelector('.skac.go .acm')"), f'{th}: 택일 확인 창의 반중력에 표시'); await tap('[data-act=skAltNo]')
         await tap('[data-act=skClose]')
+    # 암시장 (T68b): 파는 사신의 서약과, 흠집 표식(왼쪽 아래)이 같이 붙은 인벤토리 칸
+    await tap('[data-act=wclose]')
+    await ev("(()=>{const S=Core.S;S.mcMet=[];S.mc={id:'black',seen:0,stay:1,g:[]};S.mc.g=[{k:'p',id:'clutch',g:3,n:1,fl:1,v:1250},{k:'p',id:'coil',g:3,n:1,fl:0,v:2500}];S.inv[0].fl=S.wn+4;S.invDirty=true})()"); await pg.wait_for_timeout(500)
+    await tap('#prepBar .wr-mc', 500); await shot('black')
+    r = await ev("(()=>{const q=(s)=>{const e=document.querySelector(s);return e&&e.getBoundingClientRect()},a=q('[data-bki=\"0\"] .acm'),f=q('[data-bki=\"0\"] .flm');return [[...document.querySelectorAll('.bkr .acs')].filter(e=>e.getBoundingClientRect().width>0).length,!!a&&!!f&&a.bottom<=f.top]})()")
+    check(r == [1, True], f'{th}: 암시장의 사신의 서약은 설명에만 표시, 내 칸에서 흠집 표식과 안 겹침 {r}')
     ims = [Image.open(f).convert('RGB') for f in fs]; w, h = ims[0].size; s = Image.new('RGB', (w * 4, h * ((len(ims) + 3) // 4)), '#888')
     for i, m in enumerate(ims): s.paste(m, ((i % 4) * w, (i // 4) * h))
     s.resize((s.width // 2, s.height // 2)).save(os.path.join(OUT, f'{th}_{VW}_sheet.png'))

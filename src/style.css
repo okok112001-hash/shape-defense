@@ -735,7 +735,7 @@ b { font-weight: 600; }
 .skm .acx .acs { color: var(--wc); }
 .acm { position: absolute; left: 3px; top: 3px; z-index: 1; width: 14px; height: 14px; border-radius: 50%; background: inherit; pointer-events: none; }   /* 칸 바탕색으로 모서리의 볼트를 가린다 */
 .acm .acs { display: block; width: 100%; height: 100%; }
-.pic .acm { display: none; }   /* 이름 옆의 작은 그림: 바로 옆 설명 글에 표시가 있고 그림과 겹친다 */
+.pic .acm, .bkr > .cell .acm { display: none; }   /* 이름 옆의 작은 그림과 암시장의 좁은 상품 칸: 바로 옆 설명 글에 표시가 있고 그림과 겹친다 */
 .rw-ic .spm { width: 20px; height: 20px; padding-left: 4px; } .rw-ic .spm svg { width: 15px; height: 15px; }
 .cell.kp.g3::after, .pic.g3::after, .prow.g3::after, .pt.g3::after, .aug.g3::after, .arow.g3::after, .cbox.g3::after, .curpart.g3::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%; pointer-events: none; opacity: .35;
@@ -2577,4 +2577,16 @@ button.ags:active { transform: scale(.98); }
 .mc-bar .mc-hint { color: var(--dim); }
 .mc-ov { margin: -4px 0 0; text-align: center; }
 .modal.mc > .wm-info:empty { display: none; }
+/* 암시장 (T68b): 가격표로 바로 삼, 흠집 난 파츠 */
+.bkr { grid-template-columns: 44px minmax(0, 1fr) 76px; cursor: default; }
+.bkr .sh-x { grid-column: auto; width: auto; }
+.bkr .sh-p { height: 46px; }
+.bkr .sh-d { display: block; }
+.bkr.out > .sh-t { color: var(--dim); } .bkr > .cell.smg { display: grid; place-items: center; color: var(--dim); }
+.bk-fl { padding: 0 5px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); font: 700 11px/16px var(--font-body); }
+.bk-none { margin: 6px 0; text-align: center; }
+.fl-d { color: var(--danger); }
+.flm { position: absolute; left: -1px; bottom: -1px; z-index: 1; display: flex; align-items: center; gap: 1px; height: 15px; min-width: 15px; padding: 0 3px 0 2px; border-top-right-radius: 8px; background: var(--danger); color: #fff; font: 700 10px/1 var(--font-body); pointer-events: none; }
+.flm svg { display: block; width: 10px; height: 10px; }
+.pp.fl { box-shadow: 0 0 0 1.5px var(--danger); }
 @media (max-height: 699px) { .modal.mc { gap: 6px; } .mcr { min-height: 46px; padding: 3px 6px; } .mcr > .cell { height: 38px; } .mc-inv .cell { height: 38px; } }
