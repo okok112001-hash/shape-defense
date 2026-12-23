@@ -1,0 +1,1298 @@
+{
+ "meta": {
+  "created": "2026-12-23T01:11:58.968Z",
+  "runs": 8,
+  "from": 5,
+  "jit": 0.2,
+  "target": 0.45,
+  "minutes": 3.55,
+  "workers": 2,
+  "hash": "264a279e",
+  "sims": 4816,
+  "errors": 0,
+  "only": [
+   "team",
+   "a_range",
+   "big",
+   "area",
+   "glass",
+   "a_bal",
+   "a_rate",
+   "a_first",
+   "hunt",
+   "ramp",
+   "light"
+  ],
+  "grades": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "nofake": false,
+  "with": null,
+  "caps": {
+   "blaster": 0,
+   "shotgun": 6,
+   "laser": 6,
+   "pulse": 8,
+   "mortar": 8,
+   "tesla": 6,
+   "rail": 0,
+   "acid": 6,
+   "blade": 8,
+   "drone": 6,
+   "cloud": 8
+  },
+  "teams": {
+   "T:laser-shotgun-mortar-tesla-pulse:2": {
+    "weapons": [
+     "laser",
+     "shotgun",
+     "mortar",
+     "tesla",
+     "pulse"
+    ],
+    "carry": [
+     2
+    ],
+    "curves": {
+     "wave": {
+      "pts": [
+       [
+        0,
+        3.260793152804261
+       ],
+       [
+        0.25,
+        3.3000634211250444
+       ],
+       [
+        1,
+        3.402966061305005
+       ],
+       [
+        3,
+        3.5453348492131225
+       ]
+      ],
+      "cap": 3
+     }
+    }
+   }
+  },
+  "note": "eq = 운반 무기 공격력 +eq 어치 (0.25 = +25%). R = M*(대상)/M*(기준). share = M* 에서 운반 칸 피해 / 팀 전체 피해. kills, dealt = M* 에서 측정 120초 동안의 시드 평균. lnM = ln M*. cap = 가짜 꺾은선이 평평해지기 전 마지막 마디의 공격력 (팀 x 시나리오, teams.*.curves 에 마디 [공격력, lnM]). sat = 대상이 평평한 구간(천장)에 닿아 eq 는 하한일 뿐. why = eq 가 null 인 사유"
+ },
+ "rows": [
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "none",
+   "id": null,
+   "g": null,
+   "name": "기준 (대상 없음)",
+   "sc": {
+    "wave": {
+     "lnM": 3.260793152804261,
+     "se": 0.0015364946834463716,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.17112915778963572,
+     "kills": 405.75,
+     "dealt": 309146.43721171306,
+     "R": 1,
+     "eq": 0,
+     "cap": 3,
+     "sat": false,
+     "ms": 10579,
+     "sims": 136
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d25",
+   "g": null,
+   "name": "가짜: 공격력 +25%",
+   "sc": {
+    "wave": {
+     "lnM": 3.3000634211250444,
+     "se": 0.0012091125481521329,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.20213224093885607,
+     "kills": 407.625,
+     "dealt": 323989.8776862179,
+     "R": 1.040051538651195,
+     "eq": 0.25,
+     "cap": 3,
+     "sat": false,
+     "ms": 11649,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d50",
+   "g": null,
+   "name": "가짜: 공격력 +50%",
+   "sc": {
+    "wave": {
+     "lnM": 3.3395787220312085,
+     "se": 0.0029658937515397643,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2250480427861229,
+     "kills": 403.75,
+     "dealt": 337523.42591960385,
+     "R": 1.0819722890393328,
+     "eq": 0.4972469919958771,
+     "cap": 3,
+     "sat": false,
+     "ms": 11768,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d100",
+   "g": null,
+   "name": "가짜: 공격력 +100%",
+   "sc": {
+    "wave": {
+     "lnM": 3.402966061305005,
+     "se": 0.0039136924839179195,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.253260665750498,
+     "kills": 394.625,
+     "dealt": 358138.67448968836,
+     "R": 1.1527759560677826,
+     "eq": 1,
+     "cap": 3,
+     "sat": false,
+     "ms": 9212,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "fake",
+   "id": "_eq_d300",
+   "g": null,
+   "name": "가짜: 공격력 +300%",
+   "sc": {
+    "wave": {
+     "lnM": 3.5453348492131225,
+     "se": 0.002697206281324851,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.34001262294143825,
+     "kills": 386.5,
+     "dealt": 419220.0801502529,
+     "R": 1.329152733040353,
+     "eq": 3,
+     "cap": 3,
+     "sat": false,
+     "ms": 9412,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_rate",
+   "g": 0,
+   "name": "속사",
+   "v": [
+    6,
+    15.5,
+    29.5,
+    63
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.270487366779396,
+     "se": 0.0018986871971205996,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.1813644305811229,
+     "kills": 408.25,
+     "dealt": 313256.7705442151,
+     "R": 1.0097413550762657,
+     "eq": 0.05663038686038191,
+     "cap": 3,
+     "sat": false,
+     "ms": 11333,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_rate",
+   "g": 1,
+   "name": "속사",
+   "v": [
+    6,
+    15.5,
+    29.5,
+    63
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2987637305021473,
+     "se": 0.001847774573839018,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.20150803290400993,
+     "kills": 408.25,
+     "dealt": 323068.9283291483,
+     "R": 1.038700671463945,
+     "eq": 0.24080254253025402,
+     "cap": 3,
+     "sat": false,
+     "ms": 11755,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_rate",
+   "g": 2,
+   "name": "속사",
+   "v": [
+    6,
+    15.5,
+    29.5,
+    63
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3255136324988963,
+     "se": 0.0018902027504151457,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.21217148450856255,
+     "kills": 406.5,
+     "dealt": 331292.9488611494,
+     "R": 1.0668607734533617,
+     "eq": 0.4040857201932777,
+     "cap": 3,
+     "sat": false,
+     "ms": 11737,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_rate",
+   "g": 3,
+   "name": "속사",
+   "v": [
+    6,
+    15.5,
+    29.5,
+    63
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3941917401310477,
+     "se": 0.0020743380448015117,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2526223417125159,
+     "kills": 404.25,
+     "dealt": 356158.64836482925,
+     "R": 1.1427053754519971,
+     "eq": 0.9214321606744971,
+     "cap": 3,
+     "sat": false,
+     "ms": 12107,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_first",
+   "g": 0,
+   "name": "선제 타격",
+   "v": [
+    20,
+    45,
+    92,
+    230
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.278035250109516,
+     "se": 0.0018341801591608888,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18692376839918604,
+     "kills": 401.125,
+     "dealt": 315742.4598302343,
+     "R": 1.0173916002772396,
+     "eq": 0.10293403981690363,
+     "cap": 3,
+     "sat": false,
+     "ms": 9959,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_first",
+   "g": 1,
+   "name": "선제 타격",
+   "v": [
+    20,
+    45,
+    92,
+    230
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2962682375147407,
+     "se": 0.002525885874245475,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.20273462502408277,
+     "kills": 405.5,
+     "dealt": 322823.54059647507,
+     "R": 1.0361118327801788,
+     "eq": 0.22333209674397714,
+     "cap": 3,
+     "sat": false,
+     "ms": 9811,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_first",
+   "g": 2,
+   "name": "선제 타격",
+   "v": [
+    20,
+    45,
+    92,
+    230
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3286580052939687,
+     "se": 0.0009306763031658703,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2270179880827991,
+     "kills": 404.25,
+     "dealt": 338437.51221394073,
+     "R": 1.0702206610468208,
+     "eq": 0.4243964113827361,
+     "cap": 3,
+     "sat": false,
+     "ms": 9128,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_first",
+   "g": 3,
+   "name": "선제 타격",
+   "v": [
+    20,
+    45,
+    92,
+    230
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.398946197241665,
+     "se": 0.0017534754629921422,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.27079556669193355,
+     "kills": 395.75,
+     "dealt": 366135.04388120916,
+     "R": 1.1481512549913957,
+     "eq": 0.9636139249790925,
+     "cap": 3,
+     "sat": false,
+     "ms": 9146,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_range",
+   "g": 0,
+   "name": "사거리 확장",
+   "v": [
+    8,
+    16,
+    34,
+    88
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2703857674131327,
+     "se": 0.0020818798416278664,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18029208922575185,
+     "kills": 405.375,
+     "dealt": 312898.2981304844,
+     "R": 1.0096387712058166,
+     "eq": 0.05602055626248981,
+     "cap": 3,
+     "sat": false,
+     "ms": 8950,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_range",
+   "g": 1,
+   "name": "사거리 확장",
+   "v": [
+    8,
+    16,
+    34,
+    88
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.284209471313382,
+     "se": 0.0019497535992077627,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.194545536518593,
+     "kills": 405.25,
+     "dealt": 319226.2122526496,
+     "R": 1.023692633036544,
+     "eq": 0.14231558487411622,
+     "cap": 3,
+     "sat": false,
+     "ms": 9265,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_range",
+   "g": 2,
+   "name": "사거리 확장",
+   "v": [
+    8,
+    16,
+    34,
+    88
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.306906044256091,
+     "se": 0.0021493885159082696,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.21153025184578872,
+     "kills": 408,
+     "dealt": 327200.1455324768,
+     "R": 1.0471926233798248,
+     "eq": 0.28968364843364247,
+     "cap": 3,
+     "sat": false,
+     "ms": 9089,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_range",
+   "g": 3,
+   "name": "사거리 확장",
+   "v": [
+    8,
+    16,
+    34,
+    88
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.411000596635968,
+     "se": 0.0017447182650737155,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.26883092573172485,
+     "kills": 406.875,
+     "dealt": 363131.90046978137,
+     "R": 1.1620752830757057,
+     "eq": 1.079785392738668,
+     "cap": 3,
+     "sat": false,
+     "ms": 9083,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_bal",
+   "g": 0,
+   "name": "균형 조율",
+   "v": [
+    3.6,
+    7.2,
+    14,
+    26.5
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.279438826739818,
+     "se": 0.002432143389420829,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18198353905683548,
+     "kills": 404.125,
+     "dealt": 314489.5297648108,
+     "R": 1.018820589964924,
+     "eq": 0.11176563480982638,
+     "cap": 3,
+     "sat": false,
+     "ms": 9590,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_bal",
+   "g": 1,
+   "name": "균형 조율",
+   "v": [
+    3.6,
+    7.2,
+    14,
+    26.5
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.296252203392981,
+     "se": 0.0028379486459895716,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.19305413228880142,
+     "kills": 405.125,
+     "dealt": 320342.8893094432,
+     "R": 1.0360952197700832,
+     "eq": 0.22322064413596188,
+     "cap": 3,
+     "sat": false,
+     "ms": 9573,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_bal",
+   "g": 2,
+   "name": "균형 조율",
+   "v": [
+    3.6,
+    7.2,
+    14,
+    26.5
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3239098339049074,
+     "se": 0.001473259517047055,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.20911852427618405,
+     "kills": 402.25,
+     "dealt": 330581.6597073872,
+     "R": 1.0651511149853,
+     "eq": 0.3938379718838936,
+     "cap": 3,
+     "sat": false,
+     "ms": 9343,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "aug",
+   "id": "a_bal",
+   "g": 3,
+   "name": "균형 조율",
+   "v": [
+    3.6,
+    7.2,
+    14,
+    26.5
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3892728316526717,
+     "se": 0.0020212130485565962,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.24640166712041858,
+     "kills": 398.375,
+     "dealt": 353284.7851886518,
+     "R": 1.137098313909223,
+     "eq": 0.8787448301374265,
+     "cap": 3,
+     "sat": false,
+     "ms": 9985,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "light",
+   "g": 1,
+   "name": "경량 프레임",
+   "v": [
+    22,
+    22,
+    38,
+    72
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2735530244931748,
+     "se": 0.001967843165220046,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.1817750499207356,
+     "kills": 411.5,
+     "dealt": 313280.5680936985,
+     "R": 1.0128416262073356,
+     "eq": 0.07519797065395584,
+     "cap": 3,
+     "sat": false,
+     "ms": 10492,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "light",
+   "g": 2,
+   "name": "경량 프레임",
+   "v": [
+    22,
+    22,
+    38,
+    72
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3002015203752815,
+     "se": 0.003056349238150836,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.19108423363939556,
+     "kills": 409.875,
+     "dealt": 319615.15606781887,
+     "R": 1.040195178906968,
+     "eq": 0.2507887021108428,
+     "cap": 3,
+     "sat": false,
+     "ms": 10579,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "light",
+   "g": 3,
+   "name": "경량 프레임",
+   "v": [
+    22,
+    22,
+    38,
+    72
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3613252595808163,
+     "se": 0.0017318452239951756,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2252524274886085,
+     "kills": 411.25,
+     "dealt": 339723.47429440427,
+     "R": 1.1057591434958947,
+     "eq": 0.6535996373596951,
+     "cap": 3,
+     "sat": false,
+     "ms": 11515,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "glass",
+   "g": 1,
+   "name": "유리 대포",
+   "v": [
+    0,
+    12,
+    25,
+    65
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2640536362961106,
+     "se": 0.002335271108646874,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.1780955986276938,
+     "kills": 405.375,
+     "dealt": 311908.9860013212,
+     "R": 1.003265804649761,
+     "eq": 0.018699575659432588,
+     "cap": 3,
+     "sat": false,
+     "ms": 11526,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "glass",
+   "g": 2,
+   "name": "유리 대포",
+   "v": [
+    0,
+    12,
+    25,
+    65
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2837183738506015,
+     "se": 0.0025479131185063893,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18787996377998503,
+     "kills": 403,
+     "dealt": 317907.75012016715,
+     "R": 1.0231900236070022,
+     "eq": 0.1391323517359102,
+     "cap": 3,
+     "sat": false,
+     "ms": 10359,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "glass",
+   "g": 3,
+   "name": "유리 대포",
+   "v": [
+    0,
+    12,
+    25,
+    65
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3410013845195903,
+     "se": 0.0012947693825080579,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.21880362837411693,
+     "kills": 398.625,
+     "dealt": 336438.03019309003,
+     "R": 1.0835126658867908,
+     "eq": 0.5070077107746433,
+     "cap": 3,
+     "sat": false,
+     "ms": 9871,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "big",
+   "g": 1,
+   "name": "대구경 포신",
+   "v": [
+    0,
+    8,
+    16.5,
+    40
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.280252210811052,
+     "se": 0.0016621030928345207,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18588611851739376,
+     "kills": 403.375,
+     "dealt": 316054.03711557295,
+     "R": 1.019649619518257,
+     "eq": 0.11691594504369274,
+     "cap": 3,
+     "sat": false,
+     "ms": 10056,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "big",
+   "g": 2,
+   "name": "대구경 포신",
+   "v": [
+    0,
+    8,
+    16.5,
+    40
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.303134453672001,
+     "se": 0.002362300419508441,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.20446528565126007,
+     "kills": 403.375,
+     "dealt": 325154.68269280746,
+     "R": 1.0432504802896834,
+     "eq": 0.2676570672375089,
+     "cap": 3,
+     "sat": false,
+     "ms": 9908,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "big",
+   "g": 3,
+   "name": "대구경 포신",
+   "v": [
+    0,
+    8,
+    16.5,
+    40
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3571272579350007,
+     "se": 0.0028814060252395106,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2325696255446582,
+     "kills": 399.375,
+     "dealt": 342260.0306889087,
+     "R": 1.1011268946886072,
+     "eq": 0.622195223322445,
+     "cap": 3,
+     "sat": false,
+     "ms": 9629,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "ramp",
+   "g": 2,
+   "name": "과열 엔진",
+   "v": [
+    0,
+    0,
+    23.5,
+    66
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3122172822704954,
+     "se": 0.0011030558166814422,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.20708346621025212,
+     "kills": 409.75,
+     "dealt": 327194.1696460255,
+     "R": 1.052769309092596,
+     "eq": 0.32135248041369513,
+     "cap": 3,
+     "sat": false,
+     "ms": 10576,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "ramp",
+   "g": 3,
+   "name": "과열 엔진",
+   "v": [
+    0,
+    0,
+    23.5,
+    66
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.38254643317863,
+     "se": 0.0018193227270177045,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.24627708094235465,
+     "kills": 406.75,
+     "dealt": 352701.0973098194,
+     "R": 1.129475403652835,
+     "eq": 0.8219026343288722,
+     "cap": 3,
+     "sat": false,
+     "ms": 10386,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "area",
+   "g": 0,
+   "name": "범위 증폭기",
+   "v": [
+    5.2,
+    10.3,
+    18.5,
+    39
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.263937372521739,
+     "se": 0.0011535617686572294,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.17857994288152146,
+     "kills": 409.125,
+     "dealt": 311387.9065222346,
+     "R": 1.0031491679610567,
+     "eq": 0.018026804188793877,
+     "cap": 3,
+     "sat": false,
+     "ms": 9421,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "area",
+   "g": 1,
+   "name": "범위 증폭기",
+   "v": [
+    5.2,
+    10.3,
+    18.5,
+    39
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.272139736381529,
+     "se": 0.003160799120062175,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18117916932423148,
+     "kills": 404.5,
+     "dealt": 313758.0511079348,
+     "R": 1.011411200218152,
+     "eq": 0.06659800047567654,
+     "cap": 3,
+     "sat": false,
+     "ms": 9788,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "area",
+   "g": 2,
+   "name": "범위 증폭기",
+   "v": [
+    5.2,
+    10.3,
+    18.5,
+    39
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2766934045652127,
+     "se": 0.003781018928662876,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18954710972954505,
+     "kills": 406.25,
+     "dealt": 317336.6802169079,
+     "R": 1.0160273334140046,
+     "eq": 0.09455647282529855,
+     "cap": 3,
+     "sat": false,
+     "ms": 10081,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "area",
+   "g": 3,
+   "name": "범위 증폭기",
+   "v": [
+    5.2,
+    10.3,
+    18.5,
+    39
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.312924817855837,
+     "se": 0.002166191065750654,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.2164307731989944,
+     "kills": 407.25,
+     "dealt": 330773.3655335827,
+     "R": 1.053514444415728,
+     "eq": 0.3256295232145163,
+     "cap": 3,
+     "sat": false,
+     "ms": 9567,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "hunt",
+   "g": 0,
+   "name": "사냥 본능",
+   "v": [
+    2.2,
+    4.6,
+    8.9,
+    19
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2711752733009662,
+     "se": 0.004012532564511882,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.18436307795878062,
+     "kills": 403.625,
+     "dealt": 314546.29186388815,
+     "R": 1.0104362017068853,
+     "eq": 0.06076868779334399,
+     "cap": 3,
+     "sat": false,
+     "ms": 9563,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "hunt",
+   "g": 1,
+   "name": "사냥 본능",
+   "v": [
+    2.2,
+    4.6,
+    8.9,
+    19
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.2883844033271648,
+     "se": 0.0034169011019279994,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.19541061585629013,
+     "kills": 406,
+     "dealt": 319818.32314550277,
+     "R": 1.027975414121654,
+     "eq": 0.16973874834958713,
+     "cap": 3,
+     "sat": false,
+     "ms": 10027,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "hunt",
+   "g": 2,
+   "name": "사냥 본능",
+   "v": [
+    2.2,
+    4.6,
+    8.9,
+    19
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3014432039516084,
+     "se": 0.0026662186316236654,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.20418860739690356,
+     "kills": 405.75,
+     "dealt": 324441.8333762901,
+     "R": 1.0414875743838614,
+     "eq": 0.2579025025527806,
+     "cap": 3,
+     "sat": false,
+     "ms": 10569,
+     "sims": 120
+    }
+   }
+  },
+  {
+   "team": "T:laser-shotgun-mortar-tesla-pulse:2",
+   "kind": "part",
+   "id": "hunt",
+   "g": 3,
+   "name": "사냥 본능",
+   "v": [
+    2.2,
+    4.6,
+    8.9,
+    19
+   ],
+   "sc": {
+    "wave": {
+     "lnM": 3.3792337130046897,
+     "se": 0.0015790502311208614,
+     "clamped": false,
+     "moved": 0,
+     "fail": null,
+     "share": 0.23461303860630223,
+     "kills": 396.875,
+     "dealt": 345997.73271379335,
+     "R": 1.1257399583557819,
+     "eq": 0.7945434490873418,
+     "cap": 3,
+     "sat": false,
+     "ms": 10129,
+     "sims": 120
+    }
+   }
+  }
+ ]
+}

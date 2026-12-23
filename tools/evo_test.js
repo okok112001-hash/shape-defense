@@ -1756,11 +1756,11 @@ function scene(type, lines, secs, opt) {
   };
   assert(Core.PARTS.mob && Core.AUGS.a_mob && Core.AUGS.a_mob.for === 'all', '소탕 모듈, 제압 사격');
   for (const wt of ['blaster', 'acid']) {
-    const pm = Core.PARTS.mob.v[2] / 100, am = Core.AUGS.a_mob.v[1] / 100;
+    const pm = Core.PARTS.mob.v[2] / 100, am = Core.AUGS.a_mob.v[1] / 100, aw = 1 + Core.AUGS.a_mob.w[1] / 100;   // aw: 둘째 옵션 공격력은 모든 적에게
     for (const kind in KINDS) {
       const d0 = dealt(wt, kind), d1 = dealt(wt, kind, { p: 2 }), d2 = dealt(wt, kind, { a: 1 });
       assert(d0 > 0, `${wt} ${kind}: 피해 0`);
-      const mob = kind === '일반' || kind === '정예', x1 = mob ? 1 + pm : 1, x2 = mob ? 1 + am : 1;
+      const mob = kind === '일반' || kind === '정예', x1 = mob ? 1 + pm : 1, x2 = (mob ? 1 + am : 1) * aw;
       assert(Math.abs(d1 / d0 - x1) < 1e-6, `${wt} ${kind} 소탕 모듈: x${(d1 / d0).toFixed(4)} != x${x1}`);
       assert(Math.abs(d2 / d0 - x2) < 1e-6, `${wt} ${kind} 제압 사격: x${(d2 / d0).toFixed(4)} != x${x2}`);
     }
@@ -2836,7 +2836,7 @@ Core.seed(null);
     foe(250, 520 - st.range * 520 - 40); foe(350, 400); run(0.2); assert(!d.tg, '사거리 밖'); w.n = 5; go(); assert(w.n === 5, '쏠 적이 없으면 헛돌지 않음'); }
   // 사거리 모양 (T55c): 가로 반폭 2.5레인, 세로는 range. 가운데 칸은 다섯 레인, 끝 칸은 세 레인, 사거리 % 로 함께 커짐
   { for (const k of [0, 2, 4]) { const { st } = mk(null, k), L = [50, 150, 250, 350, 450].map((x) => foe(x, 300, { r: 12 })), wx = k * 100 + 50; assert.strictEqual(L.map((e) => (Core.inReach(e, wx, st) ? 1 : 0)).join(''), ['11100', '', '11111', '', '00111'][k]); }
-    const { w, st } = mk(null, 0); near(st.zone.hw, 250, '반폭'); const e = foe(350, 300, { r: 12 }), hi = foe(50, 520 - st.range * 520 - 20, { r: 12 }); assert(!Core.inReach(hi, 50, st) && !Core.inReach(e, 50, st)); w.augs = [{ id: 'a_range', g: 3 }]; Core.dirty(w); const s2 = Core.stats(w); near(s2.zone.hw, 250 * 1.52, '가로도 커짐'); assert(s2.range === 1, '세로는 전장 끝까지'); assert(Core.inReach(e, 50, s2) && Core.inReach(hi, 50, s2)); }
+    const { w, st } = mk(null, 0); near(st.zone.hw, 250, '반폭'); const e = foe(350, 300, { r: 12 }), hi = foe(50, 520 - st.range * 520 - 20, { r: 12 }); assert(!Core.inReach(hi, 50, st) && !Core.inReach(e, 50, st)); w.augs = [{ id: 'a_range', g: 3 }]; Core.dirty(w); const s2 = Core.stats(w); near(s2.zone.hw, 250 * (1 + Core.AUGS.a_range.v[3] / 100), '가로도 커짐'); assert(s2.range === 1, '세로는 전장 끝까지'); assert(Core.inReach(e, 50, s2) && Core.inReach(hi, 50, s2)); }
   // 노리던 적이 사거리 밖으로 옮겨 가면 놓고 돌아오고, 들어오면 다시 쏜다. 밖에만 적이 있을 때 봉쇄·이어하기를 거쳐도 멈추지 않는다
   { const { S, w, go } = mk(null, 0); const a = foe(250, 300); run(2); const d = w.dr[0]; assert(d.tg === a); a.x = 450; run(3); assert(!d.tg && Math.abs(d.x - 50) < 26 && d.up === 1, '놓고 돌아옴 ' + d.x); go(); run(0.5); assert(!lost(a)); a.x = 150; run(1.5); go(); run(0.4); assert(lost(a) > 0, '다시 쏨');
     a.x = 450; run(1); const J = JSON.stringify(S); Core.setState(JSON.parse(J)); for (const x of Core.S.slots) if (x) delete x._s; const T = Core.S, v = T.slots[0], q = T.enemies.find((e) => !e.dead); q.hp = q.maxHp; run(1); assert(v.dr.length === 1 && !v.dr[0].tg && v.dr[0].up === 1, '이어하기: 떠서 기다림'); q.x = 250; v.cd = 0; run(1.5); assert(lost(q) > 0, '이어하기 뒤 쏨'); }

@@ -21,7 +21,7 @@ const ARR = { wn: 10, over: 1.15, seeds: [101, 102, 103] };
 const PERMS = []; { const pm = (a, r) => { if (!a.length) { PERMS.push(r); return; } a.forEach((x, i) => pm(a.slice(0, i).concat(a.slice(i + 1)), r.concat([x]))); }; pm([0, 1, 2, 3, 4], []); }
 const tk = (t) => t.slice().sort().join(',');
 const GUESS = (wn) => (wn <= 4 ? 25 : wn <= 15 ? 13 : 12);
-const NAME = { blaster: '블래스터', shotgun: '산탄포', laser: '레이저', pulse: '펄스', mortar: '박격포', tesla: '전격기', rail: '저격포', acid: '산성', blade: '칼', drone: '드론', cloud: '구름' };
+const NAME = { blaster: '블래스터', shotgun: '샷건', laser: '레이저', pulse: '펄스', mortar: '캐논', tesla: '스파크', rail: '스나이퍼', acid: '애시드', blade: '블레이드', drone: '드론', cloud: '스콜' };
 // 격차 규칙 (사용자 확정 2026-12-22, docs/overhaul.md 1절): ① 전체(상황 기하 평균) avg ② 잘하는 상황(top 위 안)이 good 개 이상, 못하는 상황(뒤에서 top 위 안)이 poor 개 이상 ③ 상황의 all 몫 넘게 top 위 안이면 만능
 // near: 3위(뒤에서 3위)와 값 차이가 이 안이면 ② 에서는 3위 안으로 친다 (사용자 2026-12-23: 11종이라 3위 근처가 흔들림보다 촘촘함). ③ 만능은 순위 그대로
 const RULE = { avg: [0.9, 1.1], top: 3, good: 2, poor: 1, all: 1 / 2, near: 0.03 };

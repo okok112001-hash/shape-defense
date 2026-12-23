@@ -1,0 +1,548 @@
+{
+ "W": "pulse",
+ "WN": 10,
+ "N": 4,
+ "EV": "",
+ "waves": [
+  "mix@split",
+  "mix@summon",
+  "mix@shield",
+  "mix@charge"
+ ],
+ "R": {
+  "mix@split": {
+   "a_mob:2": {
+    "lnR": 0.028234948031065077,
+    "eq": 3.0286738043380668
+   },
+   "a_boss:2": {
+    "lnR": 0.23911160240433738,
+    "eq": 28.60778061526583
+   }
+  },
+  "mix@summon": {
+   "a_mob:2": {
+    "lnR": 0.040864596479819326,
+    "eq": 5.07840009906988
+   },
+   "a_boss:2": {
+    "lnR": 0.23055653630675188,
+    "eq": 31.736893133389856
+   }
+  },
+  "mix@shield": {
+   "a_mob:2": {
+    "lnR": 0.03237175149033211,
+    "eq": 3.4207354161817305
+   },
+   "a_boss:2": {
+    "lnR": 0.2512602362468659,
+    "eq": 30.18030370827165
+   }
+  },
+  "mix@charge": {
+   "a_mob:2": {
+    "lnR": 0.013171749078566553,
+    "eq": 1.8487617176961901
+   },
+   "a_boss:2": {
+    "lnR": 0.18822366062223939,
+    "eq": 29.42383732133067
+   }
+  },
+  "avg": {
+   "a_mob:2": 3.337686404968787,
+   "a_boss:2": 29.982101229280154
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@split",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6982975103348683
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@split",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9094586495713517
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@split",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.371151743371136
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@split",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.9062386814303585
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@split",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7265324583659334
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@split",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9374091127392057
+  },
+  {
+   "key": "none",
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@summon",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6378845159568414
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@summon",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8219641621869758
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@summon",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2381019842872263
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@summon",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.7641501961729826
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@summon",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6787491124366607
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@summon",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8684410522635932
+  },
+  {
+   "key": "none",
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@shield",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.645663735451906
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@shield",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.860424695656504
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@shield",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2828867668959205
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@shield",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.868055416970856
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@shield",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.678035486942238
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@shield",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.896923971698772
+  },
+  {
+   "key": "none",
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@charge",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7456781648839366
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@charge",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.90612486846462
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@charge",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.281504549251176
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@charge",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.847305190621913
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@charge",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.758849913962503
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "pulse",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix@charge",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.933901825506176
+  }
+ ]
+}

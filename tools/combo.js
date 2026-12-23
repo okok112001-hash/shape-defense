@@ -15,6 +15,7 @@
    사용: node tools/combo.js [--n 120] [--pick 1] [--g 2] [--seeds 4] [--wn 10] [--from 1] [--tag 이름]
            --pick 2 = 칸마다 후보 둘 중 그 무기에 값이 큰 것 (잘 맞는 것을 고르는 플레이어)
          node tools/combo.js --one                  빌드 대신 항목을 하나씩 (대응표의 값이 시험장에서도 맞나. 조합 검사가 이 결과를 읽어 '하나씩의 차이'와 '합칠 때의 차이'를 나눔)
+         node tools/combo.js --one --ids a_mob,light   그 항목만 다시 재서 combo_one.json 의 줄을 바꿈 (T53d3)
          node tools/combo.js --show [--one | --tag 이름]     측정 없이 표만
    결과: tools/combo[_이름].json · combo_report[_이름].txt */
 const { Worker, isMainThread, parentPort } = require('worker_threads');
@@ -36,8 +37,11 @@ function pool(C, N, t, g) {   // 무기 t 에 달 수 있고 값이 있는 항�
 // 칸 배치: 무기 격차 표(wgap.json)에서 고른 그 다섯 무기의 가장 좋은 배치 (나쁜 배치면 새는 레인이 병목이라 레인을 넓히는 항목이 부푼다)
 let ARR = null;
 function arrange(ts) { if (!ARR) { const f = path.join(__dirname, 'wgap.json'); ARR = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).arr : {}; } return ARR[ts.slice().sort().join(',')] || ts; }
-// 하나씩 재기(--one): 팀 넷(무기마다 2~3번)에 항목 하나만, 달 수 있는 칸 모두에
-const ONE_TEAMS = [['blaster', 'shotgun', 'laser', 'pulse', 'tesla'], ['blaster', 'mortar', 'tesla', 'rail', 'acid'], ['shotgun', 'laser', 'mortar', 'rail', 'pulse'], ['blaster', 'laser', 'pulse', 'acid', 'shotgun']];
+// 하나씩 재기(--one): 팀 다섯(무기마다 2~3번)에 항목 하나만, 달 수 있는 칸 모두에
+const ONE_TEAMS = [['blaster', 'drone', 'laser', 'pulse', 'rail'], ['blade', 'blaster', 'mortar', 'pulse', 'shotgun'], ['blade', 'cloud', 'laser', 'mortar', 'tesla'], ['acid', 'cloud', 'pulse', 'rail', 'shotgun'], ['acid', 'blaster', 'drone', 'shotgun', 'tesla']];   // T53d3: 무기 11종이 2~3번씩 (wgap.js 의 66팀 가운데)
+// 빌드의 다섯 무기: 배치를 아는 wgap.js 의 고른 팀(66팀, 11종이 30번씩) 가운데 하나 (T53d3. 그 밖의 다섯은 좋은 배치를 몰라 새는 레인이 병목이 된다)
+let TL = null;
+function teamList() { if (!TL) { const f = path.join(__dirname, 'wgap.json'), j = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; TL = [...new Set((j.res || []).map((q) => q.team.slice().sort().join(',')))].sort().filter((k) => j.arr && j.arr[k]); } return TL; }
 function oneBuilds(C, N, g) {
   const out = [], ids = C.WEAPON_PART_IDS.concat(Object.keys(C.AUGS).filter((id) => C.AUGS[id].for === 'all' && C.AUGS[id].pool !== false)).filter((id) => !SKIP.includes(id));
   ONE_TEAMS.forEach((T, ti) => { const ts = arrange(T), P = ts.map((t) => pool(C, N, t, g));
@@ -50,7 +54,8 @@ function oneBuilds(C, N, g) {
 function build(C, N, seed, o) {
   const R = rng(seed), types = C.WEAPON_IDS.slice();
   for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
-  return arrange(types.slice(0, 5)).map((t) => {
+  const TS = teamList();
+  return arrange(TS.length ? TS[Math.floor(R() * TS.length)].split(',') : types.slice(0, 5)).map((t) => {
     const P = pool(C, N, t, o.g), take = (xs) => {
       xs = xs.slice(); const out = [];
       while (out.length < 3 && xs.length) {
@@ -104,7 +109,7 @@ function items(st, lam) {   // 릿지 회귀: 나머지 d = Σ (그 항목이 �
   const res = Z.map((r, k) => st.rows[k].d - m - r.reduce((a, v, j) => a + v * b[j], 0)), s2 = res.reduce((a, v) => a + v * v, 0) / Math.max(1, st.rows.length - n);
   return { list: ids.map((id, i) => ({ id, b: b[i], t: b[i] / Math.sqrt(s2 * I[i][i]), n: X.reduce((a, r) => a + r[i], 0) })), left: Math.sqrt(s2) };
 }
-// 하나씩 잰 결과: 항목마다 { real, tab (팀 넷의 ln 세기 평균), c (한 칸에 달 때마다 표와의 ln 차이) }
+// 하나씩 잰 결과: 항목마다 { real, tab (팀들의 ln 세기 평균), c (한 칸에 달 때마다 표와의 ln 차이) }
 function ones(J1) {
   const M = {};
   for (const r of J1.rows) { if (r.m.real == null || r.m.sum == null || r.m.none == null) continue; const k = r.b.filter((w) => w.parts.length + w.augs.length).length; (M[r.id] = M[r.id] || []).push({ y: r.m.real - r.m.none, s: r.m.sum - r.m.none, k }); }
@@ -154,7 +159,8 @@ if (isMainThread && require.main === module) {
     const rows = [], jobs = [], seeds = Array.from({ length: o.seeds }, (_, i) => i + 1);
     if (ONE) {   // 맨 무기(none)는 팀마다 한 번만
       o.from = 0; const base = {};
-      oneBuilds(C, N, o.g).forEach((q, i) => { rows.push({ i, id: q.id, ti: q.ti, b: q.b, m: {} }); for (const arm of ['none', 'real', 'sum']) if (arm !== 'none' || base[q.ti] == null) { if (arm === 'none') base[q.ti] = i; jobs.push({ i, arm, b: q.b, wn: o.wn, seeds }); } });
+      const IDS = arg('ids') ? arg('ids').split(',') : null;
+      oneBuilds(C, N, o.g).filter((q) => !IDS || IDS.includes(q.id)).forEach((q, i) => { rows.push({ i, id: q.id, ti: q.ti, b: q.b, m: {} }); for (const arm of ['none', 'real', 'sum']) if (arm !== 'none' || base[q.ti] == null) { if (arm === 'none') base[q.ti] = i; jobs.push({ i, arm, b: q.b, wn: o.wn, seeds }); } });
     } else for (let i = o.from; i < o.from + o.n; i++) { const b = build(C, N, i, o); rows.push({ i, b, m: {} }); for (const arm of ARMS) jobs.push({ i, arm, b, wn: o.wn, seeds }); }
     let next = 0, done = 0; const t0 = Date.now();
     for (let q = 0; q < Math.min(os.cpus().length, jobs.length); q++) {
@@ -165,6 +171,7 @@ if (isMainThread && require.main === module) {
         if (done % 40 === 0) process.stderr.write(`[${done}/${jobs.length}] ${((Date.now() - t0) / 60000).toFixed(1)}분\n`);
         if (done === jobs.length) {
           if (ONE) for (const r of rows) if (r.m.none == null) r.m.none = rows.find((x) => x.ti === r.ti && x.m.none != null).m.none;
+          if (ONE && arg('ids') && fs.existsSync(F)) { const old = JSON.parse(fs.readFileSync(F, 'utf8')).rows, has = new Set(rows.map((r) => r.id + r.ti)); rows.push(...old.filter((r) => !has.has(r.id + r.ti))); }
           const J = { at: new Date().toLocaleDateString('sv'), one: ONE || undefined, o, rows }; fs.writeFileSync(F, JSON.stringify(J) + '\n'); out(J); }
         feed();
       });

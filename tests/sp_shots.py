@@ -21,6 +21,7 @@ async def run(b, TH):
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
     await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500)
+    if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(250); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)   # 시작 무기 고르기
     ev, wait = pg.evaluate, pg.wait_for_timeout
     pre = f'{TH}{"_rm" if RM else ""}_'
     y0 = await ev("document.getElementById('weapons').getBoundingClientRect().top") - 66
@@ -63,7 +64,7 @@ async def run(b, TH):
       S.base.parts[0]={kind:'p',id:'heart',g:3};S.base.parts[1]={kind:'p',id:'medal',g:3};S.slots[2].parts[1]={kind:'p',id:'mimic',g:3};S.slots[2].parts[2]={kind:'p',id:'heat',g:2};Core.dirty(S.slots[2]);
       S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.invDirty=true;})()""")
     await wait(3200); await shot('9_inv')
-    check(await ev("document.querySelectorAll('#bottom .spm').length") == await ev("Core.SP_IDS.length"), f'{TH}: 인벤토리 특별 파츠마다 출처 표시')
+    check(await ev("document.querySelectorAll('#bottom .spm').length") == await ev("Core.S.inv.filter(p=>p&&p.kind==='p'&&Core.PARTS[p.id].sp).length"), f'{TH}: 인벤토리 특별 파츠마다 출처 표시')
     check(await ev("document.getElementById('spCv').hidden"), f'{TH}: 정비 때 무기 칸 그림 없음')
     await pg.tap('#forgeBtn'); await wait(500); await ev("document.querySelector('[data-fw=\"2\"]').click()"); await wait(500); await shot('a_forge_w', True)
     await ev("[...document.querySelectorAll('.fg-tabs button')][1].click()"); await wait(500); await shot('b_forge_b', True)

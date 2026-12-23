@@ -1,0 +1,1979 @@
+{
+ "W": "rail",
+ "WN": 10,
+ "N": 4,
+ "EV": "",
+ "waves": [
+  "mix",
+  "heavy",
+  "fast",
+  "swarm",
+  "focus",
+  "line",
+  "elite"
+ ],
+ "R": {
+  "mix": {
+   "glass:1": {
+    "lnR": 0.09383098085149122,
+    "eq": 22.878406702095354
+   },
+   "glass:2": {
+    "lnR": 0.1489948993539989,
+    "eq": 40.200062503098735
+   },
+   "glass:3": {
+    "lnR": 0.24563233996575917,
+    "eq": 77.18464162946177
+   },
+   "boom:2": {
+    "lnR": 0.07731324150074004,
+    "eq": 18.501690537937463
+   },
+   "boom:3": {
+    "lnR": 0.192503512345076,
+    "eq": 55.785182514241846
+   }
+  },
+  "heavy": {
+   "glass:1": {
+    "lnR": 0.052947957839262205,
+    "eq": 14.006821155179328
+   },
+   "glass:2": {
+    "lnR": 0.10348250286115013,
+    "eq": 29.40244185249419
+   },
+   "glass:3": {
+    "lnR": 0.22742279679121324,
+    "eq": 78.43433658270634
+   },
+   "boom:2": {
+    "lnR": 0.07848406517918782,
+    "eq": 21.44729159493115
+   },
+   "boom:3": {
+    "lnR": 0.18790483955144754,
+    "eq": 61.06005628159221
+   }
+  },
+  "fast": {
+   "glass:1": {
+    "lnR": 0.0025473605531280974,
+    "eq": 11.326470438328219
+   },
+   "glass:2": {
+    "lnR": 0.006654731496963606,
+    "eq": 29.30962113094211
+   },
+   "glass:3": {
+    "lnR": 0.018972562103455548,
+    "eq": 75.89471090309523
+   },
+   "boom:2": {
+    "lnR": 0.09830343783290685,
+    "eq": 30812.6738336102
+   },
+   "boom:3": {
+    "lnR": 0.2683088545908636,
+    "eq": 3210012166.411941
+   }
+  },
+  "swarm": {
+   "glass:1": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:3": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:3": {
+    "lnR": null,
+    "eq": null
+   }
+  },
+  "focus": {
+   "glass:1": {
+    "lnR": 0.00782704703073156,
+    "eq": 1.596690841306958
+   },
+   "glass:2": {
+    "lnR": 0.04311854134240489,
+    "eq": 9.118636177829064
+   },
+   "glass:3": {
+    "lnR": 0.10987260229386031,
+    "eq": 24.902818002128058
+   },
+   "boom:2": {
+    "lnR": 0.08957330911210848,
+    "eq": 19.875443275425674
+   },
+   "boom:3": {
+    "lnR": 0.1483926636855437,
+    "eq": 37.19159797569387
+   }
+  },
+  "line": {
+   "glass:1": {
+    "lnR": 0.06588384058471908,
+    "eq": 27.791966899259958
+   },
+   "glass:2": {
+    "lnR": 0.0967307390996428,
+    "eq": 43.206704419996946
+   },
+   "glass:3": {
+    "lnR": 0.16558958833026427,
+    "eq": 84.65937401908693
+   },
+   "boom:2": {
+    "lnR": 0.06537992912727919,
+    "eq": 27.554441328818278
+   },
+   "boom:3": {
+    "lnR": 0.16385795498303057,
+    "eq": 83.48259126096033
+   }
+  },
+  "elite": {
+   "glass:1": {
+    "lnR": 0.02374703581204285,
+    "eq": 12.477636024441585
+   },
+   "glass:2": {
+    "lnR": 0.08857678491598531,
+    "eq": 39.787477805028004
+   },
+   "glass:3": {
+    "lnR": 0.19221935888070485,
+    "eq": 82.44531358538347
+   },
+   "boom:2": {
+    "lnR": 0.06186811265473091,
+    "eq": 30.5153412302722
+   },
+   "boom:3": {
+    "lnR": 0.188120263588051,
+    "eq": 80.53364403298231
+   }
+  },
+  "avg": {
+   "glass:1": null,
+   "glass:2": null,
+   "glass:3": null,
+   "boom:2": null,
+   "boom:3": null
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.511448713106732
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6130760223967577
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0165588685089846
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.807077266027854
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6052796939582232
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.660443612460731
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.757081053072491
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.588761954607472
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.703952225451808
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.5716760760591435
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6618062691866227
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8431121551748375
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.079992903428832
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6246240338984057
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6751585789202936
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7990988728503567
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6501601412383313
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.759580915610591
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7238130822574096
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7291107862907222
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7479274218313128
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7581293663930575
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7263604428105377
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.730467813754373
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.742785644360865
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8221165200903164
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.992121936848273
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.1341605724031916
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.1246355461441895
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.666594300894499
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.776851199413424
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.969447757843474
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.269282510925316
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6744213479252306
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.709712842236904
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7764669031883593
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7561676100066075
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8149869645800427
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6408546418014756
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7007552186437866
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8280599975904783
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0673986675547327
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7067384823861946
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7375853809011184
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.80644423013174
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7062345709287547
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.804712596784506
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.647070430791123
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6921359819247024
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8750402504692887
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2229013228765773
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.670817466603166
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7356472157071083
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.839289789671828
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.708938543445854
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "blaster",
+    "drone",
+    "rail",
+    "pulse",
+    "laser"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.835190694379174
+  }
+ ]
+}

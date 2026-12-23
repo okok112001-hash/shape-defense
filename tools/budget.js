@@ -255,7 +255,7 @@ function check(C, all) {
 // 파츠·증강 (T52): 표에 옮기지 않고 판정 도구를 그대로 불러 모은다. 무기 것은 대응표(ntable.js, 측정), 기지 것은 계산기(value.js)
 //   OKAY = 밖이지만 그대로 두기로 정한 칸 (항목.등급: 까닭)
 const OKAY = { 'bbomb.3': '계산기가 못 따라가 추정으로 정함 2026-12-18 (T47j 다음, balance_log)',
-  'spread.1': '사용자 확정 2026-12-18 (T47k, 정수 2명)', 'spread.2': '사용자 확정 2026-12-18 (T47k)',
+  'spread.1': '사용자 확정 2026-12-18 (T47k, 정수 2명. 레이저 피해가 오른 뒤에도 그대로 2026-12-23)',
   'filter.0': '계산기가 못 셈, 시험장 filter_arena.js 로 잼 (T51)', 'filter.1': '계산기가 못 셈, 시험장 filter_arena.js 로 잼 (T51)' };
 function items(C) {
   const N = require('./ntable.js'), V = require('./value.js'), GR = ['일반', '희귀', '영웅', '전설'], o = { nW: 0, nB: 0, out: [], okd: [], stale: [] };
