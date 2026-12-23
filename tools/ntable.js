@@ -31,6 +31,7 @@ const GONE = { core: 't33', frost: 't39', stun: 't39', ember: 't39', knock: ['t3
 const D3OLD = { 'item_eq_t53d3_mortar.json': ['a_range', 'area', 'big', 'glass', 'a_bal'], 'item_eq_t53d3_blade.json': ['frost'] };
 // 경량 프레임(보스 -30 → -20%)·제압 사격(둘째 옵션 공격력, 사용자 2026-12-23): 바뀐 뒤에 잰 파일만
 const D3B = ['light', 'a_mob'], D3BF = ['item_eq_t53d3b1.json', 'item_eq_t53d3b1m.json', 'item_eq_t53d3b2.json', 'item_eq_t53d3b2m.json'];
+const T71F = ['a', 'm', 'r', 'p', 'c', 'd'].map((x) => `item_eq_t71${x}.json`);   // T71: 궁합 증강 5종을 올린 뒤 (제압 사격은 둘째 수치도 바뀜)
 const NEWER = ['t47j'];   // 기구가 바뀐 뒤에 잰 파일 (GONE 의 모든 항목에 대해 최신)
 const gone = (id, f) => GONE[id] && !/t53[cd]\d_/.test(f) && ![].concat(GONE[id], NEWER).some((x) => f.includes(x));   // T33c: 코어 증폭기가 공명형(양옆 칸)으로 바뀜. 파일 이름에 이 글자가 든 측정(item_eq_t33*)만 쓴다.
 //   T33c2: 기절·얼림·밀치기에 누적 제어 내성이 생겨 냉각탄·충격 장치·충격탄은 그 뒤 측정(t33_c*)만, 냉각수 탱크는 냉각탄 영웅을 숙주로 단 측정(t33_cc, item_eq --with frost:2)만
@@ -71,7 +72,7 @@ SRC.acid = { team: 'X2:acid', files: ['item_eq_t53d3_acid.json', 'item_eq_t53d3_
 for (const t of ['shotgun', 'pulse']) SRC[t].files.push('item_eq_t53d3_h.json');   // T53d3 영웅 확인: 예전과 같아(평균 차 -0.5 ~ +0.9) 합쳐 평균한다
 for (const t of ['blaster', 'laser']) SRC[t].files.push('item_eq_t53d1_new.json');   // T53d1 영웅 확인: 예전과 같음
 
-for (const t of WEAPON_IDS) SRC[t].files.push(...D3BF);   // T53d3 마무리: 제압 사격·경량 프레임
+for (const t of WEAPON_IDS) SRC[t].files.push(...D3BF, ...T71F);   // T53d3 마무리: 제압 사격·경량 프레임
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
 const kindOf = (id) => (PARTS[id] ? 'part' : 'aug');
@@ -145,8 +146,8 @@ for (const t of WEAPON_IDS) {
       if (r.id === 'frost' && r.g === 3 && !/t39d|t53/.test(f)) continue;   // 냉각탄 전설 셋째 옵션이 공격력 → 얼린 적 추가 피해(t39d*)로 바뀜
       for (const id0 of [r.id, ...(ALIAS_OF[t][r.id] || [])]) {
         const [id, af] = id0.split(':'); if (af === 'w0' && r.w && r.w[r.g]) continue;
-        if (gone(id, f) || D3B.includes(id) !== D3BF.includes(f)) continue;   // 옮겨 온 예전 측정도 같은 규칙
-        if (t === 'acid' && ACID_HIT.includes(id) && !f.includes('t33_ca') && !f.includes('t42') && !f.includes('t53d3')) continue;   // T33c2: 산성 웅덩이가 적중 보정을 받게 된 뒤 측정만
+        if (gone(id, f) || !T71F.includes(f) && D3B.includes(id) !== D3BF.includes(f)) continue;   // 옮겨 온 예전 측정도 같은 규칙
+        if (t === 'acid' && ACID_HIT.includes(id) && !f.includes('t33_ca') && !f.includes('t42') && !f.includes('t53d3') && !f.includes('t71')) continue;   // T33c2: 산성 웅덩이가 적중 보정을 받게 된 뒤 측정만
       const s = r.sc.wave; if (!s || s.R == null) continue;
       const lnR = Math.log(s.R), eq = fairEq(pts, lnR); if (eq == null) continue;
       // 잡음: ln M* 의 표준오차(항목, 기준)를 환산한 폭. 값의 NOISY 배를 넘으면 그 칸 대신 같은 무기의 다른 등급 측정을 옮겨 쓴다

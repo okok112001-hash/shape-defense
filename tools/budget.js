@@ -28,8 +28,9 @@ const OP = [1, 1.15, 1.3, 1.5], RARE = 1.2;
 // 파츠·특별 파츠·기지 파츠·진화 노드의 운용 난이도 (사용자 2026-12-18, T47j). 없으면 0. 거래는 tools/ctab.js 의 OPS.
 //   3: 웨이브 중 계속 신경 씀. 2: 순발 회로(사용자: 실제로는 1.5 쯤). 1: 액티브(사신의 서약·왕수·핵탄두·반중력: 원할 때 쓰려고 기다리는 손해),
 //   무결점 훈장(오래 버텨야 득), 석판 각인기(처음에 돌을 깨야, 사용자: 1.5 쯤), 결정 배양기(퍼지길 기다림 + 끊기면 사라짐).
-//   0: 나머지(증강 전부, 거래형 포함 일반 파츠, 기지 파츠, 모방 칩, 도전자의 인장, 액티브를 키우는 하위 노드, 택일 노드)
-const OP_ITEM = { roam: 3, coil: 3, quick: 2, clutch: 1, medal: 1, slab: 1, cryst: 1, mimic: 1, wangsu: 1, nukeb: 1, antigrav: 1, onestroke: 1 };
+//   궁합 증강 5종(제압·대물·근접·저격·사거리 확장)은 1: 알맞은 무기에 뜨는 것 자체를 난이도로 봄, 고출력보다 세야 고르는 뜻이 있음 (사용자 2026-12-23, T71). 어느 무기에나 비슷한 증강은 0
+//   0: 나머지(그 밖의 증강, 거래형 포함 일반 파츠, 기지 파츠, 모방 칩, 도전자의 인장, 액티브를 키우는 하위 노드, 택일 노드)
+const OP_ITEM = { roam: 3, coil: 3, quick: 2, clutch: 1, medal: 1, slab: 1, cryst: 1, mimic: 1, wangsu: 1, nukeb: 1, antigrav: 1, onestroke: 1, a_mob: 1, a_boss: 1, a_close: 1, a_far: 1, a_range: 1 };
 const opOf = (id) => OP_ITEM[id] || 0, opMul = (id) => OP[opOf(id)];
 const KIND = { weapon: '무기', boss: '보스', wave: '웨이브 종류', chal: '도전 조건', pact: '거래', reward: '보상' };
 // 처음 목표 (새 줄을 만들 때). null = 목표 안 정함

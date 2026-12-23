@@ -69,7 +69,7 @@ async def run(b, TH):
     await tap('#forgeBtn'); await tap('[data-fw="3"]'); await tap('.fpt.empty')
     rows = await ev("[...document.querySelectorAll('[data-wput]')].map(e=>({i:+e.dataset.wput,fit:e.classList.contains('fit')&&!!e.querySelector('.fitic')}))")
     fit_ids = sorted([r['i'] for r in rows if r['fit']])
-    want = await ev("[...Core.S.inv.keys()].filter(i=>{const it=Core.S.inv[i];return it&&it.kind==='p'&&!Core.PARTS[it.id].base&&Core.partFits(it.id,'laser');})")
+    want = await ev("[...Core.S.inv.keys()].filter(i=>{const it=Core.S.inv[i];return it&&it.kind==='p'&&!Core.PARTS[it.id].base&&Core.partPicks(it.id,'laser');})")
     check(fit_ids == sorted(want) and 4 in fit_ids and 0 not in fit_ids, f'{TH}: 대장간 파츠 고르기(레이저) 반짝임 줄 {fit_ids} (표 {want})')
     await shot('forge_laser', 0)
     await tap('[data-act=wpickBack]'); await tap('[data-act=wclose]')
