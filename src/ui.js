@@ -801,7 +801,7 @@ const FXW = [
   ['화상 피해·시간', 'burn', 1], ['얼림 시간', 'freeze', 1],
   ['재화 획득', 'gold', 1], ['재화', 'gold', 1], ['상점 가격', 'gold', -1], ['용해로 게이지', 'gauge', 1],
   ['성공률', 'luck', 1], ['확률', 'luck', 1], ['블록 지속', 'cd', -1], ['설치 간격', 'cd', -1], ['능력을 쓰는 간격', 'cd', 1], ['줄 유지', 'cd', 1],
-  ['때리는 적', 'cap', 1], ['처음 노리는 적', 'cap', 1], ['연쇄', 'cap', 1],
+  ['최대 마리 수', 'cap', 1], ['처음 노리는 적', 'cap', 1], ['연쇄', 'cap', 1],
   ['적 체력', 'hp', -1], ['적 이동 속도', 'rate', -1],
   ['줄 피해', 'dmg', 1], ['피해', 'dmg', 1],
 ];
@@ -868,14 +868,16 @@ function fxSplit(s) {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 // mode block: 효과마다 줄을 나눔 (카드·창), line: 한 줄 글 그대로 (알림 등 좁은 곳). prev: 견줄 앞 글, tone: 좋은·나쁜 값 색
+// mode diff: block 과 같되 앞 글(prev)에도 똑같이 있는 줄은 뺀다 (스킬의 다음 랭크, 사용자 2026-12-23)
 function fxHtml(s, mode = 'block', prev = null, tone = true) {
   if (!s) return '';
+  const df = mode === 'diff'; if (df) mode = 'block';
   const mk = () => ({ n: 0, t: [], pt: null, tone });
   const L = mode === 'block' ? fxSplit(s) : [s], P = prev && mode === 'block' ? fxSplit(prev) : prev ? [prev] : null;
   let pt = null;
   if (P) { const q = mk(); P.forEach((x) => fxText(x, q)); pt = q.t; }
   const o = mk(); o.pt = pt;
-  return mode === 'block' ? L.map((x) => `<span class="fxl">${oddsLine(x) || fxText(x, o)}</span>`).join('') : fxText(s, o);
+  return mode === 'block' ? L.map((x) => [x, `<span class="fxl">${oddsLine(x) || fxText(x, o)}</span>`]).filter(([x]) => !df || !P || !P.includes(x)).map((x) => x[1]).join('') : fxText(s, o);
 }
 function picHtml(p) { return `<span class="pic g${p.g}${C.PARTS[p.id].base ? ' bp' : ''}">${partIcon(p.id, 26)}${spMark(p.id)}</span>`; }
 function partRow(p, attr, selected, fit, tag = '') {   // fit: 이 무기와 잘 맞는 파츠 (파츠 추천), tag: 오른쪽 위 표식 (승급)
@@ -1314,7 +1316,7 @@ function bossRewards(list) {
 function itemInfo(it) {
   if (it.kind === 'w') { const d = C.WEAPONS[it.type]; return `<b style="color:${d.color}">${d.name} ${lvTxt(it)}</b> ${d.desc}`; }
   if (it.kind === 'p') return (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + partLine(it);   // 전장 카드는 줄글 그대로 (높이가 늘면 정비 카드의 버튼과 겹침)
-  if (it.kind === 't') return `<b class="itag">황금 티켓</b> ${'쓰면 다음 보스가 황금체가 됩니다.'}`;
+  if (it.kind === 't') return `<b class="itag">황금 티켓</b> ${'다음 보스가 황금체가 됨'}`;
   if (it.kind === 'i') return `<b class="itag">${itemName(it)}</b> ${fxHtml(C.ITEMS[it.id].d(it), 'line')}`;
   return '';
 }
@@ -1329,7 +1331,7 @@ function oddsPct() {
 function fInfoItem(it) {
   let pic, nm, ds;
   if (it.kind === 'p') { pic = picHtml(it); nm = (isBasePart(it) ? '<b class="btag">기지 파츠</b> ' : '') + `<b class="g${it.g}">[${GR[it.g]}] ${C.PARTS[it.id].name}</b>`; ds = pDesc(it); }
-  else if (it.kind === 'i' || it.kind === 't') { pic = `<span class="pic ip">${itemPicN(it, 26)}</span>`; nm = `<b class="itag">${itemName(it)}</b>`; ds = it.kind === 't' ? '쓰면 다음 보스가 황금체가 됩니다.' : fxHtml(C.ITEMS[it.id].d(it)); }
+  else if (it.kind === 'i' || it.kind === 't') { pic = `<span class="pic ip">${itemPicN(it, 26)}</span>`; nm = `<b class="itag">${itemName(it)}</b>`; ds = it.kind === 't' ? '다음 보스가 황금체가 됨' : fxHtml(C.ITEMS[it.id].d(it)); }
   else return itemInfo(it);
   return `<div class="fi-h">${pic}<span class="fi-n">${nm}</span></div><div class="fi-d">${ds}</div>`;
 }
@@ -2383,28 +2385,28 @@ function skFoot(w) {
 }
 // 형태 소개 (T37 의 가지 소개에서. 진화 창). 키는 '무기:형태 이름'
 const SK_BRD = {
-  'blaster:탄막': '탄띠를 채웠다가 한꺼번에 쏟아붓는 연사. 쉬는 동안 달아오른 포신이 열을 뿜게 하거나, 탄띠를 길게 늘려 오래 쏟아붓습니다.',
-  'blaster:기폭': '탄이 맞을 때마다 빛 파편이 박히고, 가득 차면 터집니다. 파편이 이웃 적에게 옮겨 붙어 연달아 터집니다.',
-  'shotgun:강타': '몇 발마다 무거운 슬러그탄이 레인을 꿰뚫고 적을 밀어냅니다. 운이 좋으면 적을 전장 밖으로 날려 버립니다.',
-  'shotgun:함정': '사거리 안에 지뢰를 깔아 다가오는 적을 맞이합니다. 터진 지뢰는 작은 지뢰를 흩뿌리고, 끝에는 크레모아가 됩니다.',
-  'laser:끈질긴 빛': '빔이 오래 남아 한 적을 끈질기게 지집니다. 오래 지질수록 세지고, 끝에는 빔이 꺼지지 않습니다.',
-  'laser:프리즘': '빔이 뚫은 적마다 갈라져 옆 레인을 때립니다. 하늘의 거울이 먼 레인에 빔을 내리꽂고, 끝에는 무지개가 모든 레인을 덮습니다.',
-  'pulse:특이점': '무기 둘레의 역장이 적을 앞으로 끌어 모읍니다. 모인 적을 한 점으로 짓눌러 터뜨리거나, 직접 튕겨 날려 보냅니다.',
-  'pulse:보루': '파동 범위에 막을 쳐 기지를 지킵니다. 막이 피해를 막아 주고, 시간 물결로 다른 무기를 빠르게 합니다.',
-  'mortar:초토화': '무기 칸을 두 번 눌러 핵탄두를 쏩니다. 충격파로 적을 밀어내고, 더 자주 쏘거나 낙진 구름을 남깁니다.',
-  'mortar:땅울림': '포탄이 터진 자리에서 땅이 갈라져 넓게 때립니다. 전장 전체를 흔들어 적을 멈춰 세우거나, 박혔다가 늦게 크게 터뜨립니다.',
-  'tesla:갈래 번개': '번개가 더 많은 적에게 옮겨 가고, 옮겨 갈 때 덜 약해집니다. 처음부터 여러 적을 노리기도 합니다.',
-  'tesla:떠돌이 번개': '천천히 떠가는 번개 구체를 띄워 둘레를 지집니다. 구체가 둘로 갈라져 터지거나, 적을 삼키며 커집니다.',
-  'rail:표적': '레이저로 한 적을 고정해 쓰러질 때까지 노립니다. 맞을수록 그 적은 모든 무기에게 약해지고 금이 갑니다.',
-  'rail:연쇄 처치': '적을 잡고 남은 피해가 다음 적에게 넘어갑니다. 잡을수록 다음 저격이 빨라져 잇달아 사냥합니다.',
-  'acid:녹아내림': '부식 한 겹마다 받는 피해가 더 커집니다. 약해진 적은 웅덩이에서 녹아 버리고, 무기 칸을 두 번 눌러 왕수를 뿌립니다.',
-  'acid:살아 있는 산': '웅덩이에서 점액 덩이가 기어 나와 적에게 달라붙습니다. 덩이는 번식하고, 모이면 대왕 점액이 됩니다.',
-  'blade:발도': '힘을 모았다가 크게 한 번 벱니다. 벤 선이 전장 끝까지 날아가고, 시간을 늦춰 손가락으로 그은 길대로 적을 가릅니다.',
-  'blade:난무': '두 자루로 쉬지 않고 벱니다. 칼바람이 앞으로 흩날리고, 회오리를 일으키거나 기지 앞의 적을 쳐서 돌려보냅니다.',
-  'drone:편대': '날쌘 드론이 여럿 떠올라 저마다 적을 쫓습니다. 한 적을 둘러싸고 쏘거나, 지원 드론을 불러 한꺼번에 쏟아붓습니다.',
-  'drone:모함': '크고 느린 드론이 큰 탄을 쏩니다. 적을 광선으로 붙잡고, 작은 드론을 내보내고, 옆 무기에 보급을 떨어뜨립니다.',
-  'cloud:폭풍': '구름이 둘레의 적에게 벼락을 떨어뜨리고, 그 자리에 전기장이 남습니다. 끝에는 커다란 먹구름이 되어 벼락이 잦아집니다.',
-  'cloud:궂은 날씨': '비가 산성비로 바뀌어 적을 모든 무기에 약하게 만듭니다. 가끔 폭우를 쏟아붓고, 그치면 불어난 물이 적을 밀어냅니다.',
+  'blaster:탄막': '쉬지 않고 쏟아붓습니다. 탄띠를 늘려 더 오래 쏘거나, 재장전하는 동안 열을 뿜습니다.',
+  'blaster:기폭': '맞을 때마다 파편이 박히고, 가득 차면 터집니다. 이웃 적에게 옮겨 가 연달아 터집니다.',
+  'shotgun:강타': '무거운 슬러그탄이 레인을 꿰뚫고 적을 밀어냅니다. 운이 좋으면 전장 밖으로 날려 버립니다.',
+  'shotgun:함정': '다가오는 길에 지뢰를 깝니다. 작은 지뢰로 흩어지다가, 끝에는 크레모아가 됩니다.',
+  'laser:끈질긴 빛': '빔이 오래 남아 한 적을 지집니다. 지질수록 세지고, 끝에는 꺼지지 않습니다.',
+  'laser:프리즘': '빔이 적을 뚫을 때마다 갈라져 옆 레인을 때립니다. 끝에는 모든 레인을 덮습니다.',
+  'pulse:특이점': '역장으로 적을 한곳에 끌어 모읍니다. 모인 적을 짓눌러 터뜨리거나 튕겨 날립니다.',
+  'pulse:보루': '막을 쳐 기지를 지킵니다. 시간 물결로 다른 무기를 빠르게 합니다.',
+  'mortar:초토화': '핵탄두로 넓게 쓸어버립니다. 더 자주 쏘거나, 터진 자리에 낙진을 남깁니다.',
+  'mortar:땅울림': '포탄이 터진 자리에서 땅이 갈라집니다. 전장 전체를 흔들거나, 늦게 더 크게 터뜨립니다.',
+  'tesla:갈래 번개': '번개가 더 많은 적에게, 덜 약해지며 옮겨 갑니다. 처음부터 여러 적을 노리기도 합니다.',
+  'tesla:떠돌이 번개': '천천히 떠가는 번개 구체를 띄웁니다. 둘로 갈라져 터지거나, 적을 삼키며 커집니다.',
+  'rail:표적': '한 적을 고정해 쓰러질 때까지 노립니다. 맞을수록 그 적은 모든 무기에게 약해집니다.',
+  'rail:연쇄 처치': '처치하고 남은 피해가 다음 적에게 넘어갑니다. 잡을수록 다음 저격이 빨라집니다.',
+  'acid:녹아내림': '부식을 더 독하게 만듭니다. 약해진 적은 웅덩이에서 녹고, 튼튼한 적에게는 왕수를 뿌립니다.',
+  'acid:살아 있는 산': '웅덩이에서 점액 덩이가 나와 적에게 달라붙습니다. 불어난 덩이가 모이면 대왕 점액이 됩니다.',
+  'blade:발도': '힘을 모아 크게 한 번 벱니다. 벤 선이 전장 끝까지 날아가고, 손가락으로 그은 대로 베기도 합니다.',
+  'blade:난무': '두 자루로 쉬지 않고 벱니다. 회오리를 일으키거나, 기지 앞의 적을 쳐서 돌려보냅니다.',
+  'drone:편대': '날쌘 드론 여럿이 저마다 적을 쫓습니다. 한 적을 둘러싸거나, 지원 드론을 불러 함께 쏩니다.',
+  'drone:모함': '크고 느린 드론이 큰 탄을 쏩니다. 작은 드론을 내보내고, 옆 무기에 보급을 떨어뜨립니다.',
+  'cloud:폭풍': '구름이 벼락을 떨어뜨리고, 그 자리에 전기장이 남습니다. 끝에는 먹구름이 되어 벼락이 잦아집니다.',
+  'cloud:궂은 날씨': '산성비로 적을 모든 무기에 약하게 만듭니다. 폭우가 그치면 불어난 물이 적을 밀어냅니다.',
 };
 // 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
 function skAltIds(w, id) {
@@ -2447,7 +2449,7 @@ function skillHtml(intro) {   // intro: 포인트를 받아 떠오르며 나타�
   if (i.reason === 'alt') rows = `<dt class="req">잠김</dt><dd class="req">${eulReul(C.skillInfo(w, i.alt).name)} 골라 찍을 수 없습니다</dd>` + (nxt ? `<dt>1랭크</dt><dd class="dim">${fxHtml(nxt)}</dd>` : '');
   else if (i.locked) rows = `<dt class="req">잠김</dt><dd class="req">${eulReul(prev.name)} ${prev.max}/${prev.max}까지 찍으면 열립니다 <span>(지금 ${prev.rank}/${prev.max})</span></dd>` + (nxt ? `<dt>1랭크</dt><dd class="dim">${fxHtml(nxt)}</dd>` : '');
   else if (i.rank >= i.max) rows = `<dt>지금</dt><dd>${fxHtml(cur)}</dd><dt></dt><dd class="dim mx">최대 랭크</dd>`;
-  else rows = `<dt>지금</dt><dd class="${i.rank ? '' : 'dim'}">${i.rank ? fxHtml(cur) : '아직 찍지 않음'}</dd><dt class="nx">다음</dt><dd class="nx">${fxHtml(nxt, 'line', cur || null)}</dd>`;
+  else rows = `<dt>지금</dt><dd class="${i.rank ? '' : 'dim'}">${i.rank ? fxHtml(cur) : '아직 찍지 않음'}</dd><dt class="nx">다음</dt><dd class="nx">${fxHtml(nxt, 'diff', cur || null)}</dd>`;
   const pips = i.max === 1 ? `<span class="skpips one"><i class="${i.rank ? 'on' : ''}"></i></span>` : `<span class="skpips">${Array.from({ length: i.max }, (_, j) => `<i class="${j < i.rank ? 'on' : ''}"></i>`).join('')}</span>`;
   const noPt = !i.can && !i.locked && i.rank < i.max;   // 포인트가 없을 때는 버튼 글로 알린다 (설명 칸 높이를 고정해 두었으므로 줄을 늘리지 않는다)
   return `<div class="modal skm${intro ? ' skrise' : ''}" style="--wc:${d.color}">${head}
@@ -3017,24 +3019,26 @@ function bossSvg(t) {
   }
   return `<svg viewBox="-36 -36 72 72" width="40" height="40" aria-hidden="true">${g}</svg>`;
 }
-const BOSS_HELP = {
-  giant: ['세 레인을 차지할 만큼 크고 체력이 아주 많습니다.', '옆 레인 무기도 맞힐 수 있으니 여러 무기로 함께 때리세요.'],
-  split: ['쓰러뜨리면 양옆 레인 둘로 갈라지고, 그 둘이 또 둘씩 갈라집니다.', '여러 레인으로 퍼지니 바깥쪽 무기도 이어 두세요.'],
-  summon: ['화살촉, 뱀, 회전 세 가지 대형으로 졸개를 불러냅니다. 부른 졸개는 속이 꽉 차 있습니다.', '졸개가 쌓이기 전에 범위 공격 무기로 쓸어내세요.'],
-  jammer: [`블록 하나를 봉쇄합니다. 봉쇄 블록과 이어진 무기는 이어져 있는 동안 쏘지 못합니다. 봉쇄는 ${C.SEAL.dur}초 뒤 풀리고, 잠시 뒤 다른 블록에 다시 걸립니다.`, '봉쇄 블록을 밀어서 무기 줄에서 떼어 내세요. 봉쇄는 블록과 함께 옮겨집니다.'],
-  shield: [`${C.SHLD.open}초 동안 무방비로 있다가, 그동안 가장 많이 때린 무기를 ${C.SHLD.up}초 동안 방패로 완전히 막습니다. 이것을 되풀이합니다.`, '막힌 무기 대신 다른 무기에 블록을 이으세요.'],
-  jumble: [`블록판의 가로나 세로 한 줄을 골라 깜빡여 알린 뒤(${C.AB_WARN}초) 그 줄의 블록을 모두 새 블록으로 바꿉니다.`, '예고된 줄에 기대지 않게 다른 줄로 이어 두고, 바뀐 뒤 다시 이으세요.'],
-  corrode: [`블록 하나를 골라 알린 뒤(${C.RUST.warn}초) 부식시킵니다. 부식 블록과 이어진 무기는 공격력이 ${Math.round(C.RUST.cut * 100)}% 줄고, 부식은 ${C.RUST.spread}초마다 닿아 있는 같은 종류 블록으로 번집니다.`, '부식 블록을 같은 종류에서 떼어 내면 잠시 뒤 사라집니다.'],
-  charge: [`다른 보스보다 빠르고, ${C.CHASE.every}초마다 자기를 가장 적게 때린 무기의 레인으로 옮겨 갑니다.`, '빛나는 레인으로 곧 옮겨 갑니다. 그 무기에 블록을 이어 두세요.'],
-  stone: [`블록 하나를 골라 알린 뒤(${C.AB_WARN}초) 그 칸의 블록을 돌로 굳힙니다. 돌은 옮길 수 없고 이어지지 않습니다. 돌이 생길 때 망치 블록이 하나 함께 생기고, 망치 블록을 돌 쪽으로 밀면 돌이 깨져 둘 다 원래 블록으로 돌아옵니다. 망치 블록은 원래 블록처럼 이어집니다.`, '예고된 칸의 블록은 빼 두세요. 망치는 아무 돌이나 깰 수 있습니다.'],
-  ghost: [`블록 하나를 골라 알린 뒤(${C.GHOST.warn}초) 망령 블록으로 만듭니다. 망령 블록과 이어진 무기는 이어져 있는 동안 적을 공격하는 대신 회복시킵니다(보스 자신도). 망령은 ${C.GHOST.dur}초 뒤 사라지고, 잠시 뒤 다른 블록에 다시 생깁니다.`, '망령 블록(예고 포함)을 밀어서 무기 줄에서 떼어 내세요. 망령은 블록과 함께 옮겨집니다.'],
-  gold: ['맞힐 때마다 깎은 만큼 재화가 나옵니다. 쓰러뜨리면 전설 파츠. 있는 동안 블록판에 황금 블록이 생깁니다. 황금 블록은 어느 무기에나 이어집니다.', `황금 블록을 무기에 이을수록 황금체에게 주는 피해가 커집니다(하나마다 +${Math.round(C.GOLD.blkDmg * 100)}%).`],
-  scale: [`${C.SCALE_T}초마다 해와 일식이 바뀝니다. 일식일 때는 피해를 입지 않고 느리게 움직이고, 해일 때는 피해가 크게 들어가지만 아주 빠르게 움직입니다. 7번째 보스마다 나타나고, 쓰러뜨리면 거래를 제안합니다.`, '해일 때 화력을 몰아 주세요. 달이 오른쪽 아래에서 다가와 해를 덮으면 일식이 시작되고, 빛 테가 다 차면 끝납니다.'],
+const BOSS_HELP = {   // [개념 낱말, 글]: 굵은 낱말 하나, 할 일부터 (docs/writing_guide.md)
+  giant: ['거대한 몸', '여러 무기로 함께 때리세요. 세 레인을 차지할 만큼 커서 옆 레인 무기도 맞힐 수 있습니다.'],
+  split: ['분열', '바깥쪽 무기도 이어 두세요. 쓰러지면 양옆 레인으로 갈라지고, 갈라진 것도 또 갈라집니다.'],
+  summon: ['졸개 소환', '쌓이기 전에 범위 공격으로 쓸어내세요. 졸개 무리를 계속 불러냅니다.'],
+  jammer: ['봉쇄 블록', '밀어서 무기에서 떼어 내세요. 이어 두면 무기가 쏘지 못합니다.'],
+  shield: ['방패', '막힌 무기 대신 다른 무기를 이으세요. 가장 많이 때린 무기를 골라 잠시 완전히 막습니다.'],
+  jumble: ['줄 바꾸기', '깜빡이는 줄에 기대지 말고 다른 줄로 이어 두세요. 그 줄의 블록이 모두 새것으로 바뀝니다.'],
+  corrode: ['부식 블록', `같은 종류 블록에서 떼어 내세요. 이어진 무기는 공격력이 ${Math.round(C.RUST.cut * 100)}% 줄고, 붙어 있는 같은 종류 블록으로 번집니다.`],
+  charge: ['돌진', '빛나는 레인의 무기를 이어 두세요. 자기를 가장 적게 때린 무기의 레인으로 빠르게 옮겨 다닙니다.'],
+  stone: ['돌 블록', '함께 생긴 망치 블록을 돌 쪽으로 밀어 깨세요. 돌은 옮길 수도, 이을 수도 없습니다.'],
+  ghost: ['망령 블록', '밀어서 무기에서 떼어 내세요. 이어 두면 무기가 적을 회복시킵니다.'],
+  gold: ['황금 블록', `무기에 많이 이으세요. 하나마다 황금체에게 주는 피해가 ${Math.round(C.GOLD.blkDmg * 100)}% 늘어납니다. 깎은 체력만큼 재화가 나오고, 쓰러뜨리면 전설 파츠를 줍니다.`],
+  scale: ['해와 일식', '해일 때 몰아서 때리세요. 피해가 크게 들어가지만 아주 빨라집니다. 일식일 때는 피해를 입지 않고 느려집니다.'],
 };
+// 개념 낱말(굵게) + 글. 도움말의 설명은 모두 이 모양: 낱말은 '~하면' 이 아니라 이름, 글은 할 일부터 (사용자 2026-12-23)
+const hnt = (k, t) => `<span class="hnt"><b>${k}</b><span>${t}</span></span>`;
 function bossCard(t) {
   const d = C.ENEMIES[t], h = BOSS_HELP[t] || [d.hint, (d.tip || [])[1] || ''];
   return `<div class="hbc">${bossSvg(t)}<span class="hbn" style="color:${t === 'scale' ? 'var(--ink)' : t === 'gold' ? 'var(--gold)' : t === 'ghost' ? 'var(--ghost)' : ECOL[t] || 'var(--ink)'}">${d.name}</span>
-    <span class="hbr"><i>특징</i><span>${h[0]}</span></span><span class="hbr"><i>공략</i><span>${h[1]}</span></span></div>`;
+    <span class="hbr">${hnt(h[0], h[1])}</span></div>`;
 }
 // 도움말 (T16a): 목차(묶음 버튼 5개) → 누르면 그 묶음 페이지. 시작 화면이나 일시정지 화면에서 연다
 const HELP_PG = [
@@ -3103,13 +3107,16 @@ function wRangeSvg(t) {
   s += fx + `<path class="hbl0" d="M0 ${FH}H100"/>` + [0, 1, 2, 3, 4].map(i => `<rect class="hbs" x="${i * 20 + 2}" y="${FH + 4}" width="16" height="16" rx="3"${i === 2 ? ` style="stroke:${c}"` : ''}/>`).join('') + icon(t, 12).replace('<svg ', `<svg x="44" y="${FH + 6}" `);
   return `<svg class="hrng" viewBox="-1 -1 102 ${FH + 22}" width="102" height="${FH + 22}" aria-hidden="true">${s}</svg>`;
 }
+// 무기마다 다르게 듣는 것: 파츠 설명에는 적지 않고 여기에만 (사용자 2026-12-23)
+const HW_NOTE = { acid: '냉각탄은 웅덩이 안의 적을 얼립니다.', blade: '냉각탄은 벨 때만 듣고, 찌를 때는 듣지 않습니다.', rail: '관통 탄심을 달면 표적 뒤의 적까지 일직선으로 뚫습니다.' };
 function helpWCard(t) {
   const d = C.WEAPONS[t], fit = Object.keys(C.PART_FIT).filter(id => C.partFits(id, t));
   const chip = (ic, n) => `<span class="hpc">${ic}<span>${n}</span></span>`;
   return `<div class="hwc" style="--wc:${d.color}">
     <div class="hwt">${icon(t, 30)}<span><b>${d.name}</b><small>${ROLE_LINE[t]}</small></span></div>
-    <div class="hwb">${wRangeSvg(t)}<div class="hwd"><p>${d.desc}</p>${d.cap ? `<span class="hwk">한 번에 최대 <b>${d.cap}마리</b></span>` : ''}</div></div>
+    <div class="hwb">${wRangeSvg(t)}<div class="hwd"><p>${d.desc}</p>${d.cap ? `<span class="hwk">${d.capSk ? '스킬의 ' : ''}최대 마리 수 <b>${d.cap}</b></span>` : ''}</div></div>
     <div class="hwr"><i>잘 맞는 파츠</i><span>${fit.length ? fit.map(id => chip(partIcon(id, 15), C.PARTS[id].name)).join('') : '<small>어디에나 비슷함</small>'}</span></div>
+    ${HW_NOTE[t] ? `<div class="hwr"><i>파츠 효과</i><span class="hwn">${HW_NOTE[t]}</span></div>` : ''}
     <div class="hwr"><i>진화 형태</i><span>${C.SKILLS[t].br.map(l => chip(skIcon(l.nodes[0]), l.name)).join('')}</span></div></div>`;
 }
 const helpBPick = (t) => `<button type="button" class="hbpb${t === helpB ? ' on' : ''}" data-hb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`;
@@ -3146,50 +3153,52 @@ function helpHtml() {
     const win = `<span class="hbox win">${ANVIL(22)}</span>`;
     const PP = C.pipeP(), rows = [1, 2, 3, 4, 5].map(n => { const v = C.pipeRate(n); return `<span class="hlk"><b>${n}</b><i><s style="width:${Math.min(100, v / 1.5 * 100).toFixed(0)}%"></s></i><small>${v <= 0 ? '안 쏨' : Math.abs(v - 1) < 1e-9 ? '보통' : (v > 1 ? '+' : '−') + Math.round(Math.abs(v - 1) * 100) + '%'}</small></span>`; }).join('');
     const link = `<div class="hlink">${helpBoardSvg(25)}<div class="hlks"><span class="hlkh">이은 수 · 공격 속도</span>${rows}</div></div>
-      <p class="hnote">웨이브 중에는 무기 아래 블록판에서 블록을 이웃 칸 쪽으로 밀어 자리를 바꿉니다. 무기 바로 아래 칸부터 그 무기 블록을 이으면 무기가 공격합니다.${PP.need > 1 ? ` ${PP.need}개 이상 이어야 공격합니다.` : ''}</p>`;
+      <p class="hnote">무기 바로 아래 칸부터 같은 블록을 이으세요. 그래야 무기가 쏩니다.${PP.need > 1 ? ` ${PP.need}개 이상 이어야 합니다.` : ''} 블록은 옆 칸으로 밀어 옮깁니다.</p>${hnt('황금 블록', `어느 무기에나 이어집니다.`)}`;
     const ctl = `<div class="hgrid3">
       ${hnode(hbox(partIcon(wp, 22), 'g1') + HARR + slot('blaster'), '장착')}
       ${hnode(slot('blaster') + HSWAP + slot('mortar'), '자리 바꾸기')}
-      ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">대장간(아래 대장간 버튼, 또는 무기를 두 번 누르기)에서 무기와 기지를 강화하고 파츠를 바꾸며, 진화와 스킬, 무기 교체, 용해로도 씁니다. 분해는 한 번 더 눌러야 실행됩니다.</p>`;
+      ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">정비 때 무기를 두 번 누르면 대장간이 열립니다. 강화, 진화, 파츠 교체를 여기서 합니다.</p>${hnt('액티브', `웨이브 중에 무기 칸을 두 번 누르면 씁니다. 액티브 스킬이나 파츠가 있는 무기만 됩니다.`)}`;
     const wbar = `<svg viewBox="0 0 66 22" width="66" height="22" aria-hidden="true"><rect class="hwv0" x="1" y="7" width="64" height="8" rx="2"/><rect class="hwv1" x="1" y="7" width="40" height="8" rx="2"/><path class="hwvb" d="M33 5.5l4 5.5-4 5.5-4-5.5z"/></svg>`;
     const wave = `<div class="hflow">${hnode(wbar, `웨이브 · 보스`)}${HARR}${hnode(`<span class="hbox win">${ANVIL(22)}</span>`, '정비')}${HARR}${hnode('<span class="hnext">다음 웨이브</span>', '직접 시작')}</div>
-      <p class="hnote">웨이브마다 구성이 다르고(${Object.keys(C.WAVES).filter(v => C.WAVES[v].name).map(v => C.WAVES[v].name).join(', ')}), 웨이브마다 보스가 나옵니다(${C.PREP.bossAt}초쯤). 적을 모두 막으면 정비 시간이 됩니다. 상점, 강화, 파츠 장착은 정비 시간에만 할 수 있고, 웨이브 중에는 무기 옮기기만 됩니다.</p>`;
+      <p class="hnote">웨이브를 막으면 정비 시간입니다. 상점과 대장간을 둘러보고, 준비되면 다음 웨이브를 누르세요. 시간제한은 없습니다.</p>`;
     const crate = `<svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" class="hcr"><path class="w" d="M11 13C6 7 2 8 1 10c3 0 5 2 7 5M29 13c5-6 9-5 10-3-3 0-5 2-7 5"/><rect class="b" x="10" y="9" width="20" height="18" rx="2"/><path class="p" d="M10 15h20M10 21h20M14 9l12 18"/></svg>`;
-    const sup = `<div class="hrow">${crate}<p class="hnote">가끔 날아옵니다. 누르면 그 자리에 떨어지고, 부수면 재화·파츠 금고·파츠 중 하나가 나옵니다. 기지 가까이 떨굴수록 무기가 먼저 쏩니다.</p></div>`;
-    const chl = `<div class="hleap">${leapSvg(7)}</div><p class="hnote">기지 피해 없이 웨이브를 ${C.CHAL.streak}개 이상 이어서 막으면 다음 웨이브를 시작할 때 가끔 제안이 옵니다. 적이 더 강하고 조건 두 개가 붙는데, 하나는 받은 뒤에 보입니다. 막으면 웨이브를 건너뛰고 카드 ${C.CHAL.pick}장을 뒤집습니다.</p>`;
+    const sup = `<div class="hrow">${crate}<p class="hnote">기지 가까이 왔을 때 눌러 떨어뜨리세요. 무기가 부수면 보상이 나옵니다.</p></div>`;
+    const chl = `<div class="hleap">${leapSvg(7)}</div><p class="hnote">자신 있을 때만 받으세요. 더 어렵지만, 막으면 웨이브를 건너뛰고 카드 ${C.CHAL.pick}장을 뒤집습니다. 기지 피해 없이 웨이브를 이어서 막으면 가끔 제안이 옵니다.</p>`;
     body = sec('블록판', link) + sec('조작', ctl) + sec('웨이브와 정비', wave) + sec('도전 웨이브', chl) + sec('보급 상자', sup);
   } else if (helpPg === 1) {
     if (!C.WEAPONS[helpW]) helpW = C.WEAPON_IDS[0];
     const pick = `<div class="hwp">${C.WEAPON_IDS.map(t => `<button type="button" class="hwpb${t === helpW ? ' on' : ''}" data-hw="${t}" style="--wc:${C.WEAPONS[t].color}" aria-label="${C.WEAPONS[t].name}">${icon(t, 24)}</button>`).join('')}</div>`;
-    body = pick + helpWCard(helpW) + `<p class="hnote">무기 5개로 시작합니다. 무기는 대장간의 교체(${C.SWAP.lv}강부터)로만 바꿉니다.</p>
-      <p class="hnote">범위 공격은 한 번에 때리는 적 수에 한도가 있고, 기지에 가까운 적부터 맞습니다.</p>
-      <p class="hnote">둔화·화상·취약은 무기마다 따로 걸려 겹칩니다. 둔화는 곱으로 겹쳐 적이 멈추지는 않습니다.</p>`;
+    body = pick + helpWCard(helpW) + `${hnt('최대 마리 수', `범위 공격 한 번에 맞는 적의 수입니다. 기지에 가까운 적부터 맞습니다.`)}
+      ${hnt('무기 교체', `${C.SWAP.lv}강부터 대장간에서 다른 무기로 바꿀 수 있습니다.`)}`;
   } else if (helpPg === 2) {
     const gen = `<div class="hflow">${hnode('<b class="hgem">◆</b>', '재화')}${HARR}${hnode(SHOP_IC(28), '상점')}${HARR}${hnode(`<span class="pic g1 hpk">${partIcon(wp, 20)}</span>${itemPic({ kind: 'i', id: 'pbox' }, 26)}`, '파츠 · 아이템')}</div>
-      <p class="hnote">적을 쓰러뜨려 받은 재화로 상점에서 물건을 사고 강화합니다. 웨이브를 막을 때마다 새 상품 ${C.SHOP.cells}개가 나옵니다. 새로고침은 할수록 비싸지고 웨이브마다 처음 값으로 돌아갑니다. 상품 하나는 찜해 두면 새로고침하거나 다음 웨이브가 되어도 남습니다.</p>`;
+      <p class="hnote">적을 쓰러뜨려 모은 재화로 물건을 사세요. 웨이브를 막을 때마다 새 상품 ${C.SHOP.cells}개가 들어옵니다. 찜해 둔 상품은 다음 웨이브에도 남습니다.</p>`;
     const grades = `<div class="hchips">${GR.map((n, g) => `<span class="hchip g${g}">${n}</span>`).join('')}</div>`;
     const parts = `<div class="hgrid2"><div class="hpt"><span class="pic g1">${partIcon(wp, 28)}</span><span><b>무기 파츠</b><small>무기 하나에 장착</small></span></div>
       <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
-      <p class="hnote">파츠를 고르면 잘 맞는 무기에, 증강을 고를 때는 그 무기와 잘 맞는 증강에 <span class="hfit">${FIT_SVG(12)}</span> 표시가 뜹니다. 설정에서 끌 수 있습니다.</p>`;
+      <p class="hnote"><span class="hfit">${FIT_SVG(12)}</span> 표시가 붙은 무기에 다세요. 그 파츠와 잘 맞는 무기입니다. 증강을 고를 때도 잘 맞는 것에 같은 표시가 뜹니다.</p>`;
     const up = `<div class="hflow">${hnode('<b class="hgem">◆</b>', `재화 ${C.CFG.upCost}`)}${HARR}${hnode(hbox(icon('blaster', 22) + `<em class="bdg">+${C.CFG.augEvery}</em>`, 'slot'), '강화')}${HARR}${hnode(augs, `${C.CFG.augEvery}강마다 증강`)}</div>
-      <p class="hnote">강화 버튼은 꾹 누르고 있으면 저절로 계속 눌립니다. 옆의 <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 이어서 강화하고, 다시 누르면 멈춥니다.</p>`;
+      <p class="hnote">강화 버튼을 꾹 누르면 이어서 강화합니다. <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 한 번에 올립니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
-      <p class="hnote">${C.CFG.evoLv}강 무기를 재화 ${C.CFG.evoCost}으로 진화시킵니다. 무기마다 두 진화 형태가 있고 하나만 고를 수 있습니다. 진화할 때와 그 뒤 ${C.CFG.skEvery}강마다 스킬 포인트를 1개씩, ${C.CFG.skEnd}강까지 모두 ${C.SK_TOTAL}개 받습니다. ${C.CFG.maxLv}강 뒤에도 강화하면 공격력이 조금씩 오릅니다.</p>`;
+      <p class="hnote">${C.CFG.evoLv}강이 되면 진화시키세요. 두 진화 형태 중 하나를 고릅니다. 그 뒤로 ${C.CFG.skEvery}강마다 스킬 포인트를 받고, 모두 ${C.SK_TOTAL}개입니다.</p>`;
     const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
-      <p class="hnote">쓰지 않는 파츠를 녹이면 게이지가 차오릅니다. 게이지가 가득 차면(100) 희귀 등급 이상의 새 파츠를 만듭니다. 제작할 때마다 게이지는 더 들지만 좋은 등급이 나올 확률이 높아집니다. 대장간의 용해로 탭에서 녹일 물건을 눌러서 고릅니다.</p>`;
+      <p class="hnote">쓰지 않는 파츠를 녹이세요. 게이지가 가득 차면 희귀 등급 이상의 새 파츠를 만듭니다. 만들 때마다 게이지가 더 들지만 좋은 등급이 잘 나옵니다.</p>`;
     body = sec('상점', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);
   } else if (helpPg === 3) {
     if (!C.BOSS_IDS.includes(helpB)) helpB = C.BOSS_IDS[0];
-    const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '빙결'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>
-      <dl class="hdl"><dt>화상</dt><dd>몇 초 동안 계속 피해를 줍니다.</dd><dt>둔화</dt><dd>이동이 느려집니다.</dd><dt>빙결</dt><dd>잠깐 얼어서 멈춥니다.</dd><dt>기절</dt><dd>잠깐 멈춥니다. 빙결·기절·밀쳐내기는 같은 적에게 잇달아 걸수록 덜 듣고, 잠시 지나면 다시 잘 듣습니다.</dd><dt>취약</dt><dd>받는 피해가 늘어납니다.</dd><dt>부식</dt><dd>산성 웅덩이 안에서 겹이 쌓이고, 겹마다 받는 피해가 ${Math.round(C.CORR_K * 100)}% 늘어납니다(${C.CORR_MAX}겹까지).</dd><dt>보스</dt><dd>둔화·빙결·기절·밀쳐내기는 절반만 받고, 최대 체력에 비례한 피해와 즉사는 1/10만 받습니다.</dd></dl>`;
+    const stat = `<div class="hstat">${[['burn', '화상'], ['slow', '둔화'], ['ice', '얼림'], ['stun', '기절'], ['vuln', '취약'], ['cor', '부식']].map(([k, n]) => `<span class="hn"><span class="hv">${statusSvg(k, L)}</span><span class="hcap">${n}</span></span>`).join('')}</div>
+      <dl class="hdl"><dt>화상</dt><dd>몇 초 동안 계속 피해를 받습니다.</dd><dt>둔화</dt><dd>느려집니다.</dd><dt>얼림 · 기절</dt><dd>잠깐 멈춥니다.</dd><dt>취약</dt><dd>받는 피해가 늘어납니다.</dd><dt>부식</dt><dd>겹마다 받는 피해가 ${Math.round(C.CORR_K * 100)}% 늘어납니다. ${C.CORR_MAX}겹까지 쌓입니다.</dd></dl>
+      ${hnt('겹침', `둔화·화상·취약은 무기마다 따로 걸려 겹칩니다. 얼림·기절·밀치기는 잇달아 걸수록 덜 듣고, 잠시 지나면 돌아옵니다.`)}
+      ${hnt('보스 저항', `둔화·얼림·기절·밀치기·끌어당기기는 절반만 듣습니다. 최대 체력에 비례한 피해와 즉사, 사령 나팔과 철벽 문장의 확률은 1/10만 듣습니다.`)}
+      ${hnt('대형 적', `육각형입니다. 보스와 대형 적이 아니면 모두 일반 적입니다.`)}`;
     const bosses = `<div class="hbp">${C.BOSS_IDS.map(helpBPick).join('')}</div><div class="hbsel">${bossCard(helpB)}</div>
-      <p class="hnote"><b class="itag">황금 티켓</b> 보스 보상으로 드물게 나옵니다. 쓰면 다음 보스가 황금체가 됩니다.</p>`;
+      ${hnt('황금 티켓', `쓰면 다음 보스가 황금체가 됩니다. 보스 보상으로 드물게 나옵니다.`)}`;
     body = sec('상태 이상', stat) + sec('보스', bosses);
   } else {
     const card = `<span class="hpk2">${[0, 1].map(() => `<span class="hpcd"><i class="u"></i><i class="d"></i></span>`).join('')}</span>`;
     const deal = `<div class="hflow">${hnode(card, '둘 중 하나')}${HARR}${hnode(`<span class="hbox win">${ANVIL(22)}</span>`, '기지 탭에서 보기')}</div>`;
-    body = bossCard('scale') + sec('거래', deal + `<p class="hnote">거래는 무언가를 주는 대신 무언가를 가져갑니다. 한 번 맺으면 게임이 끝날 때까지 이어지며, 맺지 않고 건너뛸 수도 있습니다. 받은 거래는 대장간의 기지 탭에서 볼 수 있습니다.</p>`);
+    body = bossCard('scale') + sec('거래', deal + `<p class="hnote">득과 실을 함께 보고 고르세요. 한 번 맺은 거래는 게임이 끝날 때까지 이어집니다. 마음에 들지 않으면 건너뛰어도 됩니다.</p>${hnt('등장', `7번째 보스마다 나타나고, 쓰러뜨리면 거래를 제안합니다.`)}`);
   }
   return `<div class="modal help"><div class="hhd"><button type="button" class="hbk" data-hp="-1"><svg viewBox="0 0 24 24" width="15" height="15" ${SVG_ATTR}><path d="M15 5l-7 7 7 7"/></svg>목차</button><h2>${HELP_PG[helpPg].name}</h2></div>
     <div class="hscroll">${body}</div>
@@ -3269,11 +3278,11 @@ function renderOverlay() {
       <button type="button" class="btn primary" data-act="tutOk">시작</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause' && pauseView === 'quit') {
-    h = `<div class="modal"><h2>그만하기</h2><p>여기서 게임을 끝내고 결과를 봅니다. 이 게임은 이어서 할 수 없습니다. 끝낼까요?</p>
+    h = `<div class="modal"><h2>그만하기</h2><p>게임을 끝내고 결과를 볼까요? 이 게임은 이어서 할 수 없습니다.</p>
       <button type="button" class="btn danger" data-act="quitOk">그만하기</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause' && pauseView === 'confirm') {
-    h = `<div class="modal"><h2>다시하기</h2><p>지금까지의 진행이 모두 사라지고 새 게임이 시작됩니다. 다시 시작할까요?</p>
+    h = `<div class="modal"><h2>다시하기</h2><p>처음부터 다시 시작할까요? 지금까지의 진행은 모두 사라집니다.</p>
       <button type="button" class="btn danger" data-act="restartOk">다시 시작</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause') {
@@ -3593,7 +3602,7 @@ const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / 
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
 const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'mcOpen', 'mcGo', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
-const PREP_MSG = '웨이브 중에는 무기를 옮기는 것만 할 수 있습니다. 적을 모두 막으면 정비 시간이 됩니다.';
+const PREP_MSG = '웨이브 중에는 무기만 옮길 수 있습니다. 나머지는 정비 때 하세요.';
 let prepPh = '', prepOutAt = 0, prepRec = '';
 function prepSync() {                     // 정비 막대와 단계가 바뀔 때의 정리 (가볍게 자주 부른다)
   const S = C.S, P = S && S.prep, now = performance.now(), T = outT();
@@ -3914,7 +3923,7 @@ function mcHtml() {
     const L = b ? MC_LOOK[o.kind] : null, nm = b ? L[0] : mcItName(it) + (it.kind === 'i' && o.n > 1 && !itemNum(it) ? ` ${o.n}개` : '');
     const cell = b ? `<span class="cell ki mc-bd">${BUNDLE_IC(30)}</span>` : `<span class="cell ${part ? `kp g${o.g}${isBasePart(it) ? ' kb' : ''}` : 'ki'}">${mcPic(o, 30)}</span>`;
     const got = b && o.done ? `<span class="mc-got">${MC_Q[o.q]} · ${mcItName(o.item)}${o.item.kind === 'i' && o.item.n > 1 ? ` ${o.item.n}개` : ''}</span>` : '';
-    const d = !on || o.done ? '' : `<div class="sh-d">${b ? `${L[1]} ${nte('풀어 봐야 무엇인지 압니다')}` : part ? pDesc(it) : it.kind === 't' ? '쓰면 다음 보스가 황금체가 됩니다.' : fxHtml(C.ITEMS[it.id].d(it))}</div>`;
+    const d = !on || o.done ? '' : `<div class="sh-d">${b ? `${L[1]} ${nte('풀어 봐야 무엇인지 압니다')}` : part ? pDesc(it) : it.kind === 't' ? '다음 보스가 황금체가 됨' : fxHtml(C.ITEMS[it.id].d(it))}</div>`;
     return `<button type="button" class="mcr${part ? ' g' + o.g : ''}${on ? ' on' : ''}${o.done ? ' done' : ''}${b ? ' bd' : ''}" data-mcg="${k}"${o.done ? ' disabled' : ''}>${cell}
       <span class="sh-t"><span class="sh-n"><b>${nm}</b>${got}</span>${d}</span><span class="mc-v">${o.done ? '바꿈' : `◆ ${fmtInt(o.v)}`}</span></button>`;
   };
@@ -4896,13 +4905,13 @@ function boxResHtml() {
   const cell = (x, i) => { const p = x.item.kind === 'p', gone = p && S.inv.indexOf(x.item) < 0, it = p ? x.item : Object.assign({}, x.item, { n: x.n });
     return `<button type="button" class="bx-c g${x.q}${i === boxSel ? ' sel' : ''}${gone ? ' gone' : ''}${gone && an ? ' mlt' : ''}" data-bxi="${i}">${p ? picHtml(it) : `<span class="pic ip">${itemPicN(it, 26)}</span>`}<small>${p ? C.PARTS[it.id].name : itemName(it)}</small></button>`; };
   return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name} ${L.length}개</h2><div class="bx-l">${L.map(cell).join('')}</div>
-    <div class="bx-d">${o.item.kind === 'p' ? `<span class="chip g${o.item.g}">${GR[o.item.g]}</span> <b>${C.PARTS[o.item.id].name}</b><div>${pDesc(o.item)}</div>` : `<b>${itemName(o.item)}</b><div>${fxHtml(C.ITEMS[o.item.id] ? C.ITEMS[o.item.id].d(o.item) : '쓰면 다음 보스가 황금체가 됩니다.')}</div>`}</div>
+    <div class="bx-d">${o.item.kind === 'p' ? `<span class="chip g${o.item.g}">${GR[o.item.g]}</span> <b>${C.PARTS[o.item.id].name}</b><div>${pDesc(o.item)}</div>` : `<b>${itemName(o.item)}</b><div>${fxHtml(C.ITEMS[o.item.id] ? C.ITEMS[o.item.id].d(o.item) : '다음 보스가 황금체가 됨')}</div>`}</div>
     ${cm.length ? `<button type="button" class="btn ember bx-m${boxArm ? ' danger' : ''}" data-act="boxMelt">${boxArm ? '정말 모두 녹이기' : `일반 ${cm.length}개 모두 녹이기`} <small>게이지 +${fmtInt(pts)}</small></button>` : ml ? boxVat(ml, an) : ''}
     <button type="button" class="btn primary" data-act="boxNo">확인</button></div>`;
 }
 // 보스 수배서 (T27): 벽보 한 장에 고른 보스와 현상금(보스 파츠), 아래 얼굴 줄에서 보스를 바꿔 본다
 const WDESC = {
-  ghost: '블록을 망령으로 만듭니다. 이어진 무기는 적을 회복시킵니다.', stone: '블록을 돌로 굳힙니다. 돌은 옮길 수도 이을 수도 없습니다. 함께 생기는 망치 블록을 돌 쪽으로 밀면 돌이 깨집니다.',
+  ghost: '블록을 망령으로 만듭니다. 이어진 무기는 적을 회복시킵니다.', stone: '블록을 돌로 굳힙니다. 함께 생기는 망치 블록을 돌 쪽으로 밀면 깨집니다.',
   corrode: '블록을 부식시킵니다. 이어진 무기는 약해지고 부식이 번집니다.', jammer: '블록을 봉쇄합니다. 이어진 무기는 쏘지 못합니다.',
   jumble: '블록판의 한 줄을 모두 새 블록으로 바꿉니다.', charge: '가장 적게 때린 무기 쪽으로 옮겨 다닙니다.',
   shield: '가장 많이 때린 무기를 방패로 막습니다.', giant: '세 레인을 차지할 만큼 크고 단단합니다.',
