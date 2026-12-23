@@ -1681,7 +1681,7 @@ T1·T4(가능하면 T5)가 끝난 뒤 한다. 측정은 `tools/skill_eq.js`, 첫
 - (완료) 도둑고양이: 인벤토리 한 칸에 머물며 웨이브를 막을 때마다 하나(처음 안): 선물 70%(승급석 1·황금 블록 2·재화 조금 등) / 잠만 잠 20% / 훔침 10%. 훔치는 것은 인벤토리의 일반 파츠 하나(장착한 것은 안 건드림), 없으면 재화 조금(사용자). 6웨이브 뒤 떠나면서 훔친 파츠를 희귀로 바꿔 돌려주고 선물 하나를 남김.
 
 ### [완료 2026-12-24] T68e. 웨이브 중에 쓰는 골동품 3개와 사용 버튼 (메인 모델, 큼. d 뒤)
-- 결과: core '웨이브 중에 쓰는 골동품' 절 하나(`ITEMS` 의 `wv: 1`, `FA_DO`, `faNo`·`faList`, `dollHit`·`scareHold`·`stoneStep`·`faEnd`, 전장에 나간 것 `S.fa`), ui '웨이브 중 골동품' 절 하나(버튼 `#faBox`, `faSync`·`faAct`·`faDown`·`faTap`, 그림 `drawDoll`·`drawScares`·`drawStones`), CSS `#faBox` 묶음. **셋을 빼려면** 그 절들을 지우고 `T68e` 로 표시한 줄을 되돌린다(core 절 머리에 목록, 예전 저장의 물건은 `setState` 에서 지워야 함). 골동품상이 파는 목록에 저절로 들어감(모두 11종). 테스트 창에서 받는 화석 알은 바로 쓸 수 있음. 검사 `evo_test.js` T68e 묶음, 캡처·손가락 검사 `python tests/antique_shots.py [테마,…] [가로 세로] [wv]`(wv = 이 부분만), 성능 `DRAW_WVA=1`.
+- 결과: core '웨이브 중에 쓰는 골동품' 절 하나(`ITEMS` 의 `wv: 1`, `FA_DO`, `faNo`·`faList`, `dollHit`·`scareHold`·`stoneStep`·`faEnd`, 전장에 나간 것 `S.fa`), ui '웨이브 중 골동품' 절 하나(버튼 `#faBox`, `faSync`·`faAct`·`faDown`·`faTap`, 그림 `drawDoll`·`drawScares`·`drawStones`), CSS `#faBox` 묶음. **셋을 빼려면** 그 절들을 지우고 `T68e` 로 표시한 줄을 되돌린다(core 절 머리에 목록, 예전 저장의 물건은 `setState` 에서 지워야 함). 골동품상이 파는 목록에 저절로 들어감(모두 11종). 테스트 창에서 받는 화석 알은 바로 쓸 수 있음. 검사 `evo_test.js` T68e 묶음, 캡처·손가락 검사 `python tests/antique_shots.py [테마,…] [가로 세로] [wv]`(wv = 이 부분만), 성능 `DRAW_WVA=1`(셋을 모두 한꺼번에 띄운 장면이 앞 커밋의 약 1.28배, T68d 의 피리 레인 `DRAW_FLUTE=1` 은 약 1.12배).
 - **값(처음 안, Claude. 재지 않음, 셈법은 T68d 와 같음)**
 
 | 골동품 | 값 | 근거 |
