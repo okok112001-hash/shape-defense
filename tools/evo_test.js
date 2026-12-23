@@ -3208,6 +3208,9 @@ Core.seed(null);
   const bad = L.filter(([, t]) => /\d\.\d{3}|\de-\d|undefined|NaN/.test(t));
   assert(L.length > 400, '글 수 ' + L.length); assert(!bad.length, '\n' + bad.map((b) => b.join(': ')).join('\n'));
   const old = L.filter(([, t]) => /보스는 절반|배 많은|두 번 누르/.test(t)); assert(!old.length, '설명글 지침(docs/writing_guide.md)에 어긋남\n' + old.map((b) => b.join(': ')).join('\n'));
+  // 액티브 표시 (T70-그림): '(액티브, …)' 라고 적힌 파츠·스킬과 core ACTS 의 다섯째 칸(isAct)이 같다. 글의 이 모양을 화면이 표시로 바꾼다
+  const acts = []; for (const id in Core.PARTS) acts.push([id, Core.partDesc({ id, g: Core.PARTS[id].min || 0 })]); for (const t of Object.keys(SKILLS)) for (const id in SKILLS[t].by) acts.push([id, Core.skillText({ type: t }, id, 1)]);
+  const wr = acts.filter(([id, t]) => t.includes('(액티브') !== Core.isAct(id) || (t.includes('(액티브') && !t.includes('(액티브, '))); assert(!wr.length && acts.filter(([id]) => Core.isAct(id)).length === 5, '액티브 표시가 안 맞음: ' + wr.map((x) => x[0]).join());
   ok(`설명 글의 숫자 (T55b): ${L.length}개에 긴 소수점·빠진 값 없음`);
 }
 console.log(`\n${n} 묶음 통과`);

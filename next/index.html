@@ -744,6 +744,16 @@ b { font-weight: 600; }
 .spm svg { display: block; width: 13px; height: 13px; color: var(--panel); }
 .fpt .spm ~ em { margin-right: 13px; }
 .rw-ic { position: relative; overflow: hidden; }
+/* 액티브 표시 (T70-그림): 그림 ui ACT_SVG 하나. acx 글 속(표시 + 23초마다), acm 그림의 왼쪽 위 */
+.acs { display: inline-block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.acs circle { fill: currentColor; stroke: none; }
+.acs .o { opacity: .6; }
+.acx { white-space: nowrap; }
+.acx .acs { width: 1.12em; height: 1.12em; margin: 0 .3em 0 .1em; vertical-align: -.2em; }
+.skm .acx .acs { color: var(--wc); }
+.acm { position: absolute; left: 3px; top: 3px; z-index: 1; width: 14px; height: 14px; border-radius: 50%; background: inherit; pointer-events: none; }   /* 칸 바탕색으로 모서리의 볼트를 가린다 */
+.acm .acs { display: block; width: 100%; height: 100%; }
+.pic .acm, .bkr > .cell .acm { display: none; }   /* 이름 옆의 작은 그림과 암시장의 좁은 상품 칸: 바로 옆 설명 글에 표시가 있고 그림과 겹친다 */
 .rw-ic .spm { width: 20px; height: 20px; padding-left: 4px; } .rw-ic .spm svg { width: 15px; height: 15px; }
 .cell.kp.g3::after, .pic.g3::after, .prow.g3::after, .pt.g3::after, .aug.g3::after, .arow.g3::after, .cbox.g3::after, .curpart.g3::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%; pointer-events: none; opacity: .35;
@@ -953,6 +963,7 @@ b { font-weight: 600; }
 /* 개념 낱말 + 글 (ui hnt) */
 .hnt { display: flex; flex-direction: column; gap: 2px; word-break: keep-all; }
 .hnt b { font: 14px/1.3 var(--font-display); color: var(--accent-ink); }
+.hnt b .acs { width: 17px; height: 17px; margin-right: 6px; vertical-align: -3px; }
 .hnt span { font-size: 13px; line-height: 1.5; color: var(--ink); }
 
 /* ---- 기록 이미지 보기 (공유와 저장이 모두 안 될 때) ---- */
@@ -1334,6 +1345,9 @@ b { font-weight: 600; }
 .skpts:not(.has) .sktok path { fill: none; stroke: var(--dim); }
 .skcost { position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; pointer-events: none; }
 .skcost path { stroke: var(--panel); stroke-width: 2.6; paint-order: stroke; }
+.sknd .acm, .skapic .acm { left: -3px; top: -2px; width: 17px; height: 17px; color: var(--wc); background: var(--panel); box-shadow: 0 0 0 2px var(--panel); }
+.sknd.lock .acm { color: color-mix(in srgb, var(--ink) 45%, var(--panel)); }
+.skac.no .acm { color: var(--dim); }
 .sknd.can .skcost path { fill: var(--accent); }
 .sknd.lock .skcost path { fill: color-mix(in srgb, var(--ink) 45%, var(--panel)); }
 .sknd.full .skcost { opacity: .55; }
@@ -2631,7 +2645,7 @@ button.ags:active { transform: scale(.98); }
 /* 장인 (T68c, 창은 T68-그림1): 작업 카드 셋 → 가운데 칸 → 미리 보기 → 맡기기. 창 높이가 늘 같아 무엇을 눌러도 자리가 안 바뀐다.
    위험한 작업은 색만이 아니라 빗금 띠와 꼬리표로 구분한다 (하늘 테마는 강조색도 붉은 계열이라 고른 표시와 헷갈렸음) */
 .modal.sm { overflow: hidden; --haz: repeating-linear-gradient(-45deg, var(--danger) 0 5px, color-mix(in srgb, var(--danger) 22%, var(--panel)) 5px 10px); }
-.sm-js { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.sm-js { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 7px; }
 .sm-j { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 82px; padding: 7px 6px 3px; border-radius: 10px; background: var(--shade); color: var(--ink); text-align: center; }
 .sm-j b { display: grid; place-items: center; min-height: 30px; font-size: 13px; font-weight: 600; line-height: 15px; word-break: keep-all; }
 .sm-j.on { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); box-shadow: inset 0 0 0 2px var(--accent); }
@@ -2679,7 +2693,7 @@ button.ags:active { transform: scale(.98); }
 .sm-r { font-size: 14px; }
 .sm-r .nm { font-weight: 700; }
 @media (max-height: 699px) { .sm-h { min-height: 45px; } .sm-ag, .sm-pg { gap: 1px; } .sm-a .gem { width: 26px; height: 26px; } .sm-pg .cell { width: 38px; height: 38px; } }
-@media (max-height: 699px) { .modal.mc { gap: 6px; padding-bottom: 10px; } .mcs .wm-head { top: 9px; } .mc-dt { height: 66px; padding: 3px 10px; } .mcg { padding: 3px 2px 4px; gap: 2px; } .mcg > .cell { height: 40px; } .mcr { min-height: 46px; padding: 3px 6px; } .mcr > .cell { height: 38px; } .mc-inv .cell { height: 38px; } .mc-bar { height: 34px; }
+@media (max-height: 699px) { .modal.mc { gap: 6px; padding-bottom: 10px; } .mcs .wm-head { top: 9px; } .mc-dt { height: 70px; padding: 3px 10px; } .mcg { padding: 3px 2px 4px; gap: 2px; } .mcg > .cell { height: 40px; } .mcr { min-height: 46px; padding: 3px 6px; } .mcr > .cell { height: 38px; } .mc-inv .cell { height: 38px; } .mc-bar { height: 34px; }
   .bkr { grid-template-rows: 42px auto; padding: 3px 0 4px; } .bkr > .cell { height: 40px; } .bkr .sh-p { height: 42px; } .bkr > .sh-d { line-height: 1.29; } .modal.sm > .mcs { flex-basis: 116px; } .sm > .mcs .mc-sv { transform: translateX(-24px); } .sm-j { height: 70px; gap: 1px; } .modal .sm-pv { height: 48px; } .modal.mc > .sm-bx.pd { flex-basis: calc(var(--bh) + 130px); } }
 @media (max-width: 379px) { .mcs .wm-head .nm { font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { .mc-ey, .mc-bm, .mc-pn { animation: none; } }
@@ -6929,11 +6943,13 @@ function nkReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && 
 // 액티브 스킬 (사신의 서약, 왕수, 핵탄두, 반중력): 웨이브 중(준비 시간 제외) 무기 칸을 두 번 누르면 켜진다. 꺼진 무기(봉쇄·연결 모자람·예열·잠금, w.off)는 못 켠다 (사용자 2026-12-19). 여럿이면 화면이 고르게 한다 (아래 ACTS)
 function wsReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !w.off && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).ws && !(w.wsT > 0) && !!wsAim(k); }
 // 둘 이상 켤 수 있으면 화면이 고르게 한다 (actList, 2026-12-11 사용자). act(k, id) 는 그것 하나만, id 가 없으면 모두 (도구용)
-const ACTS = [['clutch', () => PARTS.clutch.name, clutchReady, (k) => clutch(k)], ['ws', () => NEWSK.wangsu.name, wsReady, (k) => wsCast(S.slots[k], k, stats(S.slots[k]))],
-  ['nk', () => NEWSK.nukeb.name, nkReady, (k) => nukeCast(S.slots[k], k, stats(S.slots[k]))], ['ag', () => NEWSK.antigrav.name, agReady, (k) => agCast(S.slots[k], k, stats(S.slots[k]))],
-  ['br', () => NEWSK.onestroke.name, brReady, brushGo]];   // 한붓 베기: 켜면 긋기를 기다린다 (S.br)
+// 다섯째는 그 액티브를 주는 파츠·스킬 노드 번호 (화면의 액티브 표시, isAct)
+const ACTS = [['clutch', () => PARTS.clutch.name, clutchReady, (k) => clutch(k), 'clutch'], ['ws', () => NEWSK.wangsu.name, wsReady, (k) => wsCast(S.slots[k], k, stats(S.slots[k])), 'wangsu'],
+  ['nk', () => NEWSK.nukeb.name, nkReady, (k) => nukeCast(S.slots[k], k, stats(S.slots[k])), 'nukeb'], ['ag', () => NEWSK.antigrav.name, agReady, (k) => agCast(S.slots[k], k, stats(S.slots[k])), 'antigrav'],
+  ['br', () => NEWSK.onestroke.name, brReady, brushGo, 'onestroke']];   // 한붓 베기: 켜면 긋기를 기다린다 (S.br)
 function actReady(k) { return ACTS.some((a) => a[2](k)); }
 function actList(k) { return ACTS.filter((a) => a[2](k)).map((a) => a[0]); }
+function isAct(id) { return ACTS.some((a) => a[4] === id); }
 function actName(id) { const a = ACTS.find((x) => x[0] === id); return a ? a[1]() : ''; }
 function act(k, id) { let o = false; for (const a of ACTS) if ((id == null || a[0] === id) && a[2](k)) o = !!a[3](k) || o; return o; }
 function acidTick(p, dt, seen) {
@@ -8833,7 +8849,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
@@ -9542,9 +9558,13 @@ const SPM = {
   boss: '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path fill="currentColor" d="M-11 5.500-11.500-6-5.300-1.200 0-10 5.300-1.200 11.500-6 11 5.500ZM-11 7.500H11V10.500H-11Z"/></svg>',
   chal: '<svg viewBox="-42 -46 84 84" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12-22Q20-29 20-45 37-29 28-6ZM-12-22Q-20-29-20-45-37-29-28-6ZM0-27 32 5 0 38-32 5ZM4 12 19 2 16 13 7 17ZM-4 12-19 2-16 13-7 17Z"/></svg>',
 };
-function spMark(id, p) {
+/* 액티브 표시 '톡톡 단추' (T70-그림, 사용자가 고른 안 2026-12-23): 꽉 찬 동그라미(무기 칸 위 표식 spBadge 와 같은 모양)를 물결 고리 두 겹이 감쌈 = 두 번 누름.
+   고리는 양옆을 길게 감고 위아래를 틔움 (다 두르면 펄스 무기나 폭발 범위 아이콘으로, 기울이면 위성으로 읽힘). 스킬 노드·설명 글(fxText)·파츠 칸·도움말이 모두 이 그림 하나를 쓴다 */
+const ACT_SVG = '<svg class="acs" viewBox="0 0 24 24" role="img" aria-label="액티브"><circle cx="12" cy="12" r="6"/><path d="M16.77 4.37A9 9 0 0 1 16.77 19.63M7.23 19.63A9 9 0 0 1 7.23 4.37"/><path class="o" d="M19.17 2.13A12.2 12.2 0 0 1 19.17 21.87M4.83 21.87A12.2 12.2 0 0 1 4.83 2.13"/></svg>';
+const acTag = (id) => C.isAct(id) ? `<i class="acm">${ACT_SVG}</i>` : '';                 // 그림의 왼쪽 위 (스킬 노드·파츠 칸)
+function spMark(id, p) {   // 파츠 그림 모서리: 오른쪽 위 출처 꼬리표, 왼쪽 위 액티브 표시, 왼쪽 아래 흠집
   const D = C.PARTS[id];
-  return (D && D.sp ? `<i class="spm">${SPM[D.sp]}</i>` : '') + (p && p.fl ? flMark(C.flLeft(p)) : '');
+  return (D && D.sp ? `<i class="spm">${SPM[D.sp]}</i>` : '') + acTag(id) + (p && p.fl ? flMark(C.flLeft(p)) : '');
 }
 // 흠집 난 파츠 (T68b): 칸 아래 귀에 금 간 표식과 부서지기까지 남은 웨이브 (n 이 없으면 금만: 암시장 상품)
 const FL_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.500 .5 4.800 4.200 7 6 4.500 11.500" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -9662,7 +9682,7 @@ const FXW = [
   ['줄 피해', 'dmg', 1], ['피해', 'dmg', 1],
 ];
 // 상태이상 낱말: 글자 색만 (전장에서 걸린 적의 색과 같은 계열. 등급 색과 겹치지 않게 부식은 산성 초록)
-const FXS = [['화상', 'burn'], ['얼어붙', 'ice'], ['얼림', 'ice'], ['얼려', 'ice'], ['냉기', 'ice'], ['둔화', 'ice'], ['느려', 'ice'], ['기절', 'stun'], ['부식', 'acid']];
+const FXS = [['액티브', 'act'], ['화상', 'burn'], ['얼어붙', 'ice'], ['얼림', 'ice'], ['얼려', 'ice'], ['냉기', 'ice'], ['둔화', 'ice'], ['느려', 'ice'], ['기절', 'stun'], ['부식', 'acid']];
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fxAlt = (a) => a.map((x) => reEsc(x)).sort((p, q) => q.length - p.length).join('|');
 const FX_VAL = '[+\\-−]\\s?\\d+(?:\\.\\d+)?(?:%p|%|초|마리|명|개|발)?|[x×]\\s?\\d+(?:\\.\\d+)?';
@@ -9680,7 +9700,8 @@ function fxRun(s, o) {
       const r = FXW_BY.get(m[1]), t = m[3].replace(/\s/g, ''), up = t[0] === '+' || ((t[0] === 'x' || t[0] === '×') && parseFloat(t.slice(1)) >= 1);
       const bad = o.tone && r[2] && (up ? r[2] < 0 : r[2] > 0);
       out += `<span class="fx${bad ? ' bad' : o.tone && r[2] ? ' good' : ''}">${escH(m[1])} <span class="fxv${fxChg(t, o) ? ' chg' : ''}">${fxIc(r[1])}${escH(m[3])}</span></span>`;
-    } else if (m[4]) out += `<span class="fxs ${FXS_BY.get(m[4])}">${escH(m[4])}</span>`;
+    } else if (m[4] === '액티브') out += `<span class="acx">${ACT_SVG}액티브</span>`;
+    else if (m[4]) out += `<span class="fxs ${FXS_BY.get(m[4])}">${escH(m[4])}</span>`;
     else if (m[5]) out += fxChg(m[5], o) ? `<span class="fxn chg">${escH(m[5])}</span>` : escH(m[5]);   // 다른 숫자는 그대로 (바뀐 것만)
   }
   return out + escH(s.slice(i));
@@ -9700,6 +9721,7 @@ function fxText(s, o) {
     let d = 1, b = a + 1; while (b < s.length && d) { if (s[b] === '(') d++; else if (s[b] === ')') d--; b++; }
     if (d) return out + plain(s.slice(i));                       // 짝이 없는 괄호
     out += plain(s.slice(i, a));
+    if (s.startsWith('(액티브, ', a)) { out += `<span class="acx">${ACT_SVG}${nte(fxRun(s.slice(a + 6, b - 1), o))}</span>`; i = b; continue; }   // (액티브, 23초마다) → 표시 + 23초마다
     const L = []; let p = a, e = 0;                              // 괄호 안(괄호 포함)을 바깥 ', ' '. ' 에서 나눈 조각
     for (let k = a + 1; k < b - 1; k++) { if (s[k] === '(') e++; else if (s[k] === ')') e--; else if (!e && (s[k] === ',' || s[k] === '.') && s[k + 1] === ' ') { L.push(s.slice(p, k + 2)); p = k + 2; } }
     L.push(s.slice(p, b));
@@ -11229,7 +11251,7 @@ function skTree(w) {
     const i = inf[n.id], sz = szOf(n), t = skBig(n), p = P[n.id], nw = skGot === n.id;
     const cls = `sknd t${t}${skSt(i)}${gone[n.id] ? ' gone' : ''}${skSel === n.id ? ' sel' : ''}${nw ? ' got' : ''}`;
     nd += `<button type="button" class="${cls}" data-sk="${n.id}" aria-label="${i.name} ${i.rank}/${i.max}${i.cost > 1 ? ` ${i.cost}점` : ''}${i.locked ? ' 잠김' : ''}" style="left:${f1(p.x - sz / 2)}px;top:${f1(p.y - sz / 2)}px;width:${sz}px;height:${sz}px;--ic:${Math.round(sz * 0.48)}px">`
-      + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}${i.cost > 1 ? skPt(i.cost, 'skcost') : ''}</button>`
+      + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}${i.cost > 1 ? skPt(i.cost, 'skcost') : ''}${acTag(n.id)}</button>`
       + (L.names ? `<span class="sknl" style="left:${f1(p.x)}px;top:${f1(p.y + skExt(t, sz) + (t === 2 ? 5 : 3))}px;max-width:${Math.floor(Math.min(L.cw, L.W) - 4)}px">${i.name}</span>` : '');
   }
   return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.rx)}" cy="${L.ry}" r="3.5"/></svg>${nd}</div>`;
@@ -11277,7 +11299,7 @@ function skAskHtml(w) {
   const card = (id, go) => {
     const x = C.skillInfo(w, id), t = skBig(T.by[id]);
     return `<div class="skac ${go ? 'go' : 'no'}"><span class="skdpic skapic t${t}${go ? ' has can' : ' lock'}">${skNodeSvg(x, t, 52, 19.5, 23.5, false)}<span class="skic">${skIcon(x.node)}</span>`
-      + `${go ? '' : `<svg class="skax" viewBox="0 0 52 52" aria-hidden="true"><path pathLength="1" d="M14 14L38 38M38 14L14 38"/></svg>`}</span><b>${x.name}</b></div>`;
+      + `${go ? '' : `<svg class="skax" viewBox="0 0 52 52" aria-hidden="true"><path pathLength="1" d="M14 14L38 38M38 14L14 38"/></svg>`}${acTag(id)}</span><b>${x.name}</b></div>`;
   };
   const vs = `<span class="skavs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 6l-6 6l-6 -6Z"/></svg><small>택1</small></span>`;
   return `<div class="skask"><div class="skaskb" role="dialog"><div class="skacs">${card(skAsk, true)}${vs}${ids.map((k) => card(k, false)).join('')}</div>
@@ -12015,7 +12037,7 @@ function helpHtml() {
     const ctl = `<div class="hgrid3">
       ${hnode(hbox(partIcon(wp, 22), 'g1') + HARR + slot('blaster'), '장착')}
       ${hnode(slot('blaster') + HSWAP + slot('mortar'), '자리 바꾸기')}
-      ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">정비 때 무기를 두 번 누르면 대장간이 열립니다. 강화, 진화, 파츠 교체를 여기서 합니다.</p>${hnt('액티브', `웨이브 중에 무기 칸을 두 번 누르면 씁니다. 액티브 스킬이나 파츠가 있는 무기만 됩니다.`)}`;
+      ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">정비 때 무기를 두 번 누르면 대장간이 열립니다. 강화, 진화, 파츠 교체를 여기서 합니다.</p>${hnt(ACT_SVG + '액티브', `웨이브 중에 무기 칸을 두 번 누르면 씁니다. 이 표시가 붙은 스킬이나 파츠가 있는 무기만 됩니다.`)}`;
     const wbar = `<svg viewBox="0 0 66 22" width="66" height="22" aria-hidden="true"><rect class="hwv0" x="1" y="7" width="64" height="8" rx="2"/><rect class="hwv1" x="1" y="7" width="40" height="8" rx="2"/><path class="hwvb" d="M33 5.5l4 5.5-4 5.5-4-5.5z"/></svg>`;
     const wave = `<div class="hflow">${hnode(wbar, `웨이브 · 보스`)}${HARR}${hnode(`<span class="hbox win">${ANVIL(22)}</span>`, '정비')}${HARR}${hnode('<span class="hnext">다음 웨이브</span>', '직접 시작')}</div>
       <p class="hnote">웨이브를 막으면 정비 시간입니다. 상점과 대장간을 둘러보고, 준비되면 다음 웨이브를 누르세요. 시간제한은 없습니다.</p>`;
@@ -20541,8 +20563,8 @@ function spRoam(g, x, y, w, h, o, v, col, now, dt, k) {
 }
 // 눌러서 켜는 파츠의 표식: 칸 오른쪽 위의 작은 동그라미 (i 번째. 그런 파츠가 늘면 왼쪽으로 나란히 놓는다). 한 번 눌렀으면 색이 뒤집히고 떨린다
 function spBadge(g, x, y, w, i, k, col, mine, now, pic) {
-  const rm = RM.matches, light = theme.scheme === 'light', cx = x + w - 11 - i * 19, cy = y + 11, r = mine ? 8.6 : 7.6, bg = mine ? (light ? '#1b2438' : '#ffffff') : col, u = ((now + k * 370) % 2600) / 1100;
-  if (!rm && u < 1) { g.beginPath(); g.arc(cx, cy, r + 6 * u, 0, 6.3); g.lineWidth = 1.6 * (1 - u); g.strokeStyle = rgba(col, 0.7 * (1 - u)); g.stroke(); }   // 이따금 번지는 옅은 고리
+  const rm = RM.matches, light = theme.scheme === 'light', cx = x + w - 11 - i * 19, cy = y + 11, r = mine ? 8.6 : 7.6, bg = mine ? (light ? '#1b2438' : '#ffffff') : col, t = (now + k * 370) % 2600;
+  if (!rm) for (const dl of [0, 260]) { const u = (t - dl) / 1100; if (u <= 0 || u >= 1) continue; g.beginPath(); g.arc(cx, cy, r + 6 * u, 0, 6.3); g.lineWidth = 1.6 * (1 - u); g.strokeStyle = rgba(col, 0.7 * (1 - u)); g.stroke(); }   // 이따금 번지는 옅은 고리 둘 (톡톡 = 두 번 누름, 액티브 표시 ACT_SVG 와 같은 말투)
   g.save(); g.translate(cx + (mine && !rm ? Math.sin(now / 30) * 0.7 : 0), cy);
   g.beginPath(); g.arc(0, 0, r + 1.4, 0, 6.3); g.fillStyle = theme.v.panel; g.fill(); g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fillStyle = bg; g.fill();
   pic(g, light ? '#ffffff' : '#0a1020', bg); g.restore();

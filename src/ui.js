@@ -691,9 +691,13 @@ const SPM = {
   boss: '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path fill="currentColor" d="M-11 5.500-11.500-6-5.300-1.200 0-10 5.300-1.200 11.500-6 11 5.500ZM-11 7.500H11V10.500H-11Z"/></svg>',
   chal: '<svg viewBox="-42 -46 84 84" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12-22Q20-29 20-45 37-29 28-6ZM-12-22Q-20-29-20-45-37-29-28-6ZM0-27 32 5 0 38-32 5ZM4 12 19 2 16 13 7 17ZM-4 12-19 2-16 13-7 17Z"/></svg>',
 };
-function spMark(id, p) {
+/* 액티브 표시 '톡톡 단추' (T70-그림, 사용자가 고른 안 2026-12-23): 꽉 찬 동그라미(무기 칸 위 표식 spBadge 와 같은 모양)를 물결 고리 두 겹이 감쌈 = 두 번 누름.
+   고리는 양옆을 길게 감고 위아래를 틔움 (다 두르면 펄스 무기나 폭발 범위 아이콘으로, 기울이면 위성으로 읽힘). 스킬 노드·설명 글(fxText)·파츠 칸·도움말이 모두 이 그림 하나를 쓴다 */
+const ACT_SVG = '<svg class="acs" viewBox="0 0 24 24" role="img" aria-label="액티브"><circle cx="12" cy="12" r="6"/><path d="M16.77 4.37A9 9 0 0 1 16.77 19.63M7.23 19.63A9 9 0 0 1 7.23 4.37"/><path class="o" d="M19.17 2.13A12.2 12.2 0 0 1 19.17 21.87M4.83 21.87A12.2 12.2 0 0 1 4.83 2.13"/></svg>';
+const acTag = (id) => C.isAct(id) ? `<i class="acm">${ACT_SVG}</i>` : '';                 // 그림의 왼쪽 위 (스킬 노드·파츠 칸)
+function spMark(id, p) {   // 파츠 그림 모서리: 오른쪽 위 출처 꼬리표, 왼쪽 위 액티브 표시, 왼쪽 아래 흠집
   const D = C.PARTS[id];
-  return (D && D.sp ? `<i class="spm">${SPM[D.sp]}</i>` : '') + (p && p.fl ? flMark(C.flLeft(p)) : '');
+  return (D && D.sp ? `<i class="spm">${SPM[D.sp]}</i>` : '') + acTag(id) + (p && p.fl ? flMark(C.flLeft(p)) : '');
 }
 // 흠집 난 파츠 (T68b): 칸 아래 귀에 금 간 표식과 부서지기까지 남은 웨이브 (n 이 없으면 금만: 암시장 상품)
 const FL_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.500 .5 4.800 4.200 7 6 4.500 11.500" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -811,7 +815,7 @@ const FXW = [
   ['줄 피해', 'dmg', 1], ['피해', 'dmg', 1],
 ];
 // 상태이상 낱말: 글자 색만 (전장에서 걸린 적의 색과 같은 계열. 등급 색과 겹치지 않게 부식은 산성 초록)
-const FXS = [['화상', 'burn'], ['얼어붙', 'ice'], ['얼림', 'ice'], ['얼려', 'ice'], ['냉기', 'ice'], ['둔화', 'ice'], ['느려', 'ice'], ['기절', 'stun'], ['부식', 'acid']];
+const FXS = [['액티브', 'act'], ['화상', 'burn'], ['얼어붙', 'ice'], ['얼림', 'ice'], ['얼려', 'ice'], ['냉기', 'ice'], ['둔화', 'ice'], ['느려', 'ice'], ['기절', 'stun'], ['부식', 'acid']];
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fxAlt = (a) => a.map((x) => reEsc(x)).sort((p, q) => q.length - p.length).join('|');
 const FX_VAL = '[+\\-−]\\s?\\d+(?:\\.\\d+)?(?:%p|%|초|마리|명|개|발)?|[x×]\\s?\\d+(?:\\.\\d+)?';
@@ -829,7 +833,8 @@ function fxRun(s, o) {
       const r = FXW_BY.get(m[1]), t = m[3].replace(/\s/g, ''), up = t[0] === '+' || ((t[0] === 'x' || t[0] === '×') && parseFloat(t.slice(1)) >= 1);
       const bad = o.tone && r[2] && (up ? r[2] < 0 : r[2] > 0);
       out += `<span class="fx${bad ? ' bad' : o.tone && r[2] ? ' good' : ''}">${escH(m[1])} <span class="fxv${fxChg(t, o) ? ' chg' : ''}">${fxIc(r[1])}${escH(m[3])}</span></span>`;
-    } else if (m[4]) out += `<span class="fxs ${FXS_BY.get(m[4])}">${escH(m[4])}</span>`;
+    } else if (m[4] === '액티브') out += `<span class="acx">${ACT_SVG}액티브</span>`;
+    else if (m[4]) out += `<span class="fxs ${FXS_BY.get(m[4])}">${escH(m[4])}</span>`;
     else if (m[5]) out += fxChg(m[5], o) ? `<span class="fxn chg">${escH(m[5])}</span>` : escH(m[5]);   // 다른 숫자는 그대로 (바뀐 것만)
   }
   return out + escH(s.slice(i));
@@ -849,6 +854,7 @@ function fxText(s, o) {
     let d = 1, b = a + 1; while (b < s.length && d) { if (s[b] === '(') d++; else if (s[b] === ')') d--; b++; }
     if (d) return out + plain(s.slice(i));                       // 짝이 없는 괄호
     out += plain(s.slice(i, a));
+    if (s.startsWith('(액티브, ', a)) { out += `<span class="acx">${ACT_SVG}${nte(fxRun(s.slice(a + 6, b - 1), o))}</span>`; i = b; continue; }   // (액티브, 23초마다) → 표시 + 23초마다
     const L = []; let p = a, e = 0;                              // 괄호 안(괄호 포함)을 바깥 ', ' '. ' 에서 나눈 조각
     for (let k = a + 1; k < b - 1; k++) { if (s[k] === '(') e++; else if (s[k] === ')') e--; else if (!e && (s[k] === ',' || s[k] === '.') && s[k + 1] === ' ') { L.push(s.slice(p, k + 2)); p = k + 2; } }
     L.push(s.slice(p, b));
@@ -2378,7 +2384,7 @@ function skTree(w) {
     const i = inf[n.id], sz = szOf(n), t = skBig(n), p = P[n.id], nw = skGot === n.id;
     const cls = `sknd t${t}${skSt(i)}${gone[n.id] ? ' gone' : ''}${skSel === n.id ? ' sel' : ''}${nw ? ' got' : ''}`;
     nd += `<button type="button" class="${cls}" data-sk="${n.id}" aria-label="${i.name} ${i.rank}/${i.max}${i.cost > 1 ? ` ${i.cost}점` : ''}${i.locked ? ' 잠김' : ''}" style="left:${f1(p.x - sz / 2)}px;top:${f1(p.y - sz / 2)}px;width:${sz}px;height:${sz}px;--ic:${Math.round(sz * 0.48)}px">`
-      + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}${i.cost > 1 ? skPt(i.cost, 'skcost') : ''}</button>`
+      + `${skNodeSvg(i, t, sz, sz * 0.375, sz * 0.455, nw)}<span class="skic">${skIcon(i.node)}</span>${i.locked ? `<span class="sklock">${SK_LOCK}</span>` : ''}${i.cost > 1 ? skPt(i.cost, 'skcost') : ''}${acTag(n.id)}</button>`
       + (L.names ? `<span class="sknl" style="left:${f1(p.x)}px;top:${f1(p.y + skExt(t, sz) + (t === 2 ? 5 : 3))}px;max-width:${Math.floor(Math.min(L.cw, L.W) - 4)}px">${i.name}</span>` : '');
   }
   return `<div class="sktree" style="height:${L.H}px;width:${L.W}px"><svg class="skln" viewBox="0 0 ${f1(L.W)} ${L.H}" aria-hidden="true">${br}${ln}${mk}<circle class="skroot" cx="${f1(L.rx)}" cy="${L.ry}" r="3.5"/></svg>${nd}</div>`;
@@ -2426,7 +2432,7 @@ function skAskHtml(w) {
   const card = (id, go) => {
     const x = C.skillInfo(w, id), t = skBig(T.by[id]);
     return `<div class="skac ${go ? 'go' : 'no'}"><span class="skdpic skapic t${t}${go ? ' has can' : ' lock'}">${skNodeSvg(x, t, 52, 19.5, 23.5, false)}<span class="skic">${skIcon(x.node)}</span>`
-      + `${go ? '' : `<svg class="skax" viewBox="0 0 52 52" aria-hidden="true"><path pathLength="1" d="M14 14L38 38M38 14L14 38"/></svg>`}</span><b>${x.name}</b></div>`;
+      + `${go ? '' : `<svg class="skax" viewBox="0 0 52 52" aria-hidden="true"><path pathLength="1" d="M14 14L38 38M38 14L14 38"/></svg>`}${acTag(id)}</span><b>${x.name}</b></div>`;
   };
   const vs = `<span class="skavs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 6l-6 6l-6 -6Z"/></svg><small>택1</small></span>`;
   return `<div class="skask"><div class="skaskb" role="dialog"><div class="skacs">${card(skAsk, true)}${vs}${ids.map((k) => card(k, false)).join('')}</div>
@@ -3164,7 +3170,7 @@ function helpHtml() {
     const ctl = `<div class="hgrid3">
       ${hnode(hbox(partIcon(wp, 22), 'g1') + HARR + slot('blaster'), '장착')}
       ${hnode(slot('blaster') + HSWAP + slot('mortar'), '자리 바꾸기')}
-      ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">정비 때 무기를 두 번 누르면 대장간이 열립니다. 강화, 진화, 파츠 교체를 여기서 합니다.</p>${hnt('액티브', `웨이브 중에 무기 칸을 두 번 누르면 씁니다. 액티브 스킬이나 파츠가 있는 무기만 됩니다.`)}`;
+      ${hnode(tap + HARR + win, '대장간')}</div><p class="hnote">정비 때 무기를 두 번 누르면 대장간이 열립니다. 강화, 진화, 파츠 교체를 여기서 합니다.</p>${hnt(ACT_SVG + '액티브', `웨이브 중에 무기 칸을 두 번 누르면 씁니다. 이 표시가 붙은 스킬이나 파츠가 있는 무기만 됩니다.`)}`;
     const wbar = `<svg viewBox="0 0 66 22" width="66" height="22" aria-hidden="true"><rect class="hwv0" x="1" y="7" width="64" height="8" rx="2"/><rect class="hwv1" x="1" y="7" width="40" height="8" rx="2"/><path class="hwvb" d="M33 5.5l4 5.5-4 5.5-4-5.5z"/></svg>`;
     const wave = `<div class="hflow">${hnode(wbar, `웨이브 · 보스`)}${HARR}${hnode(`<span class="hbox win">${ANVIL(22)}</span>`, '정비')}${HARR}${hnode('<span class="hnext">다음 웨이브</span>', '직접 시작')}</div>
       <p class="hnote">웨이브를 막으면 정비 시간입니다. 상점과 대장간을 둘러보고, 준비되면 다음 웨이브를 누르세요. 시간제한은 없습니다.</p>`;
@@ -11690,8 +11696,8 @@ function spRoam(g, x, y, w, h, o, v, col, now, dt, k) {
 }
 // 눌러서 켜는 파츠의 표식: 칸 오른쪽 위의 작은 동그라미 (i 번째. 그런 파츠가 늘면 왼쪽으로 나란히 놓는다). 한 번 눌렀으면 색이 뒤집히고 떨린다
 function spBadge(g, x, y, w, i, k, col, mine, now, pic) {
-  const rm = RM.matches, light = theme.scheme === 'light', cx = x + w - 11 - i * 19, cy = y + 11, r = mine ? 8.6 : 7.6, bg = mine ? (light ? '#1b2438' : '#ffffff') : col, u = ((now + k * 370) % 2600) / 1100;
-  if (!rm && u < 1) { g.beginPath(); g.arc(cx, cy, r + 6 * u, 0, 6.3); g.lineWidth = 1.6 * (1 - u); g.strokeStyle = rgba(col, 0.7 * (1 - u)); g.stroke(); }   // 이따금 번지는 옅은 고리
+  const rm = RM.matches, light = theme.scheme === 'light', cx = x + w - 11 - i * 19, cy = y + 11, r = mine ? 8.6 : 7.6, bg = mine ? (light ? '#1b2438' : '#ffffff') : col, t = (now + k * 370) % 2600;
+  if (!rm) for (const dl of [0, 260]) { const u = (t - dl) / 1100; if (u <= 0 || u >= 1) continue; g.beginPath(); g.arc(cx, cy, r + 6 * u, 0, 6.3); g.lineWidth = 1.6 * (1 - u); g.strokeStyle = rgba(col, 0.7 * (1 - u)); g.stroke(); }   // 이따금 번지는 옅은 고리 둘 (톡톡 = 두 번 누름, 액티브 표시 ACT_SVG 와 같은 말투)
   g.save(); g.translate(cx + (mine && !rm ? Math.sin(now / 30) * 0.7 : 0), cy);
   g.beginPath(); g.arc(0, 0, r + 1.4, 0, 6.3); g.fillStyle = theme.v.panel; g.fill(); g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fillStyle = bg; g.fill();
   pic(g, light ? '#ffffff' : '#0a1020', bg); g.restore();
