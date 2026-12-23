@@ -1,4 +1,4 @@
-"""시작·일시정지 창 검사와 캡처 (T60·T61): 크기 차례(시작·계속하기 > 도움말), 모서리 아이콘(화면 테마·소리·설정), 화면 테마 창, 그만하기 확인, 설정 안의 테스트 모드, 처음 켤 때 휴대폰 다크 모드.
+"""시작·일시정지 창 검사와 캡처 (T60~T61b): 같은 크기 버튼, 맨 아래 아이콘 한 줄(도움말·화면 테마·소리·설정), 화면 테마 창, 그만하기 확인, 설정 안의 테스트 모드, 처음 켤 때 휴대폰 다크 모드.
    실행 (저장소 루트, 먼저 python build.py): python tests/menu_shots.py [테마,…] [가로 세로]
    결과: dist/menu/<테마>_<가로>_<장면>.png"""
 import asyncio, os, sys, pathlib
@@ -33,8 +33,8 @@ async def run(b, TH):
         mine, other = (LIGHT, DARK) if TH in LIGHT else (DARK, LIGHT)
         want = lambda L, k: ','.join(t + ('*' if t == k else '') for t in L)
         await shot(nm); check(await fit(), f'{TH}: {nm} 창이 스크롤 없이 다 보임')
-        g, h = await area(f'[data-act={go}]'), await area('[data-act=help]')
-        check(g > h * 3 and '도움말' in await ev("document.querySelector('[data-act=help]').textContent"), f'{TH}: {nm} 큰 버튼이 도움말보다 훨씬 큼 ({g / h:.1f}배)')
+        check(len(set([round(await area(f'[data-act={a}]')) for a in ([go] if nm == 'start' else [go, 'quit', 'restart'])])) == 1, f'{TH}: {nm} 버튼 크기 같음')
+        check(await ev("[...document.querySelectorAll('.mst button')].map(e=>e.textContent.replace('?','')).join()") == '도움말,화면 테마,소리,설정', f'{TH}: {nm} 아이콘 한 줄')
         check(await ev("[...document.querySelectorAll('.modal button')].every(e=>e.getBoundingClientRect().height>=40)"), f'{TH}: {nm} 누르는 곳 높이 40 이상')
         await tap('[data-act=theme]'); await shot(nm + '_theme')
         check(await fit() and await on() == want(mine, TH), f'{TH}: {nm} 화면 테마 창 ({await on()})')
