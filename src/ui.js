@@ -2909,13 +2909,11 @@ function optsHtml() {   // 설정 창: 켬/끔 줄 목록
   return `<div class="modal optm"><h2>설정</h2><div class="olist">${rows}${test}</div>
     <button type="button" class="btn primary" data-act="optsBack">뒤로</button></div>`;
 }
-// 크기로 중요도를 나눈다 (T61): 시작·계속하기만 크게, 도움말은 이름을 적어 중간, 테마·소리·설정은 모서리의 아이콘만
-const helpBtn = () => '<button type="button" class="btn mhelp" data-act="help"><i>?</i>도움말</button>';
+// 창의 차례 (T61b, 사용자 2026-12-23): 제목 → 기록 칸 → 할 일 버튼(같은 크기, 색은 시작·계속하기만) → 맨 아래 이름 붙은 아이콘 한 줄(도움말만 강조색 동그라미)
 const DAYN = `<svg viewBox="0 0 24 24" width="27" height="27" ${SVG_ATTR}><circle cx="8.500" cy="8.800" r="3.300" fill="currentColor" fill-opacity=".3"/><path d="M8.500 1.700v1.500M1.400 8.800h1.500M3.500 3.800l1.050 1.050M13.500 3.800l-1.050 1.050M3.500 13.800l1.050-1.050"/><path d="M22.200 17.300a5.600 5.600 0 1 1-6.500-7.300a4.900 4.900 0 0 0 6.500 7.300z" fill="currentColor" fill-opacity=".3"/></svg>`;
-const mic = (a, n, ic, c) => `<button type="button" class="mic${c || ''}" data-act="${a}" aria-label="${n}">${ic}</button>`;
-const micTheme = () => mic('theme', '화면 테마', DAYN);
-const micSet = () => mic('mute', Snd.muted ? '소리 켜기' : '소리 끄기', Snd.muted ? SND_OFF : SND_ON, Snd.muted ? ' off' : '') + mic('opts', '설정', GEAR);
-const recLine = (r) => `<div class="recl"><span><small>웨이브</small><b class="w">${r.wave}</b></span><span><small>시간</small><b>${fmtTime(r.t)}</b></span><span><small>처치</small><b>${r.kills}</b></span></div>`;   // 기록 한 줄
+const mic = (a, n, ic, x) => `<button type="button" data-act="${a}"${x || ''}><span>${ic}</span>${n}</button>`;
+const micRow = () => `<div class="mst">${mic('help', '도움말', '<i>?</i>')}${mic('theme', '화면 테마', DAYN)}${mic('mute', '소리', Snd.muted ? SND_OFF : SND_ON, ` aria-label="${Snd.muted ? '소리 켜기' : '소리 끄기'}"${Snd.muted ? ' class="off"' : ''}`)}${mic('opts', '설정', GEAR)}</div>`;
+const recLine = (r) => `<div class="recl"><span><small>웨이브</small><b>${r.wave}</b></span><span><small>시간</small><b>${fmtTime(r.t)}</b></span><span><small>처치</small><b>${r.kills}</b></span></div>`;   // 기록: 한 상자 세 칸
 // 화면 테마: 해·달 스위치로 밝기를 고르고, 아래에서 그 밝기의 색을 고른다. 그림은 그 테마로 칠한 작은 게임 화면
 const SUN = `<svg viewBox="0 0 24 24" width="17" height="17" ${SVG_ATTR}><circle cx="12" cy="12" r="4.4" fill="currentColor" fill-opacity=".3"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg>`;
 const MOON = `<svg viewBox="0 0 24 24" width="17" height="17" ${SVG_ATTR}><path d="M19.500 14.600A8.200 8.200 0 0 1 9.400 4.500a8.200 8.200 0 1 0 10.100 10.100z" fill="currentColor" fill-opacity=".3"/></svg>`;
@@ -3243,10 +3241,10 @@ function renderOverlay() {
   } else if ((mode === 'start' || mode === 'pause') && helpFrom) {
     h = helpHtml();
   } else if (mode === 'start') {
-    h = `<div class="modal start"><div class="mtop">${micTheme()}<i></i>${micSet()}</div><h1>도형 <span>디펜스</span></h1>
-      <div class="mrec"><p class="bestl">${best ? '최고 기록' : '기록 없음'}</p>${best ? recLine(best) : ''}</div>
-      <button type="button" class="btn primary mgo" data-act="start">시작</button>
-      ${helpBtn()}</div>`;
+    h = `<div class="modal start"><h1>도형 <span>디펜스</span></h1>
+      <p class="bestl">${best ? '최고 기록' : '기록 없음'}</p>${best ? recLine(best) : ''}
+      <div class="mbs"><button type="button" class="btn primary" data-act="start">시작</button></div>
+      ${micRow()}</div>`;
   } else if (mode === 'pause' && pauseView === 'tut') {
     h = `<div class="modal"><h2>튜토리얼</h2><p>${S && S.tut ? '튜토리얼을 처음부터 다시 합니다.' : '지금 게임은 그대로 두고 튜토리얼을 합니다. 끝나면 이어서 할 수 있습니다.'}</p>
       <button type="button" class="btn primary" data-act="tutOk">시작</button>
@@ -3256,14 +3254,14 @@ function renderOverlay() {
       <button type="button" class="btn danger" data-act="quitOk">그만하기</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause' && pauseView === 'confirm') {
-    h = `<div class="modal"><h2>처음부터 다시</h2><p>지금까지의 진행이 모두 사라지고 새 게임이 시작됩니다. 다시 시작할까요?</p>
+    h = `<div class="modal"><h2>다시하기</h2><p>지금까지의 진행이 모두 사라지고 새 게임이 시작됩니다. 다시 시작할까요?</p>
       <button type="button" class="btn danger" data-act="restartOk">다시 시작</button>
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause') {
-    h = `<div class="modal pausem"><div class="mtop"><h2>일시정지</h2><i></i>${micTheme()}${micSet()}</div>${S ? recLine({ wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills, boss: S.bossKills || 0 }) : ''}
-      <button type="button" class="btn primary mgo" data-act="resume">계속하기</button>
-      ${helpBtn()}
-      ${S && S.tut ? '<button type="button" class="btn" data-act="tutQuit">튜토리얼 끝내기</button>' : `<div class="pexit"><button type="button" data-act="quit">그만하기</button><button type="button" data-act="restart">처음부터 다시</button></div>`}</div>`;
+    h = `<div class="modal pausem"><h2>일시정지</h2>${S ? recLine({ wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills }) : ''}
+      <div class="mbs"><button type="button" class="btn primary" data-act="resume">계속하기</button>
+      ${S && S.tut ? '<button type="button" class="btn" data-act="tutQuit">튜토리얼 끝내기</button>' : '<button type="button" class="btn" data-act="quit">그만하기</button><button type="button" class="btn" data-act="restart">다시하기</button>'}</div>
+      ${micRow()}</div>`;
   } else if (mode === 'over' && shareShow) {
     h = `<div class="modal sharev"><h2>기록 이미지</h2><img class="shimg" src="${shareUrl}" alt="기록 이미지"><p>길게 눌러 저장하세요</p>
       <button type="button" class="btn primary" data-act="shareClose">닫기</button></div>`;
@@ -3273,7 +3271,7 @@ function renderOverlay() {
       ${best && !newRec && !isTest() ? '<p>최고 기록</p>' + recHtml(best) : ''}
       ${resultsHtml()}
       ${lastRes && lastRes.pacts.length ? `<div class="wm-sec">받은 거래</div><p class="pnames">${lastRes.pacts.join(', ')}</p>` : ''}
-      <div class="d-acts one"><button type="button" class="btn primary" data-act="restart">다시 하기</button></div>
+      <div class="d-acts one"><button type="button" class="btn primary" data-act="restart">다시하기</button></div>
       ${isTest() ? '<div class="d-acts one"><button type="button" class="btn" data-act="home">처음으로</button></div>'
         : '<div class="d-acts two"><button type="button" class="btn" data-act="home">처음으로</button><button type="button" class="btn" data-act="share">기록 공유</button></div>'}</div>`;
   } else if (S && S.pendingAug) {
