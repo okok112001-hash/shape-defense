@@ -1,0 +1,771 @@
+{
+ "W": "laser",
+ "WN": 10,
+ "N": 4,
+ "EV": "",
+ "waves": [
+  "mix",
+  "heavy",
+  "fast",
+  "swarm",
+  "focus",
+  "line",
+  "elite"
+ ],
+ "R": {
+  "mix": {
+   "spread:2": {
+    "lnR": 0.29726409576663837,
+    "eq": 34.36033682978214
+   }
+  },
+  "heavy": {
+   "spread:2": {
+    "lnR": 0.3026162630863398,
+    "eq": 35.47205479015885
+   }
+  },
+  "fast": {
+   "spread:2": {
+    "lnR": 0.26874427383141875,
+    "eq": 31.222827439226354
+   }
+  },
+  "swarm": {
+   "spread:2": {
+    "lnR": 0.3994771770177499,
+    "eq": 48.80683986951118
+   }
+  },
+  "focus": {
+   "spread:2": {
+    "lnR": 0.3931860876904656,
+    "eq": 48.13145400968843
+   }
+  },
+  "line": {
+   "spread:2": {
+    "lnR": 0.262904706738583,
+    "eq": 31.69993771548649
+   }
+  },
+  "elite": {
+   "spread:2": {
+    "lnR": -0.0012304864864862708,
+    "eq": -0.12301452821377179
+   }
+  },
+  "avg": {
+   "spread:2": 32.15704109103201
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.906198900821708
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.129267029545757
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 6.291473794964072
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.612186747220996
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.84385055904686
+  },
+  {
+   "key": "spread:2",
+   "p": [
+    "spread",
+    2
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.203462996588346
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.06691868777091
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.531643955946015
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 6.237249189659131
+  },
+  {
+   "key": "spread:2",
+   "p": [
+    "spread",
+    2
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.1464668221332
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.5767953534615415
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.799863482185593
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 6.2417444637612105
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 6.9354015669516205
+  },
+  {
+   "key": "spread:2",
+   "p": [
+    "spread",
+    2
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.84553962729296
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.370409907652316
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.593478036376367
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 6.069072300530467
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 6.756136902773605
+  },
+  {
+   "key": "spread:2",
+   "p": [
+    "spread",
+    2
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.769887084670066
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.336067755665122
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.559135884389174
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.03005748947328
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.73300438094181
+  },
+  {
+   "key": "spread:2",
+   "p": [
+    "spread",
+    2
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.729253843355588
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.093730758709125
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.303808950791759
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.779340707858472
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 6.47450675937697
+  },
+  {
+   "key": "spread:2",
+   "p": [
+    "spread",
+    2
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.356635465447708
+  },
+  {
+   "key": "none",
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.276973527976007
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.5000416567000565
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.970963261784163
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 5.660988922196832
+  },
+  {
+   "key": "spread:2",
+   "p": [
+    "spread",
+    2
+   ],
+   "w": "laser",
+   "i5": true,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.275743041489521
+  }
+ ]
+}

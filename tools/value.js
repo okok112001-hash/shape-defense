@@ -588,6 +588,7 @@ const PIPE_N = 5, VEIN_N = 25, GOLD_N = 1.5;
 //   보물 탐지기(상자 확률): 상자 하나 = 웨이브 재화 CRATE.waves 개치, 웨이브 하나의 수입을 1 로 본다
 //   보물 탐지기(보스 파츠 +%p): 보스 보상 파츠 하나 = 웨이브 재화 LOOT_W 개치 (생성 파츠의 약 1.7배, 생성 파츠 = 생성 약 5.5번 = 웨이브 재화 0.3개치)
 //   정렬 장치: 배치 기능 자체는 영웅 기지 증강 예산 그대로(ALIGN_F), 전설의 둘째 옵션은 연장관과 같은 계산
+const DRAFT = { 2: 0.37, 3: 0.65, 4: 0.88 };   // 제조 후보 n개 중 고르기 = 제조로 얻는 파츠 +x (tools/draft_sim.js, 다른 곳 12~24개·제조 8~14개 평균)
 const ALARM_UP = 0.25, JAM_K = 0.573, CRAFT_SH = 0.15, LOOT_W = 0.52, ALIGN_F = 8;   // ALIGN_F = 영웅 기지 증강 예산 (T47j 다음 10.3 -> 8)
 const gradeEV = (n) => { const F = [0.66, 0.91, 0.985, 1], V = [0.25, 0.5, 1, 2.5]; let e = 0, prev = 0; for (let g = 1; g < 4; g++) { const c = Math.pow(F[g], n); e += (c - (g === 1 ? 0 : prev)) * V[g]; prev = c; } return e; };   // 보스 보상: n 번 뽑아 가장 좋은 것, 최소 희귀
 function withVal(D, g, v, w, fn) {   // 항목의 등급 g 수치를 잠시 바꿔 fn 실행
@@ -638,6 +639,7 @@ function baseFSG(kind, id, g, v, w, PP) {
     if (b.save) G += 100 * b.save / (1 - b.save) * UPG_SHARE / 0.94;
     if (b.genCut) G += 100 * b.genCut / (1 - b.genCut) * (1 - UPG_SHARE);   // 상점에 쓰는 몫 (T53b2)
     if (b.meltUp || b.craftX) G += 100 * CRAFT_SH * (b.meltUp + b.craftX);
+    if (b.draft > 1) G += 100 * CRAFT_SH * DRAFT[b.draft];   // 설계 도면 (T62)
     if (b.craftLg) G += 100 * CRAFT_SH * 2 * b.craftLg / 0.81;
     if (b.lure) G += 100 * b.lure * Core.CRATE.waves;
     if (b.loot) G += 100 * LOOT_W * (b.loot / 100 * (2.5 - 0.5) / gradeEV(3));   // 보스 보상 표(BOSS_PG, 예전 세 번 뽑기와 같음)의 전설 +%p 를 희귀 몫에서

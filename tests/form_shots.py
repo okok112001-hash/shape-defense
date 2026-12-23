@@ -22,7 +22,7 @@ async def run(b, TH):
     pg = await c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(300)
     await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(200); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
     ev = pg.evaluate
     await ev("(()=>{const S=Core.S,wv=S.wave;S.cheat.god=true;S.prep.rdy=0;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;S.enemies=[];S.gold=20000;})()")

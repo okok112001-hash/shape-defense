@@ -55,7 +55,7 @@ if (!isMainThread && require.main === module) {
     if (old && JSON.stringify(old) !== JSON.stringify(c)) J.res = J.res.filter((r) => r.tag !== c.tag);   // 바뀐 후보는 다시 잼
     J.cands[c.tag] = c;
   }
-  const seedsN = +arg('seeds', 6);
+  const seedsN = +arg("seeds", 4);
   const Wj = JSON.parse(fs.readFileSync(path.join(__dirname, 'wgap.json'), 'utf8'));
   const arr = TEAMS.map((t) => Wj.arr && Wj.arr[G.tk(t)] || t);
   const save = () => fs.writeFileSync(outF, JSON.stringify(J));
@@ -99,7 +99,7 @@ function report(J, C) {
   const width = (s) => [...String(s)].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
   const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - width(s))), lp = (s, n) => ' '.repeat(Math.max(0, n - width(s))) + String(s);
   const gm = (xs) => Math.exp(xs.reduce((a, b) => a + b, 0) / xs.length);
-  const BD = require('./budget.js'), IW = (() => { const f = path.join(__dirname, 'budget.json'); const B = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; return Object.assign({ part: 0.3, gold: 3.3 }, B.itemW || {}); })();
+  const BD = require('./budget.js'), IW = CT.itemW(C);
   const L = [`거래 후보 (T47g, ctab_cand.js). 웨이브 ${WN} 시험장, 강화 ${LV}, 팀 ${TEAMS.length}개. 기준값 = 값 / ${CT.PT.base}, 목표 = 운용 난이도 수치 ±${CT.PT.tol * 100}%`, ''];
   L.push(pad('후보', 22) + lp('전투', 7) + lp('최저', 6) + lp('최고', 6) + lp('성장', 7) + lp('값', 7) + lp('기준값', 8) + lp('목표', 6) + lp('잘맞음', 8) + '  판정  바꾼 값');
   const lnOf = (tag, t, vx0) => { const r = J.res.find((x) => x.tag === tag && x.t === t && (x.x || '') === (vx0 || '')); return r ? r.lnM : null; };
@@ -112,7 +112,7 @@ function report(J, C) {
       for (const tg of tags) {
         const cc = J.cands[tg] || c, V = vx(C, cc), ds = [];
         for (const v of V) { const a = baseLn(J, cc, t, v.b), b = lnOf(tg, t, v.x); if (a != null && b != null) ds.push(b - a); }
-        if (ds.length < V.length) continue;
+        if (!ds.length || (vc(C, cc) === 'mean' && ds.length < V.length)) continue;
         const g = vc(C, cc) === 'mean' ? ds.reduce((p, q) => p + q, 0) / ds.length : Math.max(...ds);
         if (best == null || g > best) best = g;
       }

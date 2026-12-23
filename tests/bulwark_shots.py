@@ -28,7 +28,7 @@ async def main():
         pg = await c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.evaluate('window.__tick(30)')
-        await pg.locator('[data-act="testStart"]').first.tap(); await pg.evaluate('window.__tick(20)')
+        await pg.click('[data-act=opts]'); await pg.locator('[data-act="testStart"]').first.tap(); await pg.evaluate('window.__tick(20)')
         if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(700)
         await pg.evaluate("Core.readyGo()"); await pg.evaluate('window.__tick(5)')
         await pg.evaluate("()=>{const c=document.getElementById('readyCard');if(c)c.style.visibility='hidden';}")

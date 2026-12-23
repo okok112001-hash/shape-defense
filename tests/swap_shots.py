@@ -22,7 +22,7 @@ async def run(b, TH):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
     ev = pg.evaluate
     n = [0]
     async def shot(tag):
@@ -90,7 +90,7 @@ async def run(b, TH):
         h = await ev("document.querySelector('#overlay h2').innerText")
         seen.append(h.split()[-1])
         if i == 0:
-            check('증강 다시 고르기' in h and await ev("Core.S.pendingAug.lv") == 10, '머리 ' + h)
+            check('새 증강 선택' in h and await ev("Core.S.pendingAug.lv") == 10, '머리 ' + h)
             await shot('aug1')
             await ev("Core.S.prep.up=1"); await ev("document.querySelector('[data-act=prepGo]').click()"); await pg.wait_for_timeout(150)
             check(await ev("Core.S.prep.phase") == 'rest' and await ev("!!Core.S.pendingAug"), '고르는 동안 다음 웨이브 안 됨')
@@ -100,7 +100,7 @@ async def run(b, TH):
             await tap('[data-act=skipOk]')
         else:
             await tap('[data-aug="0"]'); await pg.wait_for_timeout(450)
-            check(await has('[data-act=augOk]') and '단계의 증강' in await ev("document.querySelector('#overlay .modal').innerText"), f'적용 화면 {i + 1}')
+            check(await has('[data-act=augOk]') and await has('.modal.agw'), f'적용 화면 {i + 1}')
             await tap('[data-act=augOk]')
         await pg.wait_for_timeout(200)
     check(seen == ['1/2', '2/2'], f'차례 {seen}')

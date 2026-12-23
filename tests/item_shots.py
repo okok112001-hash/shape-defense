@@ -28,7 +28,7 @@ async def main():
             await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(500)
             async def shot(n):
                 f = os.path.join(OUT, f'{th}_{len(fs):02d}_{n}.png'); await pg.screenshot(path=f); fs.append(f)
-            await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
+            await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
             await ev("(()=>{const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11;S.bossN=3;S.slots[1].lv=47})()")
             await ev(END); await pg.wait_for_timeout(2800)
             await ev("(()=>{const S=Core.S;S.chOff=null;S.inv.fill(null);Core.test.items();S.inv[12]={kind:'p',id:'heat',g:2};S.inv[13]={kind:'p',id:'heat',g:0};S.inv[14]={kind:'t'}})()")

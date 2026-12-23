@@ -22,7 +22,7 @@ async def run(b, TH):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     await pg.goto(pathlib.Path(ROOT, 'next/index.html').as_uri()); await pg.wait_for_timeout(600)
-    await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
+    await pg.click('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(500); await pg.click('[data-act=pickRnd]'); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(500)
     ev = pg.evaluate
     n = [0]
     async def shot(tag, clip=None):
@@ -30,12 +30,12 @@ async def run(b, TH):
         await pg.screenshot(path=os.path.join(OUT, f'{TH}_{n[0]:02d}_{tag}.png'), clip=clip)
     await ev("(()=>{const S=Core.S;S.cheat.god=true;S.spawnAcc=-1e9;const st=Core.step;Core.step=function(dt){st(dt);if(window.__pp){Core.S.pendingPact=window.__pp;window.__pp=null;}};})()")   # 걸음 뒤에 거래를 걸어 화면이 창을 열게 한다
     # 1. 거래 제안: 문구가 긴 둘
-    for pair in (['grit', 'brink'], ['long', 'path'], ['giant', 'warm'], ['interest', 'loan'], ['supply', 'coin'], ['thick', 'mixed']):
+    for pair in (['hunt', 'focus'], ['fat', 'greed'], ['rush', 'sweep'], ['forge', 'smuggle'], ['grit', 'brink'], ['long', 'path'], ['giant', 'warm'], ['interest', 'loan'], ['supply', 'coin'], ['thick', 'mixed']):
         await ev(f"(()=>{{window.__pp={pair};}})()"); await pg.wait_for_timeout(1500)
         await pg.tap('#overlay', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(300)   # 등장 연출 건너뛰기
         cards = await ev("[...document.querySelectorAll('.pc')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right,r.bottom,e.scrollHeight<=e.clientHeight+1]})")
         check(len(cards) == 2 and all(x[0] >= 0 and x[1] <= VW and x[3] for x in cards), f'{TH}: 카드 {pair} 화면 안, 넘침 없음 {cards}')
-        if 'loan' in pair: check(await ev("[...document.querySelectorAll('.pc')].some(e=>e.textContent.includes('4500') && e.textContent.includes('◆'))"), f'{TH}: 대출 카드에 받을 재화')
+        if 'loan' in pair: check(await ev("[...document.querySelectorAll('.pc')].some(e=>e.textContent.includes(String(Core.PACT.loanG)) && e.textContent.includes('◆'))"), f'{TH}: 대출 카드에 받을 재화')
         await shot('offer_' + '_'.join(pair))
         await pg.tap('[data-act=pactSkip]'); await pg.wait_for_timeout(500); await pg.tap('[data-act=pactSkipOk]'); await pg.wait_for_timeout(400)
     # 2. 맺은 거래 보기: 상태 줄

@@ -1,0 +1,4 @@
+BA                 blaster.0  지금 대비 1.01 ±0.01  (평소 1.00, 질주 0.99, 정예 1.02, 무리 1.02)  Core.BL.gat=0.08;Core.BL.trN=[20,14,10];Core.BL.spray=5.3
+BA2                blaster.0  지금 대비 1.01 ±0.01  (평소 0.99, 질주 1.01, 정예 1.02, 무리 1.01)  Core.BL.gat=0.09;Core.BL.trN=[16,11,8];Core.BL.spray=5.6
+BB                 blaster.1  지금 대비 1.01 ±0.01  (평소 1.02, 질주 1.01, 정예 1.00, 무리 1.00)  Core.BL.pfD=1.15;Core.BL.dpC=0.1
+BB2                blaster.1  지금 대비 1.01 ±0.01  (평소 1.02, 질주 1.01, 정예 1.01, 무리 1.00)  Core.BL.pfD=1.4;Core.BL.dpC=0.12
