@@ -326,6 +326,7 @@ const Snd = (function () {
     melt: [40, () => { hiss(0.25, 0.11, 900, 1); tone('sawtooth', 300, 90, 0.25, 0.05); }],
     over: [500, () => seq('triangle', [392, 330, 262, 196], 0.3, 0.14, 0.22)],
     evolve: [400, evoSnd(0.95)],                                                                            // 진화 (쿵: 1.5초 중 63%)
+    evopick: [120, () => { swell('sine', 196, 392, 0.4, 0.07, 700, 2600); swell('noise', 0, 0, 0.4, 0.035, 400, 2400); tone('triangle', 587, 587, 0.3, 0.06, 0.42); tone('triangle', 880, 880, 0.4, 0.06, 0.49); tone('sine', 98, 70, 0.3, 0.12, 0.42); }],   // 진화 창에서 형태를 고름: 빛이 홈을 타고 올라 켜짐
     evolveq: [400, evoSnd(0.38)],                                                                           // 진화, 움직임 줄이기 (0.6초)
     rewpop: [150, () => seq('triangle', [659, 988], 0.12, 0.08, 0.06)],   // 보스 보상이 떠오름
     rewland: [60, () => tone('triangle', 520, 780, 0.09, 0.09)],          // 인벤토리에 닿음
@@ -1846,10 +1847,11 @@ const CASTLE = `<g transform="translate(151 50) scale(3)"><g class="fw-w" stroke
 // 모루 위의 무기: 굵은 먹선 + 짙은 바탕 + 무기 색 두 단계. WBOT = 그림의 아랫면 (모루에 닿게)
 const WBOT = { blaster: 21, shotgun: 21, laser: 22, pulse: 21.5, mortar: 22.3, tesla: 22, rail: 22, acid: 22, blade: 15.3, drone: 22.6, cloud: 22.4 };
 const WROT = { blade: 47 };   // 모루 위에 뉘어 놓는 무기: 돌리는 각 (칼)
+const wInk = (type, c) => wOutline(type, 'fill="#0c101c" stroke="#0c101c" stroke-width="3.200" stroke-linejoin="round"') + wOutline(type, 'fill="#1b2238"') + wShape(type, `fill="${c}" fill-opacity=".42" stroke="${c}" stroke-width="1.700" stroke-linejoin="round"`, c);   // 어두운 장면용 진화 전 무기: 먹선 + 짙은 바탕 + 무기 색
 function sceneW(type, evo) {
   const c = WC0[type], z = 2.35, fm = evo && WEVO[type] ? evo === 2 ? 1 : 0 : -1, d = fm >= 0 ? WEVO[type][fm].y : WBOT[type] || 22;
   if (fm >= 0) return `<g transform="translate(${(187 - 12 * z).toFixed(1)} ${(113 - d * z).toFixed(1)}) scale(${z})"><g class="fw-w">${evoArt(type, fm, c, 1)}</g></g>`;
-  return `<g transform="translate(${(187 - 12 * z).toFixed(1)} ${(113 - d * z).toFixed(1)}) scale(${z})"><g class="fw-w"><g transform="rotate(${WROT[type] || 0} 12 12)">${evo ? wOutline(type, `fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="5"`) : ''}${wOutline(type, 'fill="#0c101c" stroke="#0c101c" stroke-width="3.200"')}${wOutline(type, 'fill="#1b2238"')}${wShape(type, `fill="${c}" fill-opacity=".42" stroke="${c}" stroke-width="1.700" stroke-linejoin="round"`, c)}</g></g></g>`;
+  return `<g transform="translate(${(187 - 12 * z).toFixed(1)} ${(113 - d * z).toFixed(1)}) scale(${z})"><g class="fw-w"><g transform="rotate(${WROT[type] || 0} 12 12)">${evo ? wOutline(type, `fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="5"`) : ''}${wInk(type, c)}</g></g></g>`;
 }
 function fgHead(scene, left, right, sc) {       // 장면 + 머리(이름 · 재화 · 닫기) + 장면 아래쪽 글, 그 밑에 탭
   const t = meltMode ? 'm' : bmodal ? 'b' : 'w', has = C.S.slots.some(Boolean);
@@ -1954,20 +1956,67 @@ function fmHtml() {
     <button type="button" class="btn ember fg-wide${meltAllArm && !n ? ' danger' : ''}" data-act="meltBulk"><span class="fl">${label}</span><span class="fd">게이지 <b>+${fmtInt(v)}</b>${n ? '' : '<br>' + nte(S.pipe ? '영웅 이상 파츠 제외' : '영웅 이상 파츠, 강화한 무기 제외')}</span></button></div>`;
 }
 /* ---------- 진화 창과 스킬 창 ---------- */
-// 진화 창 (T53c): 두 형태 가운데 하나를 고른다. 위에 형태 칸 둘(큰 가지 문장 + 이름), 아래 칸에 고른 형태의 소개와 스킬 목록(택일은 사이에 '택1')
+/* 진화 창 (T53c, 다시 그림 T56): 화면 전체가 장면 하나. 어두운 석벽 앞 제단 위에 지금 무기가 떠 있고, 그 빛이 벽에 새긴 홈을 타고 둘로 갈라져 두 아치 벽감의 진화 형태로 오른다.
+   고르기 전에는 두 형태가 돌빛 윤곽이고 갈림길에서 빛이 양쪽을 기웃거린다. 누르면 그쪽 홈이 차오르고 형태가 무기 색으로 켜지며 커지고, 다른 쪽은 어둠에 잠긴다.
+   한 번 만든 뒤에는 글과 클래스만 바꾼다 (evoPaint. 움직임은 모두 CSS transition 이라 바꿔 눌러도 빛이 되돌아 내려갔다 다시 오른다). 장면 좌표 374x436 */
+const EVX = { x: [95, 279], y: 132, r: 60, b: 204, z: 3.9, wy: 338 };   // 벽감: 가운데 x, 아치 중심 y, 안쪽 반지름, 턱 윗면. z 그림 배율, wy 지금 무기의 가운데
+function evoScene(type) {
+  const c = WC0[type], M = 187, { y, r, b, z } = EVX, br = (x) => `M${M} ${EVX.wy - 34}C${M} 256 ${x} 276 ${x} ${b + 9}`;
+  const arc = (x, q, e) => `M${x - q} ${e}V${y}A${q} ${q} 0 0 1 ${x + q} ${y}V${e}Z`, half = (x, s) => `M${x} ${b + 3}H${x - s * (r + 1)}V${y}A${r + 1} ${r + 1} 0 0 ${s > 0 ? 1 : 0} ${x} ${y - r - 1}`;
+  const art = (x, j, col) => `<g transform="translate(${x - 12 * z} ${(b - 4.500 - WEVO[type][j].y * z).toFixed(1)}) scale(${z})">${evoArt(type, j, col, 1)}</g>`;
+  const gr = EVX.x.map(br).join('') + `M${M} ${EVX.wy}V${EVX.wy - 34}`, light = (d, k) => `<g class="${k}">${[1, 2, 3].map((i) => `<path class="l${i}" pathLength="100" d="${d}"/>`).join('')}</g>`;
+  const J = (x) => [28, 54, 78, 102, 126, 152].map((d) => { const t = d * Math.PI / 180, p = (q) => `${(x + q * Math.cos(t)).toFixed(1)} ${(y - q * Math.sin(t)).toFixed(1)}`; return `M${p(r + 5)}L${p(r + 15)}`; }).join('') + [-1, 1].map((s) => `M${x + s * (r + 5)} ${y + 4}h${s * 10}M${x + s * (r + 5)} ${y + 38}h${s * 10}`).join('');
+  const sock = (x, j) => `<g class="evs evs${j}"><circle class="hal" cx="${x}" cy="${y + 20}" r="165" fill="url(#exS${j})"/><path fill="#3b4769" stroke="#0c101c" stroke-width="7" d="${arc(x, r + 16, b)}"/><path fill="#3b4769" d="${arc(x, r + 16, b)}"/><path fill="#2c3654" d="M${x + 44} ${y - 62}A76 76 0 0 1 ${x + 76} ${y}V${b}H${x + 60}V${y}A60 60 0 0 0 ${x + 34} ${y - 49.500}Z"/><path stroke="#262f4a" stroke-width="2.200" d="${J(x)}"/>
+      <path stroke="#66749a" stroke-width="2.800" d="M${x - 74.500} ${y + 6}V${y}A74.500 74.500 0 0 1 ${x + 34} ${y - 66.300}"/><path fill="#0d1220" stroke="#0c101c" stroke-width="7" d="${arc(x, r - 1, b)}"/><path fill="#1a2138" d="M${x - r + 2} ${b}V${y}A${r - 2} ${r - 2} 0 0 1 ${x} ${y - r + 2}A${r + 12} ${r + 12} 0 0 0 ${x - r + 15} ${y + 8}V${b}Z"/>
+      <path class="bk" fill="url(#exB${j})" d="${arc(x, r - 2, b)}"/>
+      <path fill="#5a688d" stroke="#0c101c" stroke-width="7" d="M${x - 82} ${b}H${x + 82}V${b + 15}H${x - 82}Z"/><path fill="#5a688d" d="M${x - 82} ${b}H${x + 82}V${b + 15}H${x - 82}Z"/><path fill="#46526f" d="M${x - 82} ${b + 9}H${x + 82}V${b + 15}H${x - 82}Z"/><path fill="#8b98bb" d="M${x - 82} ${b}H${x + 82}V${b + 3.500}H${x - 82}Z"/>
+      ${light(half(x, 1), 'lg rg')}${light(half(x, -1), 'lg rg')}
+      <g class="frm" style="transform-origin:${x}px ${b}px"><g class="dm">${art(x, j, '#7f8db3')}</g><g class="lt">${art(x, j, c)}</g></g>
+      <g class="spk">${[[-46, -4], [38, -8], [-20, -2], [50, -30], [-52, -40], [14, -4], [-34, -20], [28, -36]].map(([p, q], i) => `<circle cx="${x + p}" cy="${b + q}" r="${1.4 + i % 3 * .6}" style="--i:${i};--dx:${(i * 7) % 13 - 6}px"/>`).join('')}</g>
+      <path class="shd" fill="#121829" d="${arc(x, r + 20, b - 3)}M${x - 86} ${b - 4}H${x + 86}V${b + 19}H${x - 86}Z"/></g>`;
+  const wall = [[-60, 20, 34], [-22, 20, 22], [150, -84, 40], [194, -84, 26], [168, -70, 38], [172, 92, 28], [176, 106, 22], [2, 262, 34], [40, 262, 20], [14, 276, 38], [318, 254, 24], [346, 254, 40], [326, 268, 36], [176, 190, 24], [300, 330, 36], [340, 330, 22], [318, 344, 30], [-50, 180, 30], [392, 160, 34]].map(([p, q, w]) => `<rect x="${p}" y="${q}" width="${w}" height="10" rx="2.500"/>`).join('');
+  return `<svg class="evx-s" viewBox="0 0 374 436" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${LGT('exW', M, EVX.wy, 250, [[0, c, .46], [.3, c, .22], [.65, c, .06], [1, c, 0]])}${LGT('exF', M, 404, 170, [[0, c, .34], [.5, c, .1], [1, c, 0]])}${EVX.x.map((x, j) => LGT('exS' + j, x, y + 20, 165, [[0, c, .5], [.45, c, .34], [.7, c, .1], [1, c, 0]]) + LGT('exB' + j, x, b - 30, 120, [[0, c, .55], [.5, c, .26], [1, c, .08]])).join('')}</defs>
+    <path fill="#1b2238" d="M-400-600H774V400H-400Z"/><g fill="#242d48">${wall}</g><path fill="url(#exW)" d="M-80 80H454V400H-80Z"/>
+    <path transform="translate(0 2.500)" stroke="#46526f" stroke-width="15" d="${gr}"/><path stroke="#0c101c" stroke-width="15" d="${gr}"/>
+    ${light(`M${M} ${EVX.wy}V${EVX.wy - 34}`, 'lg tr')}${EVX.x.map((x, j) => `<g class="evb evb${j}">${light(br(x), 'lg')}<path class="fl" pathLength="100" d="${br(x)}"/></g>`).join('')}
+    ${EVX.x.map(sock).join('')}
+    <path fill="#141a2c" d="M-400 400H774V1400H-400Z"/><path fill="url(#exF)" d="M0 401H374V575H0Z"/><path stroke="#0c101c" stroke-width="3" d="M-400 400H774"/>
+    <path fill="#5a688d" stroke="#0c101c" stroke-width="7" d="M123 384H251V397H239V430H135V397H123Z"/><path fill="#5a688d" d="M123 384H251V397H239V430H135V397H123Z"/><path fill="#46526f" d="M205 397H239V430H192C200 420 205 410 205 397ZM135 397H239V401.500H135Z"/><path fill="#aebbd6" d="M123 384H251V389.500H123Z"/><path stroke="${c}" stroke-width="2.400" d="M125 384.600H249"/>
+    <ellipse cx="${M}" cy="387" rx="44" ry="3.500" fill="${c}" opacity=".5"/>
+    <g class="evw"><g transform="translate(${M - 36} ${EVX.wy - 36}) scale(3)">${wInk(type, c)}</g></g></svg>`;
+}
 function evoHtml() {
-  const w = C.S.slots[evoK], d = C.WEAPONS[w.type], c = C.canEvolve(evoK), T = C.SKILLS[w.type], b = T.br[evoF], ok = c.ok && !!b;
-  const cards = T.br.map((f, j) => `<button type="button" class="evfc${j === evoF ? ' sel' : ''}" data-evf="${j}" aria-pressed="${j === evoF}"><span class="evfw">${icon(w.type, 54, j + 1)}</span><b>${f.name}</b></button>`).join('');
-  const node = (n) => `<span class="evn">${skIcon(n)}${n.nw.name}</span>`;
-  const list = b ? b.nodes.map((n, j) => (j && n.alt && b.nodes[j - 1].alt === n.alt ? '<i class="ev1">택1</i>' : '') + node(n)).join('') : '';
-  return `<div class="modal evom evof" style="--wc:${d.color}"><h2>진화</h2>
-    <div class="evo-w"><span class="evo-ic">${icon(w.type, 40)}</span><span class="evo-arr">${ARROW}</span><span class="evo-ic${b ? ' on' : ' q'}">${b ? icon(w.type, 40, evoF + 1) : '?'}</span>
-      <div class="evo-nm"><b style="color:${d.color}">${d.name}</b><span>+${w.lv} → ★+${w.lv}</span></div></div>
-    <div class="evfs">${cards}</div>
-    <div class="evfd">${b ? `<p>${SK_BRD[w.type + ':' + b.name]}</p><div class="evns">${list}</div>` : '<p class="dim">진화 형태를 고르세요</p>'}</div>
-    <div class="evo-cost${c.reason === 'gold' ? ' short' : ''}"><b>◆ ${fmtInt(c.cost)}</b><span>보유 <b>${fmtInt(c.have)}</b></span></div>
-    <ul class="evo-list"><li>강화 단계와 능력은 그대로</li><li>고른 진화 형태는 바꿀 수 없음</li></ul>
-    <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="evoOk"${ok ? '' : ' disabled'}>${c.reason === 'gold' ? `◆ ${fmtInt(c.cost - c.have)} 부족` : b ? euRo(b.name) + ' 진화' : '진화'}</button><button type="button" class="btn" data-act="evoClose">닫기</button></div></div>`;
+  const w = C.S.slots[evoK], d = C.WEAPONS[w.type], T = C.SKILLS[w.type];
+  return `<div class="evx" data-k="${evoK}" style="--wc:${WC0[w.type]}"><div class="evx-h"><h2>진화</h2><span class="sc-g"></span><button type="button" class="x" data-act="evoClose">닫기</button></div>
+    <div class="evx-m">${evoScene(w.type)}${T.br.map((f, j) => `<button type="button" class="evfc" data-evf="${j}" aria-pressed="false"><b>${f.name}</b></button>`).join('')}<div class="evx-n"><i>+${w.lv}</i><b>${d.name}</b></div></div>
+    <div class="evx-b"><div class="evx-t"></div><button type="button" class="btn primary" data-act="evoOk"></button><small>강화 단계와 능력은 그대로, 고른 진화 형태는 바꿀 수 없음</small></div></div>`;
+}
+function evoPaint() {                           // 고른 형태와 재화에 맞춰 글·클래스만 바꾼다
+  const x = elO.querySelector('.evx'); if (!x || evoK < 0) return;
+  const w = C.S.slots[evoK], c = C.canEvolve(evoK), b = C.SKILLS[w.type].br[evoF], ok = c.ok && !!b, B = x.querySelector('[data-act=evoOk]'), t = x.querySelector('.evx-t');
+  x.classList.toggle('on', !!b); x.classList.toggle('s0', evoF === 0); x.classList.toggle('s1', evoF === 1);
+  x.querySelectorAll('.evfc').forEach((e, j) => e.setAttribute('aria-pressed', j === evoF));
+  x.querySelector('.sc-g').textContent = '◆ ' + fmtInt(c.have);
+  if (t.dataset.f !== String(evoF)) { t.dataset.f = evoF; t.innerHTML = b ? `<p>${SK_BRD[w.type + ':' + b.name]}</p>` : '<p class="dim">진화 형태를 고르세요</p>'; }
+  B.disabled = !ok; B.classList.toggle('off', !ok);
+  B.innerHTML = c.reason === 'gold' ? `<span>◆ ${fmtInt(c.cost - c.have)} 부족</span>` : `<span>${b ? euRo(b.name) + ' 진화' : '진화'}</span><i>◆ ${fmtInt(c.cost)}</i>`;
+}
+// 진화를 누른 순간: 장면이 걷히며 고른 형태가 빛 덩이로 오므라들어 그 무기 칸으로 날아든다. 칸의 진화 연출(evoStart)이 빛을 모으는 동안 닿는다. 그리기만 하고 조작은 막지 않는다
+function evoFly(k, j) {
+  const x = elO.querySelector('.evx'), el = elW.querySelector(`[data-slot="${k}"]`), a = $('#app').getBoundingClientRect(); if (!x) return;
+  const m = x.querySelector('.evx-m').getBoundingClientRect(), s = m.width / 374, type = C.S.slots[k].type, n = 24 * EVX.z * s * 1.07, r = el && el.getBoundingClientRect();
+  fxTop.appendChild(x); x.classList.add('go'); setTimeout(() => x.remove(), 420);
+  if (RM.matches || !r) return;
+  const x0 = m.left - a.left + EVX.x[j] * s, y0 = m.top - a.top + (EVX.b - 12 * EVX.z * 1.07) * s, x1 = r.left - a.left + r.width / 2, y1 = r.top - a.top + r.height * .38;
+  const d = document.createElement('div'); d.className = 'evfly'; d.style.cssText = `--wc:${WC0[type]};width:${n}px;height:${n}px;left:${x0 - n / 2}px;top:${y0 - n / 2}px`;
+  d.innerHTML = `<i></i><svg viewBox="0 0 24 24">${evoArt(type, j, WC0[type], 1)}</svg>`; fxTop.appendChild(d);
+  const at = (t) => { const q = 1 - t, cx = (x0 + x1) / 2 + (x0 - x1) * .35, cy = y0 - 10; return [q * q * x0 + 2 * q * t * cx + t * t * x1 - x0, q * q * y0 + 2 * q * t * cy + t * t * y1 - y0]; };
+  const kf = [{ transform: 'scale(1)', offset: 0, easing: 'ease-out' }, { transform: 'scale(1.16)', offset: .24, easing: 'linear' }];
+  for (let i = 1; i <= 10; i++) { const t = i / 10, [X, Y] = at(t * t); kf.push({ transform: `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) scale(${(1.16 - .96 * Math.pow(t, .7)).toFixed(3)})`, offset: .24 + .76 * t, easing: 'linear' }); }
+  d.animate(kf, { duration: 620, fill: 'forwards' });
+  d.lastChild.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0, offset: .8 }, { opacity: 0 }], { duration: 620, fill: 'forwards' });
+  d.firstChild.animate([{ opacity: 0 }, { opacity: .5, offset: .24 }, { opacity: 1, offset: .7 }, { opacity: 1 }], { duration: 620, fill: 'forwards' });
+  setTimeout(() => d.remove(), 640);
 }
 // 무기 교체 창 (T13f): 바꿀 종류를 누르고 '교체한다'. 지금 종류는 같은 자리에 흐리게 (고를 수 없음)
 // 집중 (T47g): 거래 뒤 사라질 무기를 고르는 창. 고르고 한 번 더 눌러야 (버리기처럼 두 번)
@@ -3145,7 +3194,8 @@ function renderOverlay() {
   }
   if (!h && mode === 'play' && S && evoK >= 0) {        // 진화 창
     const w = S.slots[evoK];
-    if (!w || w.evo || w.lv < C.CFG.evoLv) evoK = -1; else h = evoHtml();
+    if (!w || w.evo || w.lv < C.CFG.evoLv) evoK = -1;
+    else { const x = elO.hidden ? null : elO.querySelector(':scope > .evx'); if (x && +x.dataset.k === evoK) { evoPaint(); return; } h = evoHtml(); }   // 이미 떠 있으면 글만 고친다 (빛이 처음부터 다시 돌지 않게)
   }
   if (!h && mode === 'play' && S && swK >= 0) {         // 무기 교체 창
     const w = S.slots[swK];
@@ -3185,6 +3235,7 @@ function renderOverlay() {
     h = chRwHtml(); chR = C.S.chRw; chRAt = performance.now();
   } else chR = null;
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
+  elO.classList.toggle('evxv', !!h && h.startsWith('<div class="evx"'));
   elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="modal chrw'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
   if (fade && h) {
@@ -3196,6 +3247,7 @@ function renderOverlay() {
   } else if (h) {
     const ol = elO.querySelector('.sh-l'), st = ol ? ol.scrollTop : 0;   // 상점 목록이 길어 내려 본 자리는 그대로 (T55a)
     if (!holdKeep(elO, h) && !goalKeep(elO, h)) elO.innerHTML = h;
+    if (evoK >= 0) evoPaint();
     const nl = st ? elO.querySelector('.sh-l') : null; if (nl) nl.scrollTop = st;
     elO.hidden = false;
     const mv = elO.querySelectorAll('.pv-emb [data-to]');   // 천칭 그림: 이전 기울기에서 새 기울기로
@@ -4865,7 +4917,7 @@ function act(name) {
       if (evoK < 0) return;
       const k = evoK, w = S.slots[k], r = C.evolve(k, evoF);
       if (!r.ok) { if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${C.CFG.evoCost}이 필요합니다.`, true); return; }
-      evoK = -1;
+      evoFly(k, w.form); evoK = -1;
       closeW();                                 // 무기 창에서 눌렀다면 닫고, 그 무기 칸에서 진화 연출을 한다
       evoStart(w, k);
       return;
@@ -4943,7 +4995,7 @@ $('#app').addEventListener('click', (ev) => {
   if (b.id === 'speedBtn') { if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
-  if (ds.evf != null) { if (evoK < 0) return; evoF = +ds.evf; Snd.play('tap'); renderOverlay(); return; }   // 진화 창의 형태 (T53c)
+  if (ds.evf != null) { if (evoK < 0) return; if (evoF !== +ds.evf) { evoF = +ds.evf; Snd.play('evopick'); evoPaint(); } return; }   // 진화 창의 형태 (T53c)
   if (ds.goal) {   // 목표 단계까지 (T53b3)
     if (mode !== 'play' || !S) return;
     if (prepWave()) { say(PREP_MSG, true); return; }

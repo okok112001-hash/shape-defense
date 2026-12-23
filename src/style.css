@@ -1379,30 +1379,62 @@ b { font-weight: 600; }
 .sktb.on b { color: var(--wc); }
 .sktb small { font: 13px/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .sktb small i { font-style: normal; color: var(--dim); }
-/* 진화 창의 형태 칸 (T53c): 그 형태의 진화 무기 그림 + 이름. 고른 칸은 맞춤 꺾쇠 (노드를 고른 표시와 같은 말투) */
-.evof .evo-w { padding: 6px 10px; }
-.evof .evo-ic { width: 44px; height: 44px; }
-.evof .evo-ic svg { width: 34px; height: 34px; }
-.evfs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.evfc { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
-.evfw { height: 62px; display: flex; align-items: center; }
-.evfw svg { transition: transform .18s; } .evfc:not(.sel) .evfw svg { transform: scale(.9); }
-.evfc b { font: 17px/1.1 var(--font-display); text-align: center; word-break: keep-all; }
-.evfc.sel { border-color: var(--wc); background: color-mix(in srgb, var(--wc) 10%, var(--panel)); }
-.evfc.sel b { color: var(--wc); }
-.evfc.sel::after { content: ''; position: absolute; inset: -4px; pointer-events: none; background-repeat: no-repeat;
-  background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
-    linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent));
-  background-size: 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px;
-  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom; }
-/* 고른 형태의 소개와 스킬 목록. 높이는 고정 (형태를 바꿔 눌러도 버튼이 움직이지 않게) */
-.evfd { min-height: 138px; display: flex; flex-direction: column; gap: 9px; }
-.evfd p { margin: 0; font-size: 14px; line-height: 1.45; word-break: keep-all; }
-.evfd p.dim { margin: auto; }
-.evns { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; padding-top: 9px; border-top: 1px dashed var(--line); }
-.evn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); font: 13px/1.1 var(--font-display); white-space: nowrap; }
-.evn svg { width: 17px; height: 17px; color: var(--wc); }
-.ev1 { font: normal 11px/1 var(--font-display); color: var(--accent-ink); }
+/* ---- 진화 창 (T56, ui evoHtml·evoScene): 화면 전체가 어두운 장면 하나. 모든 테마에서 같은 색 ---- */
+#overlay.evxv { padding: 0; background: none; }
+.evx { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: #1b2238; color: #f2f5fc; animation: evxin .26s ease-out; }
+@keyframes evxin { from { opacity: 0; } }
+.evx-h { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px 0 18px; }
+.evx-h h2 { margin: 0; font: 27px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 #0c101c; }
+.evx-h .sc-g { margin-left: auto; font: 18px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #ffe1a1; text-shadow: 0 2px 0 #0c101c; }
+.evx-h .x { height: 34px; padding: 0 13px; border: 0; border-radius: 8px; background: rgba(12, 16, 28, .72); color: #f2f5fc; font: 15px var(--font-display); }
+/* 장면 칸: 폭과 남는 높이 가운데 작은 쪽에 맞춘다 (비율 고정이라 그 위의 버튼 자리가 그림과 맞는다). 벽과 바닥은 칸 밖까지 이어진다 */
+.evx-m { position: relative; z-index: 0; flex: none; width: min(100%, 460px, calc((100dvh - 236px) * .858)); aspect-ratio: 374 / 436; margin: auto auto 0; }
+.evx-s { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.evfc { position: absolute; top: 0; width: 47%; height: 53%; padding: 0; border: 0; background: none; color: #c3cde2; -webkit-tap-highlight-color: transparent; }
+.evfc[data-evf="0"] { left: 1.900%; } .evfc[data-evf="1"] { right: 1.900%; }
+.evfc:focus-visible { outline: 2px solid var(--wc); outline-offset: -4px; border-radius: 12px; }
+.evfc b { position: absolute; left: 0; right: 0; top: 6.500%; font: 23px/1 var(--font-display); text-align: center; white-space: nowrap; text-shadow: 0 2px 0 #0c101c; transition: color .25s, opacity .25s, transform .3s; }
+.evx-n { position: absolute; left: 5%; bottom: 10.500%; display: flex; flex-direction: column; gap: 5px; pointer-events: none; text-shadow: 0 2px 0 #0c101c; }
+.evx-n i { font: normal 25px/1 var(--font-display); color: var(--wc); } .evx-n b { font: 17px/1 var(--font-display); }
+.evx-b { position: relative; z-index: 2; flex: none; width: 100%; max-width: 420px; margin: 0 auto auto; padding: 6px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.evx-t { height: 68px; display: flex; align-items: center; justify-content: center; }
+.evx-t p { margin: 0; font-size: 15px; line-height: 1.5; text-align: center; word-break: keep-all; text-wrap: balance; color: #e6ebf7; animation: evxt .3s ease-out; } .evx-t p.dim { color: #aab6cc; font-size: 16px; }
+@keyframes evxt { from { opacity: 0; transform: translateY(5px); } }
+.evx-b .btn { height: 54px; display: flex; align-items: center; justify-content: center; gap: 12px; font: 19px/1 var(--font-display); }
+.evx-b .btn i { font-style: normal; font-size: 16px; opacity: .78; }
+.evx-b small { font-size: 12.500px; line-height: 1.3; text-align: center; color: #93a0bd; word-break: keep-all; }
+/* 홈을 흐르는 빛: l1 번짐, l2 빛, l3 흰 심. 고르면 갈래(0.38초) → 벽감 둘레(0.26초) → 형태가 켜짐 */
+.lg path { stroke: var(--wc); stroke-dasharray: 100 200; stroke-dashoffset: 101; transition: stroke-dashoffset .24s ease-out; }
+.lg .l1 { stroke-width: 24; stroke-opacity: .2; } .lg .l2 { stroke-width: 7.500; } .lg .l3 { stroke: #fff; stroke-opacity: .8; stroke-width: 2.200; }
+.lg.rg path { stroke-linecap: butt; } .lg.rg .l1 { stroke-width: 17; } .lg.rg .l2 { stroke-width: 5.500; } .lg.rg .l3 { stroke-width: 1.600; }
+.lg.tr path { stroke-dashoffset: 0; }
+.s0 .evb0 .lg path, .s1 .evb1 .lg path { stroke-dashoffset: 0; transition: stroke-dashoffset .38s cubic-bezier(.45, .05, .7, .8); }
+.s0 .evs0 .lg path, .s1 .evs1 .lg path { stroke-dashoffset: 0; transition: stroke-dashoffset .26s .36s cubic-bezier(.3, .3, .5, 1); }
+.evx:not(.on) .evb .lg path { animation: evxhp 3.200s ease-in-out infinite; } .evx:not(.on) .evb1 .lg path { animation-delay: 1.600s; }
+@keyframes evxhp { 0%, 50%, 100% { stroke-dashoffset: 101; } 24% { stroke-dashoffset: 56; } }
+.fl { stroke-linecap: round; opacity: 0; }
+.fl { stroke: #fff; stroke-width: 5; stroke-dasharray: 9 91; } .s0 .evb0 .fl, .s1 .evb1 .fl { opacity: .5; animation: evxfl 1.700s .7s linear infinite backwards; }
+@keyframes evxfl { from { stroke-dashoffset: 100; opacity: 0; } 15%, 85% { opacity: .5; } to { stroke-dashoffset: 0; opacity: 0; } }
+/* 형태: 돌빛 윤곽(dm) 위에 무기 색(lt)이 켜진다 */
+.evs .dm { opacity: .8; transition: opacity .2s; } .evs .lt, .evs .hal, .evs .bk, .shd { opacity: 0; transition: opacity .22s; }
+.dm > g > g > g:first-child { display: none; } .evs .frm { transform: scale(.9); transition: transform .3s ease-out; }
+.s0 .evs0 .lt, .s1 .evs1 .lt, .s0 .evs0 .hal, .s1 .evs1 .hal, .s0 .evs0 .bk, .s1 .evs1 .bk { opacity: 1; transition: opacity .16s .54s; }
+.s0 .evs0 .dm, .s1 .evs1 .dm { opacity: 0; transition-delay: .6s; }
+.s0 .evs0 .frm, .s1 .evs1 .frm { transform: scale(1.07); transition: transform .5s .52s cubic-bezier(.2, 2.100, .4, 1); }
+.s0 .evs1 .shd, .s1 .evs0 .shd { opacity: .62; } .s0 .evs1 .frm, .s1 .evs0 .frm { transform: scale(.84); }
+.s0 .evfc[data-evf="0"] b, .s1 .evfc[data-evf="1"] b { color: var(--wc); transform: scale(1.12); transition-delay: .5s; } .s0 .evfc[data-evf="1"] b, .s1 .evfc[data-evf="0"] b { opacity: .5; }
+.spk circle { fill: var(--wc); opacity: 0; } .s0 .evs0 .spk circle, .s1 .evs1 .spk circle { animation: evxsp 2.200s calc(.55s + var(--i) * .27s) ease-out infinite; }
+@keyframes evxsp { 0% { opacity: 0; transform: none; } 12% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--dx), -74px); } }
+.evw { animation: evxbob 3.600s ease-in-out infinite; } @keyframes evxbob { 50% { transform: translateY(-5px); } }
+/* 진화를 누른 뒤: 장면이 걷히고(go) 고른 형태가 빛 덩이가 되어 무기 칸으로 (evfly) */
+.evx.go { pointer-events: none; animation: evxgo .4s ease-in both; } .evx.go .frm { opacity: 0; } .evx.go .evx-t p { animation: none; } @keyframes evxgo { 0%, 20% { opacity: 1; } 100% { opacity: 0; } }
+.evfly { position: absolute; } .evfly svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.evfly i { position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(circle, #fff 0 12%, var(--wc) 34%, color-mix(in srgb, var(--wc) 30%, transparent) 54%, transparent 70%); }
+@media (max-height: 699px) { .evx-h { padding-top: 9px; } .evx-t { height: 62px; } .evx-t p { font-size: 14px; line-height: 1.45; } .evx-b { gap: 7px; padding: 4px 16px 9px; } .evx-b .btn { height: 48px; } .evx-m { width: min(100%, calc((100dvh - 200px) * .858)); } .evfc b { font-size: 20px; } .evx-b small { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) {
+  .evx, .evx-t p, .evw, .evx .evb .lg path, .s0 .evb0 .fl, .s1 .evb1 .fl, .spk circle { animation: none !important; } .evx .fl { opacity: 0 !important; }
+  .evx path, .evx g, .evx circle, .evfc b { transition: none !important; }
+}
 
 /* ---- 분해 버튼, 제조 확률 줄 ---- */
 .acts.three2 { grid-template-columns: 1.15fr 1fr 1fr; }
