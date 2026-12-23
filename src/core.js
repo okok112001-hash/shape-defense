@@ -285,13 +285,50 @@ const PART_FIT = {
 // PART_FIT 끝
 // AUG_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const AUG_FIT = {
-  a_mob: ['blaster', 'pulse', 'tesla', 'acid', 'cloud'],
+  a_dmg: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
+  a_rate: ['mortar'],
+  a_crit: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade', 'cloud'],
+  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'blade', 'cloud'],
+  a_mob: ['pulse', 'tesla', 'acid', 'cloud'],
   a_boss: ['rail', 'blade'],
-  a_close: ['blaster', 'shotgun', 'pulse', 'mortar', 'tesla', 'blade', 'drone'],
-  a_far: ['laser', 'rail', 'cloud'],
-  a_range: ['blade', 'cloud'],
+  a_close: ['shotgun', 'pulse', 'mortar', 'tesla', 'blade', 'drone'],
+  a_exec: ['shotgun', 'laser', 'blade'],
+  a_first: ['mortar'],
+  a_far: ['laser', 'rail', 'acid', 'cloud'],
+  a_range: ['blade'],
+  a_third: ['shotgun', 'laser', 'pulse', 'mortar', 'acid', 'blade', 'cloud'],
+  a_dbl: ['acid'],
+  a_bal: ['mortar', 'blade', 'cloud'],
 };
 // AUG_FIT 끝
+// PART_PICK 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
+const PART_PICK = {
+  core: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
+  heavy: ['blaster', 'laser', 'tesla', 'acid', 'blade', 'drone', 'cloud'],
+  light: ['acid'],
+  glass: ['rail'],
+  big: ['blade', 'cloud'],
+  ember: ['rail'],
+  gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla', 'blade', 'drone', 'cloud'],
+  ramp: ['blaster', 'mortar'],
+  multi: ['blaster', 'shotgun', 'drone'],
+  pierce: ['blaster', 'rail'],
+  boom: ['rail'],
+  lanes: ['shotgun'],
+  frost: ['blade'],
+  stun: ['pulse'],
+  kboom: ['mortar'],
+  hunt: ['mortar', 'blade'],
+  link: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
+  heat: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'blade', 'drone'],
+  crowd: ['shotgun', 'mortar', 'acid', 'drone', 'cloud'],
+  lone: ['pulse', 'blade'],
+  knock: ['pulse'],
+  spread: ['laser'],
+  area: ['acid'],
+};
+// PART_PICK 끝
+const partPicks = (id, type) => !!PART_PICK[id] && PART_PICK[id].includes(type);   // 무기를 정해 두고 파츠를 고를 때(대장간)의 따봉 (T71)
 const augFits = (id, type) => !!AUG_FIT[id] && AUG_FIT[id].includes(type);   // 증강 추천 (2026-12-13)
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);
 function partFitW(id, w) { return partFits(id, w.type); }
@@ -304,14 +341,14 @@ const AUGS = {
   a_rate: { name: '속사',     abbr: '속사', min: 0, for: 'all', v: [6, 15, 29.5, 65],  ap: pct('ratePct'), d: v => `공격 속도 +${v}%` },
   a_crit: { name: '정밀 타격', abbr: '정밀', min: 0, max: 2, for: 'all', v: [10.5, 21, 31, 31], w: [0, 0, 30, 30], ap: (s, v, w) => { s.crit += v / 100; s.critDmg += (w || 0) / 100; }, d: (v, w) => `치명타 확률 +${v}%` + (w ? `, 치명타 피해 +${w}%` : '') },   // T17q: 영웅 55 → 40 + 치명타 피해
   a_critd: { name: '예리한 날', abbr: '치피', min: 0, for: 'all', v: [37, 62, 105, 183], w: [6, 10.5, 18, 34], ap: (s, v, w) => { s.critDmg += v / 100; s.crit += w / 100; }, d: (v, w) => `치명타 피해 +${v}%, 치명타 확률 +${w}%` },   // 치명타는 정밀 타격과 서로를 둘째 옵션으로 (T33b)
-  a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [7.5, 15, 30, 65], w: [4, 8, 15, 36], ap: (s, v, w) => { s.mobPct += v / 100; s.dmgPct += w / 100; },  d: (v, w) => `일반 적에게 주는 피해 +${v}%, 공격력 +${w}%` },   // 둘째 옵션 공격력 (사용자 2026-12-23, T53d3: 보스가 마지막에 새는 평소 웨이브에서 거의 안 들어서)
-  a_boss:  { name: '대물 사격', abbr: '대물', min: 0, for: 'all', v: [14.5, 25, 46, 103], ap: pct('bossPct'), d: v => `보스와 대형 적에게 주는 피해 +${v}%` },
-  a_close: { name: '근접 사격', abbr: '근접', min: 0, for: 'all', v: [10.5, 20.5, 40, 102], ap: pct('closePct'), d: v => `기지 가까이 온 적에게 피해 +${v}%` },
+  a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [9, 16.5, 34, 72], w: [5, 9, 17, 40], ap: (s, v, w) => { s.mobPct += v / 100; s.dmgPct += w / 100; },  d: (v, w) => `일반 적에게 주는 피해 +${v}%, 공격력 +${w}%` },   // 둘째 옵션 공격력 (사용자 2026-12-23, T53d3: 보스가 마지막에 새는 평소 웨이브에서 거의 안 들어서)
+  a_boss:  { name: '대물 사격', abbr: '대물', min: 0, for: 'all', v: [16.5, 30, 53, 117], ap: pct('bossPct'), d: v => `보스와 대형 적에게 주는 피해 +${v}%` },
+  a_close: { name: '근접 사격', abbr: '근접', min: 0, for: 'all', v: [12, 23.5, 47, 117], ap: pct('closePct'), d: v => `기지 가까이 온 적에게 피해 +${v}%` },
   a_exec:  { name: '처형', abbr: '처형', min: 0, max: 2, for: 'all', v: [26, 58, 161, 161], ap: pct('execPct'), d: v => `체력 50% 이하인 적에게 피해 +${v}%` },
   a_first: { name: '선제 타격', abbr: '선제', min: 0, for: 'all', v: [20, 44, 92, 230], ap: pct('firstPct'), d: v => `체력 70% 이상인 적에게 피해 +${v}%` },
-  a_far:   { name: '저격 조준', abbr: '저격', min: 0, for: 'all', v: [12.5, 25, 48, 107], ap: pct('farPct'), d: v => `전장 위쪽 70%의 적에게 피해 +${v}%` },
+  a_far:   { name: '저격 조준', abbr: '저격', min: 0, for: 'all', v: [15, 29.5, 56, 118], ap: pct('farPct'), d: v => `전장 위쪽 70%의 적에게 피해 +${v}%` },
   a_gold:  { name: '채굴', abbr: '채굴', min: 0, for: 'all', v: [34, 66, 134, 342], ap: pct('goldPct'), d: v => `이 무기로 처치하면 재화 +${v}%` },
-  a_range: { name: '사거리 확장', abbr: '사거', min: 0, for: 'all', v: [8, 16, 34, 82], ap: pct('rangePct'), d: v => `사거리와 피해 범위 +${v}%` },
+  a_range: { name: '사거리 확장', abbr: '사거', min: 0, for: 'all', v: [9, 18.5, 39, 94], ap: pct('rangePct'), d: v => `사거리와 피해 범위 +${v}%` },
   a_third: { name: '과충전', abbr: '충전', min: 0, for: 'all', v: [29, 55, 108, 312], ap: pct('third'), d: v => `3번째 공격마다 피해 +${v}%` },
   a_dbl:   { name: '이중 장전', abbr: '연사', min: 0, max: 2, for: 'all', v: [9, 16, 27.5, 27.5], ap: pct('dbl'), d: v => `공격할 때 ${v}% 확률로 한 번 더 공격` },
   a_bal:   { name: '균형 조율', abbr: '균형', min: 0, for: 'all', v: [3.4, 6.8, 14, 28], ap: (s, v) => { s.dmgPct += v / 100; s.ratePct += v * BALK.rate / 100; s.crit += v * BALK.crit / 100; s.rangePct += v * BALK.range / 100; },
@@ -6132,7 +6169,7 @@ const Core = {
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, BOSS_PG, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;

@@ -778,7 +778,7 @@ const itemName = (it) => it.kind === 't' ? '황금 티켓' : C.ITEMS[it.id].name
 const itemNum = (it) => it.kind === 'i' && (it.id === 'pouch' || it.id === 'stone' || (C.BOXES[it.id] && it.n > 1)) ? it.n : 0;   // 칸에 적는 수
 const BASEICON = (size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${SVG_ATTR}><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z"/><path d="M10 21v-5h4v5"/></svg>`;
 const isBasePart = (it) => !!it && it.kind === 'p' && !!C.PARTS[it.id].base;
-// 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에 따봉 표식과 조금 더한 빛(2026-12-11). 설정 '파츠 추천'으로 끈다
+// 파츠 추천 (T13g): 파츠와 잘 맞는 무기(core PART_FIT)에. 무기를 정해 두고 고르는 창(증강 AUG_FIT, 대장간 파츠 PART_PICK)은 '이 무기에서 그 등급의 제 몫을 하는 것'이라 같은 등급이면 따봉 쪽이 더 세다 (T71). 따봉 표식과 조금 더한 빛(2026-12-11). 설정 '파츠 추천'으로 끈다
 const partFit = (it, w) => !!opts.partTip && !!it && it.kind === 'p' && !!w && !!w.type && C.partFitW(it.id, w);
 const FIT_SVG = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".28" d="M3 10.6h3.6v10H3z"/><path fill="currentColor" fill-opacity=".28" d="M6.6 11.2 9.9 4.6c.5-1 1.4-1.4 2.3-1.1 1.2.4 1.7 1.6 1.4 2.8l-.8 3.3h5.5c1.3 0 2.3 1.2 2 2.5l-1.5 7c-.2 1-1.1 1.7-2.1 1.7H6.6z"/></svg>`;   // 따봉 (손목 띠 + 엄지 든 주먹)
 // 파츠 설명. 특별 파츠(T18)는 앞에 출처(보스 전리품·도전 훈장). 칸 모서리의 그림은 spMark
@@ -2559,7 +2559,7 @@ function wpickHtml(k) {
       <div class="d-acts two"><button type="button" class="btn primary" data-act="wputOk">교체</button><button type="button" class="btn" data-act="wputBack">뒤로</button></div></div>`;
   }
   const pr = cur && C.promoteInfo({ k: bmodal ? 'base' : wmodal, p: k });
-  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal && (bmodal || C.partOn(it.id, holder.type)) ? partRow(it, `data-wput="${i}"`, false, !bmodal && partFit(it, holder)) : '').join('');
+  const rows = S.inv.map((it, i) => it && it.kind === 'p' && isBasePart(it) === bmodal && (bmodal || C.partOn(it.id, holder.type)) ? partRow(it, `data-wput="${i}"`, false, !bmodal && !!opts.partTip && C.partPicks(it.id, holder.type)) : '').join('');
   return `<div class="modal wm wpk">
     <div class="wm-head">
       <div><span class="nm">파츠 고르기</span><span class="st">${name}의 ${k + 1}번 파츠 칸</span></div>
