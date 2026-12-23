@@ -126,7 +126,7 @@ const WEAPONS = {
     desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
   blade: { name: '블레이드', dmg: 12, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
     desc: '기지 앞을 왼쪽 베기, 오른쪽 베기, 찌르기 순서로 공격. 베기는 앞쪽 반원, 찌르기는 정면 레인을 따라 길게' },
-  drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#d8cd92',
+  drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#f08fb0',
     desc: '드론이 떠올라 정면과 양옆 2레인에서 기지에 가까운 적을 쫓아가 쏨. 무기가 꺼지면 칸에 내려앉음' },
   cloud: { name: '스콜', dmg: 5.8, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#93b8d3',
     desc: '전장을 떠다니는 구름이 적이 많은 쪽으로 천천히 옮겨 가며 아래의 적에게 비를 뿌림' },
