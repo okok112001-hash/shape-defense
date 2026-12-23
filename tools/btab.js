@@ -1,11 +1,11 @@
 'use strict';
 /* 보스·웨이브 종류 표 (T47b): 시험장(tools/arena.js)의 M* 로 보스 11종(+ 천칭, 보스 없음)과 웨이브 종류 7개의 세기를 비교한다.
-   팀 8개(8종 중 5종, 무기마다 5번, 짝도 고르게) x 웨이브 3·10, 칸 배치는 무기 격차 표(wgap.json)가 고른 가장 좋은 배치.
+   팀 11개(11종 중 5종, 무기마다 5번, 짝마다 2번. T53d4) x 웨이브 3·10, 칸 배치는 무기 격차 표(wgap.json)가 고른 가장 좋은 배치.
    보스: 평소 웨이브. 판 보스는 가상 플레이어가 1초마다 블록 하나를 옮겨 고정 판(4개 이음)으로 되돌린다(arena.js boardMove).
      세기 = 기준(황금체를 뺀 보스 10종 기하 평균)의 M* / 그 보스의 M*, 팀마다 낸 뒤 기하 평균 (1.10 = 10% 셈). 최저·최고는 팀 사이.
    웨이브 종류: 보스 거대체. 세기 = 평소의 M* / 그 종류의 M*.
    검사(사용자 2026-12-17): 보스는 기준 ±10% (황금체는 쉬운 보스로 둠, 천칭도 봄), 웨이브 종류도 ±10% (사용자가 메인에게 맡김). 두 시점을 합친 기하 평균으로 본다.
-   사용: node tools/btab.js [--wn 3,10] [--seeds 6] [--only giant,summon,...] [--out tools/btab.json] [--report tools/btab_report.txt] [--resume]
+   사용: node tools/btab.js [--wn 3,10] [--seeds 4] [--only giant,summon,...] [--out tools/btab.json] [--report tools/btab_report.txt] [--resume]
          --only giant,focus,...: 이 보스(평소 웨이브 줄)·웨이브 종류(거대체 줄)만 다시 잰다. 나머지는 --from(기본 --out) json 그대로.
            거대체는 웨이브 종류의 보스라 거대체를 바꾸면 웨이브 종류도 다시 재야 한다. 보스를 바꾸면 기준(10종 평균)도 조금 움직인다
          --eval "Core.GIANT.hp=2": 재기 전에 core 에 실행할 글 (수치를 고치기 전에 후보를 볼 때)
@@ -16,13 +16,16 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const A = require('./arena.js');
 const G = require('./wgap.js');
 
-// 팀 8개: 무기마다 5번, 두 무기가 같이 드는 횟수 2~3번 (56개 중 고름)
+// 팀 11개 (T53d4: 무기 11종): 무기마다 5번, 두 무기가 같이 드는 횟수가 모두 2번. wgap.js evenTeams(…, 11, 0) 의 첫 묶음과 같아 칸 배치를 안다.
+// 팀을 바꾸면 결과의 t(팀 번호)가 다른 팀을 가리키므로, 결과 파일에 팀을 같이 적고(teams) 다르면 이어 쓰지 않는다
 const TEAMS = [
-  ['blaster', 'shotgun', 'laser', 'pulse', 'tesla'], ['shotgun', 'laser', 'tesla', 'rail', 'acid'],
-  ['blaster', 'shotgun', 'mortar', 'rail', 'acid'], ['blaster', 'shotgun', 'mortar', 'tesla', 'rail'],
-  ['laser', 'pulse', 'mortar', 'tesla', 'acid'], ['pulse', 'mortar', 'tesla', 'rail', 'acid'],
-  ['blaster', 'laser', 'pulse', 'mortar', 'rail'], ['blaster', 'shotgun', 'laser', 'pulse', 'acid'],
+  ['shotgun', 'laser', 'pulse', 'tesla', 'cloud'], ['blaster', 'pulse', 'rail', 'blade', 'cloud'], ['pulse', 'tesla', 'acid', 'blade', 'drone'],
+  ['shotgun', 'mortar', 'acid', 'blade', 'cloud'], ['blaster', 'laser', 'pulse', 'mortar', 'acid'], ['laser', 'mortar', 'tesla', 'rail', 'blade'],
+  ['laser', 'rail', 'acid', 'drone', 'cloud'], ['shotgun', 'pulse', 'mortar', 'rail', 'drone'], ['blaster', 'shotgun', 'laser', 'blade', 'drone'],
+  ['blaster', 'shotgun', 'tesla', 'rail', 'acid'], ['blaster', 'mortar', 'tesla', 'drone', 'cloud'],
 ];
+const TSIG = TEAMS.map((t) => t.join(',')).join('|');
+const sameTeams = (o) => o.teams === TSIG;
 const BNAME = { none: '보스 없음', giant: '거대체', split: '분열체', summon: '소환체', jammer: '봉쇄체', shield: '방패체', jumble: '교란체', corrode: '부식체', charge: '돌격체', stone: '석화체', ghost: '망령체', gold: '황금체', scale: '천칭' };
 const BOARD = ['jammer', 'jumble', 'corrode', 'stone', 'ghost', 'gold'];
 const EASY = ['gold'];      // 쉬운 보스로 둠 (사용자 2026-12-17): 기준에 안 넣고 검사도 안 함
@@ -88,11 +91,11 @@ if (!isMainThread && require.main === module) {   // 다른 도구가 이 파일
   if (process.argv.includes('--show')) { const f = process.argv[process.argv.indexOf('--show') + 1]; const J = JSON.parse(fs.readFileSync(f && !f.startsWith('--') ? f : outF, 'utf8')); console.log(report(J).txt); process.exit(0); }
   const Core = A.init();
   const Wj = JSON.parse(fs.readFileSync(path.join(__dirname, 'wgap.json'), 'utf8'));
-  const J = { wn: arg('wn', '3,10').split(',').map(Number), seeds: +arg('seeds', 6), lv: arg('lv', '40') === 'ref' ? 'ref' : +arg('lv', 40), cpu: os.cpus().length, pool: Core.BOSS_IDS.slice(),
-    bosses: Core.BOSS_IDS.concat(['scale', 'none']), types: Core.WAVE_IDS.slice(), res: [], ms: 0 };
+  const J = { wn: arg('wn', '3,10').split(',').map(Number), seeds: +arg('seeds', 4), lv: arg('lv', '40') === 'ref' ? 'ref' : +arg('lv', 40), cpu: os.cpus().length, pool: Core.BOSS_IDS.slice(),
+    teams: TSIG, bosses: Core.BOSS_IDS.concat(['scale', 'none']), types: Core.WAVE_IDS.slice(), res: [], ms: 0 };
   const only = arg('only', '') ? arg('only', '').split(',') : null;
   const fromF = arg('from', outF), ev = arg('eval', '');
-  if ((process.argv.includes('--resume') || only) && fs.existsSync(fromF)) { const o = JSON.parse(fs.readFileSync(fromF, 'utf8')); J.res = o.res; J.ms = o.ms || 0; if (o.defs) J.defs = o.defs; if (o.ev) J.ev = o.ev; }
+  if ((process.argv.includes('--resume') || only) && fs.existsSync(fromF)) { const o = JSON.parse(fs.readFileSync(fromF, 'utf8')); if (!sameTeams(o)) { console.error('팀이 바뀌기 전의 결과라 이어 쓸 수 없음: 모두 다시 잴 것'); process.exit(1); } J.res = o.res; J.ms = o.ms || 0; if (o.defs) J.defs = o.defs; if (o.ev) J.ev = o.ev; }
   if (only) J.res = J.res.filter((r) => !(r.v === 'mix' && only.indexOf(r.boss) >= 0) && !(r.boss === 'giant' && r.v !== 'mix' && only.indexOf(r.v) >= 0));
   if (ev) J.ev = (J.ev ? J.ev + '; ' : '') + ev;
   else {   // 정의 사본 (T47c 예산표 tools/budget.js 가 '다시 잴 것'을 가린다): 이번에 재는 항목만 지금 core 것으로
@@ -117,4 +120,4 @@ if (!isMainThread && require.main === module) {   // 다른 도구가 이 파일
     feed();
   }
 }
-module.exports = { report, TEAMS };
+module.exports = { report, TEAMS, TSIG, sameTeams };

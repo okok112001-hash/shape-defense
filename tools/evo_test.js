@@ -1676,6 +1676,8 @@ function scene(type, lines, secs, opt) {
     const f0 = S.slots[0], w1 = S.slots[1], sh0 = S.gold; w4.lv = 30; f0.lv = 30; f0.parts = [{ id: 'crit', g: 2 }, null, { id: 'rate', g: 1 }];
     const fp = Core.focusPick(0);
     assert(fp.ok && fp.np === 2 && !S.fcP && S.slots[0] === w1 && S.slots[3] === w4 && !S.slots[4] && !nw(S) && S.inv.filter(Boolean).length === 2 && S.gold - sh0 === Core.upSpent(f0) && fp.back === Core.upSpent(f0), '집중: 고른 무기는 사라지고 오른쪽이 당겨지며 파츠·재화는 돌려받음');
+    { let v = 0; for (let L = 1; L <= 30; L++) v += Core.CFG.upCost / Core.BAL.success(L); const q = Core.PACT.focusBack;   // T53d4: 돌려받는 몫은 focusBack 하나 (글도 같은 수)
+      assert.strictEqual(fp.back, Math.round(v * q), '집중: 강화에 쓴 재화의 focusBack 몫'); assert(Core.PACTS.focus.dn.includes(`강화에 쓴 재화의 ${q * 100}%`), '집중: 글의 몫'); }
     // 예전 저장: 인벤토리 무기는 빈 칸(닫힌 칸 빼고)에, 남는 것은 게이지로
     const cp = JSON.parse(JSON.stringify(S)); cp.slots[2] = null; cp.inv[7] = Core.newWeapon('acid'); cp.inv[8] = Core.newWeapon('tesla'); const g0 = cp.melt || 0;
     Core.setState(cp); const T = Core.S;
@@ -1878,7 +1880,7 @@ function scene(type, lines, secs, opt) {
   for (const id of ['interest', 'loan', 'supply', 'coin']) assert(Core.PACTS[id] && Core.PACT_IDS.indexOf(id) >= 0, id);
   assert(Core.PACT_IDS.length >= 24);
   const pipe = (seed) => { Core.seed(seed); Core.test.newGame({ god: true }, 520, 'pipe'); return Core.S; };
-  // 처치 재화: 이자 x0.9, 대출 x0.85 (같이면 곱)
+  // 처치 재화: 이자 x0.9, 대출 x0.7 (같이면 곱)
   const killGold = (pacts) => { const S = game(41); S.pacts = pacts; S.spawnAcc = -1e9; const e = Core.spawn('basic', 2); const g0 = S.gold; Core.kill(e); return S.gold - g0; };
   const k0 = killGold([]); assert(k0 > 0);
   near(killGold(['interest']) / k0, P.intrKill, '이자 처치 재화'); near(killGold(['loan']) / k0, P.loanKill, '대출 처치 재화');
@@ -1927,7 +1929,7 @@ function scene(type, lines, secs, opt) {
     { const S = pipe(49); Core.shopRoll(true); const c0 = Core.shopPrice(0); S.pacts = ['supply']; assert.strictEqual(Core.shopPrice(0), Math.round(c0 * P.supplyCost), '보급 독점: 상점 가격'); }
     const S = game(48); S.pacts = ['supply']; S.t = 600; S.wEnd = 600; S.nextBoss = 600; S.wn = 5; Core.startWave(); assert(S.wave.boss && S.crQ > 0, '예전 방식 보스 웨이브에도');
   }
-  ok('천칭 재화·보상 거래 4개: 이자(10%, 웨이브 재화 x0.5 상한, 처치 x0.9), 대출(재화 4500, 처치 x0.85), 보급 독점(웨이브마다 상자 둘, 상점 가격 +, T47g), 행운의 동전(티켓, 한 번 뽑기)');
+  ok('천칭 재화·보상 거래 4개: 이자(30%, 웨이브 재화 x1.2 상한, 처치 x0.9), 대출(재화 4500, 처치 x0.7), 보급 독점(웨이브마다 상자 둘, 상점 가격 +, T47g), 행운의 동전(티켓, 한 번 뽑기)');
 }
 /* T15e. 천칭 판 거래 2개 (굵은 물길, 병주고 약주고) */
 {
@@ -2067,7 +2069,7 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
   T.tune('BAL.bossHp', 1); const hp1 = T.boss('giant') && S.pendingBoss; assert(hp1, '거대체');
   T.tuneReset(); assert(Core.WARN_T === 3 && Core.AB_WARN === 4 && Core.JUMBLE.first === 1.5 && Core.BAL.bossHp === 2.431, '모두 기본값으로');
   T.tune('JUMBLE.every', 20); T.tune('BAL.hpK', 200);
-  Core.newGame(520); assert(Core.JUMBLE.every === 14 && Core.BAL.hpK === 321 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
+  Core.newGame(520); assert(Core.JUMBLE.every === 14 && Core.BAL.hpK === 350 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
 }
 ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
 {

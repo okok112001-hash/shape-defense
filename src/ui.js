@@ -64,7 +64,7 @@ const BLUE_CV = {
   ghost: '#8feaf2', ghostN: '170,240,246', ghostB: '#c4f7fb',   // 망령 (T13a): 판의 안개와 테두리, 회복 숫자, 이어진 무기의 탄·빔 (창백한 청록)
 };
 // 밝은 테마는 무기 색을 더 어둡게 (바탕과 겹쳐 보이지 않도록)
-const LIGHT_WC = { blaster: '#0a9fc4', shotgun: '#d99400', laser: '#d8409f', pulse: '#12a579', mortar: '#e56a1f', tesla: '#7257e0', rail: '#4a5568', acid: '#5f9e12', blade: '#2f52d6', drone: '#978427', cloud: '#4a7a99' };
+const LIGHT_WC = { blaster: '#0a9fc4', shotgun: '#d99400', laser: '#d8409f', pulse: '#12a579', mortar: '#e56a1f', tesla: '#7257e0', rail: '#4a5568', acid: '#5f9e12', blade: '#2f52d6', drone: '#a03058', cloud: '#4a7a99' };
 const DARK_CV = (rgb, g, l) => Object.assign({}, BLUE_CV, { grid: `rgba(${rgb},${g})`, lane: `rgba(${rgb},${l})` });
 const THEMES = [
   { id: 'paper', name: '밝은 종이', scheme: 'light',
@@ -2045,9 +2045,10 @@ function crafted(r) {
   say('제조: ' + pl(r.item) + (r.item2 ? '<br>하나 더: ' + pl(r.item2) : ''));
 }
 /* 설계 도면 (T62, 다시 그림 T64): 만들 파츠 고르기. 창 전체가 펼친 청사진 한 장이다. 위아래가 말린 종이가 풀리면서 후보마다 중심선·작도 원·치수선이 그어지고 부품 도면이 나타난다.
-   고르면 색연필로 동그라미를 치고 그 도면만 등급 색으로 칠해진다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
+   부품은 짙은 바깥선 + 등급 색 면 + 흰 선 (T66), 설명은 흰 이름표에 (T65). 고르면 색연필로 동그라미를 친다. 제조를 누르면 종이가 도로 말린다. 게이지는 이미 들었으니 닫기는 없다.
    한 번 만든 뒤에는 클래스와 글만 바꾼다 (crPaint). 색은 모든 테마에서 같다 */
 let crSel = -1, crIntro = false, crGo = false;
+const CR_LN = { lanes: 1, knock: 1 };   // 열린 선이 많아 path 를 채우지 않는 파츠
 function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아래와 옆을 번갈아
   const cx = i % 2 ? 76 : 84, cy = 47, r = 31, x0 = cx - r, x1 = cx + r, y0 = cy - r, y1 = cy + r, sx = i % 2 ? x1 + 17 : x0 - 17, d = i % 2 ? 1 : -1;
   const ln = (p, k = '') => `<path class="g ${k}" pathLength="100" d="${p}"/>`, ah = (x, y, a) => `<path class="ah" transform="translate(${x} ${y}) rotate(${a})" d="M0 0L7 -2.300V2.300Z"/>`;
@@ -2056,14 +2057,13 @@ function crDraw(id, i) {   // 부품 도면 한 장 (160x104). 치수선은 아�
     ${ln(`M${cx + 39} ${cy}A39 39 0 1 1 ${cx + 38.9} ${cy - 1}`, 'cc')}
     ${ln(`M${x0} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x1} ${y1 - 3}V${y1 + 23}`)}${ln(`M${x0} ${y1 + 19}H${x1}`, 'dm')}${ah(x0, y1 + 19, 0)}${ah(x1, y1 + 19, 180)}
     ${ln(`M${cx + d * (r - 3)} ${y0}H${sx + d * 4}`)}${ln(`M${cx + d * (r - 3)} ${y1}H${sx + d * 4}`)}${ln(`M${sx} ${y0}V${y1}`, 'dm')}${ah(sx, y0, 90)}${ah(sx, y1, -90)}
-    <g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
-    <path class="mk" pathLength="100" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
+    <g class="ih${CR_LN[id] ? ' ln' : ''}" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g><g class="ic" transform="translate(${x0} ${y0})">${partIcon(id, r * 2)}</g>
+    <path class="mk" pathLength="100" transform="translate(${cx} ${cy}) scale(1.06) translate(${-cx} ${-cy})" d="M${cx + 23} ${cy - 40}C${cx - 12} ${cy - 53} ${cx - 50} ${cy - 34} ${cx - 48} ${cy + 3}C${cx - 46} ${cy + 41} ${cx - 8} ${cy + 49} ${cx + 21} ${cy + 41}C${cx + 53} ${cy + 31} ${cx + 57} ${cy - 13} ${cx + 33} ${cy - 34}C${cx + 24} ${cy - 42} ${cx + 9} ${cy - 45} ${cx - 5} ${cy - 45}"/></svg>`;
 }
 const crBtnTx = () => (crSel >= 0 ? C.PARTS[C.S.crP.ids[crSel]].name + ' 제조' : '제조');
 function crHtml() {
   const c = C.S.crP, on = crSel >= 0;
   return `<div class="crw g${c.g}${crIntro ? ' in' : ''}${on ? ' on' : ''}">
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="crHt" width="1.500" height="1.500" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M.4 0V1.500" stroke="#fff" stroke-width=".42"/></pattern></defs></svg>
     <div class="cr-s"><i class="cr-r"></i><div class="cr-m"><div class="cr-p"><div class="cr-f">
       <div class="cr-h"><div><b>설계 도면</b><span>만들 파츠를 고르세요</span></div><div class="cr-g"><small>등급</small><b>${GR[c.g]}</b></div></div>
       <div class="cr-l">${c.ids.map((id, i) => `<button type="button" class="cr-c${i === crSel ? ' sel' : ''}" data-crp="${i}" aria-pressed="${i === crSel}" style="--i:${i}">${crDraw(id, i)}<span class="nm">${C.PARTS[id].name}</span><span class="ds">${pDesc({ id, g: c.g })}</span></button>`).join('')}</div>
@@ -2085,7 +2085,7 @@ function fcHtml() {
   const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
   return `<div class="modal evom swm"><h2>집중</h2><p class="dim">사라질 무기를 고르세요</p>
     <div class="sw-grid fc-grid">${S.slots.map((x, k) => x ? `<button type="button" class="sw-t${k === fcSel ? ' on' : ''}" data-fcw="${k}" style="--wc:${C.WEAPONS[x.type].color}">${icon(x.type, 28, evN(x))}<small>${C.WEAPONS[x.type].name} ${lvTxt(x)}</small></button>` : '').join('')}</div>
-    <ul class="evo-list"><li>파츠는 인벤토리로, 강화에 쓴 재화${w ? ` <b>◆ ${fmtInt(C.upSpent(w))}</b>` : ''}는 돌려받습니다</li><li>오른쪽 무기가 한 칸씩 당겨집니다</li></ul>
+    <ul class="evo-list"><li>파츠는 인벤토리로, 강화에 쓴 재화의 ${Math.round(C.PACT.focusBack * 100)}%${w ? ` <b>◆ ${fmtInt(C.upSpent(w))}</b>` : ''}는 돌려받습니다</li><li>오른쪽 무기가 한 칸씩 당겨집니다</li></ul>
     <div class="d-acts"><button type="button" class="btn primary${w ? '' : ' off'}" data-act="fcOk"${w ? '' : ' disabled'}>${w ? C.WEAPONS[w.type].name + ' 보내기' : '무기를 고르세요'}</button></div></div>`;
 }
 function swHtml() {
@@ -3380,7 +3380,7 @@ function renderOverlay() {
   else { elO.hidden = true; elO.innerHTML = ''; }
 }
 
-/* ---------- 첫 화면 그림 (T65) ----------
+/* ---------- 첫 화면 그림 (T67) ----------
    밤, 성벽 위에서 내다본 들판. 달을 등진 거대한 보스가 지평선에서 솟고, 도형 무리가 다섯 레인으로 몰려오고, 성벽 위의 무기 다섯(지난번에 고른 시작 무기)이 막는다.
    버튼은 성벽의 돌벽 위에 놓인다. 모든 테마에서 같은 어두운 색(대장간·진화 창과 같은 말투).
    겹: 하늘·달 → 보스 → 들판 → 적·탄(canvas) → 성벽 → 무기. 움직이는 보스와 무기는 저마다 따로 떼어 둔다(큰 배경을 프레임마다 다시 칠하지 않게). 좌표는 가로 374, y 500 이 조작부의 위 끝.
@@ -13202,7 +13202,7 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
 // 점검용
 window.__game = { start: startGame, get mode() { return mode; } };
-window.__ttl = { get s() { return ttl; }, draw: () => ttlDraw(), tick: (t) => { for (let i = 0; i < t * 30; i++) ttlTick(1 / 30); } };   // 점검용 (T65 tests/title_shots.py)
+window.__ttl = { get s() { return ttl; }, draw: () => ttlDraw(), tick: (t) => { for (let i = 0; i < t * 30; i++) ttlTick(1 / 30); } };   // 점검용 (T67 tests/title_shots.py)
 window.__blk = { get cast() { return castFx; }, get ep() { return m3ep; }, get dm() { return m3dm; }, get list() { return m3ndL; }, fix: m3Fix };   // 점검용 (T45 tests/blk_shots.py)
 window.__shareBlob = () => buildShare();   // 점검용: 공유 이미지(PNG Blob)를 지금 상태로 만든다
 })();

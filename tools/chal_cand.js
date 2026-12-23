@@ -36,7 +36,7 @@ if (!isMainThread && require.main === module) {
     if (old && JSON.stringify(old) !== JSON.stringify(c)) J.res = J.res.filter((r) => r.tag !== c.tag);
     J.cands[c.tag] = c;
   }
-  const seedsN = +arg('seeds', 6);
+  const seedsN = +arg("seeds", 4);
   // 기준(조건 없음)과 지금 조건: 후보로 늘 넣고, ctab.json 에 있는 웨이브는 가져온다
   J.cands.none = { tag: 'none', id: '', ev: '' };
   for (const id of Core.CHAL_IDS) if (CT.NOMEAS.indexOf(id) < 0) J.cands['cur:' + id] = { tag: 'cur:' + id, id, ev: '' };

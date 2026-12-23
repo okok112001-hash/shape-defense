@@ -51,7 +51,7 @@ const TIER = { est: 0.1, quick: 0.3, edge: 0.01, many: 4 }, CNT = ['cap', 'chain
 const SLOPE = { blaster: { d: 0.12 }, shotgun: { d: 0.26 }, laser: { d: 0.065 }, pulse: { d: 0.18 }, mortar: { d: 0.13 }, rail: { d: 0.28, c: 0.31 }, drone: { d: 0.23 }, cloud: { d: 0.2 },
   tesla: { d: 0.25 }, blade: { d: 0.2 }, acid: { d: 0.09, c: 0.17 } };
 // 정의 사본에 드는 수치 (도전 조건 = CHAL 의 키, 거래 = PACT 의 키 앞머리)
-const CHAL_K = { raid: ['rush'], tide: ['tide', 'tideShare'], van: ['van', 'vanMin'], regen: ['regenDelay', 'regenRate'], resist: ['resist'], guard: ['guard'], rubble: ['rubble'] };
+const CHAL_K = { raid: ['rush', 'rushSpd'], tide: ['tide', 'tideShare'], van: ['van', 'vanMin', 'vanHp'], regen: ['regenDelay', 'regenRate'], resist: ['resist'], guard: ['guard'], rubble: ['rubble'] };
 const PACT_K = { glass: 'glass', overheat: 'heat', greed: 'greed', rush: 'rush', hunt: 'hunt', forge: 'forge', focus: 'focus', gamble: 'gamble', relic: 'relic', blood: 'blood', smuggle: 'smuggle',
   long: 'long', giant: 'giant', sweep: 'sweep', brink: 'brink', path: 'path', fat: 'fat', grit: 'grit', warm: 'warm', interest: 'intr', loan: 'loan', coin: 'coin', mixed: 'mix', rapid: 'rapid', gate: 'gate' };
 const EASY = { gold: '쉬운 보스로 둠 (사용자 2026-12-17)' };
@@ -217,16 +217,16 @@ function sync(C) {
   });
   take(path.join(__dirname, 'btab.json'), 'boss', (J, dof, at) => {
     const r = require('./btab.js').report(J);
-    for (const b of Object.keys(r.bo)) if (r.bo[b] != null && b !== 'none') put('boss.' + b, r.bo[b], `btab.json 웨이브 ${J.wn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('boss.' + b));
-    for (const v of Object.keys(r.vo)) if (r.vo[v] != null && v !== 'mix') put('wave.' + v, r.vo[v], `btab.json 웨이브 ${J.wn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('wave.' + v));
+    for (const b of Object.keys(r.bo)) if (r.bo[b] != null && b !== 'none') put('boss.' + b, r.bo[b], `btab.json 웨이브 ${J.wn.join('·')}, 팀 ${require('./btab.js').TEAMS.length}, 시드 ${J.seeds}`, at, dof('boss.' + b));
+    for (const v of Object.keys(r.vo)) if (r.vo[v] != null && v !== 'mix') put('wave.' + v, r.vo[v], `btab.json 웨이브 ${J.wn.join('·')}, 팀 ${require('./btab.js').TEAMS.length}, 시드 ${J.seeds}`, at, dof('wave.' + v));
   });
   take(path.join(__dirname, 'ctab.json'), 'chal', (J, dof, at) => {
     const T = require('./ctab.js'), st = T.stats(J, C);
-    for (const id of Object.keys(st.chal)) { const x = st.chal[id]; if (T.NOMEAS.indexOf(id) >= 0) { Object.assign(B.items['chal.' + id], { lo: null, hi: null, val: null, def: dof('chal.' + id), at, src: 'ctab.json', note: '시험장은 기본 무기만이라 상태이상이 없어 못 잼 (판단)' }); continue; } put('chal.' + id, x.rel, `ctab.json 도전 웨이브 ${J.chWn.join('·')}, 팀 8, 시드 ${J.seeds}`, at, dof('chal.' + id), { raw: +x.g.toFixed(3), span: [+x.lo.toFixed(2), +x.hi.toFixed(2)] }); }
+    for (const id of Object.keys(st.chal)) { const x = st.chal[id]; if (T.NOMEAS.indexOf(id) >= 0) { Object.assign(B.items['chal.' + id], { lo: null, hi: null, val: null, def: dof('chal.' + id), at, src: 'ctab.json', note: '시험장은 기본 무기만이라 상태이상이 없어 못 잼 (판단)' }); continue; } put('chal.' + id, x.rel, `ctab.json 도전 웨이브 ${J.chWn.join('·')}, 팀 ${require('./btab.js').TEAMS.length}, 시드 ${J.seeds}`, at, dof('chal.' + id), { raw: +x.g.toFixed(3), span: [+x.lo.toFixed(2), +x.hi.toFixed(2)] }); }
     for (const id of Object.keys(st.pact)) {
       const x = st.pact[id];
       put('pact.' + id, x.std, `ctab.json 기준값(값 / ${T.PT.base}) ${x.measured ? '전투 웨이브 ' + J.paWn + ' x ' : ''}성장(환산식)${id === 'sage' ? ', 판단' : ''}`, at, dof('pact.' + id),
-        { op: x.op, raw: +x.val.toFixed(3), best: +x.stdBest.toFixed(3), fight: +x.fight.toFixed(3), econ: +x.econ.toFixed(3), fire: +x.stdF.toFixed(3), note: T.NOTE[id] || '', judge: T.JUDGE.indexOf(id) >= 0 ? 1 : undefined });
+        { op: x.op, raw: +x.val.toFixed(3), best: +x.stdBest.toFixed(3), fight: +x.fight.toFixed(3), econ: +x.econ.toFixed(3), fire: +x.stdF.toFixed(3), note: T.NOTE[id] || '', judge: T.JUDGE.indexOf(id) >= 0 ? 1 : undefined, hold: T.HOLD[id] || undefined });
       Object.assign(B.items['pact.' + id], { lo: TARGET.pact[0], hi: TARGET.pact[1] });
     }
   });
@@ -272,14 +272,17 @@ function check(C, all) {
   }
   // 판단 값인 항목(it.judge, T47h 사용자 2026-12-18)의 '밖' 은 따로 묶고 문제 수에 안 셈 (시험장이 못 재는 몫을 판단으로 둔 것)
   const jOut = bad.out.filter((k) => B.items[k] && B.items[k].judge); bad.out = bad.out.filter((k) => jOut.indexOf(k) < 0);
+  // 밖이지만 두고 안을 보낸 거래 (it.hold, ctab.js HOLD, T53d4): 까닭과 안을 같이 보이고 문제 수에 안 셈
+  const hOut = bad.out.filter((k) => B.items[k] && B.items[k].hold); bad.out = bad.out.filter((k) => hOut.indexOf(k) < 0);
   const nBad = bad.out.length + bad.stale.length + bad.miss.length + bad.none.length + bad.rule.length + bad.quick.length;
-  L.push(`예산표 검사 (tools/budget.json): 문제 ${nBad}개` + (jOut.length ? ` (판단 값의 밖 ${jOut.length}개는 따로)` : ''));
+  L.push(`예산표 검사 (tools/budget.json): 문제 ${nBad}개` + (jOut.length ? ` (판단 값의 밖 ${jOut.length}개는 따로)` : '') + (hOut.length ? ` (밖이지만 두고 안을 보낸 것 ${hOut.length}개는 따로)` : ''));
   const show = (key) => { const r = rows.find((x) => x[0] === key); return r ? `  ${r[0]} ${r[1]}: ${r[2]} - ${r[3]}` : `  ${key}`; };
   if (bad.miss.length) { L.push('표에 없음 (--sync 로 줄을 만들고 잰다):'); for (const k of bad.miss) L.push('  ' + k + ' ' + nameOf(C, k)); }
   if (bad.quick.length) { L.push(`빠른 측정 필요 (node tools/budget.js --quick, 약 ${bad.quick.length * 5}분):`); for (const k of bad.quick) L.push(show(k)); }
   if (bad.stale.length) { L.push('다시 잼 (정의가 바뀜. 무기는 전체 측정 --measure):'); for (const k of bad.stale) L.push(show(k)); }
   if (bad.out.length) { L.push('밖:'); for (const k of bad.out.filter((k) => bad.stale.indexOf(k) < 0)) L.push(show(k)); }
   if (jOut.length) { L.push('밖 (판단 값, 시험장이 못 잼):'); for (const k of jOut.filter((k) => bad.stale.indexOf(k) < 0)) L.push(show(k) + (B.items[k].note ? ` (${B.items[k].note})` : '')); }
+  if (hOut.length) { L.push('밖이지만 둔 것 (tools/ctab.js HOLD, 사용자가 정할 것):'); for (const k of hOut.filter((k) => bad.stale.indexOf(k) < 0)) L.push(show(k) + ` (${B.items[k].hold})`); }
   if (bad.rule.length) { L.push('규칙 (무기 격차 ②③, 설계서 1절):'); for (const k of bad.rule.filter((k) => bad.out.indexOf(k) < 0 && bad.stale.indexOf(k) < 0)) L.push(show(k)); }
   if (bad.none.length) { L.push('안 잼:'); for (const k of bad.none) L.push(show(k)); }
   if (bad.est.length) { L.push('추정으로 통과 (안 재도 됨):'); for (const k of bad.est) L.push(show(k)); }
