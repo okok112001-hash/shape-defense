@@ -90,7 +90,7 @@ async def run(p, TH):
     await shot('8b_swap'); await tap('[data-act=pswapCancel]', 300)
     # 승급석 + 띠: 승급할 수 있는 방패가 빛나고 누르면 그 파츠 승급 창
     await tap('[data-inv="4"]', 400)
-    check(await ev("document.querySelector('#band').classList.contains('tgp') && !!document.querySelector('#band .bb-k.prc')"), f'{TH}: 승급석을 고르면 띠와 방패가 빛남')
+    check(await ev("!!document.querySelector('#band .bb-k.pr-ok .prt')"), f'{TH}: 승급석을 고르면 승급할 수 있는 방패에 표식')
     await shot('8c_stone')
     await tap('#band [data-bp="0"]', 400)
     check(await ev("!!document.querySelector('.modal.prm [data-act=promOk]')"), f'{TH}: 승급석 + 방패는 승급 창')

@@ -51,11 +51,23 @@ async def main():
             check(await ev(f"Core.S.gold==={g0}-60&&Core.S.shop.it[1].id==='{id1}'&&Core.S.shop.hold===1&&Core.S.shop.it[0].n===1&&document.querySelector('.sh-r b').textContent==='◆ 80'"), f'{th}: 새로고침 20+40, 찜한 것은 남음, 다음 80')
             # 모자라면 못 삼
             await ev("Core.S.gold=10"); await tap('[data-shb="2"]'); check(await ev("Core.S.gold===10&&Core.S.shop.it[2].n===1"), f'{th}: 재화가 모자라면 못 삼'); check(await ev("/재화가 부족/.test(document.querySelector('#wmInfo').innerText)"), f'{th}: 재화 부족 알림'); await shot('poor')
-            # 파츠 금고 셋: 누를 때마다 하나
+            # 파츠 금고 셋: 몇 개 살지 묻는다 (T55a)
             await ev("(()=>{const S=Core.S;S.gold=5000;S.shop.it[3]={k:'i',id:'pbox',price:150,n:3};S.shop.it[4]={k:'i',id:'sbox',price:450,n:3}})()")
-            for _ in range(3): await tap('[data-shb="3"]', 180)
-            await tap('[data-shb="4"]', 180); await tap('[data-shb="4"]'); await shot('boxes')
+            await ev("Core.S.gold=310"); await tap('[data-shb="3"]', 400); Q = "document.querySelector('.shq .qty b')&&document.querySelector('.shq .qty b').textContent"
+            check(await ev(Q) == '1' and await ev("document.querySelectorAll('.sh-lf').length===2&&Core.S.gold===310"), f'{th}: 남은 것이 둘 이상이면 몇 개 살지 묻고, 남은 수 표시')
+            await tap('[data-act=shqX]'); check(await ev(Q) == '2' and await ev("document.querySelector('[data-act=shqP]').disabled"), f'{th}: 재화만큼만 (2개)')
+            await tap('[data-act=shqNo]', 100); await ev("document.querySelector('[data-act=shopRr]').click()"); check(await ev("Core.S.gold===310&&!document.querySelector('.shq')"), f'{th}: 취소, 바로 이어 누른 것은 무시')
+            await pg.wait_for_timeout(400); await ev("(()=>{const S=Core.S;S._i=S.inv.slice();for(let i=0;i<15;i++)if(!S.inv[i])S.inv[i]={kind:'p',id:'light',g:1}})()"); await tap('[data-shb="3"]'); check(await ev("!document.querySelector('.shq')&&/가득/.test(document.querySelector('#wmInfo').innerText)"), f'{th}: 자리가 없으면 묻지 않고 알림')
+            await ev("(()=>{const S=Core.S;S.inv=S._i;delete S._i;S.gold=5000})()"); await tap('[data-shb="3"]', 420); await shot('qty1')
+            await tap('[data-act=shqP]'); await tap('[data-act=shqP]'); check(await ev(Q) == '3' and await ev("document.querySelector('.shq-s b').textContent==='◆ 450'"), f'{th}: 3개 합계 450'); await shot('qty')
+            await ev("document.querySelector('.sh-l').scrollTop=40"); sc = await ev("document.querySelector('.sh-l').scrollTop"); pb = await ev(POS); await tap('[data-act=shqOk]', 500); check(await ev(POS) == pb and await ev("document.querySelector('.sh-l').scrollTop") == sc, f'{th}: 사도 버튼 자리와 내려 본 자리 그대로 {sc}'); await shot('bought3')
+            await tap('[data-shb="4"]', 420); await tap('[data-act=shqP]'); await tap('[data-act=shqOk]', 500); check(await ev("Core.S.shop.it[4].n===1&&document.querySelectorAll('.sh-lf').length===2"), f'{th}: 특제형 둘, 하나 남음'); await shot('boxes')
             check(await ev("Core.S.gold===5000-450-900&&Core.S.inv.find(o=>o&&o.id==='pbox').n===3&&Core.S.inv.find(o=>o&&o.id==='sbox').n===2"), f'{th}: 파츠 금고는 한 칸에 쌓임')
+            # 밀수: 하나마다 따로 사라짐
+            await ev("(()=>{const S=Core.S;S._s=JSON.stringify([S.inv,S.gold,S.shop]);S.pacts.push('smuggle');Core.PACT.smuggleMiss=.5;Core.seed(3);S.shop.it[4]={k:'i',id:'stone',price:150,n:3}})()"); await tap('[data-act=shopRr]', 50); await ev("Core.S.shop.it[4]={k:'i',id:'stone',price:150,n:3}"); await pg.wait_for_timeout(300)
+            await tap('[data-shh="1"]'); await tap('[data-shb="4"]', 420); await tap('[data-act=shqX]'); await tap('[data-act=shqOk]', 300); await shot('smuggle')
+            n = await ev("(Core.S.inv.find(o=>o&&o.id==='stone')||{n:0}).n"); m = await ev("document.querySelector('#wmInfo').innerText"); check(('개 중' in m and f'{3 - n}개가' in m) if 0 < n < 3 else ('획득' in m if n == 3 else '모두' in m), f'{th}: 밀수 3개 중 {3 - n}개 사라짐 알림 {m!r}')
+            await ev("(()=>{const S=Core.S,a=JSON.parse(S._s);delete S._s;S.inv=a[0];S.gold=a[1];S.shop=a[2];S.pacts=S.pacts.filter(x=>x!=='smuggle');Core.PACT.smuggleMiss=.08})()")
             await tap('[data-act=shopNo]'); check(await ev("document.querySelector('#overlay').hidden&&!document.querySelector('#shopBtn').classList.contains('hint')"), f'{th}: 닫기, 본 뒤에는 빛 없음'); await shot('inv')
             # 한 번에 열기: 연출 뒤 목록
             await tap(f"[data-inv=\"{await ev('Core.S.inv.findIndex(o=>o&&o.id===`sbox`)')}\"]"); await shot('box_sel'); await tap('[data-act=useItem]', 400); await shot('box_qty')
@@ -67,7 +79,9 @@ async def main():
             await ev("(()=>{const w=Core.BOX_W.pbox;w._=w.slice();w[1]=w[2]=w[3]=0})()"); await pg.wait_for_timeout(200)
             await tap(f"[data-inv=\"{await ev('Core.S.inv.findIndex(o=>o&&o.id===`pbox`)')}\"]"); await tap('[data-act=useItem]', 400); await tap('[data-act=pouchOk]', 500)
             await pg.wait_for_function("document.querySelector('#vlt').hidden", timeout=6000); await pg.wait_for_timeout(300); await shot('box_common')
-            n0 = await ev("Core.S.inv.filter(Boolean).length"); await tap('[data-act=boxMelt]'); check(await ev(f"Core.S.inv.filter(Boolean).length==={n0}-3&&Core.S.melt===60"), f'{th}: 일반 3개 모두 녹이기'); await shot('box_melted')
+            n0 = await ev("Core.S.inv.filter(Boolean).length"); await tap('[data-act=boxMelt]'); check(await ev(f"Core.S.inv.filter(Boolean).length==={n0}&&/정말/.test(document.querySelector('[data-act=boxMelt]').innerText)"), f'{th}: 한 번 누르면 묻기만'); await shot('box_ask')
+            await tap('[data-bxi="1"]'); check(await ev("!/정말/.test(document.querySelector('[data-act=boxMelt]').innerText)"), f'{th}: 다른 것을 누르면 풀림'); await tap('[data-act=boxMelt]'); H = "document.querySelector('[data-act=boxNo]').getBoundingClientRect().top"; h0 = await ev(H)
+            await tap('[data-act=boxMelt]', 900); check(await ev(H) == h0 and await ev("!!document.querySelector('.bx-g')&&!document.querySelector('#mlLayer').children.length"), f'{th}: 녹인 뒤 쇳물 통, 확인 버튼 자리 그대로'); check(await ev(f"Core.S.inv.filter(Boolean).length==={n0}-3&&Core.S.melt===60"), f'{th}: 일반 3개 모두 녹이기'); await shot('box_melted')
             await tap('[data-act=boxNo]'); await ev("(()=>{const w=Core.BOX_W.pbox;for(let i=0;i<4;i++)w[i]=w._[i];delete w._})()")
             # 강화는 재화로
             await ev("Core.S.gold=100"); await tap('#forgeBtn', 400); await shot('forge'); await tap('[data-act=wup]'); check(await ev("Core.S.gold===75&&Core.S.slots.some(w=>w.lv===1)"), f'{th}: 강화 ◆ 25')
