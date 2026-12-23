@@ -1722,7 +1722,7 @@ function wInfoHtml() {
 }
 function updateWInfo() {
   const el = $('#wmInfo');
-  if (el && C.S && (wmodal >= 0 || bmodal || shopUI || boxRes)) el.innerHTML = wInfoHtml();
+  if (el && C.S && (wmodal >= 0 || bmodal || shopUI || mcUI || boxRes)) el.innerHTML = wInfoHtml();
 }
 function partNodes(parts, pre) {
   return parts.map((p, k) => p
@@ -4226,11 +4226,11 @@ function aqMark(it) {   // 인벤토리 칸: 항아리·고양이는 지난 웨�
   const n = it.id === 'jar' ? C.jarLv(it) : it.id === 'cat' ? it.t || 0 : -1, m = it.id === 'jar' ? C.ANT.jar.t.length - 1 : C.ANT.cat.life;
   return n >= 0 ? `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>` : it.id === 'invite' && inviteOn() ? '<span class="aqon" aria-label="예약됨">✓</span>' : '';
 }
-function fateRow() {   // 정비 카드의 줄: 정해진 앞날 (누르면 자세히)
+function fateRow() {   // 정비 카드의 줄: 정해진 앞날 (누르면 자세히). 피리의 레인은 전장에 보이므로 예언·가면이 있으면 줄에는 안 적음
   const S = C.S; if (!fateOn()) return '';
   const L = C.fateSee(), iv = inviteOn();
   const b = L.map((o, j) => `<span class="ft-c"><small>${o.n}</small>${!j && iv ? DVI(17) : ''}${waveIc(o.v, 21)}${(o.b || []).map((t) => `<i class="ft-b${o.b.length > 1 ? ' s' : ''}">${bossSvg(t)}</i>`).join('')}</span>`).join('') || (iv ? `<span class="ft-c"><small>${S.wn + 1}</small>${DVI(17)}도전</span>` : '');
-  return `<button type="button" class="wr-bk wr-ft" data-act="fateOpen" aria-label="정해진 다음 웨이브 보기">${b}${S.flute != null ? `<span class="ft-c">${itemPic({ kind: 'i', id: 'flute' }, 17)}${S.flute + 1}번 레인</span>` : ''}<i aria-hidden="true">›</i></button>`;
+  return `<button type="button" class="wr-bk wr-ft" data-act="fateOpen" aria-label="정해진 다음 웨이브 보기">${b}${S.flute != null && !L.length ? `<span class="ft-c">${itemPic({ kind: 'i', id: 'flute' }, 17)}${S.flute + 1}번 레인</span>` : ''}<i aria-hidden="true">›</i></button>`;
 }
 const aqThing = ([id, n]) => (id === 'p' ? `<span class="cell kp g${n} aq-q">?</span><small class="g${n}">${GR[n]} 파츠</small>` : `<span class="cell ki">${itemPicN({ kind: 'i', id, n }, 28)}</span><small>${itemName({ kind: 'i', id })}</small>`);
 const AQ_WIN = {

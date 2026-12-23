@@ -2,7 +2,7 @@
    암시장 (T68b): 사기(흠집 난 것 반값), 팔기, 밀수 빈칸, 흠집 표식과 설명, 정비 두 번 머묾(이어하기 포함).
    장인 (T68c): 작업 셋, 위험한 작업의 무작위 표시, 형태 바꾸기 → 스킬 창, 파츠 셋 중 하나(닫기·확인 창·이어하기), 맞바꾸기.
    그림 (T68-그림1): 정비 카드 위에 자리를 편 상인(카드·상태 표시줄과 안 겹침, 누르면 창, 물건 설명 카드가 뜨면 비켜 줌, 통장 줄이 있어도),
-   무엇을 눌러도 아래 버튼 자리가 그대로, 버튼이 화면 안. 골동품상은 규칙(T68d) 전이라 S.mc 를 직접 넣어 그림만 찍고, 이어하기에서 사라지는지 봄.
+   무엇을 눌러도 아래 버튼 자리가 그대로, 버튼이 화면 안. 골동품상 (T68d): 셋 중 원하는 만큼 사기, 이어하기.
    실행 (먼저 python build.py): python tests/merchant_shots.py [테마,…=paper] [가로 세로=390 844]
    결과: dist/merchant/<테마>_NN_이름.png, 한눈에 보는 그림 <테마>_sheet_guest.png(찾아온 모습 넷)·<테마>_sheet_win.png(창 넷), 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, pathlib, sys
@@ -46,7 +46,7 @@ async def main():
             async def same(s, y0, what): y = await yof(s); check(y == y0 and y[1] <= VH, f'{th}: {what}: 버튼 자리 그대로, 화면 안 {y0} → {y}')
             await tap('[data-act=start]'); await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]', 900)
             # 웨이브 4 를 막으면 (확률은 1 로) 상인이 온다. 내 물건: 승급석 10, 보급형 파츠 금고 3, 희귀 파츠, 황금 티켓
-            await ev("(()=>{Core.seed(5);Core.MERCH.p=1;const S=Core.S;S.hp=S.maxHp;S.wn=4;S.gold=0})()")
+            await ev("(()=>{Core.seed(5);Core.MERCH.p=1;Core.MERCH.ids=['barter','black','smith'];const S=Core.S;S.hp=S.maxHp;S.wn=4;S.gold=0})()")
             await ev(END); await pg.wait_for_timeout(2800)
             await ev("(()=>{const S=Core.S;S.inv[0]=Core.mkItem('stone');S.inv[0].n=10;S.inv[1]=Core.mkItem('pbox');S.inv[2]={kind:'p',id:'heat',g:1};S.inv[3]={kind:'t'};S.invDirty=true})()")
             await pg.wait_for_timeout(400)
@@ -83,7 +83,7 @@ async def main():
             if await ev("!!document.querySelector('[data-act=prepAskGo]')"): await tap('[data-act=prepAskGo]', 400)
             check(await ev("Core.S.prep.phase==='wave'&&!Core.S.mc"), f'{th}: 다음 웨이브를 시작하면 떠남'); await pg.wait_for_timeout(600); check(await ev("document.querySelector('#mcGuest').hidden"), f'{th}: 전장의 상인도 떠남')
             # 암시장 (T68b): 웨이브 8 을 막으면 (물물교환·장인은 만났으므로) 암시장
-            await ev("(()=>{Core.MERCH.p=1;const S=Core.S;S.hp=S.maxHp;S.wn=8;S.mcMet=['barter','smith'];S.gold=4000;S.inv.fill(null);S.inv[0]=Core.mkItem('stone');S.inv[0].n=6;S.inv[1]={kind:'p',id:'heat',g:2};S.inv[2]=Core.mkItem('pbox');S.inv[2].n=2;S.invDirty=true})()")
+            await ev("(()=>{Core.MERCH.p=1;const S=Core.S;S.hp=S.maxHp;S.wn=8;S.mcMet=['barter','smith','antique'];S.gold=4000;S.inv.fill(null);S.inv[0]=Core.mkItem('stone');S.inv[0].n=6;S.inv[1]={kind:'p',id:'heat',g:2};S.inv[2]=Core.mkItem('pbox');S.inv[2].n=2;S.invDirty=true})()")
             await ev(END); await pg.wait_for_timeout(2800)
             check(await ev("!!Core.S.mc&&Core.S.mc.id==='black'&&Core.S.mc.stay===1"), f'{th}: 웨이브 8 을 막으면 암시장')
             check(await ev("/암시장 상인이 찾아왔습니다/.test(document.querySelector('#prepBar .wr-mc').innerText)"), f'{th}: 정비 카드에 암시장 줄'); await pg.wait_for_timeout(1300); await shot('bk_rest')
@@ -164,12 +164,15 @@ async def main():
             # 통장 줄이 있어도 자리가 모자라면 작아지거나 줄만 (겹치지 않음)
             await ev("(()=>{const S=Core.S;S.pacts.push('interest');S.bank=300;S.mc=Object.assign({},S.mc,{done:'',seen:0});S.invDirty=true})()"); await pg.wait_for_timeout(1500); g = await ev(GUEST); await shot('rest_bank')
             check(g[1] <= 0 and g[2] == 0 or not g[0], f'{th}: 통장 줄과 함께 {g}')
-            # 골동품상: 그림만 (규칙은 T68d). 이어하기에서는 모르는 상인이라 사라짐
-            await ev("(()=>{const S=Core.S;S.pacts=S.pacts.filter(p=>p!=='interest');S.gold=3000;S.mc={id:'antique',seen:0,g:[{nm:'봉인된 항아리',d:'(보기) 웨이브를 막을 때마다 내용물이 좋아짐',v:600},{nm:'쌍둥이 거울',d:'(보기) 파츠 하나를 복제',v:900},{nm:'녹슨 열쇠',d:'(보기) 보급 상자의 보상을 모두 받음',v:500}]};S.invDirty=true})()"); await pg.wait_for_timeout(1500); await shot('aq_rest')
+            # 골동품상 (T68d): 셋을 보여 주고 원하는 만큼, 이어하기에 그대로. 물건마다의 창은 tests/antique_shots.py
+            await ev("(()=>{const S=Core.S,A=Core.ANT;S.pacts=S.pacts.filter(p=>p!=='interest');S.gold=1050;S.inv.fill(null);S.mc={id:'antique',seen:0,g:['jar','cat','key'].map(id=>({id,v:A[id].v}))};S.invDirty=true})()"); await pg.wait_for_timeout(1500); await shot('aq_rest')
             g = await ev(GUEST); check(g[0] and g[1] <= 0 and g[2] == 0 and g[3] == 0, f'{th}: 골동품상의 자리 {g}'); await tap('#mcGuest', 400); await shot('aq_open'); wins['antique'] = fs[-1]
-            await ev("Core.S.mc.g[1].done=1"); await tap('[data-act=mcNo]'); await tap('#prepBar .wr-mc', 400); await shot('aq_sold'); await tap('[data-act=mcNo]')
+            check(await ev("(()=>{const m=document.querySelector('.modal.aq'),r=m.getBoundingClientRect();return m.querySelectorAll('[data-aqb]').length===3&&r.top>=0&&r.bottom<=innerHeight&&[...m.querySelectorAll('.sh-n b,.sh-d')].every(e=>e.scrollWidth<=e.clientWidth+1)})()"), f'{th}: 골동품 셋, 화면 안')
+            y0 = await yof('[data-aqb="2"]'); await tap('[data-aqb="0"]', 400); await shot('aq_sold')
+            check(await ev("Core.S.gold===450&&Core.S.mc.g[0].done===1&&Core.S.inv[0].id==='jar'&&!document.querySelector('[data-aqb=\"0\"]')"), f'{th}: 항아리를 삼'); await tap('[data-aqb="1"]', 300)
+            check(await ev("Core.S.gold===450&&/부족/.test(document.querySelector('#wmInfo').innerText)"), f'{th}: 재화 부족 알림'); await tap('[data-act=mcNo]')
             await ev("window.dispatchEvent(new Event('pagehide'));document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(2300); await pg.reload(); await pg.wait_for_timeout(900)
-            check(await ev("!Core.S.mc&&Core.MERCH.ids.indexOf('antique')<0"), f'{th}: 골동품상은 아직 게임에 안 나옴')
+            check(await ev("Core.S.mc&&Core.S.mc.id==='antique'&&Core.S.mc.g[0].done===1&&Core.S.inv[0].id==='jar'"), f'{th}: 이어하기에 골동품상과 산 물건이 남음')
             pick = lambda n: next(f for f in fs if f.endswith(f'_{n}.png'))
             sheet([pick('rest'), pick('bk_rest'), pick('sm_rest'), pick('aq_rest')], os.path.join(OUT, f'{th}_sheet_guest.png')); sheet([wins[k] for k in ('barter', 'black', 'smith', 'antique')], os.path.join(OUT, f'{th}_sheet_win.png'))
             await c.close()
