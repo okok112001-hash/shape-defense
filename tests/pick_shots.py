@@ -44,6 +44,18 @@ async def run(b, TH, first):
     ov = await ev("(() => { const m = document.querySelector('.modal.wpk'); return [m.scrollHeight - m.clientHeight, m.scrollWidth - m.clientWidth]; })()")
     check(ov[1] <= 0 and ov[0] <= 0, f'{TH}: 가로·세로 넘침 없음 {ov}')
     await shot('1_full')
+    # 무기마다 설명과 능력 막대 (T55e): 글에 사거리 이야기 없음, 두 줄 안, 무기를 바꿔 눌러도 버튼 자리 그대로
+    tops, stat = set(), {}
+    for t in await ev("Core.WEAPON_IDS"):
+        await tap(f'[data-pw={t}]')
+        r = await ev("""(() => { const q = (s) => document.querySelector('.wpk ' + s), p = q('.hwd p'), c = q('.hwc').getBoundingClientRect(), w = q('.wst').getBoundingClientRect();
+          return { top: Math.round(q('[data-act=pickGo]').getBoundingClientRect().top), ln: Math.round(p.offsetHeight / parseFloat(getComputedStyle(p).lineHeight)), tx: p.textContent + ' ' + q('[data-pw=' + '%s' + '] small').textContent,
+            ins: w.bottom <= c.bottom && w.right <= c.right, cut: [...document.querySelectorAll('.wst span')].some(e => e.scrollWidth > e.clientWidth + 1), v: [...document.querySelectorAll('.wst i')].map(i => i.querySelectorAll('.on').length) }; })()""" % t)
+        tops.add(r['top']); stat[t] = r['v']
+        if r['ln'] > 2 or not r['ins'] or r['cut'] or any(x in r['tx'] for x in ('레인까지', '3레인', '사거리', '정사각형')): check(False, f'{TH}: {t} 설명 칸 {r}')
+        await (await pg.query_selector('.wpk .hwc')).screenshot(path=os.path.join(OUT, f'{TH}_card_{t}.png'))
+    check(len(tops) == 1, f'{TH}: 무기를 바꿔 눌러도 시작 버튼 자리 그대로 {tops}')
+    check(all(len(v) == 5 and all(1 <= x <= 5 for x in v[:4]) for v in stat.values()) and stat['acid'][4] == 5, f'{TH}: 능력 막대 (공격력·공격 속도·사거리·다수 공격·지원) {stat}')
     await tap('[data-act=pickBack]')
     check(await ev("!document.querySelector('.modal.wpk') && !!document.querySelector('.modal.start')"), f'{TH}: 뒤로 → 시작 화면')
     await tap('[data-act=start]')

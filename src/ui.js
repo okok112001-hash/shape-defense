@@ -3076,8 +3076,21 @@ function helpHtml() {
     <button type="button" class="btn primary" data-act="helpBack">닫기</button></div>`;
 }
 /* ---------- 시작 무기 고르기 (새 게임마다) ---------- */
-// 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 사거리와 설명
-const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '가까운 적에게 3레인 산탄', laser: '한 줄의 적을 꿰뚫음', pulse: '둘레의 적을 한꺼번에', mortar: '넓은 둘레에 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '기지 앞을 베고 길게 찌름', drone: '양옆 2레인까지 쫓아가 쏨', cloud: '적이 많은 쪽으로 떠가며 비를 뿌림' };
+// 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 사거리 그림, 설명, 다섯 가지 능력 막대
+const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '산탄을 흩뿌림', laser: '한 줄의 적을 꿰뚫음', pulse: '파동으로 여럿을 한꺼번에', mortar: '뭉친 적에게 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '두 번 베고 한 번 찌름', drone: '드론이 적을 쫓아가 쏨', cloud: '적이 많은 쪽으로 떠가며 비를 뿌림' };
+// 이 창의 설명: 사거리는 그림과 막대가 맡으므로 글에 적지 않는다 (사용자 2026-12-23. 도움말은 core desc 그대로). 두 줄 안에 들어가게 짧게
+const PICK_DESC = { blaster: '가장 가까운 적 하나에게 탄환을 빠르게 연사', shotgun: '산탄을 세 갈래로 쏴 레인마다 하나씩 맞힘', laser: '한 줄로 오는 적들을 한 번에 관통', pulse: '파동으로 한꺼번에 타격. 적이 적으면 피해가 몰림', mortar: '기지에 가까운 적부터 폭발탄으로 둘레까지 타격', tesla: '가까운 적을 때리고 주변 2마리에게 연쇄', rail: '체력이 가장 많은 적을 골라 크게 한 방', acid: '웅덩이에 오래 있는 적일수록 받는 피해 증가', blade: '왼쪽 베기, 오른쪽 베기, 찌르기를 차례로 반복', drone: '떠오른 드론이 기지에 가까운 적을 쫓아가 쏨', cloud: '구름이 적이 많은 쪽으로 떠가며 비를 뿌림' };
+/* 능력 막대 (0~5칸): 무기의 느낌만 대략. 손으로 적지 않고 core 의 기본 수치에서 계산해 밸런스를 바꾸면 따라간다 (지원만 표)
+   공격력 = 한 번 맞을 때의 피해(로그, 펄스는 적 3명에게 몰린 값), 공격 속도 = 1/간격(로그), 사거리 = 가운데 칸에서 전장의 얼마를 노리나(넓이의 제곱근), 다수 공격 = 공격 한 번에 맞는 적 수(로그), 지원 = 다른 무기를 돕는 힘 */
+const PICK_SUP = { acid: 5 };
+function wStats(t) {
+  const d = C.WEAPONS[t], lg = (v, lo, hi) => Math.max(1, Math.min(5, Math.round(1 + 4 * Math.log(v / lo) / Math.log(hi / lo)))), A = 500 * 520, z = d.zone;   // 전장 폭 500, 높이는 기준 520
+  const n = t === 'shotgun' ? 1 + 2 * d.lanes : d.chain ? 1 + d.chain : d.cap && !d.capSk ? d.cap : 1;
+  const half = (r) => Math.PI / 2 * r * r, a = d.radius ? half(d.radius) + (t === 'blade' ? 2 * C.BLD.thW * d.radius * (C.BLD.thL - 1) : 0)
+    : z && z.r ? half(z.r * 100) : z ? z.hw * 200 * (z.h ? z.h * 100 : (z.rg ? d.range : 1) * 520) : Math.min(5, 1 + 2 * d.lanes) * 100 * d.range * 520;
+  return [['공격력', lg(d.dmg * (t === 'pulse' ? Math.pow(C.PULSE_FOC.n0 / 3, C.PULSE_FOC.k) : 1), 4, 62)], ['공격 속도', lg(1 / d.cd, 0.5, 1 / 0.45)], ['사거리', Math.max(1, Math.min(5, Math.round(5 * Math.sqrt(a / A))))], ['다수 공격', lg(n, 1, 8)], ['지원', PICK_SUP[t] || 0]];
+}
+const wStatHtml = (t) => `<div class="wst">${wStats(t).map(([n, v]) => `<span>${n}</span><i role="img" aria-label="5칸 중 ${v}칸">${[1, 2, 3, 4, 5].map((k) => `<u${k <= v ? ' class="on"' : ''}></u>`).join('')}</i>`).join('')}</div>`;
 let pick = null;                            // { test: 테스트 게임, ws: 고른 무기(순서), f: 설명을 보는 무기 }
 function loadPick() {
   try { const a = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); if (Array.isArray(a)) return a.filter((t, i) => C.WEAPONS[t] && a.indexOf(t) === i).slice(0, C.LANES); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
@@ -3090,7 +3103,7 @@ function pickBody() {
     return `<button type="button" class="wpb${n >= 0 ? ' on' : full ? ' x' : ''}" data-pw="${t}" style="--wc:${C.WEAPONS[t].color}">${icon(t, 28)}<span><b>${C.WEAPONS[t].name}</b><small>${PICK_LINE[t]}</small></span>${n >= 0 ? `<em>${n + 1}</em>` : ''}</button>`; };
   return `<div class="wpk-h"><h2>무기 고르기</h2><span class="wpk-n${full ? ' ok' : ''}">${P.ws.length} / ${C.LANES}</span></div>
     <div class="wpk-g">${C.WEAPON_IDS.map(card).join('')}</div>
-    <div class="hwc" style="--wc:${d.color}"><div class="hwb">${wRangeSvg(P.f)}<div class="hwd"><div class="hwt"><span><b>${d.name}</b><small>${ROLE_LINE[P.f]}</small></span></div><p>${d.desc}</p></div></div></div>
+    <div class="hwc" style="--wc:${d.color}"><div class="hwb">${wRangeSvg(P.f)}<div class="hwd"><div class="hwt"><b>${d.name}</b></div><p>${PICK_DESC[P.f]}</p>${wStatHtml(P.f)}</div></div></div>
     <div class="d-acts two"><button type="button" class="btn" data-act="pickRnd">무작위</button><button type="button" class="btn primary${full ? '' : ' off'}" data-act="pickGo">시작</button></div>
     <button type="button" class="tlink" data-act="pickBack">뒤로</button>`;
 }
