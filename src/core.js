@@ -1021,7 +1021,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다
     const n = S.base.augs.filter(bg).length; if (n) { S.base.augs = S.base.augs.map(a => bg(a) ? null : a); S.base._s = null; S.bAugN = (S.bAugN || 0) + n; } }
   if (S.crP && (!Array.isArray(S.crP.ids) || !S.crP.ids.every(id => PARTS[id]))) S.crP = null;   // 설계 도면 (T62)
-  if (S.mc && (!S.pipe || !S.prep || (S.prep.phase !== 'rest') !== !!S.mc.away || MERCH.ids.indexOf(S.mc.id) < 0 || !Array.isArray(S.mc.g) || (S.mc.id === 'barter' && !(S.mc.b && S.mc.b.item)))) S.mc = null;   // 찾아오는 상인 (T68): 정비가 아니거나(머무는 암시장은 웨이브 중 away) 모르는 상인은 떠남
+  if (S.mc && (!S.pipe || !S.prep || (S.prep.phase !== 'rest') !== !!S.mc.away || MERCH.ids.indexOf(S.mc.id) < 0 || !Array.isArray(S.mc.id === 'smith' ? S.mc.jobs : S.mc.g) || (S.mc.id === 'barter' && !(S.mc.b && S.mc.b.item)))) { if (S.mc && S.mc.pend && S.mc.pend.old) { smithFlush(); } S.mc = null; }   // 찾아오는 상인 (T68): 정비가 아니거나(머무는 암시장은 웨이브 중 away) 모르는 상인은 떠남
   if (S.mc && S.mc.id === 'black') for (const o of S.mc.g) if (!o.out && !PARTS[o.id]) o.done = 1;
   if (S.mc && S.mc.id === 'barter') { for (const o of S.mc.g) if (o.k === 'p' && !PARTS[o.id]) o.done = 1; if (S.mc.b.item.kind === 'p' && !PARTS[S.mc.b.item.id]) S.mc.b.done = 1; }   // 없어진 파츠는 바꿀 수 없게
   if (S.mcMet && !Array.isArray(S.mcMet)) S.mcMet = [];
@@ -1536,7 +1536,7 @@ function useItem(i, arg) {
 // 웨이브 MERCH.from 을 막은 뒤부터 정비마다 p 확률(rndG)로 상인 하나가 정비 화면에 찾아온다. 넷을 다 만나기 전에는 같은 상인이 다시 안 온다(S.mcMet).
 // 도전 제안이 정해진 정비(S.chOff)에는 안 옴, 연결 모드만, 튜토리얼 제외. 다음 웨이브를 시작하면 떠난다(waveGo). 그 자리에서 주고받고 끝 (천칭과 달리 판 끝까지 가는 대가 없음).
 // S.mc = { id, seen: 창을 열어 봤나, ...상인마다 }. ids: 구현된 상인만 (T68b 암시장·c 장인·d 골동품상이 여기와 MC_NEW 에 더한다). 값은 모두 처음 안 (재지 않음)
-const MERCH = { from: 4, p: 0.15, ids: ['barter', 'black'] };
+const MERCH = { from: 4, p: 0.15, ids: ['barter', 'black', 'smith'] };
 // 물물교환 (T68a): 상인의 물건 goods 개(앞 parts 칸은 파츠, 나머지는 아이템) 중 하나를 골라 내 인벤토리 물건을 올리고, 값이 차면 바꾼다. 넘친 값은 안 돌려줌.
 // 내 물건 값은 상점가 그대로(SHOP.price·SHOP.item, 황금 블록은 묶음 값 / 묶음 수). 상점에 값이 없는 것은 val (웨이브 재화 몇 개치 x 1000 x 0.8, 상점 값과 같은 셈 T43:
 // 황금 티켓 3.3·보스의 파츠 금고 2.8·특별 파츠 2.8). 오늘 찾는 물건(want, 'p0'~'p2' 그 등급 파츠 또는 아이템 id) 한 종류는 값 x BARTER.want.
@@ -1679,6 +1679,129 @@ function flawBreak() {
   if (L.length) { S.flB = L; S.invDirty = true; S.slotDirty = true; }
   return L;
 }
+// 장인 (T68c): 재화 cost 를 내면 작업 하나. 올 때 지금 할 수 있는 작업 종류 jobs 개를 정해 두고(S.mc.jobs, 이어하기에도 그대로), 대상(무기·증강·파츠)은 플레이어가 고른다.
+// 하루에 하나만(S.mc.done = 한 작업). 정비 중에 상태가 바뀌어 대상이 없어진 작업은 이유와 함께 막힌다(smithWhy). 할 수 있는 작업이 하나도 없으면 오지 않는다(MC_OK).
+//   skill 스킬 다시 찍기: 진화한 무기의 스킬을 비움 (포인트는 그대로 남아 다시 찍음)
+//   form 진화 형태 바꾸기: 다른 형태로, 스킬은 비우고 포인트를 모두 돌려받음. 단계·파츠·증강은 그대로 ('형태는 나중에 바꿀 수 없음'의 유일한 예외)
+//   aup 증강 한 등급 올리기 (그 증강에 다음 등급이 있어야 함: min~max)
+//   aswap 두 무기의 증강 맞바꾸기 (한쪽은 빈 칸이어도 됨 = 옮기기. 맞바꾼 뒤 한 무기에 같은 증강이 둘이면 안 됨)
+//   part 파츠를 같은 등급의 다른 파츠 셋 중 하나로: 값을 내면 장인이 파츠를 맡아 들고(S.mc.pend) 후보 opts 를 정해 둔다. 고르면 원래 자리(안 되면 인벤토리, 가득 차면 받을 보상)로.
+//        창을 닫거나 이어하기를 해도 pend 가 남아 다시 고르고, 고르지 않고 웨이브를 시작하면 첫 후보 (smithFlush). 특별 파츠·흠집 난 파츠는 안 됨. 장착한 파츠는 그 무기에 달 수 있는 것(partOn)과 하나만(one)
+//   gamble (위험) 증강 하나를 두 등급 올리되 종류는 무작위: 그 등급이 있는 같은 줄(무기·기지)의 증강 중 이미 단 것(자기 포함)을 뺀 것에서
+// 값은 처음 안 (재지 않음)
+const SMITH = { jobs: 3, cost: 300, opts: 3, kinds: ['skill', 'form', 'aup', 'aswap', 'part', 'gamble'] };
+const smHold = (k) => (k === 'base' ? S.base : S.slots[k]);   // 증강 자리 { k: 무기 칸 번호나 'base', j: 증강 칸 }
+const smAug = (at) => { const h = at && smHold(at.k); return (h && h.augs[at.j]) || null; };
+const smPool = (k) => (k === 'base' ? AUG_POOL.base : S.slots[k] ? AUG_POOL[S.slots[k].type] : []);
+function smGamblePool(at) {   // 위험한 작업에서 뽑을 수 있는 증강
+  const a = smAug(at), h = smHold(at.k); if (!a) return [];
+  return smPool(at.k).filter((id) => boardOk(AUGS[id]) && gradeOk(AUGS[id], a.g + 2) && !h.augs.some((x) => x && x.id === id));
+}
+function smPartOpts(at) {   // 파츠 바꾸기의 후보 id (같은 등급·같은 줄, 자기 빼고)
+  const p = promPart(at); if (!p || !PARTS[p.id]) return [];
+  const D = PARTS[p.id], h = typeof at === 'number' ? null : promHold(at), w = h && h !== S.base ? h : null;
+  return (D.base ? BASE_PART_IDS : WEAPON_PART_IDS).filter((id) => id !== p.id && gradeOk(PARTS[id], p.g) && boardOk(PARTS[id])
+    && (!w || partOn(id, w.type)) && (!h || !partDup(h, id, at.p)));
+}
+// 작업 kind 를 대상 t 에 할 수 있나: '' 또는 이유 (none 대상 없음 · empty 찍은 스킬 없음 · max 더 못 올림 · same 같은 무기 · dup 같은 증강이 생김 · noop 바뀌는 것 없음 · sp 특별 파츠 · fl 흠집 · pool 후보 없음)
+function smithWhy(kind, t) {
+  if (kind === 'skill' || kind === 'form') {
+    const w = S.slots[t]; if (!w || !w.evo || w.form == null) return 'none';
+    return kind === 'skill' && !(skillPoints(w).spent > 0) ? 'empty' : '';
+  }
+  if (kind === 'aup' || kind === 'gamble') {
+    const a = smAug(t); if (!a || !AUGS[a.id]) return 'none';
+    if (kind === 'aup') return gradeOk(AUGS[a.id], a.g + 1) ? '' : 'max';
+    return a.g + 2 > 3 ? 'max' : smGamblePool(t).length ? '' : 'pool';
+  }
+  if (kind === 'aswap') {
+    if (!t || !t.a || !t.b || t.a.k === 'base' || t.b.k === 'base') return 'none';
+    const wa = S.slots[t.a.k], wb = S.slots[t.b.k]; if (!wa || !wb) return 'none';
+    if (t.a.k === t.b.k) return 'same';
+    const A = wa.augs[t.a.j], B = wb.augs[t.b.j]; if (!A && !B) return 'none';
+    if (A && B && A.id === B.id && A.g === B.g) return 'noop';
+    if ((B && (wa.augs.some((x, i) => x && i !== t.a.j && x.id === B.id) || AUG_POOL[wa.type].indexOf(B.id) < 0))
+      || (A && (wb.augs.some((x, i) => x && i !== t.b.j && x.id === A.id) || AUG_POOL[wb.type].indexOf(A.id) < 0))) return 'dup';
+    return '';
+  }
+  if (kind === 'part') {
+    const p = promPart(t); if (!p || !PARTS[p.id]) return 'none';
+    return PARTS[p.id].sp ? 'sp' : p.fl ? 'fl' : smPartOpts(t).length ? '' : 'pool';
+  }
+  return 'none';
+}
+// 작업 kind 의 대상 후보 모두 (aswap 은 맞바꿀 수 있는 짝)
+function smithTargets(kind) {
+  const L = [], ws = [0, 1, 2, 3, 4].filter((k) => S.slots[k]);
+  if (kind === 'skill' || kind === 'form') return ws.filter((k) => !smithWhy(kind, k));
+  if (kind === 'aup' || kind === 'gamble') { for (const k of ws.concat('base')) for (let j = 0; j < 3; j++) if (!smithWhy(kind, { k, j })) L.push({ k, j }); return L; }
+  if (kind === 'aswap') { for (const a of ws) for (const b of ws) if (a < b) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const t = { a: { k: a, j: i }, b: { k: b, j } }; if (!smithWhy(kind, t)) L.push(t); } return L; }
+  if (kind === 'part') {
+    for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 'p' && !smithWhy(kind, i)) L.push(i);
+    for (const k of ws.concat('base')) smHold(k).parts.forEach((p, j) => { if (p && !smithWhy(kind, { k, p: j })) L.push({ k, p: j }); });
+    return L;
+  }
+  return L;
+}
+const smithKinds = () => SMITH.kinds.filter((k) => smithTargets(k).length > 0);   // 지금 할 수 있는 작업 종류
+MC_NEW.smith = function (rg) {
+  const L = smithKinds(), jobs = [];
+  while (jobs.length < SMITH.jobs && L.length) jobs.push(L.splice(Math.floor(rg() * L.length), 1)[0]);
+  return { jobs: SMITH.kinds.filter((k) => jobs.indexOf(k) >= 0), done: '', pend: null };   // 보여 주는 차례는 SMITH.kinds 순서
+};
+MC_OK.smith = () => smithKinds().length > 0;
+// 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
+const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'pdT', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hwT', 'hwN', 'ct', 'cly', 'clc',
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'mt', 'bcW', 'ag', 'pyT', 'aim', 'aimT', 'aimFx', 'kc'];
+function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
+// 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
+function smithDo(kind, t) {
+  const why = mcNo(); if (why || S.mc.id !== 'smith') return { ok: false, reason: why || 'busy' };
+  const M = S.mc; if (M.done || M.pend) return { ok: false, reason: 'done' };
+  if (M.jobs.indexOf(kind) < 0) return { ok: false, reason: 'job' };
+  const r = smithWhy(kind, t); if (r) return { ok: false, reason: r };
+  const cost = SMITH.cost; if (goldCount() < cost) return { ok: false, reason: 'gold', need: cost };
+  payGold(cost); S.invDirty = true; S.slotDirty = true;
+  const o = { ok: true, kind, cost };
+  if (kind === 'skill' || kind === 'form') {
+    const w = S.slots[t]; o.from = w.form;
+    if (kind === 'form') w.form = w.form === 0 ? 1 : 0;
+    w.sk = {}; formWipe(w); o.k = t; o.form = w.form;
+  } else if (kind === 'aup' || kind === 'gamble') {
+    const h = smHold(t.k), a = h.augs[t.j]; o.old = { id: a.id, g: a.g };
+    const L = kind === 'gamble' ? smGamblePool(t) : null;
+    h.augs[t.j] = kind === 'aup' ? { id: a.id, g: a.g + 1 } : { id: L[Math.floor(subG()() * L.length)], g: a.g + 2 };
+    o.aug = h.augs[t.j]; o.at = t; if (h === S.base) bdirty(); else dirty(h);
+  } else if (kind === 'aswap') {
+    const wa = S.slots[t.a.k], wb = S.slots[t.b.k], A = wa.augs[t.a.j];
+    wa.augs[t.a.j] = wb.augs[t.b.j]; wb.augs[t.b.j] = A; dirty(wa); dirty(wb); o.at = t;
+  } else {   // part: 장인이 파츠를 맡아 들고 후보를 정해 둔다
+    const p = promPart(t), L = smPartOpts(t), rg = subG(), opts = [];
+    while (opts.length < SMITH.opts && L.length) opts.push(L.splice(Math.floor(rg() * L.length), 1)[0]);
+    if (typeof t === 'number') S.inv[t] = null; else { const h = promHold(t); h.parts[t.p] = null; if (h === S.base) bdirty(); else dirty(h); }
+    M.pend = { at: t, old: pCopy(p, 1), opts, wt: typeof t === 'number' || t.k === 'base' ? null : S.slots[t.k].type };
+    o.pend = M.pend; return o;
+  }
+  M.done = kind; M.res = { kind, at: o.at != null ? o.at : o.k, aug: o.aug || null, old: o.old || null, form: o.form };
+  return o;
+}
+// 파츠 바꾸기의 후보 i 를 고른다. 원래 자리가 비어 있고 달 수 있으면 그 자리, 아니면 인벤토리 빈 칸, 그도 없으면 받을 보상(칸이 나면 들어옴). 반환 { ok, item, where }
+function smithPick(i) {
+  const M = S && S.mc; if (!M || M.id !== 'smith' || !M.pend) return { ok: false, reason: 'none' };
+  const P = M.pend, ok = P.opts.filter((id) => PARTS[id]);
+  const id = PARTS[P.opts[i]] ? P.opts[i] : ok[0];
+  const item = id ? { kind: 'p', id, g: P.old.g } : P.old;   // 후보가 모두 없어진 예전 저장: 맡긴 파츠를 그대로 돌려줌
+  let where = 'inv';
+  const at = P.at;
+  if (!PARTS[item.id]) { M.pend = null; M.done = 'part'; return { ok: true, item: null, where: 'none' }; }   // 맡긴 파츠도 없어진 아주 예전 저장
+  if (typeof at === 'number' && !S.inv[at]) S.inv[at] = item;
+  else if (typeof at !== 'number' && at.k === 'base' && !S.base.parts[at.p] && PARTS[item.id].base && !partDup(S.base, item.id, at.p)) { S.base.parts[at.p] = pCopy(item); bdirty(); where = 'base'; }
+  else if (typeof at !== 'number' && at.k !== 'base' && S.slots[at.k] && !S.slots[at.k].parts[at.p] && !PARTS[item.id].base && partOn(item.id, S.slots[at.k].type) && !partDup(S.slots[at.k], item.id, at.p)) { S.slots[at.k].parts[at.p] = pCopy(item); dirty(S.slots[at.k]); where = 'slot'; }
+  else { const f = freeSlot(); if (f >= 0) S.inv[f] = item; else { (S.drops || (S.drops = [])).push(item); where = 'drop'; } }
+  M.pend = null; M.done = 'part'; M.res = { kind: 'part', at, old: P.old, part: item }; S.invDirty = true; S.slotDirty = true;
+  return { ok: true, item, where };
+}
+function smithFlush() { if (S && S.mc && S.mc.id === 'smith' && S.mc.pend) return smithPick(0); return null; }   // 고르지 않고 떠날 때: 첫 후보
 // 파츠를 옮길 때 흠집(fl)을 그대로 (무기·기지 칸은 kind 없이)
 const pCopy = (p, inv) => Object.assign(inv ? { kind: 'p' } : {}, { id: p.id, g: p.g }, p.fl ? { fl: p.fl } : {});
 // 승급석: 파츠를 다음 등급으로. 특별 파츠와 다음 등급이 없는 파츠는 안 된다
@@ -5598,6 +5721,7 @@ function chalAnswer(yes) {
 }
 function waveGo() {
   const P = S.prep;
+  smithFlush();   // 장인에게 맡긴 파츠를 고르지 않았으면 첫 후보로 (T68c)
   P.phase = 'wave'; S.wEnd = S.wt; startWave();
   if (S.mc && S.mc.stay > 0) { S.mc.stay--; S.mc.away = 1; } else S.mc = null;   // 상인은 다음 웨이브를 시작하면 떠난다 (T68). 암시장은 웨이브 하나를 넘겨 다음 정비에 돌아옴 (mcRoll)
   S.invDirty = true; S.slotDirty = true; P.rdy = readyT(); S.rpT = PACT.rapidEvery;
@@ -6000,7 +6124,7 @@ const test = {
 const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
-  newGame, setState, setH, step, stats, dirty, MERCH, BARTER, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
+  newGame, setState, setH, step, stats, dirty, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,

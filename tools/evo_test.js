@@ -3009,7 +3009,7 @@ Core.seed(null);
   const clr = (S) => { S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; S.pendingBoss = null; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
   const at = (sd, wn, f) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = wn; S.mcMet = ['barter']; if (f) f(S); clr(S); return S; };
   const own = (S) => { const o = {}; for (const p of S.inv.concat(S.base.parts, ...S.slots.map((w) => (w ? w.parts : [])))) if (p && Core.PARTS[p.id]) o[p.id] = 1; return o; };
-  M.p = 1;
+  M.p = 1; const idsB = M.ids; M.ids = ['barter', 'black'];   // 이 묶음은 물물교환·암시장만 (장인은 아래 T68c 묶음)
   // 등장: 웨이브 8 을 막은 뒤부터, 도전 제안이 정해진 정비·용광로의 축복·더 나올 파츠가 없으면 안 옴
   { for (let sd = 1; sd <= 30; sd++) { assert.strictEqual(at(sd, 7).mc.id, 'barter', '웨이브 7 까지 암시장 없음 (만난 상인은 처음부터)'); assert.strictEqual(at(sd, 8).mc.id, 'black', '웨이브 8 부터'); }
     assert.strictEqual(at(3, 9, (S) => { S.pacts = ['forge']; }).mc.id, 'barter', '용광로의 축복');
@@ -3090,8 +3090,114 @@ Core.seed(null);
     const gain = Core.BARTER.bundle.v / Core.BARTER.want * shopM * (bnd - 1); assert(gain < 30, '보자기를 거친 이득은 상인 한 번에 ◆ 30 미만 ' + gain.toFixed(1)); }
   // 테스트 모드 상인 부르기: 암시장도
   { Core.seed(12); Core.test.newGame({}, 520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = 3; clr(S); M.p = 0; Core.prepGo(); clr(S); assert(!S.mc && Core.test.merchant('black') && S.mc.id === 'black' && S.mc.g.length === BK.goods); }
-  M.p = p0;
+  M.p = p0; M.ids = idsB;
   ok('암시장 (T68b): 웨이브 8 뒤, 정비 두 번(도전 웨이브·저장), 아직 없는 특별 파츠 2(흠집 25% 반값·5웨이브 뒤 부서짐), 팔기 50%, 할인 양쪽, 되팔기 구멍 없음');
+}
+/* 장인 (T68c): 할 수 있는 작업만(없으면 안 옴), 하루 하나, 스킬 다시 찍기·형태 바꾸기(포인트 모두 돌려받음, 단계·파츠·증강 그대로, 싸움 상태 지움), 증강 올리기(min~max)·맞바꾸기(중복)·위험(두 등급, 종류 무작위),
+   파츠 셋 중 하나(같은 등급·partOn·one, 특별·흠집 제외, 고르기 전 닫기·저장·웨이브 시작에도 재화만 나가지 않음) */
+{
+  const DT = 1 / 30, M = Core.MERCH, SM = Core.SMITH, p0 = M.p, ids0 = M.ids;
+  const clr = (S) => { S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; S.pendingBoss = null; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
+  const at = (sd, wn, f) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = wn; S.mcMet = ['barter', 'black']; if (f) f(S); clr(S); return S; };
+  const fresh = (S, jobs) => { S.mc = { id: 'smith', seen: 0, jobs: jobs || SM.kinds.slice(), done: '', pend: null }; S.gold = 5000; };
+  const resume = () => { Core.setState(JSON.parse(JSON.stringify(Core.S))); return Core.S; };
+  M.p = 1; M.ids = ['barter', 'black', 'smith'];
+  // 등장: 할 수 있는 작업이 없으면 안 옴. 오면 작업은 지금 할 수 있는 종류 중 셋까지, 서로 다름, SMITH.kinds 순서
+  { for (let sd = 1; sd <= 20; sd++) assert.notStrictEqual(at(sd, 10, (S) => { S.inv.fill(null); }).mc.id, 'smith', '할 일이 없으면 안 옴');
+    const seen = {};
+    for (let sd = 1; sd <= 60; sd++) {
+      const S = at(sd, 10, (S) => { S.slots[0].augs[0] = { id: 'a_dmg', g: 1 }; S.slots[1].augs[0] = { id: 'a_rate', g: 0 }; S.inv[0] = { kind: 'p', id: 'gamble', g: 1 }; });
+      assert.strictEqual(S.mc.id, 'smith'); const J = S.mc.jobs; assert(J.length === SM.jobs && new Set(J).size === J.length && J.every((k) => Core.smithKinds().indexOf(k) >= 0), '할 수 있는 작업 셋');
+      assert.deepStrictEqual(J, SM.kinds.filter((k) => J.indexOf(k) >= 0)); assert(J.indexOf('skill') < 0 && J.indexOf('form') < 0, '진화 무기가 없으면 진화 작업 없음'); J.forEach((k) => { seen[k] = 1; });
+      if (sd === 1) { const T = resume(); assert.deepStrictEqual(T.mc.jobs, J, '이어하기에도 같은 작업'); } }
+    assert.deepStrictEqual(Object.keys(seen).sort(), ['aswap', 'aup', 'gamble', 'part']); }
+  const evoGame = (sd, type, form) => { const S = at(sd, 12); S.slots[0] = Core.newWeapon(type); const w = S.slots[0]; w.lv = 77; S.gold = 1e5; assert(Core.evolve(0, form).ok); w.augs = [{ id: 'a_dmg', g: 2 }, null, { id: 'a_rate', g: 1 }]; w.parts = [{ id: 'gamble', g: 2 }, null, null]; return S; };
+  // 스킬 다시 찍기: 스킬을 비우고 포인트는 그대로. 하루 하나. 찍은 스킬이 없으면 막힘
+  { const S = evoGame(3, 'blaster', 0), w = S.slots[0]; fresh(S);
+    assert.strictEqual(Core.smithWhy('skill', 0), 'empty', '찍은 스킬이 없음');
+    const id0 = Core.SKILLS.blaster.br[0].ids[0]; assert(Core.skillUp(0, id0).ok); const tot = Core.skillPoints(w).total;
+    const g0 = S.gold, r = Core.smithDo('skill', 0); assert(r.ok && S.gold === g0 - SM.cost && !Object.keys(w.sk).length && Core.skillPoints(w).left === tot && w.form === 0);
+    assert.strictEqual(S.mc.done, 'skill'); assert.strictEqual(Core.smithDo('form', 0).reason, 'done', '하루 하나'); assert.strictEqual(S.gold, g0 - SM.cost); }
+  // 형태 바꾸기 (모든 무기): 다른 형태, 스킬 비움 + 포인트 모두, 단계·파츠·증강·hi 그대로, 옛 형태의 싸움 상태 지움, 웨이브가 문제없이 돎
+  for (const type of Object.keys(Core.SKILLS)) for (const f of [0, 1]) {
+    const S = evoGame(4, type, f), w = S.slots[0];
+    for (const id of Core.SKILLS[type].br[f].ids) while (Core.skillUp(0, id).ok);
+    assert(Core.skillPoints(w).spent > 0);
+    S.gold = 1e5; Core.prepGo(); for (let i = 0; i < 300; i++) Core.step(DT); clr(S);   // 옛 형태로 싸워 상태를 만든다 (드론·구름·쿨타임 등)
+    w.nkT = 5; w.wsT = 3; w.gvT = 2; w.mkN = 3;
+    const keep = JSON.stringify({ lv: w.lv, hi: w.hi, augs: w.augs, parts: w.parts, skp: w.skp, kills: w.kills, dealt: w.dealt });
+    fresh(S); assert(Core.smithDo('form', 0).ok);
+    assert(w.form === 1 - f && !Object.keys(w.sk).length && Core.skillPoints(w).left === w.skp && w.skp === Core.skEarn(w.lv), type + ' 포인트 모두 돌려받음');
+    assert.strictEqual(JSON.stringify({ lv: w.lv, hi: w.hi, augs: w.augs, parts: w.parts, skp: w.skp, kills: w.kills, dealt: w.dealt }), keep, type + ' 단계·파츠·증강 그대로');
+    for (const k of Core.FORM_RT) assert(!(k in w), type + ' 옛 싸움 상태 ' + k);
+    for (const id of Core.SKILLS[type].br[1 - f].ids) while (Core.skillUp(0, id).ok);
+    Core.prepGo(); for (let i = 0; i < 300; i++) Core.step(DT);
+    assert(!S.over && S.enemies.every((e) => Number.isFinite(e.hp) && Number.isFinite(e.x) && Number.isFinite(e.y)) && Number.isFinite(w.dealt), type + ' 새 형태로 싸움');
+  }
+  // 증강 한 등급 올리기: 그 증강의 min~max 를 지킴 (모든 증강·등급), 기지 증강도
+  { const S = at(5, 10); fresh(S);
+    for (const id in Core.AUGS) for (let g = Core.AUGS[id].min; g <= (Core.AUGS[id].max == null ? 3 : Core.AUGS[id].max); g++) {
+      const base = Core.AUGS[id].for === 'base', h = base ? S.base : S.slots[0]; h.augs = [{ id, g }, null, null];
+      assert.strictEqual(Core.smithWhy('aup', { k: base ? 'base' : 0, j: 0 }), g + 1 <= (Core.AUGS[id].max == null ? 3 : Core.AUGS[id].max) ? '' : 'max', id + ' ' + g); }
+    S.slots[0].augs = [{ id: 'a_crit', g: 1 }, null, null]; S.base.augs = [{ id: 'h_melt', g: 2 }, null, null];
+    assert(Core.smithDo('aup', { k: 0, j: 0 }).ok && S.slots[0].augs[0].g === 2 && S.slots[0].augs[0].id === 'a_crit');
+    fresh(S); assert(Core.smithDo('aup', { k: 'base', j: 0 }).ok && S.base.augs[0].g === 3);
+    fresh(S); assert.strictEqual(Core.smithDo('aup', { k: 0, j: 0 }).reason, 'max', 'a_crit 영웅은 끝'); assert.strictEqual(Core.smithDo('aup', { k: 0, j: 1 }).reason, 'none', '빈 칸'); }
+  // 위험: 두 등급 올리고 종류는 무작위 (그 등급이 있는 같은 줄 증강, 이미 단 것과 자기 빼고). 영웅·전설은 안 됨
+  { const got = {};
+    for (let sd = 1; sd <= 150; sd++) {
+      const S = at(sd, 10), w = S.slots[sd % 5]; fresh(S); const g = sd % 2;
+      w.augs = [{ id: 'a_dmg', g }, { id: 'a_rate', g: 3 }, null]; S.base.augs = [{ id: 'h_armor', g: 1 }, { id: 'h_rate', g: 0 }, null];
+      const base = sd % 3 === 0, t = base ? { k: 'base', j: 1 } : { k: sd % 5, j: 0 }, h = base ? S.base : w, old = h.augs[t.j];
+      const r = Core.smithDo('gamble', t); assert(r.ok, 'gamble ' + sd);
+      const a = h.augs[t.j], D = Core.AUGS[a.id]; got[a.id] = 1;
+      assert(a.g === old.g + 2 && a.id !== old.id && a.g >= D.min && a.g <= (D.max == null ? 3 : D.max) && (D.for === 'base') === base, '두 등급, 다른 종류, 등급 있음');
+      assert.strictEqual(new Set(h.augs.filter(Boolean).map((x) => x.id)).size, h.augs.filter(Boolean).length, '같은 증강 둘 없음');
+      assert(a.id !== 'a_rate' || base, '이미 단 것은 안 나옴'); }
+    assert(Object.keys(got).length >= 12, '여러 종류');
+    const S = at(6, 10); fresh(S); S.slots[0].augs = [{ id: 'a_dmg', g: 2 }, null, null]; assert.strictEqual(Core.smithWhy('gamble', { k: 0, j: 0 }), 'max'); }
+  // 맞바꾸기: 다른 두 무기, 한쪽 빈 칸이면 옮김, 같은 증강이 둘이 되면 막힘, 기지는 안 됨
+  { const S = at(7, 10); fresh(S); const [a, b] = S.slots;
+    a.augs = [{ id: 'a_dmg', g: 3 }, { id: 'a_rate', g: 0 }, null]; b.augs = [{ id: 'a_dmg', g: 0 }, { id: 'a_crit', g: 1 }, null];
+    const T = (x, i, y, j) => ({ a: { k: x, j: i }, b: { k: y, j } });
+    assert.strictEqual(Core.smithWhy('aswap', T(0, 1, 1, 0)), 'dup', 'a 에 공격력이 둘'); assert.strictEqual(Core.smithWhy('aswap', T(0, 0, 0, 1)), 'same');
+    assert.strictEqual(Core.smithWhy('aswap', T(0, 2, 1, 2)), 'none', '둘 다 빈 칸'); assert.strictEqual(Core.smithWhy('aswap', { a: { k: 'base', j: 0 }, b: { k: 1, j: 0 } }), 'none', '기지 안 됨');
+    assert.strictEqual(Core.smithWhy('aswap', T(0, 0, 1, 0)), '', '같은 증강 다른 등급은 됨');
+    assert(Core.smithDo('aswap', T(0, 1, 1, 1)).ok && a.augs[1].id === 'a_crit' && a.augs[1].g === 1 && b.augs[1].id === 'a_rate' && b.augs[1].g === 0);
+    fresh(S); assert.strictEqual(Core.smithWhy('aswap', T(0, 0, 1, 2)), 'dup', 'b 에 공격력이 둘'); assert(Core.smithDo('aswap', T(0, 1, 1, 2)).ok && !a.augs[1] && b.augs[2].id === 'a_crit' && b.augs[2].g === 1, '빈 칸으로 옮김');
+    assert(Core.smithTargets('aswap').every((t) => t.a.k !== t.b.k)); }
+  // 파츠: 같은 등급·같은 줄 셋, 장착한 것은 partOn·one, 특별·흠집 제외. 값을 낸 뒤 닫거나 이어하거나 웨이브를 시작해도 파츠를 받음
+  { const S = at(8, 10); fresh(S); S.inv.fill(null);
+    S.inv[2] = { kind: 'p', id: 'gamble', g: 1 }; S.inv[3] = { kind: 'p', id: 'soul', g: 3 }; S.inv[4] = { kind: 'p', id: 'gamble', g: 2, fl: S.wn + 3 };
+    assert.strictEqual(Core.smithWhy('part', 3), 'sp'); assert.strictEqual(Core.smithWhy('part', 4), 'fl'); assert.strictEqual(Core.smithWhy('part', 5), 'none');
+    const g0 = S.gold, r = Core.smithDo('part', 2); assert(r.ok && S.gold === g0 - SM.cost && !S.inv[2] && S.mc.pend, '맡김');
+    const P = S.mc.pend; assert(P.opts.length === SM.opts && new Set(P.opts).size === SM.opts && P.opts.every((id) => id !== 'gamble' && !Core.PARTS[id].base && !Core.PARTS[id].sp && P.old.g >= Core.PARTS[id].min && P.old.g <= (Core.PARTS[id].max == null ? 3 : Core.PARTS[id].max)));
+    assert.strictEqual(Core.smithDo('aup', { k: 0, j: 0 }).reason, 'done', '고르는 중에는 다른 작업 안 됨');
+    const T = resume(); assert.deepStrictEqual(T.mc.pend.opts, P.opts, '이어하기에도 같은 후보');
+    const id1 = P.opts[1], pk = Core.smithPick(1); assert(pk.ok && T.inv[2] && T.inv[2].id === id1 && T.inv[2].g === 1 && T.mc.done === 'part' && !T.mc.pend, '원래 칸에');
+    // 장착한 파츠: 그 무기에 달 수 있고 하나만 규칙. 웨이브를 시작하면 첫 후보로 그 자리에
+    for (let sd = 1; sd <= 40; sd++) {
+      const S2 = at(sd, 10), w = S2.slots[sd % 5]; fresh(S2); w.parts = [{ id: 'heavy', g: 2 }, { id: 'gamble', g: 2 }, null];
+
+      if (!Core.partOn('heavy', w.type)) continue;
+      assert(Core.smithDo('part', { k: sd % 5, p: 0 }).ok && !w.parts[0]); const L = S2.mc.pend.opts;
+      assert(L.every((id) => Core.partOn(id, w.type) && id !== 'gamble' && !Core.PARTS[id].base), '달 수 있는 것만, 주사위(하나만) 빼고');
+      Core.prepGo(); assert(S2.prep.phase === 'wave' && w.parts[0] && w.parts[0].id === L[0] && w.parts[0].g === 2 && !S2.mc, '웨이브 시작: 첫 후보'); }
+    // 기지 파츠와 칸이 막힌 경우 (원래 자리에 다른 파츠를 달았으면 인벤토리, 가득 차면 받을 보상)
+    const S3 = at(9, 10); fresh(S3); S3.base.parts = [{ id: Core.BASE_PART_IDS ? Core.BASE_PART_IDS[0] : 'repair', g: 1 }, null, null, null];
+    const bid = S3.base.parts[0].id; if (Core.smithWhy('part', { k: 'base', p: 0 }) === '') {
+      assert(Core.smithDo('part', { k: 'base', p: 0 }).ok); assert(S3.mc.pend.opts.every((id) => Core.PARTS[id].base && id !== bid), '기지 파츠끼리');
+      S3.base.parts[0] = { id: bid, g: 0 }; S3.inv.fill({ kind: 'i', id: 'flare', g: 0, n: 1 }); const d0 = S3.drops.length;
+      const q = Core.smithPick(0); assert(q.ok && q.where === 'drop' && S3.drops.length === d0 + 1 && S3.drops[d0].g === 1, '가득 차면 받을 보상'); } }
+  // 재화가 모자라면·다른 창을 고르는 중이면 아무것도 안 바뀜
+  { const S = at(10, 10); fresh(S); S.slots[0].augs = [{ id: 'a_dmg', g: 0 }, null, null]; S.gold = SM.cost - 1;
+    assert.strictEqual(Core.smithDo('aup', { k: 0, j: 0 }).reason, 'gold'); assert(S.slots[0].augs[0].g === 0 && S.gold === SM.cost - 1 && !S.mc.done);
+    S.gold = 5000; S.pendingAug = { slot: 0, lv: 10, options: [{ id: 'a_rate', g: 0 }] }; assert.strictEqual(Core.smithDo('aup', { k: 0, j: 0 }).reason, 'busy'); S.pendingAug = null;
+    fresh(S, ['part']); assert.strictEqual(Core.smithDo('aup', { k: 0, j: 0 }).reason, 'job', '오지 않은 작업'); }
+  // 테스트 모드 상인 부르기
+  { Core.seed(12); Core.test.newGame({}, 520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = 3; clr(S); assert(Core.test.merchant('smith') && S.mc.id === 'smith' && Array.isArray(S.mc.jobs)); }
+  M.p = p0; M.ids = ids0;
+  ok('장인 (T68c): 할 수 있는 작업만(없으면 안 옴)·하루 하나, 스킬 다시 찍기, 형태 바꾸기(포인트 모두, 단계·파츠·증강 그대로, 싸움 상태 지움, 11종), 증강 올리기(min~max)·맞바꾸기(중복)·위험(두 등급 무작위), 파츠 셋(partOn·one·특별·흠집, 닫기·저장·웨이브 시작)');
 }
 /* 설명 글의 숫자 (T55b): 모든 파츠·증강(등급마다)·스킬(랭크마다)·거래·아이템·무기·웨이브·도전 조건의 글에 소수점 셋째 자리 아래가 없고, 빠진 값(undefined·NaN)이 없다 */
 {
