@@ -10230,6 +10230,15 @@ function drawRange(w, rk) {
   ctx.fillStyle = rgba(st.color, 0.08); ctx.strokeStyle = rgba(st.color, 0.55); ctx.lineWidth = 1.5;
   const z = st.zone;   // 사거리 모양 (T42): 캐논 원, 스나이퍼 세로 띠, 산성 정사각형, 드론 가로 5레인·세로는 range (core inZone 과 같은 크기)
   if (w.type === 'pulse') { ctx.beginPath(); ctx.arc(wx, H, st.radius, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  else if (w.type === 'blade') {   // 베기 반원 + 정면 레인의 찌르기(core bladeFire 와 같은 크기). 발도의 큰 베기는 찌르기가 없어 반원만
+    const R = st.radius; ctx.beginPath();
+    if (st.iai) ctx.arc(wx, H, R, Math.PI, Math.PI * 2);
+    else {
+      const B = C.BLD, tl = Math.min(H, R * B.thL * (1 + B.skL * st.skw)), tw = B.thW * (1 + B.skW * st.skw), a = Math.asin(Math.min(1, tw / R));
+      ctx.arc(wx, H, R, Math.PI, Math.PI * 1.5 - a); ctx.lineTo(wx - tw, H - tl); ctx.lineTo(wx + tw, H - tl); ctx.arc(wx, H, R, Math.PI * 1.5 + a, Math.PI * 2);
+    }
+    ctx.fill(); ctx.stroke();
+  }
   else if (z && z.r) { ctx.beginPath(); ctx.arc(wx, H, z.r, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   else if (z) {
     const x0 = Math.max(0, wx - z.hw), x1 = Math.min(W, wx + z.hw), y0 = z.h ? Math.max(0, H - z.h) : z.rg ? H - z.rg * H : 0;
