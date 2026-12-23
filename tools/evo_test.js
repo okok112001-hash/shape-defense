@@ -3304,6 +3304,67 @@ Core.seed(null);
   M.p = p0;
   ok('골동품 (T68d): 골동품상(셋, 하나씩), 다른 뽑기·팔기·교환·용해로·승급 제외, 항아리·거울·열쇠·가면·예언서(실제와 같음, 끼어드는 것 7가지)·피리·초대장·고양이, 저장');
 }
+/* 웨이브 중에 쓰는 골동품 (T68e): 쓸 수 있는 때, 짚 인형(판 능력 다섯을 대신 맞음)·허수아비·화석 알, 웨이브 끝, 저장 */
+{
+  const DT = 1 / 30, A = Core.ANT, M = Core.MERCH, p0 = M.p, L = Core.LW; M.p = 0;
+  // 웨이브 중인 판: 무기 없음, 보스·등장 없음 (남은 적이 없으면 끝나니 가만히 있는 적 하나를 둔다)
+  const at = (sd, wn, keep) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = wn || 9; S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.crQ = 0; S.enemies = []; if (!keep) S.slots.fill(null); const e = Core.spawn('basic', 0, 20, 5); e.speed = 0; e.hp = e.maxHp = 1e15; S.inv.fill(null); S.chOff = null; return S; };
+  const give = (S, id, i, o) => { S.inv[i] = Object.assign(Core.mkItem(id), o); return i; }, run = (t) => { for (let k = 0; k < t / DT; k++) Core.step(DT); }, end = (S) => { S.enemies = []; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
+  const board = (S, t) => { const b = S.m3; Core.m3Fill(b); b.ev = []; const e = Core.spawn(t, 2, 250, 100); e.speed = 0; e.hp = e.maxHp = 1e15; return [b, e]; };
+  const bad = (b) => b.g.filter((o) => o.ru > 0 || o.sl > 0 || o.gh > 0 || o.st || o.hm).length, ids = (b) => b.g.map((o) => o.id).join();
+  // 쓸 수 있는 때: 준비 시간·정비에는 wave, 알은 다 품어야, 목록은 쓸 수 있는 것만
+  { const S = at(1); assert.strictEqual(Core.faList().length, 0, '없으면 빈 목록'); give(S, 'egg', 0); assert(!Core.faList().length && Core.itemBlock(0) === 'egg'); S.inv[0].t = 3; give(S, 'doll', 1); give(S, 'doll', 2, { u: 1 }); give(S, 'scare', 3); give(S, 'jar', 4);
+    const F = Core.faList(); assert.deepStrictEqual(F.map((o) => [o.id, o.i, o.n]), [['egg', 0, 1], ['doll', 2, 2], ['scare', 3, 1]], '인형은 덜 남은 것부터'); assert(Core.itemBlock(4) === 'busy' && Core.useItem(3).reason === 'target' && Core.useItem(3, 7).reason === 'none' && S.inv[3]);
+    S.prep.rdy = 3; assert(!Core.faList().length && Core.itemBlock(1) === 'wave', '준비 시간'); S.prep.rdy = 0; end(S); S.chOff = null; assert(!Core.faList().length && Core.itemBlock(1) === 'wave' && !Core.useItem(1).ok && S.inv[1].u === 3 && !S.inv[1].out, '정비');
+    Core.seed(1); Core.newGame(520); Core.S.inv[0] = Core.mkItem('doll'); assert(Core.itemBlock(0) === 'busy' && !Core.faList().length, '예전 방식'); }
+  // 짚 인형: 다섯 능력을 걸리는 순간에 막고 세 번이면 없어짐. 판에는 아무 일도 없음(망치도), 막은 뒤의 간격은 그대로, 인형이 없으면 걸림
+  for (const [t, key] of [['corrode', 'ru'], ['jammer', 'sl'], ['ghost', 'gh'], ['stone', 'st'], ['jumble', 'jb']]) {
+    const hits = (doll) => { const S = at(3), [b] = board(S, t), g0 = ids(b), T = []; if (doll) { give(S, 'doll', 5); assert(Core.useItem(5).ok && S.inv[5].out && Core.dollAt() === 5 && Core.freeSlot() !== 5); } let n = 0, was = 0, fxN = 0;
+      for (let k = 0; k < 70 / DT && T.length < 3; k++) { b.ev = []; Core.step(DT); for (const f of S.fx) if (f.k === 'dollx' && !f.z) { f.z = 1; fxN++; assert.strictEqual(f.c, key); T.push(S.t); }
+        if (!doll) { const v = key === 'jb' ? b.ev.filter((x) => x.k === 'jumble').length : key === 'st' ? b.ev.filter((x) => x.k === 'stone').length : b.ev.filter((x) => x.k === { ru: 'rust', sl: 'seal', gh: 'ghost' }[key]).length; if (v && (key !== 'ru' || !was || S.t - was > 5)) { was = S.t; T.push(S.t); } }
+        else { assert(!bad(b) && (key === 'jb' ? ids(b) === g0 : 1), t + ' 판에 걸림'); if (key === 'sl') assert(!b.ev.some((x) => x.k === 'cast'), '봉쇄는 빛줄기도 없음'); } }
+      return [S, T, b]; };
+    const [S, T] = hits(true), [, U] = hits(false); assert(T.length === 3 && !S.inv[5] && Core.dollAt() < 0 && S.anN.some((o) => o.k === 'doll'), t + ' 세 번 ' + T.length);
+    assert(Math.abs(T[0] - U[0]) < 0.1 && Math.abs((T[1] - T[0]) - (U[1] - U[0])) < 0.2, `${t} 간격 그대로 ${T.map((x) => x.toFixed(1))} / ${U.map((x) => x.toFixed(1))}`);
+  }
+  // 예고 중에 꺼내도 막고, 예고 중에 넣으면 안 막음. 이미 걸린 부식은 번짐까지 그대로, 급류는 안 막음
+  { for (const out of [1, 0]) { const S = at(4), [b] = board(S, 'ghost'); give(S, 'doll', 0); if (!out) Core.useItem(0); for (let k = 0; k < 300 && !b.g.some((o) => o.ghw > 0); k++) Core.step(DT); assert(b.g.some((o) => o.ghw > 0)); if (out) Core.useItem(0); else assert(Core.dollBack() && !S.inv[0].out && !Core.dollBack()); run(3.2);
+      assert(out ? !bad(b) && S.inv[0].u === 2 : bad(b) === 1 && S.inv[0].u === 3, '예고 중 ' + out); }
+    const S = at(5), [b] = board(S, 'corrode'); b.g.forEach((o) => { o.s = 'laser'; }); b.g[12].ru = 6; b.g[12].rs = 0.1; give(S, 'doll', 0); Core.useItem(0); run(0.5); assert(b.g.filter((o) => o.ru > 0).length === 5 && S.inv[0].u === 3, '번짐은 그대로');
+    const R = at(6), [rb] = board(R, 'giant'), g0 = ids(rb); give(R, 'doll', 0); Core.useItem(0); rb.jw = { rows: [2], t: 0.1, rp: 1 }; run(0.3); assert(ids(rb) !== g0 && R.inv[0].u === 3, '급류는 상관없음');
+    const Q = at(6), [qb, qe] = board(Q, 'jumble'); give(Q, 'doll', 0); Core.useItem(0); qe.abT = 99; const g1 = ids(qb); qb.jw = { rows: [2], t: 0.1, rp: 1 }; run(0.3); assert(ids(qb) !== g1 && Q.inv[0].u === 3, '교란체가 있어도 급류는 급류'); }
+  // 나가 있는 동안 칸이 지켜짐, 하나만, 웨이브가 끝나면 돌아옴, 저장
+  { const S = at(7); S.inv.fill(Core.mkItem('deal')); give(S, 'doll', 6); give(S, 'doll', 8); assert(Core.useItem(6).ok && Core.useItem(8).reason === 'dup'); S.drops.push({ kind: 't' }); Core.step(DT); assert(S.drops.length === 1 && S.inv[6].id === 'doll' && Core.freeSlot() < 0, '다른 물건이 못 들어옴');
+    Core.setState(JSON.parse(JSON.stringify(S))); const J = Core.S; assert(J.inv[6].out === 1 && Core.dollAt() === 6); const K = JSON.parse(JSON.stringify(J)); K.inv[8].out = 1; Core.setState(K); assert(Core.S.inv[6].out && !Core.S.inv[8].out, '하나만'); end(Core.S); assert(!Core.S.inv[6].out && Core.S.inv[6].u === 3 && Core.dollAt() < 0, '웨이브 끝에 돌아옴');
+    const Z = JSON.parse(JSON.stringify(Core.S)); Z.inv[6].out = 1; Z.fa = { sc: [], al: [] }; Core.setState(Z); assert(!Core.S.inv[6].out && !Core.S.fa, '정비의 저장이면 안에'); }
+  // 허수아비: 제 레인의 일반 적은 멈추고 옆 레인·지나간 적은 그대로, 보스는 절반, 저항이면 다시 절반, 상자는 그대로. 누적 제어 내성은 안 쌓임
+  { const go = (type, lane, o) => { const S = at(8), y = Core.scareY(), e = Core.spawn(type, lane, (lane + 0.5) * L, y - Core.ENEMIES[type].r + 1); e.hp = e.maxHp = 1e15; if (type === 'scale') e.sc = { heavy: false, t: 99 }; if (o && o.y != null) e.y = o.y; if (o && o.ch) S.ch = { c: ['resist', 'rubble'], n: S.wn }; if (!o || !o.no) { give(S, 'scare', 0); assert(Core.useItem(0, 2).ok && !S.inv[0] && S.fa.sc[0].k === 2); } const y0 = e.y; run(0.5); return [e.y - y0, e, S]; };
+    const v = (t, o) => go(t, 2, Object.assign({ no: 1 }, o))[0], [d, e, S] = go('basic', 2); assert(d === 0 && S.fa.sc[0].hp < A.scare.hp - 0.4 * Core.ENEMIES.basic.leak && !(e.cc > 0) && e.hdT === S.t, '멈춰서 때림');
+    assert(Math.abs(go('basic', 1)[0] - v('basic')) < 1e-9 && go('basic', 2, { y: Core.scareY() + 1 })[0] > 1, '옆 레인·지나간 적'); for (const t of ['summon', 'scale', 'gold']) assert(Math.abs(go(t, 2)[0] / v(t) - 0.5) < 1e-6, t + ' 절반');
+    assert(Math.abs(go('basic', 2, { ch: 1 })[0] / v('basic', { ch: 1 }) - 0.5) < 1e-6 && Math.abs(go('summon', 2, { ch: 1 })[0] / v('summon', { ch: 1 }) - 0.75) < 1e-6, '저항');
+    const T = at(9); give(T, 'scare', 0); give(T, 'scare', 1); Core.useItem(0, 3); assert(Core.useItem(1, 3).reason === 'dup' && T.inv[1] && Core.useItem(1, 0).ok && T.fa.sc.length === 2, '레인마다 하나'); const c = Core.spawn('crate', 3, 350, Core.scareY() - 5); c.cr = { t: 9, id: 1 }; run(1); assert(T.fa.sc[0].hp === T.fa.sc[1].hp, '상자는 안 때림');
+    // 아무도 못 쏘는 판에서도 웨이브가 끝남: 멈춘 적이 있어도 수명이 있어 결국 지나감
+    T.enemies = []; Core.spawn('swarm', 3, 350, Core.scareY() - 30); T.hp = T.maxHp = 1e9; let t = 0; while (T.prep.phase === 'wave' && t < 60) { Core.step(DT); t += DT; } assert(T.prep.phase === 'rest' && t < A.scare.life + 6 && !T.fa, '끝남 ' + t.toFixed(1)); }
+  // 돌격체·분열: 레인을 옮겨 온 적도 막히고, 옆으로 옮기는 것은 안 막음
+  { const S = at(10); give(S, 'scare', 0); Core.useItem(0, 2); const e = Core.spawn('heavy', 1, 150, Core.scareY() - 20); e.hp = e.maxHp = 1e15; e.tx = 250; run(1); assert(e.x === 250 && e.y < Core.scareY(), '옮겨 온 적'); const y = e.y; run(0.5); assert.strictEqual(e.y, y); }
+  // 화석 알: 웨이브마다 하나씩(도전은 셋), 다 차면 소식 한 번. 종류 넷이 나오고, 부딪친 적의 체력만큼 씀, 기록은 기지, 사령 나팔 횟수·소환과 무관
+  { const S = at(11); give(S, 'egg', 0); end(S); S.chOff = null; assert(S.inv[0].t === 1 && !(S.anN || []).length); S.prep.phase = 'wave'; S.wave.sT = -1; S.ch = { c: ['guard', 'rubble'], n: S.wn }; Core.step(DT); assert(S.inv[0].t === 3 && S.anN.some((o) => o.k === 'egg'), '도전 웨이브는 셋');
+    const seen = {}; for (let sd = 1; sd <= 60; sd++) { const T = at(sd); give(T, 'egg', 0, { t: 3 }); const r = Core.useItem(0); assert(r.ok && !T.inv[0] && T.fa.al.length === 1 && T.fa.al[0].ty === r.ty); seen[r.ty] = (seen[r.ty] || 0) + 1; } assert(Object.keys(seen).length === 4 && Object.values(seen).every((n) => n > 5), JSON.stringify(seen));
+    for (const ty of Object.keys(A.egg.ty)) { const T = at(12, 9, 1), E = A.egg.ty[ty]; for (const w of T.slots) { w.parts[0] = { id: 'bugle', g: 3 }; Core.dirty(w); } T.enemies.length = 1; T.slots.forEach((w) => { w.cd = 1e9; }); give(T, 'egg', 0, { t: 3 }); const e = Core.spawn('heavy', 3, 350, 200); e.speed = 0; e.hp = e.maxHp = 1; assert.strictEqual(Core.laneMost(500), 0); T.enemies[0].hp = 0.5; T.enemies[0].maxHp = 0.5; Core.useItem(0); let a = T.fa.al[0]; assert(a.x === 350, '적이 많은 레인');
+      Object.assign(a, { ty, r: E.r, sp: E.sp, hp: a.u * E.hp, h0: a.u * E.hp }); e.hp = e.maxHp = a.hp * 0.25; const h0 = a.hp, d0 = T.base.dealt, k0 = T.base.kills; run(0.5); assert(a.hp === h0 && T.enemies.indexOf(e) >= 0, '부화하는 동안은 가만히'); for (let k = 0; k < 400 && !e.dead; k++) { Core.step(DT); T.enemies.forEach((o) => { if (o !== e) o.y = -500; }); }
+      assert(e.dead && T.base.kills === k0 + 1 && T.base.dealt > d0 && T.slots.every((w) => !w.alN && !w.kills) && !T.bullets.some((b) => b.al), ty + ' 기록'); if (ty !== 'summon') assert(Math.abs(a.hp - h0 * 0.75) < h0 * 1e-6, ty + ' 체력'); else assert(T.fa.al.length > 1 && T.fa.al.slice(1).every((q) => q.kid), '작은 아군을 부름');
+      const big = Core.spawn('heavy', 2, a.x, a.y - 90); big.speed = 0; big.hp = big.maxHp = 1e12; Core.setState(JSON.parse(JSON.stringify(T))); const J = Core.S; assert.strictEqual(J.fa.al.length, T.fa.al.length); a = J.fa.al[0]; const L0 = J.fa.al.length; for (let k = 0; k < 200 && J.fa && J.fa.al.indexOf(a) >= 0; k++) Core.step(DT); assert(!(J.fa && J.fa.al.indexOf(a) >= 0) && J.fx.some((f) => f.k === 'stx'), ty + ' 다 쓰면 부서짐');
+      if (ty === 'split') assert(J.fa.al.length === 2 && J.fa.al.every((q) => q.kid && q.ty === 'split'), '둘로 갈라짐'); else assert(L0 >= 1); }
+    // 돌격체는 적이 많은 레인으로, 단단한 천칭은 지나가고 상자는 깸, 웨이브가 끝나면 부서짐, 위로 나가면 사라짐
+    const T = at(13); T.fa = { sc: [], al: [{ ty: 'charge', x: 250, y: 450, u: 1e6, hp: 1e6, h0: 1e6, r: 50, sp: 70, wt: 0, w0: 0, t: 0, kid: 0, b: 0 }] }; T.enemies[0].hp = 1; const q = Core.spawn('heavy', 4, 450, 60); q.speed = 0; q.hp = 100; run(1.2); assert.strictEqual(T.fa.al[0].x, 450, '적이 많은 레인으로');
+    const sc = Core.spawn('scale', 4, 450, T.fa.al[0].y - 60); sc.speed = 0; sc.dmgMul = 0; sc.sc = { heavy: true, t: 99 }; const c = Core.spawn('crate', 4, 450, T.fa.al[0].y - 20); c.cr = { t: 9, id: 3 }; const h = T.fa.al[0].hp, n0 = T.crN || 0; run(0.6); assert(!sc.dead && T.crN === n0 + 1 && h - T.fa.al[0].hp < 1e5, '단단한 천칭·상자'); end(T); assert(!T.fa && T.fx.some((f) => f.k === 'stx'), '웨이브 끝');
+    const U = at(14); U.fa = { sc: [], al: [{ ty: 'giant', x: 450, y: 30, u: 1e6, hp: 1e6, h0: 1e6, r: 84, sp: 50, wt: 0, w0: 0, t: 0, kid: 0, b: 0 }] }; U.enemies[0].y = -900; run(3); assert(!U.fa && !U.fx.some((f) => f.k === 'stx'), '위로 나감'); }
+  // 웨이브를 처음부터 끝까지: 셋을 다 쓰며 막히지 않고 끝남 (보스마다)
+  for (const b of Core.BOSS_IDS.concat('scale')) { Core.seed(21); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = 9; S.prep.rdy = 0; for (const id of ['doll', 'scare', 'egg', 'scare']) Core.test.antique(id); S.wave.bq = []; Core.spawnBoss(b); let t = 0;
+    while (S.prep.phase === 'wave' && t < 400) { Core.step(DT); t += DT; if (S.pendingPact) { S.pendingPact = null; } if (Math.floor(t * 30) % 200 === 0) for (const o of Core.faList()) Core.useItem(o.i, o.id === 'scare' ? Math.floor(t) % 5 : null); } assert(S.prep.phase === 'rest' && !S.fa && Core.dollAt() < 0, b + ' 끝 ' + t); }
+  M.p = p0;
+  ok('웨이브 중에 쓰는 골동품 (T68e): 쓰는 때·목록, 짚 인형(능력 다섯, 예고 중 꺼내고 넣기, 번짐·급류 제외, 칸 지킴), 허수아비(보스 절반·저항·수명), 화석 알(품기, 네 종류, 체력 규칙, 기록), 웨이브 끝, 저장');
+}
 /* 설명 글의 숫자 (T55b): 모든 파츠·증강(등급마다)·스킬(랭크마다)·거래·아이템·무기·웨이브·도전 조건의 글에 소수점 셋째 자리 아래가 없고, 빠진 값(undefined·NaN)이 없다 */
 {
   const L = [], add = (id, f) => { let t; try { t = f(); } catch (e) { t = 'NaN ' + e.message; } if (typeof t === 'string') L.push([id, t]); };

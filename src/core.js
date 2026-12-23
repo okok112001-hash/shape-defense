@@ -1528,6 +1528,7 @@ const stoneN = () => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id ===
 function itemBlock(i, arg) {
   const it = S && S.inv[i], P = S && S.prep;
   if (!it || it.kind !== 'i' || !ITEMS[it.id]) return 'none';
+  if (ITEMS[it.id].wv) return faNo(it, arg);                                         // 웨이브 중에 쓰는 골동품 (T68e)
   if (P ? P.phase !== 'rest' : !BOXES[it.id]) return 'busy';                          // 정비 때만. 예전 방식(도구)은 정비가 없어 금고만 연다
   if (S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
@@ -1742,6 +1743,119 @@ const ANT = {
   // 도둑고양이: 웨이브를 막을 때마다 선물·잠·훔침 = w. 선물은 gift 중 하나(같은 확률), 훔칠 일반 파츠가 없으면 재화 gold. life 웨이브 뒤 떠남
   cat: { v: 500, st: () => ({ t: 0, st: [] }), life: 6, w: [70, 20, 10], gift: [['stone', 1], ['pouch', 2], ['pbox', 1], ['gold', 120]], gold: 80 },
 };
+/* ---------- 웨이브 중에 쓰는 골동품 (T68e, 사용자 2026-12-23) ---------- */
+// 짚 인형·허수아비·화석 알. 사용자가 게임이 복잡해지면 이 셋을 빼겠다고 해서 한곳에 모았다. 통째로 빼려면: 이 절과 ui '웨이브 중 골동품' 절을 지우고, 두 파일에서 'T68e' 로 표시한 줄을 되돌린다
+// (core: itemBlock · ANT_DO 의 FA_DO · antWave · antFix · boardAb 와 bossStep 의 dollHit · step 의 scareHold·faStep · prepStep 의 faEnd · test.antique. 예전 저장에 남은 물건은 setState 에서 지워야 함)
+// ITEMS 의 wv: 1 = 정비가 아니라 웨이브 중(준비 시간이 끝난 뒤)에만 씀. 전장에 나가 있는 것은 S.fa = { sc: 허수아비, al: 돌 아군 } (저장에 그대로 들어감. 없으면 null 이라 전투에 아무 영향이 없다)
+// 나가 있는 짚 인형은 물건이 인벤토리 칸에 그대로 있고 out: 1 표시만 한다 (칸이 비지 않으니 다른 물건이 못 들어온다). 웨이브가 끝나면 인형은 돌아오고 허수아비·돌 아군은 사라진다 (faEnd)
+Object.assign(ITEMS, {
+  doll:  { name: '짚 인형',   g: 1, ant: 1, wv: 1, d: (it) => (it && it.u != null ? `꺼내 두면 보스의 블록판 능력을 앞으로 ${it.u}번 대신 맞음` : `웨이브 중에 꺼내 두면 보스의 블록판 능력을 대신 맞음 (모두 ${ANT.doll.n}번). 누르면 다시 넣음`) },
+  scare: { name: '허수아비',  g: 1, ant: 1, wv: 1, d: () => '웨이브 중에 레인 하나에 세움. 그 레인의 적이 멈춰 서서 허수아비를 때림 (부서지거나 웨이브가 끝나면 사라짐)' },
+  egg:   { name: '화석 알',   g: 2, ant: 1, wv: 1, d: (it) => { const n = ANT.egg.w - (it && it.t || 0); return `${!it || it.t == null ? `${n}웨이브를 품으면 준비됨` : n > 0 ? `${n}웨이브 더 품으면 준비됨` : '준비됨'}. 웨이브 중에 쓰면 보스 모양 돌 아군이 적을 부수며 올라감`; } },
+});
+Object.assign(ANT, {
+  // 짚 인형: n 번 막음. x·y 는 서는 자리 (전장 왼쪽에서, 기지에서)
+  doll: { v: 300, n: 3, st: () => ({ u: ANT.doll.n }), x: 400, y: 32 },
+  // 허수아비: 체력 hp, 닿은 적이 기지 피해(leak)만큼 초마다 깎음. 아무도 안 때려도 life 초면 다 낡음 (웨이브가 안 끝나는 일이 없게). y: 기지에서의 거리 (펄스·블레이드도 닿는 곳)
+  scare: { v: 250, hp: 150, life: 30, y: 120 },
+  // 화석 알: w 웨이브를 품음. 아군의 체력 = 그 웨이브 보스(소환체) 체력 x hp x 종류 배수. wt: 부화하는 시간. ty: r 크기, sp 오르는 빠르기, kid 갈라지거나 부르는 작은 아군의 체력(본체 기준 배수와 같은 단위)
+  egg: { v: 500, w: 3, st: () => ({ t: 0 }), hp: 2, wt: 0.9, ty: {
+    giant:  { hp: 1.3,  r: 84, sp: 50 },
+    charge: { hp: 1,    r: 50, sp: 74, every: 1.4, side: 260 },     // every 초마다 앞에 적이 가장 많은(체력 합) 레인으로
+    split:  { hp: 0.7,  r: 50, sp: 60, kid: 0.3, kr: 33 },
+    summon: { hp: 0.75, r: 48, sp: 56, every: 1.3, kid: 0.06, kr: 13, ks: 120 } } },
+});
+const EGG_TY = Object.keys(ANT.egg.ty);
+const faOk = () => { const P = S && S.prep; return !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !S.pendingAug && !S.pendingPact && !S.fcP; };
+const faS = () => S.fa || (S.fa = { sc: [], al: [] });
+const dollAt = () => S.inv.findIndex((o) => o && o.kind === 'i' && o.id === 'doll' && o.out);   // 나가 있는 인형의 인벤토리 칸 (-1 없음)
+const scareY = () => H - ANT.scare.y;
+// 지금 쓸 수 있나: '' 또는 이유 (wave 정비·준비 시간, egg 아직 품는 중, dup 인형이 나가 있음·그 레인에 허수아비가 있음, none 없는 레인)
+function faNo(it, arg) {
+  if (!faOk()) return S && S.prep && !S.over && offDuty() ? 'wave' : 'busy';
+  if (it.id === 'egg') return (it.t || 0) >= ANT.egg.w ? '' : 'egg';
+  if (it.id === 'doll') return dollAt() >= 0 ? 'dup' : '';
+  if (arg == null) return '';
+  return !(arg >= 0 && arg < LANES && arg === Math.floor(arg)) ? 'none' : S.fa && S.fa.sc.some((c) => c.k === arg) ? 'dup' : '';
+}
+// 지금 쓸 수 있는 것: 종류마다 [{ id, i 칸, n 수 }] (사용 버튼이 이것만 보고 뜬다)
+function faList() {
+  const L = []; if (!faOk()) return L;
+  for (let i = 0; i < S.inv.length; i++) {
+    const it = S.inv[i]; if (!it || it.kind !== 'i' || !ITEMS[it.id] || !ITEMS[it.id].wv || faNo(it)) continue;
+    const o = L.find((x) => x.id === it.id); if (!o) L.push({ id: it.id, i, n: 1 }); else { o.n++; if (it.id === 'doll' && it.u < S.inv[o.i].u) o.i = i; }   // 인형은 덜 남은 것부터
+  }
+  return L;
+}
+const FA_DO = {
+  doll: { no: faNo, use(it) { it.out = 1; fx({ k: 'dollin', d: 0.35, x: ANT.doll.x, y: H - ANT.doll.y }); snd('straw'); } },
+  scare: { arg: 1, no: faNo, use(it, i, k) { useUp(i); faS().sc.push({ k, hp: ANT.scare.hp, b: S.t, ht: -9 }); snd('straw'); } },
+  egg: { no: faNo, use(it, i, arg, out) {
+    useUp(i); const ty = EGG_TY[Math.floor(rnd() * EGG_TY.length)], E = ANT.egg.ty[ty]; out.ty = ty;
+    faS().al.push(stoneMk(ty, (laneMost(H) + 0.5) * LW, H - 24, ENEMIES.summon.hp * BAL.bossHp * BAL.hpMul(tD()) * ANT.egg.hp, E.hp, E.r, E.sp, ANT.egg.wt)); snd('hatch');
+  } },
+};
+function dollBack() { const i = dollAt(); if (i < 0) return false; S.inv[i].out = 0; fx({ k: 'dollin', d: 0.3, x: ANT.doll.x, y: H - ANT.doll.y, out: 1 }); snd('straw'); return true; }   // 서 있는 인형을 누름
+// 짚 인형이 서 있으면 보스 e 의 판 능력 c (ru 부식·sl 봉쇄·gh 망령·st 석화·jb 교란)를 대신 맞는다. 능력이 실제로 걸리는 순간(예고가 끝난 때)에 부른다. 이미 걸린 블록과 그 번짐, 급류 거래는 상관없음
+function dollHit(e, c) {
+  const i = dollAt(); if (i < 0) return false;
+  const it = S.inv[i]; it.u--; fx({ k: 'dollx', d: 0.7, x: e.x, y: e.y, r: e.r, c, u: it.u }); snd('strawhit');
+  if (it.u <= 0) { S.inv[i] = null; antNote({ k: 'doll' }); }
+  return true;
+}
+// 허수아비: 닿은 적의 이동 배수. 이동 방해라 보스는 절반만 막히고(bcc), 저항(도전 웨이브)이면 그 절반(chRes). 황금체·천칭도 보스, 보급 상자는 원래 안 움직임.
+// 누적 제어 내성(CC)은 쌓지도 받지도 않는다: 한 번 쓰는 물건이고 체력과 수명이 있어 끝없이 묶는 일이 없다. 이미 지나간 적은 그대로 간다
+function scareHold(e, dt) {
+  const y = scareY();
+  for (const c of S.fa.sc) if (c.hp > 0 && e.y < y && e.y + e.r >= y && Math.floor(e.x / LW) === c.k) { c.hp -= e.leak * dt; c.ht = S.t; hide(e, 'hdT', S.t); return 1 - bcc(e) * chRes(); }
+  return 1;
+}
+// 돌 아군: 부딪친 적의 남은 체력만큼 자기 체력을 쓴다 (사령 나팔의 아군과 같은 규칙). 피해 기록은 기지, 사령 나팔의 소환 횟수(w.alN)와 상관없고 쓰러뜨린 적이 아군이 되지도 않는다
+// hp: 단위 체력 u x 배수 m. 단단한 천칭(피해 0)은 체력을 쓰지 않고 지나간다
+function stoneMk(ty, x, y, u, m, r, sp, wt, kid) { return { ty, x, y, u, hp: u * m, h0: u * m, r, sp, wt: wt || 0, w0: wt || 0, t: 0, kid: kid ? 1 : 0, b: S.t }; }
+function laneMost(y0) {   // y0 보다 위에 있는 적의 체력 합이 가장 큰 레인 (없으면 가운데)
+  const v = new Array(LANES).fill(0); for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && e.y < y0) v[Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW)))] += e.hp;
+  let b = 2; for (let k = 0; k < LANES; k++) if (v[k] > v[b]) b = k; return b;
+}
+const stoneFx = (a) => fx({ k: 'stx', d: 0.9, x: a.x, y: a.y, r: a.r, ty: a.ty, kid: a.kid, sd: (a.x * 0.137 + a.y * 0.071) % 1 });
+function stoneStep(a, dt) {   // 반환: 살아 있나
+  if (a.wt > 0) { a.wt -= dt; return true; }
+  const E = ANT.egg.ty[a.ty] || {}, lx = (k) => (k + 0.5) * LW;
+  a.y -= a.sp * dt; if (a.y < -a.r) return false;
+  if (!a.kid && a.ty === 'charge' && (a.t -= dt) <= 0) { a.t = E.every; a.tx = lx(laneMost(a.y)); }
+  if (!a.kid && a.ty === 'summon' && (a.t -= dt) <= 0) { a.t = E.every; for (const d of [-1, 1]) { const q = stoneMk('summon', a.x + d * a.r * 0.7, a.y - a.r * 0.4, a.u, E.kid, E.kr, E.ks, 0, 1); q.tx = Math.max(E.kr, Math.min(W - E.kr, a.x + d * LW * 0.8)); S.fa.al.push(q); } }
+  if (a.tx != null) { const dx = a.tx - a.x, mv = (E.side || 170) * dt; if (Math.abs(dx) <= mv) { a.x = a.tx; a.tx = null; } else a.x += Math.sign(dx) * mv; }
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const o = S.enemies[i]; if (o.dead || o.dmgMul === 0 || o.y + o.r <= 0 || Math.hypot(o.x - a.x, o.y - a.y) > o.r + a.r * 0.8) continue;
+    const v = Math.min(a.hp, o.hp); a.ht = S.t; hit(o, v, bstats().st, true, true, true);
+    if ((a.hp -= v) > 1e-9) continue;
+    if (!a.kid && a.ty === 'split') { const L = Math.max(0, Math.min(LANES - 1, Math.floor(a.x / LW))); for (const d of [-1, 1]) { const q = stoneMk('split', a.x + d * 14, a.y, a.u, E.kid, E.kr, a.sp * 1.15, 0, 1); q.tx = lx(Math.max(0, Math.min(LANES - 1, L + d))); S.fa.al.push(q); } }
+    return false;
+  }
+  return true;
+}
+function faStep(dt) {
+  const F = S.fa, D = ANT.scare, gone = [];
+  for (const c of F.sc) { c.hp -= D.hp / D.life * dt; if (c.hp <= 0) { fx({ k: 'scx', d: 0.8, x: (c.k + 0.5) * LW, y: scareY() }); snd('strawhit'); } }
+  F.sc = F.sc.filter((c) => c.hp > 0);
+  for (let i = 0, n = F.al.length; i < n; i++) if (!stoneStep(F.al[i], dt)) gone.push(F.al[i]);   // 이번에 새로 생긴 작은 아군은 다음 걸음부터
+  if (gone.length) { F.al = F.al.filter((a) => gone.indexOf(a) < 0); for (const a of gone) if (a.y >= -a.r) { stoneFx(a); snd(a.kid ? 'stonetap' : 'smash'); } }
+  if (!F.sc.length && !F.al.length) S.fa = null;
+}
+function faEnd() {   // 웨이브가 끝남: 인형은 돌아오고, 허수아비와 돌 아군은 그 자리에서 사라진다
+  dollBack(); if (!S.fa) return;
+  for (const c of S.fa.sc) fx({ k: 'scx', d: 0.8, x: (c.k + 0.5) * LW, y: scareY() });
+  for (const a of S.fa.al) stoneFx(a);
+  S.fa = null;
+}
+function faWave(it, nw) { if (it.id !== 'egg') return; const t = it.t || 0; it.t = Math.min(ANT.egg.w, t + nw); if (it.t >= ANT.egg.w && t < ANT.egg.w) antNote({ k: 'egg' }); S.invDirty = true; }   // 웨이브를 막을 때마다 (도전 웨이브는 항아리·고양이처럼 셋)
+function faFix() {   // 저장을 불러올 때
+  const on = !!S.prep && S.prep.phase === 'wave', num = (v) => typeof v === 'number' && isFinite(v); let out = 0;
+  for (const it of S.inv) if (it && it.kind === 'i') { if (it.id === 'doll') { if (!(it.u >= 1)) it.u = ANT.doll.n; if (it.out && (!on || out++)) it.out = 0; } else if (it.id === 'egg') it.t = it.t || 0; }
+  const F = S.fa; if (!F) return;
+  if (!on || !Array.isArray(F.sc) || !Array.isArray(F.al)) { S.fa = null; return; }
+  F.sc = F.sc.filter((c) => c && num(c.hp) && c.k >= 0 && c.k < LANES); F.al = F.al.filter((a) => a && ANT.egg.ty[a.ty] && [a.x, a.y, a.u, a.hp, a.h0, a.r, a.sp].every(num));
+}
 const ANT_IDS = Object.keys(ITEMS).filter((id) => ITEMS[id].ant);
 const invN = (id) => S.inv.reduce((a, o) => a + (o && o.kind === 'i' && o.id === id ? o.n : 0), 0);
 const invAt = (id) => S.inv.findIndex((o) => o && o.kind === 'i' && o.id === id);
@@ -1775,6 +1889,7 @@ const ANT_DO = {
   // 초대장: 쓰면 다음 웨이브의 도전 제안을 예약만 한다(S.chOff.iv, 물건은 인벤토리에 남음). 받아들이면 그때 없어지고(chalAnswer), 거절하면 그대로 남는다. 다시 쓰면 예약을 거둔다.
   // 이미 다른 도전 제안이 정해져 있으면 못 씀 (초대장 없이도 도전이 오므로)
   invite: { no: () => (S.chOff && !S.chOff.iv ? 'chal' : ''), use(it, i, arg, out) { if (S.chOff) { S.chOff = null; out.off = 1; } else S.chOff = { c: chalConds(subG()), t: 0, iv: 1 }; S.invDirty = true; } },
+  ...FA_DO,   // 웨이브 중에 쓰는 것 (T68e)
 };
 function antNo(it, i, arg) { const D = ANT_DO[it.id]; return !D ? 'pas' : D.no ? D.no(it, arg) : ''; }
 function antUse(it, i, arg) {   // useItem 이 itemBlock 을 본 뒤에 부른다
@@ -1824,6 +1939,7 @@ function antWave(nw) {
     const it = S.inv[i]; if (!it || it.kind !== 'i') continue;
     if (it.id === 'jar') { it.lv = Math.min(ANT.jar.t.length - 1, (it.lv || 0) + nw); S.invDirty = true; }
     else if (it.id === 'cat') catWave(it, i, nw, subG());
+    else if (ITEMS[it.id] && ITEMS[it.id].wv) faWave(it, nw);   // T68e
   }
 }
 const antGive = (item, at) => { const k = putItem(item, at); if (k < 0) S.drops.push(item); return k; };   // 자리가 없으면 보스 보상처럼 빈 칸이 날 때 들어온다
@@ -1861,6 +1977,7 @@ function antFix() {
   if (S.flute != null && !(S.flute >= 0 && S.flute < LANES)) S.flute = null;
   for (const it of S.inv) if (it && it.kind === 'i' && it.id === 'cat' && !Array.isArray(it.st)) { it.st = []; it.t = it.t || 0; }
   if (S.mc && S.mc.id === 'antique') for (const o of S.mc.g) if (!ITEMS[o.id] || !ANT[o.id]) o.done = 1;
+  faFix();   // T68e
 }
 // 골동품상: 서로 다른 goods 개, 저마다 하나씩
 MC_NEW.antique = function (rg) { const L = ANT_IDS.slice(), g = []; while (g.length < ANT.goods && L.length) { const id = L.splice(Math.floor(rg() * L.length), 1)[0]; g.push({ id, v: ANT[id].v }); } return { g }; };
@@ -5143,7 +5260,8 @@ function bossStep(dt) {
   // 교란: 예고한 줄의 블록을 모두 새 블록으로 (굳은 칸은 그대로). 교란체가 없어지면 예고도 사라진다
   if (b && b.jw) {
     if (!alive.jumble && !b.jw.rp) b.jw = null;   // 급류(rp)의 예고는 보스와 상관없다
-    else if ((b.jw.t -= dt) <= 0) {
+    else if ((b.jw.t -= dt) <= 0 && !b.jw.rp && dollHit(alive.jumble, 'jb')) b.jw = null;   // 짚 인형이 대신 맞음 (T68e)
+    else if (b.jw.t <= 0) {
       const old = [];
       for (let i = 0; i < b.g.length; i++) {
         const o = b.g[i]; if (!o || o.st || !jwHas(b, i)) continue;
@@ -5156,8 +5274,8 @@ function bossStep(dt) {
   if (b && b.sw) {
     if (!alive.stone) b.sw = null;
     else {
-      let hit = false;
-      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st) { o.st = 1; o.pt = 1; delete o.hm; if (o.sv) { o.svx = o.sv; delete o.sv; } b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸으로 옮겨 온 망치 블록도 굳고, 그 망치는 없어진다. 깬 석판이 굳으면 석화체 돌이 되고(svx), 다시 깨면 석판 블록으로 돌아온다
+      let hit = false, dl = null;   // dl: 짚 인형이 대신 맞음 (T68e, 같은 때 걸리는 칸은 한 번에)
+      for (const w of b.sw) if ((w.t -= dt) <= 0) { const o = b.g[w.i]; if (o && !o.st && !(dl == null ? dl = dollHit(alive.stone, 'st') : dl)) { o.st = 1; o.pt = 1; delete o.hm; if (o.sv) { o.svx = o.sv; delete o.sv; } b.ev.push({ k: 'stone', i: w.i }); hammerPut(b, w.i); hit = true; } }   // 예고 칸으로 옮겨 온 망치 블록도 굳고, 그 망치는 없어진다. 깬 석판이 굳으면 석화체 돌이 되고(svx), 다시 깨면 석판 블록으로 돌아온다
       b.sw = b.sw.filter(w => w.t > 0); if (!b.sw.length) b.sw = null;
       if (hit) snd('hitstone');
     }
@@ -5174,12 +5292,13 @@ function bossStep(dt) {
   // 망령 예고 (T17c): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 망령 블록이 된다. 굳거나 보스가 없어지면 예고도 사라진다
   if (b) { const i = blkAt(b, 'ghw'); if (i >= 0) { const o = b.g[i];
     if (!alive.ghost || o.st) delete o.ghw;
-    else if ((o.ghw -= dt) <= 0) { delete o.ghw; o.gh = GHOST.dur * (1 - bstats().blkCut); b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
+    else if ((o.ghw -= dt) <= 0 && dollHit(alive.ghost, 'gh')) { delete o.ghw; alive.ghost.abT = GHOST.gap + GHOST.dur * (1 - bstats().blkCut); }   // 짚 인형 (T68e): 다음 능력은 블록이 있었을 때와 같은 때에
+    else if (o.ghw <= 0) { delete o.ghw; o.gh = GHOST.dur * (1 - bstats().blkCut); b.ev.push({ k: 'ghost', i }); snd('hitghost'); }
   } }
   // 부식 예고 (망령 예고와 같은 방식, 2026-12-05): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 부식 블록이 된다
   if (b) { const i = blkAt(b, 'ruw'); if (i >= 0) { const o = b.g[i];
     if (!alive.corrode || o.st || o.s === 'gold') delete o.ruw;
-    else if ((o.ruw -= dt) <= 0) { delete o.ruw; rustOn(b, i); snd('hitcorr'); }
+    else if ((o.ruw -= dt) <= 0) { delete o.ruw; if (!dollHit(alive.corrode, 'ru')) { rustOn(b, i); snd('hitcorr'); } }   // 짚 인형 (T68e)
   } }
   // 부식: 예고한 칸의 무기 강화 단계를 5 낮춘다. 0 아래로 내려가면 무기가 파괴된다 (판이 없는 예전 방식)
   if (S.corr) {
@@ -5529,6 +5648,7 @@ function step(dt) {
     snd('bosskill');
   }
 
+  if (S.fa) faStep(dt);                      // 허수아비·돌 아군 (T68e)
   // 적 이동
   for (let i = 0, n = S.enemies.length; i < n; i++) {
     const e = S.enemies[i]; if (e.dead) continue;
@@ -5551,6 +5671,7 @@ function step(dt) {
     if (e.spdMul != null) sp *= e.spdMul;   // 천칭의 교대, 돌격체의 멈춤(0)과 돌진
     if (e.slowT > 0) { sp *= 1 - e.slowPct; slowTick(e, dt); }
     if (bs.nearSlow && e.y > H * 0.75) sp *= 1 - bs.nearSlow * bcc(e) * chRes();
+    if (S.fa && S.fa.sc.length) sp *= scareHold(e, dt);   // 허수아비 (T68e)
     e.y += sp * H * dt;
     if (e.y + e.r * 0.3 >= H) {
       e.dead = true;
@@ -5691,6 +5812,7 @@ function boardAb(e, dt, b, k, P, sound) {
   e.abT = P.gap;
   if (bstats().blkCut >= 1) return;   // 전설 정화 필터: 봉쇄·망령 블록이 생기지 않음
   const i = boardPick(b); if (i < 0) return;
+  if (!P.warn && dollHit(e, k)) { e.abT = P.gap + P.dur * (1 - bstats().blkCut); return; }   // 짚 인형 (T68e): 예고가 없는 봉쇄는 거는 순간에. 다음 봉쇄는 블록이 있었을 때와 같은 때에
   castEv(b, e, i, k);
   if (P.warn) { b.g[i][k + 'w'] = P.warn; snd('alert'); return; }
   b.g[i][k] = P.dur * (1 - bstats().blkCut); b.ev.push({ k: BOARD_EV[k], i }); snd(sound);   // 정화 필터: 지속 감소
@@ -5993,6 +6115,7 @@ function prepStep(dt) {
     if (S.tut) S.gold = Math.max(S.gold, TUT.gold);   // 튜토리얼: 적을 놓쳤어도 파츠를 사고 강화할 수 있게
     shopRoll(true);
     mcRoll();                                 // 찾아오는 상인 (T68): 상점 다음에 굴려 상점 상품의 난수는 그대로
+    faEnd();                                  // 웨이브 중에 쓰는 골동품 (T68e)
     antWave(nw);                              // 골동품 (T68d): 항아리·고양이의 한 웨이브
   }
 }
@@ -6313,7 +6436,8 @@ const test = {
   // 골동품 하나 받기 (T68d). 반환: 칸 번호 (-1 자리 없음·모르는 것)
   antique(id) {
     if (!testOn() || !ANT[id] || !S.pipe) return -1;
-    const i = addItem(mkItem(id, 0)); if (i >= 0) S.invDirty = true; return i;
+    const it = mkItem(id, 0); if (id === 'egg') it.t = ANT.egg.w;   // 화석 알은 바로 쓸 수 있게 (T68e)
+    const i = addItem(it); if (i >= 0) S.invDirty = true; return i;
   },
   ticket() {
     if (!testOn()) return -1;
@@ -6353,6 +6477,7 @@ const Core = {
   crackShape, BOSS_PG, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  faList, faOk, dollAt, dollBack, dollHit, scareY, laneMost,   // 웨이브 중에 쓰는 골동품 (T68e)
   test,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
