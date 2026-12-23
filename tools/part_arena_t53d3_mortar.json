@@ -1,0 +1,1747 @@
+{
+ "W": "mortar",
+ "WN": 10,
+ "N": 4,
+ "EV": "",
+ "waves": [
+  "mix",
+  "heavy",
+  "fast",
+  "swarm",
+  "focus",
+  "line",
+  "elite"
+ ],
+ "R": {
+  "mix": {
+   "heat:2": {
+    "lnR": 0.0832452037589082,
+    "eq": 46.09754578085137
+   },
+   "a_mob:2": {
+    "lnR": 0,
+    "eq": 0
+   },
+   "light:2": {
+    "lnR": 0.058678998225312196,
+    "eq": 34.325056620227954
+   },
+   "a_boss:2": {
+    "lnR": 0.045580180600979237,
+    "eq": 28.440676161069554
+   }
+  },
+  "heavy": {
+   "heat:2": {
+    "lnR": 0.10340508762049794,
+    "eq": 37.34335408936105
+   },
+   "a_mob:2": {
+    "lnR": 0,
+    "eq": 0
+   },
+   "light:2": {
+    "lnR": -0.0026351556855863656,
+    "eq": -0.8270858372833367
+   },
+   "a_boss:2": {
+    "lnR": 0.0873524403348016,
+    "eq": 31.12087090531648
+   }
+  },
+  "fast": {
+   "heat:2": {
+    "lnR": 0,
+    "eq": null
+   },
+   "a_mob:2": {
+    "lnR": 0,
+    "eq": null
+   },
+   "light:2": {
+    "lnR": 0.050988014209180754,
+    "eq": 244.55484625543474
+   },
+   "a_boss:2": {
+    "lnR": 0,
+    "eq": null
+   }
+  },
+  "swarm": {
+   "heat:2": {
+    "lnR": 0,
+    "eq": null
+   },
+   "a_mob:2": {
+    "lnR": 0,
+    "eq": null
+   },
+   "light:2": {
+    "lnR": 0.26748910669700177,
+    "eq": null
+   },
+   "a_boss:2": {
+    "lnR": 0,
+    "eq": null
+   }
+  },
+  "focus": {
+   "heat:2": {
+    "lnR": 0.13345760971862575,
+    "eq": 38.37893601924287
+   },
+   "a_mob:2": {
+    "lnR": -0.00039301107323463924,
+    "eq": -0.08549053592209477
+   },
+   "light:2": {
+    "lnR": 0.08938948387967782,
+    "eq": 21.473927273906757
+   },
+   "a_boss:2": {
+    "lnR": 0.08162961959906578,
+    "eq": 19.43981768458105
+   }
+  },
+  "line": {
+   "heat:2": {
+    "lnR": 0.0755934045492963,
+    "eq": 38.54554062795985
+   },
+   "a_mob:2": {
+    "lnR": 0,
+    "eq": 0
+   },
+   "light:2": {
+    "lnR": 0.015457550744590876,
+    "eq": 6.7766134631138675
+   },
+   "a_boss:2": {
+    "lnR": 0.0800788193373938,
+    "eq": 41.354910719802085
+   }
+  },
+  "elite": {
+   "heat:2": {
+    "lnR": 0.0861213524117459,
+    "eq": 43.15785734034914
+   },
+   "a_mob:2": {
+    "lnR": 0.007379876729211254,
+    "eq": 3.449335925214747
+   },
+   "light:2": {
+    "lnR": 0.017704980408628224,
+    "eq": 8.47585423524122
+   },
+   "a_boss:2": {
+    "lnR": 0.061424466108059406,
+    "eq": 30.943551427132764
+   }
+  },
+  "avg": {
+   "heat:2": null,
+   "a_mob:2": null,
+   "light:2": null,
+   "a_boss:2": null
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8645072178453446
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.902147377872551
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.039582800034074
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2258150371722474
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9477524216042528
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8645072178453446
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9231862160706568
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.910087398446324
+  },
+  {
+   "key": "none",
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8526319820234884
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.923432725885156
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.3955610490228034
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0861609103368406
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9560370696439864
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8526319820234884
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.849996826337902
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.93998442235829
+  },
+  {
+   "key": "none",
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.029282079453362
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.029282079453362
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.086868835385255
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0562149886208863
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.029282079453362
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.029282079453362
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0802700936625427
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.029282079453362
+  },
+  {
+   "key": "none",
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0849194855255506
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0849194855255506
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0849194855255506
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0849194855255506
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0849194855255506
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0849194855255506
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0849194855255506
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.3524085922225524
+  },
+  {
+   "key": "none",
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0614584960974476
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1639966233903998
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.306915281185764
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.6266950539631346
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1949161058160733
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.061065485024213
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1508479799771254
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1430881156965134
+  },
+  {
+   "key": "none",
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.838946428353817
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8915515674661996
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9965671838825094
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1412076899031534
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.914539832903113
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.838946428353817
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8544039790984077
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9190252476912106
+  },
+  {
+   "key": "none",
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.816301728324887
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.864862169086552
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2228201510305947
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.995019365345018
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.823681605054098
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9024230807366327
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.877726194432946
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "mortar",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "mortar",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.834006708733515
+  }
+ ]
+}

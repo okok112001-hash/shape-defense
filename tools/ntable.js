@@ -38,14 +38,17 @@ const NOMEAS = { dmg: 'def', a_dmg: 'def', link: 'link', gold: 'skip', a_gold: '
 //   tools/part_arena.js(연결 모드 웨이브, 종류마다, 뽑기 무게 평균)의 값을 쓴다. 레이저 I5, 다른 범위 무기는 X2(값이 거의 0, 레이저 말고는 개수만 잰 t47k_*_A·B·nl 에서 옮김).
 //   잴 때의 수치(v, w, x)와 지금 core 수치가 다르면 '다시 잼'
 const ARENA = {
-  spread: { 1: { v: 2, x: 0, val: { laser: 21.9, pulse: 1.1, mortar: 0, acid: 1.2, blade: 2.8, cloud: 0.8 }, f: 'part_arena_t47k_*_B (개수만, 박격포는 X2 라 0)' },
-            2: { v: 3, x: 1, val: { laser: 38.5, pulse: 6.4, mortar: 0, acid: 5.5, blade: 8.3, cloud: 4 }, f: 'part_arena_t47k_*_fin2 (T47k 맞힌 적 수 옵션, 박격포는 X2 라 0)' },
-            3: { v: 6, x: 6, val: { laser: 90.4, pulse: 30.7, mortar: 0, acid: 23.4, blade: 25.8, cloud: 22.9 }, f: 'part_arena_t47k_*_fin2' } },
+  spread: { 1: { v: 2, x: 0, val: { laser: 22.7, pulse: 1.1, mortar: 0, acid: 1.2, blade: 2.8, cloud: 0.8 }, f: 'part_arena_t47k_*_B (개수만, 박격포는 X2 라 0)' },
+            2: { v: 3, x: 1, val: { laser: 41, pulse: 6.4, mortar: 0, acid: 5.5, blade: 8.3, cloud: 4 }, f: 'part_arena_t47k_*_fin2 (T47k 맞힌 적 수 옵션, 박격포는 X2 라 0)' },
+            3: { v: 6, x: 3.5, val: { laser: 85, pulse: 26.5, mortar: 0, acid: 20, blade: 22, cloud: 19.5 }, f: 'T53d3: 레이저(피해 15)는 x 4.5 에서 90.5, 6 에서 98.7 을 재고 3.5 로 이음(part_arena_t53d3_laser·laser2). 나머지는 T47k·T53c 의 x 6 값에서 옵션이 준 몫만큼 어림' } },
 };
 // 전투 열기 (T53d3): 벤치는 60초마다 시계가 처음으로 돌아가고 보스가 15초에 나와 덜 오른 채로 잰다(수치의 0.67배). 실제 웨이브는 보스가 30초에 나오고
 //   60초 뒤에도 남은 적과 싸우며 다 오른 채로 있어 시험장(part_arena_t53d3_*, 웨이브 종류 평균)을 믿는다. 값 = 수치 x 배수 (피해에 그대로 곱하는 수치라 비례).
 //   안 잰 무기는 섞인 팀 하나씩 측정(combo_report_one, 0.89)
 const ARENA_K = { heat: { _: 0.89, pulse: 0.95, tesla: 0.94, acid: 0.73, cloud: 0.72 } };
+// 시험장 점 (T53d3): 저격포의 유리 대포와 폭발탄은 X2(양옆이 블래스터)에서 부푼다. 유리 대포는 옆 레인을 안 봐도 되니 좁아진 사거리가 오히려 득(+11), 폭발탄은 졸개만 남는 45% 기준이라 큼.
+//   섞인 팀 가운데 칸(part_arena_t53d3_raila, 웨이브 종류 평균)의 값을 쓴다. [잰 수치, 값]…
+const ARENA_PT = { rail: { glass: [[12, 14.7], [25, 27.6], [65, 67.7]], boom: [[15.5, 35.2], [49, 75.4]] } };
 const V0 = { gamble: 150 };   // 이 수치에서 값이 0 인 항목 (주사위 50%~150% 는 평균 100%): 옮길 때 수치 - V0 에 비례로 본다 (T53d3. 예전엔 그냥 비례라 희귀 150% 가 +22 로 잘못 나왔고, 실제로 재면 0)
 const LINK_N = 5;   // 연결 증폭(link): 판이 없는 벤치로 못 재서 판단값 = 수치 x 무기마다 이은 블록 수 가정 5개 (계산기 가정과 같음, T33c2. T47i·T47j 에서 4 -> 5)
 
@@ -58,12 +61,12 @@ SRC.pulse.files = ['item_eq_pfoc.json', 'item_eq_pfoc2.json', 'item_eq_pfoc3.jso
 SRC.rail.files.push('item_eq_rail_dbl.json');   // 이중 장전기가 저격포에서 안 듣던 오류를 고친 뒤 다시 잰 값 (2026-12-04, 아래에서 예전 값을 뺀다)
 for (const t of WEAPON_IDS) SRC[t].files.push('item_eq_t33_a.json', 'item_eq_t33_b.json', 'item_eq_t33_c.json', 'item_eq_t33_ca.json', 'item_eq_t33_cc.json', 'item_eq_t33_d.json', 'item_eq_t39a.json', 'item_eq_t39b.json', 'item_eq_t39c.json', 'item_eq_t39d.json', 'item_eq_t42.json', 'item_eq_t42b.json', 'item_eq_t47j_a.json', 'item_eq_t47j_b.json', 'item_eq_t47j_c.json', 'item_eq_t47j_d.json', 'item_eq_t47j_e.json');   // t47j: 예산 다시 잡기 뒤 잰 범위 밖 칸   // t39*: T39 냉각탄·발화 장치·충격 장치   // T33c2: 새 파츠·증강과 둘째 수치가 바뀐 항목 (모든 등급, X2·I5)
 SRC.blade = { team: 'X2:blade', files: ['item_eq_t53d3_blade.json', 'item_eq_t53d3_blade2.json'] };   // 칼 (T53d3: 찌르기 배수가 바뀐 뒤, 시드 8. 예전 t53c3 은 안 씀): 모든 항목·등급을 한 번에 (item_eq.js --only blade --allparts --grades 0,1,2,3), 다중 타격기는 part_arena_t53c3
-SRC.drone = { team: 'X2:drone', files: ['item_eq_t53c4_drone.json'] };   // 드론 (T53c4): 모든 항목·등급을 한 번에
+SRC.drone = { team: 'X2:drone', files: ['item_eq_t53d3_drone.json'] };   // 드론 (T53d3: 사거리가 정면과 양옆 2레인으로 바뀐(T55c) 뒤 모든 항목·등급. 예전 t53c4·t53d3_h 는 안 씀)
 SRC.cloud = { team: 'X2:cloud', files: ['item_eq_t53d3_cloud.json', 'item_eq_t53d3_cloud2.json'] };   // 구름 (T53d3: 기본 세기가 바뀐 뒤. 예전 t53c5 는 안 씀): 칼과 같은 방법, 다중 타격기는 part_arena_t53c5
 SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_t53d3_mortar.json', 'item_eq_t53d3_mortar2.json'] };   // 박격포 (T53d3: 폭발 반경 62 → 72, 피해 41 → 46 뒤 모든 항목·등급, 시드 8. 예전 wm·t33·t39·t42·t47j 측정은 안 씀)
 SRC.rail = { team: 'X2:rail', files: ['item_eq_t53d3_rail.json', 'item_eq_t53d3_rail2.json'] };   // 저격포 (T53d3: 피해 108 → 62(사용자 확정 2026-12-23) 뒤 모든 항목·등급. 예전 것은 안 씀)
 SRC.acid = { team: 'X2:acid', files: ['item_eq_t53d3_acid.json', 'item_eq_t53d3_acid2.json'] };   // 산성 (T53d3: 사거리 모양(T42)과 간격 1.6 → 1.9 뒤 모든 항목·등급. 사거리 확장 2 → 24 처럼 크게 달라져 예전 것은 안 씀)
-for (const t of ['shotgun', 'pulse', 'drone']) SRC[t].files.push('item_eq_t53d3_h.json');   // T53d3 영웅 확인: 예전과 같아(평균 차 -0.5 ~ +0.9) 합쳐 평균한다
+for (const t of ['shotgun', 'pulse']) SRC[t].files.push('item_eq_t53d3_h.json');   // T53d3 영웅 확인: 예전과 같아(평균 차 -0.5 ~ +0.9) 합쳐 평균한다
 for (const t of ['blaster', 'laser']) SRC[t].files.push('item_eq_t53d1_new.json');   // T53d1 영웅 확인: 예전과 같음
 
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
@@ -159,6 +162,8 @@ for (const t of WEAPON_IDS) {
     }
   }
 }
+
+for (const t in ARENA_PT) for (const id in ARENA_PT[t]) { M[t][id] = {}; ARENA_PT[t][id].forEach(([v, eq]) => { M[t][id][v + '|0|0'] = { v, w: null, x: 0, eq, ns: 0, sat: false, file: 'part_arena_t53d3_raila.json', n: 1 }; }); }
 
 /* ---------- 예전 계산기 (측정이 없는 냉각수 탱크·발화 장치) ---------- */
 let OLD = null;

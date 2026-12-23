@@ -1,0 +1,1299 @@
+{
+ "W": "tesla",
+ "WN": 10,
+ "N": 4,
+ "EV": "",
+ "waves": [
+  "mix",
+  "heavy",
+  "fast",
+  "swarm",
+  "focus",
+  "line",
+  "elite"
+ ],
+ "R": {
+  "mix": {
+   "heat:2": {
+    "lnR": 0.25891208063993343,
+    "eq": 42.27514695229695
+   },
+   "a_mob:2": {
+    "lnR": 0.06615197727932243,
+    "eq": 9.260469375189096
+   },
+   "light:2": {
+    "lnR": 0.0404899219433541,
+    "eq": 5.570420107137308
+   },
+   "a_boss:2": {
+    "lnR": 0.15766801430356425,
+    "eq": 23.501909056128856
+   }
+  },
+  "heavy": {
+   "heat:2": {
+    "lnR": 0.25563527342945713,
+    "eq": 43.758028586281014
+   },
+   "a_mob:2": {
+    "lnR": 0.005840870897387607,
+    "eq": 0.8341528105090479
+   },
+   "light:2": {
+    "lnR": -0.01923415250822247,
+    "eq": -2.6984195709252923
+   },
+   "a_boss:2": {
+    "lnR": 0.21235061784346598,
+    "eq": 35.21106635550291
+   }
+  },
+  "fast": {
+   "heat:2": {
+    "lnR": 0.20823568896979605,
+    "eq": 42.45410402216445
+   },
+   "a_mob:2": {
+    "lnR": 0.2141744342107348,
+    "eq": 43.88954747822178
+   },
+   "light:2": {
+    "lnR": 0.15873658596057538,
+    "eq": 31.0334813496397
+   },
+   "a_boss:2": {
+    "lnR": 0.024651161899736262,
+    "eq": 4.294652954346012
+   }
+  },
+  "swarm": {
+   "heat:2": {
+    "lnR": 0.27890438016343655,
+    "eq": 44.194012360556044
+   },
+   "a_mob:2": {
+    "lnR": 0.34072711665198785,
+    "eq": 54.60082227899519
+   },
+   "light:2": {
+    "lnR": 0.37275033409852387,
+    "eq": 60.28333795392542
+   },
+   "a_boss:2": {
+    "lnR": 0.041424328183782944,
+    "eq": 6.262441920664941
+   }
+  },
+  "focus": {
+   "heat:2": {
+    "lnR": 0.35646452128265693,
+    "eq": 36.873119070158154
+   },
+   "a_mob:2": {
+    "lnR": 0.24235384342089272,
+    "eq": 23.891865037730465
+   },
+   "light:2": {
+    "lnR": 0.204992120063046,
+    "eq": 19.866862951233678
+   },
+   "a_boss:2": {
+    "lnR": 0.16348597055581005,
+    "eq": 15.548520528884048
+   }
+  },
+  "line": {
+   "heat:2": {
+    "lnR": 0.2168288959873106,
+    "eq": 45.37010568513959
+   },
+   "a_mob:2": {
+    "lnR": 0.06610834573995161,
+    "eq": 12.038052368612352
+   },
+   "light:2": {
+    "lnR": 0.042566356152092144,
+    "eq": 7.593460269726671
+   },
+   "a_boss:2": {
+    "lnR": 0.10929196925858253,
+    "eq": 20.673625805352724
+   }
+  },
+  "elite": {
+   "heat:2": {
+    "lnR": 0.32331044568852896,
+    "eq": 42.84431384766572
+   },
+   "a_mob:2": {
+    "lnR": 0.06579338822672076,
+    "eq": 7.425673413499001
+   },
+   "light:2": {
+    "lnR": 0.05153967751993305,
+    "eq": 5.771513809707374
+   },
+   "a_boss:2": {
+    "lnR": 0.2186018845571822,
+    "eq": 26.9370278950015
+   }
+  },
+  "avg": {
+   "heat:2": 42.48563320864434,
+   "a_mob:2": 18.894401829405115,
+   "light:2": 15.223509333012109,
+   "a_boss:2": 19.088770470044203
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8149073697330005
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9815812814077916
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.316479508958515
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.8052990730431038
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.073819450372934
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.881059347012323
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8553972916763546
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9725753840365647
+  },
+  {
+   "key": "none",
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7644045632462166
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9213040076608268
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2532088200552964
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.7512129865535138
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0200398366756738
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7702454341436042
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.745170410737994
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9767551810896826
+  },
+  {
+   "key": "none",
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1224703138235492
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.253285052359875
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.531681533928868
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 4.0794224606037
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.3307060027933453
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.336644748034284
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2812068997841246
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1471214757232855
+  },
+  {
+   "key": "none",
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7271253967845057
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.879303708547824
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2962683227171
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.8216509317186738
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0060297769479423
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0678525134364936
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0998757308830296
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7685497249682887
+  },
+  {
+   "key": "none",
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.2909881535568597
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.5434151704961057
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0822918495531697
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.6375808086991914
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6474526748395166
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.5333419969777524
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.4959802736199057
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.4544741241126697
+  },
+  {
+   "key": "none",
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.915973603945791
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0457515679121596
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.3167621602322637
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.7429684889591983
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1328024999331014
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9820819496857425
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.958539960097883
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0252655732043734
+  },
+  {
+   "key": "none",
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6310890977278136
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8360531175098695
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2528890646038415
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.778511785584389
+  },
+  {
+   "key": "heat:2",
+   "p": [
+    "heat",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9543995434163426
+  },
+  {
+   "key": "a_mob:2",
+   "p": [
+    "a_mob",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6968824859545344
+  },
+  {
+   "key": "light:2",
+   "p": [
+    "light",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.6826287752477467
+  },
+  {
+   "key": "a_boss:2",
+   "p": [
+    "a_boss",
+    2
+   ],
+   "w": "tesla",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.849690982284996
+  }
+ ]
+}

@@ -1,0 +1,1475 @@
+{
+ "W": "rail",
+ "WN": 10,
+ "N": 4,
+ "EV": "",
+ "waves": [
+  "mix",
+  "heavy",
+  "fast",
+  "swarm",
+  "focus",
+  "line",
+  "elite"
+ ],
+ "R": {
+  "mix": {
+   "glass:1": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:3": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:3": {
+    "lnR": null,
+    "eq": null
+   }
+  },
+  "heavy": {
+   "glass:1": {
+    "lnR": 0.10632756976638458,
+    "eq": 11.191091961748745
+   },
+   "glass:2": {
+    "lnR": 0.21467562514472283,
+    "eq": 23.88406114864665
+   },
+   "glass:3": {
+    "lnR": 0.48262844437419794,
+    "eq": 63.08168992683883
+   },
+   "boom:2": {
+    "lnR": 0.018597958190525343,
+    "eq": 1.8727877547151772
+   },
+   "boom:3": {
+    "lnR": 0.051358635990257806,
+    "eq": 5.257452840932131
+   }
+  },
+  "fast": {
+   "glass:1": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:3": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:3": {
+    "lnR": null,
+    "eq": null
+   }
+  },
+  "swarm": {
+   "glass:1": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:3": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:3": {
+    "lnR": null,
+    "eq": null
+   }
+  },
+  "focus": {
+   "glass:1": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:3": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:3": {
+    "lnR": null,
+    "eq": null
+   }
+  },
+  "line": {
+   "glass:1": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "glass:3": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:2": {
+    "lnR": null,
+    "eq": null
+   },
+   "boom:3": {
+    "lnR": null,
+    "eq": null
+   }
+  },
+  "elite": {
+   "glass:1": {
+    "lnR": 0.08381128978229357,
+    "eq": 9.313764948846813
+   },
+   "glass:2": {
+    "lnR": 0.19764375678543722,
+    "eq": 23.368142142858407
+   },
+   "glass:3": {
+    "lnR": 0.45788280166454554,
+    "eq": 62.01810159687109
+   },
+   "boom:2": {
+    "lnR": 0.03328984633396903,
+    "eq": 3.600452501686391
+   },
+   "boom:3": {
+    "lnR": 0.16532086185172723,
+    "eq": 19.203106495288313
+   }
+  },
+  "avg": {
+   "glass:1": null,
+   "glass:2": null,
+   "glass:3": null,
+   "boom:2": null,
+   "boom:3": null
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 0.8288920995617163
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 1.4590613505596879
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.0741811826207845
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.2978453290343275
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7555248907396916
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.4456722475860357
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.180508752387169
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.2888568077655074
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.5568096269949825
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.09277914081131
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.1255398186110424
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 1.8061691769290713
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 1.9105323423777056
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.4867909651256905
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.4982874806239224
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.2866133750399764
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.785286845975685
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "fail": "low"
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 1.5940843445816177
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.1549686117797293
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.329239570499328
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.5392507969545184
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.988376034048744
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.527148723055741
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.4130508602816216
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.5268833272847653
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7871223721638736
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.362529416833297
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": null,
+   "carry": null,
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.4945604323510553
+  }
+ ]
+}

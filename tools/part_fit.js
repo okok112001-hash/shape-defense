@@ -40,7 +40,7 @@ function build(aug) {
     }
     const vs = cands.map((t) => val[t]), mx = Math.max(...vs), lo = Math.min(...vs);
     let pick = [], why;
-    if (!(mx > 0.005)) why = '가치 없음';
+    if (!(mx > 0.02)) why = '가치 없음';   // 채굴처럼 화력이 아닌 것은 측정 흔들림(1%쯤)뿐이라 뺀다
     else if (lo >= mx * FIT_FLAT) why = '어디나 비슷';
     else {
       pick = cands.filter((t) => val[t] > 0 && val[t] >= mx * FIT_HI);

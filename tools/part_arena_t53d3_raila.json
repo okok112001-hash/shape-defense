@@ -1,0 +1,1979 @@
+{
+ "W": "rail",
+ "WN": 10,
+ "N": 4,
+ "EV": "",
+ "waves": [
+  "mix",
+  "heavy",
+  "fast",
+  "swarm",
+  "focus",
+  "line",
+  "elite"
+ ],
+ "R": {
+  "mix": {
+   "glass:1": {
+    "lnR": 0.044353050884908374,
+    "eq": 17.108260443454082
+   },
+   "glass:2": {
+    "lnR": 0.09309699176099917,
+    "eq": 37.853830008621834
+   },
+   "glass:3": {
+    "lnR": 0.18613553852336961,
+    "eq": 85.94861001941099
+   },
+   "boom:2": {
+    "lnR": 0.0708847209008363,
+    "eq": 28.34781315282362
+   },
+   "boom:3": {
+    "lnR": 0.12694927006418188,
+    "eq": 53.71285763779354
+   }
+  },
+  "heavy": {
+   "glass:1": {
+    "lnR": 0.047506613475791326,
+    "eq": 15.156359759151904
+   },
+   "glass:2": {
+    "lnR": 0.07201881108243846,
+    "eq": 23.854254958384715
+   },
+   "glass:3": {
+    "lnR": 0.15229350396343655,
+    "eq": 60.22733058678271
+   },
+   "boom:2": {
+    "lnR": 0.059790128192625414,
+    "eq": 19.435875816679783
+   },
+   "boom:3": {
+    "lnR": 0.15455480574497837,
+    "eq": 61.39721115331782
+   }
+  },
+  "fast": {
+   "glass:1": {
+    "lnR": 0.033974322835013115,
+    "eq": 21.54752803929472
+   },
+   "glass:2": {
+    "lnR": 0.05124377381250511,
+    "eq": 32.58155129800795
+   },
+   "glass:3": {
+    "lnR": 0.09091769975786024,
+    "eq": 60.08498417516197
+   },
+   "boom:2": {
+    "lnR": 0.11264664904566413,
+    "eq": 77.49596252274944
+   },
+   "boom:3": {
+    "lnR": 0.25813986368621356,
+    "eq": 285.31847674763793
+   }
+  },
+  "swarm": {
+   "glass:1": {
+    "lnR": 0.08480736106247999,
+    "eq": 18.538178868727016
+   },
+   "glass:2": {
+    "lnR": 0.11883999906429255,
+    "eq": 27.42833622308933
+   },
+   "glass:3": {
+    "lnR": 0.26544823248974225,
+    "eq": 85.0266568072412
+   },
+   "boom:2": {
+    "lnR": 0.1677852016896484,
+    "eq": 44.32420521022369
+   },
+   "boom:3": {
+    "lnR": 0.17383166560249563,
+    "eq": 46.561237317289894
+   }
+  },
+  "focus": {
+   "glass:1": {
+    "lnR": -0.003931460724938773,
+    "eq": -1.6860215591962602
+   },
+   "glass:2": {
+    "lnR": 0.030356896229365216,
+    "eq": 14.030601513379404
+   },
+   "glass:3": {
+    "lnR": 0.10626214611164153,
+    "eq": 41.74929436507537
+   },
+   "boom:2": {
+    "lnR": 0.17048324473448906,
+    "eq": 64.31347799082099
+   },
+   "boom:3": {
+    "lnR": 0.2508260318897362,
+    "eq": 97.66504902768594
+   }
+  },
+  "line": {
+   "glass:1": {
+    "lnR": 0.06095120925813102,
+    "eq": 17.902992389318896
+   },
+   "glass:2": {
+    "lnR": 0.0931792922585295,
+    "eq": 29.26294435850847
+   },
+   "glass:3": {
+    "lnR": 0.18649561559202077,
+    "eq": 73.67621665342656
+   },
+   "boom:2": {
+    "lnR": 0.08006107976724097,
+    "eq": 24.150884113471704
+   },
+   "boom:3": {
+    "lnR": 0.1352927918156337,
+    "eq": 47.69316994726873
+   }
+  },
+  "elite": {
+   "glass:1": {
+    "lnR": 0.033079222768697125,
+    "eq": 13.454966187429406
+   },
+   "glass:2": {
+    "lnR": 0.048005411608532,
+    "eq": 20.10505232294517
+   },
+   "glass:3": {
+    "lnR": 0.1316612364884433,
+    "eq": 54.81121539827751
+   },
+   "boom:2": {
+    "lnR": 0.021334978925556136,
+    "eq": 8.4824059666182
+   },
+   "boom:3": {
+    "lnR": 0.1034247718614898,
+    "eq": 42.54889438039391
+   }
+  },
+  "avg": {
+   "glass:1": 14.684274702047539,
+   "glass:2": 27.62751291569505,
+   "glass:3": 67.69548913537164,
+   "boom:2": 35.18475366879201,
+   "boom:3": 75.40872459168615
+  }
+ },
+ "raw": [
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7133876112765547
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7760557776966173
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1579526934250706
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9221697080971665
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.757740662161463
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.806484603037554
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8995231497999243
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.784272332177391
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "mix",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8403368813407366
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.7837750163482204
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8588936684879487
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0049887109524427
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1993446132118604
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8312816298240118
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.855793827430659
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.936068520311657
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.843565144540846
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "heavy",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.938329822093199
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0305378338874065
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.06938859952018
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.168307474079471
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.2955418163319212
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0645121567224196
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0817816076999116
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1214555336452667
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1431844829330706
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "fast",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.28867769757362
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.736877653363013
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8481540832382604
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.032916608342764
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.050523382411515
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.821685014425493
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8557176524273054
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.002325885852755
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.904662855052661
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "swarm",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9107093189655084
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8052431380836427
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8568358106980933
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.061174751998209
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.3588415377216347
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.801311677358704
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.835600034313008
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.911505284195284
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9757263828181317
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "focus",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.056069169973379
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.746284756322792
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8288684223645792
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9773698247886276
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.1951914622668545
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.807235965580923
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8394640485813216
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.932780371914813
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.826345836090033
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "line",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.881577548138426
+  },
+  {
+   "key": "none",
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.823864596784506
+  },
+  {
+   "key": "f0.25",
+   "p": [
+    "_pa0.25",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8823378296545
+  },
+  {
+   "key": "f1",
+   "p": [
+    "_pa1",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.0431597361585085
+  },
+  {
+   "key": "f3",
+   "p": [
+    "_pa3",
+    0
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 3.301473789647149
+  },
+  {
+   "key": "glass:1",
+   "p": [
+    "glass",
+    1
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8569438195532033
+  },
+  {
+   "key": "glass:2",
+   "p": [
+    "glass",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.871870008393038
+  },
+  {
+   "key": "glass:3",
+   "p": [
+    "glass",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.9555258332729495
+  },
+  {
+   "key": "boom:2",
+   "p": [
+    "boom",
+    2
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.8451995757100623
+  },
+  {
+   "key": "boom:3",
+   "p": [
+    "boom",
+    3
+   ],
+   "w": "rail",
+   "i5": false,
+   "team": [
+    "laser",
+    "shotgun",
+    "rail",
+    "tesla",
+    "pulse"
+   ],
+   "carry": [
+    2
+   ],
+   "wn": 10,
+   "v": "elite",
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "ev": "",
+   "lnM": 2.927289368645996
+  }
+ ]
+}
