@@ -2560,4 +2560,16 @@ button.ags:active { transform: scale(.98); }
 .mc-bar .mc-hint { color: var(--dim); }
 .mc-ov { margin: -4px 0 0; text-align: center; }
 .modal.mc > .wm-info:empty { display: none; }
+/* 암시장 (T68b): 가격표로 바로 삼, 흠집 난 파츠 */
+.bkr { grid-template-columns: 44px minmax(0, 1fr) 76px; cursor: default; }
+.bkr .sh-x { grid-column: auto; width: auto; }
+.bkr .sh-p { height: 46px; }
+.bkr .sh-d { display: block; }
+.bkr.out > .sh-t { color: var(--dim); } .bkr > .cell.smg { display: grid; place-items: center; color: var(--dim); }
+.bk-fl { padding: 0 5px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); font: 700 11px/16px var(--font-body); }
+.bk-none { margin: 6px 0; text-align: center; }
+.fl-d { color: var(--danger); }
+.flm { position: absolute; left: -1px; bottom: -1px; z-index: 1; display: flex; align-items: center; gap: 1px; height: 15px; min-width: 15px; padding: 0 3px 0 2px; border-top-right-radius: 8px; background: var(--danger); color: #fff; font: 700 10px/1 var(--font-body); pointer-events: none; }
+.flm svg { display: block; width: 10px; height: 10px; }
+.pp.fl { box-shadow: 0 0 0 1.5px var(--danger); }
 @media (max-height: 699px) { .modal.mc { gap: 6px; } .mcr { min-height: 46px; padding: 3px 6px; } .mcr > .cell { height: 38px; } .mc-inv .cell { height: 38px; } }

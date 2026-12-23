@@ -2947,6 +2947,7 @@ Core.seed(null);
 /* 찾아오는 상인 (T68a): 등장 조건(웨이브 4 뒤, 도전 제안·튜토리얼·예전 방식 제외, rndG), 차례, 떠남, 물물교환 값·바꾸기, 보자기, 저장 */
 {
   const DT = 1 / 30, M = Core.MERCH, BT = Core.BARTER, SH = Core.SHOP, p0 = M.p, near = (a, b, e, m) => assert(Math.abs(a - b) <= e, m + ' ' + a + ' / ' + b);
+  const ids0 = M.ids; M.ids = ['barter'];   // 이 묶음은 물물교환만 (암시장은 아래 T68b 묶음)
   const clr = (S) => { S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; S.pendingBoss = null; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
   const at = (sd, wn, f) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = wn; if (f) f(S); clr(S); return S; };
   // 확률과 결정론: 웨이브 4 를 막은 뒤 약 15%, 같은 시드면 같은 상인·물건
@@ -2999,8 +3000,98 @@ Core.seed(null);
     const E = JSON.parse(JSON.stringify(J)); delete E.mc; delete E.mcMet; Core.setState(E); assert(!Core.S.mc); Core.S.chOff = null; Core.prepGo(); clr(Core.S); assert(Core.S.mc && Core.S.mcMet.length === 1, '예전 저장에서도 상인이 옴'); }
   // 테스트 모드 상인 부르기: 정비 때만
   { Core.seed(9); Core.test.newGame({}, 520, 'pipe'); const S = Core.S; Core.step(DT); assert(!Core.test.merchant('barter'), '웨이브 중에는 안 됨'); S.wn = 1; clr(S); M.p = 0; Core.prepGo(); clr(S); assert(!S.mc && Core.test.merchant('barter') && S.mc.id === 'barter' && !Core.test.merchant('black')); }
-  M.p = p0;
+  M.p = p0; M.ids = ids0;
   ok('찾아오는 상인 (T68a): 웨이브 4 뒤 15%(rndG), 도전 제안·튜토리얼·예전 방식 제외, 떠남, 물물교환(상점가·2배·넘침·가득 참), 보자기 1.15배, 저장');
+}
+/* 암시장 (T68b): 웨이브 8 뒤, 정비 두 번 머묾(도전 웨이브·저장 포함), 아직 없는 보스·도전 파츠, 흠집(반값·5웨이브 뒤 부서짐), 할인은 사고팔기 모두, 되팔기 구멍 없음 */
+{
+  const DT = 1 / 30, M = Core.MERCH, BK = Core.BLACK, SH = Core.SHOP, PA = Core.PACT, p0 = M.p, near = (a, b, e, m) => assert(Math.abs(a - b) <= e, m + ' ' + a + ' / ' + b);
+  const clr = (S) => { S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; S.pendingBoss = null; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
+  const at = (sd, wn, f) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = wn; S.mcMet = ['barter']; if (f) f(S); clr(S); return S; };
+  const own = (S) => { const o = {}; for (const p of S.inv.concat(S.base.parts, ...S.slots.map((w) => (w ? w.parts : [])))) if (p && Core.PARTS[p.id]) o[p.id] = 1; return o; };
+  M.p = 1;
+  // 등장: 웨이브 8 을 막은 뒤부터, 도전 제안이 정해진 정비·용광로의 축복·더 나올 파츠가 없으면 안 옴
+  { for (let sd = 1; sd <= 30; sd++) { assert.strictEqual(at(sd, 7).mc.id, 'barter', '웨이브 7 까지 암시장 없음 (만난 상인은 처음부터)'); assert.strictEqual(at(sd, 8).mc.id, 'black', '웨이브 8 부터'); }
+    assert.strictEqual(at(3, 9, (S) => { S.pacts = ['forge']; }).mc.id, 'barter', '용광로의 축복');
+    assert.strictEqual(at(3, 9, (S) => { S.inv.fill(null); Core.SP_IDS.forEach((id, i) => { if (i < 15) S.inv[i] = { kind: 'p', id, g: 3 }; else S.base.parts[i - 15] = { id, g: 3 }; }); }).mc.id, 'barter', '더 나올 파츠가 없음');
+    const c0 = Core.CHAL.p; Core.CHAL.p = 1; const S = at(2, 9, (S) => { S.chS = 5; S.chLast = false; S.mcMet = ['barter']; }); Core.CHAL.p = c0; assert(S.chOff && !S.mc, '도전 제안이 정해진 정비에는 안 옴'); }
+  // 상품: 아직 없는(인벤토리·장착·기지·받을 보상) 보스·도전 파츠 2개, 서로 다름, 흠집 약 25%(반값). 입고 안 됨은 밀수 때만, 적어도 한 칸
+  { let fl = 0, n = 0, outN = 0;
+    for (let sd = 1; sd <= 500; sd++) {
+      const S = at(sd, 10, (S) => { S.inv[0] = { kind: 'p', id: 'soul', g: 3 }; S.slots[0].parts[0] = { id: 'bugle', g: 3 }; S.base.parts[0] = { id: 'wall', g: 3 }; S.drops.push({ kind: 'p', id: 'smag', g: 3 }); if (sd > 300) S.pacts = ['smuggle']; });
+      const G = S.mc.g; assert(G.length === BK.goods && S.mc.stay === BK.stay && !S.mc.away);
+      const ids = G.filter((o) => !o.out).map((o) => o.id); assert(ids.length >= 1 && new Set(ids).size === ids.length);
+      for (const o of G) { if (o.out) { outN++; assert(sd > 300, '밀수가 없으면 늘 들어옴'); continue; } n++; if (o.fl) fl++;
+        assert(Core.PARTS[o.id].sp && ['soul', 'bugle', 'wall', 'smag'].indexOf(o.id) < 0 && o.g === 3 && o.v === BK.price * (o.fl ? BK.flawK : 1), '아직 없는 특별 파츠 ' + o.id); } }
+    near(fl / n, BK.flaw, 0.05, '흠집 비율'); near(outN / 400, PA.smuggleOut, 0.09, '밀수 입고 안 됨'); }
+  // 머묾: 정비 두 번 같은 상품, 그 사이 웨이브 동안은 떠나 있고(away) 다른 상인은 안 옴, 이어하기, 그다음 웨이브에 떠남
+  { const S = at(5, 8), g0 = JSON.stringify(S.mc.g); S.mc.seen = 1;
+    assert(Core.prepGo() && S.mc && S.mc.away === 1 && S.mc.stay === 0 && Core.mcNo() === 'busy', '웨이브 동안 떠나 있음');
+    const J = JSON.parse(JSON.stringify(S)); Core.setState(JSON.parse(JSON.stringify(J))); assert(Core.S.mc && Core.S.mc.away === 1, '웨이브 중 저장에도 남음');
+    const T = Core.S; clr(T); assert(T.mc && T.mc.id === 'black' && !T.mc.away && T.mc.seen === 0 && JSON.stringify(T.mc.g) === g0 && Core.mcNo() === '', '다음 정비에 같은 상품으로 돌아옴 (안 본 것으로)');
+    const J2 = JSON.parse(JSON.stringify(T)); Core.setState(J2); assert(Core.S.mc && JSON.stringify(Core.S.mc.g) === g0, '이어하기');
+    const U = Core.S; U.chOff = null; Core.prepGo(); assert(!U.mc, '정비 두 번 뒤 떠남'); clr(U); assert(U.mc && U.mc.id === 'barter', '그다음엔 다른 상인');
+    const B = JSON.parse(JSON.stringify(J)); B.mc.away = 0; Core.setState(B); assert(!Core.S.mc, '웨이브 중인데 away 아님: 떠남'); }
+  // 도전 웨이브로 넘어가도: 사이 웨이브가 도전이면 웨이브 번호가 +3 되어도 다음 정비에 그대로, 돌아온 정비에 도전 제안이 정해져도 머묾
+  { const S = at(6, 8), g0 = JSON.stringify(S.mc.g); S.chOff = { c: Core.chalConds ? Core.chalConds(() => 0.3) : ['tide', 'regen'], t: 0 };
+    Core.prepGo(); assert(Core.chalAnswer(true) && S.mc.away === 1 && S.ch, '도전 웨이브 시작');
+    const c0 = Core.CHAL.p; Core.CHAL.p = 1; S.chS = 9; S.chLast = false; S.wr.d = 0; clr(S); Core.CHAL.p = c0;
+    assert(S.wn === 9 + Core.CHAL.skip - 1 && S.mc && JSON.stringify(S.mc.g) === g0 && !S.mc.away, '도전 웨이브 뒤에도 같은 암시장'); }
+  // 할인: 밀수·단골 장부는 사고팔기 모두, 보급 독점은 안 듦
+  { const S = at(7, 10, (S) => { S.pacts = ['smuggle', 'supply']; S.base.augs = [{ id: 'h_gen', g: 3 }, { id: 'h_gen', g: 3 }, null]; S.base._s = null; });
+    const gc = Core.bstats().genCut, mul = PA.smuggleCost * (1 - gc); near(Core.blackMul(), mul, 1e-9, '할인 배수'); assert(gc > 0.4);
+    const o = S.mc.g.find((x) => !x.out); assert.strictEqual(Core.blackPrice(o), Math.round(o.v * mul));
+    const st = Core.mkItem('stone'); st.n = 4; near(Core.blackVal(st, 3), 3 * SH.item.stone * BK.buy * mul, 1e-9, '파는 값');
+    near(Core.blackVal({ kind: 'p', id: 'heat', g: 2 }), SH.price[2] * BK.buy * mul, 1e-9); near(Core.blackVal({ kind: 'p', id: 'coil', g: 3 }), Core.BARTER.val.sp * BK.buy * mul, 1e-9); }
+  // 사기·팔기
+  { const S = at(8, 10); S.mc.g = [{ k: 'p', id: 'reso', g: 3, n: 1, fl: 0, v: BK.price }, { k: 'p', id: 'coil', g: 3, n: 1, fl: 1, v: BK.price * BK.flawK }]; S.inv.fill(null);
+    S.gold = 1000; assert.strictEqual(Core.blackBuy(0).reason, 'gold');
+    S.gold = 5000; let r = Core.blackBuy(0); assert(r.ok && S.gold === 2500 && S.inv[r.at].id === 'reso' && !S.inv[r.at].fl && S.mc.g[0].done, '사기');
+    assert.strictEqual(Core.blackBuy(0).reason, 'sold');
+    r = Core.blackBuy(1); assert(r.ok && S.gold === 1250 && S.inv[r.at].fl === S.wn + BK.flW, '흠집 난 것: 반값, 웨이브 번호 + 5 에 부서짐');
+    S.mc.g.push({ out: 1, n: 0 }); assert.strictEqual(Core.blackBuy(2).reason, 'out');
+    S.mc.g.push({ k: 'p', id: 'smag', g: 3, n: 1, fl: 0, v: 100 }); for (let i = 0; i < 15; i++) if (!S.inv[i]) S.inv[i] = { kind: 'p', id: 'heat', g: 0 }; assert.strictEqual(Core.blackBuy(3).reason, 'full');
+    S.inv.fill(null); S.inv[0] = Core.mkItem('stone'); S.inv[0].n = 5; S.inv[1] = { kind: 'p', id: 'heat', g: 2 }; S.inv[2] = { kind: 'p', id: 'coil', g: 3, fl: S.wn + 2 }; S.inv[3] = Core.newWeapon('laser');
+    const g0 = S.gold;
+    assert.strictEqual(Core.blackSell([[2, 1]]).reason, 'bad', '흠집 난 파츠는 못 팜'); assert.strictEqual(Core.blackSell([[3, 1]]).reason, 'bad', '무기는 못 팜'); assert.strictEqual(Core.blackSell([]).reason, 'bad'); assert.strictEqual(Core.blackSell([[0, 6]]).reason, 'bad');
+    r = Core.blackSell([[0, 3], [1, 1]]); assert(r.ok && r.v === Math.floor(3 * 75 + 300) && S.gold === g0 + r.v && S.inv[0].n === 2 && !S.inv[1], '팔기: 상점 값의 50%');
+    Core.prepGo(); assert.strictEqual(Core.blackSell([[0, 1]]).reason, 'busy', '웨이브 중'); }
+  // 흠집 난 파츠: 장착·떼기·기지·저장에서 흠집이 남고, 웨이브 번호가 fl 에 닿으면 어디에 있든 부서짐 (남은 웨이브가 줄어듦). 녹여도 게이지 0, 물물교환·팔기 0, 집중 거래로 옮겨도 남음
+  { const S = at(9, 10); S.mc = null; S.inv.fill(null); const n = S.wn, f = n + BK.flW;
+    S.inv[0] = { kind: 'p', id: 'smag', g: 3, fl: f }; S.inv[1] = { kind: 'p', id: 'wall', g: 3, fl: f }; S.inv[2] = { kind: 'p', id: 'bugle', g: 3, fl: f }; S.inv[3] = { kind: 'p', id: 'soul', g: 3, fl: f + 3 };
+    assert.strictEqual(Core.meltValue(S.inv[0]), 0); assert.strictEqual(Core.mcUnit(S.inv[0]), 0); assert.strictEqual(Core.flLeft(S.inv[0]), BK.flW);
+    S.slots[1].parts = [null, null, null]; assert(Core.attachPart(0, 1).ok && S.slots[1].parts[0].fl === f, '장착해도 흠집');
+    assert(Core.detachPart(1, 0) && S.inv[0].fl === f && Core.attachPart(0, 1).ok, '떼어도 흠집');
+    assert(Core.basePut(1).ok && S.base.parts.some((p) => p && p.id === 'wall' && p.fl === f), '기지에도 흠집');
+    const J = JSON.parse(JSON.stringify(S)); Core.setState(J); const T = Core.S; assert(T.slots[1].parts[0].fl === f && T.inv[2].fl === f, '저장에도 흠집');
+    for (let k = 1; k < BK.flW; k++) { Core.prepGo(); assert.strictEqual(Core.flLeft(T.slots[1].parts[0]), BK.flW - k + 1, '웨이브 중 남은 수 (이번 포함)'); clr(T); assert(T.slots[1].parts[0] && T.inv[2] && !T.flB, '아직 남음 ' + k); assert.strictEqual(Core.flLeft(T.inv[2]), BK.flW - k); }
+    Core.prepGo(); clr(T); assert(!T.slots[1].parts[0] && !T.inv[2] && !T.base.parts.some((p) => p && p.id === 'wall') && T.inv[3] && T.inv[3].fl, '5웨이브 뒤 부서짐: 무기·인벤토리·기지 (뒤에 산 것은 남음)');
+    assert.deepStrictEqual(T.flB.map((o) => o.id).sort(), ['bugle', 'smag', 'wall']);
+    T.slots[2].parts = [{ id: 'roam', g: 3, fl: T.wn + 4 }, null, null]; T.pacts.push('focus'); T.fcP = 1; T.inv.fill({ kind: 'p', id: 'heat', g: 0 }); T.inv[5] = null; const m0 = T.melt || 0;
+    assert(Core.focusPick(2).ok && T.inv[5].id === 'roam' && T.inv[5].fl, '집중 거래로 옮겨도 흠집'); assert.strictEqual(T.melt || 0, m0);
+    T.inv[5] = null; T.slots[2] && (T.slots[2].parts = [{ id: 'smag', g: 3, fl: T.wn + 4 }, null, null]); T.fcP = 1; const m1 = T.melt || 0; Core.focusPick(2); assert.strictEqual((T.melt || 0) - m1, 0, '자리가 없어 녹아도 게이지 0');
+    // 도전 웨이브로 번호가 3 넘어가면 그만큼 빨리 (웨이브 번호로 셈)
+    const U = at(10, 12); U.mc = null; U.inv[0] = { kind: 'p', id: 'smag', g: 3, fl: U.wn + 2 }; U.chOff = { c: ['tide', 'regen'], t: 0 }; Core.prepGo(); Core.chalAnswer(true); clr(U); assert(!U.inv[0], '도전 웨이브(+3)에 부서짐'); }
+  // 되팔기 구멍: 할인을 모두 겹쳐도(밀수 + 단골 장부 셋) 상점에서 사서 열거나 승급해 암시장에 되파는 기대값이 산 값보다 낮다
+  { const S = at(11, 10, (S) => { S.pacts = ['smuggle']; S.base.augs = [{ id: 'h_gen', g: 3 }, { id: 'h_gen', g: 3 }, { id: 'h_gen', g: 3 }]; S.base._s = null; });
+    const mul = Core.blackMul(), shopM = Core.shopMul(), sell = (it, n) => Core.blackVal(it, n), W = (w) => { const t = w.reduce((a, b) => a + b, 0); return w.map((x) => x / t); };
+    near(mul, shopM, 1e-9, '할인이 같음 (보급 독점 없음)'); assert(mul < 0.25);
+    const partEV = (w) => W(w).reduce((a, p, g) => a + p * sell({ kind: 'p', id: 'heat', g }), 0);
+    const L = [];
+    for (let g = 0; g < 4; g++) L.push(['파츠 ' + g, SH.price[g] * shopM, sell({ kind: 'p', id: 'heat', g })]);
+    L.push(['보급형 파츠 금고', SH.item.pbox * shopM, partEV(Core.BOX_W.pbox)], ['특제형 파츠 금고', SH.item.sbox * shopM, partEV(Core.BOX_W.sbox)]);
+    { const q = W(Core.ITEM.safeW); let ev = 0; q.forEach((p, k) => { const P = Core.SAFE_POOL[k + 1]; for (const id of P) { const it = Core.mkItem(id, k + 1); ev += p / P.length * sell(it, Core.mcCnt(it)); } }); L.push(['보급형 꾸러미 금고', SH.item.safe * shopM, ev]); }
+    for (const id in SH.item) if (id !== 'pbox' && id !== 'sbox' && id !== 'safe') { const it = Core.shopItem({ k: 'i', id }); L.push([id, SH.item[id] * shopM, sell(it, Core.mcCnt(it))]); }
+    for (let g = 0; g < 3; g++) L.push(['승급 ' + g, (SH.price[g] + Core.ITEM.need[g] * SH.item.stone) * shopM, sell({ kind: 'p', id: 'heat', g: g + 1 })]);   // 파츠를 사서 승급석으로 올려 팔기
+    for (const [nm, cost, back] of L) assert(back < cost, `되팔기 구멍 ${nm}: 산 값 ${cost.toFixed(1)} / 되판 값 ${back.toFixed(1)}`);
+    // 물물교환을 거치는 길: 상점에서 산 물건을 물물교환에 상점가(찾는 물건이면 2배)로 내고 받은 것을 되팔면, 보통 물건은 많아야 산 값과 같고(넘친 값을 빼면 손해),
+    // 보자기(평균 1.15배)만 산 값을 넘는다. 상인 하나에 보자기 하나라 한 번에 많아야 보자기 값 x (1.15 / 2 x 0.5 ... ) 만큼: 아래 값으로 확인
+    const via = BK.buy * Core.BARTER.want, bnd = via * 1.15; assert(via <= 1 + 1e-9, '물물교환을 거친 보통 물건: 산 값 이하');
+    const gain = Core.BARTER.bundle.v / Core.BARTER.want * shopM * (bnd - 1); assert(gain < 30, '보자기를 거친 이득은 상인 한 번에 ◆ 30 미만 ' + gain.toFixed(1)); }
+  // 테스트 모드 상인 부르기: 암시장도
+  { Core.seed(12); Core.test.newGame({}, 520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = 3; clr(S); M.p = 0; Core.prepGo(); clr(S); assert(!S.mc && Core.test.merchant('black') && S.mc.id === 'black' && S.mc.g.length === BK.goods); }
+  M.p = p0;
+  ok('암시장 (T68b): 웨이브 8 뒤, 정비 두 번(도전 웨이브·저장), 아직 없는 특별 파츠 2(흠집 25% 반값·5웨이브 뒤 부서짐), 팔기 50%, 할인 양쪽, 되팔기 구멍 없음');
 }
 /* 설명 글의 숫자 (T55b): 모든 파츠·증강(등급마다)·스킬(랭크마다)·거래·아이템·무기·웨이브·도전 조건의 글에 소수점 셋째 자리 아래가 없고, 빠진 값(undefined·NaN)이 없다 */
 {
