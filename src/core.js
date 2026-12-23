@@ -126,8 +126,8 @@ const WEAPONS = {
     desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
   blade: { name: '칼', dmg: 12, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
     desc: '기지 앞을 왼쪽 베기, 오른쪽 베기, 찌르기 순서로 공격. 베기는 앞쪽 반원, 찌르기는 정면 레인을 따라 길게' },
-  drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, cap: 6, capSk: 1, color: '#d8cd92',
-    desc: '드론이 떠올라 레인과 상관없이 기지에 가까운 적을 쫓아가 쏨. 무기가 꺼지면 칸에 내려앉음' },
+  drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#d8cd92',
+    desc: '드론이 떠올라 정면과 양옆 2레인에서 기지에 가까운 적을 쫓아가 쏨. 무기가 꺼지면 칸에 내려앉음' },
   cloud: { name: '구름', dmg: 5.8, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#93b8d3',
     desc: '전장을 떠다니는 구름이 적이 많은 쪽으로 천천히 옮겨 가며 아래의 적에게 비를 뿌림' },
 };
@@ -222,7 +222,7 @@ const PARTS = {
     d: v => `블록판과 상관없이 늘 공격(공격 속도 보통). 무기 칸을 옮기면 ${ROAM.t}초 동안 공격 속도 +${v}%` },
   mimic:  { sp: 'chal', one: 1, name: '모방 칩', min: 3, v: [30, 30, 30, 30], ap: (s, v) => { s.mim = 1; s.dmgPct += v / 100; },
     d: v => `왼쪽 무기 칸의 첫째 파츠 효과를 똑같이 얻음 · 공격력 +${v}%` },
-  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [20, 20, 20, 20], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
+  wall:   { sp: 'boss', boss: 'shield', one: 1, base: true, name: '철벽 문장', min: 3, v: [13, 13, 13, 13], w: [10, 10, 10, 10], ap: (s, v, w) => { s.wall += v; s.shield = 1 - (1 - s.shield) * (1 - w / 100); },
     d: (v, w) => `웨이브마다 기지에 처음 닿는 적 ${v}마리의 피해를 막음 (보스는 ${pc(BOSS_PCT)}% 확률) · 기지가 받는 피해 -${w}% (곱으로 겹침)` },
   heart:  { sp: 'boss', boss: 'giant', one: 1, base: true, name: '거인의 심장', min: 3, v: [40, 40, 40, 40], w: [30, 30, 30, 30], ap: (s, v, w) => { s.hpPct += v / 100; s.fullDmg += w / 100; },
     d: (v, w) => `기지 최대 체력 +${v}% · 기지 체력이 ${Math.round(HEART_FULL * 100)}% 이상이면 모든 무기의 공격력 +${w}%` },
@@ -230,13 +230,13 @@ const PARTS = {
     d: (v, w) => `피해 없이 막은 웨이브가 이어질 때마다 모든 무기의 공격력 +${v}% (최대 +${w}%). 기지가 피해를 받으면 처음부터` },
   sigil:  { sp: 'chal', one: 1, base: true, board: 1, name: '도전자의 인장', min: 3, v: [100, 100, 100, 100], ap: (s, v) => { s.chalP = Math.max(s.chalP, v / 100); s.chalPick = 1; },
     d: v => `도전 웨이브 제안 확률 ${Math.round(CHAL.p * 100)}% → ${v}% · 도전 보상 카드 1장 더` },
-  rally:  { sp: 'chal', one: 1, base: true, name: '결전의 북', min: 3, v: [250, 250, 250, 250], w: [15, 15, 15, 15], ap: (s, v, w) => { s.rally = Math.max(s.rally, v / 100); s.rallyT = Math.max(s.rallyT, w); },   // T33m (사용자 2026-12-13, 처음 이름 총동원. 20초 +100% → 10초 +200%). 보스가 나타날 때마다(사냥철 둘째도) 시간이 처음부터, 겹쳐 세지지는 않음
+  rally:  { sp: 'chal', one: 1, base: true, name: '결전의 북', min: 3, v: [250, 250, 250, 250], w: [10, 10, 10, 10], ap: (s, v, w) => { s.rally = Math.max(s.rally, v / 100); s.rallyT = Math.max(s.rallyT, w); },   // T33m (사용자 2026-12-13, 처음 이름 총동원. 20초 +100% → 10초 +200%). 보스가 나타날 때마다(사냥철 둘째도) 시간이 처음부터, 겹쳐 세지지는 않음
     d: (v, w) => `보스가 나타나면 ${w}초 동안 모든 무기의 공격력 +${v}%` },
 };
 // 특별 파츠 수치 (T18)
 const COIL = { k: 2, cap: 12 };       // 충전 코일: 못 쏜 시간 x k 만큼 충전 (최대 cap 초)
 const QUICK = { t: 4 };               // 순발 회로: 물길 모양이 바뀐 뒤 빨라지는 시간
-const CLUTCH = { t: 4.4, m: 5.44 };     // 사신의 서약(예전 이름 사형 선고, 결전 스위치, 임계 폭주기): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
+const CLUTCH = { t: 3, m: 5.44 };       // (4.4 → 3초: 웨이브 90 → 60초에 맞춤, 사용자 2026-12-23) 사신의 서약(예전 이름 사형 선고, 결전 스위치, 임계 폭주기): 켜는 시간, 그동안 공격력·공속 배수 (+444%). 나머지 시간 v = -44% (사용자 2026-12-03).
                                       // 쏘는 시간 90초 중 4초 x5.44^2 + 86초 x0.56^2 = 145.3 = 90 x 1.615 -> +61.5%, 다 맞힐 때 전설 예산 52.5 의 1.17배 (30% 헛쓰면 0.42배)
 const ROAM = { t: 3 };                // 유격 동력기(돌격체): 무기 칸을 옮긴 뒤 빨라지는 시간. 판과는 이어지지 않고 공속 배수는 늘 1 (사용자 2026-12-03)
 const SLAB_N = 2;                     // 석판 각인기: 석판(깨기 전 돌도, 깬 블록도) 하나를 이음 몇 개로 세나 (3 -> 2, 망치로 깰 수 있게 하며. 사용자 2026-12-15. 2 -> 3, 5개 이음 기준 예산 사용자 2026-12-18. 3 -> 2, 시험장 측정 T47k 4: 3 은 예산 3.06배, 2 는 1.14배)
@@ -512,7 +512,7 @@ const NEWSK = {
   fog:      { name: '짙은 안개', d: (k) => `구름 아래의 적이 ${pc(CLD.fog * k)}% 느려짐 (보스는 절반)`, ap: (s, k) => { s.fog = CLD.fog * k; } },
   puddle:   { name: '고인 물', d: (k) => `비가 지나간 자리에 웅덩이가 ${CLD.pdT}초 남음. 안의 적은 초당 공격력의 ${pc(CLD.pd * k)}% 피해`, ap: (s, k) => { s.pdl = CLD.pd * k; } },
   // 칼 (T53c3): 발도 / 난무
-  iai:      { name: '기 모으기', d: (k) => `3연격 대신 힘을 모아 크게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1((BLD.ia0 + BLD.ia * k) * 10) / 10}, 피해 범위 +${pc(BLD.iaR - 1)}%`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
+  iai:      { name: '기 모으기', d: (k) => `3연격 대신 힘을 모아 크게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1(BLD.ia0 + BLD.ia * k)}, 피해 범위 +${pc(BLD.iaR - 1)}%`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
   swave:    { name: '검기', d: (k) => `벤 선이 전장 끝까지 날아가며 닿은 적에게 그 피해의 ${pc(BLD.sw * k)}%`, ap: (s, k) => { s.swv = BLD.sw * k; } },
   onestroke: { name: '한붓 베기', d: () => `무기 칸을 두 번 누르면 시간이 느려짐. 전장에 손가락으로 그은 선에 닿은 적에게 공격력의 ${pc(BLD.br)}% 피해 (쿨타임 ${BLD.brCd}초)`, ap: (s) => { s.br = BLD.br; } },
   gash:     { name: '베인 자국', d: (k) => `칼에 맞은 적에게 자국이 남고, 다음에 베이면 자국이 벌어져 앞서 받은 피해의 ${pc(BLD.gs * k)}%를 더 받음`, ap: (s, k) => { s.gsh = BLD.gs * k; } },
@@ -1183,7 +1183,7 @@ function stats(w) {
   if (S.pacts.length) pactStats(w, s);
   s.evo = !!w.evo;
   s.range = Math.min(1, d.range * rg);
-  s.zone = d.zone ? { hw: (d.zone.hw || 0) * LW * rg, h: (d.zone.h || 0) * LW * rg, r: (d.zone.r || 0) * LW * rg } : null;   // 사거리 모양 (T42, inZone)
+  s.zone = d.zone ? { hw: (d.zone.hw || 0) * LW * rg, h: (d.zone.h || 0) * LW * rg, r: (d.zone.r || 0) * LW * rg, rg: d.zone.rg ? s.range : 0 } : null;   // 사거리 모양 (T42, inZone)
   s.lanes = Math.min(5, s.lanes);
   s.radius = (d.radius || 0) * (rg + s.areaPct);
   if (s.iai) { s.cd *= BLD.iaCd; s.radius *= BLD.iaR; }   // 기 모으기 (칼 발도)
@@ -1315,6 +1315,21 @@ function shopBuy(i) {
   if (--o.n < 1 && S.shop.hold === i) S.shop.hold = -1;
   if (hasPact('smuggle') && subG()() < PACT.smuggleMiss) return { ok: true, miss: true, item, cost };   // 밀수: 값만 나가고 사라짐
   return { ok: true, item, cost, at: putItem(item) };
+}
+// 한 번에 몇 개까지 살 수 있나 (T55a): 남은 수·재화·인벤토리 자리 가운데 작은 것
+function shopMax(i) {
+  if (shopBlock(i)) return 0;
+  const o = S.shop.it[i], it = shopItem(o), room = it.kind === 'i' && ITEMS[it.id].stack ? o.n : S.inv.filter((x) => !x).length;
+  return Math.min(o.n, room, Math.floor(goldCount() / shopPrice(i)));
+}
+// n 개를 한 번에 산다: shopBuy 를 하나씩 (밀수도 하나마다 따로 굴림). 반환: got 받은 수, miss 사라진 수, at 들어간 칸
+function shopBuyN(i, n) {
+  const out = { ok: false, got: 0, miss: 0, cost: 0, at: -1, item: null };
+  for (let k = 0; k < n; k++) {
+    const r = shopBuy(i); if (!r.ok) { if (!k) return r; break; }
+    out.ok = true; out.cost += r.cost; if (r.miss) out.miss++; else { out.got++; out.at = r.at; } out.item = r.item;
+  }
+  return out;
 }
 function shopReroll() {
   const why = shopNo(); if (why) return { ok: false, reason: why, n: why === 'ban' ? S.rlB - S.wn : 0 };
@@ -2662,12 +2677,12 @@ function bigQuake(st) {
 }
 
 /* ---------- 무기 발사 ---------- */
-// 사거리 모양 (T42, 사용자 2026-12-16): 저격포·박격포·산성은 전장 전체 대신 WEAPONS.zone (레인 폭 LW 단위, 사거리 % 로 커짐, stats 의 s.zone)
-//   hw: 무기 중심에서 가로 반폭 (h 가 있으면 기지에서 세로 h 까지, 없으면 위 끝까지), r: 무기(기지 가운데)를 중심으로 한 원의 반지름
+// 사거리 모양 (T42, 사용자 2026-12-16): 저격포·박격포·산성·드론은 전장 전체 대신 WEAPONS.zone (레인 폭 LW 단위, 사거리 % 로 커짐, stats 의 s.zone)
+//   hw: 무기 중심에서 가로 반폭 (h 가 있으면 기지에서 세로 h 까지, rg 면 세로는 range 까지 (드론, T55c), 둘 다 없으면 위 끝까지), r: 무기(기지 가운데)를 중심으로 한 원의 반지름
 function inZone(e, wx, z) {
   if (e.dead || e.y + e.r <= 0) return false;
   if (z.r) return within(e.x - wx, H - e.y, z.r + e.r * 0.5);
-  return Math.abs(e.x - wx) <= z.hw + e.r * 0.4 && (!z.h || H - e.y <= z.h + e.r);
+  return Math.abs(e.x - wx) <= z.hw + e.r * 0.4 && (!z.h || H - e.y <= z.h + e.r) && (!z.rg || H - e.y <= z.rg * H + e.r);
 }
 function inReach(e, wx, st) {
   if (st.zone) return inZone(e, wx, st.zone);
@@ -3073,7 +3088,7 @@ function droneStep(w, slot, dt, idle) {
         d.vx = (t.x - d.x) / l * DRN.kmV; d.vy = (t.y - d.y) / l * DRN.kmV; d.x += d.vx * dt; d.y += d.vy * dt; continue;
       }
     }
-    let gx = wx + off * 24, gy = H - 62 - (n > 1 ? 10 * Math.cos(off * 1.3) : 0), m = 1;
+    let gx = wx + off * 24 + 16 * Math.sin(S.t * 0.9 + k * 1.7), gy = H - 66 - (n > 1 ? 10 * Math.cos(off * 1.3) : 0) + 6 * Math.sin(S.t * 1.7 + k * 2.3), m = t ? 1 : 0.6;   // 노릴 적이 없으면 (사거리 밖에만 있어도) 느긋하게 돌아와 칸 위를 맴돈다
     if (goal && k === 0) { gx = goal[0]; gy = goal[1]; m = goal[2]; }
     else if (t && d.fst) { gx = t.x + off * 10; gy = Math.min(H - DRY, t.y + t.r + 34); m = DRN.dvV; }
     else if (t && st.srd && n > 1) { const q = S.t * 0.7 + k / n * Math.PI * 2, R = t.r + DRN.srR; gx = t.x + Math.cos(q) * R; gy = t.y + Math.sin(q) * R; }
@@ -3135,7 +3150,7 @@ function droneErrand(w, slot, st, dt) {
     if (w.bmP && (w.bmP.t -= dt) > 0) return [w.bmP.x, w.bmP.y, 1.7];   // 떨어뜨린 뒤 그대로 지나쳐 갔다가 돌아온다
     w.bmT = (w.bmT == null ? 1 : w.bmT) - dt;
     if (w.bmT <= 0 && d.tg && !d.tg.dead) {
-      for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - d.x, e.y - d.y, e.r + 14)) {
+      for (const e of S.enemies) if (inReach(e, (slot + 0.5) * LW, st) && within(e.x - d.x, e.y - d.y, e.r + 14)) {
         S.pools.push({ kind: 'dbm', x: d.x + (e.x - d.x) * 0.5, y: d.y + (e.y - d.y) * 0.5, x0: d.x, y0: d.y, t: 0.5, d: 0.5, dmg: st.dmg * st.bmb, st, c: st.color }); w.bmT = DRN.bmCd; hide(w, 'bmP', { t: 0.45, x: d.x + d.vx * 0.3, y: d.y - 105 }); return null;
       }
       return [d.tg.x, d.tg.y, 1.7];
@@ -3189,9 +3204,10 @@ function hangarStep(w, slot, st, dt, on) {
   }
 }
 // 일제 포화: 사거리 안에서 체력이 가장 많은 적
-function volTarget(st) {
+function volTarget(st, slot) {
+  const wx = (slot + 0.5) * LW;
   let best = null;
-  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && !e.cr && e.y + e.r > 0 && H - e.y <= st.range * H + e.r && (!best || e.hp > best.hp)) best = e; }
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.cr && inReach(e, wx, st) && (!best || e.hp > best.hp)) best = e; }
   return best;
 }
 // DRN.volCd 초마다 표적이 있으면 지원 드론 DRN.volN 대가 내려오고(volIn) 힘을 모은 뒤(volCh) 편대와 함께 체력이 가장 많은 적에게 한 발씩 쏘고 떠난다(volOut).
@@ -3201,14 +3217,14 @@ function volStep(w, i, st, dt, on) {
   if (!on) { if (v && v.ph !== 2) { v.ph = 2; v.t = 0; } if (v && (v.t += dt) >= DRN.volOut) hide(w, 'vs', null); return; }
   if (!v) {
     w.vt = (w.vt == null ? DRN.volCd : w.vt) - dt;
-    if (w.vt <= 0) { if (volTarget(st)) { hide(w, 'vs', { ph: 0, t: 0 }); w.vt = DRN.volCd; } else w.vt = 0; }
+    if (w.vt <= 0) { if (volTarget(st, i)) { hide(w, 'vs', { ph: 0, t: 0 }); w.vt = DRN.volCd; } else w.vt = 0; }
     return;
   }
   v.t += dt;
   if (v.ph === 0 && v.t >= DRN.volIn) { v.ph = 1; v.t = 0; }
   else if (v.ph === 1 && v.t >= DRN.volCh) {
-    const cand = [];
-    for (let j = 0, m = S.enemies.length; j < m; j++) { const e = S.enemies[j]; if (!e.dead && !e.cr && e.y + e.r > 0 && H - e.y <= st.range * H + e.r) cand.push(e); }
+    const cand = [], wx = (i + 0.5) * LW;
+    for (let j = 0, m = S.enemies.length; j < m; j++) { const e = S.enemies[j]; if (!e.cr && inReach(e, wx, st)) cand.push(e); }
     if (cand.length) {
       const src = w.dr.filter((d) => !d.km).map((d) => [d.x, d.y, d]), al = new Map(), dm = st.dmg * st.vol;
       for (const p of volPos(w, i)) src.push([p[0], p[1]]);
@@ -5789,7 +5805,7 @@ const test = {
 const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
-  newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
+  newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoTie, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
