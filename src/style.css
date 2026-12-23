@@ -792,7 +792,6 @@ b { font-weight: 600; }
 
 /* ---- 시작, 일시정지 화면 ---- */
 .modal.start, .modal.pausem { gap: 14px; padding: 18px 16px 10px; text-align: center; }
-.modal.start h1 { font-size: 46px; margin: 6px 0 2px; }
 .modal.pausem h2 { font-size: 26px; }
 .bestl { font-size: 13px; margin-bottom: -6px !important; }
 /* 시작 무기 고르기: 두 줄 카드, 고른 순서 번호, 아래에 마지막에 누른 무기의 공격 사거리 */
@@ -2444,3 +2443,28 @@ button.ags:active { transform: scale(.98); }
 .crs .plist { gap: 8px; }
 .crs .prow { background: var(--panel); }
 .crs .prow.sel { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+
+/* ---------- 첫 화면 그림 (T65): 화면 전체가 장면 하나, 버튼은 성벽 돌벽 위 (ui ttlBuild). --ttc 조작부 높이 ---------- */
+#ttl { position: absolute; inset: 0; z-index: 9; overflow: hidden; background: #10162a; transform-origin: 50% 70%; transition: opacity .38s ease-in, transform .38s ease-in; }
+#ttl[hidden] { display: none; }
+#ttl.out { opacity: 0; transform: scale(1.09); pointer-events: none; }
+.tt-s { position: absolute; left: 0; right: 0; top: 0; bottom: var(--ttc); }
+.tt-c { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 374 / 500; }
+.tt-c > * { position: absolute; }
+.tt-c svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tt-l { inset: 0; }
+.tt-w { will-change: transform; }
+.tt-s canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#ttl h1 { position: absolute; left: 0; right: 0; top: clamp(12px, calc((100% - var(--ttc)) * .055), 74px); margin: 0; font: clamp(56px, 19.4vw, 84px)/1 var(--font-display); text-align: center; white-space: nowrap; color: #fff; word-spacing: -.08em; }
+#ttl h1 span { position: relative; display: inline-block; color: #f6f8ff; }
+#ttl h1 span::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: #0c101c; -webkit-text-stroke: 9px #0c101c; text-shadow: 0 5px 0 #0c101c; }
+#ttl h1 .g { color: #ffc83d; }
+#ttl h1.in { animation: ttin .6s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes ttin { from { opacity: 0; transform: translateY(-18px); } }
+.tt-bo { will-change: transform; animation: ttbo 6s ease-in-out infinite; }
+@keyframes ttbo { 50% { transform: translateY(-2%); } }
+.tt-eg { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 74, 60, .5), rgba(255, 74, 60, 0)); will-change: opacity; animation: tteg 3.2s ease-in-out infinite; }
+@keyframes tteg { 50% { opacity: .45; } }
+#overlay.ttv { padding: 0; background: none; align-items: flex-end; }
+#overlay.ttv .modal.start { --ink: #f2f5fc; --dim: #aab6cc; --line: rgba(139, 152, 187, .34); --panel-2: #313c5e; height: var(--ttc); max-width: 420px; gap: 12px; padding: 0 18px 8px; border: 0; border-radius: 0; background: none; justify-content: flex-end; color: var(--ink); overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { #ttl h1.in, .tt-bo, .tt-eg { animation: none; } #ttl { transition: none; } }

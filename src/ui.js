@@ -373,6 +373,7 @@ function loadBest() {   // wave 가 없는 예전 기록은 다른 방식의 기
 // 더 좋은 기록: 웨이브가 크면, 같으면 플레이 시간이 짧으면
 const beats = (a, b) => !b || a.wave > b.wave || (a.wave === b.wave && a.t < b.t);
 function saveBest(o) { best = o; try { localStorage.setItem(BEST_KEY, JSON.stringify(o)); } catch (e) { /* 무시 */ } }
+const barCol = () => { const tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', ttlOn() ? '#10162a' : theme.v.bg); };   // 주소창, 상태 표시줄 색 (첫 화면 그림이 떠 있으면 밤하늘 색)
 function applyTheme(th, save) {
   theme = th; thLast[thSch(th)] = th;
   const rs = document.documentElement.style;
@@ -380,7 +381,7 @@ function applyTheme(th, save) {
   rs.colorScheme = th.scheme || 'dark'; document.documentElement.dataset.sch = th.scheme || 'dark';   // 알림(.nt)은 테마의 밝기와 반대로 칠한다
   for (let g = 0; g < 4; g++) GHEX[g] = th.v['g' + g];
   TC = Object.assign({ bg: th.v.bg }, th.cv);
-  const tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', th.v.bg);   // 주소창, 상태 표시줄 색
+  barCol();
   for (const t in WC0) C.WEAPONS[t].color = (th.wc && th.wc[t]) || WC0[t];   // 무기 색이 바뀌면 캐시된 능력치를 버린다
   C.GHOST.col = TC.ghostB;                    // 망령 블록과 이어진 무기의 탄·빔 색
   const S = C.S;
@@ -3212,7 +3213,7 @@ function renderOverlay() {
   } else if ((mode === 'start' || mode === 'pause') && helpFrom) {
     h = helpHtml();
   } else if (mode === 'start') {
-    h = `<div class="modal start"><h1>도형 <span>디펜스</span></h1>
+    h = `<div class="modal start">
       <p class="bestl">${best ? '최고 기록' : '기록 없음'}</p>${best ? recLine(best) : ''}
       <div class="mbs"><button type="button" class="btn primary" data-act="start">시작</button></div>
       ${micRow()}</div>`;
@@ -3323,6 +3324,8 @@ function renderOverlay() {
     if (chR === C.S.chRw && elO.querySelector('.chrw')) return;
     h = chRwHtml(); chR = C.S.chRw; chRAt = performance.now();
   } else chR = null;
+  ttlSync();
+  elO.classList.toggle('ttv', !!h && h.startsWith('<div class="modal start"'));
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
   elO.classList.toggle('agpv', !!h && h.startsWith('<div class="agp'));
   elO.classList.toggle('evxv', !!h && h.startsWith('<div class="evx"'));
@@ -3346,6 +3349,164 @@ function renderOverlay() {
   else { elO.hidden = true; elO.innerHTML = ''; }
 }
 
+/* ---------- 첫 화면 그림 (T65) ----------
+   밤, 성벽 위에서 내다본 들판. 달을 등진 거대한 보스가 지평선에서 솟고, 도형 무리가 다섯 레인으로 몰려오고, 성벽 위의 무기 다섯(지난번에 고른 시작 무기)이 막는다.
+   버튼은 성벽의 돌벽 위에 놓인다. 모든 테마에서 같은 어두운 색(대장간·진화 창과 같은 말투).
+   겹: 하늘·달 → 보스 → 들판 → 적·탄(canvas) → 성벽 → 무기. 움직이는 보스와 무기는 저마다 따로 떼어 둔다(큰 배경을 프레임마다 다시 칠하지 않게). 좌표는 가로 374, y 500 이 조작부의 위 끝.
+   원근은 하나로 통일한다: 레인 위의 것은 모두 소실점(187, V)을 가운데로 s 배 (s = 1 성벽, 0 에 가까울수록 멀다. 땅의 거리 d 에서 s = 1/(1+d)) */
+const TTL = { w: 374, lip: 464, gy: 494, mz: 432, v: 0.062, def: ['pulse', 'shotgun', 'blaster', 'tesla', 'laser'] };   // lip 성벽 윗면, gy s=1 의 땅, mz 포구 높이, v 걷는 빠르기
+const ttlEl = document.createElement('div'); ttlEl.id = 'ttl'; ttlEl.hidden = true; $('#app').appendChild(ttlEl);
+let ttl = null;                 // { ws, V, R, u, top, cv, g, L: 레인 다섯, sh: 탄, fx, t }
+const ttlOn = () => !!ttl;
+const ttlX = (k) => TTL.w * (k + 0.5) / 5;
+function ttlSync() {
+  const on = mode === 'start';
+  if (on && !ttl) ttlOpen(); else if (!on && ttl) {
+    ttl = null; ttlEl.classList.add('out'); setTimeout(() => { if (!ttl) { ttlEl.hidden = true; ttlEl.innerHTML = ''; } }, 420);
+    barCol();
+  }
+}
+function ttlOpen() {
+  const ws = loadPick();
+  ttl = { ws: ws.length === C.LANES ? ws : TTL.def, L: [], sh: [], fx: [], fire: [], t: 0, n: 0 };
+  ttlEl.classList.remove('out'); ttlEl.hidden = false; $('#app').style.setProperty('--ttc', best ? '240px' : '166px');
+  ttlBuild(true);
+  for (let k = 0; k < C.LANES; k++) { const L = { en: [], cd: 0.3 + 0.37 * ((k * 3) % 5), nx: 0 }; ttl.L.push(L); for (let d = 0.5 + 0.2 * hash(k + 0.7); d < ttl.far;) { d += ttlSpawn(L, k, d); } L.nx = 0; }
+  for (let i = 0; i < 300; i++) ttlTick(1 / 30);   // 처음부터 한창 싸우는 모습으로
+  ttlDraw();
+}
+function ttlBuild(first) {
+  const r = ttlEl.getBoundingClientRect(), tc = best ? 240 : 166, u = r.width / TTL.w, h = (r.height - tc) / u, f = Math.max(-70, Math.min(110, (h - 500) * 0.6));   // f: 화면이 길면 먼 풍경을 위로
+  ttl.u = u; ttl.rw = r.width; ttl.rh = r.height; ttl.h = h; ttl.R = 296 - f; ttl.V = ttl.R - 98; ttl.far = (TTL.gy - ttl.V) / 101 - 1;   // far: 지평선의 거리 (적이 나오는 곳)
+ 
+  ttlEl.innerHTML = `<div class="tt-s"><div class="tt-c">${ttlBack(ttl.V, ttl.R, h < 440 ? 0.86 : 1)}</div><canvas></canvas><div class="tt-c">${ttlFront(ttl.ws)}</div></div><h1${first ? ' class="in"' : ''} aria-label="도형 디펜스"><span data-t="도형">도형</span> <span class="g" data-t="디펜스">디펜스</span></h1>`;
+  const cv = ttlEl.querySelector('canvas'), dp = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dp); cv.height = Math.round(h * u * dp);
+  ttl.cv = cv; ttl.g = cv.getContext('2d'); ttl.k = dp * u; ttl.wp = [...ttlEl.querySelectorAll('.tt-w')];
+  barCol();
+}
+const ttAt = (x, y, w, h) => `left:${(x / 3.74).toFixed(2)}%;top:${(y / 5).toFixed(2)}%;width:${(w / 3.74).toFixed(2)}%;height:${(h / 5).toFixed(2)}%`;   // 장면 좌표의 네모 → 위치
+const ttSvg = (d) => `<svg class="tt-l" viewBox="0 0 374 500" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+// 뒤 그림. V 소실점, R 지평선, z 보스 크기 배수
+function ttlBack(V, R, z) {
+  const M = 187, my = R - 74, bz = 2.6 * z, by = R - 20 * bz, G = TTL.gy, at = (x, s) => `${(M + (x - M) * s).toFixed(1)} ${(V + (G - V) * s).toFixed(1)}`;
+  let ln = ''; for (let i = 0; i <= 5; i++) for (let d = 0.1; d < 1.9; d += 0.17) { const x = TTL.w * i / 5, a = 1 / (1 + d), b = 1 / (1 + d + 0.085); ln += `M${at(x - 1.1, a)}L${at(x + 1.1, a)}L${at(x + 1.1, b)}L${at(x - 1.1, b)}Z`; }
+  const st = [[28, -150, 2.2], [66, -196, 1.5], [112, -232, 1.8], [300, -214, 2.1], [346, -160, 1.6], [20, -72, 1.5], [330, -92, 1.9], [356, -40, 1.4], [48, -112, 1.3]].map(([x, y, q]) => `M${x} ${R + y - q * 1.5}l${q} ${q * 1.5}l${-q} ${q * 1.5}l${-q} ${-q * 1.5}z`).join('');
+  const hill = `M-40 ${R + 8}Q60 ${R - 5} 187 ${R}T414 ${R + 6}`, gw = 124 * z;
+  return ttSvg(`<defs><linearGradient id="ttS" gradientUnits="userSpaceOnUse" x1="0" y1="${R - 320}" x2="0" y2="${R}"><stop offset="0" stop-color="#10162a"/><stop offset=".55" stop-color="#1b2440"/><stop offset="1" stop-color="#2d3a60"/></linearGradient>${LGT('ttM', M, my, 210, [[0, '#ffe7b8', .5], [.5, '#ffd58a', .2], [1, '#ffd58a', 0]])}</defs>
+    <path fill="url(#ttS)" d="M-40 -700H414V${R + 20}H-40Z"/><path fill="#56648c" d="${st}"/>
+    <circle cx="${M}" cy="${my}" r="210" fill="url(#ttM)"/><circle cx="${M}" cy="${my}" r="${112 * z}" fill="#ffe3ab"/><path fill="#f3c67c" d="M${M + 40 * z} ${my - 104.6 * z}A${112 * z} ${112 * z} 0 1 1 ${M - 78 * z} ${my + 80.400 * z}A${122 * z} ${122 * z} 0 0 0 ${M + 40 * z} ${my - 104.6 * z}Z"/>`)
+    + `<div class="tt-bo" style="${ttAt(M - 36 * bz, by - 46 * bz, 72 * bz, 86 * bz)}"><svg viewBox="-36 -46 72 86" fill="none" stroke-linejoin="round" aria-hidden="true">
+      <path fill="#141b30" d="M9-20Q19-27 20-44 33-28 24-3L12 -4ZM-9-20Q-19-27-20-44-33-28-24-3L-12 -4Z"/><path fill="#0d1221" d="M20-44Q33-28 24-3L18 -9Q25 -26 20-44Z"/><path fill="#141b30" d="M0-30 30 4 0 38-30 4z"/><path fill="#0d1221" d="M0-30 30 4 0 38z"/><path stroke="#3a4770" stroke-width=".8" d="M-30 4L0-30L30 4"/>
+      <path fill="#ff4a3c" d="M4 10L17 2L14 11L7 13zM-4 10L-17 2L-14 11L-7 13z"/><path fill="#ffd0a0" d="M7.500 10L14.600 5.500L12.600 9.800L8.600 11zM-7.500 10L-14.600 5.500L-12.600 9.800L-8.600 11z"/></svg></div><div class="tt-eg" style="${ttAt(M - gw / 2, by + 8 * bz - gw / 2, gw, gw)}"></div>`
+    + ttSvg(`<defs><linearGradient id="ttG" gradientUnits="userSpaceOnUse" x1="0" y1="${R}" x2="0" y2="${TTL.lip}"><stop offset="0" stop-color="#2a3557"/><stop offset=".35" stop-color="#212a47"/><stop offset="1" stop-color="#171e34"/></linearGradient></defs>
+    <path fill="url(#ttG)" d="${hill}V520H-40Z"/><path stroke="#6b7aa6" stroke-width="1.600" d="${hill}"/><path fill="#3a4770" d="${ln}"/>`);
+}
+// 앞 그림: 성벽(여장·윗면·돌벽)과 그 위의 무기
+function ttlFront(ws) {
+  const y = TTL.lip, mer = [0, 1, 2, 3, 4, 5].map((i) => { const a = TTL.w * i / 5 - 11.500, d = `M${a} ${y + 2}V${y - 27}H${a + 23}V${y + 2}Z`; return `<path fill="#5a688d" stroke="#0c101c" stroke-width="6" d="${d}"/><path fill="#5a688d" d="${d}"/><path fill="#46526f" d="M${a + 14} ${y - 27}H${a + 23}V${y + 2}H${a + 14}Z"/><path fill="#aebbd6" d="M${a} ${y - 27}H${a + 23}V${y - 22}H${a}Z"/>`; }).join('');
+  const bk = [[8, 494, 34], [50, 494, 20], [22, 508, 38], [304, 490, 24], [334, 490, 36], [320, 504, 28]].map(([p, q, w]) => `<rect x="${p}" y="${q}" width="${w}" height="10" rx="2.500"/>`).join('');
+  const gl = ws.map((t, k) => LGT('ttw' + k, ttlX(k), y - 24, 56, [[0, WC0[t], .42], [.5, WC0[t], .16], [1, WC0[t], 0]])).join('');
+  const wp = ws.map((t, k) => { const bl = t === 'blade', z = bl ? 1.85 : 2.15, b = bl ? 25.4 : WBOT[t] || 22; return `<div class="tt-w" style="${ttAt(ttlX(k) - 12 * z, y + 1 - b * z, 24 * z, 24 * z)}"><svg viewBox="0 0 24 24" aria-hidden="true"><g${bl ? ' transform="rotate(-42 12 12)"' : ''}>${wInk(t, WC0[t])}</g></svg></div>`; }).join('');   // 칼은 세워 놓는다
+  return ttSvg(`<defs>${gl}</defs>
+    ${ws.map((t, k) => `<circle cx="${ttlX(k)}" cy="${y - 24}" r="56" fill="url(#ttw${k})"/>`).join('')}
+    <path fill="#1b2238" d="M-40 ${y + 8}H414V1300H-40Z"/><path fill="#141a2c" d="M-40 ${y + 8}H414V${y + 25}H-40Z"/><g fill="#242d48">${bk}</g>
+    ${mer}
+    <path fill="#5a688d" stroke="#0c101c" stroke-width="6" d="M-40 ${y}H414V${y + 16}H-40Z"/><path fill="#5a688d" d="M-40 ${y}H414V${y + 16}H-40Z"/><path fill="#46526f" d="M-40 ${y + 9.500}H414V${y + 16}H-40Z"/><path fill="#aebbd6" d="M-40 ${y}H414V${y + 4}H-40Z"/>
+    ${ws.map((t, k) => `<path stroke="${WC0[t]}" stroke-opacity=".8" stroke-width="3" d="M${ttlX(k) - 21} ${y + 2}h42"/>`).join('')}`) + wp;
+}
+const TTE = { swarm: [12, 1], runner: [19, 3], basic: [21, 4], heavy: [28, 7] };   // 적: 반지름 (s = 1), 버티는 횟수
+function ttlSpawn(L, k, d) {      // 적 하나를 거리 d 에. 돌려주는 값은 다음 적까지의 간격. 작은 적은 둘씩
+  const n = ttl.n++, q = hash(n * 1.37 + k * 5.1), ty = L.ty = ['basic', 'runner', 'swarm', 'basic', 'heavy', 'runner', 'swarm'].filter((t) => t !== L.ty)[Math.floor(q * (L.ty === 'heavy' ? 6 : L.ty ? 5 : 7))], add = (ox, dd) => L.en.push({ ty, d: d + dd, ox, r: TTE[ty][0], hp: TTE[ty][1], ph: hash(n * 2.9 + ox) * 6, hit: 0, a: d > ttl.far - 0.1 ? 0 : 1 });
+  if (ty === 'swarm') { add(-15, 0); add(15, 0.07); } else add((hash(n * 3.3) - 0.5) * 12, 0);
+  return 0.2 + 0.17 * hash(n * 4.7) + (ty === 'heavy' ? 0.08 : 0);
+}
+function ttlTick(dt) {
+  const T = ttl; T.t += dt;
+  T.L.forEach((L, k) => {
+    for (const e of L.en) { e.d -= TTL.v * dt; e.hit = Math.max(0, e.hit - dt / 0.16); e.a = Math.min(1, e.a + dt / 1.2); }
+    L.nx -= TTL.v * dt; if (L.nx <= 0) L.nx = ttlSpawn(L, k, ttl.far);
+    L.en.sort((a, b) => a.d - b.d);
+    const e = L.en.find((o) => o.hp - (o.res || 0) > 0); L.cd -= dt * (e ? e.d < 0.28 ? 3 : e.d < 0.45 ? 1.5 : e.d < 0.62 ? 0.9 : 0.4 : 0);
+    if (e && L.cd <= 0) {
+      const t = T.ws[k]; L.cd = 1 + 0.5 * hash(T.t + k); e.res = (e.res || 0) + 1;
+      T.sh.push({ k, t, e, d: t === 'shotgun' ? 0.1 : 0.02, v: TTV[t] || 1.5, q: 0, sd: hash(T.t * 3 + k) }); T.fire.push(k);
+    }
+  });
+  for (const b of T.sh) {
+    b.q += dt; const beam = b.t === 'laser' || b.t === 'tesla'; if (!beam) b.d += b.v * dt * (1 + b.d);   // 멀어질수록 화면에서 너무 느려 보이지 않게
+    if (!b.done && (beam ? b.q > 0.1 : b.d >= b.e.d)) {
+      b.done = 1; const e = b.e; e.hp--; e.res--; e.hit = 1;
+      if (e.hp <= 0) { e.dead = 1; T.fx.push({ k: b.k, ox: e.ox, d: e.d, r: e.r, ty: e.ty, q: 0, sd: b.sd }); }
+      if (!beam) b.end = 1;
+    }
+    if (beam && b.q > (b.t === 'laser' ? 0.5 : 0.26)) b.end = 1;
+  }
+  T.sh = T.sh.filter((b) => !b.end); for (const f of T.fx) f.q += dt / 0.6; T.fx = T.fx.filter((f) => f.q < 1);
+  for (const L of T.L) L.en = L.en.filter((e) => !e.dead);
+}
+const TTV = { rail: 4, shotgun: 1.7, pulse: 1, mortar: 1, acid: 1, blade: 1.2 };   // 탄 빠르기 (땅 위 거리/초)
+const ttMix = (() => { const m = {}; return (a, b, q) => { q = Math.round(q * 16) / 16; const key = a + b + q; if (m[key]) return m[key]; const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = (s) => Math.round(((A >> s) & 255) * (1 - q) + ((B >> s) & 255) * q); return (m[key] = `rgb(${f(16)},${f(8)},${f(0)})`); }; })();
+function ttPath(g, ty, r, half) {   // 몸의 윤곽, half: 오른쪽 그늘 면
+  const P = ty === 'basic' ? [[-.86, -.86], [.86, -.86], [.86, .86], [-.86, .86]] : ty === 'runner' ? [[-.95, -.8], [.95, -.8], [0, 1]] : ty === 'swarm' ? [[0, -1], [1, 0], [0, 1], [-1, 0]] : [[-1, 0], [-.5, -.87], [.5, -.87], [1, 0], [.5, .87], [-.5, .87]];
+  const Q = half ? ty === 'basic' ? [[.3, -.86], [.86, -.86], [.86, .86], [.05, .86]] : ty === 'runner' ? [[.25, -.8], [.95, -.8], [0, 1]] : ty === 'swarm' ? [[0, -1], [1, 0], [0, 1]] : [[.25, -.87], [.5, -.87], [1, 0], [.5, .87], [0, .87]] : P;
+  g.beginPath(); Q.forEach((p, i) => (i ? g.lineTo(p[0] * r, p[1] * r) : g.moveTo(p[0] * r, p[1] * r))); g.closePath();
+}
+function ttlDraw() {
+  const T = ttl, g = T.g, V = T.V, M = 187, G = TTL.gy, rm = RM.matches; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, T.cv.width, T.cv.height);
+  g.setTransform(T.k, 0, 0, T.k, 0, (T.h - 500) * T.k); g.lineJoin = 'round'; g.lineCap = 'round';
+  const at = (x, y, s) => { g.save(); g.translate(M + (x - M) * s, V + (y - V) * s); g.scale(s, s); };
+  const all = []; T.L.forEach((L, k) => L.en.forEach((e) => all.push([e.d, k, e]))); all.sort((a, b) => b[0] - a[0]);
+  for (const [d, k, e] of all) {
+    const s = 1 / (1 + d), x = ttlX(k) + e.ox, fog = Math.max(0, Math.min(.6, (.56 - s) * 2.6)), col = ttMix(ECOL[e.ty], '#2a3557', fog), hop = rm ? 0 : Math.abs(Math.sin(T.t * 2.6 + e.ph)) * 5;
+    g.globalAlpha = e.a; at(x, G, s);
+    g.fillStyle = 'rgba(8,11,22,.5)'; g.beginPath(); g.ellipse(0, 0, e.r * (.95 - hop * .02), e.r * .26, 0, 0, TAU); g.fill();
+    g.translate(0, -e.r * 1.02 - 2 - hop); if (e.hit > 0) { const z = 1 + .14 * e.hit; g.scale(z, z); }
+    ttPath(g, e.ty, e.r); g.lineWidth = 7.500; g.strokeStyle = '#0c101c'; g.stroke(); g.fillStyle = ttMix('#1b2238', '#2a3557', fog); g.fill();
+    g.fillStyle = col; g.globalAlpha = e.a * .6; g.fill(); ttPath(g, e.ty, e.r, 1); g.fillStyle = '#12182a'; g.globalAlpha = e.a * .3; g.fill(); g.globalAlpha = e.a;
+    ttPath(g, e.ty, e.r); g.lineWidth = 3; g.strokeStyle = col; g.stroke();
+    if (e.hit > 0) { g.globalAlpha = .75 * e.hit; g.fillStyle = '#fff'; g.fill(); }
+    g.restore(); g.globalAlpha = 1;
+  }
+  for (const b of T.sh) ttlShot(g, b, at);
+  for (const f of T.fx) {
+    const s = 1 / (1 + f.d), c = ECOL[f.ty], q = f.q, o = 1 - Math.pow(1 - q, 3); at(ttlX(f.k) + f.ox, G - f.r, s);
+    if (q < .22) { g.globalAlpha = .95 * (1 - q / .22); g.fillStyle = '#fff'; ttPath(g, f.ty, f.r * (1 + q)); g.fill(); }
+    for (let i = 0; i < 8; i++) { const a = i * .785 + f.sd * 3 + hash(i + f.sd) * .5, v = f.r * (1.1 + 1.5 * hash(i * 2.3 + f.sd)), z = f.r * (.46 - .11 * (i % 3)) * (1 - q * q * .8); g.save(); g.translate(Math.cos(a) * v * o, Math.sin(a) * v * o * .8 + 26 * q * q); g.rotate(a * 2 + q * 5); g.globalAlpha = 1 - q * q; g.beginPath(); g.moveTo(0, -z); g.lineTo(z * .9, z * .7); g.lineTo(-z * .8, z * .6); g.closePath(); g.lineWidth = z * .6; g.strokeStyle = '#0c101c'; g.stroke(); g.fillStyle = c; g.fill(); g.restore(); }
+    g.restore(); g.globalAlpha = 1;
+  }
+}
+function ttlShot(g, b, at) {
+  const c = WC0[b.t], z = TTL.mz, e = b.e, pr = Math.min(1, b.d / Math.max(.01, e.d)), x = ttlX(b.k) + (b.t === 'laser' || b.t === 'tesla' ? 0 : e.ox * pr), V = ttl.V, M = 187, p = (xx, yy, s) => [M + (xx - M) * s, V + (yy - V) * s], es = 1 / (1 + e.d), E = p(ttlX(b.k) + e.ox, TTL.gy - e.r, es);
+  if (b.t === 'laser') {
+    const A = p(x, z, 1), a = Math.min(1, b.q / .06) * Math.min(1, (.5 - b.q) / .2), quad = (w) => { g.beginPath(); g.moveTo(A[0] - w, A[1]); g.lineTo(E[0] - w * es, E[1]); g.lineTo(E[0] + w * es, E[1]); g.lineTo(A[0] + w, A[1]); g.closePath(); g.fill(); };
+    g.fillStyle = c; g.globalAlpha = .28 * a; quad(9); g.globalAlpha = .85 * a; quad(4.500); g.fillStyle = '#fff'; quad(1.800); g.globalAlpha = 1; return;
+  }
+  if (b.t === 'tesla') {
+    const A = p(x, z, 1), n = 7, a = 1 - b.q / .26, j = Math.floor(b.q / .07); g.beginPath(); g.moveTo(A[0], A[1]);
+    for (let i = 1; i < n; i++) { const t = i / n, w = (hash(i * 1.7 + j + b.sd * 9) - .5) * 30 * (1 - t * (1 - es)); g.lineTo(A[0] + (E[0] - A[0]) * t + w, A[1] + (E[1] - A[1]) * t); } g.lineTo(E[0], E[1]);
+    g.strokeStyle = c; g.globalAlpha = .3 * a; g.lineWidth = 9; g.stroke(); g.globalAlpha = a; g.lineWidth = 3.600; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1.300; g.stroke(); g.globalAlpha = 1; return;
+  }
+  const s = 1 / (1 + b.d), lob = b.t === 'mortar' || b.t === 'acid' ? Math.sin(Math.PI * pr) * 74 : 0, y = z + (TTL.gy - e.r - z) * pr - lob, D = p(x, y, s);
+  g.save(); g.translate(D[0], D[1]); g.scale(s, s); g.rotate(lob ? 0 : Math.atan2(M - x, y - V));
+  g.fillStyle = c; g.strokeStyle = c;
+  const cap = (w, h0, h1, al, col) => { g.globalAlpha = al; g.fillStyle = col || c; g.beginPath(); g.moveTo(0, h1); g.lineTo(-w, h0 + w); g.arc(0, h0 + w, w, Math.PI, 0); g.closePath(); g.fill(); };
+  switch (b.t) {
+    case 'shotgun': for (let i = -2; i <= 2; i++) { g.save(); g.translate(i * (6 + 6 * pr), Math.abs(i) * 5 + (i & 1) * 5 - 8); g.rotate(i * .07); cap(4.200, -6, 11, 1); cap(1.900, -4.500, 3, 1, '#fff'); g.restore(); } break;
+    case 'pulse': case 'blade': { const w = b.t === 'pulse' ? 34 : 28; for (const [lw, al, col] of [[13, .25, c], [6, .95, c], [2, 1, '#fff']]) { g.globalAlpha = al; g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.ellipse(0, 12, w, 20, 0, Math.PI * 1.14, Math.PI * 1.86); g.stroke(); } break; }
+    case 'mortar': case 'acid': g.globalAlpha = .28; g.beginPath(); g.arc(0, 0, 15, 0, TAU); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(0, 0, 8.500, 0, TAU); g.lineWidth = 4; g.strokeStyle = '#0c101c'; g.stroke(); g.fill(); g.fillStyle = '#fff'; g.globalAlpha = .8; g.beginPath(); g.arc(-2.500, -2.500, 2.400, 0, TAU); g.fill(); break;
+    case 'cloud': for (const [o, h] of [[-9, 6], [0, -8], [9, 10]]) { g.save(); g.translate(o, h); g.globalAlpha = .3; g.beginPath(); g.arc(0, 3, 8, 0, TAU); g.fill(); g.globalAlpha = 1; g.beginPath(); g.moveTo(0, -10); g.quadraticCurveTo(6.500, 0, 5, 5); g.arc(0, 5, 5, 0, Math.PI); g.quadraticCurveTo(-6.500, 0, 0, -10); g.fill(); g.restore(); } break;
+    case 'rail': cap(5, -20, 120, .35); cap(2.600, -18, 90, 1); break;
+    case 'drone': for (const o of [-10, 10]) { g.save(); g.translate(o, 0); cap(3.800, -10, 24, .95); cap(1.600, -8, 6, 1, '#fff'); g.restore(); } break;
+    default: cap(9, -18, 40, .26); cap(5, -15, 34, 1); cap(2.200, -13, 12, 1, '#fff');
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+if (window.ResizeObserver) new ResizeObserver(() => { if (ttl && (Math.abs(ttlEl.clientWidth - ttl.rw) > 1 || Math.abs(ttlEl.clientHeight - ttl.rh) > 1)) { ttlBuild(false); ttlDraw(); } }).observe(ttlEl);   // 화면 크기가 바뀌면 다시 짠다
+function ttlStep(dt) {
+  if (RM.matches || !dt) return;
+  ttl.fire.length = 0; ttlTick(Math.min(.05, dt)); ttlDraw();
+  for (const k of ttl.fire) if (ttl.wp[k] && ttl.wp[k].animate) ttl.wp[k].animate([{ transform: 'translateY(0)' }, { transform: 'translateY(6%)', offset: .2 }, { transform: 'translateY(0)' }], { duration: 240, easing: 'ease-out' });
+}
 /* ---------- 조작 ---------- */
 function resetUi() {
   vltEnd(false); cxEnd();
@@ -12947,7 +13108,8 @@ function frame(ts) {
     else if (S.pendingPact) { renderAll(); }   // 천칭이 쓰러짐: 거래 제안 창을 연다
   }
   if (drag && performance.now() - drag.at > 6000) endDrag(false);   // 신호가 끊긴 끌기 정리
-  draw(); hud(); updateChips();
+  if (ttlOn()) ttlStep(dt); else draw();   // 첫 화면 그림이 전장을 다 덮는 동안은 전장을 그리지 않는다
+  hud(); updateChips();
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
@@ -13010,6 +13172,7 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
 // 점검용
 window.__game = { start: startGame, get mode() { return mode; } };
+window.__ttl = { get s() { return ttl; }, draw: () => ttlDraw(), tick: (t) => { for (let i = 0; i < t * 30; i++) ttlTick(1 / 30); } };   // 점검용 (T65 tests/title_shots.py)
 window.__blk = { get cast() { return castFx; }, get ep() { return m3ep; }, get dm() { return m3dm; }, get list() { return m3ndL; }, fix: m3Fix };   // 점검용 (T45 tests/blk_shots.py)
 window.__shareBlob = () => buildShare();   // 점검용: 공유 이미지(PNG Blob)를 지금 상태로 만든다
 })();
