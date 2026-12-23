@@ -116,7 +116,7 @@ const WEAPONS = {
     desc: '정면 1레인의 적을 기지에 가까운 순서로 한 번에 관통' },
   pulse: { name: '펄스', dmg: 8, cd: 0.9, range: 0, lanes: 0, radius: 140, cap: 8, color: '#7af0c1',
     desc: '무기 주변 원형 범위의 적을 한 번에 타격. 맞은 적이 8명보다 적으면 한 명에게 피해가 더 몰림' },
-  mortar: { name: '박격포', dmg: 46, cd: 2.0, range: 1, lanes: 5, zone: { r: 2.5 }, blast: 72, cap: 8, color: '#ff9f5a',
+  mortar: { name: '박격포', dmg: 46, cd: 2.0, range: 1, lanes: 5, zone: { r: 2.5 }, blast: 72, blP: 0.5, cap: 8, color: '#ff9f5a',
     desc: '무기를 둘러싼 넓은 원 안에서 기지에 가장 가까운 적에게 폭발탄' },
   tesla: { name: '전격기', dmg: 10.5, cd: 0.7, range: 0.55, lanes: 1, chain: 2, cap: 6, capSk: 1, color: '#b9a2ff',
     desc: '3레인 안의 가까운 적을 공격하고 주변 2마리에게 연쇄' },
@@ -166,7 +166,7 @@ const PARTS = {
   lanes:  { name: '측면 포신', abbr: '측면', ws: ['blaster', 'shotgun', 'laser', 'tesla'], min: 3, v: [0, 0, 0, 1], w: [0, 0, 0, 32], ap: (s, v, w) => { s.lanes += v; s.dmgPct += w / 100; }, d: (v, w) => `공격 사거리가 양옆 ${v}레인씩 넓어짐` + (w ? `, 공격력 +${w}%` : '') },
   area:   { name: '범위 증폭기', abbr: '증폭', ws: ['pulse', 'mortar', 'acid', 'blade', 'cloud'], min: 0, v: [5.2, 10.3, 19, 43], ap: pct('areaPct'), d: v => `파동·폭발·웅덩이·칼·비의 피해 범위 +${v}%` },
   knock:  { name: '충격탄', abbr: '밀침', ws: ['shotgun', 'pulse'], min: 0, v: [2.35, 5.1, 12.4, 18.5], w: [0,0,0,33], ap: (s, v, w) => { s.knock += v; s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞은 적을 뒤로 밀어냄 (세기 ${v}, 보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 누적 제어 내성으로 꺾여 전설은 둘째 옵션
-  frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [5.2,9.7,19.5,33], w: [70, 95, 130, 180], x: [0, 0, 0, 40], ap: (s, v, w, x) => { s.freeze = 1 - (1 - s.freeze) * (1 - v / 100); s.frzAmp += w / 100; s.onIce += (x || 0) / 100; }, d: (v, w, x) => `맞힐 때 ${v}% 확률로 ${FRZ_T}초 얼림 (보스는 절반. 산성 분사기는 웅덩이 안의 적), 이 무기의 얼림 시간 +${w}%` + (x ? `, 얼린 적에게 주는 피해 +${x}%` : '') },   // T39: 둔화 대신 얼림을 약하게 걸고 키우기. 내성으로 꺾여 전설은 셋째 옵션 얼린 적 추가 피해(onIce, 사용자: 공격력 대신)
+  frost:  { name: '냉각탄', abbr: '냉각', min: 0, v: [5.2,9.7,19.5,33], w: [70, 95, 130, 180], x: [0, 0, 0, 40], ap: (s, v, w, x) => { s.freeze = 1 - (1 - s.freeze) * (1 - v / 100); s.frzAmp += w / 100; s.onIce += (x || 0) / 100; }, d: (v, w, x) => `맞힐 때 ${v}% 확률로 ${FRZ_T}초 얼림 (보스는 절반. 산성 분사기는 웅덩이 안의 적, 칼은 벨 때만), 이 무기의 얼림 시간 +${w}%` + (x ? `, 얼린 적에게 주는 피해 +${x}%` : '') },   // T39: 둔화 대신 얼림을 약하게 걸고 키우기. 내성으로 꺾여 전설은 셋째 옵션 얼린 적 추가 피해(onIce, 사용자: 공격력 대신)
   stun:   { name: '충격 장치', abbr: '기절', ws: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'drone'], min: 0, v: [9.5, 21, 49, 82], w: [0,0,0,25], ap: (s, v, w) => { s.stun = 1 - (1 - s.stun) * (1 - v / 100); s.dmgPct += (w || 0) / 100; }, d: (v, w) => `맞힐 때 ${v}% 확률로 0.8초 기절 (보스는 절반)` + (w ? `, 공격력 +${w}%` : '') },   // T33c2: 확률 상한이라 전설은 둘째 옵션   // 상한 무기는 펄스(한 번에 여럿)
   kboom:  { name: '연쇄 폭발', abbr: '연폭', min: 2, v: [0, 0, 25.6, 68], ap: pct('deathBoom'), d: v => `이 무기로 처치한 적이 폭발해 주변에 공격력의 ${v}% 피해` },
   // 새 파츠 (T33b): 무엇에 반응하는 기능
@@ -1188,7 +1188,7 @@ function stats(w) {
   s.radius = (d.radius || 0) * (rg + s.areaPct);
   if (s.iai) { s.cd *= BLD.iaCd; s.radius *= BLD.iaR; }   // 기 모으기 (칼 발도)
   if (s.hvy) s.cd *= DRN.hvCd;   // 대형 기체 (드론 모함)
-  s.blast = (d.blast || 0) * (rg + s.areaPct) * (s.dk ? CLD.dkR : 1);   // dk: 먹구름 (구름)
+  s.blast = (d.blast || 0) * Math.pow(rg + s.areaPct, d.blP || 1) * (s.dk ? CLD.dkR : 1);   // dk: 먹구름 (구름). blP: 박격포의 폭발은 범위 +N% 가 넓이로 듣는다 (반지름은 제곱근, T53d3)
   s.capOn = !!d.cap && (!d.capSk || s.arc > 0 || s.ball > 0 || s.kam > 0 || s.bmb > 0);   // 화면용: 이 무기에 제한이 걸리는 범위 공격이 있다
   s.cap = d.cap ? d.cap + s.spread : CAP_NONE;
   s.capBig = s.cap < CAP_NONE ? s.cap * BIG_CAP : CAP_NONE;   // 간격 스킬의 큰 한 방 (T10c)
@@ -2921,6 +2921,7 @@ function bladeFire(w, slot, st) {
   if (!list.length) return false;
   w.n++; w.kc = (c + 1) % 3;
   capPick(list, st.cap);
+  if (c === 2 && st.freeze) st = Object.assign({}, st, { freeze: 0 });   // 냉각탄은 벨 때만 (T53d3: 한 번에 여럿을 빨리 때려 다른 무기의 1.5배로 얼렸음)
   if (st.bdn) { w.bdC = Math.min(BLD.bdN, (w.bdE > S.t ? w.bdC || 0 : 0) + 1); w.bdE = S.t + BLD.bdT; }   // 칼춤
   const d = st.dmg * (c === 2 ? BLD.thM * (1 + BLD.sk * st.skw) : 1) * grpM(st, list.length);
   for (const e of list) bladeHit(e, d, st);
