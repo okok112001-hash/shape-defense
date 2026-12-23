@@ -2617,13 +2617,13 @@ const PARTS = {
     d: (v, w) => `양옆 무기 칸의 공격력 +${v}% · 이 무기 공격력 +${w}% (무기마다 하나)` },
   // 여러 수치를 함께 바꾸거나 독특한 효과가 있는 파츠
   heavy:  { name: '중화기 개조',     min: 2, v: [48, 48, 48, 106], ap: (s, v) => { s.dmgPct += v / 100; s.rateM *= 0.85; }, d: v => `공격력 +${v}%, 공격 속도 -15%` },
-  light:  { name: '경량 프레임',     min: 1, v: [20.5, 20.5, 36, 70],  ap: (s, v) => { s.ratePct += v / 100; s.bossM *= 0.7; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -30%` },
+  light:  { name: '경량 프레임',     min: 1, v: [17, 17, 29, 69],  ap: (s, v) => { s.ratePct += v / 100; s.bossM *= 0.8; }, d: v => `공격 속도 +${v}%, 보스와 대형 적(육각형)에게 주는 피해 -20%` },
   glass:  { name: '유리 대포',       min: 1, v: [0, 12.5, 27, 68],  ap: (s, v) => { s.dmgPct += v / 100; s.rangeM *= 0.85; }, d: v => `공격력 +${v}%, 사거리와 피해 범위 -15%` },
   big:    { name: '대구경 포신',     min: 1, v: [0, 8, 16.5, 40],   ap: (s, v) => { s.rangePct += v / 100; s.dmgPct += v / 200; }, d: v => `사거리와 피해 범위 +${v}%, 공격력 +${v / 2}%` },
   ember:  { name: '발화 장치',       min: 0, v: [3.8, 6.8, 10.5, 16], w: [15, 25, 40, 60], ap: (s, v, w) => { s.ign += v / 100; s.burnAmp += w / 100; }, d: (v, w) => `맞은 적에게 3초 화상 (초당 공격력의 ${v}%), 이 무기의 화상 피해·시간 +${w}%` },   // T39: 약하게 걸고 키우기 (냉각수 탱크는 지움)
   gamble: { name: '도박사의 주사위', one: 1, min: 1, v: [0, 182, 215, 300], ap: mx('gamble'), d: v => `공격할 때마다 피해가 50%~${v}% 사이에서 무작위로 결정 (무기마다 하나)` },
   ramp:   { name: '과열 엔진',       min: 2, v: [0, 0, 23.5, 66],    ap: pct('ramp'),    d: v => `쉬지 않고 공격하면 공격 속도가 점점 올라 최대 +${v}%` },
-  spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [2, 2, 3, 6], x: [0, 0, 1, 3.5], ap: (s, v, w, x) => { s.spread += v; s.grp += (x || 0) / 100; }, d: (v, w, x) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (x ? `, 한 번에 맞힌 적 하나마다 피해 +${x}% (최대 ${GRP.n}명)` : '') + ' (범위 무기 전용)' },   // T47k (사용자 2026-12-18): 희귀 개수만, 영웅·전설은 개수 + 한 번에 맞힌 적 수 옵션 (grpM)
+  spread:  { name: '다중 타격기', abbr: '타격', min: 1, area: 1, v: [2, 2, 3, 6], x: [0, 0, 0, 3.5], ap: (s, v, w, x) => { s.spread += v; s.grp += (x || 0) / 100; }, d: (v, w, x) => `범위 공격이 한 번에 때리는 적 +${v}마리` + (x ? `, 한 번에 맞힌 적 하나마다 피해 +${x}% (최대 ${GRP.n}명)` : '') + ' (범위 무기 전용)' },   // T47k (사용자 2026-12-18): 희귀 개수만, 영웅·전설은 개수 + 한 번에 맞힌 적 수 옵션 (grpM)
   // 무기 묶음의 기능 (T33c, 예전 무기 전용 증강에서)
   multi:  { name: '다연장 총열', abbr: '다연', ws: ['blaster', 'shotgun', 'drone'], min: 2, v: [0, 0, 1, 2], w: [0, 0, 27, 34], ap: (s, v, w) => { s.shots += v; s.shotMul = Math.max(s.shotMul, w / 100); }, d: (v, w) => `탄 ${v}발 추가 발사 (추가 탄 피해 ${w}%)` },
   pierce: { name: '관통 탄심', abbr: '관통', ws: ['blaster', 'shotgun', 'rail', 'drone'], min: 1, v: [0, 1, 1, 2], w: [0,83,66,45], ap: (s, v, w) => { s.pierce += v; s.pkP = Math.max(s.pkP || 0, 1 - w / 100); s.pk = s.pkP; }, d: (v, w) => `탄이 적 ${v}마리를 더 관통 (관통할 때마다 피해 -${w}%. 스나이퍼는 표적 뒤 일직선)` },
@@ -2750,7 +2750,7 @@ const PART_FIT = {
 // PART_FIT 끝
 // AUG_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const AUG_FIT = {
-  a_mob: ['pulse', 'tesla', 'acid'],
+  a_mob: ['blaster', 'pulse', 'tesla', 'acid', 'cloud'],
   a_boss: ['rail', 'blade'],
   a_close: ['blaster', 'shotgun', 'pulse', 'mortar', 'tesla', 'blade', 'drone'],
   a_far: ['laser', 'rail', 'cloud'],
@@ -2769,7 +2769,7 @@ const AUGS = {
   a_rate: { name: '속사',     abbr: '속사', min: 0, for: 'all', v: [6, 15, 29.5, 65],  ap: pct('ratePct'), d: v => `공격 속도 +${v}%` },
   a_crit: { name: '정밀 타격', abbr: '정밀', min: 0, max: 2, for: 'all', v: [10.5, 21, 31, 31], w: [0, 0, 30, 30], ap: (s, v, w) => { s.crit += v / 100; s.critDmg += (w || 0) / 100; }, d: (v, w) => `치명타 확률 +${v}%` + (w ? `, 치명타 피해 +${w}%` : '') },   // T17q: 영웅 55 → 40 + 치명타 피해
   a_critd: { name: '예리한 날', abbr: '치피', min: 0, for: 'all', v: [37, 62, 105, 183], w: [6, 10.5, 18, 34], ap: (s, v, w) => { s.critDmg += v / 100; s.crit += w / 100; }, d: (v, w) => `치명타 피해 +${v}%, 치명타 확률 +${w}%` },   // 치명타는 정밀 타격과 서로를 둘째 옵션으로 (T33b)
-  a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [13, 27, 55, 140], ap: pct('mobPct'),  d: v => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%` },
+  a_mob:  { name: '제압 사격', abbr: '제압', min: 0, for: 'all', v: [7.5, 15, 30, 65], w: [4, 8, 15, 36], ap: (s, v, w) => { s.mobPct += v / 100; s.dmgPct += w / 100; },  d: (v, w) => `일반 적(보스·대형 제외)에게 주는 피해 +${v}%, 공격력 +${w}%` },   // 둘째 옵션 공격력 (사용자 2026-12-23, T53d3: 보스가 마지막에 새는 평소 웨이브에서 거의 안 들어서)
   a_boss:  { name: '대물 사격', abbr: '대물', min: 0, for: 'all', v: [14.5, 25, 46, 103], ap: pct('bossPct'), d: v => `보스와 대형 적(육각형)에게 주는 피해 +${v}%` },
   a_close: { name: '근접 사격', abbr: '근접', min: 0, for: 'all', v: [10.5, 20.5, 40, 102], ap: pct('closePct'), d: v => `기지 가까이 온 적에게 피해 +${v}%` },
   a_exec:  { name: '처형', abbr: '처형', min: 0, max: 2, for: 'all', v: [26, 58, 161, 161], ap: pct('execPct'), d: v => `체력 50% 이하인 적에게 피해 +${v}%` },
@@ -8742,20 +8742,20 @@ function wShape(type, a, c) {
     case 'shotgun': return `<polygon points="3,5 21,5 15,21 9,21" ${a}/><path d="M8.5 5l1.8 16M15.5 5l-1.8 16" stroke="${c}" stroke-width="1.2"/>`;
     case 'laser': return `<rect x="9" y="2" width="6" height="20" rx="1" ${a}/><path d="M12 5.5v13" stroke="${c}" stroke-width="1.6"/>`;
     case 'pulse': return `<circle cx="12" cy="12" r="9.5" ${a}/><circle cx="12" cy="12" r="4" fill="${c}"/>`;
-    case 'mortar': return `<polygon points="6.5,19.5 13.5,4 18,6 11,21" ${a}/><path d="M3 21.5h18M14.5 12l5 9.5" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/><circle cx="17.5" cy="2.8" r="1.6" fill="${c}"/>`;
+    case 'mortar': return `<polygon points="6.5,19.5 13.5,4 18,6 11,21" ${a}/><path d="M3 21.5h18M15.500 13.900l4 7.600" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/><circle cx="17.5" cy="2.8" r="1.6" fill="${c}"/>`;
     case 'tesla': return `<polygon points="14,2 5,13.5 11,13.5 9,22 19,9.5 13,9.5" ${a}/>`;
     case 'rail': return `<polygon points="12,2 15.5,10 15.5,22 8.5,22 8.5,10" ${a}/><path d="M12 8v11M3.5 17l5-3.5M20.5 17l-5-3.5" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
     case 'acid': return `<path d="M12 2.5C16.5 8 19 11.5 19 15a7 7 0 0 1-14 0c0-3.5 2.5-7 7-12.5z" ${a}/><circle cx="9.5" cy="15.5" r="1.9" fill="${c}"/>`;
     case 'blade': return `<path d="${KAL.b}" ${a}/><path d="${KAL.g}" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>`;
-    case 'drone': return `<path d="${DRO.a}" stroke="${c}" stroke-width="3"/><path d="${DRO.r}" ${a}/><path d="${DRO.b}" ${a}/><path d="M9.700 13.400L12 10.900L14.300 13.400" fill="none" stroke="${c}" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case 'drone': return `<path d="${DRO.a}" stroke="${c}" stroke-width="3" stroke-linecap="butt"/><path d="${DRO.r}" ${a}/><path d="${DRO.b}" ${a}/><path d="M9.700 13.400L12 10.900L14.300 13.400" fill="none" stroke="${c}" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>`;
     case 'cloud': return `<path d="${CLDP}" ${a}/><path d="M7.4 18.2L6 21.6M12.4 18.2L11 21.600M17.4 18.2L16 21.600" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
   }
   return '';
 }
 // 드론 (T53c4): 위에서 본 네 날개 드론. a 팔, r 날개의 네모 보호틀 넷, b 몸, s 윤곽 (둥근 날개·가는 다리·가운데 점은 날벌레로 읽혀 네모로, 사용자 2026-12-23)
 const SQR = (x, y, h, r) => `M${x - h + r} ${y - h}h${2 * (h - r)}a${r} ${r} 0 0 1 ${r} ${r}v${2 * (h - r)}a${r} ${r} 0 0 1-${r} ${r}h-${2 * (h - r)}a${r} ${r} 0 0 1-${r}-${r}v-${2 * (h - r)}a${r} ${r} 0 0 1 ${r}-${r}z`;   // 모서리가 둥근 정사각형 (가운데, 반 변, 모서리)
-const DRO = { a: 'M6.500 6.500L9 9M17.500 6.500L15 9M6.500 17.500L9 15M17.500 17.500L15 15', r: [[4.6, 4.6], [19.4, 4.6], [4.6, 19.4], [19.4, 19.4]].map(([x, y]) => SQR(x, y, 3.250, 1.5)).join(''), b: SQR(12, 12, 4.500, 1.5),
-  s: 'M5.500 7.700L16.300 18.500L18.500 16.300L7.700 5.500ZM18.500 7.700L7.700 18.500L5.500 16.300L16.300 5.500Z' };
+const DRO = { a: 'M7 7L8.200 8.200M17 7L15.800 8.200M7 17L8.200 15.800M17 17L15.800 15.800', r: [[4.2, 4.2], [19.8, 4.2], [4.2, 19.8], [19.8, 19.8]].map(([x, y]) => SQR(x, y, 3.200, 1.4)).join(''), b: SQR(12, 12, 4.200, 1.4),
+  s: 'M7.700 5.500L18.500 16.300L16.300 18.500L5.500 7.700ZM18.500 7.700L7.700 18.500L5.500 16.300L16.300 5.500Z' };
 const CLDP = 'M6.300 15.300A4.600 4.600 0 0 1 5.200 6.300A6.700 6.700 0 0 1 17.700 5.200A5.200 5.200 0 0 1 18.300 15.300Z';   // 구름 (T53c5)
 // 칼 (T53c3): b 날, g 날밑과 손잡이, s 날 + 손잡이의 윤곽 (칼끝이 오른쪽 위)
 const KAL = { b: 'M21.500 2.500C21.300 9 16.500 14.800 9.300 18L6.200 14.900C11.500 12.200 16.800 8 21.500 2.500Z', g: 'M4.600 13.200L10.900 19.500M6.700 17.300L2.800 21.200',
@@ -8778,7 +8778,7 @@ function wOutline(type, a) {
   return '';
 }
 /* 진화 무기 그림 (T53c-그림): 무기마다 형태 둘. 윤곽부터 그 형태의 대표 능력 모양이라 26px 칸에서도 갈린다. 24x24 좌표(살짝 넘쳐도 됨).
-   o·o2·u 몸(선 + 옅은 면) · s 그늘 면 · k 꽉 찬 면(kk: 윤곽 빛에도 듦) · r 굵은 선 · l 안쪽 선 · bg 옅은 바탕 · dk 짙은 구멍 · w 흰 반짝임 · of 몸을 이 진하기로만(선 없이) · y 아랫면(대장간 모루에 닿는 곳).
+   u·o·o2 몸(선 + 옅은 면. 뒤에서 앞으로 쌓여 앞의 것이 뒤의 것을 가림) · s·s2 는 o·o2 의 그늘 면 · k 꽉 찬 면(kk: 윤곽 빛에도 듦) · r 굵은 선(몸 뒤, rt 면 몸 앞) · l 안쪽 선 · bg 옅은 바탕 · dk 짙은 구멍 · w 흰 반짝임 · of 몸을 이 진하기로만(선 없이) · y 아랫면(대장간 모루에 닿는 곳).
    여기 없는 무기는 기본 도형에 한 겹 두른 예전 그림을 쓴다. 캡처 python tests/form_shots.py */
 const WEVO = (() => {
   const P2 = (r, a, x = 12, y = 12) => `${(x + r * Math.cos(a)).toFixed(1)} ${(y + r * Math.sin(a)).toFixed(1)}`;
@@ -8820,7 +8820,7 @@ const WEVO = (() => {
   ],
   blade: [   // 칼 (T53c3)
     { y: 23.8, o: 'M1.400 23.800C.6 22.800 .2 21.600 .3 20.400C4.400 18.200 7.200 15.600 9.300 12.600L13.200 15.800C10.400 19.600 6.400 22.600 1.400 23.800Z', s: 'M1.400 23.800C.9 23.200 .6 22.600 .4 21.900C5 20.200 8.600 17.600 11.300 14.300L13.200 15.800C10.400 19.600 6.400 22.600 1.400 23.800Z', r: [['M12.300 3.800L19.300 8.800', 2.600], ['M16.300 5.600L20.800 1.500', 3.600]], k: 'M10.300 11.300C11.800 9.400 13.200 7.400 14.300 5.400L17.400 7.600C16.500 9.900 15.400 12.200 14 14.500ZM5.600 .8Q6.500 5.300 11 6.200Q6.500 7.100 5.600 11.600Q4.700 7.100 .2 6.200Q4.700 5.300 5.600 .8Z', kk: 1 },   // 발도: 칼집에서 막 뽑히는 칼과 번쩍임
-    { y: 23, o: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L6.200 14.800C12 11.200 17.800 7 22.8 .8Z', o2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L17.800 14.800C12 11.200 6.200 7 1.200 .8Z', s: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L7.500 16.200C14 12.600 19.200 8.200 22.8 .8ZM1.200 .8C2 8 7.400 13.600 15.200 17.600L16.500 16.200C10 12.600 4.800 8.200 1.200 .8Z', r: [['M4.600 13.800L9.800 19M19.400 13.800L14.200 19', 2.3], ['M6.800 17L2.400 21.600M17.200 17L21.600 21.600', 2.8]] },   // 난무: 엇갈린 두 자루
+    { y: 23, o: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L6.200 14.800C12 11.200 17.800 7 22.8 .8Z', o2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L17.800 14.800C12 11.200 6.200 7 1.200 .8Z', rt: 1, s: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L7.500 16.200C14 12.600 19.200 8.200 22.8 .8Z', s2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L16.500 16.200C10 12.600 4.800 8.200 1.200 .8Z', r: [['M4.600 13.800L9.800 19M19.400 13.800L14.200 19', 2.3], ['M6.800 17L2.400 21.600M17.200 17L21.600 21.600', 2.8]] },   // 난무: 엇갈린 두 자루
   ],
   drone: [   // 드론 (T53c4)
     { y: 23.6, o: DART(12, 6.3, 1.02) + DART(4.4, 16, .92) + DART(19.6, 16, .92), s: DART(12, 6.3, 1.02, 1) + DART(4.4, 16, .92, 1) + DART(19.6, 16, .92, 1), r: [['M12 14V18.500M4.400 21.500V22.500M19.600 21.500V22.500', 2]] },   // 편대: 쐐기꼴로 줄지어 나는 날쌘 드론 셋
@@ -8836,10 +8836,12 @@ function evoArt(type, j, c, ink) {   // c: 무기 색, ink: 대장간 장면용 
   const g = WEVO[type][j], O = [g.u, g.o, g.o2].filter(Boolean), RC = 'stroke-linecap="round"';
   const pa = (d, x) => (d ? `<path d="${d}" ${x}/>` : ''), st = (d, q, x) => `<path d="${d}" fill="none" stroke-width="${+q.toFixed(1)}" ${x}/>`;
   const sil = (col, q, op) => `<g stroke="${col}" fill="${ink ? col : 'none'}" opacity="${op}">${ink ? pa(g.bg, `stroke-width="${q}"`) : ''}${O.map((d) => pa(d, `stroke-width="${q}"`)).join('')}${g.kk ? pa(g.k, `stroke-width="${+(ink ? q - .6 : q - 1.6).toFixed(1)}"`) : ''}${(g.r || []).map(([d, w]) => st(d, w + q - 1.7, RC)).join('')}</g>`;
-  return `<g stroke-linejoin="round">${ink ? sil(c, 5.6, .45) + sil('#0c101c', 3.6, 1) + O.map((d) => pa(d, 'fill="#1b2238"')).join('') : sil(c, 4.6, .26) + [...O, g.bg].map((d) => pa(d, 'fill="var(--panel)"')).join('')}`
-    + pa(g.bg, `fill="${c}" fill-opacity="${ink ? .3 : .2}"`) + (g.r || []).map(([d, w]) => st(d, w, `stroke="${c}" ${RC}`)).join('')
-    + O.map((d) => pa(d, `fill="${c}" fill-opacity="${g.of || (ink ? .55 : .3)}"`)).join('') + pa(g.s, `fill="${c}" fill-opacity=".34"`)
-    + (g.of ? '' : O.map((d) => st(d, 1.6, `stroke="${c}"`)).join('')) + (g.l || []).map(([d, w]) => st(d, w, `stroke="${c}" ${RC}`)).join('')
+  // 부품은 뒤에서 앞으로(굵은 선 r → u → o → o2) 한 겹씩 불투명하게 쌓는다: 앞 부품이 뒤 부품의 선과 면을 가린다. rt 면 굵은 선이 맨 앞
+  const base = ink ? '#1b2238' : 'var(--panel)', bars = (g.r || []).map(([d, w]) => st(d, w, `stroke="${c}" ${RC}`)).join('');
+  const part = (d, sh) => (d ? pa(d, `fill="${base}"`) + pa(d, `fill="${c}" fill-opacity="${g.of || (ink ? .55 : .3)}"`) + pa(sh, `fill="${c}" fill-opacity=".34"`) + (g.of ? '' : st(d, 1.6, `stroke="${c}"`)) : '');
+  return `<g stroke-linejoin="round">${ink ? sil(c, 5.6, .45) + sil('#0c101c', 3.6, 1) : sil(c, 4.6, .26) + pa(g.bg, `fill="${base}"`)}`
+    + pa(g.bg, `fill="${c}" fill-opacity="${ink ? .3 : .2}"`) + (g.rt ? '' : bars) + part(g.u) + part(g.o, g.s) + part(g.o2, g.s2) + (g.rt ? bars : '')
+    + (g.l || []).map(([d, w]) => st(d, w, `stroke="${c}" ${RC}`)).join('')
     + pa(g.k, `fill="${c}"`) + pa(g.dk, 'fill="#12182a"') + pa(g.w, 'fill="#fff" fill-opacity=".85"') + '</g>';
 }
 const evN = (w) => (w && w.evo ? (w.form === 1 ? 2 : 1) : 0);   // icon 의 셋째 인자: 0 진화 전, 1·2 = 첫째·둘째 형태

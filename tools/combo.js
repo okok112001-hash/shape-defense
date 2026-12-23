@@ -15,6 +15,7 @@
    사용: node tools/combo.js [--n 120] [--pick 1] [--g 2] [--seeds 4] [--wn 10] [--from 1] [--tag 이름]
            --pick 2 = 칸마다 후보 둘 중 그 무기에 값이 큰 것 (잘 맞는 것을 고르는 플레이어)
          node tools/combo.js --one                  빌드 대신 항목을 하나씩 (대응표의 값이 시험장에서도 맞나. 조합 검사가 이 결과를 읽어 '하나씩의 차이'와 '합칠 때의 차이'를 나눔)
+         node tools/combo.js --one --ids a_mob,light   그 항목만 다시 재서 combo_one.json 의 줄을 바꿈 (T53d3)
          node tools/combo.js --show [--one | --tag 이름]     측정 없이 표만
    결과: tools/combo[_이름].json · combo_report[_이름].txt */
 const { Worker, isMainThread, parentPort } = require('worker_threads');
@@ -158,7 +159,8 @@ if (isMainThread && require.main === module) {
     const rows = [], jobs = [], seeds = Array.from({ length: o.seeds }, (_, i) => i + 1);
     if (ONE) {   // 맨 무기(none)는 팀마다 한 번만
       o.from = 0; const base = {};
-      oneBuilds(C, N, o.g).forEach((q, i) => { rows.push({ i, id: q.id, ti: q.ti, b: q.b, m: {} }); for (const arm of ['none', 'real', 'sum']) if (arm !== 'none' || base[q.ti] == null) { if (arm === 'none') base[q.ti] = i; jobs.push({ i, arm, b: q.b, wn: o.wn, seeds }); } });
+      const IDS = arg('ids') ? arg('ids').split(',') : null;
+      oneBuilds(C, N, o.g).filter((q) => !IDS || IDS.includes(q.id)).forEach((q, i) => { rows.push({ i, id: q.id, ti: q.ti, b: q.b, m: {} }); for (const arm of ['none', 'real', 'sum']) if (arm !== 'none' || base[q.ti] == null) { if (arm === 'none') base[q.ti] = i; jobs.push({ i, arm, b: q.b, wn: o.wn, seeds }); } });
     } else for (let i = o.from; i < o.from + o.n; i++) { const b = build(C, N, i, o); rows.push({ i, b, m: {} }); for (const arm of ARMS) jobs.push({ i, arm, b, wn: o.wn, seeds }); }
     let next = 0, done = 0; const t0 = Date.now();
     for (let q = 0; q < Math.min(os.cpus().length, jobs.length); q++) {
@@ -169,6 +171,7 @@ if (isMainThread && require.main === module) {
         if (done % 40 === 0) process.stderr.write(`[${done}/${jobs.length}] ${((Date.now() - t0) / 60000).toFixed(1)}분\n`);
         if (done === jobs.length) {
           if (ONE) for (const r of rows) if (r.m.none == null) r.m.none = rows.find((x) => x.ti === r.ti && x.m.none != null).m.none;
+          if (ONE && arg('ids') && fs.existsSync(F)) { const old = JSON.parse(fs.readFileSync(F, 'utf8')).rows, has = new Set(rows.map((r) => r.id + r.ti)); rows.push(...old.filter((r) => !has.has(r.id + r.ti))); }
           const J = { at: new Date().toLocaleDateString('sv'), one: ONE || undefined, o, rows }; fs.writeFileSync(F, JSON.stringify(J) + '\n'); out(J); }
         feed();
       });
