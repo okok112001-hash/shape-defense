@@ -38,6 +38,8 @@ async def run(b, TH):
     async def tap(sel_):
         await pg.tap(sel_); await pg.wait_for_timeout(200)
     has = lambda sel_: ev(f"!!document.querySelector({sel_!r})")
+    if await ev("!!document.querySelector('[data-act=pickGo]')"):   # 시작 무기 고르기
+        await pg.tap('[data-act=pickRnd]'); await pg.wait_for_timeout(300); await pg.tap('[data-act=pickGo]'); await pg.wait_for_timeout(600)
     # 정비로: 적을 다 나오게 하고 지운다. 무기 다섯, 파츠 몇 개
     await ev("(()=>{const S=Core.S;S.cheat.god=true;})()")
     await ev("""(()=>{const S=Core.S;Core.test.endWave();S.gold=1e6;
