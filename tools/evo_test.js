@@ -2791,7 +2791,7 @@ Core.seed(null);
   const DT = 1 / 60, B = Core.BLD, near = (a, b, m) => assert(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), `${m}: ${a} ≠ ${b}`), lost = (e) => e.maxHp - e.hp;
   const run = (t, f) => { for (let i = 0; i < Math.round(t * 60); i++) { Core.step(DT); if (f) f(i * DT); } };
   const mk = (sk) => { game(1); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; const w = put('blade', 2, 100, !!sk); if (sk) w.sk = Object.assign({}, sk); Core.dirty(w); const st = Core.stats(w); st.crit = 0; w.cd = 99; return { S, w, st, D: st.dmg, go: () => { w.cd = 0; Core.step(DT); w.cd = 99; } }; };
-  const far = 9e12, foe = (x, y, o) => foe2(x, y, Object.assign({ hp: far, maxHp: far }, o || {}));
+  const far = 9e10, foe = (x, y, o) => foe2(x, y, Object.assign({ hp: far, maxHp: far }, o || {}));
   // 공격 한 번에 동작 하나: 왼쪽 → 오른쪽 → 찌르기. 베기는 앞쪽 반원, 찌르기는 정면 레인 길게
   { const { S, w, st, D, go } = mk(); const nr = foe(250, 430), side = foe(340, 470), up = foe(250, 260), out = foe(250, 90); const L = [nr, side, up, out], hp = () => L.map(lost); const seen = [];
     for (let i = 0; i < 6; i++) { S.fx.length = 0; const a = hp(); go(); const f = S.fx.find((q) => q.k === 'slash' || q.k === 'thr'); seen.push(f.k === 'thr' ? 'T' : f.s > 0 ? 'L' : 'R'); const d = hp().map((v, j) => v - a[j]); near(d[0], D * (f.k === 'thr' ? B.thM : 1), '앞의 적'); near(d[1], f.k === 'thr' ? 0 : D, '옆의 적'); near(d[2], f.k === 'thr' ? D * B.thM : 0, '먼 적은 찌르기만'); assert(!d[3], '사거리 밖'); }
