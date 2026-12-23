@@ -2069,7 +2069,7 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
   T.tune('BAL.bossHp', 1); const hp1 = T.boss('giant') && S.pendingBoss; assert(hp1, '거대체');
   T.tuneReset(); assert(Core.WARN_T === 3 && Core.AB_WARN === 4 && Core.JUMBLE.first === 1.5 && Core.BAL.bossHp === 2.431, '모두 기본값으로');
   T.tune('JUMBLE.every', 20); T.tune('BAL.hpK', 200);
-  Core.newGame(520); assert(Core.JUMBLE.every === 14 && Core.BAL.hpK === 321 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
+  Core.newGame(520); assert(Core.JUMBLE.every === 14 && Core.BAL.hpK === 350 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
 }
 ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
 {

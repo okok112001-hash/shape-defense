@@ -108,7 +108,7 @@ if (isMainThread && require.main === module && process.argv[2] === 'table') {
   const sk = N.o.skN; L.push('', `스킬: 무기 하나를 찍은 것으로 바꾼 팀 배수 6점 ${f(sk.a.m).toFixed(3)} (형태 ${sk.a.n}), 10점 ${f(sk.b.m).toFixed(3)} (형태 ${sk.b.n}), 다섯 자루로 5제곱`);
   // 적 체력 식의 안 (BAL.hpMul 의 계수): 1.2 (1 + (t/K)^3.1)^0.9 e^(a t + (t/3000)^2)
   const hpF = (q) => (n) => { const t = N.C.PREP.span * (n - 0.5); return q.c * Math.pow(1 + Math.pow(t / q.K, 3.1), 0.9) * Math.exp(q.a * t + Math.pow(t / 3000, 2)); };
-  const cur = { nm: '지금', c: 1.2, K: 321, a: 0.0013 }, base = hpF(cur), WN = [3, 5, 8, 10, 12, 15, 20, 25, 30, 35, 40];
+  const cur = { nm: '지금', c: 1.2, K: 350, a: 0.0014 }, base = hpF(cur), WN = [3, 5, 8, 10, 12, 15, 20, 25, 30, 35, 40];
   for (const n of [1, 10, 40]) if (Math.abs(base(n) / N.hp(n) - 1) > 1e-6) console.error('식이 core 와 다름', n);
   const CS = [cur].concat(JSON.parse(arg('cand', '[]')));
   // 벽: 개편 전 팀이 웨이브 w0 에서 갖던 여유와 같아지는 웨이브 (사람은 모델보다 몇 배 세므로 절대값 대신 이것을 본다)
