@@ -759,7 +759,8 @@ const ITIC = (() => {
     return sl(sp, k, 2.700) + sl(kn, k, 3.700) + sl(sp, c, .950) + sl(kn, c, 1.700) + `<circle cx="12" cy="12.200" r="2.050" fill="${c}" stroke="${k}" stroke-width="1.250"/>`;
   };
   const JAR = 'M8.300 6.500C4.900 8.600 3.300 11.400 3.300 14.500c0 4.400 2.900 7.500 6.700 7.500h4c3.800 0 6.700-3.100 6.700-7.500 0-3.100-1.600-5.900-5-8z', MSK = 'M3.800 4.500C8 2.800 16 2.800 20.200 4.500c.8 7.500-2.200 14.200-8.200 17.500C6 18.700 3 12 3.800 4.500z', BKK = 'M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1 3-1.900 7-1.900 10-1V5.500c-3-.9-7-.9-10 1z', CATH = 'M4.500 2.500 9 6.500h6l4.500-4V13.500c0 5-3.200 8.500-7.500 8.500s-7.500-3.500-7.500-8.500z',   // 골동품 (임시)
-    DLL = 'M9.700 9.200 2.500 10.300v3.400l6.200-.5L6.500 22h11l-2.200-8.800 6.200.5v-3.400l-7.200-1.100z', SCR = 'M2.500 11h19v3.300l-4-.4-.500 5.600-2.500-1.500-2.500 2-2.500-2-2.500 1.500-.500-5.600-4 .4z', EGG = 'M12 1.600c4.600 0 7.800 6.700 7.800 11.700a7.800 8.700 0 0 1-15.600 0C4.200 8.300 7.400 1.600 12 1.600z';
+    DLL = 'M9.700 9.200 2.500 10.300v3.400l6.200-.5L6.500 22h11l-2.200-8.800 6.200.5v-3.400l-7.200-1.100z', SCR = 'M2.500 11h19v3.300l-4-.4-.500 5.600-2.500-1.500-2.500 2-2.500-2-2.500 1.500-.500-5.600-4 .4z', EGG = 'M12 1.600c4.600 0 7.800 6.700 7.800 11.700a7.800 8.700 0 0 1-15.600 0C4.200 8.300 7.400 1.600 12 1.600z',
+    MAG = 'M4 2.500h5.200V13.500a2.800 2.800 0 0 0 5.600 0V2.500H20V13.500a8 8 0 0 1-16 0z', TMP = 'M2 6.500 8.700 4l6.600 2.500L22 4v15.500L15.300 22 8.700 19.500 2 22z', LMP = 'M2 9.500c2.500.3 3.800 1.300 5 2.300.8-1.700 2.600-2.500 5-2.500 3.700 0 6.200 1.700 6.200 4.300s-2.700 4.700-6.200 4.700c-5.400 0-6.700-5.300-10-8.800z', CLB = 'M2.300 18.900 9.500 9.500c.3-5 4.700-8.200 8.600-7 3 .9 4.700 3.700 4 6.900-.9 3.800-4 5.700-7.900 5.600L5.200 21.800z';
   const ARCH = 'M2.300 19.700V10.500C2.300 5.200 6.400 1.700 12 1.700s9.700 3.500 9.700 8.800v9.200z';
   return {
     gold: yl(TK, .42) + yl(TKL, .3) + ln(PERF, .9, .5) + yl('M9 7.600h6l3 3.100-6 6.700-6-6.700z', .8) + cf('M12 7.600h3l3 3.100-6 6.700z', .28) + cl('M9 7.600h6l3 3.100-6 6.700-6-6.700zM6 10.700h12', 1.3) + cl('M9 7.600l1.500 3.100L12 7.600l1.500 3.100L15 7.600M10.500 10.700 12 17.400l1.500-6.700', .7, .8) + ln(TK),
@@ -782,6 +783,11 @@ const ITIC = (() => {
     book: sh(BKK, .07) + cf('M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1z', .2) + ln(BKK) + ln('M12 6.500v14') + cl('M4.800 11.500c1.500-1.700 3.500-1.700 5 0-1.500 1.700-3.500 1.700-5 0zM7.300 11.500h.01', 1.300) + ln('M14.500 9.500l4.500-.6M14.500 13l4.500-.6M14.500 16.500l4.500-.6', 1, .6),
     flute: ln('M4 20.500 19 5.500', 6.200) + P('M4 20.500 19 5.500', 'stroke="var(--panel)" stroke-width="3"') + P('M4 20.500 19 5.500', `stroke="${V}" stroke-width="3" stroke-opacity=".45"`) + ln('M9 15.500h.01M12 12.500h.01M15 9.500h.01', 1.900) + cl('M5 11V4.500l4-1V10M5 11a1.400 1.400 0 1 1-.01 0zM9 10a1.400 1.400 0 1 1-.01 0z', 1.300),
     invite: sh('M2 6.500h20V21H2z', .08) + cf('M2 6.500h20l-10 8z', .22) + ln('M2 6.500h20V21H2zM2 6.500l10 8 10-8') + `<circle cx="12" cy="14.500" r="3.700" fill="${V}" stroke="${K}" stroke-width="1.300"/>` + ln('M9.700 11.700 8.800 8.700M14.300 11.700l.9-3', 1.500),
+    // 골동품 넷 (T68f): 임시 그림 (T68-그림2)
+    magnet: cf(MAG, .8) + P('M4 2.500h5.200v4.300H4zM14.800 2.500H20v4.300h-5.200z', 'fill="var(--panel)" stroke="none"') + ln(MAG) + ln('M4 6.800h5.200M14.800 6.800H20', 1.400),
+    tmap: sh(TMP, .07) + cf(TMP, .25) + ln(TMP) + ln('M8.700 4v15.500M15.300 6.500V22', 1, .5) + cl('M4.800 15.500c1.800-3 3.400-.5 5.200-3', 1.500) + P('M16.300 10.500l3.400 3.400M19.700 10.500l-3.400 3.400', 'stroke="var(--danger)" stroke-width="2.200"') + ln('M12.200 11.200h.01', 1.800),
+    lamp: cf(LMP, .55) + sh('M8.300 21h7.400v1H8.300z', .3) + ln(LMP) + ln('M9.500 18.300 8.300 22h7.400l-1.200-3.700M9.300 9.300c.6-2.300 4.800-2.300 5.400 0M12 7.300V5.800', 1.600) + ln('M18 12.300c3.600-1.600 4.600 3.200-.6 4.200', 1.500) + cl('M2.600 7.500c-1.400-1.800 1-2.800.2-5', 1.500),
+    club: cf(CLB, .4) + ln(CLB) + ln('M4.500 17 7.200 19.700', 1.500) + `<g fill="${V}" stroke="${K}" stroke-width="1.100"><circle cx="13" cy="7.500" r="1.300"/><circle cx="17" cy="11.300" r="1.300"/><circle cx="17.300" cy="6.200" r="1.300"/><circle cx="12.300" cy="12" r="1.300"/></g>`,
     // 웨이브 중에 쓰는 골동품 (T68e): 임시 그림 (T68-그림2)
     doll: sh(DLL, .08) + cf(DLL, .5) + cf('M12 9.200h2.300l1 4L17.500 22H12z', .4) + ln(DLL) + `<circle cx="12" cy="5.300" r="3.700" fill="${V}" fill-opacity=".6" stroke="${K}" stroke-width="1.700"/>` + P('M9.300 13.400h5.400M5 10.300v3.400M19 10.300v3.400', 'stroke="var(--danger)" stroke-width="1.800"') + ln('M10.500 5.300h.01M13.500 5.300h.01', 1.500),
     scare: ln('M12 13v9.800', 2.600) + sh(SCR, .1) + cf(SCR, .3) + ln(SCR) + `<circle cx="12" cy="8.200" r="2.900" fill="var(--panel)" stroke="${K}" stroke-width="1.500"/>` + cf('M9 5.400 9.900 1.300h4.200l.9 4.100z', .9) + ln('M9 5.400 9.900 1.300h4.200l.9 4.100zM5.800 5.800h12.400'),
@@ -789,7 +795,7 @@ const ITIC = (() => {
     cat: sh(CATH, .1) + cf(CATH, .2) + cf('M4.700 11.500h14.600l-.6 3.700H5.300z', .75) + ln(CATH) + ln('M8.900 13.300h.01M15.100 13.300h.01', 2.600) + ln('M10.800 17.500 12 18.300l1.200-.8', 1.300),
   };
 })();
-const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690', doll: '#a8893a', scare: '#7d6bb0', egg: '#7f8a78' };
+const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690', doll: '#a8893a', scare: '#7d6bb0', egg: '#7f8a78', magnet: '#d2574a', tmap: '#b98a45', lamp: '#d9a53a', club: '#4c9a6a' };
 const itemPic = (it, n) => { const id = it.kind === 't' ? 'gold' : it.id; return `<svg class="iti" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" style="--c:${ITCOL[id]}" aria-hidden="true">${ITIC[id]}</svg>`; };
 // 수가 있는 아이템: 그림 크기는 그대로, 수는 오른쪽 아래에 바탕색 외곽선을 둘러 살짝 겹친다
 const itemPicN = (it, n, pre = '') => { const k = itemNum(it), t = pre + k; return k ? `<span class="itn">${itemPic(it, n)}<b data-t="${t}">${t}</b></span>` : itemPic(it, n); };
@@ -1318,7 +1324,7 @@ function bossRewards(list) {
     const x = Math.max(34, Math.min(a.width - 34, wr.left - a.left + r.x * sc + off)), y = Math.max(46, Math.min(wr.top - a.top + wr.height - 40, wr.top - a.top + r.y * sc));
     const d = document.createElement('div');
     d.className = 'rw'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.setProperty('--c', col);
-    d.innerHTML = `<span class="rw-ic">${it.kind === 'w' ? icon(it.type, 34) : it.kind === 't' || it.kind === 'i' ? itemPic(it, 34) : partIcon(it.id, 34) + spMark(it.id)}</span><span class="rw-l">${r.gold ? '황금 보상' : r.crate ? '보급 상자' : '보스 보상'}</span>`;
+    d.innerHTML = `<span class="rw-ic">${it.kind === 'w' ? icon(it.type, 34) : it.kind === 't' || it.kind === 'i' ? itemPic(it, 34) : partIcon(it.id, 34) + spMark(it.id)}</span><span class="rw-l">${r.gold ? '황금 보상' : r.crate ? '보급 상자' : r.map ? '보물 지도' : '보스 보상'}</span>`;
     if (r.gold) d.classList.add('gold');
     d._item = it; d.dataset.until = performance.now() + 2600;
     while (rewLayer.children.length > 6) { const f = rewLayer.firstChild; incoming.delete(f._item); f.remove(); }
@@ -4009,7 +4015,7 @@ const MCVB = { barter: '-43 -73 78 78', black: '-51 -101 102 106', smith: '-40 -
 const MC_IC = (n, id) => `<svg viewBox="${MCVB[id = id || C.S.mc.id]}" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${MCM[id](1)}</svg>`;
 /* 장면 (창 위쪽): 374 x 170, 가운데에 주인공. 바탕은 양옆으로 더 그려 두고 meet 로 맞춰, 낮은 창에서는 장면이 통째로 작아지고 옆 풍경이 더 보인다 (왼쪽 위는 이름, 오른쪽 위는 닫기 자리로 비움) */
 const mcSvg = (defs, body, cls = '') => `<svg class="sc-bg mc-sv ${cls}" viewBox="0 0 374 170" preserveAspectRatio="xMidYMax meet" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
-const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800, doll: 22, scare: 22.800, egg: 22 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
+const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800, doll: 22, scare: 22.800, egg: 22, magnet: 21.500, tmap: 22, lamp: 22, club: 21.800 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
 const GDK = ['#c3ccdc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 어두운 장면 위의 등급 색
 // 장면 속 물건 하나: (x, y) = 아랫면 가운데, n = 크기. 파츠는 등급 색 판, 아이템은 그림 그대로
 function mcThing(it, x, y, n) {
@@ -4136,7 +4142,7 @@ let mcTilt = 0;                             // 저울의 지금 기울기 (다�
 function mcHtml() {
   if (C.S.mc.id === 'black') return blackHtml();
   if (C.S.mc.id === 'smith') return smithHtml();
-  if (C.S.mc.id === 'antique') return antiqueHtml(C.S.mc.g.map((o) => (C.ITEMS[o.id] ? { ic: `<g style="--c:${ITCOL[o.id]}">${ITIC[o.id]}</g>`, nm: C.ITEMS[o.id].name, d: fxHtml(C.ITEMS[o.id].d({ id: o.id })), v: o.v, done: o.done } : { done: 1 })));   // 상품 설명은 갖기 전의 글
+  if (C.S.mc.id === 'antique') return antiqueHtml(C.S.mc.g.map((o) => (C.ITEMS[o.id] ? { ic: `<g style="--c:${ITCOL[o.id]}">${ITIC[o.id]}</g>`, nm: C.ITEMS[o.id].name, d: fxHtml(C.ITEMS[o.id].d({ id: o.id, m: o.m })), v: o.v, done: o.done } : { done: 1 })));   // 상품 설명은 갖기 전의 글
   const S = C.S, M = S.mc, sg = mcGood(mcSel), v = mcOffVal(), need = sg && !sg.done ? sg.v : 0;
   const good = (o, k) => {   // 상인의 물건 한 칸: 그림 · 이름 · 값. 설명은 아래 칸(.mc-dt)에 (고를 때 높이가 안 바뀌게)
     const on = mcSel === k, b = k === 'b', it = b ? o.done ? o.item : null : C.mcGoodItem(o), part = !!it && it.kind === 'p', got = b && o.done;
@@ -4223,11 +4229,13 @@ function antBuyAt(i) {
    정비 때 쓰는 물건. '사용'을 누르면 창(aqW = { id, i 인벤토리 칸, sel 고른 것 })이 뜨고 고른 뒤 확인하면 쓴다. 바로 쓰는 것(예언서·초대장)은 창 없이.
    새 골동품을 더하려면 AQ_WIN 에 한 줄: h 창 몸통(sel) , ok 확인 버튼 글, no 닫기 버튼 글, ask 고르기 전 안내, done 쓴 뒤 할 일(결과 r, 고른 것). 저절로 되는 것은 AQ_PAS 에 버튼 자리의 글 */
 let aqW = null, aqAt = 0;
-const AQ_PAS = { key: '갖고 있으면 저절로 쓰임', cat: '제멋대로 지내는 중' };
-const AQ_NO = { chal: '다음 웨이브에 이미 도전이 기다립니다.', fate: '아직 남은 예언이 있습니다.', nopart: '복제할 파츠가 없습니다.' };
+const AQ_PAS = { key: '갖고 있으면 저절로 쓰임', cat: '제멋대로 지내는 중', tmap: '임무를 이루면 저절로 열림' };
+const AQ_NO = { chal: '다음 웨이브에 이미 도전이 기다립니다.', fate: '아직 남은 예언이 있습니다.', nopart: '복제할 파츠가 없습니다.', nothing: '두드릴 물건이 없습니다.' };
 const wvName = (v) => C.WAVES[v].name || '평소';
 const inviteOn = () => !!(C.S.chOff && C.S.chOff.iv);
-const fateOn = () => { const S = C.S; return !!S && !!S.prep && (C.fateSee().length > 0 || S.flute != null || inviteOn()); };
+const fateOn = () => { const S = C.S; return !!S && !!S.prep && (C.fateSee().length > 0 || S.flute != null || inviteOn() || magOn()); };
+const magOn = () => !!C.S.mag && C.magOk();   // 말굽자석 (T68f)
+const wOfT = (t) => C.S.slots.find((w) => w && w.type === t);
 const DVI = (n) => `<svg class="ft-dv" viewBox="-36 -46 72 86" width="${n}" height="${n}" aria-hidden="true">${DMN}</svg>`;
 function aqMark(it) {   // 인벤토리 칸: 항아리·고양이는 지난 웨이브만큼 점, 예약한 초대장은 표시
   if (it.kind !== 'i') return '';
@@ -4239,7 +4247,7 @@ function fateRow() {   // 정비 카드의 줄: 정해진 앞날 (누르면 자�
   const S = C.S; if (!fateOn()) return '';
   const L = C.fateSee(), iv = inviteOn();
   const b = L.map((o, j) => `<span class="ft-c"><small>${o.n}</small>${!j && iv ? DVI(17) : ''}${waveIc(o.v, 21)}${(o.b || []).map((t) => `<i class="ft-b${o.b.length > 1 ? ' s' : ''}">${bossSvg(t)}</i>`).join('')}</span>`).join('') || (iv ? `<span class="ft-c"><small>${S.wn + 1}</small>${DVI(17)}도전</span>` : '');
-  return `<button type="button" class="wr-bk wr-ft" data-act="fateOpen" aria-label="정해진 다음 웨이브 보기">${b}${S.flute != null && !L.length ? `<span class="ft-c">${itemPic({ kind: 'i', id: 'flute' }, 17)}${S.flute + 1}번 레인</span>` : ''}<i aria-hidden="true">›</i></button>`;
+  return `<button type="button" class="wr-bk wr-ft" data-act="fateOpen" aria-label="정해진 다음 웨이브 보기">${b}${S.flute != null && !L.length ? `<span class="ft-c">${itemPic({ kind: 'i', id: 'flute' }, 17)}${S.flute + 1}번 레인</span>` : ''}${magOn() ? `<span class="ft-c ft-m">${itemPic({ kind: 'i', id: 'magnet' }, 17)}${icon(S.mag, 20, evN(wOfT(S.mag)))}</span>` : ''}<i aria-hidden="true">›</i></button>`;
 }
 const aqThing = ([id, n]) => (id === 'p' ? `<span class="cell kp g${n} aq-q">?</span><small class="g${n}">${GR[n]} 파츠</small>` : `<span class="cell ki">${itemPicN({ kind: 'i', id, n }, 28)}</span><small>${itemName({ kind: 'i', id })}</small>`);
 const AQ_WIN = {
@@ -4253,10 +4261,25 @@ const AQ_WIN = {
     pv: (s) => `<b>${wvName(s)}</b> ${C.WAVES[s].desc}`, done(r, s) { say(`다음 웨이브는 <b>${wvName(s)}</b>입니다.`); } },
   flute: { ok: '불기', no: '닫기', ask: '적을 홀릴 레인을 고르세요', h(it, s) { const S = C.S; return `<div class="aq-ls">${S.slots.map((w, k) => `<button type="button" class="aq-l${s === k ? ' on' : ''}" data-aqs="${k}" aria-label="${k + 1}번 레인"><b>${k + 1}</b>${w ? icon(w.type, 28, evN(w)) : '<i></i>'}</button>`).join('')}</div>`; },
     pv: (s) => `다음 웨이브의 일반 적 절반이 <b>${s + 1}번 레인</b>으로 몰림`, done(r, s) { say(`다음 웨이브의 적 절반이 <b>${s + 1}번 레인</b>으로 몰립니다.`); } },
+  // T68f
+  magnet: { ok: '쓰기', no: '닫기', ask: '블록을 끌어올 무기를 고르세요', h(it, s) { const S = C.S, t = s == null ? null : S.slots[s].type; return `<div class="aq-ls aq-mg">${S.slots.map((w, k) => (w ? `<button type="button" class="aq-l${t === w.type ? ' on' : ''}" data-aqs="${k}">${icon(w.type, 34, evN(w))}<small>${C.WEAPONS[w.type].name}</small></button>` : '')).join('')}</div>`; },
+    pv: (s) => `<b>${C.WEAPONS[C.S.slots[s].type].name}</b> 블록 평균 5개 → <b>${5 + C.ANT.magnet.n}개</b> ${nte('다른 블록은 그만큼 줄어듦')}`, done(r) { say(`다음 웨이브의 판에 <b>${C.WEAPONS[r.ty].name}</b> 블록이 많아집니다.`); } },
+  lamp: { ok: '소원 빌기', no: '닫기', ask: '소원을 하나 고르세요', h(it, s) {
+    const L = C.ANT.lamp, one = ([id, n]) => itemPicN({ kind: 'i', id, n }, 26);
+    const T = { gold: ['재화', `<b class="aq-au">◆ ${L.gold}</b>`, '바로 받음'], part: ['파츠', `<span class="cell kp g${L.part[0]} aq-q">?</span>`, `${GR[L.part[0]]} (${Math.round(L.part[2] * 100)}%는 ${GR[L.part[1]]})`], item: ['아이템', `<span class="aq-4">${L.item.map(one).join('')}</span>`, '이 중 하나'] };
+    return `<div class="aq-wi">${C.LAMP_W.map((k) => `<button type="button" class="aq-w${s === k ? ' on' : ''}" data-aqs='"${k}"'><b>${T[k][0]}</b><span class="aq-wp">${T[k][1]}</span><small>${T[k][2]}</small></button>`).join('')}</div><p class="aq-o">${Math.round(L.odd * 100)}% 확률로 엉뚱하게 알아듣습니다 ${nte('값어치는 비슷함')}</p>`; },
+    pv: (s) => ({ gold: `재화 <b>◆ ${C.ANT.lamp.gold}</b>`, part: `<b class="g2">영웅</b> 또는 <b class="g3">전설</b> 파츠 하나`, item: C.ANT.lamp.item.map(C.thingTx).join(' · ') + ' 중 하나' })[s],
+    done(r) { if (r.v) say(`소원대로 재화 <b>◆ ${r.v}</b>`); else boxRes.t = r.odd ? `<b>엉뚱하게 알아들음</b> ${{ gold: '금이라면 황금 블록이지!', part: '파츠는 많을수록 좋지!', item: '물건은 오래된 게 귀하지!' }[r.wish]}` : '소원대로 이루어졌습니다'; } },
+  club: { ok: '두드리기', no: '닫기', ask: '두드릴 물건을 고르세요', h(it, s) {
+    const S = C.S; return `<div class="aq-pg aq-cb">${S.inv.map((p, i) => { if (!p) return '<span class="cell"></span>'; const why = C.clubWhy(i), q = p.kind === 'p';
+      return `<button type="button" class="cell ${q ? `kp g${p.g}${isBasePart(p) ? ' kb' : ''}` : 'ki'}${why ? ' dim' : ''}${s === i ? ' mc-on' : ''}" data-aqs="${i}"${why ? ' disabled' : ''} aria-label="${q ? C.PARTS[p.id].name : itemName(p)}">${q ? partIcon(p.id, 24) + spMark(p.id, p) + (p.fl ? flMark(0) : '') : itemPicN(p, 28)}</button>`; }).join('')}</div>`; },
+    pv(s) { const p = C.S.inv[s], L = C.clubPool(p), pc = (o) => (o.k === 'p' || o.k === 'sp' ? `<span class="cell kp g${o.g} aq-q">${o.k === 'sp' ? spMark(C.blackIds()[0]) : ''}?</span>` : `<span class="aq-ci">${itemPicN(o.k === 't' ? { kind: 't' } : { kind: 'i', id: o.id, n: o.n }, 26)}</span>`);
+      return `<b${p.kind === 'p' ? ` class="g${p.g}"` : ''}>${p.kind === 'p' ? C.PARTS[p.id].name : itemName(p)}</b>${p.n > 1 ? ` ${p.n}개` : ''} → 이 중 하나<span class="aq-cl">${L.map(pc).join('')}</span>`; },
+    done(r) { boxRes.t = `${r.from.kind === 'p' ? C.PARTS[r.from.id].name : itemName(r.from)}${r.from.n > 1 ? ` ${r.from.n}개` : ''}에서 바뀌었습니다`; } },
   see: { no: '확인', h() {
     const S = C.S, L = C.fateSee(), iv = inviteOn();
     const rows = L.map((o, j) => `<div class="aq-f"><b class="n">${o.n}</b><span class="w">${waveIc(o.v, 38)}<span>${wvName(o.v)}${!j && iv ? '<small class="aq-dv">도전</small>' : ''}</span></span><span class="b">${o.b ? o.b.map((t) => `<span>${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></span>`).join('') : '<small class="nte">보스는 모름</small>'}</span></div>`).join('');
-    const ex = [iv && !L.length ? `${DVI(26)}<span>다음 웨이브는 <b>도전 웨이브</b></span>` : '', S.flute != null ? `${itemPic({ kind: 'i', id: 'flute' }, 26)}<span>다음 웨이브의 적 절반이 <b>${S.flute + 1}번 레인</b>으로</span>` : ''].filter(Boolean).map((x) => `<div class="aq-x">${x}</div>`).join('');
+    const ex = [iv && !L.length ? `${DVI(26)}<span>다음 웨이브는 <b>도전 웨이브</b></span>` : '', S.flute != null ? `${itemPic({ kind: 'i', id: 'flute' }, 26)}<span>다음 웨이브의 적 절반이 <b>${S.flute + 1}번 레인</b>으로</span>` : '', magOn() ? `${itemPic({ kind: 'i', id: 'magnet' }, 26)}<span>다음 웨이브의 <b>${C.WEAPONS[S.mag].name}</b> 블록 +${C.ANT.magnet.n}개</span>` : ''].filter(Boolean).map((x) => `<div class="aq-x">${x}</div>`).join('');
     return rows + ex; } },
 };
 function aqHtml() {
@@ -4292,6 +4315,9 @@ function antSay(S) {
   for (const o of S.anN || []) {
     if (o.k === 'doll') { bad = true; out.push('<b>짚 인형</b>이 다 해졌습니다.'); } else if (o.k === 'egg') out.push('<b>화석 알</b>을 다 품었습니다.');   // T68e
     else if (o.k === 'jar') { bad = true; out.push(`<b>봉인된 항아리</b>가 깨졌습니다.`); }
+    else if (o.k === 'mag') out.push('고른 무기가 없어져 <b>말굽자석</b>을 돌려받았습니다.');   // T68f
+    else if (o.k === 'tmap') out.push(`<b>보물 지도</b>의 임무를 이뤘습니다: <b>${C.thingTx(o.t)}</b>`);
+    else if (o.k === 'tmapf') out.push(`<b>보물 지도</b>의 다음 임무: <b>${tmTx(o.it)}</b>`);
     else if (o.k === 'key') out.push('<b>녹슨 열쇠</b>로 상자의 보상을 모두 받았습니다.');
     else if (o.k === 'invite') out.push('<b>악마의 초대장</b>은 그대로 남았습니다.');
     else if (o.k === 'cat' || o.k === 'catx') { out.push(`<b>도둑고양이</b>: ${o.evs.map(C.catEv).join(' · ')}`);
@@ -4307,6 +4333,19 @@ function drawFlute(S, H, now) {
   ctx.lineWidth = 2.4; ctx.lineCap = 'round';
   for (const s of [-1, 1]) { ctx.strokeStyle = rgba(col, .6); ctx.beginPath(); for (let y = 0; y <= H; y += 8) { const x = cx + s * (8 + 13 * Math.sin((y - ph) / 26)); if (y) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
   ctx.lineCap = 'butt';
+}
+/* ---------- 보물 지도의 임무 표시 (T68f, core tmapSee) ----------
+   웨이브 중 전장 왼쪽 가장자리에 지도마다 하나: 남은 초, 이은 블록, 처치 수. 눌리지 않는다. 값이 바뀔 때만 고친다 */
+const TM_NM = { boss: '보스', link: '블록', combo: '처치' };
+const tmTx = (it) => { const n = C.tmapNeed(it); return it.m === 'boss' ? `보스 ${n}초` : it.m === 'link' ? `블록 ${n}개` : `${C.ANT.tmap.m.combo.t}초에 ${n}마리`; };
+const tmBox = document.createElement('div'); tmBox.id = 'tmBox'; tmBox.hidden = true; wrap.appendChild(tmBox);
+let tmKey = '';
+function tmSync() {
+  const L = mode === 'play' && C.S && !C.S.br && !C.S.over ? C.tmapSee() : [];
+  const h = L.map((o) => {
+    const v = o.m === 'boss' ? (o.out ? '다음에' : o.v == null ? `${o.need}초 안에` : o.v > 0 ? `${Math.ceil(o.v)}초` : '늦음') : `${o.v}/${o.need}`;
+    return `<span class="tm-c${o.out || (o.m === 'boss' && o.v === 0) ? ' off' : o.m === 'boss' && o.v > 0 ? ' run' : ''}">${itemPic({ kind: 'i', id: 'tmap' }, 20)}<span><small>${o.m === 'combo' ? `${C.ANT.tmap.m.combo.t}초 처치` : TM_NM[o.m]}</small><b>${v}</b></span></span>`; }).join('');
+  if (h === tmKey) return; tmKey = h; tmBox.hidden = !h; tmBox.innerHTML = h;
 }
 /* ---------- 웨이브 중 골동품 (T68e, core '웨이브 중에 쓰는 골동품') ----------
    짚 인형·허수아비·화석 알의 사용 버튼과 그림. 통째로 빼려면 이 절과 'T68e' 로 표시한 줄, style.css 의 #faBox 묶음을 지운다.
@@ -5635,9 +5674,9 @@ function boxVat(ml, an) {
 function boxResHtml() {
   const an = boxAn; boxAn = false;
   const S = C.S, L = boxRes.got, ml = boxRes.ml, cm = boxCommon(), pts = cm.reduce((a, i) => a + C.meltValue(S.inv[i]), 0), o = L[boxSel] || L[0];
-  const cell = (x, i) => { const p = x.item.kind === 'p', gone = p && S.inv.indexOf(x.item) < 0, it = p ? x.item : Object.assign({}, x.item, { n: x.n });
+  const cell = (x, i) => { const p = x.item.kind === 'p', gone = p && S.inv.indexOf(x.item) < 0 && S.drops.indexOf(x.item) < 0, it = p ? x.item : Object.assign({}, x.item, { n: x.n });
     return `<button type="button" class="bx-c g${x.q}${i === boxSel ? ' sel' : ''}${gone ? ' gone' : ''}${gone && an ? ' mlt' : ''}" data-bxi="${i}">${p ? picHtml(it) : `<span class="pic ip">${itemPicN(it, 26)}</span>`}<small>${p ? C.PARTS[it.id].name : itemName(it)}</small></button>`; };
-  return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name}${C.ITEMS[boxRes.id].ant ? '' : ` ${L.length}개`}</h2><div class="bx-l">${L.map(cell).join('')}</div>
+  return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name}${C.ITEMS[boxRes.id].ant ? '' : ` ${L.length}개`}</h2>${boxRes.t ? `<p class="bx-t">${boxRes.t}</p>` : ''}<div class="bx-l">${L.map(cell).join('')}</div>
     <div class="bx-d">${o.item.kind === 'p' ? `<span class="chip g${o.item.g}">${GR[o.item.g]}</span> <b>${C.PARTS[o.item.id].name}</b><div>${pDesc(o.item)}</div>` : `<b>${itemName(o.item)}</b><div>${fxHtml(C.ITEMS[o.item.id] ? C.ITEMS[o.item.id].d(o.item) : '다음 보스가 황금체가 됨')}</div>`}</div>
     ${cm.length ? `<button type="button" class="btn ember bx-m${boxArm ? ' danger' : ''}" data-act="boxMelt">${boxArm ? '정말 모두 녹이기' : `일반 ${cm.length}개 모두 녹이기`} <small>게이지 +${fmtInt(pts)}</small></button>` : ml ? boxVat(ml, an) : ''}
     <button type="button" class="btn primary" data-act="boxNo">확인</button></div>`;
@@ -14032,7 +14071,7 @@ function frame(ts) {
   if (S && S.m3) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
-  vltSync(); spSync(dt); apSync(); faSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
+  vltSync(); spSync(dt); apSync(); faSync(); tmSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
   if (ts - lightAt > 120) { lightAt = ts; toastSync(); lightUpdate(); }
   autoSave(false); backGuard();
   requestAnimationFrame(frame);

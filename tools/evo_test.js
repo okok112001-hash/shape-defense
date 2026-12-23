@@ -3365,6 +3365,73 @@ Core.seed(null);
   M.p = p0;
   ok('웨이브 중에 쓰는 골동품 (T68e): 쓰는 때·목록, 짚 인형(능력 다섯, 예고 중 꺼내고 넣기, 번짐·급류 제외, 칸 지킴), 허수아비(보스 절반·저항·수명), 화석 알(품기, 네 종류, 체력 규칙, 기록), 웨이브 끝, 저장');
 }
+/* 골동품 넷 (T68f): 말굽자석(새 판에만, 순서, 같은 무기, 돌려받기), 보물 지도(임무 셋, 쉬워짐, 천칭·황금체), 요술 램프(엉뚱해도 비슷한 값), 도깨비방망이(값 범위·못 두드리는 것), 재화가 불어나는 구멍 없음, 저장 */
+{
+  const DT = 1 / 30, A = Core.ANT, M = Core.MERCH, p0 = M.p, BK = Core.BLACK, near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m} ${a} / ${b}`); M.p = 0;
+  const clr = (S) => { S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; S.crF = null; S.crate = null; S.pendingBoss = null; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
+  const at = (sd, wn, ws) => { Core.seed(sd); Core.newGame(520, 'pipe', ws); const S = Core.S; Core.step(DT); S.wn = wn; clr(S); S.chOff = null; S.mc = null; S.inv.fill(null); S.gold = 5000; return S; };
+  const go = (S) => { S.chOff = null; assert(Core.prepGo()); S.prep.rdy = 0; }, give = (S, id, i) => { S.inv[i] = Core.antMk(id); return i; }, cnt = (S, t) => S.m3.g.filter((o) => o.s === t).length;
+  const val = (it) => (it.kind === 'i' && A[it.id] ? A[it.id].v : Core.mcUnit(it) * Core.mcCnt(it)), WS = ['blaster', 'shotgun', 'laser', 'pulse', 'rail'];
+  // 말굽자석: 평균 5 → 9, 다른 종류는 하나 넘게 남고, 25칸 그대로. 한 웨이브만
+  { let a = 0, b = 0; const N = 300, S = at(1, 8, WS);
+    for (let i = 0; i < N; i++) { give(S, 'magnet', 0); const r = Core.useItem(0, 2); assert(r.ok && S.mag === 'laser' && !S.inv[0]); go(S); a += cnt(S, 'laser'); assert(!S.mag && WS.every((t) => cnt(S, t) >= 1) && S.m3.g.length === 25); clr(S); S.mc = null; S.chOff = null; go(S); b += cnt(S, 'laser'); clr(S); S.mc = null; }
+    near(a / N, 9, 0.35, '자석 판'); near(b / N, 5, 0.35, '다음 판은 보통'); S.chOff = null;
+    give(S, 'magnet', 0); give(S, 'magnet', 1); assert(Core.useItem(0).reason === 'target' && Core.useItem(0, 9).reason === 'none' && Core.useItem(0, 0).ok && Core.useItem(1, 1).reason === 'dup' && S.inv[1]); }
+  // 순서: 황금 블록(만능 주형·주머니·병주고 약주고)·석판·잡석이 있어도 그 수는 그대로이고 자석 몫은 보통 블록으로 다 들어감. 정렬 장치는 그 뒤라 더 길게 이음
+  { let g0 = 0, g1 = 0, al = 0; for (let sd = 1; sd <= 40; sd++) { const run = (mag, align) => { const S = at(sd, 8, WS); S.pacts = ['mixed']; S.pch = 2; S.slots[1].parts = [{ id: 'slab', g: 3 }, null, null]; Core.dirty(S.slots[1]); if (align) { S.base.augs[0] = { id: Core.AUG_POOL.base.find((id) => /align/.test(id)) || 'h_align', g: 3 }; S.base._s = null; } if (mag) { give(S, 'magnet', 0); Core.useItem(0, 0); } go(S); return S; };
+      const k = (S) => [S.m3.g.filter((o) => o.s === 'gold').length, S.m3.g.filter((o) => o.st).length, S.m3.g.filter((o) => o.hm).length].join(); let S = run(0), n = cnt(S, 'blaster'), q = k(S); g0 += n; S = run(1); assert.strictEqual(k(S), q, '황금·돌·석판·망치는 그대로'); const n1 = cnt(S, 'blaster'); assert(n1 > n && n1 <= n + 4, '보통 블록이 모자라면 그만큼만 ' + n + ' ' + n1); g1 += cnt(S, 'blaster');
+      S = run(1, 1); assert.strictEqual(cnt(S, 'blaster'), n1); if (Core.bstats().align) { al++; assert(Core.pipeLinks()[0][0] >= n + 2, '정렬 장치는 늘어난 블록까지 이음'); } }
+    assert(g1 > g0 && al === 40 && (g1 - g0) / 40 > 3, `정렬 장치 ${al} ${(g1 - g0) / 40}`); }
+  // 웨이브 중 새로 채워지는 블록에는 안 들음, 같은 무기 둘이면 함께, 무기를 옮겨도 종류로, 교체·집중으로 없어지면 돌려받음
+  { const S = at(3, 8, WS); give(S, 'magnet', 0); Core.useItem(0, 2); go(S); assert(S.m3.pool.length === 5 && new Set(S.m3.pool).size === 5, '채우는 비율은 보통'); clr(S); S.mc = null;
+    S.chOff = null; S.slots[4] = Core.newWeapon('laser'); give(S, 'magnet', 0); Core.useItem(0, 4); const x = S.slots[2]; S.slots[2] = S.slots[0]; S.slots[0] = x; go(S); assert(S.m3.pool.length === 5 && cnt(S, 'laser') >= 5); clr(S); S.mc = null; S.chOff = null;
+    const T = at(4, 8, WS); give(T, 'magnet', 0); Core.useItem(0, 2); T.slots[2].lv = 35; T.gold = 9999; assert(Core.swapWeapon(2, 'acid').ok && !T.mag && T.inv[0].id === 'magnet' && T.anN.some((o) => o.k === 'mag'), '교체하면 돌려받음');
+    const U = at(5, 8, WS); give(U, 'magnet', 0); Core.useItem(0, 1); U.pacts.push('focus'); U.fcP = 1; assert(Core.focusPick(1).ok && !U.mag && U.inv.some((o) => o && o.id === 'magnet'), '집중으로 버리면 돌려받음');
+    const V = at(6, 8, WS); give(V, 'magnet', 0); Core.useItem(0, 1); V.slots[1] = Core.newWeapon('drone'); go(V); assert(!V.mag && V.inv.some((o) => o && o.id === 'magnet'), '시작할 때도 확인');
+    const J = JSON.parse(JSON.stringify(V)); J.mag = 'gone'; Core.setState(J); assert(!Core.S.mag); J.mag = 'laser'; Core.setState(J); assert.strictEqual(Core.S.mag, 'laser', '저장'); }
+  // 자석이 없으면 판의 난수 그대로
+  { const f = (id) => { const S = at(7, 8, WS); if (id) give(S, id, 3); go(S); return S.m3.g.map((o) => o.s).join(); }; assert.strictEqual(f(''), f('magnet')); assert.strictEqual(f(''), f('lamp')); }
+  // 보물 지도: 임무 셋을 이루면 바로 보물(받을 보상으로), 늦으면 안 됨, 못 이루면 남고 쉬워짐(끝이 있음)
+  { const MM = A.tmap.m; for (const m of Core.TMAP_M) { const it = Core.antMk('tmap', null, m), a = Core.tmapNeed(it); let p = a; for (let f = 1; f < 30; f++) { it.f = f; const n = Core.tmapNeed(it); assert(MM[m].up > 0 ? n >= p : n <= p, m); p = n; } assert.strictEqual(p, MM[m].to); assert(Core.ITEMS.tmap.d(it).indexOf(String(p)) >= 0); }
+    assert(A.tmap.t.every((x) => val(Object.assign(Core.mkItem(x[0], 0), { n: x[1] })) === 900), '보물은 같은 값');
+    for (const type of ['giant', 'gold', 'scale', 'split']) for (const late of [0, 1]) { const S = at(8, 8, WS); S.inv[0] = Core.antMk('tmap', null, 'boss'); go(S); S.wave.bq = []; Core.spawnBoss(type); S.pendingBoss.t = 0.01; for (let i = 0; i < 9 && !S.enemies.some((e) => e.boss); i++) Core.step(DT); const e = S.enemies.find((o) => o.boss); assert(e && Core.tmapSee()[0].v > 14, '남은 초'); S.t += late ? 16 : 13; assert(late ? Core.tmapSee()[0].v === 0 && Core.tmapSee()[0].out : Core.tmapSee()[0].v > 0); const d0 = S.drops.length; Core.kill(e, null);
+      const got = S.drops.concat(S.inv).some((o) => o && o.kind === 'i' && A.tmap.t.some(([id, n]) => o.id === id && o.n === n)); assert(late ? S.inv[0] && S.inv[0].id === 'tmap' : got && !S.inv.some((o) => o && o.id === 'tmap') && S.anN.some((o) => o.k === 'tmap'), `${type} ${late}`); if (late) { S.pendingPact = null; clr(S); assert(S.inv[0].f === 1 && Core.tmapNeed(S.inv[0]) === 20 && S.anN.some((o) => o.k === 'tmapf')); } }
+    { const S = at(9, 8, WS); S.inv[0] = Core.antMk('tmap', null, 'link'); S.inv[1] = Core.antMk('tmap', null, 'link'); S.inv[1].f = 9; go(S); const g = S.m3.g; g.forEach((o, i) => { o.s = i % 5 === 0 ? 'blaster' : 'acid'; }); Core.step(DT); Core.step(DT); assert(S.inv[0].id === 'tmap' && S.inv[0].b === 5 && (!S.inv[1] || S.inv[1].id !== 'tmap'), '5개: 쉬워진 것만'); for (const i of [1, 6]) g[i].s = 'blaster'; Core.step(DT); Core.step(DT); assert(S.inv[0].id === 'tmap' && Core.tmapSee()[0].v === 7); g[11].s = 'gold'; Core.step(DT); Core.step(DT); assert(!S.inv.some((o) => o && o.id === 'tmap'), '황금 블록까지 8개'); }
+    { const S = at(10, 8, WS); S.inv[0] = Core.antMk('tmap', null, 'combo'); go(S); const kill = (n) => { for (let i = 0; i < n; i++) Core.kill(Core.spawn('basic', 1, 150, 90), null); }; S.wt += 1; kill(14); S.wt += 3.1; assert.strictEqual(Core.tmapSee()[0].v, 0); kill(14); assert(S.inv[0].id === 'tmap' && S.inv[0].b === 14); kill(1); assert(!S.inv.some((o) => o && o.id === 'tmap'), '3초 안에 15마리');
+      const T = at(10, 8, WS); T.inv[0] = Core.antMk('tmap', null, 'combo'); go(T); T.wt += 1; for (let i = 0; i < 14; i++) Core.kill(Core.spawn('basic', 1, 150, 90), null); clr(T); T.mc = null; T.chOff = null; go(T); Core.kill(Core.spawn('basic', 1, 150, 90), null); assert(T.inv[0].id === 'tmap' && T.inv[0].f === 1 && Core.tmapSee()[0].v === 1, '앞 웨이브의 처치는 안 셈');
+      T.inv.fill(Core.mkItem('deal')); T.inv[5] = Core.antMk('tmap', null, 'combo'); T.inv[5].f = 9; T.drops = []; for (let i = 0; i < 6; i++) Core.kill(Core.spawn('basic', 1, 150, 90), null); assert.strictEqual(T.drops.length, 1, '하나만 받음');
+      const J = JSON.parse(JSON.stringify(T)); J.inv[1] = { kind: 'i', id: 'tmap', g: 2, n: 1, m: 'gone' }; Core.setState(J); assert(Core.S.inv[1].m === 'boss' && Core.S.inv[1].f === 0, '모르는 임무'); }
+    // 상인이 보여 준 임무 = 받는 임무, 셋 다 나옴
+    const c = {}; M.p = 1; const ids0 = M.ids; M.ids = ['antique']; for (let sd = 1; sd <= 150; sd++) { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = 5; clr(S); S.chOff = null; S.inv.fill(null); S.gold = 9999; const i = S.mc.g.findIndex((o) => o.id === 'tmap'); if (i < 0) continue; const m = S.mc.g[i].m; assert(Core.antBuy(i).ok && S.inv[0].m === m); c[m] = 1; } M.p = 0; M.ids = ids0; assert.strictEqual(Object.keys(c).length, 3); }
+  // 요술 램프: 엉뚱한 확률, 결과 값이 비슷함(평균 ±25%, 재화 소원은 산 값과 같음), 가득 차도 사라지지 않음
+  const EV = {}; { const S = at(11, 8, WS); let sd = 1; const rg = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }; const N = 6000;
+    for (const k of Core.LAMP_W) { let odd = 0, v = [0, 0]; for (let i = 0; i < N; i++) { const r = Core.lampWish(k, rg); if (r.odd) odd++; v[r.odd ? 1 : 0] += r.v || r.L.reduce((a, it) => a + val(it), 0); assert(r.v || r.L.every((it) => it && it.id !== 'lamp')); } near(odd / N, A.lamp.odd, 0.02, '엉뚱한 확률'); const a = v[0] / (N - odd), b = v[1] / odd; EV[k] = [a, b]; assert(b >= a * 0.75, `${k} 엉뚱해도 비슷 ${a.toFixed(0)} / ${b.toFixed(0)}`); assert(a >= A.lamp.v && b >= A.lamp.v, k + ' 산 값 이상의 물건'); }
+    assert.strictEqual(A.lamp.gold, A.lamp.v); assert(Core.ITEMS.lamp.d().indexOf('20%') >= 0, '확률이 보임');
+    const o0 = A.lamp.odd; A.lamp.odd = 1; S.inv.fill(Core.mkItem('deal')); give(S, 'lamp', 4); const r = Core.useItem(4, 'part'); assert(r.ok && r.odd && r.got.length === 5 && S.inv[4].kind === 'p' && S.drops.length === 4, '가득 차면 기다림'); S.inv[0] = null; Core.step(DT); assert(S.inv[0] && S.drops.length === 3);
+    A.lamp.odd = 0; S.drops = []; give(S, 'lamp', 4); assert(Core.useItem(4).reason === 'target' && Core.useItem(4, 'x').reason === 'none'); const g = S.gold; assert(Core.useItem(4, 'gold').v === 600 && S.gold === g + 600 && !S.inv[4]); A.lamp.odd = o0; }
+  // 도깨비방망이: 못 두드리는 것, 값 범위, 다른 물건으로, 특별 파츠는 아직 없는 것만, 용광로의 축복, 실제로 나온 것 = 목록
+  const things = () => { const L = [0, 1, 2, 3].map((g) => ({ kind: 'p', id: 'heat', g })); L.push({ kind: 't' }, { kind: 'p', id: Core.SP_IDS[0], g: 3 }); for (const id in Core.ITEMS) if (!Core.ITEMS[id].ant) { for (const n of Core.ITEMS[id].stack ? [1, 2, 3, 5, 8, 13, 30] : [1]) L.push(Object.assign(Core.mkItem(id, 0), { n })); } return L; };
+  { const S = at(12, 8, WS); give(S, 'club', 0); assert(Core.itemBlock(0) === 'nothing'); S.inv[1] = { kind: 'p', id: 'heat', g: 3, fl: 99, cp: 1 }; give(S, 'jar', 2); S.inv[3] = Object.assign(Core.mkItem('pouch', 0), { n: 1 }); assert(Core.clubWhy(1) === 'fl' && Core.clubWhy(2) === 'ant' && Core.clubWhy(0) === 'ant' && Core.clubWhy(3) === 'cheap' && Core.clubWhy(9) === 'none' && Core.itemBlock(0) === 'nothing'); assert(!Core.useItem(0, 1).ok && S.inv[0] && S.inv[1]);
+    let sd = 7; const rg = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; };
+    for (const forge of [0, 1]) { S.pacts = forge ? ['forge'] : []; for (const it of things()) { S.inv.fill(null); S.inv[5] = it; const v = val(it); if (it.id === 'pouch' && it.n === 1) continue; assert.strictEqual(Core.clubWhy(5), '', JSON.stringify(it)); const L = Core.clubPool(it), W = L.reduce((a, o) => a + o.w, 0), m = L.reduce((a, o) => a + o.w * o.v, 0) / W / v; assert(m > 0.85 && m < 1.34 && L.length >= (forge ? 1 : 2), JSON.stringify(it) + m);
+      for (let i = 0; i < 25; i++) { const r = Core.clubMake(it, rg), w = val(r); assert(w >= v * A.club.lo - 1 && w <= v * A.club.hi + 1, '비슷한 값'); assert(it.kind === 'p' ? !(r.kind === 'p' && r.id === it.id) : Core.mcKey(r) !== Core.mcKey(it), '다른 물건'); assert(!(r.kind === 'i' && Core.ITEMS[r.id].ant) && !r.fl); if (forge) assert(r.kind !== 'p' && r.id !== 'pbox' && r.id !== 'sbox'); if (r.kind === 'p' && Core.PARTS[r.id].sp) assert(Core.blackIds().indexOf(r.id) >= 0); } } }
+    S.pacts = []; S.inv.fill(Core.mkItem('deal')); give(S, 'club', 0); S.inv[3] = Object.assign(Core.mkItem('stone', 0), { n: 7 }); const r = Core.useItem(0, 3); assert(r.ok && !S.inv[0] && r.at === 3 && S.inv[3] === r.item && r.item.id !== 'stone', '가득 차도 그 칸에'); }
+  // 재화가 불어나는 구멍 (할인이 없을 때와 모두 겹쳤을 때): 암시장에 되파는 값은 상점가 x 0.5, 물물교환을 한 번 거치면 찾는 물건만 2배라 많아야 상점가
+  { const S = at(13, 10, WS), T2 = Core.BARTER.want, keys = Core.BARTER.wantIds;
+    for (const disc of [0, 1]) { if (disc) { S.pacts = ['smuggle']; S.base.augs = [{ id: 'h_gen', g: 3 }, { id: 'h_gen', g: 3 }, { id: 'h_gen', g: 3 }]; S.base._s = null; }
+      const mul = Core.blackMul(), sell = (it, want) => val(it) * (Core.mcKey(it) === want ? T2 : 1) * BK.buy * mul, sellO = (o, want) => o.v * ((o.k === 'p' ? 'p' + o.g : o.k === 'i' ? o.id : o.k) === want ? T2 : 1) * BK.buy * mul;
+      const club = (it, want) => { const L = Core.clubPool(it); if (!L.length) return 0; return L.reduce((a, o) => a + o.w * sellO(o, want), 0) / L.reduce((a, o) => a + o.w, 0); };
+      for (const it of things()) { const c = val(it) * mul; for (const w of keys) { const back = club(it, w); assert(back <= c + 1e-6, `방망이 ${JSON.stringify(it)} ${w}: ${back.toFixed(0)} / ${c.toFixed(0)}`); } }   // 방망이 값 250 을 빼지 않아도 이득 없음
+      // 가장 유리한 길: 찾는 물건 (값의 반) → 상인의 물건 → 방망이 → 암시장. 상인의 물건 하나 (황금 티켓 2600 까지)
+      for (const it of things()) if (val(it) <= 2600) { const c = val(it) / T2 * mul; assert(club(it, '') < c + A.club.v, '물물교환 → 방망이'); }
+      // 램프: 소원의 물건을 바로, 또는 찾는 물건으로, 또는 방망이(값 250)까지 거쳐 팔아도 산 값 아래
+      let sd = 3; const rg = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }, N = 1500;
+      for (const k of ['part', 'item']) for (const w of [''].concat(keys)) { let a = 0, b = 0; for (let i = 0; i < N; i++) { const r = Core.lampWish(k, rg); r.L.forEach((it, j) => { if (Core.mcUnit(it)) { const s = sell(it, w); a += s; b += j ? s : Math.max(s, club(it, w)); } }); } a /= N; b /= N; assert(a <= A.lamp.v, `램프 ${k} ${w} ${a.toFixed(0)}`); assert(b <= A.lamp.v + A.club.v, `램프+방망이 ${k} ${w} ${b.toFixed(0)}`); }
+      // 보물 지도: 찾는 물건으로 팔아도 평균이 산 값 이하
+      for (const w of keys) { const a = A.tmap.t.reduce((q, [id, n]) => q + sell(Object.assign(Core.mkItem(id, 0), { n }), w), 0) / A.tmap.t.length; assert(a <= A.tmap.v + 1e-6, `지도 ${w} ${a}`); } } }
+  M.p = p0;
+  ok('골동품 넷 (T68f): 말굽자석(평균 5→9, 황금·돌·석판 그대로, 정렬 장치 앞, 돌려받기), 보물 지도(임무 셋·쉬워짐·황금체·천칭), 램프(엉뚱해도 비슷한 값), 방망이(값 0.75~1.34배), 되팔기 구멍 없음, 저장');
+}
 /* 설명 글의 숫자 (T55b): 모든 파츠·증강(등급마다)·스킬(랭크마다)·거래·아이템·무기·웨이브·도전 조건의 글에 소수점 셋째 자리 아래가 없고, 빠진 값(undefined·NaN)이 없다 */
 {
   const L = [], add = (id, f) => { let t; try { t = f(); } catch (e) { t = 'NaN ' + e.message; } if (typeof t === 'string') L.push([id, t]); };

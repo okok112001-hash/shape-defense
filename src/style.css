@@ -2709,6 +2709,19 @@ button.ags:active { transform: scale(.98); }
 .aq-pg .sm-h { flex: none; }
 @media (max-height: 699px) { #prepBar.wr:has(.wr-ft):has(.wr-mc + .wr-bk) { padding: 6px 8px; } #prepBar.wr:has(.wr-ft):has(.wr-mc + .wr-bk) .wr-bk { margin-top: 3px; padding-top: 2px; padding-bottom: 2px; } #prepBar.wr:has(.wr-ft):has(.wr-mc + .wr-bk) .btn { margin-top: 6px; } }   /* 작은 화면에 앞날·상인·통장 줄이 모두 있을 때 */
 /* 웨이브 중 골동품 (T68e, ui '웨이브 중 골동품'): 전장 오른쪽 가장자리의 사용 버튼과 펼친 칸 */
+/* 골동품 넷의 창과 보물 지도 임무 표시 (T68f) */
+.aq-mg .aq-l { height: 84px; justify-content: center; gap: 7px; } .aq-mg small { font-size: 12px; white-space: nowrap; }
+.aq-wi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .aq-wi .aq-w { justify-content: flex-start; padding: 10px 4px; } .aq-wi b { font-size: 15px; } .aq-wi small { font-size: 12px; line-height: 1.3; color: var(--dim); word-break: keep-all; text-align: center; }
+.aq-wp { display: grid; place-items: center; height: 62px; } .aq-wp .cell { width: 46px; height: 46px; pointer-events: none; } .aq-wp .aq-au { font: 21px var(--font-display); color: var(--gold); white-space: nowrap; } .aq-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.modal .aq-o { text-align: center; font-size: 13px; color: var(--ink); }
+.aq-cb { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } .aq-cb .cell { width: 100%; height: 46px; aspect-ratio: auto; }
+.aqw-club .aq-pv { min-height: 104px; } .aq-cl { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 9px; margin-top: 6px; } .aq-cl .cell { width: 28px; height: 28px; font-size: 16px; pointer-events: none; } .aq-ci { position: relative; display: grid; place-items: center; }
+.modal .bx-t { text-align: center; font-size: 13.5px; color: var(--ink); }
+.ft-m { gap: 2px; }
+#tmBox { position: absolute; left: 0; bottom: 76px; z-index: 3; display: flex; flex-direction: column; gap: 5px; pointer-events: none; } #tmBox[hidden] { display: none; }
+.tm-c { display: flex; align-items: center; gap: 5px; padding: 4px 9px 4px 6px; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); }
+.tm-c > span { display: flex; flex-direction: column; line-height: 1.1; } .tm-c small { font-size: 11px; color: var(--dim); } .tm-c b { font: 15px/1.1 var(--font-display); white-space: nowrap; }
+.tm-c.run { border-color: var(--accent); } .tm-c.off { opacity: .6; }
 #faBox { position: absolute; right: 0; bottom: 76px; z-index: 3; display: flex; align-items: center; gap: 7px; pointer-events: none; }
 #faBox[hidden], #faBox [hidden] { display: none; }
 #faBox button { pointer-events: auto; font-family: var(--font-display); color: var(--ink); }

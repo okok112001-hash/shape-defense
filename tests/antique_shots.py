@@ -1,12 +1,13 @@
 """골동품 (T68d): 물건마다의 창과 정비 카드의 앞날 줄, 피리 레인, 준비 시간, 항아리·고양이 칸 표시, 복제품, 소식 알림, 테스트 창.
    웨이브 중에 쓰는 것 (T68e): 사용 버튼, 레인 고르기와 취소(손가락으로), 짚 인형·허수아비·화석 알의 모습, 도전 전장. 이것만 보려면 끝에 wv
+   말굽자석·보물 지도·요술 램프·도깨비방망이 (T68f): 창, 정비 카드의 줄, 결과 창, 임무 표시. 이것만 보려면 끝에 f
    실행 (먼저 python build.py): python tests/antique_shots.py [테마,…=paper] [가로 세로=390 844]
    결과: dist/antique/<테마><가로>_NN_이름.png, 한눈에 보는 그림 <테마>_<가로>_sheet.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, pathlib, sys
 from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-A = sys.argv[1:]; WV = 'wv' in A; A = [a for a in A if a != 'wv']
+A = sys.argv[1:]; WV = 'wv' in A; F4 = 'f' in A; A = [a for a in A if a not in ('wv', 'f')]
 THEMES = (A[0] if A else 'paper').split(',')
 VW, VH = (int(A[1]), int(A[2])) if len(A) > 2 else (390, 844)
 OUT = os.path.join(ROOT, 'dist', 'antique'); os.makedirs(OUT, exist_ok=True)
@@ -25,7 +26,7 @@ async def sheet(th, fs):
     im = [Image.open(f).convert('RGB').resize((VW, VH)) for f in fs]; w = 7; h = (len(im) + w - 1) // w
     o = Image.new('RGB', (w * (VW + 8), h * (VH + 8)), (112, 120, 134))
     for i, x in enumerate(im): o.paste(x, ((i % w) * (VW + 8), (i // w) * (VH + 8)))
-    o.save(os.path.join(OUT, f'{th}_{VW}{"_wv" if WV else ""}_sheet.png'))
+    o.save(os.path.join(OUT, f'{th}_{VW}{"_wv" if WV else "_f" if F4 else ""}_sheet.png'))
 
 # 웨이브 중에 쓰는 골동품 (T68e): 손가락으로 버튼 → 고르기 → 레인 → 취소. 웨이브 중인 테스트 게임에서 부른다
 async def wave_items(pg, th, ev, shot, tap, go, END):
@@ -97,6 +98,49 @@ async def wave_items(pg, th, ev, shot, tap, go, END):
     await put(['doll', 'scare', 'egg']); await ev("(()=>{const e=Core.spawn('basic',0,20,5);e.speed=0;e.hp=e.maxHp=1e15;Core.useItem(0);Core.useItem(1,3);Core.useItem(2);Core.S.fa.al[0].sp=0})()"); await pg.wait_for_timeout(300); await ev("window.dispatchEvent(new Event('pagehide'))"); await pg.wait_for_timeout(300); await pg.reload(); await pg.wait_for_timeout(900); await tap('[data-act=resume]', 500); await shot('wv_resumed')
     check(await ev("Core.dollAt()===0&&Core.S.fa.sc.length===1&&Core.S.fa.sc[0].k===3&&Core.S.fa.al.filter(a=>!a.kid).length===1"), f'{th}: 이어하기에 그대로'); await ev(END); await pg.wait_for_timeout(700); check(await ev("Core.S.prep.phase==='rest'&&!Core.S.fa&&Core.dollAt()<0&&Core.S.inv[0].id==='doll'") and not await ev(vis, '.fa-b'), f'{th}: 웨이브가 끝나면 인형은 돌아오고 나머지는 사라짐'); await pg.wait_for_timeout(2600); await shot('wv_end')
 
+async def rest_ok(ev, pg): await ev("(()=>{const S=Core.S;S.chOff=null;S.chRw=null;S.pendingAug=null;S.pendingPact=null;S.mc=null;S.prep.up=1;if(S.shop)S.shop.seen=1;S.invDirty=true})()"); await pg.wait_for_timeout(300)
+
+# 골동품 넷 (T68f). 정비 중인 테스트 게임에서 부른다
+async def four(pg, th, ev, shot, tap, fit, use, pick, rest, go):
+    inv = """(ids)=>{const S=Core.S;S.inv.fill(null);S.drops=[];S.mag=null;S.flute=null;S.fate=null;S.mask=null;S.chOff=null;S.chRw=null;S.mc=null;S.pacts=[];S.gold=1000;for(const id of ids)Core.test.antique(id);S.invDirty=true}"""
+    toast = "document.querySelector('#toast').innerText"
+    await ev(inv, ['magnet', 'tmap', 'lamp', 'club']); await pg.wait_for_timeout(300); await shot('f_inv')
+    await pick('tmap'); check(await ev("!document.querySelector('[data-act=useItem]')&&/임무/.test([...document.querySelectorAll('.btn')].map(b=>b.innerText).join())&&/보물이 나옴/.test(document.querySelector('#fInfo').innerText)"), f'{th}: 보물 지도는 저절로'); await shot('f_map'); await pick('tmap')
+    # 골동품상의 지도: 임무가 사기 전에 보임
+    await ev("(()=>{const S=Core.S;Core.test.merchant('antique');S.mc.g=[{id:'tmap',v:600,m:'link'},{id:'lamp',v:600},{id:'club',v:250}];S.invDirty=true})()"); await pg.wait_for_timeout(1500); await tap('[data-act=mcOpen]', 700); await shot('f_shop')
+    r = await ev("(()=>{const t=document.querySelector('#overlay').innerText;return [/블록을 8개 이으면/.test(t),/20% 확률/.test(t)]})()"); check(r == [True, True], f'{th}: 살 때 임무와 확률이 보임 {r}'); await tap('[data-aqb="0"]', 500); check(await ev("Core.S.inv.some(o=>o&&o.id==='tmap'&&o.m==='link')"), f'{th}: 적힌 임무 그대로'); await tap('[data-act=mcNo]', 400); await ev("(()=>{Core.S.mc=null;Core.S.invDirty=true})()"); await pg.wait_for_timeout(400)
+    # 말굽자석
+    await ev(inv, ['magnet', 'magnet']); await pg.wait_for_timeout(200); await use('magnet'); await fit('f_mag'); await tap("[data-aqs='2']"); await fit('f_mag_sel'); await tap('[data-act=aqOk]')
+    check(await ev("Core.S.mag===Core.S.slots[2].type&&!!document.querySelector('.wr-ft .ft-m')"), f'{th}: 말굽자석이 정비 카드에 보임'); r = await ev(CARD); check(r[0] and r[1] <= 1, f'{th}: 정비 카드 {r}'); await pg.wait_for_timeout(300); await shot('f_mag_row')
+    await use('magnet'); check(await ev("Core.S.inv.some(o=>o&&o.id==='magnet')&&/이미/.test(" + toast + ")"), f'{th}: 한 웨이브에 하나'); await pick('magnet'); await tap('[data-act=fateOpen]'); await fit('f_mag_see'); await tap('[data-act=aqNo]')
+    await ev("(()=>{const S=Core.S;S.pacts=['hunt'];S.inv[5]=null;Core.test.antique('book');Core.test.antique('mask');Core.useItem(S.inv.findIndex(o=>o&&o.id==='book'));S.invDirty=true})()"); await pg.wait_for_timeout(400); r = await ev(CARD); check(r[0] and r[1] <= 1, f'{th}: 사냥철 예언 + 말굽자석 줄 {r}'); await shot('f_mag_max'); await tap('[data-act=fateOpen]'); await fit('f_mag_see2'); await tap('[data-act=aqNo]')
+    # 요술 램프: 소원 셋과 엉뚱한 결과 셋
+    for odd in [0, 1]:
+        for k in ['gold', 'part', 'item']:
+            await ev(inv, ['lamp']); await ev(f"Core.ANT.lamp.odd={0.2}"); await pg.wait_for_timeout(200); await use('lamp')
+            if not odd: await tap(f"[data-aqs='\"{k}\"']"); await fit('f_lamp_' + k)
+            else: await tap(f"[data-aqs='\"{k}\"']")
+            await ev(f"Core.ANT.lamp.odd={odd}"); await tap('[data-act=aqOk]', 500)
+            if k == 'gold' and not odd: check(await ev("Core.S.gold===1600&&/소원대로/.test(" + toast + ")"), f'{th}: 재화 소원'); await shot('f_wish_gold')
+            else: check(await ev(f"document.querySelectorAll('.bx-c').length==={5 if k == 'part' and odd else 2 if k == 'item' and odd else 1}&&/{'엉뚱' if odd else '소원대로'}/.test(document.querySelector('.bx-t').innerText)&&!document.querySelector('.bx-c.gone')"), f'{th}: 램프 {k} {odd}'); await fit(f'f_wish_{k}{odd}'); await tap('[data-act=boxNo]')
+    await ev(inv, ['lamp']); await ev("(()=>{const S=Core.S;S.inv=S.inv.map((o,i)=>o||{kind:'i',id:'deal',g:3,n:1});Core.ANT.lamp.odd=1})()"); await pg.wait_for_timeout(200); await use('lamp'); await tap("[data-aqs='\"part\"']"); await tap('[data-act=aqOk]', 500)
+    check(await ev("Core.S.drops.length===4&&!document.querySelector('.bx-c.gone')"), f'{th}: 가방이 가득이면 받을 보상에서 기다림'); await ev("Core.ANT.lamp.odd=0.2"); await tap('[data-act=boxNo]')
+    # 도깨비방망이
+    await ev(inv, ['club']); await ev("(()=>{const S=Core.S;S.inv[1]={kind:'p',id:'heat',g:3};S.inv[2]={kind:'p',id:'lone',g:0};S.inv[3]={kind:'p',id:Core.SP_IDS[0],g:3};S.inv[4]={kind:'i',id:'stone',g:0,n:7};S.inv[5]={kind:'i',id:'pouch',g:1,blk:1,n:1};S.inv[6]={kind:'t'};S.inv[7]={kind:'p',id:'heat',g:2,fl:99,cp:1};Core.test.antique('jar');S.inv[9]={kind:'i',id:'wanted',g:3,n:1};S.invDirty=true})()"); await pg.wait_for_timeout(300)
+    await use('club'); await fit('f_club'); r = await ev("[...document.querySelectorAll('.aq-cb [data-aqs]')].filter(b=>b.disabled).map(b=>+b.dataset.aqs)"); check(r == [0, 5, 7, 8], f'{th}: 못 두드리는 것 {r}')
+    for i in [1, 2, 4, 6, 3, 9]: await tap(f"[data-aqs='{i}']", 250); await fit(f'f_club_{i}')
+    await tap("[data-aqs='1']"); await tap('[data-act=aqOk]', 500); await fit('f_club_got'); check(await ev("!Core.S.inv.some(o=>o&&(o.id==='club'||(o.id==='heat'&&!o.cp)))&&document.querySelectorAll('.bx-c').length===1"), f'{th}: 바뀜'); await tap('[data-act=boxNo]')
+    # 보물 지도: 웨이브 중의 표시, 이룸, 못 이룸
+    await ev(inv, ['tmap', 'tmap', 'tmap', 'scare', 'magnet']); await ev("(()=>{const S=Core.S;['boss','link','combo'].forEach((m,i)=>S.inv[i].m=m);Core.useItem(4,1);S.slots.forEach(w=>w.cd=1e9)})()"); await pg.wait_for_timeout(200); await go()
+    if await ev("Core.chalOpen()"): await ev("Core.chalAnswer(false)")
+    await pg.wait_for_timeout(700); await shot('f_tm_ready'); check(await ev("(()=>{const S=Core.S,t=S.slots[1].type;return !S.mag&&S.m3.g.filter(o=>o.s===t).length>=5})()"), f'{th}: 자석이 든 판'); await ev("Core.S.prep.rdy=0"); await pg.wait_for_timeout(300)
+    r = await ev("(()=>{const f=document.querySelector('#field').getBoundingClientRect(),q=document.querySelector('#tmBox').getBoundingClientRect(),w=document.querySelector('#weapons').getBoundingClientRect(),b=document.querySelector('.fa-b').getBoundingClientRect();return [document.querySelectorAll('.tm-c').length,q.left>=f.left-1,q.bottom<=w.top,q.right<b.left,q.width]})()"); check(r[:4] == [3, True, True, True], f'{th}: 임무 표시 {r}')
+    await ev("(()=>{const S=Core.S;S.wave.bq=[];Core.spawnBoss('giant');S.pendingBoss.t=.05;S.crQ=0})()"); await pg.wait_for_timeout(900); await shot('f_tm_boss'); check(await ev("!!document.querySelector('.tm-c.run')"), f'{th}: 보스 남은 초')
+    await ev("(()=>{const S=Core.S,t=S.slots[0].type;for(let i=0;i<10;i++){const o=S.m3.g[[0,5,10,15,20,21,16,11,6,1][i]];o.s=t}})()"); await pg.wait_for_timeout(450); await shot('f_tm_win'); check(await ev("!Core.S.inv.some(o=>o&&o.m==='link')&&document.querySelectorAll('.tm-c').length===2&&/임무를 이뤘/.test(" + toast + ")&&/보물 지도/.test((document.querySelector('.rw')||{}).innerText||'')"), f'{th}: 이루면 보물'); await pg.wait_for_timeout(2700)
+    await ev("(()=>{const S=Core.S;S.enemies.find(e=>e.boss).tm0-=99})()"); await pg.wait_for_timeout(200); await shot('f_tm_late')
+    await rest(); await shot('f_tm_fail'); check(await ev("Core.S.inv.filter(o=>o&&o.id==='tmap'&&o.f===1).length===2"), f'{th}: 못 이루면 남고 쉬워짐'); check(await ev("document.querySelector('#tmBox').hidden"), f'{th}: 정비 때는 표시 없음')
+    await ev("window.dispatchEvent(new Event('pagehide'))"); await pg.wait_for_timeout(300); await pg.reload(); await pg.wait_for_timeout(900); await tap('[data-act=resume]', 500); check(await ev("Core.S.inv.filter(o=>o&&o.id==='tmap'&&o.f===1&&o.m!=='link').length===2"), f'{th}: 이어하기에 임무가 그대로')
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs = []
@@ -122,6 +166,7 @@ async def main():
             await tap('[data-act=opts]'); await pg.click('text=테스트 모드'); await pg.wait_for_timeout(400); await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]', 900)
             if WV: await wave_items(pg, th, ev, shot, tap, go, END); await sheet(th, fs); await c.close(); continue
             await ev("(()=>{Core.seed(7);Core.MERCH.p=0;Core.CHAL.p=0;const S=Core.S;S.cheat.god=true;S.wn=11;S.wave.n=11;S.wr.n=11;S.bossN=3;S.lastBoss='giant';S.wLast='fast'})()"); await rest()
+            if F4: await four(pg, th, ev, shot, tap, fit, use, pick, rest, go); await sheet(th, fs); await c.close(); continue
             # 테스트 창의 아이템: 골동품 하나씩
             await tap('#testBtn'); await tap('[data-act=testItems]'); await shot('test'); n = await ev("document.querySelectorAll('[data-tan]').length"); check(n == 1 + await ev("Core.ANT_IDS.length"), f'{th}: 테스트 창 목록 {n}')
             await tap('[data-tan=jar]'); check(await ev("Core.S.inv.some(o=>o&&o.id==='jar')"), f'{th}: 테스트 창에서 항아리'); await tap('[data-act=testClose]')
@@ -165,7 +210,7 @@ async def main():
             # 이어하기
             await ev("window.dispatchEvent(new Event('pagehide'));document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(2300); await pg.reload(); await pg.wait_for_timeout(900)
             check(await ev("JSON.stringify(Core.fateSee())") == await ev(f"JSON.stringify({__import__('json').dumps(L)})"), f'{th}: 이어하기에 예언이 그대로'); await tap('[data-act=resume]', 600); await shot('resumed'); check(await ev("!!document.querySelector('.wr-ft')&&Core.S.inv.some(o=>o&&o.cp)"), f'{th}: 이어한 뒤 앞날 줄과 복제품')
-            await go(); await wave_items(pg, th, ev, shot, tap, go, END); await sheet(th, fs); await c.close()
+            await go(); await wave_items(pg, th, ev, shot, tap, go, END); await rest_ok(ev, pg); await four(pg, th, ev, shot, tap, fit, use, pick, rest, go); await sheet(th, fs); await c.close()
         await b.close()
         check(not errs, f'페이지 오류 {errs[:3]}')
     print('FAIL', len(fails)) if fails else print('모두 통과')
