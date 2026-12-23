@@ -2879,7 +2879,7 @@ function wRangeSvg(t) {
   const area = `fill="${c}" fill-opacity=".13" stroke="${c}" stroke-opacity=".6" stroke-width="1" stroke-dasharray="3 2"`;
   const z = d.zone, zr = d.radius ? d.radius / 5 : z && z.r ? z.r * 20 : 0;   // 사거리 모양 (T42): 레인 20칸 = 100, 원은 무기 자리 중심
   s += zr ? `<path d="M${50 - zr} ${FH}A${zr} ${zr} 0 0 1 ${50 + zr} ${FH}Z" ${area}/>`
-    : z ? `<rect x="${50 - z.hw * 20 + 1}" y="${(z.h ? FH - z.h * 20 : 0) + 1}" width="${z.hw * 40 - 2}" height="${(z.h ? z.h * 20 : FH) - 1}" ${area}/>`
+    : z ? `<rect x="${50 - z.hw * 20 + 1}" y="${(z.h ? FH - z.h * 20 : z.rg ? top : 0) + 1}" width="${z.hw * 40 - 2}" height="${(z.h ? z.h * 20 : z.rg ? FH - top : FH) - 1}" ${area}/>`
     : `<rect x="${L[0] * 20 + 1}" y="${top + 1}" width="${(L[1] - L[0]) * 20 - 2}" height="${FH - top - 1}" ${area}/>`;
   let fx = '';
   switch (t) {
@@ -2994,7 +2994,7 @@ function helpHtml() {
 }
 /* ---------- 시작 무기 고르기 (새 게임마다) ---------- */
 // 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 사거리와 설명
-const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '가까운 적에게 3레인 산탄', laser: '한 줄의 적을 꿰뚫음', pulse: '둘레의 적을 한꺼번에', mortar: '넓은 둘레에 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '기지 앞을 베고 길게 찌름', drone: '어느 레인이든 쫓아가 쏨', cloud: '적이 많은 쪽으로 떠가며 비를 뿌림' };
+const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '가까운 적에게 3레인 산탄', laser: '한 줄의 적을 꿰뚫음', pulse: '둘레의 적을 한꺼번에', mortar: '넓은 둘레에 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '기지 앞을 베고 길게 찌름', drone: '양옆 2레인까지 쫓아가 쏨', cloud: '적이 많은 쪽으로 떠가며 비를 뿌림' };
 let pick = null;                            // { test: 테스트 게임, ws: 고른 무기(순서), f: 설명을 보는 무기 }
 function loadPick() {
   try { const a = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); if (Array.isArray(a)) return a.filter((t, i) => C.WEAPONS[t] && a.indexOf(t) === i).slice(0, C.LANES); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
@@ -8227,7 +8227,7 @@ function drawDrPad(w, x, H) {
 function drawDrones(w, k, H) {
   if (!w.dr) return;
   const st = C.stats(w), now = C.S.t, kd = st.hvy ? 2 : st.fln ? 1 : 0;
-  if (st.vol && w.vs) { const tg = C.volTarget(st); C.volPos(w, k).forEach((P, j) => drawSupport(w, k, j, st, P, tg)); }
+  if (st.vol && w.vs) { const tg = C.volTarget(st, k); C.volPos(w, k).forEach((P, j) => drawSupport(w, k, j, st, P, tg)); }
   if (w.mn) for (const m of w.mn) if (!m.in) drawDroneAt(m, 3, 1.2, k, st, now);
   for (const d of w.dr) drawDroneAt(d, kd, kd === 2 ? 1.12 : kd ? 1.18 : 1.1, k, st, now);
   if (st.vol && w.vs && w.vs.ph === 1) {      // 일제 포화를 모으는 동안 편대의 포구에도 빛이 모인다
@@ -9890,11 +9890,11 @@ function drawBeacon(p) {
 function drawRange(w, rk) {
   const H = C.H, W = C.W, st = C.stats(w), wx = (rk + 0.5) * C.LW;
   ctx.fillStyle = rgba(st.color, 0.08); ctx.strokeStyle = rgba(st.color, 0.55); ctx.lineWidth = 1.5;
-  const z = st.zone;   // 사거리 모양 (T42): 박격포 원, 저격포 세로 띠, 산성 정사각형 (core inZone 과 같은 크기)
+  const z = st.zone;   // 사거리 모양 (T42): 박격포 원, 저격포 세로 띠, 산성 정사각형, 드론 가로 5레인·세로는 range (core inZone 과 같은 크기)
   if (w.type === 'pulse') { ctx.beginPath(); ctx.arc(wx, H, st.radius, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   else if (z && z.r) { ctx.beginPath(); ctx.arc(wx, H, z.r, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   else if (z) {
-    const x0 = Math.max(0, wx - z.hw), x1 = Math.min(W, wx + z.hw), y0 = z.h ? Math.max(0, H - z.h) : 0;
+    const x0 = Math.max(0, wx - z.hw), x1 = Math.min(W, wx + z.hw), y0 = z.h ? Math.max(0, H - z.h) : z.rg ? H - z.rg * H : 0;
     ctx.fillRect(x0, y0, x1 - x0, H - y0); ctx.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, H - y0 + 4);
   } else {
     const x0 = Math.max(0, wx - (st.lanes + 0.5) * C.LW), x1 = Math.min(W, wx + (st.lanes + 0.5) * C.LW), y0 = H - st.range * H;

@@ -2823,16 +2823,32 @@ Core.seed(null);
   ok('칼 (T53c3): 3연격 차례와 사거리, 발도(반 박자, 갈라짐, 검기, 잔상, 자국), 난무(이도류, 칼바람, 칼춤, 꿰뚫기, 회오리, 튕겨내기), 한붓 베기');
 }
 
-/* 드론 (T53c4): 쫓아가 쏨, 내려앉기, 편대, 모함 */
+/* 드론 (T53c4): 쫓아가 쏨, 내려앉기, 편대, 모함. 사거리 모양(T55c)을 켜고 돈다 */
 {
+  WEAPONS.drone.zone = ZONE0.drone;
   const DT = 1 / 60, R = Core.DRN, near = (a, b, m) => assert(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), `${m}: ${a} ≠ ${b}`), lost = (e) => e.maxHp - e.hp;
   const run = (t, f) => { for (let i = 0; i < Math.round(t * 60); i++) { Core.step(DT); if (f) f(i * DT); } };
-  const mk = (sk, k) => { game(1); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; const w = put('drone', k == null ? 2 : k, 100, !!sk); if (sk) w.sk = Object.assign({}, sk); Core.dirty(w); const st = Core.stats(w); st.crit = 0; w.cd = 99; return { S, w, st, D: st.dmg, go: () => { w.cd = 0; Core.step(DT); w.cd = 99; } }; };
+  const mk = (sk, k) => { game(1); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; S.slots.fill(null); const w = put('drone', k == null ? 2 : k, 100, !!sk); if (sk) w.sk = Object.assign({}, sk); Core.dirty(w); const st = Core.stats(w); st.crit = 0; w.cd = 99; return { S, w, st, D: st.dmg, go: () => { w.cd = 0; Core.step(DT); w.cd = 99; } }; };
   const far = 9e9, foe = (x, y, o) => foe2(x, y, Object.assign({ hp: far, maxHp: far }, o || {}));
-  // 기본: 끝 칸에서도 먼 레인의 기지에 가장 가까운 적을 쫓아가 쏘고, 적이 없으면 칸 위로 돌아온다
-  { const { S, w, D, st, go } = mk(null, 0); const a = foe(450, 300), b = foe(60, 200); run(2.2); const d = w.dr[0]; assert(w.dr.length === 1 && d.tg === a && Math.hypot(d.x - 450, d.y - 300) < R.rg, '표적 가까이로'); go(); run(0.5); near(lost(a), D, '한 발'); assert(!lost(b));
-    const c = foe(250, 320); run(0.1); assert(d.tg === a, '조금 더 가까운 적으로는 안 바꿈'); c.y = 300 + R.stk + 20; run(0.1); assert(d.tg === c); S.enemies.length = 0; run(2.5); assert(!d.tg && Math.abs(d.x - 50) < 8 && d.y > 430 && d.y < 480 && d.up === 1, '칸 위에 떠 있음 ' + d.x + ' ' + d.y);
-    foe(250, 520 - st.range * 520 - 40); run(0.2); assert(!d.tg, '사거리 밖'); w.n = 5; go(); assert(w.n === 5, '쏠 적이 없으면 헛돌지 않음'); }
+  // 기본: 끝 칸에서 양옆 2레인까지의 기지에 가장 가까운 적을 쫓아가 쏘고, 노릴 적이 없으면 칸 위로 돌아온다
+  { const { S, w, D, st, go } = mk(null, 0); const a = foe(250, 300), b = foe(60, 200), z = foe(450, 420); run(2.2); const d = w.dr[0]; assert(w.dr.length === 1 && d.tg === a && Math.hypot(d.x - 250, d.y - 300) < R.rg, '표적 가까이로'); go(); run(0.5); near(lost(a), D, '한 발'); assert(!lost(b) && !lost(z), '사거리 밖의 더 가까운 적은 안 쏨');
+    const c = foe(150, 320); run(0.1); assert(d.tg === a, '조금 더 가까운 적으로는 안 바꿈'); c.y = 300 + R.stk + 20; run(0.1); assert(d.tg === c); S.enemies.length = 0; run(2.5); assert(!d.tg && Math.abs(d.x - 50) < 26 && d.y > 430 && d.y < 480 && d.up === 1, '칸 위에 떠 있음 ' + d.x + ' ' + d.y);
+    foe(250, 520 - st.range * 520 - 40); foe(350, 400); run(0.2); assert(!d.tg, '사거리 밖'); w.n = 5; go(); assert(w.n === 5, '쏠 적이 없으면 헛돌지 않음'); }
+  // 사거리 모양 (T55c): 가로 반폭 2.5레인, 세로는 range. 가운데 칸은 다섯 레인, 끝 칸은 세 레인, 사거리 % 로 함께 커짐
+  { for (const k of [0, 2, 4]) { const { st } = mk(null, k), L = [50, 150, 250, 350, 450].map((x) => foe(x, 300, { r: 12 })), wx = k * 100 + 50; assert.strictEqual(L.map((e) => (Core.inReach(e, wx, st) ? 1 : 0)).join(''), ['11100', '', '11111', '', '00111'][k]); }
+    const { w, st } = mk(null, 0); near(st.zone.hw, 250, '반폭'); const e = foe(350, 300, { r: 12 }), hi = foe(50, 520 - st.range * 520 - 20, { r: 12 }); assert(!Core.inReach(hi, 50, st) && !Core.inReach(e, 50, st)); w.augs = [{ id: 'a_range', g: 3 }]; Core.dirty(w); const s2 = Core.stats(w); near(s2.zone.hw, 250 * 1.52, '가로도 커짐'); assert(s2.range === 1, '세로는 전장 끝까지'); assert(Core.inReach(e, 50, s2) && Core.inReach(hi, 50, s2)); }
+  // 노리던 적이 사거리 밖으로 옮겨 가면 놓고 돌아오고, 들어오면 다시 쏜다. 밖에만 적이 있을 때 봉쇄·이어하기를 거쳐도 멈추지 않는다
+  { const { S, w, go } = mk(null, 0); const a = foe(250, 300); run(2); const d = w.dr[0]; assert(d.tg === a); a.x = 450; run(3); assert(!d.tg && Math.abs(d.x - 50) < 26 && d.up === 1, '놓고 돌아옴 ' + d.x); go(); run(0.5); assert(!lost(a)); a.x = 150; run(1.5); go(); run(0.4); assert(lost(a) > 0, '다시 쏨');
+    a.x = 450; run(1); const J = JSON.stringify(S); Core.setState(JSON.parse(J)); for (const x of Core.S.slots) if (x) delete x._s; const T = Core.S, v = T.slots[0], q = T.enemies.find((e) => !e.dead); q.hp = q.maxHp; run(1); assert(v.dr.length === 1 && !v.dr[0].tg && v.dr[0].up === 1, '이어하기: 떠서 기다림'); q.x = 250; v.cd = 0; run(1.5); assert(lost(q) > 0, '이어하기 뒤 쏨'); }
+  { Core.seed(3); Core.newGame(520, 'pipe', ['drone', 'pulse', 'laser', 'rail', 'acid']); const S = Core.S, w = S.slots[0], g = S.m3.g; for (let r = 0; r < S.m3.R; r++) for (let c = 0; c < S.m3.C; c++) g[r * S.m3.C + c].s = c === 0 && r < 4 ? 'drone' : ['laser', 'rail', 'acid'][(r + c) % 3];
+    S.hp = S.maxHp = 1e9; Core.step(DT); S.prep.rdy = 0; S.wave.bq = []; S.enemies.length = 0; const e = foe(450, 300, { type: 'jammer', boss: true, abT: 1e9 }), keep = () => { S.enemies = S.enemies.filter((q) => q === e); e.x = X; }; let X = 450;
+    run(1.5, keep); const d = w.dr[0]; assert(d.up === 1 && !d.tg && !w.n, '밖의 적: 떠서 기다림'); g[0].sl = 3; run(1.5, keep); assert(w.off && d.up === 0, '봉쇄'); g[0].sl = 0; run(1, keep); assert(d.up === 1 && !d.tg); X = 250; run(1.5, keep); assert(w.n > 0 && w.dealt > 0, '들어오면 쏨');
+    e.type = 'ghost'; g[0].gh = 9; X = 450; run(2, keep); assert(w.gz && !d.tg && d.up === 1, '망령: 떠서 기다림'); X = 250; const n = w.n; run(1.5, () => { keep(); g[0].gh = 9; }); assert(w.n > n, '망령: 다시 쏨'); g[0].gh = 0; }
+  // 노드도 같은 사거리: 끝 칸에서 네다섯째 레인의 적은 노리지 않는다
+  { for (const sk of [{ addfl: 3 }, { addfl: 3, encirc: 2, volley: 1 }, { addfl: 3, kamikaze: 3, swoop: 3 }, { bigbody: 3, tractor: 2, hangar: 1 }, { bigbody: 3, bombrun: 3, supply: 3 }]) {
+      const { S, w } = mk(sk, 0), L = [foe(50, 250), foe(250, 300)], O = [foe(450, 380, { hp: 9e12, maxHp: 9e12 }), foe(410, 200)]; put('laser', 1, 1).cd = 1e9; let bad = 0;
+      run(16, () => { if (w.cd > 1) w.cd = 0; for (const q of w.dr.concat(w.mn || [])) if (O.indexOf(q.tg) >= 0) bad++; for (const b of S.bullets) if (O.indexOf(b.smT) >= 0) bad++; });
+      assert(!bad && O.every((e) => !lost(e) && !(e.slowT > 0)) && L.some((e) => lost(e) > 0), Object.keys(sk).join() + ' 사거리 밖 ' + bad + ' ' + O.map(lost) + ' ' + L.map(lost)); assert.strictEqual(Core.volTarget(Core.stats(w), 0) === O[0], false); } }
   // 꺼지면 칸에 내려앉고 쏘지 않는다 (이음 없음, 봉쇄). 준비 시간에도 앉아 있다. 망령이면 회복, 부식이면 약해진다
   { Core.seed(3); Core.newGame(520, 'pipe', ['laser', 'pulse', 'drone', 'rail', 'acid']); const S = Core.S, w = S.slots[2], g = S.m3.g, col = (t) => { for (let r = 0; r < S.m3.R; r++) for (let c = 0; c < S.m3.C; c++) g[r * S.m3.C + c].s = c === 2 && r < 4 ? t : ['laser', 'rail', 'acid'][(r + c) % 3]; };
     S.hp = S.maxHp = 1e9; col('drone'); Core.step(DT); S.prep.rdy = 5; w.dr.length = 0; Core.step(DT); assert(w.dr[0].up === 0, '준비 시간'); S.prep.rdy = 0; S.wave.bq = []; S.enemies.length = 0; const e = foe(250, 300, { type: 'heavy' }); const keep = () => { S.enemies = S.enemies.filter((q) => q === e); };
@@ -2857,7 +2873,8 @@ Core.seed(null);
   // 폭탄 투하, 보급 투하 (양옆 번갈아, 끝나면 풀림)
   { const { S, w, D, st } = mk({ bombrun: 3 }); const a = foe(250, 300), b = foe(290, 300, { y: 298 }); run(3); near(lost(a), D * st.bmb, '폭탄'); near(lost(b), D * st.bmb, '둘레'); assert(w.bmT > 0); }
   { const { S, w, st } = mk({ supply: 3 }); const L = put('laser', 1, 1), Rr = put('rail', 3, 1); foe(250, 100, { speed: 0 }); foe(250, 200); let seenL = 0, seenR = 0, both = 0; run(25, () => { const l = L.sup && Core.supM(L) > 1, r = Rr.sup && Core.supM(Rr) > 1; if (l) seenL++; if (r) seenR++; if (l && r) both++; }); assert(seenL > 300 && seenR > 300 && !both, '번갈아 ' + seenL + ' ' + seenR + ' ' + both); L.sup = [{ a: 0.1, t: S.t + 9 }, { a: 0.2, t: S.t + 9 }]; near(Core.supM(L), 1.3, '더함'); Core.step(DT); near(L.spd, 1.3, '공격 속도'); }
-  ok('드론 (T53c4): 쫓아가 쏨, 표적 바꾸기, 꺼지면 내려앉음, 저장, 편대(증편, 포위, 일제 포화, 자폭, 급강하), 모함(대형 기체, 견인 광선, 격납고, 폭탄 투하, 보급 투하)');
+  WEAPONS.drone.zone = null;
+  ok('드론 (T53c4): 사거리 모양(T55c), 쫓아가 쏨, 표적 바꾸기, 꺼지면 내려앉음, 저장, 편대(증편, 포위, 일제 포화, 자폭, 급강하), 모함(대형 기체, 견인 광선, 격납고, 폭탄 투하, 보급 투하)');
 }
 /* 구름 (T53c5): 떠가기, 비, 폭풍, 궂은 날씨 */
 {

@@ -126,8 +126,8 @@ const WEAPONS = {
     desc: '무기 앞 넓은 정사각형 안에 산성 웅덩이를 뿌립니다. 웅덩이 안의 적은 지속 피해를 받고, 오래 있을수록 부식이 쌓여 받는 피해가 늘어납니다' },
   blade: { name: '칼', dmg: 12, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
     desc: '기지 앞을 왼쪽 베기, 오른쪽 베기, 찌르기 순서로 공격. 베기는 앞쪽 반원, 찌르기는 정면 레인을 따라 길게' },
-  drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, cap: 6, capSk: 1, color: '#d8cd92',
-    desc: '드론이 떠올라 레인과 상관없이 기지에 가까운 적을 쫓아가 쏨. 무기가 꺼지면 칸에 내려앉음' },
+  drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#d8cd92',
+    desc: '드론이 떠올라 정면과 양옆 2레인에서 기지에 가까운 적을 쫓아가 쏨. 무기가 꺼지면 칸에 내려앉음' },
   cloud: { name: '구름', dmg: 5.8, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#93b8d3',
     desc: '전장을 떠다니는 구름이 적이 많은 쪽으로 천천히 옮겨 가며 아래의 적에게 비를 뿌림' },
 };
@@ -1183,7 +1183,7 @@ function stats(w) {
   if (S.pacts.length) pactStats(w, s);
   s.evo = !!w.evo;
   s.range = Math.min(1, d.range * rg);
-  s.zone = d.zone ? { hw: (d.zone.hw || 0) * LW * rg, h: (d.zone.h || 0) * LW * rg, r: (d.zone.r || 0) * LW * rg } : null;   // 사거리 모양 (T42, inZone)
+  s.zone = d.zone ? { hw: (d.zone.hw || 0) * LW * rg, h: (d.zone.h || 0) * LW * rg, r: (d.zone.r || 0) * LW * rg, rg: d.zone.rg ? s.range : 0 } : null;   // 사거리 모양 (T42, inZone)
   s.lanes = Math.min(5, s.lanes);
   s.radius = (d.radius || 0) * (rg + s.areaPct);
   if (s.iai) { s.cd *= BLD.iaCd; s.radius *= BLD.iaR; }   // 기 모으기 (칼 발도)
@@ -2662,12 +2662,12 @@ function bigQuake(st) {
 }
 
 /* ---------- 무기 발사 ---------- */
-// 사거리 모양 (T42, 사용자 2026-12-16): 저격포·박격포·산성은 전장 전체 대신 WEAPONS.zone (레인 폭 LW 단위, 사거리 % 로 커짐, stats 의 s.zone)
-//   hw: 무기 중심에서 가로 반폭 (h 가 있으면 기지에서 세로 h 까지, 없으면 위 끝까지), r: 무기(기지 가운데)를 중심으로 한 원의 반지름
+// 사거리 모양 (T42, 사용자 2026-12-16): 저격포·박격포·산성·드론은 전장 전체 대신 WEAPONS.zone (레인 폭 LW 단위, 사거리 % 로 커짐, stats 의 s.zone)
+//   hw: 무기 중심에서 가로 반폭 (h 가 있으면 기지에서 세로 h 까지, rg 면 세로는 range 까지 (드론, T55c), 둘 다 없으면 위 끝까지), r: 무기(기지 가운데)를 중심으로 한 원의 반지름
 function inZone(e, wx, z) {
   if (e.dead || e.y + e.r <= 0) return false;
   if (z.r) return within(e.x - wx, H - e.y, z.r + e.r * 0.5);
-  return Math.abs(e.x - wx) <= z.hw + e.r * 0.4 && (!z.h || H - e.y <= z.h + e.r);
+  return Math.abs(e.x - wx) <= z.hw + e.r * 0.4 && (!z.h || H - e.y <= z.h + e.r) && (!z.rg || H - e.y <= z.rg * H + e.r);
 }
 function inReach(e, wx, st) {
   if (st.zone) return inZone(e, wx, st.zone);
@@ -3073,7 +3073,7 @@ function droneStep(w, slot, dt, idle) {
         d.vx = (t.x - d.x) / l * DRN.kmV; d.vy = (t.y - d.y) / l * DRN.kmV; d.x += d.vx * dt; d.y += d.vy * dt; continue;
       }
     }
-    let gx = wx + off * 24, gy = H - 62 - (n > 1 ? 10 * Math.cos(off * 1.3) : 0), m = 1;
+    let gx = wx + off * 24 + 16 * Math.sin(S.t * 0.9 + k * 1.7), gy = H - 66 - (n > 1 ? 10 * Math.cos(off * 1.3) : 0) + 6 * Math.sin(S.t * 1.7 + k * 2.3), m = t ? 1 : 0.6;   // 노릴 적이 없으면 (사거리 밖에만 있어도) 느긋하게 돌아와 칸 위를 맴돈다
     if (goal && k === 0) { gx = goal[0]; gy = goal[1]; m = goal[2]; }
     else if (t && d.fst) { gx = t.x + off * 10; gy = Math.min(H - DRY, t.y + t.r + 34); m = DRN.dvV; }
     else if (t && st.srd && n > 1) { const q = S.t * 0.7 + k / n * Math.PI * 2, R = t.r + DRN.srR; gx = t.x + Math.cos(q) * R; gy = t.y + Math.sin(q) * R; }
@@ -3135,7 +3135,7 @@ function droneErrand(w, slot, st, dt) {
     if (w.bmP && (w.bmP.t -= dt) > 0) return [w.bmP.x, w.bmP.y, 1.7];   // 떨어뜨린 뒤 그대로 지나쳐 갔다가 돌아온다
     w.bmT = (w.bmT == null ? 1 : w.bmT) - dt;
     if (w.bmT <= 0 && d.tg && !d.tg.dead) {
-      for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - d.x, e.y - d.y, e.r + 14)) {
+      for (const e of S.enemies) if (inReach(e, (slot + 0.5) * LW, st) && within(e.x - d.x, e.y - d.y, e.r + 14)) {
         S.pools.push({ kind: 'dbm', x: d.x + (e.x - d.x) * 0.5, y: d.y + (e.y - d.y) * 0.5, x0: d.x, y0: d.y, t: 0.5, d: 0.5, dmg: st.dmg * st.bmb, st, c: st.color }); w.bmT = DRN.bmCd; hide(w, 'bmP', { t: 0.45, x: d.x + d.vx * 0.3, y: d.y - 105 }); return null;
       }
       return [d.tg.x, d.tg.y, 1.7];
@@ -3189,9 +3189,10 @@ function hangarStep(w, slot, st, dt, on) {
   }
 }
 // 일제 포화: 사거리 안에서 체력이 가장 많은 적
-function volTarget(st) {
+function volTarget(st, slot) {
+  const wx = (slot + 0.5) * LW;
   let best = null;
-  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && !e.cr && e.y + e.r > 0 && H - e.y <= st.range * H + e.r && (!best || e.hp > best.hp)) best = e; }
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.cr && inReach(e, wx, st) && (!best || e.hp > best.hp)) best = e; }
   return best;
 }
 // DRN.volCd 초마다 표적이 있으면 지원 드론 DRN.volN 대가 내려오고(volIn) 힘을 모은 뒤(volCh) 편대와 함께 체력이 가장 많은 적에게 한 발씩 쏘고 떠난다(volOut).
@@ -3201,14 +3202,14 @@ function volStep(w, i, st, dt, on) {
   if (!on) { if (v && v.ph !== 2) { v.ph = 2; v.t = 0; } if (v && (v.t += dt) >= DRN.volOut) hide(w, 'vs', null); return; }
   if (!v) {
     w.vt = (w.vt == null ? DRN.volCd : w.vt) - dt;
-    if (w.vt <= 0) { if (volTarget(st)) { hide(w, 'vs', { ph: 0, t: 0 }); w.vt = DRN.volCd; } else w.vt = 0; }
+    if (w.vt <= 0) { if (volTarget(st, i)) { hide(w, 'vs', { ph: 0, t: 0 }); w.vt = DRN.volCd; } else w.vt = 0; }
     return;
   }
   v.t += dt;
   if (v.ph === 0 && v.t >= DRN.volIn) { v.ph = 1; v.t = 0; }
   else if (v.ph === 1 && v.t >= DRN.volCh) {
-    const cand = [];
-    for (let j = 0, m = S.enemies.length; j < m; j++) { const e = S.enemies[j]; if (!e.dead && !e.cr && e.y + e.r > 0 && H - e.y <= st.range * H + e.r) cand.push(e); }
+    const cand = [], wx = (i + 0.5) * LW;
+    for (let j = 0, m = S.enemies.length; j < m; j++) { const e = S.enemies[j]; if (!e.cr && inReach(e, wx, st)) cand.push(e); }
     if (cand.length) {
       const src = w.dr.filter((d) => !d.km).map((d) => [d.x, d.y, d]), al = new Map(), dm = st.dmg * st.vol;
       for (const p of volPos(w, i)) src.push([p[0], p[1]]);
