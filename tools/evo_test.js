@@ -3101,6 +3101,7 @@ Core.seed(null);
   for (const T of [Core.PACTS, Core.ITEMS, Core.WAVES, Core.CHAL_C]) for (const id in T) for (const k of ['up', 'dn', 'd', 'desc']) if (T[id][k]) add(`${T[id].name} ${k}`, () => (typeof T[id][k] === 'function' ? T[id][k]({ kind: 'i', id, g: 0, n: 1 }) : T[id][k]));
   const bad = L.filter(([, t]) => /\d\.\d{3}|\de-\d|undefined|NaN/.test(t));
   assert(L.length > 400, '글 수 ' + L.length); assert(!bad.length, '\n' + bad.map((b) => b.join(': ')).join('\n'));
+  const old = L.filter(([, t]) => /보스는 절반|배 많은|두 번 누르/.test(t)); assert(!old.length, '설명글 지침(docs/writing_guide.md)에 어긋남\n' + old.map((b) => b.join(': ')).join('\n'));
   ok(`설명 글의 숫자 (T55b): ${L.length}개에 긴 소수점·빠진 값 없음`);
 }
 console.log(`\n${n} 묶음 통과`);
