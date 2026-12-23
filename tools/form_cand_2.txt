@@ -1,0 +1,7 @@
+rl_tw2             rail.1     지금 대비 1.06 ±0.01  (평소 1.05, 정예 1.07)  Core.RL.tw=0.2
+rl_tr2             rail.1     지금 대비 1.02 ±0.01  (평소 1.02, 정예 1.01)  Core.RL.tr=0.07
+rl_ok2             rail.1     지금 대비 1.01 ±0.00  (평소 1.01, 정예 1.01)  Core.RL.okM=0.6
+bl_sp3             blaster.1  지금 대비 1.02 ±0.00  (평소 1.02, 정예 1.02)  Core.BL.pfSp=3;Core.BL.dpC=0.1
+lz_dz              laser.0    지금 대비 1.01 ±0.01  (평소 1.02, 정예 1.00)  Core.LS.dz=0.22
+lz_pr              laser.1    지금 대비 0.99 ±0.01  (평소 0.98, 정예 1.01)  Core.LS.mir=0.12;Core.LS.pr=0.019
+kn_mix             blade.0    지금 대비 0.94 ±0.01  (평소 0.94, 정예 0.94)  Core.BLD.iaR=1.15;Core.BLD.ia0=2.35
