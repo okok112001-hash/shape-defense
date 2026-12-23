@@ -20,7 +20,7 @@
      DRAW_RALLY=1 python tools/draw_bench.py paper index.html none none none    # 결전의 북 발동(북과 붉은 물결 띠, T33n): 끝나자마자 다시 울린다(1.7초마다) (기준 html 은 그리지 않아 그 비용이 빠진다)
      DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것
      DRAW_TEAM=rail DRAW_SIDE=full DRAW_HOP=1 python tools/draw_bench.py paper next/index.html none none none   # 저격포: 꺾이는 탄, 부러진 모서리 (T53c-그림)
-     DRAW_WVA=1 python tools/draw_bench.py paper next/index.html none none none   # 웨이브 중 골동품 (T68e): 짚 인형, 허수아비 둘, 돌 아군 여덟, 빛줄기와 부서지는 돌. DRAW_FLUTE=1 은 준비 시간의 피리 레인 (T68d)
+     DRAW_WVA=1 python tools/draw_bench.py paper next/index.html none none none   # 웨이브 중 골동품 (T68e): 짚 인형, 허수아비 둘, 돌 아군 여덟, 빛줄기와 부서지는 돌. DRAW_FLUTE=1 은 준비 시간의 피리 레인 (T68d), DRAW_TMAP=1 은 보물 지도 임무 표시 셋 (T68f. 같은 html 을 이 변수 없이 잰 것과 비교)
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
 import asyncio, os, pathlib, sys
@@ -158,6 +158,9 @@ window.__game = {'''
                 a += dt; while (a >= .7) { a -= .7; j++; S.fx.push({ k: 'dollx', d: .7, t: .7, x: 100 + j * 97 % 300, y: 120, r: 50, c: ['ru', 'sl', 'gh', 'st', 'jb'][j % 5], u: 2 }, { k: 'stx', d: .9, t: .9, x: 60 + j * 83 % 380, y: H * .5, r: j % 2 ? 84 : 33, ty: 'giant', kid: j % 2 ? 0 : 1, sd: j * .37 % 1 }); } }; }''')
         if os.environ.get('DRAW_FLUTE'):        # T68d: 준비 시간의 피리 레인 (준비 시간에 머묾. 기준 html 도 같은 장면에서 레인만 없음)
             await pg.evaluate('() => { const o = Core.step, S = Core.S; S.wave.fl = 2; Core.step = (dt) => { S.prep.rdy = 1e6; o(dt); }; S.prep.rdy = 1e6; }')
+        if os.environ.get('DRAW_TMAP'):         # T68f: 보물 지도의 임무 표시 셋 (이은 블록 수가 초당 열 번 바뀌게: 실제보다 잦음)
+            await pg.evaluate('''() => { const o = Core.step, S = Core.S; ['boss', 'link', 'combo'].forEach((m, i) => { S.inv[i] = Object.assign(Core.mkItem('tmap'), { m }); }); S.prep.phase = 'wave'; S.prep.rdy = 0; let n = 0;
+              Core.step = (dt) => { o(dt); S.slots[0].lkN = 1 + (n++ / 6 | 0) % 7; }; }''')
         if os.environ.get('DRAW_REGEN'):        # T11④: 일반 적이 모두 재생 빛 (예전 html 은 그리지 않는다)
             await pg.evaluate('() => { const o = Core.step; Core.step = (dt) => { o(dt); for (const e of Core.S.enemies) if (!e.boss) e.rg = 0.3; }; }')
         if os.environ.get('DRAW_RAIN'):

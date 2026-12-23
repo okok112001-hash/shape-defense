@@ -738,6 +738,7 @@ const DMN = '<path class="fa" d="M9-20Q19-27 20-44 33-28 24-3M-9-20Q-19-27-20-44
 const FLAME = `<svg viewBox="0 0 24 24" width="16" height="16" ${SVG_ATTR}><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-6z"/></svg>`;
 // 아이템 그림 (T25b): 굵은 잉크 바깥선, 명암 두 단계의 옅은 면, 안의 기호만 색(--c), 작은 빛. 24 단위
 const WANTD = 'M3.70 4.10L4.18 7.50L4.67 5.12L5.15 7.50L5.63 4.10M6.63 7.50L7.60 4.10L8.57 7.50M7.12 6.41L8.08 6.41M9.57 7.50L9.57 4.10L11.50 7.50L11.50 4.10M12.50 4.10L14.43 4.10M13.47 4.10L13.47 7.50M17.37 4.10L15.43 4.10L15.43 7.50L17.37 7.50M15.43 5.80L16.98 5.80M18.37 4.10L19.33 4.10L20.30 5.29L20.30 6.31L19.33 7.50L18.37 7.50L18.37 4.10';   // WANTED 글자 (폰트 없이 선으로. 수배서 그림과 수배서 창)
+const ITST = {};   // 상태가 그림에 보이는 아이템: { id: (물건) => 그림 }. eg·pipe 는 전장 그림이 같이 쓰는 알과 피리의 선
 const ITIC = (() => {
   const P = (d, x) => `<path d="${d}" ${x}/>`, K = 'currentColor', V = 'var(--c)';
   const sh = (d, o) => P(d, `fill="${K}" fill-opacity="${o}" stroke="none"`), cf = (d, o = 1) => P(d, `fill="${V}" fill-opacity="${o}" stroke="none"`);          // 잉크 면, 색 면
@@ -758,9 +759,47 @@ const ITIC = (() => {
     const e = [-90, 30, 150].map((a) => [12 + Math.cos(a * Math.PI / 180) * r, 12.2 + Math.sin(a * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ')), sp = e.map((q) => 'M12 12.200L' + q).join(''), kn = e.map((q) => `M${q}h.01`).join('');
     return sl(sp, k, 2.700) + sl(kn, k, 3.700) + sl(sp, c, .950) + sl(kn, c, 1.700) + `<circle cx="12" cy="12.200" r="2.050" fill="${c}" stroke="${k}" stroke-width="1.250"/>`;
   };
-  const JAR = 'M8.300 6.500C4.900 8.600 3.300 11.400 3.300 14.500c0 4.400 2.900 7.500 6.700 7.500h4c3.800 0 6.700-3.100 6.700-7.500 0-3.100-1.600-5.900-5-8z', MSK = 'M3.800 4.500C8 2.800 16 2.800 20.200 4.500c.8 7.500-2.200 14.200-8.200 17.500C6 18.700 3 12 3.800 4.500z', BKK = 'M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1 3-1.900 7-1.900 10-1V5.500c-3-.9-7-.9-10 1z', CATH = 'M4.500 2.500 9 6.500h6l4.500-4V13.500c0 5-3.200 8.500-7.500 8.500s-7.500-3.500-7.500-8.500z',   // 골동품 (임시)
-    DLL = 'M9.700 9.200 2.500 10.300v3.400l6.200-.5L6.500 22h11l-2.200-8.800 6.200.5v-3.400l-7.200-1.100z', SCR = 'M2.500 11h19v3.300l-4-.4-.500 5.600-2.500-1.500-2.500 2-2.500-2-2.500 1.500-.500-5.600-4 .4z', EGG = 'M12 1.600c4.600 0 7.800 6.700 7.800 11.700a7.800 8.700 0 0 1-15.600 0C4.200 8.300 7.400 1.600 12 1.600z',
-    MAG = 'M4 2.500h5.200V13.500a2.800 2.800 0 0 0 5.600 0V2.500H20V13.500a8 8 0 0 1-16 0z', TMP = 'M2 6.500 8.700 4l6.600 2.500L22 4v15.500L15.300 22 8.700 19.500 2 22z', LMP = 'M2 9.500c2.500.3 3.800 1.300 5 2.300.8-1.700 2.600-2.500 5-2.500 3.700 0 6.200 1.700 6.200 4.300s-2.700 4.700-6.200 4.700c-5.400 0-6.700-5.300-10-8.800z', CLB = 'M2.300 18.900 9.500 9.500c.3-5 4.700-8.200 8.600-7 3 .9 4.700 3.700 4 6.900-.9 3.800-4 5.700-7.900 5.600L5.200 21.800z';
+  /* 골동품 열다섯 (T68-그림2). 다른 아이템과 같은 말투(잉크 바깥선 1.7, 두 단계 면, 작은 빛)에 '오래된 물건' 말투 하나: 면은 비치지 않는 바랜 색(어느 테마에서나 같음), 그늘은 잿빛이 아니라 갈색(sp),
+     저마다 낡은 자국이 하나(금, 이 빠진 귀, 녹, 기운 자국, 해진 끝). 면 안의 선은 테마 잉크가 아니라 DK (어두운 테마에서 밝은 면 위의 흰 선이 묻히지 않게).
+     rod = 잉크를 두른 굵은 선(막대·짚·관). 항아리와 화석 알은 상태를 그림이 맡는다: jarA(자란 단계 0~4), eggA(품은 웨이브 0~3) → itemPic 이 물건을 받으면 ITST 로 그린다 */
+  const SEP = '#7a4418', DK = '#2b2030', sp = (d, o = .3) => st(d, SEP, o), dl = (d, w = 1.2, o = 1) => sl(d, DK, w, o), df = (d, o = 1) => st(d, DK, o);
+  const rod = (d, c, w, k = 3.3) => ln(d, w + k) + sl(d, c, w), dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="none"/>`;
+  const at = (x, y, r, b, s = 1) => `<g transform="translate(${x} ${y}) rotate(${r})${s !== 1 ? ` scale(${s})` : ''}">${b}</g>`;
+  const JB = 'M7.6 7.4C4.2 8.9 2.4 11.4 2.4 14.3c0 3.3 1.9 6 4.2 7.9h10.8c2.3-1.9 4.2-4.6 4.2-7.9 0-2.9-1.8-5.4-5.2-6.9z', JC = 'M7.8 5.5C7.8 3 9.5 1.8 12 1.8s4.2 1.2 4.2 3.7l1.5 2.9-2 .6-1.8-.8-1.9 1-1.9-1-1.8.8-2-.6z';
+  const JL = ['M7.2 20.2Q12 21.3 16.8 20.2', 'M5 17.4Q12 19 19 17.4', 'M4.2 14.6Q12 16.3 19.8 14.6', 'M5.2 11.8Q12 13.5 18.8 11.8'];
+  const jarA = (k) => st(JB, '#93beb4') + sp('M16.4 7.4c3.4 1.5 5.2 4 5.2 6.9 0 3.3-1.9 6-4.2 7.9h-5.2C16.5 19 17.6 13 14.5 7.4z') + JL.map((d, i) => (i < k ? sl(d, '#3f6b66', 2.5) + sl(d, '#ffeaa0', 1.5) : dl(d, 1, .28))).join('')
+    + ln(JB) + st(JC, '#ecdcb6') + sp('M13.5 2C15.2 2.5 16.2 3.6 16.2 5.5l1.5 2.9-2 .6-1.8-.8C14.7 6.5 14.6 4 13.5 2z') + ln(JC, 1.5) + dl('M7.9 5.7h8.2', 2.7) + sl('M7.9 5.7h8.2', '#c4473a', 1.4);
+  const MF = 'M0-6.9a5.3 6.3 0 1 0 .01 0z', MG = 'M0-5.2a3.6 4.6 0 1 0 .01 0z', MH = 'M0 5.5V11.5';
+  const mir = (g) => rod(MH, '#c79a3e', 1.9) + ln('M0 12h.01', 5.4) + sl('M0 12h.01', '#c79a3e', 2.4) + ln('M0-7.3h.01', 4.2) + sl('M0-7.3h.01', '#c79a3e', 1.5) + st(MF, '#d2a64c') + sp('M2.6-6A5 6.2 0 0 1-2 5.1 7 8 0 0 0 2.6-6z', .4) + st(MG, '#c3e4e6') + sl(MG, '#8a5f1e', .9) + ln(MF) + g;
+  const msh = hi('M-1.7.7 .9-2.9M-.2 1.9 2-.8', 1.1), mcr = dl('M3.3-1.9 1-1.1l.8 1.6-2.2 1', .9);
+  const twin = at(16, 8.8, 30, mir(mcr), .92) + at(9, 11.7, 30, mir(msh), .92);
+  const kb = 'M-2.3 0a3.9 3.9 0 1 1-7.8 0 3.9 3.9 0 1 1 7.8 0z', ks = 'M-2.3 0H13M8.6 0V4.6M12.8 0V3.6';
+  const key = at(10.3, 13.4, -45, ln(kb, 5.7) + ln(ks, 5.5) + ln('M.4-2.2V2.2', 5.2) + sl(kb, '#a8b0b8', 2.5) + sl(ks, '#a8b0b8', 2.5) + sl('M.4-2.2V2.2', '#a8b0b8', 2) + sl('M-9.7-1.7a3.9 3.9 0 0 0 1.5 5M4.3.2h3M8.6 3.2v1.4M12.9.3v1.9', '#a9532c', 2.3) + sl('M-4.5-3.5a3.9 3.9 0 0 1 1 .9M-6.2 3.9h.01M10.6-.4h.5', '#c67a50', 1.3), .92);
+  const MA = 'M12 1.8c4.9 0 8.6 2 8.6 6.6 0 6.3-3.5 13.8-8.6 13.8S3.4 14.7 3.4 8.4C3.4 3.8 7.1 1.8 12 1.8z';
+  const mask = rod('M3.5 9.5C1.3 10.5 2.5 13 1.3 15.2M20.5 9.5c2.2 1 1 3.5 2.2 5.7', '#c4473a', 1, 0) + st(MA, '#dba26c') + sp('M15.5 2.2c3.1.9 5.1 2.8 5.1 6.2 0 6.3-3.5 13.8-8.6 13.8-.3 0-.7 0-1-.1C16.5 18.5 19 9 15.5 2.2z') + df('M5.4 10.3c.8-2.7 3.9-3 5.1-.3-1.7-.8-3.5-.7-5.1.3zM18.6 10.3c-.8-2.7-3.9-3-5.1-.3 1.7-.8 3.5-.7 5.1.3zM7.3 15.2c2.9 1.2 6.5 1.2 9.4 0-.5 2.7-2.3 4.5-4.7 4.5s-4.2-1.8-4.7-4.5z') + sl('M5.7 6.7c1.2-1.3 2.8-1.6 4.3-.9M18.3 6.7C17.1 5.4 15.5 5.1 14 5.8', SEP, 1.2, .9) + st('M12 8.3l1.9 5h-3.8z', '#a8693c') + dot(7, 12.8, 1.3, '#c4473a') + dot(17, 12.8, 1.3, '#c4473a') + dl('M12.6 2.1l-1.3 1.7 1.5.9-.7 1.5', 1) + ln(MA);
+  const BK = 'M5.9 1.8h11.3l2.5 2.4v18H5.9a2.7 2.7 0 0 1-2.7-2.7v-15A2.7 2.7 0 0 1 5.9 1.8z', BP = 'M5.9 17h13.8v5.2H5.9a2.6 2.6 0 0 1 0-5.2z', EY = 'M6.9 9.3c2.9-3.7 7.7-3.7 10.6 0-2.9 3.7-7.7 3.7-10.6 0z';
+  const book = st(BK, '#a4566a') + sp('M19.7 4.2V17h-6c3-4 4-10 3-15.2h.5z', .42) + st(BP, '#ecdcb6') + dl('M7 19.6h11.7', .9, .5) + st(EY, '#fff0c8') + dl(EY, 1.2) + dot(12.2, 9.3, 1.8, DK) + sl('M12.2 4.7V3.9M8.2 5.7l-.5-.7M16.2 5.7l.5-.7M9.2 14.2h6', '#ffd45e', 1.1) + ln('M19.7 17H5.9a2.6 2.6 0 0 0-2.6 2.4', 1.5) + ln(BK);
+  const pipe = rod('M3.8 20.2 19.4 4.6', '#a3bf68', 3.2) + sl('M4.7 21.1 20.3 5.5', SEP, 1.1, .42) + dl('M6.9 15.7l1.5 1.5M7.9 14.7l1.5 1.5M16.6 6l1.5 1.5', 1) + dl('M11 13h.01M13.2 10.8h.01M15.4 8.6h.01', 1.6), flute = pipe + cl('M4.1 9.7V3.6l5.2-1.4v6', 1.6) + `<ellipse cx="2.9" cy="9.9" rx="1.7" ry="1.35" fill="${V}" stroke="none"/><ellipse cx="8.1" cy="8.4" rx="1.7" ry="1.35" fill="${V}" stroke="none"/>`;
+  const ENV = 'M1.6 4.7h20.8v16.5H1.6z', ED = 'M12 8.6l4.2 4.6-4.2 4.9-4.2-4.9z', EH = 'M10.1 10.5C8.7 9.9 8.2 8.5 8.5 6.4 6.7 8.1 6.7 10.8 8.3 12.6zM13.9 10.5c1.4-.6 1.9-2 1.6-4.1 1.8 1.7 1.8 4.4.2 6.2z', RD = '#e5484b';
+  const invite = st(ENV, '#57394a') + st('M1.6 4.7h20.8L12 14.7z', '#835468') + st('M22.4 4.7v16.5H9.5c7-2 11-8 12.9-16.5z', '#1b1220', .25) + dl('M2 5.2 12 14.8l10-9.6', 1.3) + ln(ENV) + dl(EH, 2.6) + dl(ED, 2.6) + st(EH + ED, RD) + st('M12 8.6l4.2 4.6-4.2 4.9z', DK, .24) + st('M12.5 13.5l1.8-.9-.4 1.2-.7.2zM11.5 13.5l-1.8-.9.4 1.2.7.2z', '#fff0c8');
+  const CH = 'M4.2 3.1c.2-1.1 1.3-1.4 2.1-.7l3.3 2.9c1.6-.4 3.2-.4 4.8 0l1.3-1.2 1 .6 .1-1.5 .9-.8c.8-.7 1.9-.4 2.1.7.5 2.3.9 4.7.9 7.4 0 5-3.5 8.5-8.7 8.5s-8.7-3.5-8.7-8.5c0-2.7.4-5.1.9-7.4z';
+  const cat = st(CH, '#69718d') + st('M19.8 3.1c.5 2.3.9 4.7.9 7.4 0 5-3.5 8.5-8.7 8.5 5-3 6-9 4.7-14.3l.1-1.5.9-.8c.8-.7 1.9-.4 2.1.7z', '#3f4664') + st('M5.6 7.2l.4-3.1 2.4 2zM18.4 7.2l-.2-3.1-2.3 2.2z', '#d99a9a') + dl('M12 6.8v1.9M10 7.2l.3 1.3M14 7.2l-.3 1.3', 1.1, .75) + st('M5.5 11c1.6-1.4 3.7-1 4.8 1.2-1.7.9-3.9.6-4.8-1.2zM18.5 11c-1.6-1.4-3.7-1-4.8 1.2 1.7.9 3.9.6 4.8-1.2z', '#ffe27a') + dl('M8.2 10.7v1.4M15.8 10.7v1.4', 1.2) + ln(CH) + ln('M1 12.8l2.5.4M1.3 16.2l2.5-.8M23 12.8l-2.5.4M22.7 16.2l-2.5-.8', .9)
+    + st('M9.3 17.2h5.4l1.7 2L12 23.2 7.6 19.2z', '#ffc83d') + st('M12 17.2h2.7l1.7 2L12 23.2z', '#d9912a', .55) + ln('M9.3 17.2h5.4l1.7 2L12 23.2 7.6 19.2z', 1.3) + st('M12 14.9c-1.2-.7-4-.4-4 1.3 0 1.6 2.7 2.2 4 .9 1.3 1.3 4 .7 4-.9 0-1.7-2.8-2-4-1.3z', '#a3abc4') + dl('M8.3 17.2c1.2.9 2.8.8 3.7-.1.9.9 2.5 1 3.7.1', .85) + st('M10.9 14.3h2.2L12 15.7z', '#d9808a');
+  const SW = '#e0be63', DL = 'M12 11.8v4M5 13h14M10.7 15.8l-2.2 4.3M13.3 15.8l2.2 4.3', DF = 'M3.2 11.6l1.6 1M2.8 13.7l2-.5M20.8 11.6l-1.6 1M21.2 13.7l-2-.5M6.7 21.8l1.7-1.9M8.9 22.4l-.3-2M17.3 21.8l-1.7-1.9M15.1 22.4l.3-2M9.9 2.9 8.5 1.9M12 2.5V1.5M14.1 2.9 15.5 1.9';
+  const doll = ln(DF, 2.5) + ln(DL, 6.1) + sl(DF, SW, 1.1) + sl(DL, SW, 3.2) + sl('M13 11.8v4M5.5 14.1h4.5M14 14.1h4.8M14.2 16l2.1 4', SEP, 1.1, .42) + dot(12, 6.8, 4.1, SW) + sp('M14.3 3.4a4.1 4.1 0 0 1-4.3 7A7 7 0 0 0 14.3 3.4z', .35) + ln('M12 2.7a4.1 4.1 0 1 0 .01 0z', 1.6) + dl('M9.4 5.8l1.7 1.7M11.1 5.8 9.4 7.5M12.9 5.8l1.7 1.7M14.6 5.8l-1.7 1.7', 1.1) + sl('M9.7 11.1h4.6M10 15.5h4M7 11.4v3.2M17 11.4v3.2', '#c4473a', 1.5);
+  const SR = 'M2.6 10.6h18.8v4.6l-4.1-.4-.3 4.1-2.2-1.4L12 19.6l-2.8-2.1L7 18.9l-.3-4.1-4.1.4z', SHT = 'M7.8 5.9 10 1.3l3.5.8 2.7 3.8z', SHB = 'M3.4 6.9C6.3 5.3 17.7 5.3 20.6 6.9c-3 1.3-14.2 1.3-17.2 0z';
+  const scare = ln('M12 17v4.4', 4.4) + sl('M12 17v4.4', '#a8703f', 1.7) + sl('M2 12 .9 11.5M2 13.9l-1.1.6M22 12l1.1-.5M22 13.9l1.1.6', SW, 1.2) + st(SR, '#8fa0bf') + sp('M12.5 10.6h8.9v4.6l-4.1-.4-.3 4.1-2.2-1.4L12 19.6c2-3 2-6 .5-9z', .34) + st('M7.6 12.9h3.2V16H7.6z', '#c98352') + dl('M7.6 12.9h3.2V16H7.6z', .8) + ln(SR) + `<circle cx="12" cy="8.3" r="3.3" fill="${SW}" stroke="${K}" stroke-width="1.5"/>` + dl('M10.7 8.6h.01M13.3 8.6h.01', 1.3) + st(SHB + SHT, '#b07b46') + sp('M12.5 1.9l1 .2 2.7 3.8 4.4 1c-1.9.8-5.7 1.1-8.6 1 1.3-1.8 1.4-4 .5-6z', .4) + ln(SHT, 1.5) + ln(SHB, 1.5);
+  const EG = 'M12 1.7c4.6 0 7.9 6.5 7.9 11.6a7.9 8.9 0 0 1-15.8 0C4.1 8.2 7.4 1.7 12 1.7z', EGS = 'M14.7 3c3.1 1.9 5.2 6.2 5.2 10.3a7.9 8.9 0 0 1-10.6 8.4c5.2-1.8 8-9 5.4-18.7z', EGP = 'M12.3 14.9c.7-.5 1.5.2 1.1 1.1-.6 1.2-2.7.9-3-.7-.3-1.9 1.5-3.3 3.4-2.8 2.2.8 2.8 3.4 1.5 5.2', EC = ['M18.9 9.2 16.9 10.1 15.3 7.6', 'M18.9 9.2 16.9 10.1 15.3 7.6 13.2 10 11 7.2', 'M18.9 9.2 16.9 10.1 15.3 7.6 13.2 10 11 7.2 9.4 9.2 7.4 8.1 5.2 9.7'], ECG = 'M18.5 8.7 17 9.3 15.4 6.5 13.1 8.9 11 6 9.3 8.1 7.4 7.2 5.4 9.2 7.4 8.9 9.5 10.3 11.1 8.3 13.2 11.2 15.2 8.7 16.8 10.9 18.6 9.8z';
+  const eggA = (k) => st(EG, '#c3c4bb') + sp(EGS, .3) + st('M7.7 15a4.5 4.5 0 1 1 4.5 4.3c-2.5 0-4.5-1.8-4.5-4.3z', '#f1e6c9') + sl(EGP, SEP, 1.3, .9) + (k ? (k > 2 ? dl(ECG, 1.9) + st(ECG, '#ffd045') : dl(EC[k - 1], 1.3)) : '') + ln(EG);
+  const MGN = 'M-7.6-8.6h5.2V.8a2.4 2.4 0 0 0 4.8 0v-9.4h5.2V.8a7.6 7.6 0 0 1-15.2 0z', MGT = 'M-7.6-8.6h5.2v4.3h-5.2zM2.4-8.6h5.2v4.3H2.4z', MB = 'M17.6 1.6h3.6a1.2 1.2 0 0 1 1.2 1.2v3.6a1.2 1.2 0 0 1-1.2 1.2h-3.6a1.2 1.2 0 0 1-1.2-1.2V2.8a1.2 1.2 0 0 1 1.2-1.2z';
+  const magnet = at(9.7, 14.2, 45, st(MGN, '#d0564a') + sp('M4.5-4.3h3.1V.8a7.6 7.6 0 0 1-10.6 7C2.5 7 4.8 4 4.5-4.3z', .42) + st(MGT, '#d5dce6') + sp('M5-8.6h2.6v4.3H5zM-5-8.6h2.6v4.3H-5z', .25) + st('M-6.7 3.3l2-.7.6 1.7-1.9.8z', '#d5dce6') + ln(MGN) + dl('M-7.6-4.3h5.2M2.4-4.3h5.2', 1.3), .92) + st(MB, '#7fc4b4') + ln(MB, 1.3) + ln('M13.3 5l1.3-.7M19 10.7l.7-1.3', 1.2);
+  const MP = 'M2.2 4.3l3.3-.9 3.2 1.1 3.5-1.2 3.5 1.2 3.3-.9 2.8.8-.6 3.7.8 3.2-.9 3.4.3 2.2-4.3 4.5-4-.6-3.3.9-3.6-1-3.8.8-.9-3.9.8-3.5-1-3.4z';
+  const tmap = st(MP, '#e5c88f') + sp('M21.8 4.4l-.6 3.7.8 3.2-.9 3.4.3 2.2-4.3 4.5-4-.6c4-3 6-9 5.1-17z', .22) + st('M17.1 21.4l.2-4 4.1-.5z', '#b98f55') + dl('M17.1 21.4l.2-4 4.1-.5', 1.2) + dl('M4.6 10.4 7 6.9l1.6 2.3 1-1.3 1.8 2.5', 1.2) + sl('M5.7 17.6c1.3-3.2 4-.8 5.3-3.2.8-1.6 1.7-2.5 3-3.2', SEP, 1.5, 1).replace('/>', ' stroke-dasharray="1.9 2.3"/>') + sl('M15.5 7.6l3.3 3.3M18.8 7.6l-3.3 3.3', '#d8392f', 2.2) + ln(MP);
+  const LB = 'M1.6 10c2.7.1 4.1 1 5.4 2.2 1-1.3 3-2 5.2-2 3.9 0 6.5 1.6 6.5 4 0 2.6-2.9 4.7-6.6 4.7-5.6 0-7.2-4.6-10.5-8.9z', LF = 'M9.7 18.5h4.9l1.7 3.7H8z', LD = 'M8.7 10.5C8.9 7 15.6 7 15.8 10.5z';
+  const lamp = ln('M18.2 12.3c4.3-1.9 5 3.7-.8 4.5', 4.1) + sl('M18.2 12.3c4.3-1.9 5 3.7-.8 4.5', '#d9a648', 1.3) + ln('M12.25 6.6h.01', 4.4) + sl('M12.25 6.6h.01', '#d9a648', 1.7) + st(LD, '#d9a648') + sp('M12.5 7.9c1.9.1 3.2 1 3.3 2.6h-2.6z', .4) + ln(LD, 1.5) + st(LF + LB, '#e2b354') + sp('M14.8 10.5c2.4.6 3.9 1.8 3.9 3.7 0 2.6-2.9 4.7-6.6 4.7-1.5 0-2.7-.3-3.7-.8 5 .5 8-3.4 6.4-7.6zM12.7 18.8h1.9l1.7 3.4h-3z', .4) + hi('M9.5 12.9c.8-.6 1.7-.8 2.8-.8', 1.2) + ln(LF, 1.5) + ln(LB) + sl('M3 8.2C1.2 6.6 5.3 5.7 3.5 3.6c-.8-1-.5-1.9.4-2.4', '#3f9f94', 1.8) + st('M18.3 2.1l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z', '#ffc83d');
+  const CB = 'M0-11c3.6 0 5.2 2.3 4.9 5.5C4.6-2 2.9 0 2.4 4h-4.8C-2.9 0-4.6-2-4.9-5.5-5.2-8.7-3.6-11 0-11z', CP = 'M-4.3-9.4-8-9.4-4.9-5.4zM4.3-9.4 8-9.4 4.9-5.4zM-4.7-4.5-7.3-2-3.2-.4zM4.7-4.5 7.3-2 3.2-.4zM-2.1-10.5 0-14.3 2.1-10.5z';
+  const club = at(11.7, 12.9, 40, ln('M0 5v5.5', 5.9) + sl('M0 5v5.5', '#c4473a', 2.7) + dl('M-1.4 6.5l2.8 1M-1.4 8.8l2.8 1', .9, .7) + st(CP, '#97a3b4') + ln(CP, 1.4) + st(CB, '#b67f4c') + sp('M1.5-10.9c2.7.5 3.7 2.7 3.4 5.4C4.6-2 2.9 0 2.4 4H0C2-1 3.5-6 1.5-10.9z', .42) + ln(CB) + ['-2 -7.2', '2 -7.2', '0 -3.3'].map((q) => dl(`M${q}h.01`, 3.5) + sl(`M${q}h.01`, '#d5dce6', 1.7)).join(''), .9);
+  ITST.jar = (it) => jarA(Math.max(0, Math.min(4, it.lv || 0))); ITST.egg = (it) => eggA(Math.max(0, Math.min(3, it.t || 0))); ITST.eg = { EG, EC: EC[2], sh: EGS, sp: EGP }; ITST.pipe = pipe;   // 전장 그림(돌 알·돌 아군·피리)이 같은 선을 씀
   const ARCH = 'M2.300 19.700V10.500C2.300 5.200 6.400 1.700 12 1.700s9.700 3.500 9.700 8.800v9.200z';
   return {
     gold: yl(TK, .42) + yl(TKL, .3) + ln(PERF, .9, .5) + yl('M9 7.600h6l3 3.100-6 6.700-6-6.700z', .8) + cf('M12 7.600h3l3 3.100-6 6.700z', .28) + cl('M9 7.600h6l3 3.100-6 6.700-6-6.700zM6 10.700h12', 1.3) + cl('M9 7.600l1.500 3.100L12 7.600l1.500 3.100L15 7.600M10.500 10.700 12 17.400l1.500-6.700', .7, .8) + ln(TK),
@@ -775,28 +814,11 @@ const ITIC = (() => {
     pbox: st(PB, '#93a7c4', .42) + st('M17 4h3.700a2 2 0 0 1 2 2v10.600a2 2 0 0 1-2 2H9c5-1.500 8-6 8-14.600z', '#93a7c4', .4) + ln('M5.600 6.500h12.800v9.700H5.600z', .8, .4) + wheel(4.300, 'var(--panel)', K) + ln('M3.600 6.300h.01M20.400 6.300h.01M3.600 16.300h.01M20.400 16.300h.01', 1.500) + hi('M8 5.250h3', .9) + ln(PB) + ln('M5.300 18.800v2.300M18.700 18.800v2.300', 2),
     sbox: st(SB, '#46536f') + st('M16.500 3.400h2.800l3.400 3.300v9.200l-3.400 3.300H9c4.500-2 7.500-7 7.500-15.800z', BXD, .38) + st('M4.300 3.800h2.800v15H4.300zM16.900 3.800h2.800v15h-2.800z', '#c9d4e4') + sl('M4.300 4v14.600M7.100 3.800v15M16.900 3.800v15M19.700 4v14.600', BXD, .8, .8) + sl('M5.700 6h.01M5.700 16.600h.01M18.300 6h.01M18.300 16.600h.01', BXD, 1.400) + wheel(4.500, '#ffc83d', BXD) + hi('M9.300 5.100h2.600', .9) + ln(SB) + ln('M5.300 19.300v1.800M18.700 19.300v1.800', 2),
     stone: cf(HEX, .16) + cf('M12 1.800l7.200 5.700v9L12 22.200z', .2) + hi('M6.900 8.500 9.800 6.200', 1) + cl('M8.300 12.200 12 8.600l3.700 3.600M8.300 16.500 12 12.900l3.700 3.600', 2.200) + ln(HEX),
-    // 골동품 (T68d): 임시 그림. 진짜 그림은 T68-그림2 에서 (아랫면 y 22)
-    jar: sh(JAR, .1) + cf(JAR, .24) + cf('M9.800 6.500h4.400v8.500l-2.200 1.600-2.200-1.600z', .9) + ln(JAR) + ln('M8 3h8v3.500H8zM4 12.500h5.500M14.500 12.500H20', 1.500),
-    twin: cf('M8.500 2.500a5.800 6.500 0 1 0 .01 0z', .3) + ln('M8.500 2.500a5.800 6.500 0 1 0 .01 0zM8.500 15.500V22') + P('M16.500 6a4.800 5.500 0 1 0 .01 0zM16.500 17v5', `stroke="${V}" stroke-width="1.700" stroke-dasharray="2.200 2"`) + hi('M5.600 8.500c.3-1.400 1-2.300 2.200-2.800'),
-    key: cf('M6.800 5.200a4.700 4.700 0 1 0 .01 0z', .3) + ln('M6.800 5.200a4.700 4.700 0 1 0 .01 0zM11.500 10H22M18 10v4.500M21.300 10v3.500', 2) + cl('M6.800 8.300a1.700 1.700 0 1 0 .01 0z', 1.500),
-    mask: sh(MSK, .08) + cf(MSK, .22) + ln(MSK) + cf('M6.800 9.500c1.600-1.200 3.200-1 4 .6-1.500.9-3 .7-4-.6zM17.200 9.500c-1.600-1.200-3.200-1-4 .6 1.500.9 3 .7 4-.6z') + cl('M8.700 15c2 1.700 4.600 1.700 6.600 0', 1.600),
-    book: sh(BKK, .07) + cf('M12 6.500C9 4.600 5 4.600 2 5.500V19.500c3-.9 7-.9 10 1z', .2) + ln(BKK) + ln('M12 6.500v14') + cl('M4.800 11.500c1.500-1.700 3.500-1.700 5 0-1.500 1.700-3.500 1.700-5 0zM7.300 11.500h.01', 1.300) + ln('M14.500 9.500l4.500-.6M14.500 13l4.500-.6M14.500 16.500l4.500-.6', 1, .6),
-    flute: ln('M4 20.500 19 5.500', 6.200) + P('M4 20.500 19 5.500', 'stroke="var(--panel)" stroke-width="3"') + P('M4 20.500 19 5.500', `stroke="${V}" stroke-width="3" stroke-opacity=".45"`) + ln('M9 15.500h.01M12 12.500h.01M15 9.500h.01', 1.900) + cl('M5 11V4.500l4-1V10M5 11a1.400 1.400 0 1 1-.01 0zM9 10a1.400 1.400 0 1 1-.01 0z', 1.300),
-    invite: sh('M2 6.500h20V21H2z', .08) + cf('M2 6.500h20l-10 8z', .22) + ln('M2 6.500h20V21H2zM2 6.500l10 8 10-8') + `<circle cx="12" cy="14.500" r="3.700" fill="${V}" stroke="${K}" stroke-width="1.300"/>` + ln('M9.700 11.700 8.800 8.700M14.300 11.700l.9-3', 1.500),
-    // 골동품 넷 (T68f): 임시 그림 (T68-그림2)
-    magnet: cf(MAG, .8) + P('M4 2.500h5.200v4.300H4zM14.800 2.500H20v4.300h-5.200z', 'fill="var(--panel)" stroke="none"') + ln(MAG) + ln('M4 6.800h5.200M14.800 6.800H20', 1.400),
-    tmap: sh(TMP, .07) + cf(TMP, .25) + ln(TMP) + ln('M8.700 4v15.500M15.300 6.500V22', 1, .5) + cl('M4.800 15.500c1.800-3 3.400-.5 5.200-3', 1.500) + P('M16.300 10.500l3.400 3.400M19.700 10.500l-3.400 3.400', 'stroke="var(--danger)" stroke-width="2.200"') + ln('M12.200 11.200h.01', 1.800),
-    lamp: cf(LMP, .55) + sh('M8.300 21h7.400v1H8.300z', .3) + ln(LMP) + ln('M9.500 18.300 8.300 22h7.400l-1.200-3.700M9.300 9.300c.6-2.300 4.800-2.300 5.400 0M12 7.300V5.800', 1.600) + ln('M18 12.300c3.600-1.600 4.600 3.200-.6 4.200', 1.500) + cl('M2.600 7.500c-1.400-1.800 1-2.800.2-5', 1.500),
-    club: cf(CLB, .4) + ln(CLB) + ln('M4.500 17 7.200 19.700', 1.500) + `<g fill="${V}" stroke="${K}" stroke-width="1.100"><circle cx="13" cy="7.500" r="1.300"/><circle cx="17" cy="11.300" r="1.300"/><circle cx="17.300" cy="6.200" r="1.300"/><circle cx="12.300" cy="12" r="1.300"/></g>`,
-    // 웨이브 중에 쓰는 골동품 (T68e): 임시 그림 (T68-그림2)
-    doll: sh(DLL, .08) + cf(DLL, .5) + cf('M12 9.200h2.300l1 4L17.500 22H12z', .4) + ln(DLL) + `<circle cx="12" cy="5.300" r="3.700" fill="${V}" fill-opacity=".6" stroke="${K}" stroke-width="1.700"/>` + P('M9.300 13.400h5.400M5 10.300v3.400M19 10.300v3.400', 'stroke="var(--danger)" stroke-width="1.800"') + ln('M10.500 5.300h.01M13.500 5.300h.01', 1.500),
-    scare: ln('M12 13v9.800', 2.600) + sh(SCR, .1) + cf(SCR, .3) + ln(SCR) + `<circle cx="12" cy="8.200" r="2.900" fill="var(--panel)" stroke="${K}" stroke-width="1.500"/>` + cf('M9 5.400 9.900 1.300h4.200l.9 4.100z', .9) + ln('M9 5.400 9.900 1.300h4.200l.9 4.100zM5.800 5.800h12.400'),
-    egg: sh(EGG, .1) + cf(EGG, .32) + cf('M14.500 2.800c3 1.900 5.300 6.600 5.300 10.500A7.800 8.700 0 0 1 9.500 21.500c5-1.500 7.500-9 5-18.700z', .4) + ln(EGG) + cl('M12.200 13.700c.9-.7 1.900.2 1.400 1.300-.7 1.500-3.400 1.200-3.800-.8-.5-2.400 1.900-4.300 4.200-3.500 2.700.9 3.500 4.200 1.900 6.600', 1.400) + ln('M6.300 7.800l2.300 1.200.8-2.300', 1.200),
-    cat: sh(CATH, .1) + cf(CATH, .2) + cf('M4.700 11.500h14.600l-.6 3.700H5.300z', .75) + ln(CATH) + ln('M8.900 13.300h.01M15.100 13.300h.01', 2.600) + ln('M10.800 17.500 12 18.300l1.200-.8', 1.300),
+    jar: jarA(0), twin, key, mask, book, flute, invite, cat, doll, scare, egg: eggA(0), magnet, tmap, lamp, club,   // 골동품 (위)
   };
 })();
-const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#4f9fd6', twin: '#2fb0b8', key: '#c98a3c', mask: '#e08a4a', book: '#4f8fd6', flute: '#3fae7a', invite: 'var(--danger)', cat: '#6a7690', doll: '#a8893a', scare: '#7d6bb0', egg: '#7f8a78', magnet: '#d2574a', tmap: '#b98a45', lamp: '#d9a53a', club: '#4c9a6a' };
-const itemPic = (it, n) => { const id = it.kind === 't' ? 'gold' : it.id; return `<svg class="iti" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" style="--c:${ITCOL[id]}" aria-hidden="true">${ITIC[id]}</svg>`; };
+const ITCOL = { gold: 'var(--gold)', deal: 'var(--gold)', wanted: 'var(--danger)', vault: 'var(--g3)', flare: 'var(--crate)', reaug: 'var(--ok)', pouch: 'var(--gold)', safe: 'var(--crate)', stone: 'var(--ok)', pbox: 'var(--dim)', sbox: '#ffc83d', jar: '#5f9f98', twin: '#c79a3e', key: '#8f9aa8', mask: '#b8804a', book: '#a4566a', flute: '#3fae7a', invite: 'var(--danger)', cat: '#69718d', doll: '#b8963f', scare: '#7084a8', egg: '#8f8a78', magnet: '#d0564a', tmap: '#b98f45', lamp: '#cf9a36', club: '#a8703f' };
+const itemPic = (it, n) => { const id = it.kind === 't' ? 'gold' : it.id; return `<svg class="iti" viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" style="--c:${ITCOL[id]}" aria-hidden="true">${ITST[id] ? ITST[id](it) : ITIC[id]}</svg>`; };
 // 수가 있는 아이템: 그림 크기는 그대로, 수는 오른쪽 아래에 바탕색 외곽선을 둘러 살짝 겹친다
 const itemPicN = (it, n, pre = '') => { const k = itemNum(it), t = pre + k; return k ? `<span class="itn">${itemPic(it, n)}<b data-t="${t}">${t}</b></span>` : itemPic(it, n); };
 const itemName = (it) => it.kind === 't' ? '황금 티켓' : C.ITEMS[it.id].name;
@@ -4015,7 +4037,7 @@ const MCVB = { barter: '-43 -73 78 78', black: '-51 -101 102 106', smith: '-40 -
 const MC_IC = (n, id) => `<svg viewBox="${MCVB[id = id || C.S.mc.id]}" width="${n}" height="${n}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${MCM[id](1)}</svg>`;
 /* 장면 (창 위쪽): 374 x 170, 가운데에 주인공. 바탕은 양옆으로 더 그려 두고 meet 로 맞춰, 낮은 창에서는 장면이 통째로 작아지고 옆 풍경이 더 보인다 (왼쪽 위는 이름, 오른쪽 위는 닫기 자리로 비움) */
 const mcSvg = (defs, body, cls = '') => `<svg class="sc-bg mc-sv ${cls}" viewBox="0 0 374 170" preserveAspectRatio="xMidYMax meet" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
-const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 22.800, twin: 22.800, key: 15.500, mask: 22.800, book: 21.500, flute: 22.500, invite: 22, cat: 22.800, doll: 22, scare: 22.800, egg: 22, magnet: 21.500, tmap: 22, lamp: 22, club: 21.800 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
+const ITBOT = { gold: 20.500, deal: 20.500, wanted: 22.500, vault: 22.600, flare: 18.800, reaug: 22, pouch: 22.700, safe: 22.700, stone: 23, pbox: 22, sbox: 22, jar: 23, twin: 23.7, key: 23.6, mask: 23, book: 23, flute: 23.4, invite: 22, cat: 23.8, doll: 23.6, scare: 23.5, egg: 23, magnet: 22.4, tmap: 22.5, lamp: 22.9, club: 22.7 };   // 아이템 그림의 아랫면 (놓인 바닥에 닿게)
 const GDK = ['#c3ccdc', '#5cb8ff', '#c48bff', '#ffa63d'];   // 어두운 장면 위의 등급 색
 // 장면 속 물건 하나: (x, y) = 아랫면 가운데, n = 크기. 파츠는 등급 색 판, 아이템은 그림 그대로
 function mcThing(it, x, y, n) {
@@ -4083,7 +4105,7 @@ function mcCart(arts) {
   let aw = '', cr = '', ed = ''; const X = [132, 166.700, 201.400, 236, 270.700, 305.400, 340], top = [146, 175.300, 204.700, 234, 263.300, 292.700, 322];
   for (let i = 0; i < 6; i++) { const d = `M${top[i]} 38H${top[i + 1]}L${X[i + 1]} 60a17.300 9 0 0 1-34.700 0Z`; if (i % 2) cr += d; else aw += d; ed += `M${X[i]} 60a17.300 9 0 0 0 34.700 0`; }
   const it = [0, 1, 2].map((i) => { const x = 180 + i * 54, a = arts === undefined || arts[i] === undefined ? MCJ[i] : arts[i];
-    return `${mo(`M${x - 17} 105C${x - 19} 98 ${x - 16} 96.500 ${x - 13} 97H${x + 13}C${x + 16} 96.500 ${x + 19} 98 ${x + 17} 105Z`, '#8c4a63', 4)}${mf(`M${x - 14} 98H${x + 14}V100H${x - 14}Z`, '#b56b83')}${a ? `<g transform="translate(${x - 17.4} 67) scale(1.450)">${a}</g>` : ''}`; }).join('');
+    return `${mo(`M${x - 17} 105C${x - 19} 98 ${x - 16} 96.500 ${x - 13} 97H${x + 13}C${x + 16} 96.500 ${x + 19} 98 ${x + 17} 105Z`, '#8c4a63', 4)}${mf(`M${x - 14} 98H${x + 14}V100H${x - 14}Z`, '#b56b83')}${a ? `<g transform="translate(${x - 17.4} 67) scale(1.450)" style="color:${MK}">${a}</g>` : ''}`; }).join('');
   return `${wheel(172)}${wheel(296)}${mo('M146 108H322L316 142H152Z', '#8a5c42')}${mf('M262 108H322L316 142H256Z', '#6b4635')}${ml('M150 125H318', '#5a3d30', 2)}
     ${mf('M150 56H318V106H150Z', MK)}${mf('M154 56H314V104H154Z', '#2c2145')}${mf('M154 56H314V70H154Z', '#1f1733')}${mo('M146 50H153V106H146ZM315 50H322V106H315Z', '#a87350', 5)}${it}
     ${mo('M136 103H332V110H136Z', '#cf9a6e')}${mf('M136 106.500H332V110H136Z', '#a87350')}
@@ -4237,11 +4259,11 @@ const fateOn = () => { const S = C.S; return !!S && !!S.prep && (C.fateSee().len
 const magOn = () => !!C.S.mag && C.magOk();   // 말굽자석 (T68f)
 const wOfT = (t) => C.S.slots.find((w) => w && w.type === t);
 const DVI = (n) => `<svg class="ft-dv" viewBox="-36 -46 72 86" width="${n}" height="${n}" aria-hidden="true">${DMN}</svg>`;
-function aqMark(it) {   // 인벤토리 칸: 항아리·고양이는 지난 웨이브만큼 점, 예약한 초대장은 표시
+const aqDots = (m, n) => `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+function aqMark(it) {   // 인벤토리 칸: 고양이는 지난 웨이브만큼 점, 예약한 초대장은 표시 (항아리와 화석 알은 그림이 보여 줌, ITST)
   if (it.kind !== 'i') return '';
   if (C.ITEMS[it.id].wv) return faDots(it);   // T68e
-  const n = it.id === 'jar' ? C.jarLv(it) : it.id === 'cat' ? it.t || 0 : -1, m = it.id === 'jar' ? C.ANT.jar.t.length - 1 : C.ANT.cat.life;
-  return n >= 0 ? `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>` : it.id === 'invite' && inviteOn() ? '<span class="aqon" aria-label="예약됨">✓</span>' : '';
+  return it.id === 'cat' ? aqDots(C.ANT.cat.life, it.t || 0) : it.id === 'invite' && inviteOn() ? '<span class="aqon" aria-label="예약됨">✓</span>' : '';
 }
 function fateRow() {   // 정비 카드의 줄: 정해진 앞날 (누르면 자세히). 피리의 레인은 전장에 보이므로 예언·가면이 있으면 줄에는 안 적음
   const S = C.S; if (!fateOn()) return '';
@@ -4325,14 +4347,24 @@ function antSay(S) {
   }
   S.anN = null; if (out.length) say(out.join('<br>'), bad, 2400 + 900 * (out.length - 1));
 }
-// 홀리는 피리: 고른 레인에 옅은 띠와 아래로 흐르는 소리 물결. 정비 때와 그 웨이브의 준비 시간 (임시 그림, T68-그림2)
+// 홀리는 피리: 고른 레인 아래 끝의 피리에서 소리(물결치는 오선과 음표)가 위로 흘러 나간다. 정비 때와 그 웨이브의 준비 시간. 소리 무늬는 한 번 그려 두고 흘리기만 한다
+let flP = null, flI = null;
+function fluteSound(L, H) {   // 세로로 이어지는 무늬 한 장: 주기 PH 마다 되풀이, 높이 H + PH
+  const PH = 260, k = [L, Math.ceil(H), dpr * sc, theme.id].join(); if (flP && flP.k === k) return flP;
+  const c = document.createElement('canvas'), z = dpr * sc, g = c.getContext('2d'), col = VX.light ? '#2f8f60' : '#8fe0b4', X = (y) => L / 2 + 13 * Math.sin(y / PH * TAU * 2); c.width = Math.ceil(76 * z); c.height = Math.ceil((H + PH) * z); g.setTransform(z, 0, 0, z, (38 - L / 2) * z, 0); g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = rgba(col, .34); g.lineWidth = 1.8; for (const o of [-18, -6, 6, 18]) { g.beginPath(); for (let y = 0; y <= H + PH; y += 7) { if (y) g.lineTo(X(y) + o, y); else g.moveTo(X(y) + o, y); } g.stroke(); }
+  g.fillStyle = g.strokeStyle = rgba(col, .92); const nt = [[20, -12, 0], [94, 10, 1], [160, -3, 0], [214, 13, 0]];
+  for (let b = 0; b < H + PH; b += PH) for (const [y0, o, two] of nt) { const y = b + y0 + 18, x = X(y) + o; g.lineWidth = 2.6; g.beginPath(); for (const d of two ? [-6, 9] : [0]) { g.save(); g.translate(x + d, y - (d > 0 ? 3 : 0)); g.rotate(-.35); g.scale(1, .74); g.moveTo(6, 0); g.arc(0, 0, 6, 0, TAU); g.restore(); } g.fill(); g.beginPath(); if (two) { g.moveTo(x - .6, y - 1); g.lineTo(x - .6, y - 23); g.lineTo(x + 14.4, y - 26); g.lineTo(x + 14.4, y - 4); } else { g.moveTo(x + 5.4, y - 1); g.lineTo(x + 5.4, y - 23); g.quadraticCurveTo(x + 7, y - 16, x + 13, y - 14); } g.stroke(); }
+  return flP = { k, c, PH, z, x: Math.round((L / 2 - 38) * z) };
+}
 function drawFlute(S, H, now) {
   const P = S.prep, wv = S.wave, k = !P ? null : P.phase === 'rest' ? S.flute : P.rdy > 0 && wv ? wv.fl : null; if (k == null) return;
-  const L = C.LW, x0 = k * L, cx = x0 + L / 2, col = theme.v.accent, rm = RM.matches, ph = rm ? 0 : now / 26;
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rgba(col, .3)); g.addColorStop(1, rgba(col, .08)); ctx.fillStyle = g; ctx.fillRect(x0 + 2, 0, L - 4, H);
-  ctx.lineWidth = 2.4; ctx.lineCap = 'round';
-  for (const s of [-1, 1]) { ctx.strokeStyle = rgba(col, .6); ctx.beginPath(); for (let y = 0; y <= H; y += 8) { const x = cx + s * (8 + 13 * Math.sin((y - ph) / 26)); if (y) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
-  ctx.lineCap = 'butt';
+  const L = C.LW, x0 = k * L, p = fluteSound(L, H), z = p.z, off = RM.matches ? 0 : now / 30 % p.PH, g = ctx.createLinearGradient(0, 0, 0, H), col = VX.light ? '#3fae7a' : '#5fcf98'; g.addColorStop(0, rgba(col, .1)); g.addColorStop(1, rgba(col, .34)); ctx.fillStyle = g; ctx.fillRect(x0 + 2, 0, L - 4, H);
+  const X = Math.round(x0 * z), Y = Math.round(off * z), h = Math.round((H - 104) * z), d = Math.round(18 * z), w = p.c.width;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(p.c, 0, Y, w, h, X + p.x, 0, w, h); ctx.globalAlpha = .45; ctx.drawImage(p.c, 0, Y + h, w, d, X + p.x, h, w, d); ctx.restore();   // 화소에 맞춰 그대로 옮겨 찍어 가볍게. 피리 쪽 끝은 옅어지게
+  if (!flI) { flI = new Image(); flI.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke-linejoin="round" stroke-linecap="round" style="color:${FAC.ink}">${ITST.pipe}</svg>`); }
+  // 정비 때는 정비 카드 아래의 좁은 자리에 눕히고, 준비 시간에는 무기 상태 글자 위에 세운다
+  if (flI.complete && flI.naturalWidth) { const s = faStamp('pipe', -34, -34, 68, 68, () => ctx.drawImage(flI, -34, -34, 68, 68)), q = RM.matches ? 0 : Math.sin(now / 260); ctx.save(); const r = P.phase === 'rest'; ctx.translate(x0 + L / 2, H - (r ? 32 : 68) + q); ctx.rotate((r ? .42 : -.35) + .06 * q); faPut(s, 0, 0); ctx.restore(); }
 }
 /* ---------- 보물 지도의 임무 표시 (T68f, core tmapSee) ----------
    웨이브 중 전장 왼쪽 가장자리에 지도마다 하나: 남은 초, 이은 블록, 처치 수. 눌리지 않는다. 값이 바뀔 때만 고친다 */
@@ -4352,7 +4384,7 @@ function tmSync() {
    버튼 #faBox: 전장 오른쪽 가장자리, 쓸 수 있는 물건이 있을 때만(core faList). 누르면 왼쪽으로 물건이 펼쳐지고, 고르면 바로 쓴다. 허수아비는 이어서 레인을 누른다(faL).
      무기 칸에서 떨어져 있어 두 번 누르기·블록 밀기와 겹치지 않고, 한붓 베기를 긋는 동안은 숨는다. 다른 곳을 누르면 닫히며 그 누름은 하던 대로 듣는다(블록 밀기·상자·무기 칸).
      요소는 처음에 한 번만 만들고 보이고 숨기기만 한다. 버튼에 손가락이 닿아 있는 동안은 그것도 미룬다
-   누름의 차례(#app pointerdown): 한붓 베기 → 레인 고르기 → 보급 상자 → 서 있는 짚 인형(다시 넣기) → 나머지. 그림은 임시 (마무리는 T68-그림2·그림3) */
+   누름의 차례(#app pointerdown): 한붓 베기 → 레인 고르기 → 보급 상자 → 서 있는 짚 인형(다시 넣기) → 나머지. 그림은 아이콘과 같은 물건 (T68-그림2), 부화는 그림3 에서 */
 const FA_IDS = ['doll', 'scare', 'egg'];
 const faBox = document.createElement('div'); faBox.id = 'faBox'; faBox.hidden = true;
 faBox.innerHTML = `<div class="fa-pk" hidden>${FA_IDS.map((id) => `<button type="button" class="fa-i" data-act="faUse" data-fa="${id}" style="--c:${ITCOL[id]}">${itemPic({ kind: 'i', id }, 34)}<b class="n"></b><span>${C.ITEMS[id].name}</span></button>`).join('')}</div>`
@@ -4402,45 +4434,57 @@ window.addEventListener('pointerup', (ev) => {   // 손을 뗀 레인에 세운�
   faL = null; if (msg) { msg = ''; msgUntil = 0; }
 });
 window.addEventListener('pointercancel', (ev) => { if (faL && ev.pointerId === faL.id) { faL.id = null; faL.k = -1; } });
-const faDots = (it) => { const m = it.id === 'doll' ? C.ANT.doll.n : C.ANT.egg.w, n = it.id === 'doll' ? it.u : it.t || 0; return it.id === 'scare' ? '' : `<span class="aqp">${Array.from({ length: m }, (_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span>`; };   // 인벤토리 칸: 인형은 남은 횟수, 알은 품은 웨이브
+const faDots = (it) => (it.id === 'doll' ? aqDots(C.ANT.doll.n, it.u) : '');   // 인벤토리 칸: 인형은 남은 횟수
 const faBtnTx = (it) => (!C.ITEMS[it.id].wv ? '' : it.id === 'egg' && (it.t || 0) < C.ANT.egg.w ? `${C.ANT.egg.w - (it.t || 0)}웨이브 더 품어야 함` : '웨이브 중에 씀');   // 정비 때 사용 버튼 자리의 글
 /* 전장 그림. 적은 옅은 면 + 붉은 선, 이쪽 물건은 상인처럼 꽉 찬 두 단계 면 + 먹선이라 한눈에 갈린다 */
-const FAC = { straw: '#dcc67f', strawD: '#b0924a', ink: '#3b2f18', cloth: '#7f8fae', clothD: '#5c6a88', hat: '#8a5f3a', hatD: '#64431f', st: '#b4b5ad', stD: '#8b8d84', stL: '#d6d7cf', stK: '#34352f' };
+const FAC = { straw: '#e0be63', strawD: '#bd9a50', ink: '#3b2f18', cloth: '#8fa0bf', clothD: '#88808f', hat: '#b07b46', hatD: '#8f602f', patch: '#c98352', tie: '#c4473a', st: '#c3c4bb', stD: '#ad9e8a', stL: '#dcddd4', stK: '#34352f', bone: '#f1e6c9', boneK: '#8a5628' };   // 아이콘(ITIC)과 같은 색
 function faPoly(P, fill, lw) { ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = FAC.ink; ctx.stroke(); } }
+function faSeg(L, lw, col) { ctx.beginPath(); for (const s of L) { ctx.moveTo(s[0], s[1]); for (let i = 2; i < s.length; i += 2) ctx.lineTo(s[i], s[i + 1]); } ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke(); }   // 꺾은선 여럿을 한 번에
+// 몸은 한 번만 그려 두고 찍는다 (모양·깎인 정도마다. 화면 크기나 테마가 바뀌면 다시). paint 는 발(또는 몸 가운데)을 0,0 으로 그린다
+const faSp = new Map(); let faZ = '';
+function faStamp(key, x0, y0, w, h, paint) {
+  const z = dpr * sc, k = z + theme.id; if (k !== faZ || faSp.size > 80) { faSp.clear(); faZ = k; }
+  let s = faSp.get(key); if (s) return s;
+  const c = document.createElement('canvas'), o = ctx; c.width = Math.ceil(w * z); c.height = Math.ceil(h * z); ctx = c.getContext('2d'); ctx.setTransform(z, 0, 0, z, -x0 * z, -y0 * z); ctx.lineJoin = ctx.lineCap = 'round';
+  try { paint(); } finally { ctx = o; } faSp.set(key, s = { c, x0, y0, w: c.width / z, h: c.height / z }); return s;
+}
+const faPut = (s, x, y, k = 1) => ctx.drawImage(s.c, x + s.x0 * k, y + s.y0 * k, s.w * k, s.h * k);
 const faShade = (x, y, w) => { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.26, 0, 0, TAU); ctx.fillStyle = `rgba(0,0,0,${VX.light ? 0.16 : 0.35})`; ctx.fill(); };
 function strawBits(x, y, n, k) { if (!RM.matches) for (; n > 0; n--) VX.spark(x + (Math.random() - 0.5) * 22, y + (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 150 * k, -40 - 110 * Math.random() * k, 0.35 + 0.35 * Math.random(), 1.3 + Math.random(), FAC.straw, 320, 1.5); }
 let dollJ = -9;   // 맞은 때 (VX.t)
+function dollArt() {   // 아이콘과 같은 인형: 둥근 머리에 ✕ 눈, 묶은 짚으로 된 팔다리, 붉은 끈
+  const F = FAC, BD = [[0, -31, 0, -18]], AR = [[-18, -27.5, 18, -27.5]], LG = [[-3.5, -18, -8.5, -5], [3.5, -18, 8.5, -5]];
+  const FR = [[-19, -29, -28, -33], [-20, -27.5, -29.5, -27.5], [-19, -26, -27.5, -21.5], [19, -29, 28, -33], [20, -27.5, 29.5, -27.5], [19, -26, 27.5, -21.5], [-9, -6, -15, .5], [-8.5, -5, -8.5, 2], [-7, -6, -2.5, .5], [9, -6, 15, .5], [8.5, -5, 8.5, 2], [7, -6, 2.5, .5], [-3.5, -52, -8, -59], [0, -53, .5, -61], [3.5, -52, 9, -58]];
+  faSeg(FR, 5.4, F.ink); faSeg(BD, 16.5, F.ink); faSeg(AR, 13, F.ink); faSeg(LG, 13.5, F.ink);
+  faSeg(FR, 2.2, F.straw); faSeg(LG, 8.7, F.straw); faSeg(AR, 8.2, F.straw); faSeg(BD, 11.7, F.straw);
+  faSeg([[3.5, -30, 3.5, -19]], 4.6, F.strawD); faSeg([[7, -25.3, 17.5, -25.3], [-17, -25.3, -7, -25.3]], 3, F.strawD); faSeg([[5.5, -17, 10.3, -5]], 3.4, F.strawD);
+  faSeg([[-3, -29, -3.5, -20], [.3, -29, .3, -20], [-5, -15, -9, -6], [5, -15, 8.3, -7]], 1.1, rgba(F.ink, .45));
+  ctx.beginPath(); ctx.arc(0, -43, 10.7, 0, TAU); ctx.fillStyle = F.straw; ctx.fill(); ctx.save(); ctx.clip(); ctx.beginPath(); ctx.arc(-5, -45, 13, 0, TAU); ctx.rect(20, -60, -60, 40); ctx.fillStyle = F.strawD; ctx.fill('evenodd'); ctx.restore(); ctx.beginPath(); ctx.arc(0, -43, 10.7, 0, TAU); ctx.lineWidth = 2.4; ctx.strokeStyle = F.ink; ctx.stroke();
+  faSeg([[-5.5, -32, 5.5, -32], [-5, -18, 5, -18], [-13.5, -31.3, -13.5, -23.7], [13.5, -31.3, 13.5, -23.7]], 3.3, F.tie);
+  faSeg([[-6.5, -45.5, -2, -41], [-2, -45.5, -6.5, -41], [2, -45.5, 6.5, -41], [6.5, -45.5, 2, -41]], 2, F.ink);
+}
 function drawDoll(S, H) {
   const i = C.dollAt(); if (i < 0) return;
   const D = C.ANT.doll, x = D.x, y = H - D.y, j = Math.max(0, 1 - (VX.t - dollJ) / 0.4), rm = RM.matches; let pop = 1;
   for (const f of S.fx) if (f.k === 'dollin' && !f.out) pop = Math.min(1, 0.4 + 0.75 * VX.ease(1 - f.t / f.d, 2));
   faShade(x, y, 17);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rm ? 0 : 0.03 * Math.sin(VX.t * 1.7) + 0.28 * j * Math.sin(j * 15)); ctx.scale(pop, pop); ctx.lineJoin = ctx.lineCap = 'round';
-  faPoly([[-6, -27], [-23, -32], [-23, -23], [-6, -20]], FAC.straw, 2.4); faPoly([[6, -27], [23, -32], [23, -23], [6, -20]], FAC.strawD, 2.4);   // 팔
-  faPoly([[-6, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [0, -3], [-4, 1], [-8.5, -3], [-14, 0], [-8, -18]], FAC.straw, 0); faPoly([[1, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [1, -3]], FAC.strawD, 0);
-  faPoly([[-6, -31], [6, -31], [8, -18], [14, 0], [8.5, -3], [4, 1], [0, -3], [-4, 1], [-8.5, -3], [-14, 0], [-8, -18]], null, 2.4);
-  ctx.beginPath(); for (const [x0, y0, x1, y1] of [[-3, -48, -7, -56], [0, -49, 1, -58], [3, -48, 8, -55], [-23, -30, -29, -33], [-23, -27.5, -30, -27], [-23, -25, -28, -21], [23, -30, 29, -33], [23, -27.5, 30, -27], [23, -25, 28, -21]]) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }   // 삐죽 나온 짚
-  ctx.lineWidth = 4; ctx.strokeStyle = FAC.ink; ctx.stroke(); ctx.lineWidth = 1.7; ctx.strokeStyle = FAC.straw; ctx.stroke();
-  ctx.beginPath(); for (const [x0, y0, x1, y1] of [[-5, -15, -9, -5], [-1.5, -15, -2.5, -4], [3, -15, 5, -5], [6, -14, 9.5, -5], [-3, -28, -3.5, -21], [2, -28, 2.5, -21]]) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }   // 짚 결
-  ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(FAC.ink, 0.6); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, -40, 10, 0, TAU); ctx.fillStyle = FAC.straw; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = FAC.ink; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-8.5, -18.5); ctx.lineTo(8.5, -18.5); ctx.moveTo(-6, -30.5); ctx.lineTo(6, -30.5); ctx.moveTo(-18, -30.5); ctx.lineTo(-18, -22.5); ctx.moveTo(18, -30.5); ctx.lineTo(18, -22.5); ctx.lineWidth = 3; ctx.strokeStyle = '#c4473a'; ctx.stroke();   // 붉은 끈
-  ctx.beginPath(); ctx.moveTo(-6, -42.5); ctx.lineTo(-2, -38.5); ctx.moveTo(-2, -42.5); ctx.lineTo(-6, -38.5); ctx.moveTo(2, -42.5); ctx.lineTo(6, -38.5); ctx.moveTo(6, -42.5); ctx.lineTo(2, -38.5); ctx.lineWidth = 1.7; ctx.strokeStyle = FAC.ink; ctx.stroke();   // ✕ 눈
-  ctx.restore();
-  for (let k = 0; k < D.n; k++) { ctx.beginPath(); ctx.arc(x + (k - (D.n - 1) / 2) * 12, y - 68, 4.2, 0, TAU); ctx.fillStyle = k < S.inv[i].u ? FAC.straw : theme.v.panel; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = VX.light ? FAC.ink : '#f0e4bd'; ctx.stroke(); }   // 남은 횟수
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rm ? 0 : 0.03 * Math.sin(VX.t * 1.7) + 0.28 * j * Math.sin(j * 15)); faPut(faStamp('doll', -34, -66, 68, 72, dollArt), 0, 0, pop); ctx.restore();
+  for (let k = 0; k < D.n; k++) { ctx.beginPath(); ctx.arc(x + (k - (D.n - 1) / 2) * 12, y - 71, 4.2, 0, TAU); ctx.fillStyle = k < S.inv[i].u ? FAC.straw : theme.v.panel; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = VX.light ? FAC.ink : '#f0e4bd'; ctx.stroke(); }   // 남은 횟수
 }
-// 허수아비: 기둥 위에 해진 옷과 밀짚모자. 깎일수록 기울고, 맞는 동안 떨며 지푸라기가 튄다. c 없이 부르면 레인 고르기의 자리 표시
-function scareBody(x, y, rot, dmg) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -52); ctx.moveTo(-31, -43); ctx.lineTo(31, -43); ctx.lineWidth = 7.4; ctx.strokeStyle = FAC.ink; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = FAC.hat; ctx.stroke();   // 십자 기둥
-  const t = 4 * dmg, B = [[-27, -51], [27, -51], [28, -36], [15, -37 + t], [16, -13 - t], [9, -18 - t], [4, -10], [-2, -17 - 2 * t], [-8, -11], [-15, -16 - t], [-15, -37], [-28, -36]];
-  faPoly(B, FAC.cloth, 0); faPoly([[4, -51], [27, -51], [28, -36], [15, -37 + t], [16, -13 - t], [9, -18 - t], [4, -10]], FAC.clothD, 0); faPoly(B, null, 2.6);
-  for (const s of [-1, 1]) { ctx.beginPath(); for (const d of [-4, 0, 4]) { ctx.moveTo(s * 28, -43 + d * 0.5); ctx.lineTo(s * 37, -43 + d * 1.3); } ctx.lineWidth = 2; ctx.strokeStyle = FAC.strawD; ctx.stroke(); }   // 소매 끝 지푸라기
-  ctx.beginPath(); ctx.arc(0, -62, 11, 0, TAU); ctx.fillStyle = FAC.straw; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = FAC.ink; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-5, -62); ctx.lineTo(-3.5, -62); ctx.moveTo(3.5, -62); ctx.lineTo(5, -62); ctx.moveTo(-5, -56.5); ctx.lineTo(-2, -55.5); ctx.lineTo(1, -57); ctx.lineTo(5, -55.5); ctx.lineWidth = 1.8; ctx.stroke();
-  faPoly([[-10, -69], [-7, -83], [6, -84], [10, -69]], FAC.hat, 2.6); faPoly([[-19, -68], [0, -72], [19, -68], [16, -65], [-16, -65]], FAC.hatD, 2.4);
-  ctx.restore();
+// 허수아비 (아이콘과 같은 것): 기둥 위에 기운 자국이 있는 해진 옷과 챙 넓은 모자. 깎일수록 기울고 옷이 찢어지며, 맞는 동안 떨며 지푸라기가 튄다
+function scareArt(dmg) {
+  const F = FAC, t = 4 * dmg, B = [[-29, -51], [29, -51], [29, -37], [16, -38 + t], [15.5, -18 - t], [8.5, -22 - t], [0, -13], [-8.5, -21 - 2 * t], [-15.5, -17 - t], [-16, -38], [-29, -37]];
+  faSeg([[0, 1, 0, -30]], 8, F.ink); faSeg([[0, 1, 0, -30]], 3.6, F.hat); faSeg([[1.2, 1, 1.2, -30]], 1.4, F.hatD);
+  const S = [-1, 1].flatMap((s) => [-4.5, 0, 4.5].map((d) => [s * 29, -44 + d * .5, s * 37.5, -44 + d * 1.4])); faSeg(S, 5, F.ink); faSeg(S, 2.2, F.straw);   // 소매 끝 지푸라기
+  faPoly(B, F.cloth, 0); faPoly([[5, -51], [29, -51], [29, -37], [16, -38 + t], [15.5, -18 - t], [8.5, -22 - t], [0, -13], [6, -32]], F.clothD, 0); faPoly(B, null, 2.6);
+  faPoly([[-13, -42], [-3, -42.5], [-2.5, -33], [-12.5, -32.5]], F.patch, 1.5); faSeg([[-14.5, -39, -11.5, -39], [-14.2, -35.5, -11.2, -35.5], [-4.5, -39, -1.5, -39], [-9.5, -44, -9.5, -41], [-6, -44, -6, -41]], 1.3, F.ink);   // 기운 자국
+  if (dmg > .3) faSeg([[7, -46, 10, -40, 7.5, -36]], 1.6, F.ink);
+  ctx.beginPath(); ctx.arc(0, -61, 10.5, 0, TAU); ctx.fillStyle = F.straw; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = F.ink; ctx.stroke();
+  faSeg([[-4.2, -60.5, -4.2, -59.5], [4.2, -60.5, 4.2, -59.5]], 3, F.ink); faSeg([[-4.5, -54.7, -2, -55.7, .5, -54.5, 4.5, -55.7]], 1.5, F.ink);
+  faPoly([[-12, -68], [-5, -84.5], [5.5, -82], [12.5, -68]], F.hat, 0); faPoly([[2, -83], [5.5, -82], [12.5, -68], [3, -68]], F.hatD, 0); faPoly([[-12, -68], [-5, -84.5], [5.5, -82], [12.5, -68]], null, 2.5);
+  const br = () => { ctx.beginPath(); ctx.moveTo(-25, -66); ctx.quadraticCurveTo(0, -76, 25, -66); ctx.quadraticCurveTo(0, -60, -25, -66); ctx.closePath(); }; br(); ctx.fillStyle = F.hat; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = F.hatD; ctx.fillRect(4, -80, 30, 24); ctx.restore(); br(); ctx.lineWidth = 2.5; ctx.strokeStyle = F.ink; ctx.stroke();
 }
+function scareBody(x, y, rot, dmg) { const n = Math.round(5 * Math.min(1, dmg)); ctx.save(); ctx.translate(x, y); ctx.rotate(rot); faPut(faStamp('sc' + n, -41, -88, 82, 94, () => scareArt(n / 5)), 0, 0); ctx.restore(); }   // 레인 고르기의 자리 표시도 이것
 const SC_FT = 62;   // 발은 적이 멈추는 선보다 아래: 적이 몸을 가리지 않고 앞에서 들이받게
 function drawScares(S, H) {
   if (!S.fa) return; const y = C.scareY() + SC_FT;
@@ -4460,31 +4504,40 @@ function drawFaLane(S, H) {   // 레인 고르기: 세울 수 있는 레인마�
     ctx.globalAlpha = on ? 0.95 : 0.3 + 0.12 * b; scareBody(x + C.LW / 2, y, 0, 0); ctx.globalAlpha = 1;
   }
 }
-// 돌 아군: 그 보스의 모양을 돌로 깎은 몸 (꽉 찬 회색 두 면 + 먹선 + 깎인 만큼 금). 넋 고리·꼬리·승천은 없고, 다 쓰면 돌덩이와 돌가루로 부서진다
+// 돌 아군: 그 보스의 모양을 알과 같은 돌로 깎은 몸 (두 면 + 먹선 + 깎인 만큼 금 + 알에 있던 소라 화석). 넋 고리·꼬리·승천은 없고, 다 쓰면 돌덩이와 돌가루로 부서진다
+const FOSS = { giant: [0.4, 0.5, 0.2], charge: [0, -0.17, 0.14], split: [0, -0.38, 0.15], summon: [0, 0, 0.24] };   // 화석 자리와 크기 (반지름 단위)
 const stoneAs = (a, y) => (a.kid ? { type: a.ty === 'split' ? 'heavy' : 'swarm', by: a.ty === 'split' ? 'split' : '', sp: 2 } : { type: a.ty, _cs: { pre: 0 } });
-function stoneBody(a, x, y, s, dmg, sd) {
-  const e = Object.assign(stoneAs(a), { x, y, r: a.r * s, lane: 0, born: sd }), r = e.r;
-  ctx.lineJoin = ctx.lineCap = 'round'; enemyPath(e); ctx.fillStyle = FAC.st; ctx.fill();
-  ctx.save(); enemyPath(e); ctx.clip();
-  ctx.fillStyle = FAC.stD; ctx.beginPath(); ctx.moveTo(x + r * 0.25, y - r * 1.3); ctx.lineTo(x + r * 1.4, y - r * 1.3); ctx.lineTo(x + r * 1.4, y + r * 1.4); ctx.lineTo(x - r * 0.9, y + r * 1.4); ctx.lineTo(x + r * 0.1, y + r * 0.35); ctx.closePath(); ctx.fill();   // 그늘 면
-  ctx.fillStyle = FAC.stL; for (let i = 0; i < 4; i++) { const h = hash(sd * 9 + i), g = hash(sd * 17 + i * 3); ctx.fillRect(x + (h - 0.75) * r * 1.1, y + (g - 0.6) * r * 1.2, r * (0.1 + 0.1 * g), Math.max(1.5, r * 0.05)); }   // 끌 자국
-  if (!a.kid) {
-    ctx.strokeStyle = FAC.stK; ctx.lineWidth = Math.max(1.6, r * 0.035); const n = 2 + Math.round(5 * dmg);   // 금: 가장자리에서 안으로, 깎일수록 많고 길게
-    for (let i = 0; i < n; i++) { let q = (i * 2.4 + sd * 6) % TAU, d = r * 1.05, px = x + Math.cos(q) * d, py = y + Math.sin(q) * d; ctx.beginPath(); ctx.moveTo(px, py); for (let k = 1; k <= 3; k++) { d -= r * (0.14 + 0.13 * dmg); const v = q + (hash(sd * 5 + i * 7 + k) - 0.5) * 0.7; ctx.lineTo(x + Math.cos(v) * d, y + Math.sin(v) * d); } ctx.stroke(); }
-  }
-  ctx.restore(); enemyPath(e); ctx.lineWidth = a.kid ? 2.4 : 4; ctx.strokeStyle = FAC.stK; ctx.stroke();
-  if (!a.kid) {   // 그 보스로 알아보게 하는 무늬를 파낸 자국으로
-    if (a.ty === 'giant') drawHelmMark(e, FAC.stK); else if (a.ty === 'charge') drawBullMark(e, FAC.stK);
-    else if (a.ty === 'summon') { ctx.lineWidth = 2.6; ctx.strokeStyle = FAC.stK; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, TAU); ctx.stroke(); for (let i = 0; i < 3; i++) { const v = i * TAU / 3 - Math.PI / 2, mx = x + Math.cos(v) * r * 0.55, my = y + Math.sin(v) * r * 0.55, z = r * 0.17; faPoly([[mx, my - z], [mx + z, my], [mx, my + z], [mx - z, my]], FAC.stL, 0); ctx.lineWidth = 2; ctx.strokeStyle = FAC.stK; ctx.stroke(); } }
-  }
+function fossil(x, y, z) {   // 바랜 뼈색 바탕에 감긴 소라 (아이콘 eggA 와 같은 선)
+  ctx.beginPath(); ctx.arc(x, y, z, 0, TAU); ctx.fillStyle = FAC.bone; ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.scale(z / 4.5, z / 4.5); ctx.translate(-12.2, -14.8); ctx.lineWidth = 1.3; ctx.strokeStyle = FAC.boneK; ctx.stroke(faP2(ITST.eg.sp)); ctx.restore();
 }
-function drawEgg(x, y, u) {   // 부화: 바닥에서 떨며 금이 가고 틈으로 빛이 샌다 (임시, 그림3)
-  const sh = RM.matches ? 0 : Math.sin(VX.t * 40) * (0.6 + 2.6 * u), r = 27; faShade(x, y + r * 1.1, 24); ctx.save(); ctx.translate(x + sh, y); ctx.lineJoin = 'round';
-  const egg = () => { ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.bezierCurveTo(r * 1.1, -r * 1.3, r * 1.35, r, 0, r); ctx.bezierCurveTo(-r * 1.35, r, -r * 1.1, -r * 1.3, 0, -r * 1.3); };
-  egg(); ctx.fillStyle = FAC.st; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = FAC.stD; ctx.beginPath(); ctx.ellipse(r * 0.75, r * 0.2, r * 0.75, r * 1.5, 0.2, 0, TAU); ctx.fill(); ctx.restore(); egg();
-  ctx.lineWidth = 3.4; ctx.strokeStyle = FAC.stK; ctx.stroke();
-  ctx.beginPath(); [[-0.95, -0.1], [-0.5, -0.4], [-0.2, 0], [0.2, -0.35], [0.5, 0.05], [0.95, -0.2]].slice(0, 2 + Math.round(4 * u)).forEach((p, i) => (i ? ctx.lineTo(p[0] * r, p[1] * r) : ctx.moveTo(p[0] * r, p[1] * r)));
-  ctx.lineWidth = 2 + 5 * u; ctx.strokeStyle = FAC.stK; ctx.stroke(); ctx.lineWidth = 1 + 3 * u; ctx.strokeStyle = '#ffd98a'; ctx.stroke(); ctx.restore();
+const faP2 = (() => { const M = {}; return (d) => M[d] || (M[d] = new Path2D(d)); })();
+function stoneArt(a, dmg, sd) {
+  const e = Object.assign(stoneAs(a), { x: 0, y: 0, r: a.r, lane: 0, born: 1, still: 1 }), r = e.r;
+  enemyPath(e); ctx.fillStyle = FAC.st; ctx.fill();
+  ctx.save(); enemyPath(e); ctx.clip();
+  ctx.fillStyle = FAC.stD; ctx.beginPath(); ctx.moveTo(r * 0.25, -r * 1.3); ctx.lineTo(r * 1.4, -r * 1.3); ctx.lineTo(r * 1.4, r * 1.4); ctx.lineTo(-r * 0.9, r * 1.4); ctx.lineTo(r * 0.1, r * 0.35); ctx.closePath(); ctx.fill();   // 그늘 면
+  if (!a.kid) {
+    ctx.fillStyle = FAC.stL; for (let i = 0; i < 4; i++) { const h = hash(sd * 9 + i), g = hash(sd * 17 + i * 3); ctx.fillRect((h * 0.6 - 0.62) * r, (g - 0.6) * r * 1.2, r * (0.1 + 0.1 * g), Math.max(1.5, r * 0.05)); }   // 끌 자국 (밝은 면에)
+    ctx.strokeStyle = FAC.stK; ctx.lineWidth = Math.max(1.6, r * 0.035); const n = 2 + Math.round(5 * dmg);   // 금: 가장자리에서 안으로, 깎일수록 많고 길게
+    for (let i = 0; i < n; i++) { let q = (i * 2.4 + sd * 6) % TAU, d = r * 1.05; ctx.beginPath(); ctx.moveTo(Math.cos(q) * d, Math.sin(q) * d); for (let k = 1; k <= 3; k++) { d -= r * (0.14 + 0.13 * dmg); const v = q + (hash(sd * 5 + i * 7 + k) - 0.5) * 0.7; ctx.lineTo(Math.cos(v) * d, Math.sin(v) * d); } ctx.stroke(); }
+  }
+  ctx.restore(); enemyPath(e); ctx.lineWidth = a.kid ? 2.4 : 4; ctx.strokeStyle = FAC.stK; ctx.stroke(); if (a.kid) return;
+  // 그 보스로 알아보게 하는 무늬를 파낸 자국으로
+  if (a.ty === 'giant') drawHelmMark(e, FAC.stK); else if (a.ty === 'charge') drawBullMark(e, FAC.stK);
+  else if (a.ty === 'summon') { ctx.lineWidth = 2.6; ctx.strokeStyle = FAC.stK; ctx.beginPath(); ctx.arc(0, 0, r * 0.55, 0, TAU); ctx.stroke(); for (let i = 0; i < 3; i++) { const v = i * TAU / 3 - Math.PI / 2, mx = Math.cos(v) * r * 0.55, my = Math.sin(v) * r * 0.55, z = r * 0.17; faPoly([[mx, my - z], [mx + z, my], [mx, my + z], [mx - z, my]], FAC.stL, 0); ctx.lineWidth = 2; ctx.strokeStyle = FAC.stK; ctx.stroke(); } }
+  const f = FOSS[a.ty]; fossil(f[0] * r, f[1] * r, f[2] * r);
+}
+function stoneBody(a, x, y, s, dmg, sd) {
+  const n = Math.round(6 * dmg), q = Math.floor(sd * 4), m = a.r * 1.35 + 4, dy = a.ty === 'giant' && !a.kid ? helmStep({ r: a.r * s, born: sd }).dy : 0;   // 거대체는 걸을 때 들썩
+  faPut(faStamp(`st${a.ty}${a.kid ? 'k' : ''}${a.r}_${a.kid ? 0 : n + '_' + q}`, -m, -m, m * 2, m * 2, () => stoneArt(a, n / 6, (q + .5) / 4)), x, y + dy, s);
+}
+function drawEgg(x, y, u) {   // 부화: 바닥에서 떨며 금이 가고 틈으로 빛이 샌다. 아이콘과 같은 알 (움직임은 임시, 그림3)
+  const sh = RM.matches ? 0 : Math.sin(VX.t * 40) * (0.6 + 2.6 * u), E = ITST.eg, k = 3; faShade(x, y + 28, 24);
+  ctx.save(); ctx.translate(x + sh, y - 5); ctx.scale(k, k); ctx.translate(-12, -12.5); ctx.lineJoin = ctx.lineCap = 'round'; const eg = faP2(E.EG), ck = faP2(E.EC);
+  ctx.fillStyle = FAC.st; ctx.fill(eg); ctx.fillStyle = FAC.stD; ctx.fill(faP2(E.sh)); ctx.beginPath(); ctx.arc(12.2, 14.8, 4.5, 0, TAU); ctx.fillStyle = FAC.bone; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = FAC.boneK; ctx.stroke(faP2(E.sp));
+  ctx.setLineDash([22 * (0.25 + 0.75 * u), 40]); ctx.lineWidth = 1.3 + 1.5 * u; ctx.strokeStyle = FAC.stK; ctx.stroke(ck); ctx.lineWidth = 0.5 + 1.1 * u; ctx.strokeStyle = '#ffd045'; ctx.stroke(ck); ctx.setLineDash([]);
+  ctx.lineWidth = 3.4 / k; ctx.strokeStyle = FAC.stK; ctx.stroke(eg); ctx.restore();
 }
 function drawStones(S) {
   if (!S.fa) return;
@@ -6973,7 +7026,7 @@ function splitPieces(e, g) {
   const lv = e.type === 'split' ? 0 : e.sp || 2, r = e.r * (lv ? 1 : 1.22), x = e.x, y = e.y + e.r * 0.1;
   const A = [x, y - r * 1.02], B = [x - r * 0.98, y + r * 0.68], D = [x + r * 0.98, y + r * 0.68], m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
   if (lv === 2) return [[A, B, D]];
-  if (g == null) g = RM.matches ? 0.13 : 0.13 + 0.04 * Math.sin(performance.now() / 1000 * 1.8 + (e.lane || 0));
+  if (g == null) g = RM.matches || e.still ? 0.13 : 0.13 + 0.04 * Math.sin(performance.now() / 1000 * 1.8 + (e.lane || 0));
   if (lv === 1) { const M = m(B, D), d = e.r * g; return [[A, B, M].map(p => [p[0] - d, p[1]]), [A, M, D].map(p => [p[0] + d, p[1]])]; }
   const ab = m(A, B), bd = m(B, D), da = m(D, A), k = 1 - g * 1.6;
   return [[A, ab, da], [ab, B, bd], [da, bd, D], [bd, da, ab]].map(T => { const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3; return T.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); });
@@ -6992,7 +7045,7 @@ function drawDoorMark(e, col) {
 }
 // 거대체 (T31): 투구. 둥근 머리, 곧은 옆, 아래로 좁아지는 턱. 안쪽에 T 자 눈 틈과 이마 등줄기 (drawHelmMark).
 // 천천히 들렸다가 쿵 내려앉으며 걷고, 내려앉을 때 발밑 양옆에 먼지가 번졌다 사라진다
-function helmStep(e) { if (RM.matches) return { dy: 0, u: 0 }; const u = (performance.now() / 1500 + hash(e.born || 1)) % 1; return { dy: u < 0.82 ? -e.r * 0.035 * Math.sin(Math.PI * u / 0.82) : 0, u }; }
+function helmStep(e) { if (RM.matches || e.still) return { dy: 0, u: 0 }; const u = (performance.now() / 1500 + hash(e.born || 1)) % 1; return { dy: u < 0.82 ? -e.r * 0.035 * Math.sin(Math.PI * u / 0.82) : 0, u }; }
 function helmPath(x, y, r) {
   const cy = y - r * 0.1;
   ctx.moveTo(x + r * 0.82, cy); ctx.lineTo(x + r * 0.82, y + r * 0.6); ctx.lineTo(x + r * 0.48, y + r * 0.92); ctx.lineTo(x - r * 0.48, y + r * 0.92); ctx.lineTo(x - r * 0.82, y + r * 0.6); ctx.lineTo(x - r * 0.82, cy);
