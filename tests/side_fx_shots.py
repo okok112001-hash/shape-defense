@@ -1,6 +1,7 @@
 """곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)·드론(T53c4, d_…)·구름(T53c5, c_…)의 연출 캡처. 먼저 python build.py
    전장에 움직이지 않는 적을 놓고 무기 하나(가운데 칸)만 쏘게 한 뒤, 시간을 늦춰 차례로 찍어 노드마다 한 줄로 모은다.
-   python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL"""
+   python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL
+   환경변수 SIDE_CROP=왼,위,오른,아래 (원래 크기 780x1520 화면의 자리): 그 부분을 줄이지 않고 _big.png 로도 남긴다. RM=1: 움직임 줄이기"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -24,6 +25,7 @@ Z = {
   'deepst': ('blaster', '{stick:3,deepst:3}', COL, 'w.parts=[];w.cd=0', 'S.enemies.some(e=>e.pf>=2)', .1, 1),
   'clash': ('shotgun', '{slugb:3,clash:3}', [[250, .74], [250, .66], [250, .58], [250, .5]], 'w.n=8;w.cd=0', "S.fx.some(f=>f.k==='clsh')", .045, 0),
   'pointbl': ('shotgun', '{pointbl:3}', [[250, .86], [150, .84], [350, .6]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),
+  'pblfar': ('shotgun', '{pointbl:3}', [[250, .7], [150, .8], [350, .9]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),   # 거리마다 이어지는 세기
   'bait': ('shotgun', '{mineb:3,bait:3}', [[250, .6], [180, .55], [320, .57], [240, .5], [300, .66]], 'w.mt=1e9;S.mines.push({x:250,y:C.H*.6+14,t:11,tr:16,R:60,dmg:1,st:C.stats(w),wk:w,mini:0,ph:0,cl:0})', "S.fx.some(f=>f.k==='bait')", .07, 0),
   'thickb': ('laser', '{holdb:3,thickb:3}', COL, 'w.cd=0', "S.beams.length>0", .06, 0),
   'dazzle': ('laser', '{thickb:3,dazzle:2}', COL, 'w.cd=0', "S.fx.some(f=>f.k==='beam')", .12, 0),
@@ -33,6 +35,10 @@ Z = {
   'dud': ('mortar', '{nukeb:3,dud:3}', CL, "w.nkT=1e9;const P=[[170,.55],[300,.66],[340,.5],[210,.7]];P.forEach(([x,y],i)=>S.pools.push({kind:'dud',wk:w,x,y:C.H*y,x0:250,y0:C.H*.6,t:30,d:30,fz:0,st:C.stats(w),c:'#ff9f5a',sd:i/4}));setTimeout(()=>{w.nkT=0;C.act(2)},900)", "S.shells.some(s=>s.nuke)", .15, 0),
   'softgr': ('mortar', '{crackb:3,softgr:3}', CL, 'w.cd=0', "S.pools.some(p=>p.kind==='crk')", .42, 0),
   'pillar': ('mortar', '{crackb:3,pillar:3}', CL + [[250, .3], [170, .4], [330, .4]], 'w.cd=0', "S.fx.some(f=>f.k==='pil')", .09, 0),
+  # 둔화가 겹친 적: 왼쪽부터 눈부심 / 눈부심+냉기 / 갈라진 땅 / 갈라진 땅+냉기 / 둘 다, 가운데 줄은 얼림+눈부심·냉기만·보스 둘, 아래는 몰린 적 (푸른 물듦은 냉기가 걸린 적에만)
+  'slowmix': ('laser', '{thickb:3,dazzle:2}', [[50, .14], [150, .14], [250, .14], [350, .14], [450, .14], [60, .3], [160, .3], [290, .33, 'giant'], [430, .33, 'charge']]
+      + [[90 + 40 * (i % 9) + 11 * (i // 9), .56 + .075 * (i // 9) + .012 * (i * 7 % 5), ['basic', 'runner', 'swarm', 'heavy'][i * 5 % 7 % 4]] for i in range(27)],
+      "w.cd=1e9;const D=22,K=23,Q=3,X=[[D],[D,Q],[K],[K,Q],[D,K],[D],[Q],[K],[D]];S.enemies.forEach((e,i)=>{const L=X[i]||[i%2?D:K];e.sl=L.map(k=>({k:96+k,p:.3,t:99}));e.slowT=99;e.slowPct=.3;if(i===5){e.stunT=99;e.ice=1;e.sn=[{k:1,t:99,ice:true}];}if(L.includes(D))setInterval(()=>{e.dzT=S.t},100);});window.__mx=S.t", "window.__mx&&S.t>__mx+.4", .09, 0),
   'static': ('tesla', '{ballb:3,static:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.55,vx:0,vy:-20,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0})", "S.enemies.some(e=>e.scT>S.t)", .2, 1),
   'rebound': ('tesla', '{ballb:3,rebound:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.72,vx:0,vy:-10,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0});w.n=0;w.cd=0", "S.fx.some(f=>f.k==='reb')", .04, 0),
   'trail': ('rail', '{overkill:3,trail:3}', [[250, .8], [270, .62], [285, .45], [310, .2, 'heavy']], 'S.enemies[3].hp*=9;w.cd=0', "S.fx.some(f=>f.k==='trl')", .08, 0),
@@ -80,7 +86,7 @@ fails = 0
 async def one(b, TH, name):
     global fails
     ty, sk, foes, pre, cond, gap, keep = Z[name]
-    c = await b.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    c = await b.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=2, has_touch=True, is_mobile=True, reduced_motion='reduce' if os.environ.get('RM') else 'no-preference')
     await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}');localStorage.setItem('shape-defense-mute','1');localStorage.setItem('shape-defense-tut','1');")
     await c.add_init_script(SLOW)
     pg = await c.new_page(); errs = []
@@ -101,9 +107,10 @@ async def one(b, TH, name):
         if await pg.evaluate(f"(()=>{{const C=Core,S=C.S,w=__w;return !!({cond})}})()"): ok = True; break
         await pg.wait_for_timeout(8)
     if not keep: await pg.evaluate("__w.cd=1e9")
-    ims = []
+    ims = []; big = []; crop = os.environ.get('SIDE_CROP')
     for i in range(8):   # 멈춘 채 찍고, 정한 게임 시간만큼 흘린다
         await pg.evaluate("__slow(0.0001)"); f = os.path.join(OUT, '_t.png'); await pg.screenshot(path=f)
+        if crop: big.append(Image.open(f).convert('RGB').crop(tuple(map(int, crop.split(',')))))
         ims.append(Image.open(f).convert('RGB').crop((40, 110, 740, 980)).resize((280, 348)))
         t = await pg.evaluate("Core.S.t"); await pg.evaluate("__slow(0.2)")
         for _ in range(300):
@@ -112,6 +119,10 @@ async def one(b, TH, name):
     sh = Image.new('RGB', (280 * 8 + 7 * 4, 348), 'white')
     for i, im in enumerate(ims): sh.paste(im, (i * 284, 0))
     p = os.path.join(OUT, f'{TH}_{name}.png'); sh.save(p)
+    if big:
+        bw, bh = big[0].size; sb = Image.new('RGB', (bw * 4 + 12, bh * 2 + 4), 'white')
+        for i, im in enumerate(big): sb.paste(im, (i % 4 * (bw + 4), i // 4 * (bh + 4)))
+        sb.save(p[:-4] + '_big.png')
     bad = errs or not ok; fails += bool(bad); print('FAIL' if bad else 'ok  ', p, errs[:2], '' if ok else '장면이 안 나옴'); await c.close()
 async def main():
     async with async_playwright() as p:

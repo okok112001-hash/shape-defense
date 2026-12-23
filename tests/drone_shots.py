@@ -1,5 +1,5 @@
 """드론 화면 검사와 캡처 (T53c4). 먼저 python build.py
-   무기 고르기, 실제 전투(다른 무기 넷과 함께: 기본·편대·모함), 무기가 꺼지면 내려앉음, 저장하고 이어하기, 대장간 장면 셋
+   무기 고르기, 실제 전투(다른 무기 넷과 함께: 기본·끝 칸의 사거리·편대·모함), 무기가 꺼지면 내려앉음, 저장하고 이어하기, 대장간 장면 셋
    python tests/drone_shots.py [테마,…=paper,navy] [가로 세로]  -> dist/drone/<테마>_*.png, 틀린 것이 있으면 FAIL"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
@@ -33,6 +33,13 @@ async def main():
             await pg.wait_for_timeout(900)
             for i in range(3): await pg.wait_for_timeout(230); await shot(f'play{i}')
             check(await pg.evaluate("(()=>{const w=Core.S.slots[2],d=w.dr[0];return d.up===1&&w.dealt>0})()"), f'{TH}: 떠올라 쏨')
+            # 끝 칸 (T55c): 세 레인만 노리고, 고르면 사거리 표시도 세 레인
+            await pg.evaluate("(()=>{const S=Core.S,g=S.m3.g,w=S.slots[0]=Core.newWeapon('drone');w.lv=12;S.slots[2]=Core.newWeapon('blaster');for(let r=0;r<4;r++){g[r*S.m3.C].s='drone';g[r*S.m3.C+2].s='blaster';}S.slotDirty=true;window._bad=0;window._iv=setInterval(()=>{for(const d of S.slots[0].dr||[])if(d.tg&&d.tg.x-d.tg.r*.4>300.01)window._bad++;},16)})()")
+            await pg.wait_for_timeout(300); bx = await pg.locator('#weapons > *').nth(0).bounding_box(); await pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
+            for i in range(2): await pg.wait_for_timeout(700); await shot(f'edge{i}')
+            check(await pg.evaluate("(()=>{clearInterval(window._iv);const w=Core.S.slots[0];return window._bad===0&&w.dealt>0})()"), f'{TH}: 끝 칸은 세 레인의 적만')
+            await pg.evaluate("Core.S.enemies.forEach(e=>{if(e.x<310)e.dead=true})"); await pg.wait_for_timeout(1600); await shot('edge_wait')   # 사거리 밖에만 적: 칸 위에서 기다림
+            await pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2); await pg.evaluate("(()=>{const S=Core.S,g=S.m3.g;S.slots[0]=Core.newWeapon('blaster');S.slots[0].lv=12;for(let r=0;r<4;r++)g[r*S.m3.C].s='blaster';S.slotDirty=true;" + FOES + "})()")
             for f, n in ((0, 'squad'), (1, 'carrier')):
                 await pg.evaluate('(' + SET + f')({f})'); await pg.wait_for_timeout(2400)
                 for i in range(4): await pg.wait_for_timeout(420); await shot(f'{n}{i}')
