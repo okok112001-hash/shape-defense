@@ -96,7 +96,7 @@ function econ(C, IW, id, n0, h, smart, fire) {
     focus: () => { p.nW = 4; p.refund = true; },                                   // T47g: 사라진 무기에 쓴 재화를 돌려받음
     gamble: () => { p.succ = P.gambleSucc; p.drop = P.gambleDrop; },
     relic: () => { p.side0 = hero * GV[3] * (P.relicN || 1); p.ban = P.relicBan; },   // T47g: 전설 파츠 하나, 다음 relicBan 웨이브 동안 상점 못 씀 (상점 몫이 쌓였다가 뒤에)
-    smuggle: () => { p.gen = P.smuggleCost; p.miss = P.smuggleMiss; },
+    smuggle: () => { p.gen = P.smuggleCost; p.miss = P.smuggleOut / 4; },   // T69 입고 안 됨: 재화는 안 잃고 고를 것만 줄어 시험장으로 못 잼. 어림(docs/tasks.md T69) = 같은 수의 상품을 보려고 더 드는 새로고침이 상점 재화의 30% 8%·25% 6%·20% 5% ≈ out/4
     grit: () => { p.grit = P.gritSucc; p.upC = P.gritCost; },
     interest: () => { p.intr = true; p.kill *= P.intrKill; p.boss *= P.intrKill; },
     loan: () => { p.gold0 = 'loan'; p.kill *= P.loanKill; p.boss *= P.loanKill; },
@@ -129,7 +129,7 @@ function econ(C, IW, id, n0, h, smart, fire) {
     const craft = () => { for (;;) { const cb = C.BAL.craftCost(kc), c = Math.round(cb * (q.forge ? P.forgeMul : 1)); if (gauge < c) break; gauge -= c; kc++; side += hero * craftGV(cb / C.CFG.craftCost); } };
     if (q.gold0 === 'loan') gold += P.loanG;
     if (q.refund) { let x = 0; for (let e = 0; e < Math.floor(st.E); e++) x += cost(e, q); if (st.ev >= 1) x += C.CFG.evoCost; st = lvUp(st, x * (P.focusBack == null ? 1 : P.focusBack) / q.nW, q); }   // 집중 (T47g): 사라진 무기에 쓴 강화 재화를 돌려받아 남은 넷에
-    // T53b2: 받은 재화의 E.UPS 는 강화, 나머지는 상점(값 1 어치 = 1, 할인 q.gen 이면 1 / q.gen 어치, 밀수는 miss 몫이 사라짐). 상점 재화 중 SHOP_PART 는 파츠
+    // T53b2: 받은 재화의 E.UPS 는 강화, 나머지는 상점(값 1 어치 = 1, 할인 q.gen 이면 1 / q.gen 어치, 밀수는 miss 몫이 새로고침에 더 듦). 상점 재화 중 SHOP_PART 는 파츠
     for (let n = n0; n < n0 + h; n++) {
       const inc = E.incomeW(n), g0 = gold;   // g0: 웨이브를 시작할 때 가진 재화 (이자의 원금, T47g)
       gold += (inc.kill * q.kill + inc.boss * q.boss + q.crate * C.CRATE.waves + inc.gold) * Wn;

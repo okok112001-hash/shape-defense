@@ -3833,6 +3833,8 @@ function shopHtml() {
   const pic = (o, it) => o.k === 'p' ? partIcon(o.id, 30) : itemPicN(o.id === 'pouch' ? it : Object.assign({}, it, { n: 0 }), 32);
   const rows = B.it.map((o, i) => {
     if (!o) return '<div class="shr none"><span>용광로의 축복으로 닫힌 칸</span></div>';
+    if (o.out) return `<div class="shr out${an === 'roll' ? ' roll' : ''}" style="--i:${i}"><span class="cell empty smg">${BRINK_SVG(22)}</span>
+      <div class="sh-t"><div class="sh-n"><b>입고 안 됨</b></div><div class="sh-d nte">밀수 거래로 물건이 안 들어왔습니다.</div></div><span class="sh-x">밀수</span></div>`;   // 밀수 (T69): 품절과 다르게 천칭 표시, 높이는 같음
     const it = C.shopItem(o), part = o.k === 'p', sold = o.n < 1, cost = C.shopPrice(i), held = B.hold === i, nm = part ? C.PARTS[o.id].name : itemName(it), bs = part && isBasePart(it);
     const cell = `<span class="cell ${part ? `kp g${o.g}${bs ? ' kb' : ''}` : 'ki'}">${pic(o, it)}${held ? PIN : ''}</span>`;
     const mv = an === 'roll' && !held ? ' roll' : an === 'pin' && held ? ' pinin' : an && an.buy === i ? ' got' : '';
@@ -3864,6 +3866,7 @@ function shopHtml() {
 function shopFail(r) {
   if (r.reason === 'gold') say('재화가 부족합니다.', true);
   else if (r.reason === 'full') say('인벤토리가 가득 찼습니다. 칸을 비운 뒤 사세요.', true);
+  else if (r.reason === 'out') say('<b>밀수</b> 이번에는 물건이 안 들어왔습니다.', true);
   else if (r.reason === 'ban') say('유물 거래: 다음 웨이브를 막을 때까지 상점을 쓸 수 없습니다.', true);
   updateWInfo();                             // 창은 다시 그리지 않으니 알림만
 }
@@ -3875,14 +3878,10 @@ function shopBuyAt(i) {   // 가격표를 누름: 남은 것이 둘 이상이면
 }
 function shopTake(i, n) {
   const r = C.shopBuyN(i, n); if (!r.ok) { shopFail(r); return; }
-  const it = r.item, part = it.kind === 'p', all = r.got + r.miss, nm = part ? C.PARTS[it.id].name : itemName(it), k = all > 1 ? r.got : r.got && it.id === 'pouch' ? it.n : 1;
-  const got = `획득: <b>${nm}</b>${k > 1 ? ` ${k}개` : ''}`;
-  if (r.miss) { Snd.play('fail'); say(all < 2 ? '<b>밀수</b> 산 물건이 사라졌습니다.' : r.got ? `<b>밀수</b> ${all}개 중 ${r.miss}개가 사라졌습니다.<br>${got}` : `<b>밀수</b> 산 물건 ${all}개가 모두 사라졌습니다.`, true); }
-  else {
-    if (part && it.g === 3) legSeen.add(C.S.inv[r.at]);
-    Snd.play(part && it.g === 3 ? 'legend' : part && it.g === 2 ? 'hero' : 'gen');
-    say(got, false, 1400);
-  }
+  const it = r.item, part = it.kind === 'p', nm = part ? C.PARTS[it.id].name : itemName(it), k = r.got > 1 ? r.got : it.id === 'pouch' ? it.n : 1;
+  if (part && it.g === 3) legSeen.add(C.S.inv[r.at]);
+  Snd.play(part && it.g === 3 ? 'legend' : part && it.g === 2 ? 'hero' : 'gen');
+  say(`획득: <b>${nm}</b>${k > 1 ? ` ${k}개` : ''}`, false, 1400);
   shopAn = { buy: i }; renderBottom(); renderOverlay();
 }
 const shopQNo = () => { shopQ = null; shopQAt = performance.now(); };
