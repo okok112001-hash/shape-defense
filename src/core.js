@@ -1021,6 +1021,9 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다
     const n = S.base.augs.filter(bg).length; if (n) { S.base.augs = S.base.augs.map(a => bg(a) ? null : a); S.base._s = null; S.bAugN = (S.bAugN || 0) + n; } }
   if (S.crP && (!Array.isArray(S.crP.ids) || !S.crP.ids.every(id => PARTS[id]))) S.crP = null;   // 설계 도면 (T62)
+  if (S.mc && (!S.pipe || !S.prep || S.prep.phase !== 'rest' || MERCH.ids.indexOf(S.mc.id) < 0 || (S.mc.id === 'barter' && !(Array.isArray(S.mc.g) && S.mc.b && S.mc.b.item)))) S.mc = null;   // 찾아오는 상인 (T68): 정비가 아니거나 모르는 상인은 떠남
+  if (S.mc && S.mc.id === 'barter') { for (const o of S.mc.g) if (o.k === 'p' && !PARTS[o.id]) o.done = 1; if (S.mc.b.item.kind === 'p' && !PARTS[S.mc.b.item.id]) S.mc.b.done = 1; }   // 없어진 파츠는 바꿀 수 없게
+  if (S.mcMet && !Array.isArray(S.mcMet)) S.mcMet = [];
   if ((S.augQ || S.bAugN) && !S.pendingAug) augNext();   // 무기 교체 뒤 증강 다시 고르기가 남아 있으면 이어서
   if (S.pipe) for (let i = 0; i < S.inv.length; i++) {   // 예전 저장(연결 모드)의 인벤토리 무기: 빈 칸에 장착하고, 남는 것은 그 값만큼 게이지로 (한 번만 일어나는 정리)
     const it = S.inv[i]; if (!it || it.kind !== 'w') continue;
@@ -1515,6 +1518,96 @@ function useItem(i, arg) {
     const b = out.got.reduce((a, o) => (o.q > a.q ? o : a)); out.item = b.item.kind === 'i' ? Object.assign({}, b.item, { n: b.n }) : b.item; out.q = b.q; out.at = b.at;
   }
   return out;
+}
+/* ---------- 찾아오는 상인 (T68, 사용자 2026-12-23) ---------- */
+// 웨이브 MERCH.from 을 막은 뒤부터 정비마다 p 확률(rndG)로 상인 하나가 정비 화면에 찾아온다. 넷을 다 만나기 전에는 같은 상인이 다시 안 온다(S.mcMet).
+// 도전 제안이 정해진 정비(S.chOff)에는 안 옴, 연결 모드만, 튜토리얼 제외. 다음 웨이브를 시작하면 떠난다(waveGo). 그 자리에서 주고받고 끝 (천칭과 달리 판 끝까지 가는 대가 없음).
+// S.mc = { id, seen: 창을 열어 봤나, ...상인마다 }. ids: 구현된 상인만 (T68b 암시장·c 장인·d 골동품상이 여기와 MC_NEW 에 더한다). 값은 모두 처음 안 (재지 않음)
+const MERCH = { from: 4, p: 0.15, ids: ['barter'] };
+// 물물교환 (T68a): 상인의 물건 goods 개(앞 parts 칸은 파츠, 나머지는 아이템) 중 하나를 골라 내 인벤토리 물건을 올리고, 값이 차면 바꾼다. 넘친 값은 안 돌려줌.
+// 내 물건 값은 상점가 그대로(SHOP.price·SHOP.item, 황금 블록은 묶음 값 / 묶음 수). 상점에 값이 없는 것은 val (웨이브 재화 몇 개치 x 1000 x 0.8, 상점 값과 같은 셈 T43:
+// 황금 티켓 3.3·보스의 파츠 금고 2.8·특별 파츠 2.8). 오늘 찾는 물건(want, 'p0'~'p2' 그 등급 파츠 또는 아이템 id) 한 종류는 값 x BARTER.want.
+// 보자기: 값 bundle.v, 겉모양(종류)만 보이고 내용물은 상인이 올 때 정해 둔다. 시시 · 보통 · 대박 = w, 평균은 낸 값의 약 1.15배 (상점가 셈)
+const BARTER = {
+  goods: 4, parts: 2, want: 2, wantOwn: 3,   // wantOwn: 오늘 찾는 물건을 고를 때 내가 가진 종류의 가중치 (반가운 손님)
+  val: { t: 2600, vault: 2200, sp: 2200 },
+  pool: { stone: [3, 3], pbox: [3, 2], sbox: [2, 2], pouch: [8, 2], safe: [1, 2], flare: [1, 1.5], reaug: [1, 1], deal: [1, 1], wanted: [1, 1], vault: [1, 0.6], gold: [1, 0.4] },   // 아이템 칸: [묶음 수, 뽑힐 가중치]
+  wantIds: ['p0', 'p1', 'p2', 'stone', 'pbox', 'sbox', 'pouch', 'safe', 'flare', 'reaug', 'deal', 'wanted'],
+  bundle: { v: 600, w: [30, 50, 20], kinds: ['lump', 'heavy', 'jingle'],
+    lump: [['p', 1], ['p', 2], ['p', 3]],                         // 울퉁불퉁 (파츠): 희귀 / 영웅 / 전설
+    heavy: [['pbox', 2], ['safe', 1], ['sbox', 3]],               // 묵직함 (금고): 보급형 파츠 금고 2 / 보급형 꾸러미 금고 1 / 특제형 파츠 금고 3
+    jingle: [['stone', 2], ['pouch', 8], ['stone', 10]] },        // 짤랑거림 (조각): 승급석 2 / 황금 블록 8 / 승급석 10
+};
+const mcKey = (it) => (!it ? '' : it.kind === 'p' ? (PARTS[it.id] && PARTS[it.id].sp ? 'sp' : 'p' + it.g) : it.kind === 't' ? 't' : it.kind === 'i' ? it.id : '');   // 오늘 찾는 물건과 견주는 종류
+const mcCnt = (it) => (it && it.kind === 'i' && ITEMS[it.id] && ITEMS[it.id].stack ? it.n : 1);   // 한 칸에서 낼 수 있는 수
+// 물건 하나(무더기는 한 개)의 상점가. 0 = 낼 수 없음 (무기, 골동품 T68d 의 ant)
+function mcUnit(it) {
+  if (!it) return 0;
+  if (it.kind === 'p') return PARTS[it.id] ? (PARTS[it.id].sp ? BARTER.val.sp : SHOP.price[it.g] || 0) : 0;
+  if (it.kind === 't') return BARTER.val.t;
+  if (it.kind !== 'i' || !ITEMS[it.id] || ITEMS[it.id].ant) return 0;
+  if (it.id === 'pouch') return SHOP.item.pouch / ITEM.pouch[0];
+  return it.id === 'vault' ? BARTER.val.vault : SHOP.item[it.id] || 0;
+}
+function barterVal(it, n) { return mcUnit(it) * (n == null ? mcCnt(it) : n) * (S.mc && S.mc.want === mcKey(it) ? BARTER.want : 1); }   // 내 물건 n 개를 냈을 때의 값
+function mcGoodItem(o) {   // 상인의 물건 o 를 받으면 들어오는 물건
+  if (o.k === 'p') return { kind: 'p', id: o.id, g: o.g };
+  if (o.id === 'gold') return { kind: 't' };
+  const it = mkItem(o.id, 0); if (ITEMS[o.id].stack) it.n = o.n; return it;
+}
+const MC_NEW = {
+  barter(rg) {
+    const forge = hasPact('forge'), used = {}, g = [];   // 용광로의 축복: 상점처럼 파츠·파츠 금고가 없다
+    for (let i = 0; i < BARTER.goods; i++) {
+      if (i < BARTER.parts && !forge) {
+        const q = wpick(BOX_W[rg() < shopHi() ? 'sbox' : 'pbox'], rg); let p = newPart(false, rg, q);
+        for (let k = 0; k < 9 && used[p.id]; k++) p = newPart(false, rg, q);
+        used[p.id] = 1; g.push({ k: 'p', id: p.id, g: q, n: 1, v: SHOP.price[q] });
+        continue;
+      }
+      const ids = Object.keys(BARTER.pool).filter((x) => !used[x] && !(forge && (x === 'pbox' || x === 'sbox')));
+      const id = ids[wpick(ids.map((x) => BARTER.pool[x][1]), rg)], o = { k: id === 'gold' ? 't' : 'i', id, n: BARTER.pool[id][0] };
+      used[id] = 1; o.v = mcUnit(mcGoodItem(o)) * o.n; g.push(o);
+    }
+    const own = {}; for (const it of S.inv) if (mcUnit(it)) own[mcKey(it)] = 1;
+    const W = BARTER.wantIds, want = W[wpick(W.map((k) => (own[k] ? BARTER.wantOwn : 1)), rg)];
+    const B = BARTER.bundle, kind = forge ? 'jingle' : pick(B.kinds, rg), q = wpick(B.w, rg), [id, n] = B[kind][q];
+    const item = id === 'p' ? newPart(false, rg, n) : Object.assign(mkItem(id, 0), { n });
+    return { g, want, b: { kind, q, item, v: B.v } };
+  },
+};
+function mcArrive(id, rg) { S.mc = Object.assign({ id, seen: 0 }, MC_NEW[id](rg)); S.invDirty = true; return S.mc; }
+// 웨이브를 막은 뒤 (chalAfter 가 도전 제안을 정한 다음): 상인이 오나
+function mcRoll() {
+  S.mc = null;
+  if (!S.pipe || !S.prep || S.tut || S.chOff || S.wn < MERCH.from || rndG() >= MERCH.p) return;
+  const met = S.mcMet || (S.mcMet = []);
+  let L = MERCH.ids.filter((id) => met.indexOf(id) < 0);
+  if (!L.length) { met.length = 0; L = MERCH.ids.slice(); }   // 넷을 다 만났으면 처음부터
+  const rg = subG(), id = pick(L, rg); met.push(id); mcArrive(id, rg);
+}
+// 지금 상인과 거래할 수 있나: '' 또는 'busy' (정비 때만, 다른 창을 고르는 중이 아닐 때)
+function mcNo() {
+  if (!S || !S.mc || !S.prep || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || S.crP) return 'busy';
+  return S.prep.phase !== 'rest' || chalOpen() || (S.chRw && !S.chRw.done) ? 'busy' : '';
+}
+// 물물교환. gi: 상인의 물건 번호 (보자기는 'b'), off: 낼 물건 [[인벤토리 칸, 수], …].
+// 반환 { ok, item, at, v 올린 값, over 넘친 값, q 보자기 등급 } 또는 { ok: false, reason: busy·sold·bad·short·full }
+function barterTrade(gi, off) {
+  const why = mcNo(); if (why || S.mc.id !== 'barter') return { ok: false, reason: why || 'busy' };
+  const M = S.mc, o = gi === 'b' ? M.b : M.g[gi]; if (!o || o.done) return { ok: false, reason: 'sold' };
+  let v = 0; const seen = {};
+  for (const [i, n] of off || []) {
+    const it = S.inv[i]; if (!it || seen[i] || !(n >= 1) || n !== Math.floor(n) || n > mcCnt(it) || !mcUnit(it)) return { ok: false, reason: 'bad' };
+    seen[i] = 1; v += barterVal(it, n);
+  }
+  if (v < o.v) return { ok: false, reason: 'short', v, need: o.v };
+  const item = gi === 'b' ? Object.assign({}, o.item) : mcGoodItem(o), undo = off.map(([i]) => [i, S.inv[i], S.inv[i].n]);
+  let at0 = -1;
+  for (const [i, n] of off) { const it = S.inv[i]; if (n < mcCnt(it)) it.n -= n; else { S.inv[i] = null; if (at0 < 0) at0 = i; } }
+  if (!stackOf(item) && freeSlot() < 0) { for (const [i, it, n] of undo) { S.inv[i] = it; if (n != null) it.n = n; } return { ok: false, reason: 'full' }; }   // 낸 물건을 빼도 들어갈 자리가 없다
+  o.done = 1; S.invDirty = true;
+  return { ok: true, item, at: putItem(item, at0), v, over: v - o.v, q: gi === 'b' ? o.q : -1 };
 }
 // 승급석: 파츠를 다음 등급으로. 특별 파츠와 다음 등급이 없는 파츠는 안 된다
 // at: 인벤토리 칸 번호, 또는 장착한 파츠 { k: 무기 칸 번호나 'base', p: 파츠 칸 번호 }
@@ -5431,7 +5524,7 @@ function chalAnswer(yes) {
 }
 function waveGo() {
   const P = S.prep;
-  P.phase = 'wave'; S.wEnd = S.wt; startWave();
+  P.phase = 'wave'; S.wEnd = S.wt; startWave(); S.mc = null;   // 상인은 다음 웨이브를 시작하면 떠난다 (T68)
   S.invDirty = true; S.slotDirty = true; P.rdy = readyT(); S.rpT = PACT.rapidEvery;
   waveRec();
   if (S.m3) {   // 판도 새로 (정비 때 무기가 바뀌었을 수 있다). 병주고 약주고: 만능 블록과 돌, 만능 주형: 만능 블록
@@ -5485,6 +5578,7 @@ function prepStep(dt) {
     chalAfter(dn, nw > 1);
     if (S.tut) S.gold = Math.max(S.gold, TUT.gold);   // 튜토리얼: 적을 놓쳤어도 파츠를 사고 강화할 수 있게
     shopRoll(true);
+    mcRoll();                                 // 찾아오는 상인 (T68): 상점 다음에 굴려 상점 상품의 난수는 그대로
   }
 }
 // 웨이브를 막은 뒤 도전 웨이브의 일: 도전을 막았으면 카드 보상, 연속 수를 세고 다음 웨이브에 도전을 제안한다
@@ -5780,6 +5874,12 @@ const test = {
     S.pendingPact = [id];
     return true;
   },
+  // 상인 부르기 (T68): 정비 때 그 상인이 바로 찾아온다 (확률·순서·웨이브 조건은 보지 않는다). 반환: S.mc 또는 null
+  merchant(id) {
+    const P = S && S.prep;
+    if (!testIdle() || !S.pipe || !P || P.phase !== 'rest' || S.tut || MERCH.ids.indexOf(id) < 0) return null;
+    return mcArrive(id, subG());
+  },
   // 황금 티켓 받기: 인벤토리에 넣는다 (가득 차면 -1)
   // 특별 파츠 받기 (T18): 보스 전리품·도전 훈장을 인벤토리 빈 칸만큼 차례로 (받은 수)
   spParts() {
@@ -5824,7 +5924,7 @@ const test = {
 const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
-  newGame, setState, setH, step, stats, dirty, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
+  newGame, setState, setH, step, stats, dirty, MERCH, BARTER, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,

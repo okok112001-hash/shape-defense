@@ -1357,6 +1357,7 @@ function waveRecHtml() {
     + cell(fmtInt(r.k), WR_KILL, '처치')
     + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
     + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>'
+    + mcRow()   // 찾아온 상인 (T68)
     + (C.intrNext() ? `<button type="button" class="wr-bk" data-act="bankOpen" aria-label="통장 열기">${bankPic(18, 'bk-row')}<span id="intrNext">${intrTxt(true)}</span><i aria-hidden="true">›</i></button>` : '');   // 이자 거래 (T47g, T48 통장): 통장 재화와 다음 이자, 누르면 통장 창
 }
 // real: 연출 중에도 실제 값 (정비 카드를 다시 그릴지 비교하는 글. 보이는 숫자는 bkPaint 가 바꾼다)
@@ -1546,10 +1547,11 @@ function askList() {
     if (n) out.push({ id: 'part', i: i0, n });
   }
   if (opts.askGen && S.shop && !S.shop.seen && S.shop.it.some((o, i) => !C.shopBlock(i))) out.push({ id: 'gen' });
+  if (opts.askGen && mcNew()) out.push({ id: 'mc' });   // 찾아온 상인을 아직 안 봄 (T68, 상점 알림과 같은 설정)
   return out;
 }
 function askEnd() {   // 창을 닫는다. '띄우지 않기'를 표시했으면 지금 뜬 조건을 끈다
-  if (askMute) { for (const r of askList()) opts[{ up: 'askUp', part: 'askPart', gen: 'askGen' }[r.id]] = false; saveOpts(); }
+  if (askMute) { for (const r of askList()) opts[{ up: 'askUp', part: 'askPart', gen: 'askGen', mc: 'askGen' }[r.id]] = false; saveOpts(); }
   prepAsk = false; askMute = false;
 }
 const SHOP_IC = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M4.500 10.500V20.500h15V10.500" fill="currentColor" fill-opacity=".1"/><path d="M3.500 4h17l1.500 5a2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0 2.500 2.500 0 0 1-5 0z" fill="currentColor" fill-opacity=".18"/><path d="M9.500 20.500v-6h5v6"/></svg>`;   // 상점: 차양
@@ -1558,6 +1560,7 @@ function askHtml(L) {
     let ic, t, d;
     if (r.id === 'up') { ic = `<span class="cell kw${r.w.evo ? ' evo' : ''}">${icon(r.w.type, 20, evN(r.w))}<b>${lvTxt(r.w)}</b></span>`; t = '강화'; d = `◆ ${fmtInt(r.u.have)} <small>비용 ${fmtInt(r.u.cost)}</small>`; }
     else if (r.id === 'part') { const it = S.inv[r.i]; ic = `<span class="cell kp g${it.g}${isBasePart(it) ? ' kb' : ''}">${partIcon(it.id, 26)}${spMark(it.id)}</span>`; t = '파츠 장착'; d = `빈 칸에 달 수 있는 파츠 ${r.n}개`; }
+    else if (r.id === 'mc') { ic = `<span class="cell kg">${MC_IC(26)}</span>`; t = MC_NAME[S.mc.id]; d = '찾아와 기다립니다'; }
     else { ic = `<span class="cell kg">${SHOP_IC(26)}</span>`; t = '상점'; d = '새 상품이 있습니다'; }
     return `<button type="button" class="pa-row" data-ar="${r.id}">${ic}<span class="pa-tx"><b>${t}</b><span>${d}</span></span><i class="pa-go"></i></button>`;
   }).join('');
@@ -2789,6 +2792,7 @@ function testHtml() {
       <button type="button" class="btn${off(!!S.crate)}" data-act="testCrate">보급 상자</button>
       <button type="button" class="btn${testPactPick ? ' on' : ''}" data-act="testPact" aria-expanded="${testPactPick}">거래 맺기</button>
       ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest')}" data-act="testChal">도전 제안</button>` : ''}
+      ${S.prep ? `<button type="button" class="btn${off(S.prep.phase !== 'rest' || !!S.tut)}" data-act="testMc">상인 부르기</button>` : ''}
     </div>
     ${testPactPick ? `<div class="tgrid tpp">${C.PACT_IDS.filter(id => !C.PACTS[id].board || S.m3).map(id => `<button type="button" class="btn${off(S.pacts.indexOf(id) >= 0)}" data-tpa="${id}">${C.PACTS[id].name}</button>`).join('')}</div>` : ''}
     ${testBossPick && !S.pendingBoss ? `<div class="twp tbp">${C.BOSS_IDS.concat(['scale']).map(t => `<button type="button" class="twb" data-tb="${t}">${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></button>`).join('')}</div>` : ''}
@@ -2824,6 +2828,7 @@ function testRun(name, arg) {
     case 'testGold': ok = T.gold(); m = '황금체 예고'; break;
     case 'testCrate': ok = T.crate(); m = '보급 상자'; break;
     case 'testChal': if (!T.chal()) return; testClose(); renderAll(); return;   // 바로 묻는다
+    case 'testMc': ok = !!T.merchant(C.MERCH.ids[0]); m = MC_NAME[C.MERCH.ids[0]]; break;   // 상인 부르기 (T68): 정비 카드에 찾아온다 (상인이 늘면 고르기 목록으로)
     case 'testItems': ok = T.items() > 0; m = '아이템 받음'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
@@ -3341,6 +3346,9 @@ function renderOverlay() {
     const mx = useMax(pouchI); if (!mx || prepWave()) pouchI = -1; else { pouchN = Math.max(1, Math.min(pouchN, mx)); h = pouchHtml(mx); }
   }
   if (!h && mode === 'play' && S && boxRes) { if (prepWave()) boxRes = null; else h = boxResHtml(); }   // 금고 여러 개를 연 결과
+  if (!h && mode === 'play' && S && mcUI) {            // 찾아온 상인 (T68)
+    if (C.mcNo()) { mcUI = false; mcOff = {}; mcSel = -1; } else { S.mc.seen = 1; h = mcHtml(); }
+  }
   if (!h && mode === 'play' && S && shopUI) {          // 상점 (T53b2)
     if (prepWave() || !S.shop) { shopUI = false; shopQ = null; } else { S.shop.seen = 1; h = shopHtml(); }
   }
@@ -3556,7 +3564,7 @@ function resetUi() {
   vltEnd(false); cxEnd();
   hold = null; goal = null; holdEat = 0; demoN = 0; demoWn = -1; hkTaps = []; clearTimeout(hkTimer);
   if (hkDemo) { hkDemo.el.remove(); hkDemo = null; }
-  pick = null; wantI = -1; pouchI = -1; bankUI = false; shopUI = false; shopQ = null; boxRes = null; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
+  pick = null; wantI = -1; pouchI = -1; bankUI = false; mcUI = false; mcSel = -1; mcOff = {}; shopUI = false; shopQ = null; boxRes = null; prm = null; prepAsk = false; askMute = false; sel = null; partSwap = null; wmodal = -1; bmodal = false; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null; skGot = null; skAsk = null; skFx = null; skIntro = false; wpick = -1; lastUp = null; confirmDrop = false; msg = '';
   augSel = -1; augRep = -1; augSkip = false; pactSel = -1; pactSkip = false; shownPact = null; pactView = false; pathPrev = undefined; pathFx = null; bannerEl.classList.remove('show'); evoRun.length = 0; rewLayer.innerHTML = ''; wpickNew = -1; newCell = -1; meltMode = false; meltAllArm = false; meltSet.clear(); eqFx = null;
   toastEl.classList.remove('show'); pauseView = ''; helpFrom = ''; optsFrom = ''; abKey = ''; testView = false; testMsg = '';
   pOut = null; elB.classList.remove('rise'); bkStop();
@@ -3584,7 +3592,7 @@ const outBoard = () => !!pOut && !pOut.sw;  // 판이 가라앉는 중
 const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / (RM.matches ? 200 : 260)) : 1;   // 물길과 연결 표시가 꺼진다
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
-const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
+const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'mcOpen', 'mcGo', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'wputOk', 'wdetach', 'pswapOk', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk']);
 const PREP_MSG = '웨이브 중에는 무기를 옮기는 것만 할 수 있습니다. 적을 모두 막으면 정비 시간이 됩니다.';
 let prepPh = '', prepOutAt = 0, prepRec = '';
 function prepSync() {                     // 정비 막대와 단계가 바뀔 때의 정리 (가볍게 자주 부른다)
@@ -3879,6 +3887,89 @@ function shopTake(i, n) {
 }
 const shopQNo = () => { shopQ = null; shopQAt = performance.now(); };
 function shopRr() { const r = C.shopReroll(); if (!r.ok) { shopFail(r); return; } Snd.play('swap'); shopAn = 'roll'; renderBottom(); renderOverlay(); }
+/* ---------- 찾아오는 상인 (T68, core MERCH) ----------
+   웨이브를 막은 뒤 가끔 정비 화면에 찾아온다: 정비 카드에 줄 하나(누르면 창). 그림은 그림1 태스크에서 (지금은 임시 아이콘).
+   물물교환 (T68a, core BARTER): 위는 상인의 물건(고르기), 아래는 내 인벤토리(눌러 올리기: 쌓인 것은 처음에 모자란 만큼, 그다음 하나씩, 다 올렸으면 내림), 올린 값이 차면 바꾸기 */
+const MC_NAME = { barter: '물물교환 상인' };
+const MC_IC = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M4 9h13l-3.500-3.500M20 15H7l3.500 3.500"/></svg>`;   // 임시: 주고받는 두 화살 (그림1 에서 바꿈)
+const BUNDLE_IC = (n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}><path d="M5.500 11c-1.500 2.500-1.500 7 1 8.500 3 1.500 8 1.500 11 0 2.500-1.500 2.500-6 1-8.500z" fill="currentColor" fill-opacity=".16"/><path d="M8.500 11 12 8l3.500 3M12 8 9.500 4.500M12 8l2.500-3.500"/></svg>`;   // 임시: 매듭 지은 보자기
+const MC_LOOK = { lump: ['울퉁불퉁한 보자기', '만져 보면 울퉁불퉁합니다.', 'stonetap'], heavy: ['묵직한 보자기', '들어 보면 묵직합니다.', 'vlock'], jingle: ['짤랑거리는 보자기', '흔들면 짤랑거립니다.', 'coin'] };   // 겉모양 (종류만 짐작): 이름, 한 줄, 흔들 때 소리
+const MC_Q = ['시시한', '괜찮은', '대박'];
+let mcUI = false, mcSel = -1, mcOff = {};   // 창, 고른 상인의 물건 (번호 또는 'b' 보자기, -1 없음), 올린 물건 { 인벤토리 칸: 수 }
+const mcNew = () => { const S = C.S; return !!S && !!S.mc && !S.mc.seen && !C.mcNo(); };
+function mcRow() {   // 정비 카드의 줄
+  const S = C.S; if (!S || !S.mc || C.mcNo()) return '';
+  return `<button type="button" class="wr-bk wr-mc${S.mc.seen ? '' : ' new'}" data-act="mcOpen" aria-label="${MC_NAME[S.mc.id]} 열기"><span class="mc-ic">${MC_IC(16)}</span><span><b>${MC_NAME[S.mc.id]}</b>이 찾아왔습니다</span><i aria-hidden="true">›</i></button>`;
+}
+function mcOffList() { const S = C.S, L = []; for (const k in mcOff) { const i = +k, it = S.inv[i], n = Math.min(mcOff[k], it ? C.mcCnt(it) : 0); if (n >= 1 && C.mcUnit(it)) L.push([i, n]); } return L; }
+function mcOffVal() { return mcOffList().reduce((a, [i, n]) => a + C.barterVal(C.S.inv[i], n), 0); }
+const mcGood = (k) => { const M = C.S.mc; return k === 'b' ? M.b : k >= 0 ? M.g[k] : null; };
+function mcPic(o, n) { const it = C.mcGoodItem(o); return o.k === 'p' ? partIcon(o.id, n - 4) + spMark(o.id) : itemPicN(it, n); }
+const mcItName = (it) => (it.kind === 'p' ? C.PARTS[it.id].name : itemName(it));
+const mcWantName = (k) => (k[0] === 'p' && k.length === 2 ? `${GR[+k[1]]} 파츠` : itemName({ kind: 'i', id: k }));
+function mcHtml() {
+  const S = C.S, M = S.mc, sg = mcGood(mcSel), v = mcOffVal(), need = sg && !sg.done ? sg.v : 0;
+  const row = (o, k) => {
+    const on = mcSel === k, b = k === 'b', it = b ? null : C.mcGoodItem(o), part = !b && o.k === 'p';
+    const L = b ? MC_LOOK[o.kind] : null, nm = b ? L[0] : mcItName(it) + (it.kind === 'i' && o.n > 1 && !itemNum(it) ? ` ${o.n}개` : '');
+    const cell = b ? `<span class="cell ki mc-bd">${BUNDLE_IC(30)}</span>` : `<span class="cell ${part ? `kp g${o.g}${isBasePart(it) ? ' kb' : ''}` : 'ki'}">${mcPic(o, 30)}</span>`;
+    const got = b && o.done ? `<span class="mc-got">${MC_Q[o.q]} · ${mcItName(o.item)}${o.item.kind === 'i' && o.item.n > 1 ? ` ${o.item.n}개` : ''}</span>` : '';
+    const d = !on || o.done ? '' : `<div class="sh-d">${b ? `${L[1]} ${nte('풀어 봐야 무엇인지 압니다')}` : part ? pDesc(it) : it.kind === 't' ? '쓰면 다음 보스가 황금체가 됩니다.' : fxHtml(C.ITEMS[it.id].d(it))}</div>`;
+    return `<button type="button" class="mcr${part ? ' g' + o.g : ''}${on ? ' on' : ''}${o.done ? ' done' : ''}${b ? ' bd' : ''}" data-mcg="${k}"${o.done ? ' disabled' : ''}>${cell}
+      <span class="sh-t"><span class="sh-n"><b>${nm}</b>${got}</span>${d}</span><span class="mc-v">${o.done ? '바꿈' : `◆ ${fmtInt(o.v)}`}</span></button>`;
+  };
+  const cells = S.inv.map((it, i) => {
+    const u = C.mcUnit(it), n = mcOff[i] || 0, w = it && M.want === C.mcKey(it);
+    let inner = '', cls = 'cell';
+    if (!it) cls += ' empty';
+    else if (it.kind === 'p') { inner = partIcon(it.id, 26) + spMark(it.id); cls += ' kp g' + it.g + (isBasePart(it) ? ' kb' : ''); }
+    else { inner = itemPicN(it, 26); cls += ' ki'; }
+    if (it && !u) cls += ' dim';
+    if (n) { cls += ' mc-on'; inner += `<span class="mc-n">${C.mcCnt(it) > 1 ? n : '✓'}</span>`; }
+    if (w) inner += '<span class="mc-x2">x2</span>';
+    return `<button type="button" class="${cls}" data-mci="${i}"${it && u ? '' : ' disabled'} aria-label="인벤토리 ${i + 1}번 칸${n ? ' 올림' : ''}">${inner}</button>`;
+  }).join('');
+  const pct = need ? Math.min(100, v / need * 100) : 0, okv = need && v >= need;
+  const bar = !sg || sg.done ? `<div class="mc-bar"><span class="mc-hint">바꿀 물건을 고르세요</span></div>`
+    : `<div class="mc-bar${okv ? ' full' : ''}"><i style="width:${pct.toFixed(1)}%"></i><span>올린 값 <b>◆ ${fmtInt(v)}</b> / ${fmtInt(need)}</span></div>${okv && v > need ? `<p class="mc-ov">${nte(`넘친 ◆ ${fmtInt(v - need)}은 돌려받지 못합니다`)}</p>` : ''}`;
+  return `<div class="modal mc"><div class="wm-head"><span class="nm">${MC_NAME[M.id]}</span><button type="button" class="x" data-act="mcNo">닫기</button></div>
+    <p class="mc-w">오늘 찾는 물건 <b>${mcWantName(M.want)}</b> ${nte('값 2배')}</p>
+    <div class="mc-l">${M.g.map(row).join('')}${row(M.b, 'b')}</div>
+    <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
+    <div class="wm-sec">내 물건 ${nte('눌러서 올리기 · 상점 값')}</div>
+    <div class="inv mc-inv">${cells}</div>${bar}
+    <div class="acts two2"><button type="button" class="btn" data-act="mcClr"${mcOffList().length ? '' : ' disabled'}>비우기</button><button type="button" class="btn primary${okv ? '' : ' off'}" data-act="mcGo">바꾸기</button></div></div>`;
+}
+function mcTapGood(k) {
+  const o = mcGood(k); if (!o || o.done) return;
+  mcSel = mcSel === k ? -1 : k;
+  if (k === 'b' && mcSel === 'b') Snd.play(MC_LOOK[o.kind][2]); else Snd.play('tap');   // 보자기를 고르면 흔든 소리 (종류만 짐작)
+  renderOverlay();
+}
+function mcTapInv(i) {   // 올리기: 쌓인 것은 처음에 모자란 만큼(적어도 하나), 그다음 하나씩, 다 올렸으면 내림. 하나짜리는 올림·내림
+  const S = C.S, it = S.inv[i]; if (!it || !C.mcUnit(it)) return;
+  const max = C.mcCnt(it), n = mcOff[i] || 0;
+  if (n >= max) delete mcOff[i];
+  else if (!n && max > 1) { const o = mcGood(mcSel), lack = o && !o.done ? o.v - mcOffVal() : 0, u = C.barterVal(it, 1); mcOff[i] = Math.max(1, Math.min(max, lack > 0 ? Math.ceil(lack / u - 1e-9) : 1)); }
+  else mcOff[i] = n + 1;
+  Snd.play('tap'); renderOverlay();
+}
+function mcGo() {
+  const S = C.S, o = mcGood(mcSel);
+  if (!o || o.done) { say('바꿀 물건을 고르세요.', true); updateWInfo(); return; }
+  const r = C.barterTrade(mcSel, mcOffList());
+  if (!r.ok) {
+    if (r.reason === 'short') say(`값이 모자랍니다. ◆ ${fmtInt(r.need - r.v)}만큼 더 올리세요.`, true);
+    else if (r.reason === 'full') say('인벤토리가 가득 찼습니다. 칸을 비운 뒤 바꾸세요.', true);
+    else say('지금은 바꿀 수 없습니다.', true);
+    updateWInfo(); return;
+  }
+  const it = r.item, nm = mcItName(it), k = it.kind === 'i' && it.n > 1 ? ` ${it.n}개` : '';
+  if (mcSel === 'b') { Snd.play(r.q === 2 ? 'legend' : r.q === 1 ? 'hero' : 'gen'); say(`보자기에서 <b>${nm}</b>${k} · ${MC_Q[r.q]}`, false, 1800); }
+  else { Snd.play(it.kind === 'p' && it.g === 3 ? 'legend' : 'swap'); say(`교환: <b>${nm}</b>${k}`, false, 1400); }
+  if (it.kind === 'p' && it.g === 3 && S.inv[r.at]) legSeen.add(S.inv[r.at]);
+  mcOff = {}; mcSel = -1; renderBottom(); renderOverlay();
+}
 function doUpgrade(k, h) {   // h: 꾹 누르기 반복 중 (실패는 칩을 흔들지 않고, 도박사 알림은 합친 줄에 맡긴다)
   const S = C.S, w = S.slots[k]; if (!w) return null;
   const v0 = C.stats(w).dmg;
@@ -5013,6 +5104,10 @@ function act(name) {
     case 'pickRnd': if (pick) { pickRnd(); Snd.play('tap'); } return;
     case 'pickGo': if (pick && pickGo()) Snd.play('pick'); return;
     case 'pickBack': if (pick) { pick = null; Snd.play('tap'); renderOverlay(); } return;
+    case 'mcOpen': if (mode === 'play' && !C.mcNo()) { mcUI = true; mcSel = -1; mcOff = {}; sel = null; msg = ''; Snd.play('tap'); renderAll(); } return;
+    case 'mcNo': mcUI = false; mcOff = {}; mcSel = -1; Snd.play('tap'); renderOverlay(); return;
+    case 'mcClr': mcOff = {}; Snd.play('tap'); renderOverlay(); return;
+    case 'mcGo': if (mcUI && !C.mcNo()) mcGo(); return;
     case 'bankOpen': if (mode === 'play' && C.bankOk()) { bankUI = true; sel = null; Snd.play('tap'); renderOverlay(); } return;
     case 'bankNo': bankUI = false; Snd.play('tap'); renderOverlay(); return;
     case 'prepGo':
@@ -5040,7 +5135,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': case 'testMc': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'theme': optsFrom = mode; thmView = true; Snd.play('tap'); renderOverlay(); return;
@@ -5276,6 +5371,7 @@ $('#app').addEventListener('click', (ev) => {
   if (shopUI && shopQ && (ev.target === elO || ev.target.classList.contains('shq'))) { if (performance.now() - shopQAt >= SHQ_GAP) { shopQNo(); renderOverlay(); } return; }   // 수량 칸의 바깥: 그 칸만 닫는다
   if (ev.target === elO && mode === 'play' && S && shopUI && !tut) { shopUI = false; renderBottom(); renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && bankUI) { bankUI = false; renderOverlay(); return; }
+  if (ev.target === elO && mode === 'play' && S && mcUI) { mcUI = false; mcOff = {}; mcSel = -1; renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && prm) { promClose(); return; }
   if (ev.target === elO && mode === 'play' && S && wantI >= 0) { wantI = -1; renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && swK >= 0) { swK = -1; swT = null; renderOverlay(); return; }   // 교체 창도
@@ -5301,6 +5397,7 @@ $('#app').addEventListener('click', (ev) => {
     askEnd(); Snd.play('tap');
     if (r.id === 'up') openW(r.k);
     else if (r.id === 'part') { sel = { from: 'inv', i: r.i }; renderAll(); }
+    else if (r.id === 'mc') { mcUI = true; mcSel = -1; mcOff = {}; renderOverlay(); }
     else { shopUI = true; renderOverlay(); }
     return;
   }
@@ -5336,6 +5433,11 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.shb != null || ds.shh != null) {   // 상점: 사기, 찜
     if (!shopUI || mode !== 'play' || prepWave() || shopQ || performance.now() - shopQAt < SHQ_GAP) return;
     if (ds.shb != null) shopBuyAt(+ds.shb); else if (C.shopHold(+ds.shh)) { Snd.play('tap'); shopAn = 'pin'; renderOverlay(); }
+    return;
+  }
+  if (ds.mcg != null || ds.mci != null) {   // 찾아온 상인 (T68): 상인의 물건 고르기, 내 물건 올리기
+    if (!mcUI || mode !== 'play' || C.mcNo()) return;
+    if (ds.mcg != null) mcTapGood(ds.mcg === 'b' ? 'b' : +ds.mcg); else mcTapInv(+ds.mci);
     return;
   }
   if (ds.bxi != null) { if (boxRes) { boxSel = +ds.bxi; boxArm = false; Snd.play('tap'); renderOverlay(); } return; }

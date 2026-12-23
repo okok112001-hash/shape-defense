@@ -2934,6 +2934,64 @@ Core.seed(null);
   Core.CC.C = cc0;
   ok('구름 (T53c5): 떠가기, 비 기둥, 폭풍(낙뢰, 전기장, 먹구름, 피뢰침, 천둥), 궂은 날씨(산성비, 폭우, 홍수, 짙은 안개, 고인 물), 꺼짐·망령·부식·저장');
 }
+/* 찾아오는 상인 (T68a): 등장 조건(웨이브 4 뒤, 도전 제안·튜토리얼·예전 방식 제외, rndG), 차례, 떠남, 물물교환 값·바꾸기, 보자기, 저장 */
+{
+  const DT = 1 / 30, M = Core.MERCH, BT = Core.BARTER, SH = Core.SHOP, p0 = M.p, near = (a, b, e, m) => assert(Math.abs(a - b) <= e, m + ' ' + a + ' / ' + b);
+  const clr = (S) => { S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.enemies = []; S.crQ = 0; S.pendingBoss = null; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
+  const at = (sd, wn, f) => { Core.seed(sd); Core.newGame(520, 'pipe'); const S = Core.S; Core.step(DT); S.wn = wn; if (f) f(S); clr(S); return S; };
+  // 확률과 결정론: 웨이브 4 를 막은 뒤 약 15%, 같은 시드면 같은 상인·물건
+  { let k = 0; const N = 800; for (let sd = 1; sd <= N; sd++) if (at(sd, 4).mc) k++; near(k / N, M.p, 0.035, '상인 확률');
+    let sd = 1; while (!at(sd, 6).mc) sd++; const a = JSON.stringify(Core.S.mc); assert.strictEqual(JSON.stringify(at(sd, 6).mc), a, '같은 시드는 같은 상인'); }
+  M.p = 1;
+  { for (let sd = 1; sd <= 40; sd++) { assert(!at(sd, 3).mc, '웨이브 3 까지는 안 옴'); assert(at(sd, 4).mc, '웨이브 4 부터'); }
+    const c0 = Core.CHAL.p; Core.CHAL.p = 1; const S = at(2, 9, (S) => { S.chS = 5; S.chLast = false; }); Core.CHAL.p = c0; assert(S.chOff && !S.mc, '도전 제안이 정해진 정비에는 안 옴');
+    Core.seed(3); Core.tutGame(520); const T = Core.S; Core.step(DT); T.wn = 6; clr(T); assert(T.tut && !T.mc, '튜토리얼은 안 옴');
+    Core.seed(3); Core.newGame(520); const O = Core.S; for (let i = 0; i < 300; i++) Core.step(DT); assert(!O.mc && Core.mcNo() === 'busy' && Core.barterTrade(0, []).reason === 'busy', '예전 방식(도구)은 상인 없음');
+    Core.test.newGame({}, 520); assert(!Core.test.merchant('barter'), '예전 방식은 부르기도 안 됨'); }
+  // 차례: 구현된 상인을 다 만나면 처음부터 (지금은 물물교환 하나), 다음 웨이브를 시작하면 떠남
+  { const S = at(4, 5); assert.deepStrictEqual(S.mcMet, ['barter']); assert(Core.prepGo() && S.prep.phase === 'wave' && !S.mc, '다음 웨이브에 떠남'); clr(S); assert(S.mc && S.mcMet.length === 1, '다시 옴: 만난 기록은 처음부터'); }
+  // 물건: 파츠 2 (보통 뽑기 목록, 특별 파츠 없음) + 아이템 2, 겹치지 않음, 값은 상점가. 용광로의 축복이면 파츠·파츠 금고·울퉁불퉁·묵직 보자기 없음
+  { let kinds = {}, q = [0, 0, 0];
+    for (let sd = 1; sd <= 600; sd++) { const S = at(sd, 8), G = S.mc.g; assert(G.length === BT.goods && G.slice(0, 2).every((o) => o.k === 'p' && !Core.PARTS[o.id].sp && o.v === SH.price[o.g]) && G.slice(2).every((o) => o.k !== 'p' && BT.pool[o.id]));
+      assert.strictEqual(new Set(G.map((o) => o.id)).size, 4); for (const o of G.slice(2)) assert.strictEqual(o.v, Core.mcUnit(Core.mcGoodItem(o)) * o.n);
+      assert(BT.wantIds.indexOf(S.mc.want) >= 0 && S.mc.b.v === BT.bundle.v); kinds[S.mc.b.kind] = (kinds[S.mc.b.kind] || 0) + 1; q[S.mc.b.q]++;
+      const [id, n] = BT.bundle[S.mc.b.kind][S.mc.b.q], it = S.mc.b.item; assert(id === 'p' ? it.kind === 'p' && it.g === n && !Core.PARTS[it.id].sp : it.id === id && it.n === n, '보자기 내용물'); }
+    for (const k of BT.bundle.kinds) near(kinds[k] / 600, 1 / 3, 0.07, '보자기 종류 ' + k); q.forEach((x, i) => near(x / 600, BT.bundle.w[i] / 100, 0.06, '보자기 등급 ' + i));
+    const S = at(5, 8, (S) => { S.pacts = ['forge']; }); for (let i = 0; i < 100; i++) { S.mc = null; S.chS = 0; S.chOff = null; Core.prepGo(); clr(S); assert(S.mc.g.every((o) => o.k !== 'p' && o.id !== 'pbox' && o.id !== 'sbox') && S.mc.b.kind === 'jingle', '용광로의 축복'); } }
+  // 보자기 평균: 낸 값의 약 1.15배 (상점가 셈)
+  { const W = BT.bundle.w, tot = W.reduce((a, b) => a + b, 0), val = ([id, n]) => (id === 'p' ? SH.price[n] : Core.mcUnit(Core.mkItem(id, 0)) * n);
+    for (const k of BT.bundle.kinds) near(BT.bundle[k].reduce((a, c, i) => a + val(c) * W[i], 0) / tot / BT.bundle.v, 1.15, 0.05, '보자기 평균 ' + k); }
+  // 내 물건의 값: 상점가 그대로, 상점에 없는 것은 BARTER.val, 무기는 못 냄. 오늘 찾는 물건은 2배
+  { const S = at(6, 8); for (const id in SH.item) assert.strictEqual(Core.mcUnit(Core.mkItem(id, 0)) * (id === 'pouch' ? Core.ITEM.pouch[0] : 1), SH.item[id], '상점가 ' + id);
+    [0, 1, 2, 3].forEach((g) => assert.strictEqual(Core.mcUnit({ kind: 'p', id: 'heat', g }), SH.price[g]));
+    assert(Core.mcUnit({ kind: 't' }) === BT.val.t && Core.mcUnit(Core.mkItem('vault')) === BT.val.vault && Core.mcUnit({ kind: 'p', id: Core.SP_IDS[0], g: 3 }) === BT.val.sp && Core.mcUnit(Core.newWeapon('laser')) === 0);
+    const st = Core.mkItem('stone'); st.n = 5; S.mc.want = 'pbox'; assert.strictEqual(Core.barterVal(st, 3), 3 * SH.item.stone); S.mc.want = 'stone'; assert.strictEqual(Core.barterVal(st, 3), 6 * SH.item.stone, '찾는 물건 2배'); assert.strictEqual(Core.barterVal(st), 10 * SH.item.stone);
+    S.mc.want = 'p1'; assert(Core.barterVal({ kind: 'p', id: 'heat', g: 1 }) === 2 * SH.price[1] && Core.barterVal({ kind: 'p', id: 'heat', g: 2 }) === SH.price[2]); }
+  // 바꾸기: 모자람·잘못 낸 것·가득 참(되돌림)·넘친 값은 안 돌려줌·한 번만, 재화는 그대로
+  { const S = at(7, 8); S.mc.want = 'flare'; S.mc.g[0] = { k: 'p', id: 'heat', g: 2, n: 1, v: 600 }; S.mc.g[2] = { k: 'i', id: 'stone', n: 3, v: 450 }; S.inv.fill(null); const g0 = S.gold;
+    S.inv[0] = Core.mkItem('stone'); S.inv[0].n = 10; S.inv[1] = { kind: 'p', id: 'lone', g: 1 }; S.inv[2] = Core.newWeapon('laser');
+    assert.strictEqual(Core.barterTrade(0, [[0, 3]]).reason, 'short'); assert.strictEqual(Core.barterTrade(0, [[0, 3], [0, 1]]).reason, 'bad', '같은 칸 두 번');
+    assert.strictEqual(Core.barterTrade(0, [[0, 11]]).reason, 'bad'); assert.strictEqual(Core.barterTrade(0, [[2, 1], [0, 4]]).reason, 'bad', '무기는 못 냄'); assert.strictEqual(Core.barterTrade(0, [[0, 1.5]]).reason, 'bad');
+    for (let i = 3; i < 15; i++) S.inv[i] = { kind: 'p', id: 'heat', g: 0 }; S.inv[2] = { kind: 'p', id: 'heat', g: 0 };
+    let r = Core.barterTrade(0, [[0, 4]]); assert(r.reason === 'full' && S.inv[0].n === 10 && S.inv.every(Boolean), '가득 차면 그대로 되돌림');
+    r = Core.barterTrade(0, [[0, 2], [1, 1]]); assert(r.ok && r.v === 600 && r.over === 0 && S.inv[1].id === 'heat' && S.inv[1].g === 2 && S.inv[0].n === 8 && S.mc.g[0].done === 1, '낸 칸에 들어옴');
+    assert.strictEqual(Core.barterTrade(0, [[0, 4]]).reason, 'sold');
+    r = Core.barterTrade(2, [[0, 8]]); assert(r.ok && r.over === 750 && S.inv[0] && S.inv[0].id === 'stone' && S.inv[0].n === 3 && S.gold === g0, '승급석 전부를 내고 승급석 3 (같은 무더기 자리), 넘친 값은 안 돌려줌');
+    const b = S.mc.b; S.inv[5] = { kind: 't' }; r = Core.barterTrade('b', [[5, 1]]); assert(r.ok && r.q === b.q && b.done === 1 && S.inv.some((o) => o && o !== b.item && (o.kind === b.item.kind && (o.id === b.item.id))), '보자기를 풀면 정해 둔 물건');
+    assert.strictEqual(Core.barterTrade('b', []).reason, 'sold');
+    S.pendingAug = { slot: 0, options: [] }; assert.strictEqual(Core.barterTrade(1, [[0, 3]]).reason, 'busy'); S.pendingAug = null;
+    Core.prepGo(); assert.strictEqual(Core.barterTrade(1, [[0, 3]]).reason, 'busy', '웨이브 중'); }
+  // 저장과 이어하기: 그대로 남음. 정비가 아니거나 모르는 상인은 떠남, 없어진 파츠는 바꿀 수 없음, 예전 저장(상인 없음)은 그대로
+  { const S = at(8, 8), J = JSON.parse(JSON.stringify(S)); Core.setState(JSON.parse(JSON.stringify(J))); assert.deepStrictEqual(Core.S.mc, S.mc);
+    const A = JSON.parse(JSON.stringify(J)); A.mc.id = 'nobody'; Core.setState(A); assert(!Core.S.mc);
+    const B = JSON.parse(JSON.stringify(J)); B.prep.phase = 'wave'; Core.setState(B); assert(!Core.S.mc, '웨이브 중 저장');
+    const D = JSON.parse(JSON.stringify(J)); D.mc.g[0].id = 'gone_part'; Core.setState(D); assert(Core.S.mc.g[0].done === 1 && !Core.S.mc.g[1].done);
+    const E = JSON.parse(JSON.stringify(J)); delete E.mc; delete E.mcMet; Core.setState(E); assert(!Core.S.mc); Core.S.chOff = null; Core.prepGo(); clr(Core.S); assert(Core.S.mc && Core.S.mcMet.length === 1, '예전 저장에서도 상인이 옴'); }
+  // 테스트 모드 상인 부르기: 정비 때만
+  { Core.seed(9); Core.test.newGame({}, 520, 'pipe'); const S = Core.S; Core.step(DT); assert(!Core.test.merchant('barter'), '웨이브 중에는 안 됨'); S.wn = 1; clr(S); M.p = 0; Core.prepGo(); clr(S); assert(!S.mc && Core.test.merchant('barter') && S.mc.id === 'barter' && !Core.test.merchant('black')); }
+  M.p = p0;
+  ok('찾아오는 상인 (T68a): 웨이브 4 뒤 15%(rndG), 도전 제안·튜토리얼·예전 방식 제외, 떠남, 물물교환(상점가·2배·넘침·가득 참), 보자기 1.15배, 저장');
+}
 /* 설명 글의 숫자 (T55b): 모든 파츠·증강(등급마다)·스킬(랭크마다)·거래·아이템·무기·웨이브·도전 조건의 글에 소수점 셋째 자리 아래가 없고, 빠진 값(undefined·NaN)이 없다 */
 {
   const L = [], add = (id, f) => { let t; try { t = f(); } catch (e) { t = 'NaN ' + e.message; } if (typeof t === 'string') L.push([id, t]); };
