@@ -373,7 +373,7 @@ function loadBest() {   // wave 가 없는 예전 기록은 다른 방식의 기
 const beats = (a, b) => !b || a.wave > b.wave || (a.wave === b.wave && a.t < b.t);
 function saveBest(o) { best = o; try { localStorage.setItem(BEST_KEY, JSON.stringify(o)); } catch (e) { /* 무시 */ } }
 function applyTheme(th, save) {
-  theme = th;
+  theme = th; thLast[thSch(th)] = th;
   const rs = document.documentElement.style;
   for (const k in th.v) rs.setProperty('--' + k, th.v[k]);
   rs.colorScheme = th.scheme || 'dark'; document.documentElement.dataset.sch = th.scheme || 'dark';   // 알림(.nt)은 테마의 밝기와 반대로 칠한다
@@ -2837,7 +2837,7 @@ function tuneExport() {
   try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); return; } } catch (e) { /* 아래로 */ }
   done(false);
 }
-// 소리, 도움말, 설정, 테마를 고르는 아이콘 한 줄 (시작 화면과 일시정지 화면)
+// 시작 화면과 일시정지 화면이 같이 쓰는 것: 도움말 버튼, 화면 테마, 소리·설정
 const SPK = '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/>';
 const SND_ON = `<svg viewBox="0 0 24 24" width="22" height="22" ${SVG_ATTR}>${SPK}<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>`;
 const SND_OFF = `<svg viewBox="0 0 24 24" width="22" height="22" ${SVG_ATTR}>${SPK}<path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>`;
@@ -2851,12 +2851,29 @@ function optsHtml() {   // 설정 창: 켬/끔 줄 목록
   return `<div class="modal optm"><h2>설정</h2><div class="olist">${rows}</div>
     <button type="button" class="btn primary" data-act="optsBack">뒤로</button></div>`;
 }
-function iconRow() {
-  const tiles = THEMES.map(t => `<button type="button" class="tile${t === theme ? ' on' : ''}" data-theme="${t.id}" aria-label="테마 ${t.name}" aria-pressed="${t === theme}"><span class="mini" style="background:${t.v.bg}"><i class="mi-a" style="background:${t.v.accent}"></i><i class="mi-p" style="background:${t.v.panel};border-color:${t.v.line}"></i></span><small>${t.name}</small></button>`).join('');
-  return `<div class="irow"><button type="button" class="ib${Snd.muted ? ' off' : ''}" data-act="mute" aria-label="${Snd.muted ? '소리 켜기' : '소리 끄기'}">${Snd.muted ? SND_OFF : SND_ON}</button>
-    <button type="button" class="ib" data-act="help" aria-label="도움말"><b>?</b></button>
-    <button type="button" class="ib" data-act="opts" aria-label="설정">${GEAR}</button></div>
-    <div class="pal" role="group" aria-label="테마">${tiles}</div>`;
+// 도움말 버튼: 처음 하는 사람이 찾을 수 있게 시작·계속하기 바로 아래에 이름을 적어 넓게
+const helpBtn = () => '<button type="button" class="btn mhelp" data-act="help"><i>?</i>도움말</button>';
+const menuTwo = () => `<div class="d-acts two"><button type="button" class="btn${Snd.muted ? ' mut' : ''}" data-act="mute" aria-pressed="${!Snd.muted}">${Snd.muted ? SND_OFF : SND_ON}소리 ${Snd.muted ? '끔' : '켬'}</button><button type="button" class="btn" data-act="opts">${GEAR}설정</button></div>`;
+// 화면 테마: 해·달 스위치로 밝기를 고르고, 아래에서 그 밝기의 색을 고른다. 그림은 그 테마로 칠한 작은 게임 화면
+const SUN = `<svg viewBox="0 0 24 24" width="17" height="17" ${SVG_ATTR}><circle cx="12" cy="12" r="4.4" fill="currentColor" fill-opacity=".3"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg>`;
+const MOON = `<svg viewBox="0 0 24 24" width="17" height="17" ${SVG_ATTR}><path d="M19.500 14.600A8.200 8.200 0 0 1 9.400 4.500a8.200 8.200 0 1 0 10.100 10.100z" fill="currentColor" fill-opacity=".3"/></svg>`;
+const thSch = (t) => t.scheme === 'light' ? 'light' : 'dark';
+const thLast = {};                          // 밝게·어둡게마다 마지막으로 쓴 테마 (스위치를 되돌리면 그 색으로)
+let thMove = false;                         // 스위치를 막 눌렀음: 손잡이가 미끄러진다
+function themeMini(t) {
+  const v = t.v, w = (k) => (t.wc && t.wc[k]) || WC0[k], X = [10, 30, 50, 70, 90], W = ['blaster', 'pulse', 'shotgun', 'laser', 'acid'];
+  const en = (x, y, r, c) => `<rect x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="1.6"/>`;
+  const shot = (x, y, c) => `<path d="M${x} ${y}v5" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 54" aria-hidden="true"><rect width="100" height="54" fill="${v.bg}"/><path d="M20 0V34M40 0V34M60 0V34M80 0V34" stroke="${t.cv.lane}" stroke-width="1" stroke-dasharray="3 2.500"/>`
+    + en(30, 8, 4.5, ECOL.basic) + en(70, 14, 4.5, ECOL.basic) + shot(30, 20, w('pulse')) + shot(70, 25, w('laser')) + shot(10, 12, w('blaster'))
+    + `<path d="M0 34.500H100" stroke="${t.cv.base}" stroke-width="2"/>`
+    + X.map((x, i) => `<rect x="${x - 7.5}" y="38" width="15" height="13" rx="2.500" fill="${v.panel}" stroke="${v.line}"/><circle cx="${x}" cy="44.500" r="3" fill="${w(W[i])}" fill-opacity=".3" stroke="${w(W[i])}" stroke-width="1.500"/>`).join('') + '</svg>';
+}
+function themeSec() {
+  const s = thSch(theme), mv = thMove; thMove = false;
+  const sw = [['light', SUN, '밝게'], ['dark', MOON, '어둡게']].map(([k, ic, n]) => `<button type="button" class="${k === s ? 'on' : ''}" data-sch="${k}" aria-pressed="${k === s}">${ic}${n}</button>`).join('');
+  const tiles = THEMES.filter(t => thSch(t) === s).map(t => `<button type="button" class="tile${t === theme ? ' on' : ''}" data-theme="${t.id}" aria-label="화면 테마 ${t.name}" aria-pressed="${t === theme}"><span class="mini">${themeMini(t)}</span><small>${t.name}</small></button>`).join('');
+  return `<section class="thsec" aria-label="화면 테마"><div class="thhd"><b>화면 테마</b><span class="thsw ${s}${mv ? ' mv' : ''}">${sw}</span></div><div class="pal">${tiles}</div></section>`;
 }
 /* ---------- 도움말 (그림 위주) ---------- */
 // 무기마다 6~10자 역할 한 줄
@@ -3164,8 +3181,10 @@ function renderOverlay() {
   } else if (mode === 'start') {
     h = `<div class="modal start"><h1>도형 <span>디펜스</span></h1>
       ${best ? '<p class="bestl">최고 기록</p>' + recHtml(best) : '<p class="bestl">기록 없음</p>'}
-      ${iconRow()}
       <button type="button" class="btn primary" data-act="start">시작</button>
+      ${helpBtn()}
+      ${themeSec()}
+      ${menuTwo()}
       <button type="button" class="tlink" data-act="testStart">테스트 모드</button>
 </div>`;
   } else if (mode === 'pause' && pauseView === 'tut') {
@@ -3178,10 +3197,11 @@ function renderOverlay() {
       <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
   } else if (mode === 'pause') {
     h = `<div class="modal pausem"><h2>일시정지</h2>${S ? recHtml({ wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills, boss: S.bossKills || 0 }) : ''}
-      ${iconRow()}
       <button type="button" class="btn primary" data-act="resume">계속하기</button>
-      ${S && S.tut ? '<button type="button" class="btn" data-act="tutQuit">튜토리얼 끝내기</button>' : `<button type="button" class="btn" data-act="quit">그만하기</button>
-      <button type="button" class="btn" data-act="restart">처음부터 다시</button>`}</div>`;
+      ${helpBtn()}
+      ${themeSec()}
+      ${menuTwo()}
+      ${S && S.tut ? '<button type="button" class="btn" data-act="tutQuit">튜토리얼 끝내기</button>' : `<div class="d-acts two pexit"><button type="button" class="btn" data-act="quit">그만하기</button><button type="button" class="btn" data-act="restart">처음부터 다시</button></div>`}</div>`;
   } else if (mode === 'over' && shareShow) {
     h = `<div class="modal sharev"><h2>기록 이미지</h2><img class="shimg" src="${shareUrl}" alt="기록 이미지"><p>길게 눌러 저장하세요</p>
       <button type="button" class="btn primary" data-act="shareClose">닫기</button></div>`;
@@ -5054,6 +5074,10 @@ $('#app').addEventListener('click', (ev) => {
     if (ds.hw && C.WEAPONS[ds.hw]) { helpW = ds.hw; const c = elO.querySelector('.hwc'); if (c) c.outerHTML = helpWCard(helpW); elO.querySelectorAll('[data-hw]').forEach(e => e.classList.toggle('on', e.dataset.hw === helpW)); }
     if (ds.hb && C.BOSS_IDS.includes(ds.hb)) { helpB = ds.hb; const c = elO.querySelector('.hbsel'); if (c) c.innerHTML = bossCard(helpB); elO.querySelectorAll('[data-hb]').forEach(e => e.classList.toggle('on', e.dataset.hb === helpB)); }
     Snd.play('tap'); return;
+  }
+  if (ds.sch) {                                      // 화면 테마의 해·달 스위치
+    if (ds.sch === thSch(theme)) return;
+    const t = thLast[ds.sch] || THEMES.find(x => thSch(x) === ds.sch); thMove = true; applyTheme(t, true); Snd.play('tap'); renderAll(); return;
   }
   if (ds.theme) { const t = THEMES.find(x => x.id === ds.theme); if (t) { applyTheme(t, true); Snd.play('tap'); renderAll(); } return; }
   if (ds.tc) {                                       // 테스트 창의 체크 항목
