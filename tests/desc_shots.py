@@ -65,7 +65,7 @@ async def main():
             # 4. 대장간 파츠 고르기, 교체 비교, 승급
             await tap('#forgeBtn', 400); await tap('[data-fw="0"]', 300); await tap('[data-wpart="1"]', 400); await shot('part_pick')
             check(await ev("document.querySelectorAll('.prow .fx').length>0"), f'{th}: 파츠 고르기 칩')
-            await pg.tap('[data-wpickback], [data-act=wpickBack]'); await pg.wait_for_timeout(300)
+            await pg.tap('[data-act=ptNo]'); await pg.wait_for_timeout(300)
             await tap('[data-wpart="0"]', 400); await shot('part_cur')
             await pg.tap('[data-act=promPart]') if await ev("!!document.querySelector('[data-act=promPart]')") else None
             await pg.wait_for_timeout(400); await shot('prom')
@@ -73,7 +73,7 @@ async def main():
             # 5. 스킬: 전격기 진화, 갈래 번개 1랭크 찍음 → 지금/다음
             await ev("""(()=>{const S=Core.S,w=S.slots[1];w.type='tesla';w.evo=true;w.form=0;w.lv=60;w.hi=60;w.skp=3;w.sk={};w.augs=[];Core.dirty(w);S.slotDirty=true})()""")
             await ev("(()=>{const w=Core.S.slots[1];const ids=[];let n=Core.SKILLS.tesla.by.chainb;while(n){ids.unshift(n.id);n=n.par!=null?Core.SKILLS.tesla.by[n.par]:null}ids.forEach(id=>{w.sk[id]=id==='chainb'?1:Core.SKILLS.tesla.by[id].max});Core.dirty(w)})()")
-            await ev("document.querySelector('[data-act=wpickBack]')?.click()"); await pg.wait_for_timeout(300); await ev("document.querySelector('[data-act=wclose]')?.click()"); await pg.wait_for_timeout(300)
+            await ev("document.querySelector('[data-act=ptNo]')?.click()"); await pg.wait_for_timeout(300); await ev("document.querySelector('[data-act=wclose]')?.click()"); await pg.wait_for_timeout(300)
             await tap('#forgeBtn', 400); await tap('[data-fw="1"]', 300); await tap('[data-act=skOpen]', 700)
             await ev("document.querySelector('[data-sk=\"chainb\"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await pg.wait_for_timeout(300)
             await shot('skill'); check(await ev("!!document.querySelector('.skrows .fx')"), f'{th}: 스킬 설명 칩')

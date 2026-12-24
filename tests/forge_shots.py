@@ -109,7 +109,7 @@ async def run(b, TH, full):
     await tap('.fpt.empty'); await tap('[data-wput]')
     check(await ev("Core.S.slots[2].parts.filter(Boolean).length") == np0 + 1 and await has('.modal.fg'), '파츠 장착 (대장간 안)')
     await shot('wpart')
-    await tap('.fpt:not(.empty)'); await tap('[data-act=wdetach]')
+    await tap('.fpt:not(.empty)'); await pg.wait_for_timeout(250); await tap('[data-act=wdetach]')   # 파츠 창은 연 직후 0.35초 안 눌림
     check(await ev("Core.S.slots[2].parts.filter(Boolean).length") == np0, '파츠 해제')
     # 인벤토리에서 무기 칸으로 바로 장착 (대장간 밖)
     await tap('[data-act=wclose]')
