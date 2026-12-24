@@ -1659,7 +1659,7 @@ b { font-weight: 600; }
 .iti { color: var(--ink); }
 .itag, .info b.itag, #toast b.itag, #fInfo b.itag { color: var(--ink); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 10.5px; }
 .itn { position: relative; display: block; line-height: 0; }
-.itn > b, .chrw .cf .itn > b { position: absolute; z-index: 1; isolation: isolate; left: calc(100% - 8px); bottom: -4px; font: 16px/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.itn > b { position: absolute; z-index: 1; isolation: isolate; left: calc(100% - 8px); bottom: -4px; font: 16px/1 var(--font-display); color: var(--ink); white-space: nowrap; }
 .itn > b::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: var(--panel); -webkit-text-stroke: 4px var(--panel); }
 .ghost .itn > b { --panel: var(--panel-2); font-size: 16px; }
 .cell.kp::before {
@@ -2035,67 +2035,87 @@ b { font-weight: 600; }
 #chDim.on > i:nth-child(2) { opacity: var(--dk, 1); pointer-events: auto; }   /* 어두운 테마는 막이 짙어 연출 동안은 조금 옅게 */
 #chDim.card > i { opacity: 1 !important; }
 #chDim > canvas { position: absolute; left: 0; top: var(--hh); width: 100%; }
-#overlay.chrwv { background: none; }
-/* 보상 카드 */
-.modal.chrw { gap: 12px; padding: 14px; }
-.cr-h { display: flex; align-items: center; justify-content: space-between; }
-.cr-p { display: flex; gap: 5px; }
-.cr-p i { width: 12px; height: 17px; border: 1.5px solid color-mix(in srgb, var(--danger) 70%, var(--line)); border-radius: 2px; transition: background .25s; }
-.cr-p i.on { background: #8e2836; }
-.cr-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px 8px; padding: 4px 1px; }
-.cc { position: relative; aspect-ratio: 54 / 78; perspective: 420px; transform: translateY(var(--y)) rotate(var(--r)); transition: transform .35s cubic-bezier(.2, .8, .3, 1), opacity .5s; animation: ccdeal .42s cubic-bezier(.2, .8, .3, 1) var(--d) backwards; }
-@keyframes ccdeal { from { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(calc(var(--r) * 6)) scale(.8); } }
-.ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.35, .1, .25, 1); }
-.cb, .cv { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.cb { background: linear-gradient(150deg, #a3323f, #7a202d); box-shadow: 0 2px 5px rgba(0, 0, 0, .3); }
-.cb svg { display: block; width: 100%; height: 100%; fill: none; stroke: #f3dcc4; stroke-linecap: round; stroke-linejoin: round; }
-.cb .g { stroke-width: .5; opacity: .2; }
-.cb .f { stroke-width: 1; opacity: .65; }
-.cb .dm { stroke-width: 3; }
-.cb .fa { fill: #f3dcc4; fill-opacity: .16; stroke: none; }
-.cb .ey { fill: #f3dcc4; stroke: none; }
-.cv { transform: rotateY(180deg); display: grid; background: var(--panel); border: 1.5px solid var(--line); box-shadow: 0 2px 5px rgba(0, 0, 0, .2); }
+/* ---- 도전 보상 (T25d, T75. ui chRwHtml·dwLay): 화면 전체가 도전 창에서 이어지는 장면 하나, 모든 테마에서 같은 색. u = 장면 단위, cw = 카드 너비 ---- */
+#overlay.chrwv { padding: 0; background: none; }
+.dwr { --drb: #ff7a70; --di: #f3e9e2; --dd: #b9a6a0; position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse 100% 62% at 50% 30%, #2e151c 0, #180b10 60%, #0b0508 100%); box-shadow: 0 0 0 16px #0d0609; color: var(--di); text-align: center; }
+.dwr h2 { position: absolute; left: 18px; top: 13px; margin: 0; font: 26px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 #12060a; }
+.dw-b { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+.dw-d { position: absolute; left: 50%; top: calc(var(--top) - var(--dz) * 8); width: calc(var(--dz) * 88); margin-left: calc(var(--dz) * -44); transform-origin: 50% 85%; pointer-events: none; will-change: transform; }
+.dw-d svg { display: block; width: 100%; overflow: visible; }
+.dw-ul { opacity: 0; } .dw-st { opacity: 0; } .dw-ht > g { transform-box: fill-box; transform-origin: 50% 60%; }
+.dw-v { position: absolute; inset: -20px; z-index: -1; background: #080306; opacity: 0; pointer-events: none; }
+/* 부채: 카드마다 아래의 한 점을 축으로 기울고, 펼쳐질 때도 그 점에서 벌어진다 */
+.dw-f { position: absolute; left: 50%; top: var(--fan); width: calc(var(--u) * 374); height: calc(var(--u) * 200); margin-left: calc(var(--u) * -187); --vl: 0; }
+.dw-h { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dwr .cc { position: absolute; left: calc(var(--u) * 187); top: calc(var(--u) * 341); width: var(--cw); height: calc(var(--cw) * 1.42); margin: calc(var(--cw) * -.71) 0 0 calc(var(--cw) * -.5); padding: 0; border: 0; background: none; perspective: 520px; --cw: calc(var(--u) * 58);
+  transform: rotate(var(--a)) translateY(calc(var(--u) * (var(--R) + var(--lf, 0)) * -1)) scale(1); transition: transform .14s ease-out; -webkit-tap-highlight-color: transparent; }
+.dwr:not(.done) .cc:active { --lf: 7; }
+.dwr .cc.gone { visibility: hidden; }
+.ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.35, .1, .25, 1); }
+.cb, .cv { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.cb svg, .cv > .dwf { display: block; width: 100%; height: 100%; overflow: visible; }
+.cc .cv { transform: rotateY(180deg); }
 .cc.up .ci { transform: rotateY(180deg); }
-.cc.pk { transform: translateY(-4px); }
-/* 카드 등급 (T25): 앞면 테두리가 등급 색, 고른 카드는 굵게 */
-.cc { --qc: var(--line); } .cc.q0 { --qc: var(--g0); } .cc.q1 { --qc: var(--g1); } .cc.q2 { --qc: var(--g2); } .cc.q3 { --qc: var(--g3); }
-.cc.up .cv { border-color: var(--qc); }
-.cc.pk .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 5px 12px rgba(0, 0, 0, .28); }
-.cc.pk.q2 .cv, .cc.pk.q3 .cv { box-shadow: 0 0 0 1.5px var(--qc), 0 0 14px color-mix(in srgb, var(--qc) 55%, transparent); }
-/* 뒤집히는 카드 (T25d, ui cxOpen). 못 고른 귀한 카드는 뒤집히며 한 번 옅게 빛난다 */
+.dw-sd { position: absolute; inset: 0; border-radius: calc(var(--cw) * .1); background: #080306; opacity: var(--vl); pointer-events: none; }
+.dwr.done .cc.up .dw-sd { opacity: .36; transition: opacity .9s .75s; } .dwr.done .cc.up.on .dw-sd { opacity: 0; transition: opacity .15s; }
+.dwr.done .cc.up.on { --lf: 5; z-index: 1; }
+.dwr:not(.in):not(.done) .cc .ci { animation: dwbob 3.4s calc(var(--d) * -14) ease-in-out infinite; }
+@keyframes dwbob { 50% { transform: translateY(-3.5%); } }
+/* 앞면: 크림색 카드라 그 안의 그림은 테마와 상관없이 밝은 종이의 색으로 */
+.cv { --ink: #2b1a20; --panel: #fbf4e6; --panel-2: #efe4cf; --bg: #fbf4e6; --dim: #7d6a6c; --gold: #9a7300; --crate: #8a5a2b; --ok: #0f9d76; --danger: #d0363a; --g3: #d96f00; color: var(--ink); }
+:is(.cc, .dw-s, .cxo, .dw-fly).q0 { --qc: #8391ad; } :is(.cc, .dw-s, .cxo, .dw-fly).q1 { --qc: #2f88e6; } :is(.cc, .dw-s, .cxo, .dw-fly).q2 { --qc: #9b5de8; } :is(.cc, .dw-s, .cxo, .dw-fly).q3 { --qc: #f28c1c; }
+.cf { position: absolute; left: 50%; top: 45.5%; width: calc(var(--cw) * .64); height: calc(var(--cw) * .64); margin: calc(var(--cw) * -.32) 0 0 calc(var(--cw) * -.32); color: color-mix(in srgb, var(--qc) 78%, #2b1a20); }
+.cn ~ .cf, .cf:has(+ .cn) { top: 35.5%; width: calc(var(--cw) * .6); height: calc(var(--cw) * .6); margin: calc(var(--cw) * -.3) 0 0 calc(var(--cw) * -.3); }
+.cf svg { display: block; width: 100%; height: 100%; } .cf .bk-pu { color: var(--ink); }
+.cf .n { position: absolute; isolation: isolate; right: calc(var(--cw) * -.07); bottom: calc(var(--cw) * -.05); font: calc(var(--cw) * .22)/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.cf .n::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: var(--panel); -webkit-text-stroke: calc(var(--cw) * .06) var(--panel); }
+.cn { position: absolute; left: 13%; right: 13%; top: 72.5%; bottom: 6.500%; display: flex; align-items: center; justify-content: center; font: calc(var(--cw) * .132)/1.08 var(--font-display); color: var(--ink); text-align: center; word-break: keep-all; text-wrap: balance; }
+.cn.g { font-size: calc(var(--cw) * .17); }
+/* 진열대와 그 아래의 글 */
+.dw-l { position: absolute; left: 0; right: 0; top: var(--tray); bottom: 0; }
+.dw-t { position: absolute; left: 50%; top: 0; width: calc(var(--u) * 374); margin-left: calc(var(--u) * -187); overflow: visible; }
+.dw-t .dm { opacity: .2; stroke: #d9656f; stroke-width: 2.500; } .dw-t .dm .fa, .dw-t .dm .ey { fill: #d9656f; stroke: none; } .dw-t .dm .fa { fill-opacity: .25; }
+.dw-p > span { position: absolute; top: calc(var(--u) * 13); }
+.dw-s { --cw: var(--sw); position: relative; display: block; width: var(--cw); height: calc(var(--cw) * 1.42); margin-left: calc(var(--cw) * -.5); padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.dw-s .gl { position: absolute; inset: -22% -30%; background: radial-gradient(closest-side, var(--qc), color-mix(in srgb, var(--qc) 40%, transparent) 55%, transparent); opacity: 0; pointer-events: none; }
+.dw-s.q1 .gl { opacity: .3; } .dw-s.q2 .gl { opacity: .5; } .dw-s.q3 .gl { opacity: .75; animation: dwgl 2.2s ease-in-out infinite alternate; }
+@keyframes dwgl { from { opacity: .5; } to { opacity: .85; } }
+.dw-s.land .cv { animation: dwland .34s cubic-bezier(.3, .7, .3, 1); }
+@keyframes dwland { 0% { transform: scale(1.05); } 40% { transform: scale(.955); } 100% { transform: none; } }
+.dw-i { position: absolute; left: 18px; right: 18px; top: calc(var(--info) - var(--tray) + var(--u) * 3); display: flex; flex-direction: column; align-items: center; gap: 3px; --ink: var(--di); --dim: var(--dd); --ok: #4fdca8; --danger: #ff8a80; }
+.dw-i > b { font: 19px/1.15 var(--font-display); color: #d3dbe8; } .dw-i > .q1 { color: #7cc4ff; } .dw-i > .q2 { color: #cf9dff; } .dw-i > .q3 { color: #ffb04f; }
+.dw-i p { margin: 0; max-width: 340px; font-size: 13px; line-height: 1.32; word-break: keep-all; text-wrap: balance; } .dw-i p.ask { padding-top: 10px; font-size: 16px; color: var(--dd); }
+.dw-l > .btn { position: absolute; left: 50%; bottom: 12px; width: min(calc(100% - 32px), 400px); height: 46px; transform: translateX(-50%); font: 19px/1 var(--font-display); transition: opacity .25s; }
+.dw-l > .btn[disabled] { opacity: .32; }
+.dw-lv { position: absolute; inset: 0 0 -20px; background: #080306; opacity: 0; pointer-events: none; }
+/* 등장: 어둠 속의 눈 → 몸 → 뿔이 부러짐 → 손과 카드 (차례는 ui dwSync 와 맞춘다). 받으면 걷힌다 */
+.dwr.in { animation: dvf .3s ease-out; }
+.dwr.in .dw-b, .dwr.in h2, .dwr.in .dv-e { animation: dvf .5s .45s ease-out backwards; }
+.dwr.in .dw-d svg > :not(.dw-e):not(.dw-ul):not(.dw-st) { animation: dvf .4s .46s ease-out backwards; } .dwr.in .dw-e { animation: dvf .2s .16s ease-out backwards; }
+.dwr.in .dw-l { animation: dwup .4s .5s cubic-bezier(.2, .7, .3, 1) backwards; }
+.dwr.in .dw-h { animation: dwup .34s 1.02s cubic-bezier(.2, .7, .3, 1) backwards; }
+.dwr.in .cc { animation: dwfan .52s calc(1.08s + var(--d)) cubic-bezier(.2, .75, .25, 1.06) backwards; }
+@keyframes dwup { from { opacity: 0; transform: translateY(46px); } }
+@keyframes dwfan { from { opacity: 0; transform: rotate(0deg) translateY(calc(var(--u) * -150)) scale(.72); } 30% { opacity: 1; } }
+.dwr.go .dw-p { visibility: hidden; }
+.dwr.go { pointer-events: none; animation: dvout .4s ease-in forwards; }
+.dw-fly { position: absolute; pointer-events: none; }
+/* 뒤집히는 카드 (ui cxOpen) */
 #cx { position: absolute; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
 #cx[hidden] { display: none; }
 #cx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#cx > .v-bg { opacity: 0; }
 .cxo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.cxo .cc { position: absolute; text-align: center; transform: none; animation: none; transition: none; aspect-ratio: auto; }
-.cxo .cv { border-color: var(--qc); }
-.cxo .ci, .cc.fly, .cc.fly .ci { transition: none; }
-.cc.fly { visibility: hidden; }
-.xs, .xf { position: absolute; inset: 0; opacity: 0; }
+.cxo .cc { position: absolute; width: var(--cw); height: calc(var(--cw) * 1.42); perspective: 900px; }
+.cxo .ci { transition: none; }
+.xs, .xf { position: absolute; inset: 0; border-radius: calc(var(--cw) * .1); opacity: 0; }
 .xs { --x: #fff; background: linear-gradient(to left, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
 .xs.l { background: linear-gradient(to right, color-mix(in srgb, var(--x) 75%, #fff), color-mix(in srgb, var(--x) 55%, transparent) 9%, transparent 45%), rgba(20, 6, 14, .42); }
 .xf { z-index: 3; background: radial-gradient(circle, #fff 30%, color-mix(in srgb, var(--qc) 35%, #fff)); }
-.chrw.done .cc.up.q2:not(.pk) .cv, .chrw.done .cc.up.q3:not(.pk) .cv { animation: ccmiss 1.6s ease-out .3s; }
-@keyframes ccmiss { 25% { box-shadow: 0 0 18px 5px var(--qc); } }
-.cf.it { color: var(--ink); gap: 6px; }
-.cf.it small { font-size: 9.5px; line-height: 1.05; }
-.chrw.done .cc:not(.pk) { opacity: .5; }
-.cf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; line-height: 1.1; }
-.cf > i { font: normal 24px/1 var(--font-body); color: var(--accent); }
-.chrw .cf b { font: 15px var(--font-display); color: var(--ink); }
-.chrw .cf b[data-n="5"] { font-size: 13px; }
-.chrw .cf b[data-n="6"], .chrw .cf b[data-n="7"] { font-size: 11.5px; }
-.cf small { font-size: 10px; color: var(--dim); word-break: keep-all; }
-.cf.p small { padding: 0 2px; font-weight: 600; color: var(--g3); }
-.cf .pic { width: 36px; height: 36px; color: var(--g3); }
-.cr-i { min-height: 50px; font-size: 12px; line-height: 1.4; }
-.chrw .btn[disabled] { opacity: .4; }
+@media (max-height: 600px) { .dwr h2 { font-size: 22px; top: 10px; } .dw-i > b { font-size: 17px; } .dw-i { gap: 1px; } .dw-i p { font-size: 12px; line-height: 1.26; } .dw-i p.ask { padding-top: 6px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) {
   #chv, #chv *, #chv.in *, .rc-c.hid > :not(.q) { animation: none !important; } #chv.go, #chv.no { opacity: 0; transition: opacity .25s; }
   .rc-c .q { animation: none; }
-  .cc { animation: invfade .24s ease-out backwards; }
-  .cc, .ci { transition: none; }
+  .dwr, .dwr * { animation: none !important; } .dwr .ci, .dwr .cc { transition: none; }
 }
 
 /* ---- 금고 열기 (T25c, ui vltOpen) ---- */

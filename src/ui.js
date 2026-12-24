@@ -358,6 +358,12 @@ const Snd = (function () {
     bstep0: [60, () => bxStep(0)], bstep1: [60, () => bxStep(1)], bstep2: [60, () => bxStep(2)], bstep3: [60, () => bxStep(3)],   // 파츠 금고: 손잡이가 한 번 돌며 빛이 한 등급 오름 (등급마다 높아짐)
     vopen: [300, () => { hiss(0.34, 0.12, 900, 0.7, 'lowpass'); tone('sine', 120, 58, 0.3, 0.16); }],                       // 문이 열림: 묵직하게
     chflip: [40, () => { hiss(0.08, 0.07, 2600, 0.8, 'bandpass'); tone('triangle', 520, 700, 0.06, 0.05, 0.06); }],         // 보상 카드를 뒤집음
+    dwin: [500, () => { swell('sawtooth', 49, 62, 0.8, 0.05, 140, 480); swell('noise', 0, 0, 0.8, 0.05, 160, 700); }],   // 도전 보상 (T75): 어둠 속에서 눈을 뜸
+    dwsnap: [200, () => { hiss(0.04, 0.24, 3600, 0.9, 'bandpass'); tone('square', 380, 90, 0.06, 0.06); tone('triangle', 190, 70, 0.16, 0.13, 0.01); hiss(0.18, 0.07, 1100, 0.8, 'lowpass', 0.05); }],   // 뿔이 뚝
+    dwfan: [400, () => { sweep(0.34, 0.13, 900, 3800, 1.1); for (let i = 0; i < 8; i++) hiss(0.022, 0.055, 2600 + i * 160, 2.2, 'bandpass', 0.06 + i * 0.036); }],   // 카드를 부채로 폄
+    dwland: [80, () => { tone('sine', 170, 62, 0.13, 0.2); hiss(0.05, 0.09, 900, 0.8, 'lowpass'); tone('triangle', 620, 430, 0.05, 0.03); }],   // 진열대에 내려앉음
+    dwboom: [300, () => { tone('sine', 128, 34, 0.75, 0.3); tone('triangle', 84, 40, 0.4, 0.13); hiss(0.5, 0.15, 520, 0.7, 'lowpass'); }],   // 귀한 카드가 터짐
+    dwlaugh: [500, () => { for (let i = 0; i < 4; i++) { const f = [150, 142, 132, 118][i]; tone('sawtooth', f, f * 0.72, 0.1, 0.045, i * 0.15); tone('triangle', f * 2, f * 1.5, 0.08, 0.035, i * 0.15); } }],   // 악마가 킬킬
     cx1: [60, () => { tone('triangle', 392, 523, 0.2, 0.07); hiss(0.1, 0.05, 1800, 1.2, 'bandpass'); }],                    // 카드 틈의 빛이 파랑으로
     cx2: [60, () => { tone('triangle', 523, 698, 0.24, 0.08); tone('sine', 1047, 1397, 0.2, 0.03); hiss(0.12, 0.06, 2200, 1.2, 'bandpass'); }],   // 보라로
     cx3: [60, () => { tone('triangle', 698, 988, 0.3, 0.09); tone('sine', 1397, 1976, 0.24, 0.035); swell('sawtooth', 65, 98, 2.1, 0.07, 160, 900); swell('noise', 0, 0, 2.1, 0.07, 200, 1500); }],   // 주황으로, 차오르다 터진다
@@ -3657,7 +3663,7 @@ function renderOverlay() {
   elO.classList.toggle('agpv', !!h && h.startsWith('<div class="agp'));
   elO.classList.toggle('crwv', !!h && h.startsWith('<div class="crw'));
   elO.classList.toggle('evxv', !!h && h.startsWith('<div class="evx"'));
-  elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="modal chrw'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
+  elO.classList.toggle('chrwv', !!h && h.startsWith('<div class="dwr'));   // 보상 카드: 어둠은 건너뛰는 연출부터 깔린 막(#chDim)이 맡는다
   if (skGot) { const g = skGot; skGot = null; setTimeout(() => { const t = elO.querySelector(`[data-sk="${g}"]`); if (t) t.classList.remove('got'); }, 600); }
   if (fade && h) {
     const r = fade.getBoundingClientRect(), o = elO.getBoundingClientRect(), st = fade.scrollTop;   // 옮기지 않고 그 자리에 둔다 (안의 연출이 처음부터 다시 돌지 않게)
@@ -6956,6 +6962,7 @@ $('#app').addEventListener('click', (ev) => {
     Snd.play('tap'); renderOverlay(); return;
   }
   if (ds.chc != null) { chCard(+ds.chc); return; }   // 도전 보상 카드
+  if (ds.dws != null) { dwPick(S.chRw.cards[+ds.dws], b); return; }   // 진열대의 카드: 설명
   if (ds.pact != null) {
     if (!S || !S.pendingPact || pactSkip || performance.now() - pactOpenAt < 400) return;
     pactSel = +ds.pact; Snd.play('tap'); renderOverlay(); return;
@@ -13096,6 +13103,7 @@ function leapSvg(n) {
 }
 const tagEl = document.createElement('button'); tagEl.id = 'chTag'; tagEl.type = 'button'; tagEl.dataset.act = 'chTag'; tagEl.hidden = true; tagEl.setAttribute('aria-label', '도전 조건 보기'); wrap.appendChild(tagEl);   // 도전 웨이브 중: 걸린 조건
 let chT = null, chLow = null, chR = null, chRAt = 0;   // 보이는 조건 꼬리표, 보스 막대 아래인가, 열린 보상 카드와 연 때
+const dwFull = () => !!chR && mode === 'play' && performance.now() - chRAt > 400;   // 보상 장면이 전장을 다 덮었다
 const chWait = () => { const R = C.S && C.S.chRw; return !!R && !R.shut; };     // 보상 카드가 남아 있다 (닫을 때까지 정비 막대를 숨긴다)
 const chRwReady = () => { const S = C.S; return chWait() && !!S.prep && S.prep.phase === 'rest' && !S.over && (!pOut || chR === S.chRw); };
 const chHold = () => { const S = C.S; return chWait() && !!S.prep && S.prep.phase === 'rest' && !S.over; };   // 도전을 막은 때부터 보상 카드를 받을 때까지
@@ -13131,49 +13139,181 @@ function chSync() {
   if (X) { const low = S.enemies.some(e => e.boss && !e.dead && !e.cr); if (low !== chLow) { chLow = low; tagEl.classList.toggle('low', low); } }
   if (!chR && mode === 'play' && chRwReady() && elO.hidden && !drag && !hold) renderOverlay();   // 웨이브를 건너뛰는 연출 뒤에 보상 카드
 }
-// 보상 카드: 뒷면 10장. 누르면 뒤집히고, 다 고르면 나머지도 뒤집혀 보인다
-const CH_BACK = '<svg viewBox="0 0 54 78" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M9 4v70M18 4v70M27 4v70M36 4v70M45 4v70M4 12h46M4 21h46M4 30h46M4 39h46M4 48h46M4 57h46M4 66h46"/><rect class="f" x="4.500" y="4.500" width="45" height="69" rx="2.500"/><g class="dm" transform="translate(27 40.500) scale(.4)">' + DMN + '</g></svg>';
-function chFace(c) {
-  if (c.k === 'g') return `<span class="cf g"><i>◆</i><b data-n="${fmtInt(c.v).length}">+${fmtInt(c.v)}</b><small>재화</small></span>`;
-  const p = c.items[0];
-  if (p.kind !== 'p') return `<span class="cf it">${itemPicN(p, 30, p.id === 'stone' || C.BOXES[p.id] ? '+' : '')}<small>${itemName(p)}</small></span>`;
-  return `<span class="cf p">${picHtml(p)}<small>${C.PARTS[p.id].name}${c.items.length > 1 ? ' +' + (c.items.length - 1) : ''}</small></span>`;
-}
-const chPips = (R) => Array.from({ length: C.chalPickN() }, (_, i) => `<i class="${i < R.picked.length ? 'on' : ''}"></i>`).join('');
-const chInfo = (R) => { const p = R.picked.map(i => R.cards[i]).filter(c => c.items).pop(); return p ? itemInfo(p.items[0]) : ''; };
+/* ---------- 도전 보상 (T25d, 다시 그림 T75) ----------
+   화면 전체가 도전 창(#chv)에서 이어지는 장면 하나. 도전을 받을 때 어둠 속에서 감겼던 눈이 다시 뜨이고, 왼쪽 뿔이 부러진 악마가 카드 10장을 부채로 펴 내민다.
+   고른 카드는 가운데로 크게 떠올라 뒤집히고(cxOpen) 아래 진열대의 자리로 내려앉는다. 악마의 눈과 몸짓(dwMood)이 그 카드의 좋고 나쁨을 같이 말해 준다:
+   별것 아니면 킬킬거리고, 귀할수록 눈이 커지고, 전설이면 뒤로 밀려나며 남은 뿔까지 부러진다. 장면의 색은 모든 테마에서 같다. 자리는 dwLay 가 화면 크기에서 정한다 (단위 u = 너비/374) */
 const chQ = (c) => c.q != null ? c.q : c.k === 'p' ? 3 : 0;   // 카드 등급 (T25 전의 저장에는 없다)
+const DWI = '#12060a';                        // 장면의 먹
+const DW = { cw: 58, R: [300, 214], a: [12.4, 16.6], fan: 200, big: 168, in: 1550 };   // 카드 너비, 부채 두 줄의 반지름과 카드 사이의 각도, 부채 높이, 뒤집을 때의 너비 (u), 등장 연출 길이 (ms)
+const dwA = (i) => (i % 5 - 2) * DW.a[i < 5 ? 0 : 1];
+const dwSun = (cx, cy, r, n) => Array.from({ length: n }, (_, i) => { const a = (i * 2 + .5) * Math.PI / n, b = a + Math.PI / n; return `M${cx} ${cy}L${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}L${(cx + r * Math.cos(b)).toFixed(1)} ${(cy + r * Math.sin(b)).toFixed(1)}Z`; }).join('');   // 옅은 햇살 무늬
+const DW_EM = 'M9-20Q19-27 20-44 33-28 24-3L12-4ZM-9-20Q-19-27-20-44-33-28-24-3L-12-4ZM0-30 30 4 0 38-30 4z';
+// 카드 뒷면: 붉은 면에 옅은 햇살, 귀가 파인 안쪽 테, 짙은 마름모 위의 악마 문장
+const CH_BACK = `<svg viewBox="0 0 100 142" aria-hidden="true"><defs><clipPath id="dwCb"><rect x="5" y="5" width="90" height="132" rx="6.500"/></clipPath></defs><rect x="2" y="2" width="96" height="138" rx="9" fill="#93303f" stroke="${DWI}" stroke-width="4"/>
+  <g clip-path="url(#dwCb)"><path fill="#a23a4a" d="${dwSun(50, 71, 100, 12)}"/><path fill="#5d1826" fill-opacity=".5" d="M95 5V137H5C52 124 84 82 95 5Z"/><path fill="#c65a66" d="M5 5H95V8.600H5Z"/></g>
+  <path fill="none" stroke="#f0c9a8" stroke-width="1.700" d="M22 12H78A10 10 0 0 0 88 22V120A10 10 0 0 0 78 130H22A10 10 0 0 0 12 120V22A10 10 0 0 0 22 12Z"/><path fill="#f0c9a8" d="M50 17l3.500 4.500L50 26l-3.500-4.500zM50 116l3.500 4.500L50 125l-3.500-4.500z"/>
+  <path fill="#6d1c2b" stroke="#f0c9a8" stroke-width="1.700" stroke-linejoin="round" d="M50 27L82 71 50 115 18 71Z"/><g transform="translate(50 77) scale(.84)" stroke-linejoin="round"><path fill="#f0c9a8" stroke="${DWI}" stroke-width="7" d="${DW_EM}"/><path fill="#f0c9a8" d="${DW_EM}"/><path fill="#d19a80" d="M0-30 30 4 0 38zM20-44Q33-28 24-3L19-9Q26-26 20-44Z"/><path fill="${DWI}" d="M3 9.500L19 0 15 12 7 14.500zM-3 9.500L-19 0-15 12-7 14.500z"/></g></svg>`;
+// 앞면 테: 등급 색 두 단계 테 + 크림색 창 + 등급만큼의 마름모(1~4). 영웅은 네 귀에 쐐기, 전설은 위에 악마의 뿔이 솟는다
+const DWF = [['#8391ad', '#5c6985', '#c3cde2', '#e3e7ee', '#d5dbe6'], ['#2f88e6', '#1b5cae', '#9bd0ff', '#d5e8fb', '#bfdbf6'], ['#9b5de8', '#6a34b0', '#dcb9ff', '#e9dcfa', '#d9c5f4'], ['#f28c1c', '#b85a06', '#ffd896', '#ffe6c4', '#ffd49c']];   // 면, 그늘, 밝은 테, 그림 바탕, 바탕의 햇살
+function dwFrame(q, nm) {                     // nm: 이름 자리가 있는 큰 카드
+  const [m, d, l, t, w] = DWF[q], h = nm ? 86 : 124, id = 'dwC' + (nm ? 'n' : ''), gy = nm ? 95 : 133, gx = Array.from({ length: q + 1 }, (_, i) => 50 + (i - q / 2) * 12.5);
+  const horn = 'M61 8Q72 3 73-12 84 2 77 14ZM39 8Q28 3 27-12 16 2 23 14Z', gem = gx.map((x) => `M${x} ${gy - 6.5}l5.600 6.500-5.600 6.500-5.600-6.500z`).join('');
+  return `<svg class="dwf" viewBox="0 0 100 142" stroke-linejoin="round" aria-hidden="true"><defs><clipPath id="${id}"><rect x="9" y="9" width="82" height="${h}" rx="4"/></clipPath></defs>
+    ${q === 3 ? `<path fill="${m}" stroke="${DWI}" stroke-width="5" d="${horn}"/><path fill="${m}" d="${horn}"/><path fill="${d}" d="M73-12Q84 2 77 14L70 11Q77 1 73-12ZM27-12Q16 2 23 14L26 13Q21 1 27-12Z"/>` : ''}
+    <rect x="2" y="2" width="96" height="138" rx="9" fill="${m}" stroke="${DWI}" stroke-width="4"/><path fill="${d}" d="M95 12V130Q95 137 88 137H12L20 129 91 20Z"/><path fill="none" stroke="${l}" stroke-width="2" stroke-linecap="round" d="M6.500 126V14Q6.500 6.500 14 6.500H86"/>
+    <rect x="9" y="9" width="82" height="124" rx="4" fill="#fbf4e6" stroke="${DWI}" stroke-width="2.600"/><g clip-path="url(#${id})"><path fill="${t}" d="M9 9H91V${9 + h}H9Z"/><path fill="${w}" d="${dwSun(50, nm ? 51 : 66, 110, 11)}"/></g>
+    ${nm ? `<path stroke="${DWI}" stroke-width="2.200" d="M9 95H91"/>` : ''}${q > 1 ? `<path fill="${m}" stroke="${DWI}" stroke-width="2.200" d="M9 27V9H27ZM91 27V9H73Z${nm ? '' : 'M9 115V133H27ZM91 115V133H73Z'}"/><path fill="${l}" d="M11 21V11H21ZM89 21V11H79Z"/>` : ''}
+    <path fill="${m}" stroke="${DWI}" stroke-width="3.600" d="${gem}"/><path fill="${l}" d="${gem}"/><path fill="${m}" d="${gx.map((x) => `M${x} ${gy - 6.5}l5.600 6.500-5.600 6.500z`).join('')}"/></svg>`;
+}
+const dwName = (c) => c.k === 'g' ? `+${fmtInt(c.v)}` : c.items[0].kind === 'p' ? C.PARTS[c.items[0].id].name + (c.items.length > 1 ? ' +' + (c.items.length - 1) : '') : itemName(c.items[0]);
+function dwArt(c) {
+  if (c.k === 'g') return pursePic(24);
+  const p = c.items[0]; if (p.kind === 'p') return partIcon(p.id, 24);
+  const n = itemNum(p); return itemPic(p, 24) + (n ? `<b class="n" data-t="×${n}">×${n}</b>` : '');
+}
+const chFace = (c, nm) => `${dwFrame(chQ(c), nm)}<span class="cf">${dwArt(c)}</span>${nm ? `<b class="cn${c.k === 'g' ? ' g' : ''}">${dwName(c)}</b>` : ''}`;
+// 진열대 아래의 글: 고른 카드의 이름과 설명
+function dwInfo(c) {
+  if (!c) return '';
+  const p = c.items && c.items[0], n = p && p.kind !== 'p' ? itemNum(p) : 0;
+  return `<b class="q${chQ(c)}">${c.k === 'g' ? `재화 +${fmtInt(c.v)}` : dwName(c) + (n ? ` ×${n}` : '')}</b>${p ? `<p>${p.kind === 'p' ? fxHtml(C.partDesc(p)) : p.kind === 't' ? '다음 보스가 황금체가 됨' : fxHtml(C.ITEMS[p.id].d(p))}</p>` : ''}`;
+}
+const dwAsk = (R) => `<p class="ask">카드 ${C.chalPickN() - R.picked.length}장을 고르세요</p>`;
+/* 악마: 악마 문장(DMN)의 모양을 두 단계 면으로. 뿔은 밑동과 끝을 따로 그려 부러뜨린다. 눈은 여섯 점을 표정끼리 이어 움직이고(DWE), 눈썹 판이 같이 기운다 */
+const DW_HB = 'M-9-20Q-13-22.800-15.600-27.200L-18.500-25-20-29-23-25.500-24.500-28.500-27.500-25.750Q-28.500-15.500-24-3L-12-4Z', DW_HT = 'M-15.600-27.200Q-19.400-33.800-20-44Q-26.500-36-27.500-25.750L-24.500-28.500-23-25.500-20-29-18.500-25Z';
+const DWE = {                                 // 오른쪽 눈 [위 안쪽, 위 가운데, 위 바깥, 아래 바깥, 아래 가운데, 아래 안쪽], 눈썹 [내려온 정도, 기울기]
+  shut: [4.5, 10.6, 10.5, 10.4, 16.5, 9, 16.3, 9.5, 10.5, 11, 4.8, 11.2, 2.5, 8], sore: [4, 9.4, 10.5, 7.2, 17.4, 6.6, 14.8, 11.4, 10.5, 12.8, 6.4, 13, 1, 13], watch: [4, 9.6, 10.5, 5.4, 17.6, 1.4, 14.4, 11, 10.5, 12.6, 7, 13.2, 0, 0],
+  wary: [3.6, 6, 10.5, 1.6, 18.2, .4, 17, 11.6, 10.5, 14.2, 5, 12.8, -3, 9], shock: [3.2, .6, 10.5, -3.4, 18.6, .4, 18.4, 10.6, 10.5, 15.6, 3.8, 12, -8.5, 20], laugh: [3.6, 11.2, 10.5, 4.2, 17.8, 8.8, 17.2, 12, 10.5, 8.4, 4.8, 13.6, -3, 7] };
+const dwEye = (e, k = 1) => { const p = []; for (let i = 0; i < 12; i += 2) p.push([10.6 + (e[i] - 10.6) * k, 8.5 + (e[i + 1] - 8.5) * k]); const f = (s) => 'M' + p.map(([x, y]) => `${(x * s).toFixed(2)} ${y.toFixed(2)}`).join('L') + 'Z'; return f(1) + f(-1); };
+function dwDemon(br) {                        // br: 오른쪽 뿔도 부러졌다 (전설을 이미 뽑음)
+  const A = '#97303f', B = '#66192a', A2 = '#7a2233', B2 = '#4b111d', F = 'M0-30 30 4 0 38-30 4z', flip = (d) => `<g transform="scale(-1 1)">${d}</g>`, sil = (d) => `<path fill="${A}" stroke="${DWI}" stroke-width="4.600" d="${d}"/>`;
+  const stump = '<path fill="#e9c6a6" d="M-16.800-28.200L-18.500-25-20-29-23-25.500-24.500-28.500-27.500-25.750-27.300-23.600-24.200-25.900-22.800-22.900-19.800-26.200-18.200-22.400-15-26.200Z"/>';
+  const tip = (r) => `<g class="dw-ht${r ? ' r' : ''}"${r ? ' transform="scale(-1 1)"' : ''}><g><path fill="${r ? B : A}" stroke="${DWI}" stroke-width="4.600" d="${DW_HT}"/><path fill="${r ? B : A}" d="${DW_HT}"/><path fill="${r ? B2 : A2}" d="M-20-44Q-26.500-36-27.500-25.750L-24.500-28.500Q-24-36-20-44Z"/></g></g>`;
+  const horn = (a, b) => `<path fill="${a}" d="${DW_HB}"/><path fill="${b}" d="M-27.500-25.750Q-28.500-15.500-24-3L-19-6Q-23.500-15-24.500-28.500Z"/>`, brow = `<g class="dw-br"><path fill="${DWI}" d="M1.500 6 8 4.500 21.500-3 22.500-7.500 10-3.500 1.500 1.500Z"/></g>`;
+  return `<svg viewBox="-44 -52 88 98" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${tip(false)}${br ? '' : tip(true)}
+    ${sil(DW_HB)}${flip(sil(DW_HB))}${sil(F)}${horn(A, A2)}${flip(horn(B, B2))}<g class="dw-st l">${stump}</g><g class="dw-st r" transform="scale(-1 1)"${br ? ' style="opacity:1"' : ''}>${stump}</g>
+    <path fill="${A}" d="${F}"/><path fill="${B}" d="M0-30 30 4 0 38z"/><path fill="${A2}" d="M-30 4 0 38V26L-22 3Z"/><path fill="${B2}" d="M30 4 0 38V26L22 3Z"/><path stroke="#d9656f" stroke-width="1.500" d="M-28.200 3.500L-.8-27.600"/>
+    <g class="dw-ul"><linearGradient id="dwU" gradientUnits="userSpaceOnUse" x1="0" y1="38" x2="0" y2="-6"><stop offset="0" stop-color="currentColor" stop-opacity=".85"/><stop offset=".45" stop-color="currentColor" stop-opacity=".34"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient><path fill="url(#dwU)" d="M-30 4 0 38 30 4 0-6Z"/><path stroke="currentColor" stroke-width="1.700" d="M-27.500 5.200 0 36.300 27.500 5.200"/></g>
+    <path stroke="${DWI}" stroke-width="2.600" d="M7-22.500 4.500-16.500 9-13 6-7.500 8.500-4.500"/><path stroke="#ff8a62" stroke-width=".9" d="M7-22.500 4.500-16.500 9-13 6-7.500"/>
+    <g class="dw-e"><path class="o" fill="#ff5140"/><path class="i" fill="#ffd9b0"/><path class="pu" fill="${DWI}"/></g>${brow}${flip(brow)}</svg>`;
+}
+// 부채를 쥔 손: 앞은 카드 너머로 넘어온 발톱 셋, 뒤는 손등과 팔
+function dwHand(front) {
+  const cl = 'M-9-5.500Q6-8.500 21-1.500 24 .5 21 2.500 6 7.500-9 5.500Z', at = (t) => `translate(${(45.5 - .547 * t).toFixed(1)} ${(178 - .837 * t).toFixed(1)}) rotate(${(-33 + t * .55).toFixed(1)})`;
+  const one = front ? [-14, 1, 16].map((t, i) => `<g transform="${at(t)} scale(${[.92, 1.06, 1][i]})"><path fill="#97303f" stroke="${DWI}" stroke-width="4" d="${cl}"/><path fill="#97303f" d="${cl}"/><path fill="#66192a" d="M-9 5.500V1.500Q8 3 22 .5 23 1.500 21 2.500 6 7.500-9 5.500Z"/><path fill="#f0c9a8" d="M11.500-5Q17-3.800 21-1.500 24 .5 21 2.500 17 4 11.500 4.900 13.500 0 11.500-5Z"/></g>`).join('')
+    : `<path fill="#7a2233" stroke="${DWI}" stroke-width="5" d="M-70 262Q-10 246 14 206L22 158 44 142 62 172 52 208Q24 268-70 312Z"/><path fill="#4b111d" d="M-70 312Q24 268 52 208L58 184 40 204Q12 250-70 284Z"/>`;
+  return `<svg class="dw-h${front ? ' f' : ''}" viewBox="0 0 374 200" fill="none" stroke-linejoin="round" aria-hidden="true"><g class="l">${one}</g><g transform="translate(374 0) scale(-1 1)"><g class="r">${one}</g></g></svg>`;
+}
+// 자리: 넓이에서 u 를 정하고, 남는 높이는 악마의 크기와 사이 간격으로 나눈다
+function dwLay() {
+  const a = $('#app'), W = a.clientWidth, H = a.clientHeight, n = C.chalPickN(), sw = n > 3 ? 80 : 91, gp = n > 3 ? 8 : 16, sh = sw * 1.42, tr = sh + 22, z0 = 1.72, bt = 62;   // sw·sh 진열대 카드, tr 진열대 높이, bt 버튼 자리 (px)
+  const need = 8 + 82 * z0 - 13 + DW.fan + 8 + tr + 68, u = Math.min(Math.min(W, 440) / 374, (H - bt) / need), ex = Math.max(0, H - bt - need * u), z = Math.min(2.55, z0 + ex * .55 / (82 * u)), r = ex - (z - z0) * 82 * u;
+  const top = 8 * u + r * .3, fan = top + (82 * z - 13) * u, tray = fan + DW.fan * u + 8 * u + r * .4;
+  return { W, H, n, u, z, sw, sh, gp, top, fan, tray, info: tray + tr * u, cy: Math.min(fan + (9 + DW.big * .71) * u, H - DW.big * .71 * u - 8), x: (i) => W / 2 + (i - (n - 1) / 2) * (sw + gp) * u, y: tray + (13 + sh / 2) * u };
+}
+const dwVars = (L) => Object.entries({ u: L.u, top: L.top, fan: L.fan, tray: L.tray, info: L.info, dz: L.z * L.u, sw: L.sw * L.u }).map(([k, v]) => `--${k}:${v.toFixed(2)}px`).join(';');
+// 진열대: 카드가 놓일 파인 자리 셋(도전자의 인장이면 넷)이 있는 돌 판
+function dwTray(L) {
+  const h = L.sh, w = L.sw, X = Array.from({ length: L.n }, (_, i) => 187 + (i - (L.n - 1) / 2) * (w + L.gp) - w / 2);
+  return `<svg class="dw-t" viewBox="0 0 374 ${(h + 24).toFixed(1)}" fill="none" stroke-linejoin="round" aria-hidden="true"><path fill="#1a0d12" d="M-600 ${h + 14}H974V1200H-600Z"/><path fill="#3a2029" stroke="${DWI}" stroke-width="4" d="M-600 2H974V${h + 22}H-600Z"/><path fill="#6a3f4a" d="M-600 3H974V7.500H-600Z"/><path fill="#28141b" d="M-600 ${h + 17}H974V${h + 21}H-600Z"/>
+    ${X.map((x) => `<rect x="${x - 3}" y="10" width="${w + 6}" height="${h + 6}" rx="${w * .1}" fill="#26131a" stroke="${DWI}" stroke-width="3"/><path fill="#190b10" d="M${x - 1.5} ${h * .3 + 12}V20Q${x - 1.5} 11.500 ${x + 7} 11.500H${x + w - 6}Q${x + w + 1.5} 11.500 ${x + w + 1.5} 20Q${x + w * .3} 22 ${x - 1.5} ${h * .3 + 12}Z"/><path stroke="#59333d" stroke-width="1.800" stroke-linecap="round" d="M${x + 8} ${h + 17.6}H${x + w - 8}"/><g class="dm" transform="translate(${x + w / 2} ${15 + h / 2}) scale(${w * .0065})">${DMN}</g>`).join('')}</svg>`;
+}
+const DW_BACK = () => `<svg class="dw-b" viewBox="0 0 374 620" preserveAspectRatio="xMidYMin slice" fill="none" aria-hidden="true"><defs>${LGT('dwW', 187, 150, 300, [[0, '#d9484c', .42], [.35, '#b03040', .2], [.7, '#7a2030', .06], [1, '#7a2030', 0]])}</defs><g fill="#26141b">${[[-10, 60, 34], [28, 60, 22], [4, 74, 40], [318, 40, 26], [348, 40, 40], [330, 54, 34], [-20, 200, 40], [336, 214, 44], [26, 336, 30], [300, 330, 36], [340, 330, 20], [2, 350, 36]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="10" rx="2.500"/>`).join('')}</g><path fill="url(#dwW)" d="M-200-200H574V700H-200Z"/></svg>`;
+const dwSlot = (c, i, cls) => `<button type="button" class="dw-s${cls} q${chQ(c)}" data-dws="${i}" aria-label="${dwName(c)}"><i class="gl"></i><span class="cv">${chFace(c, true)}</span></button>`;
+let dw = null, dwSeen = null;                  // dw: 열린 장면 (창과 표정·몸짓), dwSeen: 등장 연출을 이미 본 보상
 function chRwHtml() {
-  const R = C.S.chRw;
+  const R = C.S.chRw, L = dwLay(), lastI = R.picked[R.picked.length - 1];
   const cards = R.cards.map((c, i) => {
-    const pk = R.picked.indexOf(i) >= 0, up = pk || R.done;
-    const st = `--r:${((hash(i * 3.3 + 0.7) - 0.5) * 5).toFixed(1)}deg;--y:${((hash(i * 5.1 + 0.2) - 0.5) * 5).toFixed(1)}px;--d:${Math.round(i * 45 + hash(i * 7.7) * 60)}ms;--fx:${(2 - i % 5) * 60}px;--fy:${i < 5 ? 130 : 45}px`;
-    return `<button type="button" class="cc${up ? ' up' : ''}${pk ? ' pk' : ''}${up ? ' q' + chQ(c) : ''}" data-chc="${i}" aria-label="카드 ${i + 1}" style="${st}"><span class="ci"><span class="cb">${CH_BACK}</span><span class="cv">${up ? chFace(c) : ''}</span></span></button>`;
+    const pk = R.picked.indexOf(i) >= 0, up = !pk && R.done;
+    return `<button type="button" class="cc${up ? ' up q' + chQ(c) : ''}${pk ? ' gone' : ''}" data-chc="${i}" aria-label="카드 ${i + 1}" style="--a:${dwA(i).toFixed(2)}deg;--R:${DW.R[i < 5 ? 0 : 1]};--d:${Math.abs(i % 5 - 2) * 40 + (i < 5 ? 0 : 60)}ms"><span class="ci"><span class="cb">${CH_BACK}</span><span class="cv">${up ? chFace(c) : ''}</span></span><i class="dw-sd"></i></button>`;
   }).join('');
-  return `<div class="modal chrw${R.done ? ' done' : ''}"><div class="cr-h"><h2>도전 보상</h2><span class="cr-p">${chPips(R)}</span></div>
-    <div class="cr-g">${cards}</div><div class="cr-i">${chInfo(R)}</div>
-    <button type="button" class="btn primary" data-act="chRwOk"${R.done ? '' : ' disabled'}>받기</button></div>`;
+  return `<div class="dwr chrw${R.done ? ' done' : ''}${dwSeen !== R && !RM.matches ? ' in' : ''}" style="${dwVars(L)}">${DW_BACK()}${EMBERS}
+    <h2>도전 보상</h2><div class="dw-d">${dwDemon(R.picked.some((i) => chQ(R.cards[i]) === 3))}</div><i class="dw-v"></i>
+    <div class="dw-f">${dwHand(false)}${cards}${dwHand(true)}</div>
+    <div class="dw-l">${dwTray(L)}<div class="dw-p">${R.picked.map((i, k) => `<span style="left:${L.x(k).toFixed(1)}px">${dwSlot(R.cards[i], i, i === lastI ? ' on' : '')}</span>`).join('')}</div>
+      <div class="dw-i">${lastI == null ? dwAsk(R) : dwInfo(R.cards[lastI])}</div><button type="button" class="btn primary" data-act="chRwOk"${R.done ? '' : ' disabled'}>받기</button><i class="dw-lv"></i></div></div>`;
 }
+function dwMood(m, ms = 0) { if (dw) { dw.mood = m; dw.till = ms ? performance.now() + ms : 0; } }
+// 매 프레임: 표정과 몸짓을 그때의 기분 쪽으로 옮긴다 (숨쉬기, 깜빡임, 등장 연출의 차례)
+function dwSync() {
+  const box = chR && mode === 'play' ? elO.querySelector('.dwr') : null;
+  if (!box) { dw = null; return; }
+  const now = performance.now();
+  if (!dw || dw.box !== box) {
+    const q = (s) => box.querySelector(s), old = dwSeen === chR; dwSeen = chR;
+    dw = { box, t0: now, at: now, d: q('.dw-d'), eo: q('.dw-e .o'), ei: q('.dw-e .i'), pu: q('.dw-e .pu'), eg: q('.dw-e'), br: box.querySelectorAll('.dw-br'), ul: q('.dw-ul'), v: q('.dw-v'), f: q('.dw-f'), l: q('.dw-lv'),
+      e: DWE.shut.slice(), p: [0, 0, 1, 0], s: [0, 0, 0, 0], mood: '', till: 0, li: 0, lc: '#fff', lk: '', ev: 0, bl: now + 2600, vl: -1, gx: 0, look: 0, sh: 0 };
+    if (!box.classList.contains('in')) { const g = q('.dw-ht:not(.r) > g'); if (g) g.style.opacity = 0; q('.dw-st.l').style.opacity = 1; } else if (!old) Snd.play('dwin');
+  }
+  const D = dw, t = now - D.t0, dt = Math.min(.05, (now - D.at) / 1000); D.at = now;
+  if (box.classList.contains('in')) {          // 등장: 눈을 뜨고 → 몸이 드러나고 → 뿔이 부러지고 → 카드를 편다
+    if (D.ev < 1 && t > 260) { D.ev = 1; dwMood('watch'); }
+    if (D.ev < 2 && t > 860) { D.ev = 2; dwSnap(false); dwMood('shut', 300); D.s[1] += 90; D.s[3] -= 60; }
+    if (D.ev < 3 && t > 1080) { D.ev = 3; Snd.play('dwfan'); }
+    if (t > DW.in + 250) box.classList.remove('in');
+  }
+  if (D.till && now > D.till) { D.mood = ''; D.till = 0; }
+  let m = D.mood || (box.classList.contains('in') && !D.ev ? 'shut' : 'sore'); if (m === 'sore' && now > D.bl) { m = 'shut'; if (now > D.bl + 130) D.bl = now + 2200 + Math.random() * 2600; }
+  const T = DWE[m], k = 1 - Math.exp(-dt * (m === 'shock' ? 26 : 15)), lg = D.mood === 'laugh' ? Math.abs(Math.sin(t / 85)) : 0;
+  let mv = 0; for (let i = 0; i < 14; i++) { const x = (T[i] - D.e[i]) * k; D.e[i] += x; mv += Math.abs(x); }
+  const gx = (D.look - D.gx) * k; D.gx += gx;
+  if (mv + Math.abs(gx) > .01) {
+    D.eo.setAttribute('d', dwEye(D.e)); D.ei.setAttribute('d', dwEye(D.e, .55)); const w = 1.7 * v01((D.e[9] - D.e[3] - 9) / 6), y = (D.e[9] + D.e[3]) / 2; D.pu.setAttribute('d', w > .05 ? [1, -1].map((s) => `M${(s * 10.8).toFixed(1)} ${(y - w * 1.5).toFixed(2)}l${w.toFixed(2)} ${(w * 1.5).toFixed(2)}l${-w.toFixed(2)} ${(w * 1.5).toFixed(2)}l${-w.toFixed(2)} ${(-w * 1.5).toFixed(2)}z`).join('') : ''); D.eg.setAttribute('transform', `translate(${D.gx.toFixed(2)} 0)`);
+    for (const b of D.br) b.setAttribute('transform', `translate(0 ${D.e[12].toFixed(2)}) rotate(${D.e[13].toFixed(2)} 10.500 -1)`);
+  }
+  // 몸: 용수철 [x, y, 크기, 기울기]. 놀라면 뒤로 물러나고(작아짐) 지켜볼 때는 앞으로 숙인다
+  const P = { watch: [0, 3, 1.02, 0], wary: [0, 0, .99, 0], shock: [0, -5, .94, 0], laugh: [0, -5 * lg, 1.02, 2 * Math.sin(t / 170)] }[D.mood] || [0, 1.4 * Math.sin(t / 900), 1, .7 * Math.sin(t / 1700)];
+  for (let i = 0; i < 4; i++) { D.s[i] += ((P[i] - D.p[i]) * 190 - D.s[i] * 17) * dt; D.p[i] += D.s[i] * dt; }
+  if (!RM.matches) D.d.style.transform = `translate(${(D.p[0] + Math.sin(t * .13) * D.sh).toFixed(2)}px,${(D.p[1] + Math.cos(t * .11) * D.sh).toFixed(2)}px) rotate(${D.p[3].toFixed(2)}deg) scale(${D.p[2].toFixed(4)})`;
+  if (!cxs.length) { D.li *= Math.exp(-dt * 5); D.sh = 0; dwVeil(0); }
+  const li = D.li.toFixed(2); if (li !== D.lk) { D.lk = li; D.ul.style.color = D.lc; D.ul.style.opacity = li; }
+}
+function dwVeil(v) { if (!dw || Math.abs(dw.vl - v) < .004) return; dw.vl = v; dw.v.style.opacity = v.toFixed(3); dw.f.style.setProperty('--vl', (v * .86).toFixed(3)); dw.l.style.opacity = (v * .74).toFixed(3); }
+// 뿔이 부러져 떨어진다 (r: 오른쪽, 전설을 뽑았을 때)
+function dwSnap(r) {
+  const g = dw && dw.box.querySelector(r ? '.dw-ht.r > g' : '.dw-ht:not(.r) > g'); if (!g || g.dataset.x) return;
+  g.dataset.x = 1; dw.box.querySelector(r ? '.dw-st.r' : '.dw-st.l').style.opacity = 1; Snd.play('dwsnap');
+  if (RM.matches) { g.style.opacity = 0; return; }
+  const kf = []; for (let i = 0; i <= 12; i++) { const t = i / 12; kf.push({ transform: `translate(${(-15 * t).toFixed(2)}px,${(-16 * t + 92 * t * t).toFixed(2)}px) rotate(${(-210 * t).toFixed(1)}deg)`, opacity: t < .7 ? 1 : 1 - (t - .7) / .3 }); }
+  g.animate(kf, { duration: 820, fill: 'forwards' });
+}
+window.addEventListener('resize', () => { const b = elO.querySelector('.dwr'); if (!b || cxs.length) return; const L = dwLay(); b.setAttribute('style', dwVars(L)); b.querySelectorAll('.dw-p > span').forEach((e, k) => { e.style.left = L.x(k).toFixed(1) + 'px'; }); });
 function chCard(i) {
-  const S = C.S, R = S && S.chRw, box = elO.querySelector('.chrw');
-  if (mode !== 'play' || !R || chR !== R || !box || R.done || performance.now() - chRAt < (RM.matches ? 250 : 650)) return;
+  const S = C.S, R = S && S.chRw, box = elO.querySelector('.dwr');
+  if (mode !== 'play' || !R || chR !== R || !box) return;
+  const el = box.querySelectorAll('.cc')[i];
+  if (R.done) { if (el.classList.contains('up')) dwPick(R.cards[i], el); return; }      // 못 고른 카드도 무엇인지 볼 수 있다
+  if (performance.now() - chRAt < (box.classList.contains('in') ? 1250 : 250)) return;
   const r = C.chalPick(i); if (!r.ok) return;
-  const el = box.querySelectorAll('.cc')[i], q = chQ(r.card);
-  Snd.play('chflip'); box.querySelector('.cr-p').innerHTML = chPips(R);
-  const open = () => { chTurn(el, r.card, true); box.querySelector('.cr-i').innerHTML = chInfo(R); };
-  if (RM.matches) { open(); if (q === 3) Snd.play('legend'); if (r.done) chRest(box, R); return; }
-  cxOpen(el, i, r.card, open, r.done ? () => chRest(box, R) : null);
+  const k = R.picked.length - 1, land = () => { dwLand(r.card, i, k); if (r.done) chRest(box, R); };
+  Snd.play('chflip');
+  if (RM.matches) { el.classList.add('gone'); land(); if (chQ(r.card) === 3) { Snd.play('legend'); dwSnap(true); } return; }
+  cxOpen(el, i, r.card, k, land);
 }
-function chTurn(el, c, pk) { el.querySelector('.cv').innerHTML = chFace(c); el.classList.add('up', 'q' + chQ(c)); if (pk) el.classList.add('pk'); }
-function chRest(box, R) {                    // 다 골랐다. 나머지: 조금씩 다른 때에 뒤집혀 옅게 보인다. 낮은 등급부터, 전설은 마지막
+function dwLand(c, i, k) {                    // 진열대 자리에 내려앉는다
+  const box = elO.querySelector('.dwr'); if (!box) return;
+  const s = document.createElement('span'); s.style.left = dwLay().x(k).toFixed(1) + 'px'; s.innerHTML = dwSlot(c, i, ' land'); box.querySelector('.dw-p').appendChild(s); dwPick(c, s.firstChild); if (!RM.matches) Snd.play('dwland');
+}
+function dwPick(c, el) {                      // 글을 그 카드로
+  const box = elO.querySelector('.dwr'); if (!box) return;
+  for (const e of box.querySelectorAll('.dw-s.on, .cc.on')) e.classList.remove('on'); el.classList.add('on'); box.querySelector('.dw-i').innerHTML = dwInfo(c); dwFit(box);
+}
+function dwFit(box) {                         // 긴 설명은 버튼에 닿지 않을 때까지 글씨를 줄인다
+  const p = box.querySelector('.dw-i p'), y = box.querySelector('[data-act=chRwOk]').offsetTop - 5, i = box.querySelector('.dw-i'); if (!p) return;
+  for (let n = 12.5; n >= 10.5 && i.offsetTop + i.offsetHeight > y; n -= .5) p.style.fontSize = n + 'px';
+}
+function chTurn(el, c) { el.querySelector('.cv').innerHTML = chFace(c); el.classList.add('up', 'q' + chQ(c)); }
+function chRest(box, R) {                    // 다 골랐다. 나머지: 조금씩 다른 때에 뒤집혀 보인다. 낮은 등급부터, 전설은 마지막
   if (!box.isConnected) return;
   const els = box.querySelectorAll('.cc'), rm = RM.matches; box.classList.add('done');
   R.cards.map((_, j) => j).filter(j => R.picked.indexOf(j) < 0).sort((a, b) => chQ(R.cards[a]) - chQ(R.cards[b]))
-    .forEach((j, n) => setTimeout(() => { if (!box.isConnected) return; chTurn(els[j], R.cards[j], false); if (n % 2 === 0) Snd.play('chflip'); }, rm ? 0 : 130 + n * 115 + hash(j * 4.1) * 80));
-  setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, rm ? 400 : 1250);
+    .forEach((j, n) => setTimeout(() => { if (!box.isConnected) return; chTurn(els[j], R.cards[j]); if (n % 2 === 0) Snd.play('chflip'); }, rm ? 0 : 130 + n * 115 + hash(j * 4.1) * 80));
+  setTimeout(() => { const b = box.querySelector('[data-act=chRwOk]'); if (b) b.disabled = false; }, rm ? 400 : 1100);
 }
-/* 고른 카드를 뒤집는 연출 (T25d): 떠올라 돌다가, 앞면의 빛이 틈으로 새면 멈칫하고(어라?) 다시 돈다. 더 높은 빛(파랑 → 보라 → 주황)이 들 때마다
-   더 오래 멈칫하고 더 느리게 돌다가 터진다 (일반은 그냥 뒤집힌다). hold: 단계 길이, p: 그 가운데 멈칫하는 동안. spd: 전체 빠르기, a: 단계가 끝날 때의 각도 (단계마다 같은 빠르기라 등급이 미리 보이지 않는다). 누르면 건너뛴다. 값은 등급·단계 순서 (ms, 도) */
-const CXV = { spd: .6, z: 2.1, up: 210, hold: [0, 470, 680, 1290], p: [0, 250, 360, 540], s: [1.16, 1.38, 1.7, 2.1], m: [0, .15, .55, 1], a: [27, 55, 81, 140], veil: [0, .4, .66, .88], turn: 340, stay: [-130, 260, 720, 1450], back: 320, n: [0, 10, 22, 46], col: ['#dfe5f0', '#5cb8ff', '#c48bff', '#ffa63d'], hot: ['#ffffff', '#dff1ff', '#f1e4ff', '#fff0dc'] };   // hot: 빛 가운데의 밝은 심
+/* 고른 카드를 뒤집는 연출 (T25d): 가운데로 떠올라 돌다가, 앞면의 빛이 틈으로 새면 멈칫하고(어라?) 다시 돈다. 더 높은 빛(파랑 → 보라 → 주황)이 들 때마다
+   더 오래 멈칫하고 더 느리게 돌며 커지다가 터진다 (일반은 그냥 뒤집힌다). hold: 단계 길이, p: 그 가운데 멈칫하는 동안. spd: 전체 빠르기, s: 크기, a: 단계가 끝날 때의 각도 (단계마다 같은 빠르기라 등급이 미리 보이지 않는다). 누르면 건너뛴다. 값은 등급·단계 순서 (ms, 도) */
+const CXV = { spd: .6, up: 250, hold: [0, 470, 680, 1290], p: [0, 250, 360, 540], s: [.74, .8, .89, 1], a: [27, 55, 81, 140], veil: [.42, .56, .76, .94], turn: 340, stay: [150, 430, 820, 1500], end: [.9, .94, 1, 1.03], back: 320, n: [0, 14, 30, 60], shake: [0, 0, 5, 10], col: ['#dfe5f0', '#5cb8ff', '#c48bff', '#ffa63d'], hot: ['#ffffff', '#dff1ff', '#f1e4ff', '#fff0dc'] };   // end: 다 뒤집힌 뒤의 크기, hot: 빛 가운데의 밝은 심
 // 단계마다 도는 모양 (0~1): 빛이 들면 급히 느려져 거의 멈췄다가, 다시 평소처럼 돈다
 const CXT = CXV.hold.map((H, k) => {
   const a = [0]; for (let i = 0; i < 80; i++) { const t = (i + .5) / 80 * H, x = v01((t - CXV.p[k]) / 130); a.push(a[i] + .05 + .95 * Math.exp(-t / 28) + .95 * x * x * (3 - 2 * x)); }
@@ -13181,28 +13321,27 @@ const CXT = CXV.hold.map((H, k) => {
 });
 const cxEl = document.createElement('div'); cxEl.id = 'cx'; cxEl.className = 'chrw'; cxEl.hidden = true; elO.parentNode.appendChild(cxEl);
 let cxs = [], cxC = null, cxAt = 0;            // 뒤집히는 중인 카드들, 빛 캔버스, 지난 프레임 때
-function cxOpen(el, i, card, open, then) {
-  const a = cxEl.parentNode.getBoundingClientRect(), r = el.getBoundingClientRect(), g = el.parentNode.getBoundingClientRect(), q = chQ(card), w = el.offsetWidth, h = el.offsetHeight;
+function cxOpen(el, i, card, slot, then) {     // slot: 내려앉을 진열대 자리
+  const a = cxEl.parentNode.getBoundingClientRect(), r = el.getBoundingClientRect(), q = chQ(card), L = dwLay(), w = DW.big * L.u, h = w * 1.42;
   if (cxEl.hidden) {
-    cxEl.innerHTML = '<i class="v-bg"></i><canvas></canvas>'; cxEl.hidden = false; cxAt = performance.now();
+    cxEl.innerHTML = '<canvas></canvas>'; cxEl.hidden = false; cxAt = performance.now();
     const cv = cxEl.lastChild, d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(a.width * d); cv.height = Math.round(a.height * d);
     cxC = { c: cv.getContext('2d'), d, W: a.width, H: a.height };
   }
-  const o = document.createElement('div'); o.className = 'cxo';
-  o.innerHTML = `<div class="cc" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;zoom:${CXV.z}"><span class="ci"><span class="cb">${CH_BACK}<i class="xs"></i></span><span class="cv">${chFace(card)}<i class="xf"></i></span></span></div>`;
-  cxEl.appendChild(o); el.classList.add('fly');
-  const sd = i % 5 < 2 || (i % 5 === 2 && i < 5) ? -1 : 1, T = [0]; for (let k = 1; k <= q; k++) T.push(CXV.up + CXV.hold.slice(1, k).reduce((x, y) => x + y, 0));
-  cxs.push({ el, i, q, o, open, then, sd, T, B: CXV.up + CXV.hold.slice(1, q + 1).reduce((x, y) => x + y, 0), t: 0, k: 0, ev: 0, sp: [], h, w, r: parseFloat(el.style.getPropertyValue('--r')) || 0,
-    x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, gx: a.width / 2, gy: g.top - a.top + g.height / 2,
-    cc: o.firstChild, ci: o.querySelector('.ci'), xs: o.querySelector('.xs'), xf: o.querySelector('.xf') });
-  o.querySelector('.xs').classList.toggle('l', sd > 0); cxSync();
+  const o = document.createElement('div'); o.className = 'cxo q' + q;
+  o.innerHTML = `<div class="cc" style="--cw:${w.toFixed(1)}px;left:${(-w / 2).toFixed(1)}px;top:${(-h / 2).toFixed(1)}px"><span class="ci"><span class="cb">${CH_BACK}<i class="xs"></i></span><span class="cv">${chFace(card, true)}<i class="xf"></i></span></span></div>`;
+  cxEl.appendChild(o); el.classList.add('gone');
+  const sd = i % 5 < 3 ? -1 : 1, T = [0], x0 = r.left - a.left + r.width / 2; for (let j = 1; j <= q; j++) T.push(CXV.up + CXV.hold.slice(1, j).reduce((x, y) => x + y, 0));
+  cxs.push({ el, q, o, then, sd, T, B: CXV.up + CXV.hold.slice(1, q + 1).reduce((x, y) => x + y, 0), t: 0, k: 0, sp: [], h, w, u: L.u, r: dwA(i), s0: DW.cw / DW.big, s1: L.sw / DW.big,
+    x: x0, y: r.top - a.top + r.height / 2, gx: a.width / 2, gy: L.cy, x1: L.x(slot), y1: L.y, ci: o.querySelector('.ci'), xs: o.querySelector('.xs'), xf: o.querySelector('.xf') });
+  o.querySelector('.xs').classList.toggle('l', sd > 0); dwMood('watch'); if (dw) dw.look = (x0 / a.width - .5) * 5; cxSync();
 }
-// 누르면: 걸려 있으면 바로 터지고, 터진 뒤면 제자리로 돌아간다. true 면 이 누름은 다른 일을 하지 않는다
+// 누르면: 걸려 있으면 바로 터지고, 터진 뒤면 진열대로 내려간다. true 면 이 누름은 다른 일을 하지 않는다 (내려가는 중에는 다음 카드를 고를 수 있다)
 function cxSkip() {
   let eat = false;
   for (const f of cxs) {
-    const b = f.t - f.B; if (!f.q) continue;
-    if (b < 0) { if (f.t > 260) { f.t = f.B; f.s0 = f.now; } eat = true; } else if (b < 200) eat = true; else f.t = Math.max(f.t, f.B + CXV.turn + CXV.stay[f.q]);
+    const b = f.t - f.B, end = CXV.turn + CXV.stay[f.q]; if (b >= end) continue; eat = true;
+    if (b < 0) { if (f.q && f.t > 260) { f.t = f.B; f.sk = f.now; } } else if (b >= 200) f.t = f.B + end;
   }
   return eat;
 }
@@ -13213,55 +13352,73 @@ function cxSync() {
   if (mode !== 'play' || !chR || C.S.over || !cxs[0].el.isConnected) { cxEnd(); return; }
   const { c, d, W, H } = cxC; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); let veil = 0;
   for (const f of cxs) { f.t += dt * CXV.spd; veil = Math.max(veil, cxDraw(f, c, dt * CXV.spd / 1000)); }
-  cxEl.firstChild.style.opacity = veil.toFixed(3);
-  for (const f of cxs.filter(f => f.end)) { f.el.classList.remove('fly'); f.o.remove(); cxs.splice(cxs.indexOf(f), 1); if (f.then) f.then(); }
+  dwVeil(veil);
+  for (const f of cxs.filter(f => f.end)) { f.o.remove(); cxs.splice(cxs.indexOf(f), 1); f.then(); }
   if (!cxs.length) cxEnd();
 }
+function cxPop(f) {                           // 터지는 순간: 소리, 악마의 반응, 둘레의 카드가 밀렸다 돌아온다
+  const q = f.q; if (q) Snd.play(['', 'ticket', 'aug', 'legend'][q]);
+  if (dw) dw.look = q === 1 ? f.sd * -2.4 : 0;
+  if (q < 2) { dwMood(q ? 'sore' : '', 900); return; }
+  Snd.play('dwboom'); dwMood('shock', q === 3 ? 3400 : 1700); if (dw) { dw.s[1] -= 160 * q; dw.s[2] -= .5 * q; dw.s[3] -= 40 * q * f.sd; }
+  const a = cxEl.getBoundingClientRect();
+  for (const o of f.el.parentNode.querySelectorAll('.cc:not(.gone)')) {
+    const z = o.getBoundingClientRect(), dx = z.left + z.width / 2 - a.left - f.gx, dy = z.top + z.height / 2 - a.top - f.gy, m = Math.hypot(dx, dy) || 1, p = q === 3 ? 13 : 7;
+    o.animate([{ translate: '0 0' }, { translate: `${(dx / m * p).toFixed(1)}px ${(dy / m * p).toFixed(1)}px`, offset: .25, easing: 'ease-out' }, { translate: '0 0' }], { duration: 860, delay: m * .5, easing: 'ease-out' });
+  }
+}
 function cxDraw(f, c, dt) {
-  const V = CXV, q = f.q, t = f.t, b = t - f.B, tt = t / 1000;
+  const V = CXV, q = f.q, t = f.t, b = t - f.B, tt = t / 1000, { W, H } = cxC;
   let k = 0; while (k < q && t >= f.T[k + 1]) k++;
   const u = k ? v01((t - f.T[k]) / V.hold[k]) : 0, e = k ? vOut(v01((t - f.T[k]) / 260)) : 0, L = (A, x = e) => k ? A[k - 1] + (A[k] - A[k - 1]) * x : A[0];
-  const tk = t - f.T[k], g0 = k ? v01((tk - V.p[k]) / (V.hold[k] - V.p[k])) : 0, g = g0 * g0 * (3 - 2 * g0), fl0 = k && b < 0 ? Math.exp(-tk / 120) : 0;      // g: 다시 도는 동안 커지며 가운데로, fl0: 빛이 드는 순간의 번쩍임
-  if (k > f.k) { f.k = k; if (b < 0) Snd.play('cx' + k); }
+  const tk = t - f.T[k], g0 = k ? v01((tk - V.p[k]) / (V.hold[k] - V.p[k])) : 0, g = g0 * g0 * (3 - 2 * g0), fl0 = k && b < 0 ? Math.exp(-tk / 120) : 0;      // g: 다시 도는 동안 커진다, fl0: 빛이 드는 순간의 번쩍임
+  if (k > f.k) { f.k = k; if (b < 0) { Snd.play('cx' + k); dwMood(k > 1 ? 'wary' : 'watch'); if (dw && k > 1) dw.s[1] -= 40 * k; } }
   const up = v01(t / V.up), lift = up * up * (3 - 2 * up), suck = k ? v01((tk - V.hold[k] + 140) / 140) * (1 - v01(b / 120)) : 0;      // suck: 단계가 끝날 때 빛이 움츠러든다 (다음 빛이 들거나 터진다)
-  const bt = b >= V.turn + V.stay[q] ? v01((b - V.turn - V.stay[q]) / V.back) : 0, back = bt * bt * (3 - 2 * bt);
-  if (b >= 0 && !f.ev) {                       // 터진다
-    f.ev = 1; f.cc.style.removeProperty('--qc'); f.open(); f.cc.classList.add('up', 'pk', 'q' + q); if (q) Snd.play(['', 'ticket', 'aug', 'legend'][q]);
-    const r = f.el.getBoundingClientRect(), a = cxEl.getBoundingClientRect(); f.x1 = r.left - a.left + r.width / 2; f.y1 = r.top - a.top + r.height / 2;
-    if (q > 1) for (const o of f.el.parentNode.children) {                  // 둘레의 카드가 밀렸다 돌아온다
-      if (o === f.el) continue;
-      const z = o.getBoundingClientRect(), dx = z.left + z.width / 2 - a.left - f.px, dy = z.top + z.height / 2 - a.top - f.py, m = Math.hypot(dx, dy) || 1, p = (q === 3 ? 9 : 5) * Math.min(1, 90 / m);
-      o.animate([{ translate: '0 0' }, { translate: `${(dx / m * p).toFixed(1)}px ${(dy / m * p).toFixed(1)}px`, offset: .25, easing: 'ease-out' }, { translate: '0 0' }], { duration: 860, delay: m * .6, easing: 'ease-out' });
-    }
-  }
-  const ci = u * 80, c0 = Math.min(79, Math.floor(ci)), C = CXT[k];
-  let th = k ? V.a[k - 1] + (V.a[k] - V.a[k - 1]) * (C[c0] + (C[c0 + 1] - C[c0]) * (ci - c0)) : V.a[0] * up * (1 + .545 * (1 - up));
-  const tn = v01(b / V.turn); if (b >= 0) { const a0 = f.s0 ? f.s0[3] : V.a[q]; th = a0 + (180 - a0) * (q ? vBack(tn, 1.1) : .15 * tn * (1 - tn) * (1 - tn) + tn * tn * (3 - 2 * tn)); }
-  const sh = b < 0 && k ? [0, .3, .7, 1.5][k] * u * u : 0, m = L(V.m, g), sc0 = (1 + (L(V.s, g) - 1) * lift) * (1 + (b < 0 && k ? .035 * k * Math.sin(Math.PI * v01(tk / 190)) : 0)) * (1 - .05 * suck) * (1 + (b >= 0 ? (.05 + .04 * q) * Math.sin(Math.PI * v01(b / 320)) : 0));
-  let X = f.x + (f.gx - f.x) * m + Math.sin(t * .11) * sh, Y = f.y + (f.gy - f.y) * m - 7 * lift * (1 - m) + Math.cos(t * .093) * sh, sc = sc0;
-  let vl = L(V.veil); if (f.s0) { const w = 1 - vOut(v01(b / 240)), s = f.s0; X += (s[0] - X) * w; Y += (s[1] - Y) * w; sc += (s[2] - sc) * w; vl += (s[4] - vl) * w; }   // 건너뛰었으면 있던 자리에서 이어진다
-  if (back > 0) { X += (f.x1 - X) * back; Y += (f.y1 - Y) * back; sc += (1 - sc) * back; }
-  f.px = X; f.py = Y; f.now = [X, Y, sc, th, vl];
-  f.o.style.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px) rotate(${(f.r * (1 - lift)).toFixed(2)}deg) scale(${(sc / V.z).toFixed(4)})`;
+  const bt = v01((b - V.turn - V.stay[q]) / V.back), back = bt * bt * (3 - 2 * bt);
+  if (b >= 0 && !f.pop) { f.pop = 1; cxPop(f); }
+  if (b > (q ? 150 : 230) && !f.hs) { f.hs = 1; if (q === 3) dwSnap(true); else if (!q) { dwMood('laugh', 950); Snd.play('dwlaugh'); } }   // 전설이면 남은 뿔도 부러지고, 별것 아니면 킬킬거린다
+  const ci = u * 80, c0 = Math.min(79, Math.floor(ci)), C0 = CXT[k];
+  let th = k ? V.a[k - 1] + (V.a[k] - V.a[k - 1]) * (C0[c0] + (C0[c0 + 1] - C0[c0]) * (ci - c0)) : V.a[0] * up * (1 + .545 * (1 - up));
+  const tn = v01(b / V.turn); if (b >= 0) { const a0 = f.sk ? f.sk[3] : V.a[q]; th = a0 + (180 - a0) * (q ? vBack(tn, 1.1) : .15 * tn * (1 - tn) * (1 - tn) + tn * tn * (3 - 2 * tn)); }
+  const sh = b < 0 && k ? [0, .4, 1, 2.2][k] * u * u : 0;
+  let X = f.x + (f.gx - f.x) * lift + Math.sin(t * .11) * sh, Y = f.y + (f.gy - f.y) * lift - 16 * f.u * Math.sin(Math.PI * up) + Math.cos(t * .093) * sh;
+  let sc = (f.s0 + (L(V.s, g) - f.s0) * vOut(up)) * (1 + (b < 0 && k ? .035 * k * Math.sin(Math.PI * v01(tk / 190)) : 0)) * (1 - .06 * suck) * (1 + (b >= 0 ? (.04 + .035 * q) * Math.sin(Math.PI * v01(b / 320)) : 0));
+  if (b >= 0) sc *= 1 + (V.end[q] / V.s[q] - 1) * vOut(v01(b / 260));
+  let vl = L(V.veil) * lift; if (f.sk) { const w = 1 - vOut(v01(b / 240)), s = f.sk; X += (s[0] - X) * w; Y += (s[1] - Y) * w; sc += (s[2] - sc) * w; vl += (s[4] - vl) * w; }   // 건너뛰었으면 있던 자리에서 이어진다
+  if (back > 0) { X += (f.x1 - X) * back; Y += (f.y1 - Y) * back - Math.sin(Math.PI * bt) * 14 * f.u; sc += (f.s1 - sc) * back; }
+  f.now = [X, Y, sc, th, vl];
+  f.o.style.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px) rotate(${(f.r * (1 - lift)).toFixed(2)}deg) scale(${sc.toFixed(4)})`;
   f.ci.style.transform = `rotateY(${(th * f.sd).toFixed(2)}deg)`;
   const col = V.col[q && b >= 0 ? q : k], I = k ? ((k - 1 + e) / 3 * (.75 + .25 * u) * (1 - .65 * suck) + .18 + .3 * fl0) * (1 - v01(b / 240)) : 0;      // 터진 뒤에는 서서히 옅어진다
-  if (b < 0) f.cc.style.setProperty('--qc', col);
-  f.xs.style.setProperty('--x', col); f.xs.style.opacity = v01(th / 60).toFixed(2);
+  f.xs.style.setProperty('--x', col); f.xs.style.opacity = ((k ? 1 : .5) * v01(th / 60)).toFixed(2);
   f.xf.style.opacity = b >= 0 ? (q ? Math.pow(1 - v01((b - 60) / (260 + 110 * q)), 1.6) : 0).toFixed(3) : 1;
-  c.globalCompositeOperation = 'lighter';
-  if (I > 0) {                                 // 옆면을 지나면 앞면이 이쪽을 보므로 반대쪽으로도 퍼진다
-    const ex = f.w / 2 * sc * Math.abs(Math.cos(th * Math.PI / 180)) * .8, o = v01((th - 88) / 45);
-    cxLeak(c, -f.sd, col, X, Y, f.h / 2 * sc, I, tt, ex); if (o > 0) cxLeak(c, f.sd, col, X, Y, f.h / 2 * sc, I * o, tt + 9, ex);
+  if (dw) {                                     // 카드의 빛이 악마의 턱 밑에 비치고, 터지면 장면이 흔들린다
+    dw.lc = col; dw.li = (b < 0 ? I * (.7 + .3 * Math.sin(t * .02)) : [0, .5, .8, 1][q] * (1 - .45 * v01(b / 900))) * (1 - back); dw.sh = b < 0 && k > 1 ? (k - 1) * u : 0;
+    const A = b >= 0 && !back ? V.shake[q] * Math.exp(-b / 110) : 0; dw.box.style.transform = A > .2 ? `translate(${(Math.sin(b * .09) * A).toFixed(1)}px,${(Math.cos(b * .117) * A).toFixed(1)}px)` : '';
   }
-  if (fl0 > .02) { c.globalCompositeOperation = 'source-over'; fxGlow(c, col, X, Y, 90 + 35 * k, .8 * fl0); }
-  if (q && b >= 0) {
-    const al = 1 - back, fl = 1 - v01(b / (300 + 90 * q)), pw = [0, .6, .8, 1][q];
-    fxGlow(c, col, X, Y, (80 + 60 * q) * (.85 + .4 * vOut(v01(b / 420))), pw * (fl * fl * .95 + .22 * al));
-    if (q > 1) fxRays(c, col, X, Y, q, vOut(v01(b / 420)) * al, tt);
-    if (f.ev < 2 && b > 90) { f.ev = 2; fxBurst(f.sp, X, Y, V.n[q]); }
-    c.globalCompositeOperation = 'source-over'; fxSparks(c, col, f.sp, dt, al);
+  const hw = f.w / 2 * sc, hh = f.h / 2 * sc; c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  if (k > 1 && b < 0) for (let i = 0; i < 12 * k; i++) {      // 귀한 카드: 둘레의 불티가 카드로 빨려 든다
+    const p = (tt * (.9 + .5 * hash(i * 3.3)) + hash(i * 7.1)) % 1, an = hash(i * 1.7) * Math.PI * 2, r1 = 40 + Math.pow(1 - p, 1.4) * (150 + 90 * hash(i * 5.9)), al = Math.sin(Math.PI * p) * v01((t - f.T[2]) / 300) * (1 - suck);
+    const x0 = X + Math.cos(an) * (hw * .8 + r1), y0 = Y + Math.sin(an) * (hh * .7 + r1), l = 5 + 16 * p; c.strokeStyle = rgba(col, .75 * al); c.lineWidth = 1 + 1.6 * hash(i * 9.1); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + Math.cos(an) * l, y0 + Math.sin(an) * l); c.stroke();
+  }
+  if (I > 0) {                                 // 옆면을 지나면 앞면이 이쪽을 보므로 반대쪽으로도 퍼진다
+    const ex = hw * Math.abs(Math.cos(th * Math.PI / 180)) * .8, o = v01((th - 88) / 45);
+    cxLeak(c, -f.sd, col, X, Y, hh, I, tt, ex); if (o > 0) cxLeak(c, f.sd, col, X, Y, hh, I * o, tt + 9, ex);
   }
   c.globalCompositeOperation = 'source-over';
+  if (fl0 > .02) fxGlow(c, col, X, Y, 150 + 45 * k, .8 * fl0);
+  if (q && b >= 0) {
+    const al = 1 - back, fl = 1 - v01(b / (300 + 90 * q)), pw = [0, .6, .8, 1][q], gr = vOut(v01(b / 420)), z = f.w / 113, wv = v01(b / (520 + 120 * q)), fw = [0, 0, .24, .44][q] * Math.exp(-b / 75);
+    if (q > 1) { c.save(); c.translate(X, Y); c.scale(z * 1.15, z * 1.15); fxRays(c, col, 0, 0, q, gr * al, tt); c.restore(); }
+    fxGlow(c, col, X, Y, (110 + 70 * q) * z * (.8 + .35 * gr), pw * (fl * fl * .95 + .26 * al));
+    if (q > 1 && wv < 1) {                      // 부드럽게 퍼지며 옅어지는 물결
+      const R = hh * .5 + vOut(wv) * Math.max(W, H) * .62 + 16, A = pw * .5 * Math.pow(1 - wv, 1.6), rg = c.createRadialGradient(X, Y, Math.max(1, R - 170 + 40 * wv), X, Y, R); for (const [o, k] of [[0, 0], [.3, .18], [.55, .6], [.72, 1], [.86, .55], [1, 0]]) rg.addColorStop(o, rgba(col, A * k)); c.fillStyle = rg; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill();
+    }
+    if (fw > .01) { c.globalCompositeOperation = 'lighter'; c.fillStyle = rgba(V.hot[q], fw); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
+    if (!f.bs && b > 60) { f.bs = 1; fxBurst(f.sp, X, Y, V.n[q]); }
+    if (q === 3 && !back && t - (f.ps || 0) > 34) { f.ps = t; f.sp.push({ x: Math.random() * W, y: Y - hh - 60 - Math.random() * 90, vx: (Math.random() - .5) * 60, vy: Math.random() * 40 - 60, l: 0, m: 1.3 + Math.random() * .8, z: 1.6 + Math.random() * 2.6, r: Math.random() * 6, w: (Math.random() - .5) * 10, c: Math.random() < .35 }); }   // 전설: 불티가 계속 흩날린다
+    fxSparks(c, col, f.sp, dt, al);
+  }
   if (bt >= 1) f.end = 1;
   return vl * (1 - back);
 }
@@ -13282,8 +13439,21 @@ function cxLeak(c, d, col, X, Y, hh, I, t, ex) {      // d: 퍼지는 쪽, ex: �
   }
 }
 function chRwClose() {
-  const S = C.S, R = S && S.chRw; if (mode !== 'play' || !R || !R.done || R.shut) return;
-  R.shut = 1; chR = null; Snd.play('pick'); renderAll(); prepSync();
+  const S = C.S, R = S && S.chRw, x = elO.querySelector('.dwr'); if (mode !== 'play' || !R || !R.done || R.shut) return;
+  R.shut = 1; chR = null; Snd.play('pick');
+  if (x && !RM.matches) {                      // 장면이 걷히며 진열대의 카드가 인벤토리(재화는 상점 버튼)로 날아간다
+    const a = $('#app').getBoundingClientRect(), L = R.picked.map((i, k) => [R.cards[i], x.querySelectorAll('.dw-s .cv')[k]]).filter((o) => o[1]).map(([c, e]) => [c, e.getBoundingClientRect(), e.outerHTML]);
+    fxTop.appendChild(x); x.classList.add('go'); setTimeout(() => x.remove(), 420); renderAll(); prepSync();
+    L.forEach(([c, r, h], n) => {
+      const p = c.items && c.items[0], j = p ? S.inv.findIndex((o) => o && o.kind === p.kind && o.id === p.id) : -1, t = p ? j >= 0 && elB.querySelector(`[data-inv="${j}"]`) : $('[data-act=shop]'), q = t && t.getBoundingClientRect();
+      const d = document.createElement('div'); d.className = 'dw-fly q' + chQ(c); d.style.cssText = `--cw:${r.width}px;left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px;height:${r.height}px`; d.innerHTML = h; fxTop.appendChild(d);
+      const X = q ? q.left + q.width / 2 - r.left - r.width / 2 : 0, Y = q ? q.top + q.height / 2 - r.top - r.height / 2 : 160, z = q ? Math.min(.5, q.height / r.height * .8) : .3;
+      d.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(X * .3).toFixed(1)}px,${(Y * .3 - 34).toFixed(1)}px) scale(.86)`, opacity: 1, offset: .4, easing: 'ease-in' }, { transform: `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) scale(${z.toFixed(2)})`, opacity: .2 }], { duration: 520, delay: n * 70, fill: 'both', easing: 'ease-out' });
+      setTimeout(() => d.remove(), 540 + n * 70);
+    });
+    return;
+  }
+  renderAll(); prepSync();
 }
 // 웨이브를 건너뛰는 선 (전장, 막은 글자 아래): 빛이 포물선을 그리며 날아가고 지나온 길이 옅게 남는다. 닿은 웨이브 숫자가 살짝 커졌다 돌아온다
 function drawLeap(x, y, e, al, rm) {
@@ -14753,12 +14923,12 @@ function frame(ts) {
     else if (S.pendingPact) { renderAll(); }   // 천칭이 쓰러짐: 거래 제안 창을 연다
   }
   if (drag && performance.now() - drag.at > 6000) endDrag(false);   // 신호가 끊긴 끌기 정리
-  if (ttlOn()) ttlStep(dt); else if (!ovrFull()) draw();   // 첫 화면 그림이나 게임 오버 장면이 전장을 다 덮는 동안은 전장을 그리지 않는다
+  if (ttlOn()) ttlStep(dt); else if (!ovrFull() && !dwFull()) draw();   // 첫 화면 그림이나 게임 오버 장면이 전장을 다 덮는 동안은 전장을 그리지 않는다
   hud(); updateChips();
-  if (S && S.m3 && !ovrFull()) m3Draw(dt);
+  if (S && S.m3 && !ovrFull() && !dwFull()) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
-  vltSync(); mfSync(); spSync(dt); apSync(); faSync(); tmSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
+  vltSync(); mfSync(); spSync(dt); apSync(); faSync(); tmSync(); dareSync(); chSync(); chDimSync(); cxSync(); dwSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
   if (ts - lightAt > 120) { lightAt = ts; toastSync(); lightUpdate(); }
   autoSave(false); backGuard();
   requestAnimationFrame(frame);

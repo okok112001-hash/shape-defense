@@ -48,9 +48,9 @@ async def main():
             await pg.evaluate("document.querySelector('[data-act=forge]')?.click()"); ok('버튼을 바로 불러도 막힘', await pg.evaluate("document.querySelector('#overlay').hidden"))
             await pg.tap('#pauseBtn'); await pg.wait_for_timeout(100); ok('연출 중 일시정지 됨', await pg.evaluate("!document.querySelector('#overlay').hidden&&document.querySelector('#chDim').hidden")); await shot('2pause')
             await pg.tap('[data-act=resume]'); await pg.wait_for_timeout(50); await shot('2back')
-            await pg.wait_for_selector('.modal.chrw', timeout=8000); await pg.wait_for_timeout(1100); await shot('3cards')
+            await pg.wait_for_selector('.dwr', timeout=8000); await pg.wait_for_timeout(1900); await shot('3cards')
             if g: await pg.touchscreen.tap(*g); await pg.touchscreen.tap(*f)
-            ok('카드 중 상점·대장간 안 눌림', s0 == await pg.evaluate(ST) and bool(await pg.query_selector('.modal.chrw')))
+            ok('카드 중 상점·대장간 안 눌림', s0 == await pg.evaluate(ST) and bool(await pg.query_selector('.dwr')))
             for i in range(10):
                 if await pg.evaluate("Core.S.chRw.done"): break
                 await pg.tap(f'[data-chc="{i}"]'); await pg.wait_for_function("document.querySelector('#cx').hidden", timeout=15000)
