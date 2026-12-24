@@ -2038,7 +2038,10 @@ function fateTake() { const f = S.fate && S.fate.length ? S.fate.shift() : null;
 // 피리: 일반 적 n 마리가 나올 때, 지금까지 그 레인으로 간 수가 절반 이하면 이번 것도 그 레인으로 (처음부터 끝까지 절반). 보스와 보스가 부르거나 갈라진 적·호위대는 그대로
 function fluteTurn(wv, n) { const c = wv.flC || (wv.flC = [0, 0]), on = c[0] * 2 <= c[1]; c[1] += n; if (on) c[0] += n; return on; }
 // 기지가 피해를 입는 순간: 항아리가 모두 깨짐
-function jarBreak() { let n = 0; for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 'i' && S.inv[i].id === 'jar') { S.inv[i] = null; n++; } if (n) antNote({ k: 'jar', n }); }
+function jarBreak(x) {   // x: 맞은 자리 (화면 연출 jarx 용, lv = 깨진 항아리마다 자란 단계)
+  const lv = []; for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 'i' && S.inv[i].id === 'jar') { lv.push(jarLv(S.inv[i])); S.inv[i] = null; }
+  if (lv.length) { antNote({ k: 'jar', n: lv.length }); fx({ k: 'jarx', d: 1, x, lv }); snd('jcrash'); }
+}
 // 웨이브를 막은 뒤 (nw: 넘어간 웨이브 수, 도전 웨이브는 3): 갖고 있는 골동품마다 한 웨이브씩. 골동품이 없으면 난수를 쓰지 않는다
 function antWave(nw) {
   for (let i = 0; i < S.inv.length; i++) {
@@ -5797,7 +5800,7 @@ function step(dt) {
       if (S.prep) S.lkW = S.wt;               // 배속 추천: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
       const d0 = S.wr ? S.wr.d : 0;
       if (S.wr && !S.wr.done) S.wr.d += dmg;  // 이번 웨이브 기록: 받은 피해
-      if (S.pipe) jarBreak();                 // 봉인된 항아리 (T68d)
+      if (S.pipe) jarBreak(e.x);               // 봉인된 항아리 (T68d)
       if (bs.clean && !(d0 > 0) && dmg > 0) bdirty();   // 무결점 훈장: 이번 웨이브 첫 피해에 보너스가 꺼진다
       S.hitFlash = 0.3;
       fx({ k: 'leak', d: 0.5, x: e.x, n: dmg });

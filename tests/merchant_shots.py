@@ -71,7 +71,7 @@ async def main():
             # 보자기: 황금 티켓을 올리면 넘침 (돌려받지 못함 표시)
             await tap('[data-mcg="b"]'); await tap('[data-mci="3"]', 700); await shot('bundle'); await same('[data-act=mcGo]', y0, '넘친 값')
             check(await ev("/돌려받지/.test(document.querySelector('.mc-ov').innerText)&&!document.querySelector('[data-act=mcGo]').classList.contains('off')"), f'{th}: 넘친 값 알림, 바꾸기 켜짐')
-            await tap('[data-act=mcGo]', 500); await same('[data-act=mcGo]', y0, '보자기를 푼 뒤'); await shot('bundle_open')
+            await tap('[data-act=mcGo]', 3000); await same('[data-act=mcGo]', y0, '보자기를 푼 뒤'); await shot('bundle_open')   # 푸는 연출 (T68-그림3, 최대 약 2.5초) 뒤
             check(await ev("Core.S.mc.b.done===1&&!Core.S.inv.some(o=>o&&o.kind==='t')&&!!document.querySelector('.mcg.bd .mc-got')"), f'{th}: 보자기를 풀면 나온 것이 보임')
             # 이어하기: 다시 열어도 상인과 바꾼 기록이 남음
             await tap('[data-act=mcNo]'); await ev("window.dispatchEvent(new Event('pagehide'));document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(2300)
@@ -135,7 +135,7 @@ async def main():
             check(await ev("!!document.querySelector('.sm-pv.sm-risk')&&/무작위/.test(document.querySelector('.sm-pv').innerText)&&/무작위로 올리기/.test(document.querySelector('[data-act=smGo]').innerText)&&!!document.querySelector('[data-sma=\"1|0\"][disabled]')"), f'{th}: 위험: 미리 보기·버튼에 무작위, 영웅 증강은 막힘')
             await tap('[data-smj=form]'); await tap('[data-smw="0"]'); await same('[data-act=smGo]', y0, '형태 바꾸기'); await shot('sm_form'); wins['smith'] = fs[-1]
             check(await ev("/→/.test(document.querySelector('.sm-pv').innerText)&&!!document.querySelector('[data-smw=\"1\"][disabled]')"), f'{th}: 형태: 지금 → 바뀔 형태, 진화 전 무기는 막힘')
-            await tap('[data-act=smGo]', 800); await shot('sm_form_sk')
+            await tap('[data-act=smGo]', 2000); await shot('sm_form_sk')
             check(await ev("Core.S.slots[0].form===1&&!Object.keys(Core.S.slots[0].sk).length&&Core.S.gold===2700&&Core.S.mc.done==='form'&&!!document.querySelector('.modal.skm')"), f'{th}: 형태를 바꾸면 재화 300, 스킬 창이 이어서 뜸')
             await pg.wait_for_timeout(600); await tap('[data-act=skClose]', 400); await shot('sm_done')
             check(await ev("/오늘 작업은 끝났습니다/.test(document.querySelector('.modal.mc.sm').innerText)&&!!document.querySelector('[data-act=smSk]')"), f'{th}: 스킬 창을 닫으면 장인 창 (끝, 스킬 찍기 버튼)')
@@ -153,14 +153,14 @@ async def main():
             await ev("window.dispatchEvent(new Event('pagehide'));document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(2300)
             await pg.reload(); await pg.wait_for_timeout(900); await tap('[data-act=resume]', 600)
             opts = await ev("Core.S.mc&&Core.S.mc.pend?Core.S.mc.pend.opts:null"); check(bool(opts) and len(opts) == 3, f'{th}: 이어하기에도 후보가 남음 {opts}')
-            await tap('#prepBar .wr-mc', 400); await tap('[data-smo="1"]'); await shot('sm_part_sel'); await tap('[data-act=smPick]', 400); await shot('sm_part_done')
+            await tap('#prepBar .wr-mc', 400); await tap('[data-smo="1"]'); await shot('sm_part_sel'); await tap('[data-act=smPick]', 2000); await shot('sm_part_done')
             check(bool(opts) and await ev(f"Core.S.inv[5]&&Core.S.inv[5].id==='{opts[1] if opts else ''}'&&Core.S.inv[5].g===1&&Core.S.mc.done==='part'"), f'{th}: 고른 파츠가 원래 칸에')
             await tap('[data-act=mcNo]')
             # 맞바꾸기: 다른 두 무기에서 하나씩
             await ev(f"({SM})(['aswap'])"); await pg.wait_for_timeout(300); await tap('#prepBar .wr-mc', 400)
             await tap('[data-smj=aswap]'); await tap('[data-sma="0|1"]'); await tap('[data-sma="1|0"]'); await shot('sm_swap')
             check(await ev("/⇄/.test(document.querySelector('.sm-pv').innerText)"), f'{th}: 맞바꾸기 미리 보기')
-            await tap('[data-act=smGo]', 400); check(await ev("Core.S.slots[0].augs[1].id==='a_crit'&&Core.S.slots[1].augs[0].id==='a_rate'"), f'{th}: 맞바꿈'); await tap('[data-act=mcNo]')
+            await tap('[data-act=smGo]', 2000); check(await ev("Core.S.slots[0].augs[1].id==='a_crit'&&Core.S.slots[1].augs[0].id==='a_rate'"), f'{th}: 맞바꿈'); await tap('[data-act=mcNo]')
             # 통장 줄이 있어도 자리가 모자라면 작아지거나 줄만 (겹치지 않음)
             await ev("(()=>{const S=Core.S;S.pacts.push('interest');S.bank=300;S.mc=Object.assign({},S.mc,{done:'',seen:0});S.invDirty=true})()"); await pg.wait_for_timeout(1500); g = await ev(GUEST); await shot('rest_bank')
             check(g[1] <= 0 and g[2] == 0 or not g[0], f'{th}: 통장 줄과 함께 {g}')

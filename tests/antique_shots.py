@@ -180,7 +180,7 @@ async def main():
                 await pick(id_); check(await ev("!document.querySelector('[data-act=useItem]')&&!!document.querySelector('[data-act=dropItem]')&&!document.querySelector('[data-act=meltOne]')"), f'{th}: {id_} 는 저절로 (사용 버튼 없음)'); await pick(id_)
             # 거울
             await use('twin'); await fit('twin'); check(await ev("!!document.querySelector('[data-aqs=\\'12\\'][disabled]')"), f'{th}: 특별 파츠는 복제 못 함'); await tap('[data-act=aqOk]'); check(await ev("Core.S.inv.some(o=>o&&o.id==='twin')&&/고르세요/.test(document.querySelector('#toast').innerText)"), f'{th}: 고르기 전에는 안 씀')
-            await tap("[data-aqs='10']"); await fit('twin_sel'); await tap('[data-act=aqOk]'); await shot('twin_done')
+            await tap("[data-aqs='10']"); await fit('twin_sel'); await tap('[data-act=aqOk]', 2600); await shot('twin_done')
             check(await ev("Core.S.inv.filter(o=>o&&o.id==='heat'&&o.g===3).length===2&&Core.S.inv.some(o=>o&&o.cp)&&!!document.querySelector('[data-act=dropItem]')&&!document.querySelector('[data-act=meltOne]')&&!document.querySelector('[data-act=promote]')&&/복제품/.test(document.querySelector('#fInfo').innerText)"), f'{th}: 복제품: 분해·승급 버튼 없음, 버리기만')
             # 가면
             await use('mask'); await fit('mask'); await tap("[data-aqs='\"elite\"']"); await fit('mask_sel'); await tap('[data-act=aqOk]'); check(await ev("Core.S.mask==='elite'&&!!document.querySelector('.wr-ft')"), f'{th}: 가면'); await shot('mask_row')
@@ -196,7 +196,7 @@ async def main():
             # 상인 줄·통장 줄까지 있을 때
             await ev("(()=>{const S=Core.S;S.pacts=['interest'];S.bank=300;Core.test.merchant('antique');S.invDirty=true})()"); await pg.wait_for_timeout(1500); r = await ev(CARD); check(r[0], f'{th}: 줄이 모두 있는 정비 카드 {r}'); await shot('row_max'); await ev("(()=>{const S=Core.S;S.pacts=[];S.mc=null;S.invDirty=true})()"); await pg.wait_for_timeout(300)
             # 항아리 열기
-            await use('jar'); await fit('jar'); await tap('[data-act=aqNo]'); check(await ev("Core.S.inv.some(o=>o&&o.id==='jar')"), f'{th}: 더 두기'); await use('jar'); await tap('[data-act=aqOk]'); await fit('jar_open'); check(await ev("!Core.S.inv.some(o=>o&&o.id==='jar')"), f'{th}: 항아리를 엶'); await tap('[data-act=boxNo]')
+            await use('jar'); await fit('jar'); await tap('[data-act=aqNo]'); check(await ev("Core.S.inv.some(o=>o&&o.id==='jar')"), f'{th}: 더 두기'); await use('jar'); await tap('[data-act=aqOk]', 2800); await shot('jar_open'); check(await ev("!Core.S.inv.some(o=>o&&o.id==='jar')&&document.querySelector('#vlt').hidden&&!!document.querySelector('#fInfo')"), f'{th}: 항아리를 엶 (연출 뒤 나온 물건의 설명, T68-그림3)'); await tap('.cell.sel', 300)
             # 도전 창을 거절: 보통 웨이브, 초대장은 남음. 준비 시간에 레인이 보임
             see = await ev("Core.fateSee()[0]"); await go(); check(await ev("Core.chalOpen()"), f'{th}: 초대장으로 도전 창'); await pg.wait_for_timeout(900); await shot('dare')
             await ev("Core.chalAnswer(false)"); await pg.wait_for_timeout(500); await shot('ready'); check(await ev(f"!Core.S.ch&&Core.S.inv.some(o=>o&&o.id==='invite')&&Core.S.wave.v==='{see['v']}'&&Core.S.wave.fl===3&&/그대로/.test(document.querySelector('#toast').innerText)"), f'{th}: 거절해도 초대장이 남고 가면·피리는 그 웨이브에')

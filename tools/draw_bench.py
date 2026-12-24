@@ -21,6 +21,7 @@
      DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것
      DRAW_TEAM=rail DRAW_SIDE=full DRAW_HOP=1 python tools/draw_bench.py paper next/index.html none none none   # 저격포: 꺾이는 탄, 부러진 모서리 (T53c-그림)
      DRAW_WVA=1 python tools/draw_bench.py paper next/index.html none none none   # 웨이브 중 골동품 (T68e): 짚 인형, 허수아비 둘, 돌 아군 여덟, 빛줄기와 부서지는 돌. DRAW_FLUTE=1 은 준비 시간의 피리 레인 (T68d), DRAW_TMAP=1 은 보물 지도 임무 표시 셋 (T68f. 같은 html 을 이 변수 없이 잰 것과 비교)
+     DRAW_HATCH=1 python tools/draw_bench.py paper next/index.html none none none   # 알 부화와 항아리 깨짐 (T68-그림3): 쉬지 않고 되풀이
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
 import asyncio, os, pathlib, sys
@@ -156,6 +157,9 @@ window.__game = {'''
               for (let k = 0; k < 4; k++) L.push({ ty: k % 2 ? 'split' : 'summon', x: 60 + 110 * k, y: H * .75, u: 1, hp: 1, h0: 1, r: k % 2 ? 33 : 13, sp: 0, wt: 0, w0: 0, t: 0, kid: 1, b: k * .2 });
               Core.step = (dt) => { S.fa = null; o(dt); S.fa = { sc: [1, 3].map((k) => (S._sc = S._sc || {})[k] || (S._sc[k] = { k, hp: 90, b: 0, ht: 0 })), al: L }; for (const c of S.fa.sc) c.ht = S.t; let n = 0; for (const e of S.enemies) if (n++ < 6) e.hdT = S.t;
                 a += dt; while (a >= .7) { a -= .7; j++; S.fx.push({ k: 'dollx', d: .7, t: .7, x: 100 + j * 97 % 300, y: 120, r: 50, c: ['ru', 'sl', 'gh', 'st', 'jb'][j % 5], u: 2 }, { k: 'stx', d: .9, t: .9, x: 60 + j * 83 % 380, y: H * .5, r: j % 2 ? 84 : 33, ty: 'giant', kid: j % 2 ? 0 : 1, sd: j * .37 % 1 }); } }; }''')
+        if os.environ.get('DRAW_HATCH'):        # T68-그림3: 알 둘이 쉬지 않고 부화하고(0.9초 뒤 일어서서 0.6초), 1초마다 항아리 둘이 깨진다 (실제로는 한 웨이브에 한두 번. 기준 html 은 항아리를 그리지 않음)
+            await pg.evaluate('''() => { const S = Core.S, H = Core.H, E = Core.ANT.egg.ty, o = Core.step, mk = (j) => { const ty = ['giant', 'charge', 'split', 'summon'][j % 4]; return { ty, x: j % 2 ? 340 : 140, y: H - 60, u: 1, hp: 1, h0: 1, r: E[ty].r, sp: 0, wt: .9, w0: .9, t: 1e9, kid: 0, b: S.t }; }; let j = 0, L = [mk(j++), mk(j++)], a = 0, q = 0;
+              Core.step = (dt) => { S.fa = null; o(dt); a += dt; q += dt; for (const g of L) if (g.wt > 0) g.wt -= dt; if (a >= 1.5) { a = 0; L = [mk(j++), mk(j++)]; } S.fa = { sc: [], al: L }; while (q >= 1) { q -= 1; S.fx.push({ k: 'jarx', d: 1, t: 1, x: 100 + j * 97 % 300, lv: [2, 4] }); } }; }''')
         if os.environ.get('DRAW_FLUTE'):        # T68d: 준비 시간의 피리 레인 (준비 시간에 머묾. 기준 html 도 같은 장면에서 레인만 없음)
             await pg.evaluate('() => { const o = Core.step, S = Core.S; S.wave.fl = 2; Core.step = (dt) => { S.prep.rdy = 1e6; o(dt); }; S.prep.rdy = 1e6; }')
         if os.environ.get('DRAW_TMAP'):         # T68f: 보물 지도의 임무 표시 셋 (이은 블록 수가 초당 열 번 바뀌게: 실제보다 잦음)
