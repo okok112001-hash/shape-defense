@@ -1590,13 +1590,12 @@ function scene(type, lines, secs, opt) {
     assert(S2.kills > 0 && !S2.kl && S2.lkW == null, '예전 방식은 기록 없음');
   }
   ok('배속 추천 (T13d): 100강이면 웨이브 20초에 뜸, 기지 피해·느린 처치·정비 중이면 안 뜸, 예전 방식은 없음');
-  // (j) 무기 교체 (T13f): 진화 전·30강 이상·정비 때만, 비용 재화 500 고정, 강화 −10, hi = 새 단계, 파츠 유지,
-  //     증강은 비우고 새 단계 ÷ 5 번(5, 10, … 단계 기준) 차례로 다시 고른다. 고르는 동안 웨이브 시작·다른 일 안 됨, 저장·불러오기에도 이어짐
+  // (j) 무기 교체 (T13f): 진화 전·30강 이상·정비 때만, 비용 재화 500 고정. 무기 종류만 바뀌고 강화·파츠·증강은 그대로, 기록만 0부터
   {
     const SW = Core.SWAP, S = pipe(5); Core.step(DT); Core.test.addTime(450);
     const toRest = (S) => { S.wt = S.wave.t0 + P.spawnT; S.wave.bq = []; S.pendingBoss = null; S.enemies = []; Core.step(DT); assert.strictEqual(S.prep.phase, 'rest'); };
     const w = S.slots[0], to = WEAPON_IDS.find((t) => t !== w.type);
-    assert.deepStrictEqual([SW.lv, SW.loss, SW.cost], [30, 10, 500]);
+    assert.deepStrictEqual([SW.lv, SW.cost], [30, 500]);
     w.lv = 29; Core.dirty(w); assert.strictEqual(Core.canSwap(0, to).reason, 'lv', '29강은 안 됨');
     w.lv = 33; w.hi = 35; Core.dirty(w); assert.strictEqual(Core.canSwap(0, to).reason, 'busy', '웨이브 중에는 안 됨');
     toRest(S); S.gold = 1e9;
@@ -1609,44 +1608,17 @@ function scene(type, lines, secs, opt) {
     S.gold = 1e9; S.slots[2].lv = 100; Core.dirty(S.slots[2]); assert(Core.evolve(2, 0).ok); assert.strictEqual(Core.canSwap(2, to).reason, 'evo', '진화한 무기는 안 됨');
     S.gold = cost - 1; assert.strictEqual(Core.canSwap(0, to).reason, 'gold', '재화가 모자라면 안 됨');
     S.gold = cost + 7; w.parts = [{ id: 'dmg', g: 2 }, null, { id: 'crit', g: 1 }]; w.augs = [{ id: 'a_dmg', g: 3 }, null, null]; w.kills = 9; Core.dirty(w);
-    const parts = JSON.stringify(w.parts), r = Core.swapWeapon(0, to), v = S.slots[0];
-    assert(r.ok && r.lv === 23 && r.n === 2 && r.from === w.type && r.type === to, JSON.stringify(r));
+    const parts = JSON.stringify(w.parts), augs = JSON.stringify(w.augs), r = Core.swapWeapon(0, to), v = S.slots[0];
+    assert(r.ok && r.lv === 33 && r.from === w.type && r.type === to, JSON.stringify(r));
     assert.strictEqual(S.gold, 7, '재화가 빠짐');
-    assert(v !== w && v.type === to && v.lv === 23 && v.hi === 23 && !v.evo && !v.kills && !v.dealt, '종류만 바뀌고 강화 −10, hi = 새 단계, 기록은 0부터');
+    assert(v !== w && v.type === to && v.lv === 33 && v.hi === 35 && !v.evo && !v.kills && !v.dealt, '종류만 바뀜, 기록은 0부터');
     assert.strictEqual(JSON.stringify(v.parts), parts, '파츠는 그대로');
-    assert(v.augs.every((a) => !a), '증강은 비움');
-    const got = []; S.slots[1].lv = 30; Core.dirty(S.slots[1]);
-    for (let i = 0; i < 10 && S.pendingAug; i++) {
-      const pa = S.pendingAug; got.push(pa.q.join('/') + '@' + pa.lv);
-      assert(pa.slot === 0 && pa.options.length === 3 && pa.options.every((o) => Core.AUG_POOL[to].indexOf(o.id) >= 0), '새 무기의 증강 풀에서');
-      assert(!Core.prepGo() && S.prep.phase === 'rest', '고르는 동안 웨이브 시작 안 됨');
-      assert.strictEqual(Core.canSwap(1, to).reason, 'busy'); assert.strictEqual(Core.upgrade(1).reason, 'busy');
-      if (i === 1) assert(Core.skipAug(), '건너뛰기는 그 번만'); else assert(Core.chooseAug(0, 0).ok);
-    }
-    assert.deepStrictEqual(got, ['1/2@10', '2/2@20'], '고르는 횟수와 번마다의 단계 ' + got);
-    assert(!S.pendingAug && !S.augQ && v.augs.some(Boolean), '다 고르면 끝');
-    S.cheat.succ = true; S.gold = 1e9; for (let L = 24; L < 30; L++) { Core.upgrade(0); assert(v.lv === L && !S.pendingAug); } Core.upgrade(0); assert(v.lv === 30 && S.pendingAug && S.pendingAug.lv === 30 && !S.pendingAug.q, '다시 올리면 새 단계 위에서 증강');
-    Core.skipAug(); S.cheat.succ = false;
-    // 100강 → 90강: 9번. 중간에 저장·불러오기, 현자의 눈(건너뛸 수 없음)
-    const u = S.slots[3]; u.lv = 100; u.hi = 100; Core.dirty(u); S.gold = 1e9;
-    assert(Core.swapWeapon(3, to).ok && Core.S.pendingAug.q.join() === '1,9');
-    Core.chooseAug(0, 0); Core.chooseAug(0, 0);
-    Core.setState(JSON.parse(JSON.stringify(Core.S))); let T2 = Core.S;
-    assert(T2 !== S && T2.pendingAug.q.join() === '3,9' && T2.augQ.k === 3, '저장·불러오기 뒤에도 이어짐');
-    const cp = JSON.parse(JSON.stringify(T2)); cp.pendingAug = null; Core.setState(cp); T2 = Core.S;
-    assert(T2.pendingAug.q.join() === '4,9' && T2.pendingAug.lv === 40, '고르던 것이 사라진 저장이면 다음 차례부터');
-    T2.pacts.push('sage'); assert(!Core.skipAug() && T2.pendingAug.q.join() === '4,9', '현자의 눈: 건너뛸 수 없음'); T2.pacts.pop();
-    const lvs = [];
-    for (let i = 0; i < 30 && T2.pendingAug; i++) { lvs.push(T2.pendingAug.lv); Core.chooseAug(0, 0); }
-    assert.deepStrictEqual(lvs, [40, 50, 60, 70, 80, 90], '90강까지 10강마다 ' + lvs);
-    assert(!T2.pendingAug && !T2.augQ && T2.slots[3].lv === 90 && Core.prepGo(), '다 고르면 다음 웨이브');
-    // 고르는 중에 무기가 사라지면 차례가 끝난다 (ui 는 그때 skipAug(true))
-    toRest(T2); const x = T2.slots[4]; x.lv = 40; Core.dirty(x); T2.gold = 1e9; assert(Core.swapWeapon(4, to).ok && T2.augQ);
-    T2.slots[4] = null; Core.skipAug(true); assert(!T2.pendingAug && !T2.augQ, '무기가 사라지면 차례 끝');
+    assert.strictEqual(JSON.stringify(v.augs), augs, '증강은 그대로');
+    assert(!S.pendingAug, '증강을 다시 고르지 않음');
     // 예전 방식(정비 없음, 도구)에서는 교체 없음
     Core.seed(3); Core.newGame(520); const S3 = Core.S; S3.slots[2].lv = 50; S3.gold = 1e9; assert.strictEqual(Core.canSwap(2, 'laser').reason, 'busy', '예전 방식은 교체 없음');
   }
-  ok('무기 교체 (T13f): 진화 전·30강·정비 때만, 비용 500, 강화 −10, hi, 파츠 유지, 증강 새 단계÷10번(단계별), 저장·불러오기, 건너뛰기');
+  ok('무기 교체 (T13f): 진화 전·30강·정비 때만, 비용 500, 무기 종류만 바뀜 (강화·파츠·증강 그대로)');
   // (k) 연결 모드는 보스 보상에서 무기가 나오지 않는다 (교체로만). 보스 보상은 황금 티켓 4% · 파츠 96%. 예전 방식(도구)은 그대로 무기가 나온다
   {
     const count = (S, f, N) => { const c = {}; for (let i = 0; i < N; i++) { const k = f(); c[k] = (c[k] || 0) + 1; } return c; };

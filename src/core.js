@@ -1065,7 +1065,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   if (S.mc && S.mc.id === 'barter') { for (const o of S.mc.g) if (o.k === 'p' && !PARTS[o.id]) o.done = 1; if (S.mc.b.item.kind === 'p' && !PARTS[S.mc.b.item.id]) S.mc.b.done = 1; }   // 없어진 파츠는 바꿀 수 없게
   if (S.mcMet && !Array.isArray(S.mcMet)) S.mcMet = [];
   antFix();   // 골동품 (T68d)
-  if ((S.augQ || S.bAugN) && !S.pendingAug) augNext();   // 무기 교체 뒤 증강 다시 고르기가 남아 있으면 이어서
+  if (S.bAugN && !S.pendingAug) augNext();
   if (S.pipe) for (let i = 0; i < S.inv.length; i++) {   // 예전 저장(연결 모드)의 인벤토리 무기: 빈 칸에 장착하고, 남는 것은 그 값만큼 게이지로 (한 번만 일어나는 정리)
     const it = S.inv[i]; if (!it || it.kind !== 'w') continue;
     const k = S.slots.findIndex((w, j) => !w && !isClosed(j));
@@ -1351,7 +1351,7 @@ function stockOut(n, rg, keep) {
 function shopBan() { return hasPact('relic') && S.rlB != null && S.wn < S.rlB; }   // 유물 거래: 상점을 못 쓰는 동안
 // 지금 상점을 쓸 수 있나. 반환: '' 또는 이유 (판이 없는 예전 방식(도구)은 정비가 없어 늘 됨)
 function shopNo() {
-  if (!S || !S.shop || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP) return 'busy';
+  if (!S || !S.shop || S.over || S.pendingAug || S.pendingPact || S.fcP) return 'busy';
   if (S.prep && (S.prep.phase !== 'rest' || chalOpen() || (S.chRw && !S.chRw.done))) return 'busy';
   return shopBan() ? 'ban' : '';
 }
@@ -1544,7 +1544,7 @@ function itemBlock(i, arg) {
   if (!it || it.kind !== 'i' || !ITEMS[it.id]) return 'none';
   if (ITEMS[it.id].wv) return faNo(it, arg);                                         // 웨이브 중에 쓰는 골동품 (T68e)
   if (P ? P.phase !== 'rest' : !BOXES[it.id]) return 'busy';                          // 정비 때만. 예전 방식(도구)은 정비가 없어 금고만 연다
-  if (S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
+  if (S.over || S.pendingAug || S.pendingPact || S.fcP || chalOpen() || (S.chRw && !S.chRw.done)) return 'busy';
   if (it.id === 'stone') return 'part';                                            // 파츠 쪽에서 쓴다 (promote)
   if (ITEMS[it.id].ant) return antNo(it, i, arg);                                   // 골동품 (T68d)
   if (it.id === 'deal') return bossSetBy() || (PACT_IDS.some((id) => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])) ? '' : 'none');
@@ -1686,7 +1686,7 @@ function mcRoll() {
 }
 // 지금 상인과 거래할 수 있나: '' 또는 'busy' (정비 때만, 다른 창을 고르는 중이 아닐 때)
 function mcNo() {
-  if (!S || !S.mc || S.mc.away || !S.prep || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP || S.crP) return 'busy';
+  if (!S || !S.mc || S.mc.away || !S.prep || S.over || S.pendingAug || S.pendingPact || S.fcP || S.crP) return 'busy';
   return S.prep.phase !== 'rest' || chalOpen() || (S.chRw && !S.chRw.done) ? 'busy' : '';
 }
 // 물물교환. gi: 상인의 물건 번호 (보자기는 'b'), off: 낼 물건 [[인벤토리 칸, 수], …].
@@ -2536,10 +2536,8 @@ function skipAug(force) { if (!force && hasPact('sage')) return false; S.pending
 
 /* ---------- 무기 교체 (T13f, 연결 모드) ---------- */
 // 정비 때 진화하지 않은 lv 강 이상 무기를 재화를 내고 다른 종류로 바꾼다 (지금과 다른 종류 모두, 이미 장착한 종류도 된다).
-// 새 무기(newWeapon)에 강화 단계 −loss 와 파츠를 옮긴다 (맞지 않는 파츠는 플레이어가 옮긴다). 처치·피해 기록은 새 무기라 0부터.
-// 증강은 비우고, 새 단계까지 augEvery 강마다(10, 20, …) 그 단계 기준의 rollAugs 로 차례로 다시 고른다 (보통으로 그 단계까지 올린 무기와 기대값이 같다).
-// hi = 새 단계라 다시 올리면 그 위에서 증강을 받는다. 비용은 재화 고정 cost (사용자 결정 2026-11-28)
-const SWAP = { lv: 30, loss: 10, cost: 500 };   // cost 3000 -> 500 (T53b2: 재화 고정. 예전 30강 즈음(웨이브 7)의 웨이브 재화 0.5개치 그대로)
+// 무기 종류만 바뀐다: 강화 단계·파츠·증강은 그대로 (맞지 않는 파츠는 플레이어가 옮긴다). 처치·피해 기록은 새 무기라 0부터
+const SWAP = { lv: 30, cost: 500 };
 function swapCost() { return SWAP.cost; }
 function canSwap(slot, type) {
   const w = S && S.slots[slot];
@@ -2547,7 +2545,7 @@ function canSwap(slot, type) {
   if (!w) o.reason = 'none';
   else if (w.evo) o.reason = 'evo';
   else if (w.lv < SWAP.lv) o.reason = 'lv';
-  else if (!S.prep || S.prep.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.pendingPact || S.fcP) o.reason = 'busy';   // 정비 때만
+  else if (!S.prep || S.prep.phase !== 'rest' || S.over || S.pendingAug || S.pendingPact || S.fcP) o.reason = 'busy';   // 정비 때만
   else if (type != null && (type === w.type || WEAPON_IDS.indexOf(type) < 0)) o.reason = 'type';
   else if (o.have < o.cost) o.reason = 'gold';
   else o.ok = true;
@@ -2556,29 +2554,19 @@ function canSwap(slot, type) {
 function swapWeapon(slot, type) {
   if (type == null) return { ok: false, reason: 'type' };
   const c = canSwap(slot, type); if (!c.ok) return c;
-  const old = S.slots[slot], lv = old.lv - SWAP.loss, w = newWeapon(type);
+  const old = S.slots[slot], w = newWeapon(type);
   payGold(c.cost);
-  w.lv = lv; w.hi = lv; w.parts = old.parts;
+  w.lv = old.lv; w.hi = old.hi; w.parts = old.parts; w.augs = old.augs;
   S.slots[slot] = w; S.slotDirty = true; S.invDirty = true;
   magFix();   // 말굽자석 (T68f)
-  const n = Math.floor(lv / CFG.augEvery);
-  if (n > 0) { S.augQ = { slot, type, n, k: 0 }; augNext(); }
-  return { ok: true, cost: c.cost, from: old.type, type, lv, n };
+  return { ok: true, cost: c.cost, from: old.type, type, lv: w.lv };
 }
-// 교체 뒤 증강 다시 고르기: 하나를 고르거나 건너뛸 때마다 다음 차례를 띄운다 (pendingAug.q = [몇 번째, 모두]). 차례는 S 에 있어 저장·불러오기에도 이어진다
+// 예전 저장에서 비운 기지 증강 (T33m): 지금 기지 단계까지의 augEvery 단계 기준으로 하나씩 다시 고른다
 function augNext() {
-  if (S.pendingAug) return;
-  const q = S.augQ;
-  if (!q) {   // 예전 저장에서 비운 기지 증강 (T33m): 지금 기지 단계까지의 augEvery 단계 기준으로 다시 고른다
-    if (S.bAugN > 0) { S.bAugN--; const lv = Math.max(CFG.augEvery, Math.floor(S.base.lv / CFG.augEvery) * CFG.augEvery); S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, lv) }; }
-    return;
-  }
-  const w = S.slots[q.slot];
-  if (!w || w.evo || w.type !== q.type || q.k >= q.n) { S.augQ = null; return; }
-  q.k++;
-  const lv = q.k * CFG.augEvery;
-  S.pendingAug = { slot: q.slot, lv, q: [q.k, q.n], options: rollAugs(w.augs, AUG_POOL[w.type], lv) };
-  if (q.k >= q.n) S.augQ = null;
+  if (S.pendingAug || !(S.bAugN > 0)) return;
+  S.bAugN--;
+  const lv = Math.max(CFG.augEvery, Math.floor(S.base.lv / CFG.augEvery) * CFG.augEvery);
+  S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, lv) };
 }
 
 /* ---------- 천칭의 거래 ---------- */
@@ -6174,7 +6162,7 @@ function spdTip() {
 // 웨이브 기록 (T16c): 정비 화면에 지난 웨이브의 걸린 시간(플레이 시간), 처치, 받은 재화(가진 재화의 차, 웨이브 중에는 쓸 곳이 없다), 받은 피해. 시작 때 값을 넣고 막을 때 차로 바꾼다
 function waveRec() { S.wr = { n: S.wn, t: playT(), k: S.kills, g: S.gold, d: 0, done: false }; }
 function prepGo() {   // 다음 웨이브 시작
-  const P = S && S.prep; if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.augQ || S.crP) return false;   // 증강을 고르는 중(무기 교체 뒤 차례 포함)에는 시작하지 않는다
+  const P = S && S.prep; if (!P || P.phase !== 'rest' || S.over || S.pendingAug || S.crP) return false;   // 증강을 고르는 중에는 시작하지 않는다
   if (S.chRw && !S.chRw.done) return false;                       // 도전 보상 카드를 다 고르기 전에는 시작하지 않는다 (증강처럼)
   S.chRw = null;
   if (S.chOff) { if (chalOpen()) return false; S.chOff.t = CHAL.wait; snd('dare'); return true; }   // 도전 제안이 있으면 먼저 묻는다 (chalAnswer 가 웨이브를 연다)
@@ -6541,7 +6529,7 @@ const test = {
   // 도전 제안 띄우기: 정비 때 바로 묻는다 (연속 수·간격 조건은 보지 않는다). ids: 넣을 조건 (모자라면 무작위로 채움). 반환: 제안 또는 null
   chal(ids) {
     const P = S && S.prep;
-    if (!testIdle() || !P || P.phase !== 'rest' || !S.m3 || S.augQ || (S.chRw && !S.chRw.done)) return null;
+    if (!testIdle() || !P || P.phase !== 'rest' || !S.m3 || (S.chRw && !S.chRw.done)) return null;
     S.chRw = null; S.chOff = { c: chalConds(subG(), Array.isArray(ids) ? ids : []), t: CHAL.wait }; S.chLast = true; snd('dare');
     return S.chOff;
   },

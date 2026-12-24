@@ -1958,7 +1958,7 @@ function fgSwap(w, k) {
   if (w.evo) return '';
   if (w.lv < C.SWAP.lv) return `<button type="button" class="btn fg-wide lock" disabled><span class="fl">교체</span><span class="fd">${C.SWAP.lv}강부터 다른 무기로<br>바꿀 수 있습니다</span></button>`;
   const c = C.canSwap(k);
-  return `<button type="button" class="btn fg-wide swb${c.reason === 'gold' ? ' off' : ''}" data-act="swOpen"><span class="fl">교체</span><span class="fd">다른 무기로 바꿉니다, 강화 −${C.SWAP.loss}<br>비용 <b>◆ ${fmtInt(c.cost)}</b></span></button>`;
+  return `<button type="button" class="btn fg-wide swb${c.reason === 'gold' ? ' off' : ''}" data-act="swOpen"><span class="fl">교체</span><span class="fd">다른 무기로 바꿉니다<br>비용 <b>◆ ${fmtInt(c.cost)}</b></span></button>`;
 }
 /* 무기 탭·기지 탭 카드: 파츠 한 줄(fgParts) + 수치 / 기록 표(fwTable). 이름·단계·증강 버튼은 위쪽 장면에 있다 (fgHead).
    증강 버튼(육각 보석을 세 쪽으로 나눈 문장, 쪽 = 증강 칸)을 누르면 카드 위에 증강 목록이 펼쳐진다 (augOpen) */
@@ -2023,10 +2023,10 @@ const ARCHS = (() => {                      // 아치 돌 20개: 왼쪽 아래�
   for (let i = legs - 1; i >= 0; i--) L.push(leg(1, i));
   return L;
 })();
-function archHtml(lit, was = 0) {          // was: 이만큼 켜져 있던 돌이 꺼진 자국 (무기 교체의 강화 −10)
+function archHtml(lit) {
   const HD = 'M92 154V66C92 54 104 34 118 22L126 0H248L256 22C270 34 282 54 282 66V154Z';
   return `<path fill="#262f4c" d="${HD}"/><path fill="#2f3a5b" d="M126 0H248L250.500 7H123.500Z"/><g fill="#2f3a5b">${BRK([[136, 10, 20], [214, 10, 22], [98, 72, 9], [267, 84, 9]])}</g><path fill="url(#scA)" d="M0 0H374V182H0Z"/>
-    <path fill="#0f1424" d="M103 154V98A84 84 0 0 1 271 98V154Z"/>${ARCHS.map((d, i) => `<path class="sc-st${i < lit ? ' on' : i < was ? ' was' : ''}" d="${d}"/>`).join('')}
+    <path fill="#0f1424" d="M103 154V98A84 84 0 0 1 271 98V154Z"/>${ARCHS.map((d, i) => `<path class="sc-st${i < lit ? ' on' : ''}" d="${d}"/>`).join('')}
     <path fill="url(#scI)" d="M127 154V98A60 60 0 0 1 247 98V154Z"/><g class="sc-fr"><path class="fl1" fill="#e8702a" d="${FIRE[0]}"/><path class="fl2" fill="#ffc65c" d="${FIRE[1]}"/></g><g class="sc-em">${[[142, 104], [160, 88], [214, 92], [232, 108], [198, 78], [175, 70]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1.2 + i % 3 * .4}" style="--i:${i}"/>`).join('')}</g>`;
 }
 const ANVIL2 = `<path fill="#5a3d30" d="M134 163H240V182H134Z"/><path fill="#7a5340" d="M134 163H240V168H134Z"/><path fill="#46526f" d="M134 172H240V177H134Z"/><g transform="translate(187 114) scale(.87) translate(-183 -114)"><path fill="#66749a" stroke="#0c101c" stroke-width="7" d="${ANVP}"/><path fill="#66749a" d="${ANVP}"/>
@@ -2341,23 +2341,23 @@ function fcHtml() {
     <div class="pv-acts"><button type="button" class="pv-ok${w ? '' : ' off'}" data-act="fcOk"${w ? '' : ' disabled'}>${w ? nm(w) + ' 보내기' : '무기를 고르세요'}</button></div></div>`;
 }
 /* ---------- 무기 교체 (T13f, 다시 그림 T73e) ----------
-   대장간 장면이 그대로 이어진다. 고르면 새 무기가 모루에 오르고, 지금 무기는 옆의 작업대로 내려오며, 깎인 강화만큼 아치 돌이 꺼진다.
+   대장간 장면이 그대로 이어진다. 고르면 새 무기가 모루에 오르고, 지금 무기는 옆의 작업대로 내려온다 (무기만 바뀌고 아치 돌은 그대로).
    아래는 고를 무기 · 고른 무기의 카드(이 무기 칸에서 본 공격 사거리, 지금 무기와 견준 능력 막대) · 달라지는 것 세 칸 · 버튼.
    고르기 전에는 지금 무기의 카드를 보여 주므로 무엇을 골라도 자리가 그대로다 */
 const swBad = (t) => (p) => !C.partOn(p.id, t) || (!!C.PARTS[p.id].area && !(C.WEAPONS[t].cap && !C.WEAPONS[t].capSk));   // 새 무기에는 안 맞는 파츠 (다는 것은 그대로지만 듣지 않는다)
 function swScene(w, t) {
   const tb = `<path fill="#6b4635" stroke="#0c101c" stroke-width="4.500" d="M302 137H310V163H302ZM344 137H352V163H344Z"/><path fill="#6b4635" d="M302 137H310V163H302ZM344 137H352V163H344Z"/><path stroke="#6b4635" stroke-width="3.500" d="M310 151H344"/><path fill="#a87350" stroke="#0c101c" stroke-width="4.500" d="M294 130H360V138H294Z"/><path fill="#a87350" d="M294 130H360V138H294Z"/><path fill="#cf9a6e" d="M294 130H360V133H294Z"/>`;   // 옆의 작업대
   const old = t ? `<g class="sw-old"><g transform="translate(${(327 - 187 * 0.76).toFixed(1)} ${(128.5 - 113 * 0.76).toFixed(1)}) scale(.76)">${sceneW(w.type)}</g></g>` : '';
-  return forgeRoom(archHtml(litOf(t ? w.lv - C.SWAP.loss : w.lv), litOf(w.lv)), `<g class="sc-rk" transform="translate(-4 -13)">${RACKL}</g>${tb}${old}${ANVIL2}<g class="sw-new">${sceneW(t || w.type)}</g>`);
+  return forgeRoom(archHtml(litOf(w.lv)), `<g class="sc-rk" transform="translate(-4 -13)">${RACKL}</g>${tb}${old}${ANVIL2}<g class="sw-new">${sceneW(t || w.type)}</g>`);
 }
 function swHtml() {
-  const S = C.S, w = S.slots[swK], c = C.canSwap(swK, swT), t = swT || w.type, d = C.WEAPONS[t], lv = w.lv - C.SWAP.loss, ok = !!swT && c.ok, short = c.have < c.cost;
-  const bad = swT ? swBad(swT) : null, nb = bad ? w.parts.filter((p) => p && bad(p)).length : 0, n = Math.floor(lv / C.CFG.augEvery), an = performance.now() - swAn < 500;
+  const S = C.S, w = S.slots[swK], c = C.canSwap(swK, swT), t = swT || w.type, d = C.WEAPONS[t], ok = !!swT && c.ok, short = c.have < c.cost;
+  const bad = swT ? swBad(swT) : null, nb = bad ? w.parts.filter((p) => p && bad(p)).length : 0, an = performance.now() - swAn < 500;
   return `<div class="modal swm${an ? ' an' + (swA1 ? ' an1' : '') : ''}" style="--wc:${d.color}">
-    <div class="scn fgs" style="--sc:${WC0[t]}">${swScene(w, swT)}<div class="wm-head"><span class="nm">무기 교체</span><span class="sc-g">◆ ${fmtInt(c.have)}</span><button type="button" class="x" data-act="swClose">뒤로</button></div>${sceneName(d.name, '+' + (swT ? lv : w.lv))}</div>
+    <div class="scn fgs" style="--sc:${WC0[t]}">${swScene(w, swT)}<div class="wm-head"><span class="nm">무기 교체</span><span class="sc-g">◆ ${fmtInt(c.have)}</span><button type="button" class="x" data-act="swClose">뒤로</button></div>${sceneName(d.name, '+' + w.lv)}</div>
     <div class="sw-g">${C.WEAPON_IDS.filter((x) => x !== w.type).map((x) => `<button type="button" class="sw-t${x === swT ? ' on' : ''}" data-swt="${x}" aria-pressed="${x === swT}" style="--wc:${C.WEAPONS[x].color}">${icon(x, 28)}<small>${C.WEAPONS[x].name}</small></button>`).join('')}</div>
     <div class="hwc"><div class="hwb">${wRangeSvg(t, swK, S.slots)}<div class="hwd"><div class="hwt"><b>${d.name}</b>${swT ? '' : '<small>지금 무기</small>'}</div><p>${PICK_DESC[t]}</p>${wStatCmp(t, swK, w.type)}</div></div></div>
-    <div class="sw-ch"><div><small>강화 <em>−${C.SWAP.loss}</em></small><b>+${w.lv} → +${lv}</b></div><div><small${nb ? ' class="dn"' : ''}>${nb ? `파츠 ${nb}개는 안 맞음` : '파츠는 그대로'}</small>${miniParts(w, bad)}</div><div><small>증강은 새로 고르기</small><span class="sw-em">${augEmblem(w.augs, 19)}${ARROW}${augEmblem([null, null, null], 19)}<b>${n}번</b></span></div></div>
+    <div class="sw-ch"><div><small>강화는 그대로</small><b>+${w.lv}</b></div><div><small${nb ? ' class="dn"' : ''}>${nb ? `파츠 ${nb}개는 안 맞음` : '파츠는 그대로'}</small>${miniParts(w, bad)}</div><div><small>증강은 그대로</small>${augEmblem(w.augs, 19)}</div></div>
     <button type="button" class="btn primary sw-ok${ok ? '' : short ? ' short' : ' off'}" data-act="swOk"${ok ? '' : ' disabled'}><span class="fl">${swT ? euRo(d.name) + ' 교체' : '무기를 고르세요'}</span><span class="fv"><small>${short ? `◆ ${fmtInt(c.cost - c.have)} 모자랍니다` : '비용'}</small><b>◆ ${fmtInt(c.cost)}</b></span></button></div>`;
 }
 /* ---------- 스킬 그림 ---------- */
@@ -2952,19 +2952,19 @@ function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
   return `<svg viewBox="0 0 24 24" width="${n}" height="${n}" style="overflow:visible" aria-hidden="true">${f && WEVO[t.type] ? evoArt(t.type, f - 1, WC0[t.type], 1) : wInk(t.type, WC0[t.type])}</svg>`;
 }
 function augPickHtml(pa, t, full) {
-  const q = pa.q, nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
+  const nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
   const card = (o, i) => {
     const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type);
     return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 46)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
   };
   return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:${col}">
-    <div class="agp-h">${augWho(pa, t, 46)}<h2>새 증강 선택${q ? ` <span class="aq">${q[0]}/${q[1]}</span>` : ''}</h2><p><b>${nm} +${pa.lv}</b> · 하나를 고르세요</p></div>
+    <div class="agp-h">${augWho(pa, t, 46)}<h2>새 증강 선택</h2><p><b>${nm} +${pa.lv}</b> · 하나를 고르세요</p></div>
     <div class="agp-c">${pa.options.map(card).join('')}</div>
     <div class="agp-n"><small>장착 중${full ? ' · 칸이 가득 차 하나를 빼야 합니다' : ''}</small><div>${t.augs.map((a) => `<span>${augGem(a, 26)}${a ? augName(a) : '빈 칸'}</span>`).join('')}</div></div>
     ${C.hasPact('sage') ? '<p class="cur">현자의 눈: 건너뛸 수 없습니다.</p>' : '<button type="button" class="btn" data-act="skipAug">건너뛰기</button>'}</div>`;
 }
 function augSetHtml(pa, t, o, needRep) {
-  const k = needRep ? (augRep >= 0 && t.augs[augRep] ? augRep : -1) : augSlotOf(t, o, -1), old = k >= 0 ? t.augs[k] : null, q = pa.q;
+  const k = needRep ? (augRep >= 0 && t.augs[augRep] ? augRep : -1) : augSlotOf(t, o, -1), old = k >= 0 ? t.augs[k] : null;
   const row = (a, i) => {
     const now = i === k ? o : a, tx = now ? `<span class="agx">${i === k ? '<small>새 증강</small>' : ''}<span class="nm g${now.g}">${augName(now)}</span><span class="ds">${fxHtml(C.augDesc(now))}</span></span>` : '<span class="agx no">빈 칸</span>';
     const cls = `ags${i === k ? ' new' : ''}${now ? '' : ' empty'}`, in_ = `<span class="agh">${augGem(now, 40)}</span>${tx}`;
@@ -2974,7 +2974,7 @@ function augSetHtml(pa, t, o, needRep) {
   const tray = tr ? `<div class="agy${k < 0 ? '' : ' out'}"><span class="agh">${augGem(tr, 40)}</span><span class="agx"><small>${k < 0 ? '새 증강' : '사라지는 증강'}</small><span class="nm g${tr.g}">${augName(tr)}</span><span class="ds">${fxHtml(C.augDesc(tr))}</span></span></div>` : '';
   const scene = forgeRoom(archHtml(litOf(pa.lv)), (pa.base ? PLINTH + CASTLE : ANVIL2 + sceneW(t.type, evN(t))) + '<path fill="#141a2c" d="M-80 154H1V182H-80Z"/><path stroke="#0c101c" stroke-width="2" d="M-80 154H1"/>').replace('0 0 374 182', '-58 46 374 122');   // 제목 자리만큼 장면을 오른쪽으로
   return `<div class="modal agw${performance.now() - augAn < 500 ? ' sw' : ''}" style="--wc:${pa.base ? '#7af0c1' : WC0[t.type]}">
-    <div class="scn">${scene}<div class="wm-head"><span class="nm">${needRep ? '뺄 증강 선택' : '증강 적용'}</span></div>${sceneName(pa.base ? '기지' : C.WEAPONS[t.type].name, '+' + pa.lv + (q ? ` <s>${q[0]}/${q[1]}</s>` : ''))}</div>
+    <div class="scn">${scene}<div class="wm-head"><span class="nm">${needRep ? '뺄 증강 선택' : '증강 적용'}</span></div>${sceneName(pa.base ? '기지' : C.WEAPONS[t.type].name, '+' + pa.lv)}</div>
     ${tray}
     <div class="agl">${t.augs.map(row).join('')}</div>
     ${pv ? `<div class="sdelta">${pv}</div>` : needRep && k < 0 ? '<div class="sdelta"></div>' : ''}
@@ -2982,9 +2982,9 @@ function augSetHtml(pa, t, o, needRep) {
 }
 function augHtml() {
   const S = C.S, pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
-  const full = t.augs.every(Boolean), q = pa.q;   // q: 무기 교체 뒤 다시 고르는 차례 [몇 번째, 모두] (T13f)
+  const full = t.augs.every(Boolean);
   if (augSkip) {
-    return askBox('skip', '건너뛰기', askTx(q ? '이번 증강만 받지 않고 건너뛸까요?' : '증강을 받지 않고 건너뛸까요?'), ['augBack', '뒤로'], ['skipOk', '건너뛰기', 'danger']);
+    return askBox('skip', '건너뛰기', askTx('증강을 받지 않고 건너뛸까요?'), ['augBack', '뒤로'], ['skipOk', '건너뛰기', 'danger']);
   }
   const o = augSel >= 0 ? pa.options[augSel] : null;
   return o ? augSetHtml(pa, t, o, full && !t.augs.some((a) => a.id === o.id)) : augPickHtml(pa, t, full);
@@ -6612,7 +6612,7 @@ function act(name) {
     case 'prepGo':
       if (mode !== 'play') return;
       if (tut && tut.st === 'end') { tutGo('fin'); Snd.play('pick'); return; }   // 튜토리얼: 웨이브 대신 끝 카드
-      if (!tut && S && S.prep && S.prep.phase === 'rest' && !S.pendingAug && !S.augQ && !(S.chRw && !S.chRw.done) && askList().length) { prepAsk = true; askMute = false; Snd.play('tap'); renderOverlay(); return; }   // 아직 할 수 있는 것이 있으면 한 번 묻는다
+      if (!tut && S && S.prep && S.prep.phase === 'rest' && !S.pendingAug && !(S.chRw && !S.chRw.done) && askList().length) { prepAsk = true; askMute = false; Snd.play('tap'); renderOverlay(); return; }   // 아직 할 수 있는 것이 있으면 한 번 묻는다
       if (C.prepGo()) { Snd.play('pick'); prepSync(); } return;
     case 'prepAskGo': askEnd(); renderOverlay(); if (mode === 'play' && C.prepGo()) { Snd.play('pick'); prepSync(); } return;
     case 'prepAskNo': askEnd(); Snd.play('tap'); renderOverlay(); return;
@@ -6790,7 +6790,7 @@ function act(name) {
       const k = swK, r = C.swapWeapon(k, swT);
       if (!r.ok) { if (r.reason === 'gold') say(`◆ ${fmtInt(r.cost - r.have)} 모자랍니다.`, true); return; }
       swK = -1; swT = null; fK = k; lastUp = { at: performance.now(), ok: true };   // 대장간의 그 무기 칩이 반짝인다
-      Snd.play('swap'); renderAll();            // 증강 다시 고르기 창이 이어서 뜬다
+      Snd.play('swap'); renderAll();
       return;
     }
     case 'evoOk': {

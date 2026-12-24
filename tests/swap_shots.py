@@ -1,6 +1,5 @@
 """무기 교체 (T13f) 검사와 캡처. 정비 시간에 대장간 무기 탭의 교체 버튼(30강 전 잠김, 진화한 무기는 없음),
-   교체 창(T73e: 지금과 다른 열 종류, 무엇을 골라도 자리 그대로, 그 무기 칸에서 본 사거리 그림, 안 맞는 파츠, 재화 모자람), 교체 뒤 증강 다시 고르기(10강마다: 23강이면 머리에 1/2, 2/2, 건너뛰기는 그 번만),
-   고르는 동안 다음 웨이브가 안 눌림, 끝나면 대장간으로 돌아옴, 바깥을 누르면 교체 창이 닫힘.
+   교체 창(T73e: 지금과 다른 열 종류, 무엇을 골라도 자리 그대로, 그 무기 칸에서 본 사거리 그림, 안 맞는 파츠, 재화 모자람), 교체해도 강화·파츠·증강 그대로, 끝나면 대장간으로 돌아옴, 바깥을 누르면 교체 창이 닫힘.
    실행 (저장소 루트, 먼저 python build.py): python tests/swap_shots.py [테마들 쉼표로, 기본 paper,navy] [가로 세로]
    결과: dist/swap/shot_<테마>_<가로>_<번호>.png, 실패하면 FAIL 줄과 종료 코드 1"""
 import asyncio, os, sys, pathlib
@@ -45,7 +44,7 @@ async def run(b, TH):
     await tap('[data-slot="0"]'); await tap('[data-slot="0"]')
     check(await has('.modal.fg') and await has('[data-act=swOpen]'), '33강: 교체 버튼')
     t = await ev("document.querySelector('[data-act=swOpen]').innerText")
-    check('강화 −10' in t and '비용' in t and '◆' in t and str(cost) in t.replace(',', ''), '교체 버튼에 강화 −10·비용 ◆ ' + t.replace('\n', ' '))
+    check('강화' not in t and '비용' in t and '◆' in t and str(cost) in t.replace(',', ''), '교체 버튼에 비용 ◆ ' + t.replace('\n', ' '))
     check(cost == 500, f'비용 500 ({cost})')
     order = await ev("[...document.querySelectorAll('.modal.fg > .btn, .fg-upr > .fg-up')].map(b=>b.dataset.act||'lock')")
     check(order[:2] == ['wup', 'swOpen'], f'강화 버튼 바로 아래 ({order})')
@@ -75,9 +74,9 @@ async def run(b, TH):
     await tap(f'[data-swt={to}]')
     check(await has(f'.sw-t.on[data-swt={to}]') and await has('.sw-ok.short') and '1 모자랍니다' in await ev("document.querySelector('[data-act=swOk]').innerText") and await ev("document.querySelector('[data-act=swOk]').disabled"), '재화가 모자라면 교체 못 함')
     tx = await ev("document.querySelector('.sw-ch').innerText")
-    check('강화 −10' in tx and '+33 → +23' in tx and '파츠는 그대로' in tx and '증강은 새로 고르기' in tx and '2번' in tx, '달라지는 것 세 칸 ' + tx.replace('\n', ' '))
+    check('강화는 그대로' in tx and '+33' in tx and '파츠는 그대로' in tx and '증강은 그대로' in tx, '달라지는 것 세 칸 ' + tx.replace('\n', ' '))
     lit = await ev("[document.querySelectorAll('.swm .sc-st.on').length,document.querySelectorAll('.swm .sc-st.was').length]")
-    check(lit == [4, 2], f'아치 돌: 23강 = 4개, 꺼진 돌 2개 {lit}')
+    check(lit == [6, 0], f'아치 돌: 33강 = 6개 그대로 {lit}')
     check(await fits('.modal.swm'), '교체 창이 화면 안에 다 보임')
     await shot('short')
     await ev(f"Core.S.gold={cost}+7")
@@ -104,33 +103,10 @@ async def run(b, TH):
     await ev("document.getElementById('overlay').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await pg.wait_for_timeout(150)
     check(not await has('.modal.swm') and await has('.modal.fg'), '바깥을 누르면 교체 창만 닫힘')
     await tap('[data-act=swOpen]'); await tap(f'[data-swt={to}]'); await tap('[data-act=swOk]')
-    check(await ev(f"Core.S.slots[0].type==={to!r} && Core.S.slots[0].lv===23 && Core.S.gold===7"), '교체: 종류, 23강, 재화 빠짐')
+    check(await ev(f"Core.S.slots[0].type==={to!r} && Core.S.slots[0].lv===33 && Core.S.gold===7"), '교체: 종류만, 33강 그대로, 재화 빠짐')
     check(await ev("JSON.stringify(Core.S.slots[0].parts)") == '[{"id":"heat","g":2},null,{"id":"lone","g":1}]', '파츠는 그대로')
-    # 증강 다시 고르기 1/2, 2/2 (2번째는 건너뛰기)
-    seen = []
-    for i in range(6):
-        if not await ev("!!Core.S.pendingAug"): break
-        await pg.wait_for_timeout(1100)
-        h = await ev("document.querySelector('#overlay h2').innerText")
-        seen.append(h.split()[-1])
-        if i == 0:
-            check('새 증강 선택' in h and await ev("Core.S.pendingAug.lv") == 10, '머리 ' + h)
-            await shot('aug1')
-            await ev("Core.S.prep.up=1"); await ev("document.querySelector('[data-act=prepGo]').click()"); await pg.wait_for_timeout(150)
-            check(await ev("Core.S.prep.phase") == 'rest' and await ev("!!Core.S.pendingAug"), '고르는 동안 다음 웨이브 안 됨')
-        if i == 1:
-            await tap('[data-act=skipAug]'); await pg.wait_for_timeout(450)
-            check('이번 증강만' in await ev("document.querySelector('#overlay .modal').innerText"), '건너뛰기 확인: 이번 증강만')
-            await tap('[data-act=skipOk]')
-        else:
-            await tap('[data-aug="0"]'); await pg.wait_for_timeout(450)
-            check(await has('[data-act=augOk]') and await has('.modal.agw'), f'적용 화면 {i + 1}')
-            await tap('[data-act=augOk]')
-        await pg.wait_for_timeout(200)
-    check(seen == ['1/2', '2/2'], f'차례 {seen}')
-    check(not await ev("!!Core.S.pendingAug") and await has('.modal.fg') and await ev("document.querySelector('.fg-chip.on').dataset.fw") == '0', '다 고르면 그 무기의 대장간')
-    na = await ev("Core.S.slots[0].augs.filter(Boolean).length")
-    check(1 <= na <= 3, f'증강 {na}개')
+    check(await ev("JSON.stringify(Core.S.slots[0].augs)") == '[{"id":"a_dmg","g":3},null,null]' and not await ev("!!Core.S.pendingAug"), '증강은 그대로, 다시 고르기 없음')
+    check(await has('.modal.fg') and await ev("document.querySelector('.fg-chip.on').dataset.fw") == '0', '교체하면 그 무기의 대장간')
     check(await ev(f"document.querySelector('.fg-name .nm').innerText.startsWith(Core.WEAPONS[{to!r}].name)"), '대장간에 새 무기 이름')
     await shot('done')
     await tap('[data-act=wclose]')
