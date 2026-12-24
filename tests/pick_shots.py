@@ -69,7 +69,7 @@ async def run(b, TH, first):
     if isinstance(sl, list): check(sl == r, f'{TH}: 무기 칸이 고른 순서 {sl}')
     await pg.wait_for_timeout(500); await shot('2_play')
     # 다시 열면 지난번 고른 것
-    await tap('#pauseBtn'); await tap('[data-act=restart]'); await tap('[data-act=restartOk]')
+    await tap('#pauseBtn'); await tap('[data-act=restart]'); await pg.wait_for_timeout(250); await tap('[data-act=restartOk]')
     check(await picked() == r, f'{TH}: 다시 하면 지난번 고른 것이 골라져 있음')
     await tap('[data-act=pickBack]')
     check(await ev("!!document.querySelector('.modal') && !document.querySelector('.modal.wpk')"), f'{TH}: 뒤로 → 확인 창')

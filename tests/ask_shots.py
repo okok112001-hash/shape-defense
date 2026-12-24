@@ -40,9 +40,11 @@ async def run(p, TH):
     check(await rows() == 'up,part,gen', f'{TH}: 셋 다 뜸 ({await rows()})')
     check('+37' in await ev("document.querySelector('.pa-row[data-ar=up]').textContent"), f'{TH}: 가장 높은 무기(37강)')
     await shot('1_all')
-    # 뒤로가기
+    # 뒤로
     await tap('[data-act=prepAskNo]')
-    check(not await has('.pask') and await ev("Core.S.prep.phase==='rest'"), f'{TH}: 뒤로가기는 정비에 남음')
+    check(not await has('.cfm[data-k=next]') and await ev("Core.S.prep.phase==='rest'"), f'{TH}: 뒤로는 정비에 남음')
+    await ev("document.querySelector('#prepBar [data-act=prepGo]').click();document.querySelector('[data-act=prepAskGo]').click()"); check(await has('.cfm[data-k=next]') and await ev("Core.S.prep.phase==='rest'"), f'{TH}: 빠르게 두 번 눌러도 넘어가지 않음')
+    await pg.wait_for_timeout(400); await pg.touchscreen.tap(4, VH / 2); await pg.wait_for_timeout(300); check(not await has('.cfm[data-k=next]') and await ev("Core.S.prep.phase==='rest'"), f'{TH}: 바깥을 누르면 정비에 남음')
     # 이번 정비에 강화를 했으면 재화가 남아도 강화 줄은 안 뜸 (T53b3)
     await ev("Core.S.prep.up=1"); await tap('#prepBar [data-act=prepGo]', 400)
     check(await rows() == 'part,gen', f'{TH}: 이번 정비에 강화를 했으면 강화 줄 없음 ({await rows()})')
@@ -53,7 +55,7 @@ async def run(p, TH):
     check(await rows() == 'part,gen', f'{TH}: 가장 높은 무기를 못 올리면 강화 줄 없음 ({await rows()})')
     # 파츠 줄을 누르면 그 파츠를 고름
     await tap('.pa-row[data-ar=part]', 400)
-    check(not await has('.pask') and await ev("!!document.querySelector('.cell.sel')"), f'{TH}: 파츠 줄을 누르면 그 파츠 고름')
+    check(not await has('.cfm[data-k=next]') and await ev("!!document.querySelector('.cell.sel')"), f'{TH}: 파츠 줄을 누르면 그 파츠 고름')
     await tap('[data-inv="10"]'); await tap('[data-inv="10"]')
     # 상점만 남기고 띄우지 않기
     await ev("""(()=>{const S=Core.S;S.inv[0]=null;S.inv[3]=null;})()""")
@@ -70,7 +72,7 @@ async def run(p, TH):
     check(await rows() == 'part', f'{TH}: 다른 조건은 다시 뜸 ({await rows()})')
     await shot('3_part')
     await tap('[data-act=prepAskGo]', 600)
-    check(await ev("Core.S.prep.phase!=='rest'") and not await has('.pask'), f'{TH}: 다음 웨이브로')
+    check(await ev("Core.S.prep.phase!=='rest'") and not await has('.cfm[data-k=next]'), f'{TH}: 다음 웨이브로')
     check(not errs, f'{TH}: 페이지 오류 없음 {errs[:3]}')
     await b.close()
 async def main():

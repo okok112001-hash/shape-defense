@@ -45,7 +45,7 @@ WINS = [
     ('aug', T('Core.S.pendingAug={slot:0,lv:30,options:[{id:"a_dmg",g:1},{id:"a_crit",g:2},{id:"a_mob",g:0}]}')), ('augset', T('Core.S.pendingAug={slot:0,lv:30,options:[{id:"a_dmg",g:1},{id:"a_crit",g:2},{id:"a_mob",g:0}]}', '.agp .aug', 500)), ('augskip', T('Core.S.pendingAug={slot:0,lv:30,options:[{id:"a_dmg",g:1},{id:"a_crit",g:2},{id:"a_mob",g:0}]}', '[data-act=skipAug]', 500)),
     ('pact', T('Core.S.pendingPact=["interest","loan"]')), ('pactno', T('Core.S.pendingPact=["interest","loan"]', '[data-act=pactSkip]', 500)),
     ('pactview', ['#pactMark']), ('focus', T('Core.S.fcP=1')), ('draft', T('Core.S.crP={g:2,ids:["ember","frost"]}')),
-    ('over', P('[data-act=quit]', '[data-act=quitOk]', 2300)), ('share', P('[data-act=quit]', '[data-act=quitOk]', 2300, '[data-act=share]', 900)),
+    ('over', P('[data-act=quit]', '[data-act=quitOk]', 2300)), ('share', P('[data-act=quit]', '[data-act=quitOk]', 2300, '!delete HTMLAnchorElement.prototype.download', '[data-act=share]', 900)),
 ]
 # 규칙을 검사하는 창: 이름 → 하려던 일의 모양 (p 강조색으로 칠함, d 붉은 테두리), 바깥을 누른 뒤 남는 창
 ASK = {'quit': ('d', '.pausem'), 'restart': ('d', '.pausem'), 'tut': ('p', '.pausem'), 'augskip': ('d', '.agp'), 'ask': ('p', None), 'ask1': ('p', None), 'prom': ('p', None), 'promsh': ('p', None), 'promlic': ('p', '.prm .plist'),

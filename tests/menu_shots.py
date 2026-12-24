@@ -57,7 +57,9 @@ async def run(b, TH):
     await body('pause', 'resume')
     await tap('[data-act=restart]'); check(await has('[data-act=restartOk]'), f'{TH}: 처음부터 다시는 한 번 더 물음'); await tap('[data-act=pauseBack]')
     await tap('[data-act=quit]'); check(await has('[data-act=quitOk]') and not await ev("Core.S.over"), f'{TH}: 그만하기도 한 번 더 물음'); await shot('quit')
-    await tap('[data-act=pauseBack]'); await tap('[data-act=resume]'); check(await ev("document.getElementById('overlay').hidden"), f'{TH}: 뒤로 → 계속하기')
+    await tap('[data-act=pauseBack]'); await ev("document.querySelector('[data-act=quit]').click();document.querySelector('[data-act=quitOk]').click()"); check(not await ev("Core.S.over") and await has('[data-act=quitOk]'), f'{TH}: 빠르게 두 번 눌러도 그만두지 않음')
+    await pg.wait_for_timeout(400); await pg.touchscreen.tap(4, VH / 2); await pg.wait_for_timeout(350); check(await has('.pausem') and not await ev("Core.S.over"), f'{TH}: 바깥을 누르면 일시정지 창으로')
+    await tap('[data-act=resume]'); check(await ev("document.getElementById('overlay').hidden"), f'{TH}: 뒤로 → 계속하기')
     await tap('#pauseBtn'); await tap('[data-act=quit]'); await tap('[data-act=quitOk]', 700); check(await ev("Core.S.over") and await has('[data-act=home]'), f'{TH}: 그만하기 → 결과 화면')
     check(not errs, f'{TH}: 페이지 오류 없음 {errs[:2]}'); await c.close()
 async def first(b):   # 처음 켤 때만 휴대폰의 다크 모드를 따른다
