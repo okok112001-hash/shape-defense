@@ -2190,7 +2190,7 @@ function fcScale(w, parts) {
   const tile = (p, x, y) => `<g transform="translate(${x} ${y})"><rect x="0" y="-18" width="18" height="18" rx="3.500" fill="${ink}" stroke="${ink}" stroke-width="3.500"/><rect x="0" y="-18" width="18" height="18" rx="3.500" fill="var(--g${p.g})" fill-opacity=".26" stroke="var(--g${p.g})" stroke-width="1.400"/><g style="color:var(--g${p.g})">${partIcon(p.id, 13).replace('<svg ', '<svg x="2.500" y="-15.500" ')}</g></g>`;
   const at = parts.length === 1 ? [[13, 65]] : [[3, 65], [22, 65], [12.500, 46]];
   const got = w ? `<g class="fc-got">${parts.map((p, i) => tile(p, at[i][0], at[i][1])).join('')}<g transform="translate(${parts.length ? -19 : 0} 0)">${gem(0, 41, 1)}${gem(-10, 55, 1)}${gem(10, 55, 1)}</g></g>` : '';
-  const go = w ? `<g class="fc-go"><g transform="translate(${(-187 * 0.8).toFixed(1)} ${(65 - 113 * 0.8).toFixed(1)}) scale(.8)">${sceneW(w.type, evN(w))}</g></g>` : '';
+  const go = w ? `<g class="fc-go"><g transform="translate(${(-187 * 0.8).toFixed(1)} ${(65 - 113 * 0.8 - (w.type === 'blade' && !w.evo ? 6 : 0)).toFixed(1)}) scale(.8)">${sceneW(w.type, evN(w))}</g></g>` : '';
   return `<svg class="pv-emb" viewBox="0 0 362 114" width="100%" fill="none" stroke="${gold}" stroke-width="1.200" stroke-linecap="round" aria-hidden="true">
     <path d="M${cx} 20V8M${cx - 8} 8h16"/><circle cx="${cx}" cy="5" r="3.200" fill="${gold}" stroke="none"/>
     <g class="beam" data-to="${rot(a)}" style="transform-origin:${cx}px 20px;${rot(from)}"><path d="M${xs[0]} 20H${xs[1]}"/>${xs.map((x) => `<circle cx="${x}" cy="20" r="2.600" fill="${gold}"/>`).join('')}${pan(xs[0], go)}${pan(xs[1], got)}</g></svg>`;
@@ -2208,7 +2208,7 @@ function fcHtml() {
   const th = w ? S.slots.map((x, k) => { const q = k < fcSel ? k : k - 1; return !x || k === fcSel ? '' : `<path d="M${k + 0.5} 0C${k + 0.5} .55 ${q + 0.5} .45 ${q + 0.5} 1"/>`; }).join('') : '';
   return `<div class="pv fcv${performance.now() - fcAn < 500 ? ' an' : ''}">
     <div class="fc-sc">${fcScale(w, parts)}<h2 class="pv-title">집중</h2>
-      <div class="fc-cap"><span class="cost"><small>치르는 것</small><b>${w ? `${nm(w)} ${lvTxt(w)}` : '무기 하나'}</b><i>무기 칸 하나</i></span><span class="gain"><small>돌려받는 것</small><b>${w ? '◆ ' + fmtInt(C.upSpent(w)) : '재화와 파츠'}</b><i>강화에 쓴 재화의 ${Math.round(C.PACT.focusBack * 100)}%</i>${pt}</span></div></div>
+      <div class="fc-cap"><span class="cost"><small>치르는 것</small><b>${w ? `${nm(w)} ${lvTxt(w)}` : '무기 하나'}</b><i>무기 칸도 하나</i></span><span class="gain"><small>돌려받는 것</small><b>${w ? '◆ ' + fmtInt(C.upSpent(w)) : '재화와 파츠'}</b><i>강화에 쓴 재화의 ${Math.round(C.PACT.focusBack * 100)}%</i>${pt}</span></div></div>
     <p class="pv-sub">사라질 무기를 고르세요</p>
     <div class="fc-row">${now}</div>
     <svg class="fc-th" viewBox="0 0 5 1" preserveAspectRatio="none" aria-hidden="true">${th}</svg>
@@ -3223,7 +3223,7 @@ function helpBoardSvg(cs) {
 // 그림은 가운데 칸으로 그려 두고 그 칸으로 옮긴다 (오른쪽 두 칸은 거울로 뒤집어 전장 안쪽을 보게). 전장 밖으로 나간 곳은 잘린다
 function wRangeSvg(t, k = 2, ws = null) {
   const d = C.WEAPONS[t], c = d.color, FH = 104, B = FH - 1, dx = (k - 2) * 20, inF = (x) => { const X = (k > 2 ? 100 - x : x) + dx; return X > 3 && X < 97; };
-  const en = (x, y, sz, k) => { sz = sz || 7; k = ECOL[k || 'basic']; return `<rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" fill="${k}" fill-opacity=".24" stroke="${k}" stroke-width="1.4"/>`; };
+  const en = (x, y, sz, kd) => { if (!inF(x)) return ''; sz = sz || 7; const q = ECOL[kd || 'basic']; return `<rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" fill="${q}" fill-opacity=".24" stroke="${q}" stroke-width="1.4"/>`; };
   const ln = (p, w, o, da) => `<path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"${da ? ` stroke-dasharray="${da}"` : ''}/>`;
   const L = d.lanes >= 5 ? [0, 5] : d.lanes === 1 ? [1, 4] : [2, 3], top = FH * (1 - (d.range || 0));
   let s = `<rect class="hfd" x="0" y="0" width="100" height="${FH}"/>` + [20, 40, 60, 80].map(x => `<path class="hlnd" d="M${x} 0V${FH}"/>`).join('');
@@ -3239,7 +3239,7 @@ function wRangeSvg(t, k = 2, ws = null) {
     case 'laser': fx = ln(`M50 ${B}V${top + 2}`, 5, 0.3) + ln(`M50 ${B}V${top + 2}`, 1.5, 0.95) + en(50, 82) + en(50, 58) + en(50, 34); break;
     case 'pulse': fx = ln(`M36 ${FH}A14 14 0 0 1 64 ${FH}`, 1.5, 0.55) + ln(`M28.5 ${FH}A21.5 21.5 0 0 1 71.5 ${FH}`, 1.2, 0.3) + en(40, 90) + en(61, 86) + en(50, 44); break;
     case 'mortar': fx = ln(`M50 ${B}Q57 52 69 81`, 1.4, 0.75, '2.5 3') + `<circle cx="70" cy="84" r="${d.blast / 5}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"/>` + en(70, 84) + en(77, 91) + en(30, 52) + en(50, 28); break;
-    case 'tesla': fx = ln(`M50 ${B}L47 95L53 90L50 82`, 1.5, 0.9) + (inF(32) ? ln('M50 82L44 78L40 70L32 66', 1.4, 0.8) + en(32, 66) : '') + ln('M50 82L58 74L61 66L68 60', 1.4, 0.8) + en(50, 82) + en(68, 60); break;
+    case 'tesla': fx = ln(`M50 ${B}L47 95L53 90L50 82`, 1.5, 0.9) + (inF(32) ? ln('M50 82L44 78L40 70L32 66', 1.4, 0.8) : '') + ln('M50 82L58 74L61 66L68 60', 1.4, 0.8) + en(50, 82) + en(32, 66) + en(68, 60); break;
     case 'rail': fx = ln(`M50 ${B}L58 30`, 1.2, 0.95) + `<circle cx="58" cy="30" r="9.5" fill="none" stroke="${c}" stroke-width="1.1" stroke-opacity=".8"/>` + ln('M58 18v5M58 37v5M46 30h5M65 30h5', 1.1, 0.8) + en(30, 82) + en(72, 70) + en(28, 44) + en(58, 30, 12, 'heavy'); break;
     case 'acid': fx = [[27, 62, 11, 5], [67, 36, 10, 4.5], [55, 84, 12, 5]].filter(([x]) => inF(x)).map(([x, y, rx, ry]) => ln(`M50 ${B}Q${(50 + x) / 2 - 8} ${(B + y) / 2 - 14} ${x} ${y - 2}`, 1, 0.45, '1.5 3') + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`).join('') + en(27, 61) + en(55, 83) + en(76, 66); break;
     case 'blade': { const th = d.radius * C.BLD.thL / 5, w = C.BLD.thW / 5; ar += `<path d="M${50 - w} ${FH - zr + 0.6}V${FH - th}H${50 + w}V${FH - zr + 0.6}" ${area}/>`;   // 찌르기: 정면 레인을 따라 길게

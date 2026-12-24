@@ -1,5 +1,5 @@
 """무기 교체 (T13f) 검사와 캡처. 정비 시간에 대장간 무기 탭의 교체 버튼(30강 전 잠김, 진화한 무기는 없음),
-   교체 창(종류 고르기, 지금 무기는 못 고름, 재화 모자람), 교체 뒤 증강 다시 고르기(10강마다: 23강이면 머리에 1/2, 2/2, 건너뛰기는 그 번만),
+   교체 창(T73e: 지금과 다른 열 종류, 무엇을 골라도 자리 그대로, 그 무기 칸에서 본 사거리 그림, 안 맞는 파츠, 재화 모자람), 교체 뒤 증강 다시 고르기(10강마다: 23강이면 머리에 1/2, 2/2, 건너뛰기는 그 번만),
    고르는 동안 다음 웨이브가 안 눌림, 끝나면 대장간으로 돌아옴, 바깥을 누르면 교체 창이 닫힘.
    실행 (저장소 루트, 먼저 python build.py): python tests/swap_shots.py [테마들 쉼표로, 기본 paper,navy] [가로 세로]
    결과: dist/swap/shot_<테마>_<가로>_<번호>.png, 실패하면 FAIL 줄과 종료 코드 1"""
@@ -16,7 +16,7 @@ def check(ok, what):
     if not ok: fails.append(what)
 
 async def run(b, TH):
-    c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=1, has_touch=True, is_mobile=True)
+    c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True)
     await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}')")
     pg = await c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -58,13 +58,26 @@ async def run(b, TH):
     await tap('[data-fw="0"]')
     # 교체 창: 재화가 모자람, 지금 무기는 못 고름
     await tap('[data-act=swOpen]')
-    check(await has('.modal.swm') and await ev("document.querySelectorAll('.sw-t').length === Core.WEAPON_IDS.length"), '교체 창: 무기 종류마다 한 칸')
     cur = await ev("Core.S.slots[0].type")
-    check(await ev(f"document.querySelector('[data-swt={cur}]').disabled"), '지금 무기는 고를 수 없음')
-    check(await ev("document.querySelector('[data-act=swOk]').disabled"), '고르기 전에는 교체 버튼 꺼짐')
+    check(await has('.modal.swm') and await ev(f"[...document.querySelectorAll('.sw-t')].map(e=>e.dataset.swt).join()===Core.WEAPON_IDS.filter(t=>t!=={cur!r}).join()"), '교체 창: 지금과 다른 무기마다 한 칸')
+    check(await ev("document.querySelector('[data-act=swOk]').disabled") and '지금 무기' in await ev("document.querySelector('.swm .hwc').innerText"), '고르기 전: 교체 버튼 꺼짐, 카드는 지금 무기')
+    await shot('open')
+    # 무엇을 골라도 칸·카드·버튼 자리가 그대로, 그림은 이 무기 칸(1번) 자리에
+    POS = "(()=>JSON.stringify([...document.querySelectorAll('.swm,.sw-t,.swm .hwc,.swm .hrng,.wst u,.sw-ch,.sw-ok')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)})))()"
+    p0 = await ev(POS); moved = []
+    for x in await ev("[...document.querySelectorAll('.sw-t')].map(e=>e.dataset.swt)"):
+        await tap(f'[data-swt={x}]')
+        r = await ev("(()=>{const m=document.querySelector('.swm'),h=[...m.querySelectorAll('.hrng > .hbs')].findIndex(e=>e.style.stroke),q=[...m.querySelectorAll('.sw-t small,.sw-ch small,.sw-ch b,.sw-ok .fl,.sw-ok .fv,.hwd p')].every(e=>e.scrollWidth<=e.clientWidth+1),ch=[...m.querySelectorAll('.sw-ch > div')].every(d=>[...d.children].every(e=>{const a=d.getBoundingClientRect(),b=e.getBoundingClientRect();return b.left>=a.left&&b.right<=a.right+.5}));return [h,q,ch]})()")
+        if await ev(POS) != p0 or r != [0, True, True]: moved.append([x, r])
+    check(not moved, f'열 가지를 다 골라도 자리 그대로, 그림은 1번 칸, 글이 넘치지 않음 {moved}')
+    await tap('[data-act=swClose]'); await tap('[data-act=swOpen]')
     to = await ev(f"Core.WEAPON_IDS.find(t=>t!=={cur!r}&&t!==Core.S.slots[1].type)")
     await tap(f'[data-swt={to}]')
-    check(await has(f'.sw-t.on[data-swt={to}]') and await has('.evo-cost.short') and await ev("document.querySelector('[data-act=swOk]').disabled"), '재화가 모자라면 교체 못 함')
+    check(await has(f'.sw-t.on[data-swt={to}]') and await has('.sw-ok.short') and '1 모자랍니다' in await ev("document.querySelector('[data-act=swOk]').innerText") and await ev("document.querySelector('[data-act=swOk]').disabled"), '재화가 모자라면 교체 못 함')
+    tx = await ev("document.querySelector('.sw-ch').innerText")
+    check('강화 −10' in tx and '+33 → +23' in tx and '파츠는 그대로' in tx and '증강은 새로 고르기' in tx and '2번' in tx, '달라지는 것 세 칸 ' + tx.replace('\n', ' '))
+    lit = await ev("[document.querySelectorAll('.swm .sc-st.on').length,document.querySelectorAll('.swm .sc-st.was').length]")
+    check(lit == [4, 2], f'아치 돌: 23강 = 4개, 꺼진 돌 2개 {lit}')
     check(await fits('.modal.swm'), '교체 창이 화면 안에 다 보임')
     await shot('short')
     await ev(f"Core.S.gold={cost}+7")
@@ -76,6 +89,17 @@ async def run(b, TH):
     await tap(f'[data-swt={to}]')
     check(not await ev("document.querySelector('[data-act=swOk]').disabled"), '고르면 교체 버튼 켜짐')
     await shot('pick')
+    # 안 맞는 파츠: 범위 무기 전용은 블래스터에, 블래스터 묶음 파츠는 펄스에 안 맞음
+    await ev("(()=>{const w=Core.S.slots[0];window.__p=w.parts;w.parts=[{id:'spread',g:3},{id:'pierce',g:1},{id:'heat',g:2}];Core.dirty(w)})()")
+    bad = []
+    for x in ('pulse', 'laser', 'acid', 'rail', 'drone'):
+        if x == cur: continue
+        await tap(f'[data-swt={x}]'); n1 = await ev("document.querySelectorAll('.sw-ch .mpt.bad').length")
+        want = await ev(f"Core.S.slots[0].parts.filter(p=>!Core.partOn(p.id,{x!r})||(Core.PARTS[p.id].area&&!(Core.WEAPONS[{x!r}].cap&&!Core.WEAPONS[{x!r}].capSk))).length")
+        if n1 != want or (want and f'파츠 {want}개는 안 맞음' not in await ev("document.querySelector('.sw-ch').innerText")): bad.append([x, n1, want])
+    check(not bad, f'안 맞는 파츠 표시 {bad}')
+    await shot('bad')
+    await ev("(()=>{const w=Core.S.slots[0];w.parts=window.__p;Core.dirty(w)})()")
     # 바깥을 누르면 닫힘
     await ev("document.getElementById('overlay').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await pg.wait_for_timeout(150)
     check(not await has('.modal.swm') and await has('.modal.fg'), '바깥을 누르면 교체 창만 닫힘')

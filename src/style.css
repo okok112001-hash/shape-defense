@@ -1119,6 +1119,7 @@ b { font-weight: 600; }
 .mpts { display: flex; gap: 2px; } .mpt { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 4px; font-style: normal; }
 .mpt.g0 { color: var(--g0); } .mpt.g1 { color: var(--g1); } .mpt.g2 { color: var(--g2); } .mpt.g3 { color: var(--g3); } .mpt:not(.no) { background: color-mix(in srgb, currentColor 15%, transparent); }
 .mpt.no { border-style: dashed; color: color-mix(in srgb, currentColor 38%, transparent); } .mpt.fl { box-shadow: 0 0 0 1.5px var(--danger); }
+@media (max-width: 379px) { .fc-c .mpt { width: 17px; height: 17px; } }
 .fcv.an .fc-go { animation: fcgo .34s cubic-bezier(.3, 1.2, .5, 1) backwards; } @keyframes fcgo { from { opacity: 0; transform: translateY(-20px); } }
 .fcv.an .fc-got { animation: fcgo .34s .12s cubic-bezier(.3, 1.2, .5, 1) backwards; }
 .fcv.an .fc-th { animation: pvfade .3s .1s ease-out backwards; } .fcv.an .fc-a.mv > span { animation: fcmv .32s .06s cubic-bezier(.3, .8, .3, 1) backwards; } @keyframes fcmv { from { transform: translateX(calc(100% + 26px)); opacity: .3; } }
@@ -2391,7 +2392,7 @@ b { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .fl1, .fl2, .sc-em circle, .mw, .mlv, .sc-bl.ring .bd, .sc-bl.ring .wv { animation: none; } }
 /* 무기 교체 (T73e, ui swHtml): 대장간 장면 + 고를 무기 · 카드 · 달라지는 것 · 버튼 */
 .modal.swm { --px: 14px; padding: 0 var(--px) 14px; border: 0; border-radius: 14px; gap: 10px; box-shadow: 0 14px 40px rgba(6, 10, 22, .38); } .modal.swm > * { flex: none; }
-.sc-st.was { fill: color-mix(in srgb, var(--sc) 34%, #232b45); }
+.sc-st.was { fill: var(--sc); fill-opacity: .28; }
 .sw-old { opacity: .82; }
 .sw-g { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .sw-t { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 58px; padding: 0; border: 1.5px solid transparent; border-radius: 9px; background: var(--shade); color: var(--ink); transition: border-color .15s, background-color .15s; }
@@ -2410,7 +2411,7 @@ b { font-weight: 600; }
 .btn.sw-ok.short { background: var(--panel-2); color: var(--dim); } .sw-ok.short .fv, .sw-ok.short .fv small { color: var(--danger); }
 .swm.an .sw-new { animation: swnew .32s cubic-bezier(.4, .1, .6, 1) backwards; } @keyframes swnew { 0% { opacity: 0; transform: translateY(-34px); } 70% { opacity: 1; transform: translateY(0); } 84% { transform: translateY(-3px); } 100% { transform: none; } }
 .swm.an1 .sw-old { animation: swold .32s ease-in-out backwards; } @keyframes swold { 0% { transform: translate(-140px, -17px); } 45% { transform: translate(-62px, -32px); } 100% { transform: none; } }
-.swm.an1 .sc-st.was { animation: swst .5s .1s ease-out backwards; } @keyframes swst { from { fill: var(--sc); } }
+.swm.an1 .sc-st.was { animation: swst .5s .1s ease-out backwards; } @keyframes swst { from { fill-opacity: 1; } }
 @media (max-width: 379px) { .swm .hwb { grid-template-columns: 102px minmax(0, 1fr); gap: 10px; } .swm .hrng { width: 102px; } }
 @media (max-height: 699px) { .modal.swm { gap: 8px; padding-bottom: 10px; } .swm .wm-head .nm { font-size: 21px; } .sw-t { height: 50px; gap: 2px; } .btn.sw-ok { height: 50px; } }
 @media (prefers-reduced-motion: reduce) { .swm.an .sw-new, .swm.an1 .sw-old, .swm.an1 .sc-st.was { animation: none; } }
