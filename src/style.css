@@ -337,15 +337,6 @@ b { font-weight: 600; }
 .pa-mute.on .pa-chk { border-color: var(--accent); background: var(--accent); color: var(--panel); }
 .pa-acts { grid-template-columns: 1fr 1fr; }
 .modal ol { margin: 0; padding-left: 18px; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
-.rec { display: grid; gap: 6px; }
-.rec div { border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
-.rec small { display: block; font-size: 10px; color: var(--dim); }
-.rec b { font: 16px var(--font-display); font-variant-numeric: tabular-nums; }
-.rec .rmain { text-align: center; padding: 8px 8px 6px; }
-.rec .rmain small { font-size: 12px; }
-.rec .rmain b { font-size: 44px; line-height: 1.05; }
-.rec .rsub { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; border: 0; padding: 0; }
-.newrec { color: var(--accent-ink); font-weight: 600; }
 .aug {
   text-align: left; width: 100%; padding: 10px 12px; border-radius: 6px; border: 1.5px solid var(--line); background: var(--panel-2);
   display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 3px; align-items: center;
@@ -784,15 +775,9 @@ b { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .btn.up.hint:not(.on) { animation: none; } }
 .shb { display: inline-flex; align-items: center; gap: 4px; }
 .shb svg { flex: none; }
-/* ---- 능력치 변화, 도움말, 결과표 ---- */
+/* ---- 능력치 변화, 도움말 ---- */
 .sdelta { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .sd { color: var(--dim); } .sd.up { color: var(--ok); } .sd.dn { color: var(--danger); }
-.res { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.rrow { display: grid; grid-template-columns: 20px minmax(0, 1.5fr) .8fr 1.1fr .8fr; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
-.rrow > span:not(.ri) { text-align: right; }
-.rrow .rn { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left !important; }
-.rrow.rh { color: var(--dim); font-size: 10.5px; }
-.rrow .ri { display: flex; }
 
 /* ---- 시작, 일시정지 화면 ---- */
 .modal.start, .modal.pausem { gap: 14px; padding: 18px 16px 10px; text-align: center; }
@@ -927,7 +912,6 @@ b { font-weight: 600; }
 
 /* ---- 천칭의 거래 ---- */
 .up { color: var(--ok); } .dn { color: var(--danger); }
-.pnames { color: var(--ink) !important; }
 .hdl { margin: 2px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; line-height: 1.5; word-break: keep-all; }
 .hdl dt { font-weight: 700; color: var(--ink); white-space: nowrap; }
 .hdl dd { margin: 0; color: var(--ink); }
@@ -2598,6 +2582,66 @@ button.ags:active { transform: scale(.98); }
 #overlay.ttv { padding: 0; background: none; align-items: flex-end; }
 #overlay.ttv .modal.start { --ink: #f2f5fc; --dim: #aab6cc; --line: rgba(139, 152, 187, .34); --panel-2: #313c5e; height: var(--ttc); max-width: 420px; gap: 12px; padding: 0 18px 8px; border: 0; border-radius: 0; background: none; justify-content: flex-end; color: var(--ink); overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { #ttl h1.in, .tt-bo, .tt-eg { animation: none; } #ttl { transition: none; } }
+
+/* ---------- 게임 오버 장면 (T73f-그림): 첫 화면과 같은 밤, 무너진 성벽. 결과와 버튼은 돌벽 위 (ui ovBuild·overHtml). --ovc 조작부 높이 ---------- */
+#ovr { position: absolute; inset: 0; z-index: 9; overflow: hidden; background: #10162a; transform-origin: 50% 70%; transition: opacity .38s ease-in, transform .38s ease-in; }
+#ovr[hidden] { display: none; }
+#ovr.out { opacity: 0; transform: scale(1.09); pointer-events: none; }
+#ovr .tt-s { bottom: var(--ovc); }
+#ovr text { font-family: var(--font-display); }
+/* 조각 (무기가 놓인 성벽 윗면): 축은 조각 윗면의 가운데 */
+.ov-k { transform-origin: 50% 74%; transform: translateY(var(--dy)) rotate(var(--r)); }
+.ov-mb, .ov-r { inset: 0; }
+.ov-e { position: absolute; will-change: transform; animation: ovwalk linear infinite; }   /* ovwalk 는 들판 길이에 맞춰 ui ovBuild 가 만든다 */
+.ov-e svg { animation: ovhop .62s cubic-bezier(.3, .7, .5, 1) infinite alternate; }
+.ov-e:nth-child(2n) svg { animation-duration: .71s; }
+@keyframes ovhop { to { transform: translateY(-7%); } }
+.ov-d { opacity: 0; transform-origin: 50% 100%; }
+/* 등장 (한 번): 밤이 내리고, 조각이 차례로 꺼지며 흔들리고, 웨이브 수가 박힌다. 최고 기록이면 월계가 아래에서부터 돋고 띠가 펴진다 */
+#ovr.in { animation: ovfade .18s ease-out; }
+@keyframes ovfade { from { opacity: 0; } }
+#ovr.in.fell .ov-k { animation: ovfall .4s cubic-bezier(.55, 0, .8, .5) var(--d) backwards; }
+@keyframes ovfall { from { transform: none; } 72% { transform: translateY(calc(var(--dy) * 1.18 + 1%)) rotate(calc(var(--r) * 1.3)); animation-timing-function: ease-out; } }
+#ovr.in.fell .tt-s { animation: ovshake .42s linear .32s; }
+@keyframes ovshake { 15% { transform: translate(2px, 4px); } 35% { transform: translate(-3px, -2px); } 55% { transform: translate(2px, 2px); } 78% { transform: translate(-1px, -1px); } }
+#ovr.in.fell .ov-ck { animation: ovcrk .3s ease-out .36s backwards; }
+@keyframes ovcrk { from { opacity: 0; } }
+#ovr.in .ov-r { animation: ovdrop .3s ease-in .22s backwards; }
+@keyframes ovdrop { from { opacity: 0; transform: translateY(-16px); } }
+#ovr.in .ov-d { animation: ovdust .9s cubic-bezier(.1, .7, .4, 1) var(--d); }
+@keyframes ovdust { from { opacity: .75; transform: scale(.35, .3); } 45% { opacity: .42; } to { opacity: 0; transform: translateY(-14%) scale(1.25, 1.1); } }
+#ovr.in .ov-n { animation: ovnum .42s cubic-bezier(.3, 0, .4, 1) .34s backwards; }
+@keyframes ovnum { from { opacity: 0; transform: scale(1.7); } 55% { opacity: 1; transform: scale(.95); } 78% { transform: scale(1.025); } }
+#ovr.in .ov-st { stroke-dasharray: 1; animation: ovstem .6s ease-out .62s backwards; }
+@keyframes ovstem { from { stroke-dashoffset: 1; } }
+#ovr.in .ov-lf { animation: ovleaf .3s cubic-bezier(.3, 1.5, .5, 1) calc(.68s + var(--i) * .065s) backwards; }
+@keyframes ovleaf { from { transform: scale(0); } }
+#ovr.in .ov-rb { animation: ovrib .34s cubic-bezier(.3, 1.3, .5, 1) .6s backwards; }
+@keyframes ovrib { from { opacity: 0; transform: scaleX(.3); } }
+/* 조작부 */
+#overlay.ovv { padding: 0; background: none; align-items: flex-end; }
+.modal.ovm { --ink: #f2f5fc; --dim: #aab6cc; --line: rgba(139, 152, 187, .34); --panel-2: #313c5e; max-width: none; gap: 9px; padding: 8px 0 10px; border: 0; border-radius: 0; background: none; color: var(--ink); }
+.ovm > :not(.ov-c) { margin: 0 18px; }
+.ov-c { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* 칸의 가운데가 그 무기의 발밑 */
+.ov-w { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 0 6px; font-size: 11.5px; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-w b { font: 17px/1 var(--font-display); color: var(--wc); }
+.ov-w small { font-size: 12px; }
+.ov-w u { width: 100%; height: 5px; margin-top: 3px; border-radius: 3px; background: #0f1424; text-decoration: none; overflow: hidden; }
+.ov-w s { display: block; height: 100%; background: var(--wc); }
+.ov-w em { font: normal 15px/1.1 var(--font-display); }
+.ov-w i { margin-right: 4px; font-style: normal; color: var(--dim); }
+.ov-w.no small { margin-top: 18px; color: var(--dim); }
+.ovm.in .ov-w { animation: ovcol .3s ease-out calc(.4s + var(--i) * .05s) backwards; }
+@keyframes ovcol { from { opacity: 0; transform: translateY(-6px); } }
+.ovm.in .ov-w s { transform-origin: 0 50%; animation: ovbar .5s cubic-bezier(.2, .8, .3, 1) .65s backwards; }
+@keyframes ovbar { from { transform: scaleX(0); } }
+.ov-l { display: grid; gap: 2px; font-size: 12.5px; line-height: 1.35; }
+.ov-l p { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; color: var(--ink); word-break: keep-all; }
+.ov-l i { font-style: normal; color: var(--dim); }
+.modal.ovm p.testnote { text-align: center; color: #ffd166; }
+.recl.n2 { grid-template-columns: 1fr 1fr; }
+.ov-b { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { #ovr { transition: none; } .ov-e { animation-play-state: paused; } .ov-e svg, #ovr.in, #ovr.in :not(.ov-e), .ovm.in * { animation: none !important; } }
 
 /* ---------- 찾아오는 상인 (T68): 정비 카드의 줄, 카드 위에 자리를 편 상인, 상인마다 창 ---------- */
 .wr-mc { color: var(--ink); }
