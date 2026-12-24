@@ -2769,6 +2769,14 @@ Core.seed(null);
   // 금고 여러 개: 빈 칸까지, 다 열면 그 칸도. 등급 확률
   { const S = rest(4); S.inv.fill({ kind: 'p', id: 'heat', g: 0 }); S.inv[0] = Core.mkItem('sbox'); S.inv[0].n = 3; assert.strictEqual(Core.boxMax(0), 0); S.inv[1] = null; assert.strictEqual(Core.boxMax(0), 1); S.inv[2] = null; assert.strictEqual(Core.boxMax(0), 3);
     const r = Core.useItem(0, 3); assert(r.ok && r.got.length === 3 && r.got.every((o) => S.inv[o.at] === o.item && o.item.g === o.q && o.q >= 1) && r.q === Math.max(...r.got.map((o) => o.q)) && r.item.g === r.q);
+    // 이어 열기 (T73d): 분해해서 빈 칸이 생긴 만큼 다시 열 수 있음
+    S.inv.fill({ kind: 'p', id: 'heat', g: 1 }); S.inv[0] = Core.mkItem('pbox'); S.inv[0].n = 7; S.inv[1] = S.inv[2] = null;
+    { const a = Core.useItem(0, Core.boxMax(0)); assert(a.got.length === 2 && S.inv[0].n === 5 && Core.boxMax(0) === 0 && Core.useItem(0, 1).reason === 'full'); Core.meltList([a.got[0].at]); assert.strictEqual(Core.boxMax(0), 1); const b = Core.useItem(0, 9); assert(b.got.length === 1 && b.at === a.got[0].at && S.inv[0].n === 4); }
+    // 등급으로 고르기: 그 등급까지의 파츠만. 복제품·흠집·보스 파츠·도전 파츠·무기·아이템은 안 골라짐 (파츠는 복제품만 빼고 직접 고르면 녹음)
+    { const P = (g, x) => Object.assign({ kind: 'p', id: 'heat', g }, x), sp = Object.keys(Core.PARTS).filter((id) => Core.PARTS[id].sp); assert(sp.length > 10);
+      for (let g = 0; g < 4; g++) for (let q = 0; q < 4; q++) assert.strictEqual(Core.meltPick(P(q), g), q <= g);
+      for (const x of [null, P(0, { cp: 1 }), P(3, { fl: 9 }), { kind: 'i', id: 'pbox', g: 0, n: 1 }, { kind: 't' }, S.slots[0], ...sp.map((id) => ({ kind: 'p', id, g: 3 }))]) assert(!Core.meltPick(x, 3), JSON.stringify(x));
+      S.inv[5] = { kind: 'p', id: sp[0], g: 3 }; assert(Core.meltable(S.inv[5]) && Core.meltList([5]).n === 1, '보스 파츠도 직접 고르면 녹음'); }
     for (const id of ['pbox', 'sbox']) { const c = [0, 0, 0, 0], N = 8000; for (let i = 0; i < N; i++) { S.inv.fill(null); S.inv[0] = Core.mkItem(id); S.inv[0].n = 1; c[Core.useItem(0, 1).q]++; } c.forEach((x, g) => near(x / N * 100, Core.BOX_W[id][g], 2, id + ' 등급 ' + g)); } }
   // 용광로의 축복: 파츠·파츠 금고 없음. 웨이브가 오르면 특제형이 늘어남
   { const S = rest(5), cnt = (wn) => { S.wn = wn; let s = 0, b = 0; for (let i = 0; i < 1500; i++) { S.shop = null; Core.shopRoll(true); for (const o of S.shop.it) if (o) { if (o.id === 'sbox') s++; if (o.id === 'pbox') b++; } } return s / (s + b); };
