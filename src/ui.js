@@ -1416,12 +1416,45 @@ function waveRecHtml() {
     + cell(fmtInt(r.k), WR_KILL, '처치')
     + cell('+' + fmtInt(r.g), '<i>◆</i>', '재화')
     + cell(d > 0 ? '−' + fmtInt(d) : '0', WR_BASE, '받은 피해', d > 0 ? 'dg' : 'z') + '</div>'
-    + fateRow()   // 정해 둔 앞날: 예언서·가면·피리·초대장 (T68d)
+    + fateRow()   // 정해 둔 앞날: 예언서·가면·피리·초대장 (T68d), 쓴 아이템 (T73b)
     + mcRow()   // 찾아온 상인 (T68)
     + (C.intrNext() ? `<button type="button" class="wr-bk" data-act="bankOpen" aria-label="통장 열기">${bankPic(18, 'bk-row')}<span id="intrNext">${intrTxt(true)}</span><i aria-hidden="true">›</i></button>` : '');   // 이자 거래 (T47g, T48 통장): 통장 재화와 다음 이자, 누르면 통장 창
 }
 // real: 연출 중에도 실제 값 (정비 카드를 다시 그릴지 비교하는 글. 보이는 숫자는 bkPaint 가 바꾼다)
-function intrTxt(real) { const q = C.intrNext(); return q ? `통장 <b>◆ ${fmtInt(!real && BK.bank != null ? BK.bank : q.bank)}</b> · 다음 이자 <b>◆ ${fmtInt(q.v)}</b> / ${fmtInt(q.cap)}` : ''; }
+function intrTxt(real) {
+  const q = C.intrNext(); if (!q) return '';
+  const b = !real && BK.bank != null ? BK.bank : q.bank;
+  return `통장 <b>${b === q.full ? '가득' : '◆ ' + fmtInt(b)}</b> · 다음 이자 <b>◆ ${fmtInt(q.v)}</b>`;   // 한 줄에 들어가게 짧게: 통장과 이자의 끝은 통장 창에 (T73b)
+}
+/* 쓴 아이템 (T73b): 보스 수배서·거래 티켓·황금 티켓(다음 보스)·보급 신호탄·황금 블록 주머니는 쓰고 나면 볼 곳이 없어, 정비 카드의 앞날 줄(fateRow) 끝에 작은 그림으로 이어 붙인다. 누르면 '정해진 앞날' 창에 한 줄씩(planHtml).
+   예언서가 보스까지 보여 주는 동안(fateSee 가 이미 이 물건들을 셈) 보스 얼굴은 두 번 안 보인다 */
+const planBoss = () => { const S = C.S, L = C.fateSee(); return L.length && L[0].b ? '' : S.wd || (S.dT ? 'scale' : S.gT > 0 ? 'gold' : ''); };
+const planOn = () => { const S = C.S; return !!S && !!S.pipe && !!(planBoss() || S.flr || S.pch > 0); };
+function planRow(no) {   // no: 앞에 적을 웨이브 번호 (줄에 이미 있으면 0). 혼자면 '웨이브 N'
+  if (!planOn()) return '';
+  const S = C.S, b = planBoss(), th = (id, n) => `${itemPic({ kind: 'i', id }, 19)}<b>${n}</b>`;
+  return `<span class="ft-c ft-u">${no ? `<small>${fateOn() ? '' : '웨이브 '}${no}</small>` : ''}${b ? `<i class="ft-b">${bossSvg(b)}</i>` : ''}${S.flr ? th('flare', C.ITEM.flare) : ''}${S.pch > 0 ? th('pouch', S.pch) : ''}</span>`;
+}
+// 작은 화면에서는 줄이 늘면 카드가 전장 밖으로 나가므로 늘 한 줄로: 넘치면 먼 웨이브부터 (그다음 말굽자석) 빼고 '+수' 로 묶는다. 다음 웨이브 것은 남고, 누르면 다 보인다
+const PLAN_SM = matchMedia('(max-height: 699px)');
+function planFit() {
+  const r = prepEl.querySelector('.wr-ft'); if (!r || r._fit || !PLAN_SM.matches || !r.querySelector('.ft-u') || !r.offsetHeight) return;   // 물건을 고른 동안은 접혀 있어 높이가 0: 펴진 뒤에
+  r._fit = 1; let n = 0, m = null;
+  const L = [...r.querySelectorAll('.ft-c:not(.ft-u)')].slice(1), mg = L.filter((e) => e.classList.contains('ft-m'));
+  for (const e of L.filter((e) => !mg.includes(e)).reverse().concat(mg)) {
+    if (r.offsetHeight <= 36) break;
+    e.remove(); n++; if (!m) { m = document.createElement('span'); m.className = 'ft-c ft-n'; r.insertBefore(m, r.lastElementChild); } m.textContent = '+' + n;
+  }
+}
+function planHtml() {
+  const S = C.S; if (!S.pipe) return '';
+  const b = planBoss(), nm = (t) => `<b>${C.ENEMIES[t].name}</b>`, ln = (it, t) => `<div class="aq-x">${itemPic(it, 26)}<span>${t}</span></div>`, i = (id) => ({ kind: 'i', id });
+  return (S.wd ? ln(i('wanted'), b ? `다음 보스는 ${nm(S.wd)}, 쓰러뜨리면 보스 파츠` : `${nm(S.wd)}를 쓰러뜨리면 보스 파츠`) : '')
+    + (S.dT && b ? ln(i('deal'), `다음 보스는 ${nm('scale')}`) : '')
+    + (S.gT > 0 && b ? ln({ kind: 't' }, `다음 보스는 ${nm('gold')}${S.gT > 1 ? ` ${nte(`${S.gT}번`)}` : ''}`) : '')
+    + (S.flr ? ln(i('flare'), `다음 웨이브에 보급 상자 <b>${C.ITEM.flare}개</b>`) : '')
+    + (S.pch > 0 ? ln(i('pouch'), `다음 웨이브 블록판에 황금 블록 <b>${S.pch}개</b>`) : '');
+}
 /* ---------- 통장 그림과 동전 (T48-그림) ---------- */
 // 통장 책자: 아이템 그림(ITIC)과 같은 말투. 잉크 바깥선, 옅은 면, 띠와 ◆ 만 금색. 표지(.bk-cv)는 등 쪽을 축으로 열린다(빼기), 안쪽 장은 표지 뒤에
 const BANK_IC = (() => {
@@ -1524,13 +1557,14 @@ function bkInterest() {
   const S = C.S, q = C.intrNext(), iv = pOut && pOut.iv; if (!iv || !q || pOut.ivGo) return;
   pOut.ivGo = true;
   const ic = prepEl.querySelector('.bk-row'), fr = cv.getBoundingClientRect(), x0 = pOut.ivX, y0 = pOut.ivY;
-  if (!ic || !ic.getBoundingClientRect().width || x0 == null || RM.matches) { bkStop(); bkBump(ic); return; }
-  const n = Math.max(3, Math.min(8, Math.round(3 + 5 * iv / Math.max(1, q.cap))));
-  bkStop(); BK.bank = q.bank - iv;
+  const vb = iv - pOut.ivg;                   // 통장으로 간 몫. 넘친 몫 pOut.ivg 는 이미 재화에 더해져 있다 (T73b, 그 동전은 T73b-그림 에서)
+  if (!ic || !ic.getBoundingClientRect().width || x0 == null || RM.matches || vb <= 0) { bkStop(); bkBump(ic); return; }
+  const n = Math.max(3, Math.min(8, Math.round(3 + 5 * vb / Math.max(1, q.cap))));
+  bkStop(); BK.bank = q.bank - vb;
   for (let k = 0; k < n; k++) {
     const dx = (k / Math.max(1, n - 1) - 0.5) * 70 + (hash(k * 2.3 + iv) - 0.5) * 10;   // 글자 폭에 걸쳐 나온다
     const from = () => [fr.left + (x0 * sc) + dx, fr.top + y0 * sc - 6];
-    bkFly(from, bkAt(() => prepEl.querySelector('.bk-row')), 1, Math.floor(iv * (k + 1) / n) - Math.floor(iv * k / n), null, 'bank', { at: k * (BK_GAP - 20) });
+    bkFly(from, bkAt(() => prepEl.querySelector('.bk-row')), 1, Math.floor(vb * (k + 1) / n) - Math.floor(vb * k / n), null, 'bank', { at: k * (BK_GAP - 20) });
   }
 }
 // 통장 창의 넣기(v > 0)·빼기: 동전이 쌓인 동전 ↔ 통장 책자. 뺄 때는 책자가 열려 있다
@@ -1542,16 +1576,16 @@ function bkMoveFx(g0, b0, v) {
   else { BK.open = 1; bkFly(B, P, n, -v, 'bank', 'gold', { at: 140, up: true }); }
   bkPaint();
 }
-/* 통장 창 (T48, 이자 거래): 정비 때 재화를 넣고 뺀다. 상한까지 = 다음 이자가 최대가 되는 만큼만 넣기 */
+/* 통장 창 (T48, 이자 거래): 정비 때 재화를 넣고 뺀다. 통장은 최대 이자가 나오는 재화(core intrNext 의 full)까지만 차고 넘친 이자는 바로 재화로 (T73b) */
 let bankUI = false;
 function bankHtml() {
-  const S = C.S, q = C.intrNext(), g = Math.max(0, Math.floor(S.gold)), b = q.bank, up = Math.max(0, Math.min(g, q.full - b));
+  const S = C.S, q = C.intrNext(), g = Math.max(0, Math.floor(S.gold)), b = q.bank, up = Math.max(0, Math.min(g, q.full - b));   // up: 지금 넣을 수 있는 만큼
   const bt = (d, v, t) => `<button type="button" class="btn" data-bk="${d * v}"${v > 0 ? '' : ' disabled'}>${t}</button>`;
   const gs = BK.gold != null ? BK.gold : g, bs = BK.bank != null ? BK.bank : b;
   return `<div class="modal bank"><h2>통장</h2>
-    <div class="bk-s"><div>${pursePic(34)}<small>가진 재화</small><b id="bkG">◆ ${fmtInt(gs)}</b></div><div>${bankPic(34, 'bk-big' + (BK.open ? ' open' : ''))}<small>통장</small><b id="bkB">◆ ${fmtInt(bs)}</b></div></div>
-    <p class="bk-i">다음 웨이브 이자 <b>◆ ${fmtInt(q.v)}</b> ${nte(`최대 ◆ ${fmtInt(q.cap)}`)}</p>
-    <div class="bk-g"><small>넣기</small>${bt(1, Math.floor(g / 2), '절반')}${bt(1, up, '최대 이자만큼')}${bt(1, g, '전부')}</div>
+    <div class="bk-s"><div>${pursePic(34)}<small>가진 재화</small><b id="bkG">◆ ${fmtInt(gs)}</b></div><div>${bankPic(34, 'bk-big' + (BK.open ? ' open' : ''))}<small>통장 ${nte(`최대 ◆ ${fmtInt(q.full)}`)}</small><b id="bkB">◆ ${fmtInt(bs)}</b></div></div>
+    <p class="bk-i">다음 웨이브 이자 <b>◆ ${fmtInt(q.v)}</b> ${nte(q.over && q.over === q.v ? '바로 재화로' : q.over ? `그중 재화로 ◆ ${fmtInt(q.over)}` : `최대 ◆ ${fmtInt(q.cap)}`)}</p>
+    <div class="bk-g"><small>넣기</small>${bt(1, Math.min(up, Math.floor(g / 2)), '절반')}${bt(1, up, '가득')}</div>
     <div class="bk-g"><small>빼기</small>${bt(-1, Math.floor(b / 2), '절반')}${bt(-1, b, '전부')}</div>
     <button type="button" class="btn" data-act="bankNo">닫기</button></div>`;
 }
@@ -3418,7 +3452,7 @@ function renderOverlay() {
   }
   if (!h && mode === 'play' && S && boxRes) { if (prepWave()) boxRes = null; else h = boxResHtml(); }   // 금고 여러 개를 연 결과
   if (!h && mode === 'play' && S && aqW) {             // 골동품 창 (T68d)
-    const it = aqW.i >= 0 ? S.inv[aqW.i] : null; if (prepWave() || (aqW.i >= 0 && (!it || it.id !== aqW.id)) || (aqW.id === 'see' && !fateOn())) aqW = null; else h = aqHtml();
+    const it = aqW.i >= 0 ? S.inv[aqW.i] : null; if (prepWave() || (aqW.i >= 0 && (!it || it.id !== aqW.id)) || (aqW.id === 'see' && !fateOn() && !planOn())) aqW = null; else h = aqHtml();
   }
   if (!h && mode === 'play' && S && mcUI) {            // 찾아온 상인 (T68)
     if (C.mcNo()) { mcUI = false; mcOff = {}; mcSel = -1; smReset(); } else { S.mc.seen = 1; h = mcHtml(); }
@@ -3705,6 +3739,7 @@ function prepSync() {                     // 정비 막대와 단계가 바뀔 �
   else if (!on && vis) { if (P && P.phase === 'wave' && mode === 'play') { prepOutAt = now; prepEl.classList.add('out'); } else prepEl.hidden = true; }   // 다음 웨이브: 위로 흐려지며 사라진다
   if (prepOutAt && now - prepOutAt > 240) { prepOutAt = 0; prepEl.classList.remove('out'); prepEl.hidden = true; }
   if (on && !prepOutAt) { const h = S.pipe ? waveRecHtml() : ''; if (h !== prepRec) { prepRec = h; prepEl.querySelector('.prr').innerHTML = h; prepEl.classList.toggle('wr', !!h); if (BK.bank != null) bkPaint(); } }   // 사라지는 동안은 그대로
+  if (on) planFit();
   if (on && pOut && pOut.iv && !pOut.ivGo && pOut.sw && now - pOut.sw > T.bar + 220) { if (now - pOut.t0 < outMsg() - 150) bkInterest(); else { pOut.ivGo = true; bkStop(); } }   // 이자: 카드가 내려온 뒤 동전이 통장으로 (T48-그림)
   guestSync(on);
   const ph = P ? P.phase : '';
@@ -3717,11 +3752,11 @@ function prepSync() {                     // 정비 막대와 단계가 바뀔 �
     meltMode = false; meltAllArm = false; meltSet.clear(); partSwap = null; evoK = -1; swK = -1; swT = null; skK = -1; skSel = null;
     if (was) closeW(); else renderAll();
   } else if (ph === 'rest') {
-    if (was === 'wave' && mode === 'play' && !S.over) {   // 웨이브를 막음: 판은 가라앉은 뒤에 바꾼다. iv: 이자 거래로 받은 재화, ch: 도전 웨이브를 막아 건너뛰는 웨이브 수 (S.wn 은 이미 넘어가 있다)
+    if (was === 'wave' && mode === 'play' && !S.over) {   // 웨이브를 막음: 판은 가라앉은 뒤에 바꾼다. iv: 이자 거래로 받은 재화, ivg: 그 가운데 통장이 가득 차 재화로 간 몫 (T73b), ch: 도전 웨이브를 막아 건너뛰는 웨이브 수 (S.wn 은 이미 넘어가 있다)
       const r = S.wr && S.wr.done ? S.wr : null, n = Math.max(1, (r ? r.n : S.wn) || 0);
-      pOut = { t0: now, n, sw: 0, iv: S.intr && S.intr.n === n ? S.intr.v : 0, ch: r && r.ch ? S.wn + 1 - n : 0 };
+      pOut = { t0: now, n, sw: 0, iv: S.intr && S.intr.n === n ? S.intr.v : 0, ivg: S.intr && S.intr.n === n ? S.intr.g || 0 : 0, ch: r && r.ch ? S.wn + 1 - n : 0 };
       if (pOut.ch) setTimeout(() => { if (pOut && pOut.ch) Snd.play('leap'); }, LEAP.at);
-      if (pOut.iv) { const q = C.intrNext(); bkStop(); if (q) BK.bank = q.bank - pOut.iv; }   // 통장 숫자는 동전이 닿을 때까지 이자 전 값 (T48-그림)
+      if (pOut.iv) { const q = C.intrNext(); bkStop(); if (q) BK.bank = q.bank - (pOut.iv - pOut.ivg); }   // 통장 숫자는 동전이 닿을 때까지 이자 전 값 (T48-그림)
     }
     else renderAll();
   }
@@ -4266,10 +4301,10 @@ function aqMark(it) {   // 인벤토리 칸: 고양이는 지난 웨이브만큼
   return it.id === 'cat' ? aqDots(C.ANT.cat.life, it.t || 0) : it.id === 'invite' && inviteOn() ? '<span class="aqon" aria-label="예약됨">✓</span>' : '';
 }
 function fateRow() {   // 정비 카드의 줄: 정해진 앞날 (누르면 자세히). 피리의 레인은 전장에 보이므로 예언·가면이 있으면 줄에는 안 적음
-  const S = C.S; if (!fateOn()) return '';
+  const S = C.S; if (!fateOn() && !planOn()) return '';
   const L = C.fateSee(), iv = inviteOn();
   const b = L.map((o, j) => `<span class="ft-c"><small>${o.n}</small>${!j && iv ? DVI(17) : ''}${waveIc(o.v, 21)}${(o.b || []).map((t) => `<i class="ft-b${o.b.length > 1 ? ' s' : ''}">${bossSvg(t)}</i>`).join('')}</span>`).join('') || (iv ? `<span class="ft-c"><small>${S.wn + 1}</small>${DVI(17)}도전</span>` : '');
-  return `<button type="button" class="wr-bk wr-ft" data-act="fateOpen" aria-label="정해진 다음 웨이브 보기">${b}${S.flute != null && !L.length ? `<span class="ft-c">${itemPic({ kind: 'i', id: 'flute' }, 17)}${S.flute + 1}번 레인</span>` : ''}${magOn() ? `<span class="ft-c ft-m">${itemPic({ kind: 'i', id: 'magnet' }, 17)}${icon(S.mag, 20, evN(wOfT(S.mag)))}</span>` : ''}<i aria-hidden="true">›</i></button>`;
+  return `<button type="button" class="wr-bk wr-ft" data-act="fateOpen" aria-label="정해진 다음 웨이브 보기">${b}${S.flute != null && !L.length ? `<span class="ft-c">${itemPic({ kind: 'i', id: 'flute' }, 17)}${S.flute + 1}번 레인</span>` : ''}${magOn() ? `<span class="ft-c ft-m">${itemPic({ kind: 'i', id: 'magnet' }, 17)}${icon(S.mag, 20, evN(wOfT(S.mag)))}</span>` : ''}${planRow(b ? 0 : S.wn + 1)}<i aria-hidden="true">›</i></button>`;
 }
 const aqThing = ([id, n]) => (id === 'p' ? `<span class="cell kp g${n} aq-q">?</span><small class="g${n}">${GR[n]} 파츠</small>` : `<span class="cell ki">${itemPicN({ kind: 'i', id, n }, 28)}</span><small>${itemName({ kind: 'i', id })}</small>`);
 const AQ_WIN = {
@@ -4302,7 +4337,7 @@ const AQ_WIN = {
     const S = C.S, L = C.fateSee(), iv = inviteOn();
     const rows = L.map((o, j) => `<div class="aq-f"><b class="n">${o.n}</b><span class="w">${waveIc(o.v, 38)}<span>${wvName(o.v)}${!j && iv ? '<small class="aq-dv">도전</small>' : ''}</span></span><span class="b">${o.b ? o.b.map((t) => `<span>${bossSvg(t)}<small>${C.ENEMIES[t].name}</small></span>`).join('') : '<small class="nte">보스는 모름</small>'}</span></div>`).join('');
     const ex = [iv && !L.length ? `${DVI(26)}<span>다음 웨이브는 <b>도전 웨이브</b></span>` : '', S.flute != null ? `${itemPic({ kind: 'i', id: 'flute' }, 26)}<span>다음 웨이브의 적 절반이 <b>${S.flute + 1}번 레인</b>으로</span>` : '', magOn() ? `${itemPic({ kind: 'i', id: 'magnet' }, 26)}<span>다음 웨이브의 <b>${C.WEAPONS[S.mag].name}</b> 블록 +${C.ANT.magnet.n}개</span>` : ''].filter(Boolean).map((x) => `<div class="aq-x">${x}</div>`).join('');
-    return rows + ex; } },
+    return rows + ex + planHtml(); } },
 };
 function aqHtml() {
   const S = C.S, W = AQ_WIN[aqW.id], it = aqW.i >= 0 ? S.inv[aqW.i] : null, s = aqW.sel;
