@@ -107,7 +107,7 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
   }
   // T53c 앞의 저장: 진화 뒤 0강부터 세던 무기는 100 + 단계로 (공격력 같음), 형태는 많이 찍은 가지로, 스킬은 다시
   const S = game(), w = put('tesla', 0, 100); w.evo = true; w.lv = 12; w.skp = 2; w.sk = { ballb: 2, thunderb: 3 }; delete S.ev; Core.setState(S);
-  assert(w.lv === 112 && w.form === 1 && w.skp === 10 && !Object.keys(w.sk).length); assert(Math.abs(Core.stats(w).dmg - WEAPONS.tesla.dmg * Math.pow(1.05, 100) * Math.pow(1.03, 12)) < 1e-6 * Core.stats(w).dmg);
+  assert(w.lv === 112 && w.form === 1 && w.skp === 10 && !Object.keys(w.sk).length); assert(Math.abs(Core.stats(w).dmg - WEAPONS.tesla.dmg * CFG.evoAtk * Math.pow(1.05, 100) * Math.pow(1.03, 12)) < 1e-6 * Core.stats(w).dmg);
   // T53c2: 코드째 지운 스킬이 든 저장 (개편판의 것, 형태가 없던 예전 것): 그 노드만 버리고 포인트가 돌아오며 오류 없이 돈다
   { const GONE = { shotgun: ['flameb', 'sea', 'dragon'], laser: ['meltb', 'ember', 'vanish', 'frostb', 'frostsp', 'shatter'], pulse: ['twinstar', 'afterg', 'orbb', 'reson', 'meteor', 'rwback'],
       mortar: ['carpet', 'bombbay', 'airstrike', 'missile', 'mirv', 'twinm'], tesla: ['hvarc', 'thunderb', 'efield', 'cloud'], rail: ['multiaim', 'bwatch', 'bboom'], acid: ['rainb', 'downpour'] };
@@ -128,10 +128,11 @@ for (const t of WEAPON_IDS) {
   const S = game(), w = put(t, 0, 50);
   w.parts[0] = { id: 'crit', g: 1 }; w.augs[0] = { id: 'a_rate', g: 2 };
   const a = num(Core.stats(w)); assert(Core.evolve(0, 0).ok); const b = num(Core.stats(w));
-  assert.deepStrictEqual(b, a, t + ': 진화 직후 능력치가 50강과 같다');
-  assert(Math.abs(Core.stats(w).dmg - WEAPONS[t].dmg * BAL.lvMul(50) * (1 + 0.058 * 0 + Core.stats(w).dmgPct)) < 1e-6 * Core.stats(w).dmg);
+  assert(CFG.evoAtk > 1 && Math.abs(b.dmg / a.dmg - CFG.evoAtk) < 1e-9, t + ': 진화하면 공격력 배수 (T74)'); b.dmg = a.dmg;
+  assert.deepStrictEqual(b, a, t + ': 진화 직후 나머지 능력치가 50강과 같다');
+  assert(Math.abs(Core.stats(w).dmg - WEAPONS[t].dmg * CFG.evoAtk * BAL.lvMul(50) * (1 + 0.058 * 0 + Core.stats(w).dmgPct)) < 1e-6 * Core.stats(w).dmg);
 }
-ok('진화 직후 능력치 = 50강 능력치 (모든 무기)');
+ok('진화 직후 능력치 = 50강 능력치 x 진화 공격력 (모든 무기)');
 
 /* 3. 비용 고정(T53b2), 성공률, 피해 배수, 5강마다 포인트, 증강 없음 */
 {
@@ -149,7 +150,7 @@ ok('진화 직후 능력치 = 50강 능력치 (모든 무기)');
       const expect = (w.lv % CFG.skEvery === 0 && w.lv <= CFG.skEnd) ? 1 : 0;
       assert.strictEqual(Core.skillPoints(w).total - p0, expect, `${w.lv}강 포인트`); assert.strictEqual(!!r.point, !!expect);
       if (expect) gotAt.push(w.lv);
-      const st = Core.stats(w), want = WEAPONS.rail.dmg * Math.pow(1.05, Math.min(100, w.lv)) * Math.pow(1.03, Math.max(0, w.lv - 100));
+      const st = Core.stats(w), want = WEAPONS.rail.dmg * CFG.evoAtk * Math.pow(1.05, Math.min(100, w.lv)) * Math.pow(1.03, Math.max(0, w.lv - 100));
       assert(Math.abs(st.dmg - want) < 1e-9 * st.dmg, '피해 = 100강까지 1.05배, 그 뒤 1.03배씩');
     }
     if (!r.saved) assert.strictEqual(before - S.gold, CFG.upCost);
@@ -2095,7 +2096,7 @@ ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 �
   T.tune('BAL.bossHp', 1); const hp1 = T.boss('giant') && S.pendingBoss; assert(hp1, '거대체');
   T.tuneReset(); assert(Core.WARN_T === 3 && Core.AB_WARN === 4 && Core.JUMBLE.first === 1.5 && Core.BAL.bossHp === 2.431, '모두 기본값으로');
   T.tune('JUMBLE.every', 20); T.tune('BAL.hpK', 200);
-  Core.newGame(520); assert(Core.JUMBLE.every === 14 && Core.BAL.hpK === 350 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
+  Core.newGame(520); assert(Core.JUMBLE.every === 14 && Core.BAL.hpK === 520 && Core.test.tune('JUMBLE.every', 5) === null, '일반 게임은 기본값, 바꿀 수 없음');
 }
 ok('테스트 수치 조절: 간격·범위, 첫 능력·등장 예고·졸개 수가 실제로 먹음, 기본값 되돌리기, 일반 게임은 기본값');
 {
@@ -2207,14 +2208,15 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     assert(T.chal(conds) && Core.chalAnswer(true), '도전 받기'); S.prep.rdy = 0;
     return S;
   };
-  // (b) 난이도 수치는 n+2, 번호는 n, 막으면 n+3, 장기전 +3, 이자 한 번(T47g), 연속 수는 한 웨이브로
+  // (b) 난이도 수치는 n+chalUp(n) (T74), 번호는 n, 막으면 n+3, 장기전 +3, 이자 한 번(T47g), 연속 수는 한 웨이브로
   {
-    const S = chalGame(111, ['regen', 'guard'], ['long', 'interest']), n = S.wn;
+    const S = chalGame(111, ['regen', 'guard'], ['long', 'interest']), n = S.wn, up = Core.chalUp(n);
+    assert(up > 0.8 && up < 1.2 && Core.chalUp(10) > up && Core.chalUp(40) > 1.95 && Core.chalUp(40) < 2, '초반 도전은 조금만, 뒤로 갈수록 2웨이브만큼 앞섬');
     assert.strictEqual(n, 4); assert.deepStrictEqual(S.ch.c, ['regen', 'guard']); assert(S.ch.n === 4 && S.wave.n === 4 && S.chOff === null, '번호 표시는 그대로 n');
-    assert(Math.abs(Core.tD() - P.span * (n + 2 - 0.5)) < 1e-9, '난이도 시간은 n+2 의 것 ' + Core.tD());
-    const hm = BAL_.hpMul(P.span * (n + 2) - P.span / 2), wg = Core.waveGold();
-    const e0 = Core.spawn('basic', 1); assert(Math.abs(e0.maxHp / (Core.ENEMIES.basic.hp * hm) - 1) < 1e-9, '적 체력은 n+2 웨이브 값'); e0.dead = true;
-    assert(Math.abs(e0.gold / (Core.ENEMIES.basic.gold * BAL_.goldMul(P.span * (n + 2) - P.span / 2)) - 1) < 1e-9, '처치 재화도 n+2');
+    assert(Math.abs(Core.tD() - P.span * (n + up - 0.5)) < 1e-9, '난이도 시간은 n+up 의 것 ' + Core.tD());
+    const hm = BAL_.hpMul(P.span * (n + up - 0.5)), wg = Core.waveGold();
+    const e0 = Core.spawn('basic', 1); assert(Math.abs(e0.maxHp / (Core.ENEMIES.basic.hp * hm) - 1) < 1e-9, '적 체력은 n+up 웨이브 값'); e0.dead = true;
+    assert(Math.abs(e0.gold / (Core.ENEMIES.basic.gold * BAL_.goldMul(P.span * (n + up - 0.5))) - 1) < 1e-9, '처치 재화도 n+up');
     S.spawnAcc = -1e9; S.longK = 0; S.bank = 1e9; const lk0 = S.longK, chS0 = S.chS;
     toRest(S);
     assert.strictEqual(S.wn, n + 2, '막으면 S.wn += 2'); assert(S.ch === null && S.wr.n === n && S.wr.ch === 1, '표시 번호 n 기록'); assert(Math.abs(Core.waveGold() - wg) < 1e-6, '넘긴 뒤 waveGold 는 n+2 수준 그대로');
@@ -2297,11 +2299,11 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
     const rd = sim(D, P.spawnT + 1), c2 = rd.rec.filter((r) => r.el > TA + DT).length, c1 = rd.rec.filter((r) => r.el <= TA + DT).length;
     assert(Math.abs(c2 - tot / 2) <= 1.5 && Math.abs(c1 + c2 - tot) <= 1.5 && c1 > 0, '앞 ' + c1 + ' / 마지막 ' + c2 + ' (총 ' + tot.toFixed(1) + ')');
     assert(Math.max(...rd.rec.map((r) => r.el)) <= P.spawnT + DT * 1.5, '밀물도 등장 시간 안');
-    // 호위대: 보스가 나올 때 대형 적 4마리 (보스 레인과 양옆), 그 웨이브(n+2) 체력. 조건이 없으면 없다
+    // 호위대: 보스가 나올 때 대형 적 4마리 (보스 레인과 양옆), 그 웨이브(n+up) 체력. 조건이 없으면 없다
     const G = chalGame(145, ['guard', 'regen']); sim(G, 50, { keep: true, until: (S) => S.enemies.some((e) => e.boss && !e.cr) });
     const hv = G.enemies.filter((e) => e.type === 'heavy'); assert.strictEqual(hv.length, 4, '호위대 4마리');
     const bl = G.enemies.find((e) => e.boss).lane; assert(hv.every((e) => Math.abs(e.lane - bl) <= 1), '보스 레인과 양옆');
-    assert(hv.every((e) => Math.abs(e.maxHp / (Core.ENEMIES.heavy.hp * BAL_.hpMul(P.span * (G.wn + 2) - P.span / 2)) - 1) < 1e-9), '대형 적 체력은 그 웨이브 수치');
+    assert(hv.every((e) => Math.abs(e.maxHp / (Core.ENEMIES.heavy.hp * BAL_.hpMul(P.span * (G.wn + Core.chalUp(G.wn) - 0.5))) - 1) < 1e-9), '대형 적 체력은 그 웨이브 수치');
     assert(rb.rec.filter((r) => r.type === 'heavy').length === 0 && rv.rec.filter((r) => r.type === 'heavy').length === 0, '호위대 아니면 대형 적 없음');
     const G2 = chalGame(145, ['guard', 'regen'], null, 2, { 'CHAL.guard': 2 }); sim(G2, 50, { keep: true, until: (S) => S.enemies.some((e) => e.boss && !e.cr) });
     assert(G2.enemies.filter((e) => e.type === 'heavy').length === 2, '호위대 수는 수치 조절을 따른다'); T.tuneReset();
@@ -2359,7 +2361,7 @@ ok('상태이상·겹침 (T17q, T39): 둔화 곱, 화상·취약 출처마다 �
   }
   // 수치 조절: '도전' 묶음 13개, 바꾼 값이 먹고 일반 게임은 기본값으로 돌아간다. 예전 방식(mode 없음)은 도전과 무관하다
   {
-    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 18, '수치 조절 18개 (T47f: 급습 속도·선봉 체력)');
+    const rows = T.TUNE.filter((t) => t.g === '도전'); assert.strictEqual(rows.length, 20, '수치 조절 20개 (T74: 앞서는 웨이브 둘)');
     pipe(181); assert(T.tune('CHAL.rush', 40) === 40 && C.rush === 40 && T.tune('CHAL.p', 0.55) === 0.55 && T.tune('CHAL.resist', 9) === 1, '바꾸기'); T.tuneReset(); assert(C.rush === 20 && C.p === 0.3 && C.resist === 0.5, '되돌리기');
     T.tune('CHAL.rush', 40); Core.newGame(520); assert(C.rush === 20, '일반 게임은 기본값');
     Core.seed(190); const Z = Core.newGame(520); assert(Z.chS === undefined && !Z.ch && Core.tD() === Z.t, '예전 방식에는 도전 상태가 없다');

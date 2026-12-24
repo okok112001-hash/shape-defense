@@ -1940,7 +1940,7 @@ function fgEvo(w) {
     const n = C.skillPoints(w).left;
     return `<button type="button" class="btn evob skill${C.skLeft(w) > 0 ? ' has' : ''}" data-act="skOpen" ${st}>${body(evoEmbSkill(c, 30), '스킬', `<b class="ex-f">${skForm(w).name}</b> 스킬을 찍습니다`, '남은 포인트', n)}</button>`;
   }
-  if (w.lv >= C.CFG.evoLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', '두 진화 형태 중 하나를<br>골라 스킬을 엽니다', '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
+  if (w.lv >= C.CFG.evoLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', `공격력 ${C.CFG.evoAtk}배, 두 진화 형태 중<br>하나를 골라 스킬을 엽니다`, '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
   return `<button type="button" class="btn evob locked" disabled ${st}>${body(evoEmbLock(w.type, c, 30, w.lv), '진화', `${C.CFG.evoLv}강이 되면 진화해서<br>스킬을 찍을 수 있습니다`, '강화', `${w.lv}<i>/${C.CFG.evoLv}</i>`)}</button>`;
 }
 // 교체 버튼 (T13f): 진화 전에만. 30강 전에는 잠긴 버튼
@@ -2205,7 +2205,7 @@ function evoHtml() {
   const w = C.S.slots[evoK], d = C.WEAPONS[w.type], T = C.SKILLS[w.type];
   return `<div class="evx" data-k="${evoK}" style="--wc:${WC0[w.type]}"><div class="evx-h"><h2>진화</h2><span class="sc-g"></span><button type="button" class="x" data-act="evoClose">닫기</button></div>
     <div class="evx-m">${evoScene(w.type)}${T.br.map((f, j) => `<button type="button" class="evfc" data-evf="${j}" aria-pressed="false"><b>${f.name}</b></button>`).join('')}<div class="evx-n"><i>+${w.lv}</i><b>${d.name}</b></div></div>
-    <div class="evx-b"><div class="evx-t"></div><button type="button" class="btn primary" data-act="evoOk"></button><small>강화 단계와 능력은 그대로, 고른 진화 형태는 바꿀 수 없음</small></div></div>`;
+    <div class="evx-b"><div class="evx-t"></div><button type="button" class="btn primary" data-act="evoOk"></button><small><b>진화하면 공격력 ${C.CFG.evoAtk}배</b>강화 단계는 그대로, 고른 진화 형태는 바꿀 수 없음</small></div></div>`;
 }
 function evoPaint() {                           // 고른 형태와 재화에 맞춰 글·클래스만 바꾼다
   const x = elO.querySelector('.evx'); if (!x || evoK < 0) return;
@@ -3432,7 +3432,7 @@ function helpHtml() {
       <p class="hnote">강화 버튼을 꾹 누르면 이어서 강화합니다. <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 한 번에 올립니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
-      <p class="hnote">${C.CFG.evoLv}강이 되면 진화시키세요. 두 진화 형태 중 하나를 고릅니다. 그 뒤로 ${C.CFG.skEvery}강마다 스킬 포인트를 받고, 모두 ${C.SK_TOTAL}개입니다.</p>`;
+      <p class="hnote">${C.CFG.evoLv}강이 되면 진화시키세요. 두 진화 형태 중 하나를 고르고, 공격력이 ${C.CFG.evoAtk}배가 됩니다. 그 뒤로 ${C.CFG.skEvery}강마다 스킬 포인트를 받고, 모두 ${C.SK_TOTAL}개입니다.</p>`;
     const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
       <p class="hnote">쓰지 않는 파츠를 녹이세요. 게이지가 가득 차면 희귀 등급 이상의 새 파츠를 만듭니다. 만들 때마다 게이지가 더 들지만 좋은 등급이 잘 나옵니다.</p>`;
     body = sec('상점', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);

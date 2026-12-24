@@ -33,7 +33,8 @@ const CFG = {
   basePartShare: 0.25,       // 파츠가 나올 때 기지 파츠일 확률
   // 강화는 재화로 바로 (T53b2, 사용자 2026-12-22: 강화 조각 삭제). 값은 처음 안이고 세기는 T53d 에서 맞춘다
   upCost: 25,                // 강화 한 번 (무기·기지, 단계와 상관없이)
-  evoCost: 200,              // 진화 비용 (처음 안: 비싸면 웨이브 11~13 에 성장이 멈춘다. 200 이면 기준 플레이어가 웨이브 12 에 진화, 20 에 73강)
+  evoCost: 500,              // 진화 비용 (T74, 사용자 2026-12-24: 200 → 500. 큰 변화인데 파츠 금고 150 과 비겨 너무 쌌음)
+  evoAtk: 1.3,               // 진화한 무기의 공격력 배수 (T74, 사용자: 비용을 올린 만큼 한 번에 세지게). 강화 단계 배수와 같은 층이라 공격력 +% 와 곱해진다. 1.3 = 더 낸 300 을 강화에 썼을 때와 비슷한 세기
 };
 
 // 난수는 세 갈래다. rndS는 '어떤 적이 어디에 나오는가'만, rndG는 '전리품과 성장'(상점, 파츠 굴림, 제조, 보스 보상, 증강 선택지, 강화 성공/절약)만 정하고,
@@ -80,8 +81,9 @@ const BAL = {
   lvMul(L) { return Math.pow(1.05, Math.min(L, CFG.maxLv)) * Math.pow(1.03, Math.max(0, L - CFG.maxLv)); },   // 100강까지 5%씩, 그 뒤(진화한 무기만)는 3%씩
   // 적 체력 배수: 끊김 없는 식 하나. 초반에는 거의 오르지 않고, 이후 꾸준히 오르며 끝없이 계속된다
   // 지수 안의 (t/2400)^2 항은 후반 긴장감용: 10분 +6%, 20분 +28%, 30분 +75%, 40분 x2.7
-  hpK: 350,         // (321 → 350, 지수 0.0013 → 0.0014: 어려워진 웨이브 5~14 를 조금 풂, 사용자 2026-12-23) hpMul 의 시간 상수(초). 전체 난이도는 이 값 하나로 맞춘다 (tools/surv.js 의 K 인자가 이 값을 바꾼다)
-  hpMul(t) { return 1.2 * Math.pow(1 + Math.pow(t / BAL.hpK, 3.1), 0.9) * Math.exp(0.0014 * t + Math.pow(t / 3000, 2)); },   // 2026-11-24 사용자 요청: 기본 x1.2, 뒤로 갈수록 늘어나는 속도 살짝 더 (0.0012->0.0013, 3400->3000)
+  hpK: 520,         // hpMul 의 시간 상수(초). 전체 난이도는 이 값 하나로 맞춘다 (작을수록 어려움. tools/surv.js 의 K 인자가 이 값을 바꾼다)
+  // T74 (사용자 2026-12-24: 초반이 평평하다 갑자기 오르지 않고 점점 어려워지게): 웨이브 2~7 을 +10~30%, 웨이브 1 과 8 뒤는 그대로(±5%). 그 전: 1.2 (1+(t/350)^3.1)^0.9 e^(0.0014t + (t/3000)^2)
+  hpMul(t) { return 1.2 * Math.pow(1 + Math.pow(t / BAL.hpK, 1.65), 2.5) * Math.exp(0.000892 * t + Math.pow(t / 2800, 2)); },
   bossHp: 2.431,    // 모든 보스의 체력 배수 (일반 적과 같은 hpMul 곡선에 곱한다). 2.86 -> 2.431 (x0.85, 사용자 2026-12-05)
   enemySpd: 0.95,   // 모든 적의 이동 속도 배수 (사용자 2026-12-05, -5%)
   bossSpd: 0.85,    // 모든 보스의 이동 속도 배수
@@ -1215,6 +1217,7 @@ function stats(w) {
   const rg = Math.max(0.4, 1 + s.rangePct) * s.rangeM;
   let lm = BAL.lvMul(w.lv);
   if (s.reso) lm = Math.max(lm, resoMul(w));   // 강화 공명기
+  if (w.evo) lm *= CFG.evoAtk;                 // 진화한 무기 (T74)
   s.dmg = d.dmg * lm * Math.max(0.2, 1 + s.dmgPct) * s.dmgM;
   s.cd = d.cd / BAL.baseRate / (Math.max(0.4, 1 + s.ratePct) * s.rateM);
   if (w.cz) s.dmg *= 1 + CRYST.d * w.cz;   // 결정 블록과 이어진 무기 (T32a): 결정 하나마다 (더함)
@@ -6105,13 +6108,13 @@ function boardPut(b, nGold, nStone, nRubble) {   // 만능 주형(기지 파츠)
 //   웨이브가 오르면 짧아진다 (사용자 결정 2026-12-05): 웨이브 1 은 ready0 초, 웨이브 readyN 부터 ready 초, 그 사이는 고르게
 const PREP = { spawnT: 60, span: 90, fill: 2 / 3, bossAt: 30, ready0: 12, ready: 5, readyN: 10 };
 // 도전 웨이브 (T11④, 사용자 결정 2026-12-02, 연결 모드만): 피해 없이 막은 웨이브가 streak 개 이어지면 p 확률로 다음 웨이브를 시작할 때 제안(조건 2개 중 하나만 보임, wait 초 안에 안 고르면 보통 웨이브, 2026-12-03). 받으면 그 웨이브 n 이 도전(준비 시간이 연출만큼 rdyUp 초 길고, 그동안 조건을 다 보임):
-// 난이도 수치가 웨이브 n+up 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
+// 난이도 수치가 웨이브 n+chalUp(n) 것(tD)이고 조건이 얹힌다. 막으면 웨이브가 skip 만큼 넘어가고(n -> n+skip) 건너뛴 웨이브의 보상은 뒷면 카드 cards(종류별 개수) 중 pick 장.
 // 카드 등급마다 장수 cards[일반·희귀·영웅·전설], 재화 카드 = 웨이브 card0(일반)·card1(희귀) 개치, 전설 카드가 도전 파츠일 확률 spP (T25, chalReward). 값은 모두 여기 한곳 (테스트 수치 조절 '도전' 묶음)
 // T47f(사용자 2026-12-17): 조건마다 세기가 조건 평균 ±10% (시험장 tools/chal_cand.js·ctab.js). 급습 60초 → 30초 + 일반 적 속도 x0.5(적 수는 그대로: 몰려오는 컨셉), 선봉 보스 체력 x1.5(일찍 나오기만 하면 조건 없을 때보다 쉬움), 잡석 4 → 3
 // T53b1(60초 웨이브): 급습 30초 → 20초·속도 x0.5 → x0.65, 밀물 20초 → 13초, 선봉 -30초 → -20초(최소 5). 60초에 급습 x0.5 는 평균의 0.80배로 약했음
 // 조건: rush 급습(적이 rush 초 동안, 일반 적 이동 속도 x rushSpd, 보스 시각도 같은 비율로 당김), tide 밀물(적의 tideShare 몫이 마지막 tide 초에), van 선봉(보스 시각 -van 초, 최소 vanMin, 보스 체력 x vanHp), regen 재생(regenDelay 초 안 맞으면 초당 regenRate),
 //   resist 저항(둔화·얼림·기절·밀치기 x resist), guard 호위대(보스가 나올 때 대형 적 guard 마리), rubble 잡석(웨이브 시작 판에 잡석 블록 rubble 개). 급습·밀물·선봉은 같은 묶음('time')이라 둘이 함께 걸리지 않는다
-const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, skip: 3, card0: 0.4, card1: 0.8, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
+const CHAL = { p: 0.3, streak: 3, wait: 15, rdyUp: 2, up: 2, upK: 6, skip: 3, card0: 0.4, card1: 0.8, spP: 0.5, cards: [4, 3, 2, 1], pick: 3,
   rush: 20, rushSpd: 0.75, tide: 13, tideShare: 0.5, van: 20, vanMin: 5, vanHp: 1.4, regenDelay: 3, regenRate: 0.05, resist: 0.5, guard: 4, rubble: 2 };
 const CHAL_C = {   // desc 는 화면에서 HTML 로 넣는다 (효과 둘이면 <br> 로 줄을 나눔)
   raid:   { name: '급습', g: 'time', get desc() { return `적이 ${CHAL.rush}초 동안 떼 지어 나옵니다<br>적 이동 속도 ${Math.round((CHAL.rushSpd - 1) * 100)}%`; } },
@@ -6142,7 +6145,9 @@ function readyGo() {   // 바로 시작: 준비 시간을 건너뛴다
   const P = S && S.prep; if (!P || P.phase !== 'wave' || !(P.rdy > 0)) return false;
   P.rdy = 0; snd('wave'); return true;
 }
-function tD() { return S.prep ? PREP.span * (Math.max(1, S.wn) - 0.5 + (S.ch ? CHAL.up : 0)) : S.t; }   // 도전 웨이브: 웨이브 n + CHAL.up 것 (번호 표시는 n 그대로)
+// 도전 웨이브가 몇 웨이브 뒤의 수치인가 (T74, 사용자 2026-12-24: 초반 도전이 너무 어려움): 초반은 웨이브마다 적이 빠르게 세지므로 조금만 앞서고(웨이브 4 는 +1.0, 10 은 +1.6) 뒤로 갈수록 CHAL.up 에 가까워진다. 평소 웨이브보다 늘 약 1.9배 센 셈
+const chalUp = (n) => CHAL.up * (1 - Math.exp(-n / CHAL.upK));
+function tD() { const n = S.prep ? Math.max(1, S.wn) : 0; return S.prep ? PREP.span * (n - 0.5 + (S.ch ? chalUp(n) : 0)) : S.t; }   // 도전 웨이브: 웨이브 n + chalUp(n) 것 (번호 표시는 n 그대로)
 function playT() { return S.t - (S.prep ? S.prep.rest : 0); }   // 기록의 플레이 시간: 정비 시간은 빼고 웨이브 중에 흐른 시간만 (사용자 결정 2026-11-29)
 const spawnT = () => S.prep ? (chHas('raid') ? CHAL.rush : PREP.spawnT) : CFG.waveSpawnT;   // 웨이브 하나에서 적이 나오는 시간 (도전 웨이브 급습은 짧다)
 // 배속 추천 (T13d, 연결 모드): 적이 쉽게 쓰러지는 동안 화면이 2배를 권한다. 웨이브 시계(S.wt, 게임 시간)로 재서 배속과 상관없고 난수를 쓰지 않는다.
@@ -6374,6 +6379,8 @@ const TUNE = [
   ['CHAL.wait', '도전', '제안을 고르는 시간', 5, 60, 5, '초', () => CHAL.wait, (v) => { CHAL.wait = v; }],
   ['CHAL.rdyUp', '도전', '더하는 준비 시간', 0, 15, 1, '초', () => CHAL.rdyUp, (v) => { CHAL.rdyUp = v; }],
   ['CHAL.streak', '도전', '제안까지 피해 없이 막은 웨이브', 1, 10, 1, '개', () => CHAL.streak, (v) => { CHAL.streak = v; }],
+  ['CHAL.up', '도전', '앞서는 웨이브 (뒤쪽)', 0, 5, 0.5, '개', () => CHAL.up, (v) => { CHAL.up = v; }],
+  ['CHAL.upK', '도전', '초반 도전 풀기 (클수록 쉬움)', 0.5, 20, 0.5, '', () => CHAL.upK, (v) => { CHAL.upK = v; }],
   ['CHAL.card0', '도전', '일반 카드 값 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CHAL.card0, (v) => { CHAL.card0 = v; }],
   ['CHAL.card1', '도전', '희귀 카드 값 (웨이브 몇 개치)', 0.1, 5, 0.1, '개', () => CHAL.card1, (v) => { CHAL.card1 = v; }],
   ['CHAL.spP', '도전', '전설 카드가 도전 파츠일 확률', 0, 1, 0.05, '%', () => CHAL.spP, (v) => { CHAL.spP = v; }],
@@ -6391,6 +6398,8 @@ const TUNE = [
   ['BAL.hpK', '적·재화 식', '적 체력 시간 상수 (작을수록 어려움)', 100, 800, 10, '', () => BAL.hpK, (v) => { BAL.hpK = v; }],
   ['BAL.waveG', '적·재화 식', '웨이브 재화', 200, 5000, 50, '', () => BAL.waveG, (v) => { BAL.waveG = v; }],
   ['CFG.upCost', '적·재화 식', '강화 비용', 5, 200, 5, '', () => CFG.upCost, (v) => { CFG.upCost = v; }],
+  ['CFG.evoCost', '적·재화 식', '진화 비용', 0, 3000, 50, '', () => CFG.evoCost, (v) => { CFG.evoCost = v; }],
+  ['CFG.evoAtk', '적·재화 식', '진화한 무기의 공격력', 1, 3, 0.05, '배', () => CFG.evoAtk, (v) => { CFG.evoAtk = v; }],
   ['SHOP.rr', '적·재화 식', '상점 새로고침 첫 비용', 0, 200, 5, '', () => SHOP.rr, (v) => { SHOP.rr = v; }],
   ['BAL.leakK', '적·재화 식', '기지 피해 시간 상수 (작을수록 아픔)', 120, 3000, 60, '', () => BAL.leakK, (v) => { BAL.leakK = v; }],
 ].map(([id, g, name, min, max, step, u, get, set]) => ({ id, g, name, min, max, step, u, get, set, def: get() }));
@@ -6606,7 +6615,7 @@ const Core = {
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, BOSS_PG, intrNext, intrLog, INTR_N, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, chalUp, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   magPut, magOk, tmapNeed, tmapTx, tmapSee, TMAP_M, LAMP_W, lampWish, clubWhy, clubPool, clubMake, antMk,   // T68f
   faList, faOk, dollAt, dollBack, dollHit, scareY, laneMost,   // 웨이브 중에 쓰는 골동품 (T68e)
   test,

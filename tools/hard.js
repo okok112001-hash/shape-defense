@@ -92,7 +92,7 @@ function build(root) {   // 이 판(root 없음)과 개편 전을 같은 꼴로
 function rowsOf(X, J, to) {
   const it = items(X.o, to, 400), M = m0(J), R = [];
   for (let n = 1; n <= to; n++) {
-    const e = X.o.lv(n), up = X.E.atkLn(e) - X.E.atkLn(LV0), sk = X.o.sk(e), s = M(n) + up + sk + it[n].p + it[n].a;
+    const e = X.o.lv(n), up = X.E.atkLn(e, X.E.refSt(n).ev) - X.E.atkLn(LV0), sk = X.o.sk(e), s = M(n) + up + sk + it[n].p + it[n].a;
     R[n] = { e, m0: M(n), up, sk, p: it[n].p, a: it[n].a, s, hp: Math.log(X.hp(n)), mg: s - Math.log(X.hp(n)) };
   }
   return R;
@@ -106,15 +106,15 @@ if (isMainThread && require.main === module && process.argv[2] === 'table') {
     '        ---------------- 지금 ----------------        -------------- 개편 전 --------------', '웨이브 적 체력  강화 맨무기M0 스킬 파츠 증강   여유 |  강화 맨무기M0 스킬 파츠 증강   여유 | 지금/전'];
   for (let n = 1; n <= to; n++) { if (n > 12 && n % 2 && n !== 15 && n !== 25) continue; const a = rn[n], b = ro[n], c = (x) => p(x.e.toFixed(0), 5) + p(f(x.m0).toFixed(1), 8) + p(f(x.sk).toFixed(2), 6) + p(f(x.p).toFixed(2), 6) + p(f(x.a).toFixed(2), 6) + p(f(x.mg).toFixed(2), 8); L.push(p(n, 4) + p(f(a.hp).toFixed(f(a.hp) < 100 ? 1 : 0), 9) + c(a) + ' |' + c(b) + ' |' + p(f(a.mg - b.mg).toFixed(2), 7)); }
   const sk = N.o.skN; L.push('', `스킬: 무기 하나를 찍은 것으로 바꾼 팀 배수 6점 ${f(sk.a.m).toFixed(3)} (형태 ${sk.a.n}), 10점 ${f(sk.b.m).toFixed(3)} (형태 ${sk.b.n}), 다섯 자루로 5제곱`);
-  // 적 체력 식의 안 (BAL.hpMul 의 계수): 1.2 (1 + (t/K)^3.1)^0.9 e^(a t + (t/3000)^2)
-  const hpF = (q) => (n) => { const t = N.C.PREP.span * (n - 0.5); return q.c * Math.pow(1 + Math.pow(t / q.K, 3.1), 0.9) * Math.exp(q.a * t + Math.pow(t / 3000, 2)); };
-  const cur = { nm: '지금', c: 1.2, K: 350, a: 0.0014 }, base = hpF(cur), WN = [3, 5, 8, 10, 12, 15, 20, 25, 30, 35, 40];
+  // 적 체력 식의 안 (BAL.hpMul 의 계수): c (1 + (t/K)^p)^q e^(a t + (t/b)^2). T74 앞은 c 1.2 K 350 p 3.1 q 0.9 a 0.0014 b 3000
+  const hpF = (q) => (n) => { const t = N.C.PREP.span * (n - 0.5); return q.c * Math.pow(1 + Math.pow(t / q.K, q.p), q.q) * Math.exp(q.a * t + Math.pow(t / q.b, 2)); };
+  const cur = { nm: '지금', c: 1.2, K: 520, p: 1.65, q: 2.5, a: 0.000892, b: 2800 }, base = hpF(cur), WN = [3, 5, 8, 10, 12, 15, 20, 25, 30, 35, 40];
   for (const n of [1, 10, 40]) if (Math.abs(base(n) / N.hp(n) - 1) > 1e-6) console.error('식이 core 와 다름', n);
-  const CS = [cur].concat(JSON.parse(arg('cand', '[]')));
+  const CS = [cur].concat(JSON.parse(arg('cand', '[]')).map((q) => Object.assign({}, cur, q)));
   // 벽: 개편 전 팀이 웨이브 w0 에서 갖던 여유와 같아지는 웨이브 (사람은 모델보다 몇 배 세므로 절대값 대신 이것을 본다)
   const wall = (mg, x) => { for (let n = 2; n <= to; n++) if (mg(n) <= x) return n - 1 + (mg(n - 1) - x) / (mg(n - 1) - mg(n)); return to; };
   L.push('', '== 적 체력 식의 안: 적 체력이 지금의 몇 % 달라지나 / (괄호) 그때의 여유가 개편 전의 몇 배인가 ==', p('', 6) + WN.map((n) => p('웨이브' + n, 11)).join('') + '   개편 전 웨이브 15·20·25·30 의 벽이 오는 웨이브');
-  for (const q of CS) { const h = hpF(q), mg = (n) => rn[n].s - Math.log(h(n)); L.push(`${q.nm}: c ${q.c} · K ${q.K} · a ${q.a}`); L.push(p('', 6) + WN.map((n) => p(((h(n) / base(n) - 1) * 100).toFixed(0) + '%', 6) + p('(' + f(mg(n) - ro[n].mg).toFixed(2) + ')', 7)).join('') + '   ' + [15, 20, 25, 30].map((w) => wall(mg, ro[w].mg).toFixed(1)).join(' · ')); }
+  for (const q of CS) { const h = hpF(q), mg = (n) => rn[n].s - Math.log(h(n)); L.push(`${q.nm}: c ${q.c} · K ${q.K} · p ${q.p} · q ${q.q} · a ${q.a} · b ${q.b}`); L.push(p('', 6) + WN.map((n) => p(((h(n) / base(n) - 1) * 100).toFixed(0) + '%', 6) + p('(' + f(mg(n) - ro[n].mg).toFixed(2) + ')', 7)).join('') + '   ' + [15, 20, 25, 30].map((w) => wall(mg, ro[w].mg).toFixed(1)).join(' · ')); }
   fs.writeFileSync(path.join(__dirname, 'hard_report.txt'), L.join('\n') + '\n'); console.log(L.join('\n'));
 }
 module.exports = { build, rowsOf };

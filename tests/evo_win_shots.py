@@ -47,7 +47,7 @@ async def main():
                 await pg.tap('[data-act=evoClose]'); await pg.wait_for_timeout(150)
                 check(await ev("!document.querySelector('.evx')&&!!document.querySelector('.modal.fg')"), f'{th} {t}: 닫으면 대장간')
             t = ws[0]; pre = os.path.join(OUT, f'{th}_{VW}{"_rm" if RM else ""}_{t}')
-            await put(t, 150); check(await ev("(()=>{const b=document.querySelector('[data-act=evoOk]');return b.disabled&&b.textContent==='◆ 50 부족'})()"), f'{th}: 재화가 모자라면 못 누름'); await pg.screenshot(path=pre + '_short.png')
+            await put(t, 450); check(await ev("(()=>{const b=document.querySelector('[data-act=evoOk]');return b.disabled&&b.textContent==='◆ 50 부족'})()"), f'{th}: 재화가 모자라면 못 누름'); await pg.screenshot(path=pre + '_short.png')
             await pg.tap('[data-act=evoClose]'); await put(t, 1234)
             cdp = await c.new_cdp_session(pg); await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', {'playbackRate': SLOW})
             await ev(f"(()=>{{const st=window.setTimeout;window.setTimeout=(f,d,...a)=>st(f,(d||0)/{SLOW},...a);const o=performance.now.bind(performance),b=o();performance.now=()=>b+(o()-b)*{SLOW};window.__n=()=>performance.now()}})()")

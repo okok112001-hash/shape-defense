@@ -47,7 +47,7 @@ async def theme(b, th, errs):
         y0 = await ev("document.querySelector('[data-act=evoOk]').getBoundingClientRect().top")
         await tap('[data-evf="1"]'); await shot('evo2'); await tap('[data-evf="0"]'); await shot('evo1'); await fit('진화 창(고른 뒤)')
         check(abs(await ev("document.querySelector('[data-act=evoOk]').getBoundingClientRect().top") - y0) < 1, f'{th}: 형태를 바꿔 눌러도 버튼이 움직이지 않음')
-        check(await ev("document.querySelector('[data-act=evoOk]').textContent") == '특이점으로 진화◆ 200', f'{th}: 버튼 글')
+        check(await ev("document.querySelector('[data-act=evoOk]').textContent") == '특이점으로 진화◆ 500', f'{th}: 버튼 글')
         g0 = await ev("Core.S.gold"); await tap('[data-act=evoOk]', 100)
         check(await ev(f"(()=>{{const w=Core.S.slots[1];return w.evo&&w.lv===50&&w.form===0&&w.skp===1&&Core.S.gold==={g0}-Core.CFG.evoCost}})()"), f'{th}: 진화 (단계 그대로, 1점, 재화)')
         await pg.wait_for_timeout(3200); await shot('evo_after'); check(await ev("!!document.querySelector('.modal.skm')"), f'{th}: 진화 연출 뒤 스킬 창이 이어서 뜸'); await fit('스킬 창')

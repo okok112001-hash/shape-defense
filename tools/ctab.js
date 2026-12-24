@@ -150,9 +150,8 @@ function econ(C, IW, id, n0, h, smart, fire) {
   const b = run(Object.assign({}, p));
   if (sw[id]) sw[id]();
   const q = run(p), nE = n0 + h;
-  const atkLn = (E0) => E.atkLn(E0);
   const sideAtk = (w) => (w >= 0 ? E.wVal(nE, w).atk : 1 / (1 + E.wVal(nE, -w).atk) - 1);
-  const f = Math.exp(atkLn(q.st.E) - atkLn(b.st.E)) * (1 + sideAtk(q.side - b.side)) * p.atk;
+  const f = Math.exp(E.atkLn(q.st.E, q.st.ev) - E.atkLn(b.st.E, b.st.ev)) * (1 + sideAtk(q.side - b.side)) * p.atk;
   return { f, dLv: q.st.E - b.st.E, dSide: q.side - b.side };
 }
 // 평생 성장 (위 N0S·END). perK(k): 맺은 뒤 k 웨이브째 전투 몫 (장기전), 없으면 1
@@ -229,7 +228,7 @@ function report(J, C) {
   L.push(`도전 조건·거래 표 (T47d 시험장 + 환산식). 팀 ${TEAMS.length}개, 시드 ${J.seeds}개, 강화 ${LV}, 판 4개 이음 고정(판 거래는 5개, T47h), 보스 거대체(고집 불통은 보스 11종 평균), 목표 = 평소 웨이브 무기 없을 때 피해의 ${A.TARGET}`);
   L.push(`측정 ${J.res.length}개, 걸린 시간 ${(J.ms / 60000).toFixed(1)}분 (CPU ${J.cpu}개)`);
   L.push('');
-  L.push(`== 도전 조건 (도전 웨이브 = 난이도 n+${C.CHAL.up}, 세기 = M*(조건 없음) / M*(조건), 1.20 = 20% 셈) ==`);
+  L.push(`== 도전 조건 (도전 웨이브 = 난이도 n+${C.chalUp(4).toFixed(1)}(웨이브 4)~${C.CHAL.up}, 세기 = M*(조건 없음) / M*(조건), 1.20 = 20% 셈) ==`);
   L.push(pad('', 9) + J.chWn.map((w) => lpad('웨이브' + w, 9)).join('') + lpad('최저', 7) + lpad('최고', 7) + lpad('합침', 7) + lpad('평균 대비', 10) + '  판정');
   for (const id of C.CHAL_IDS) {
     const x = st.chal[id]; if (!x) { L.push(pad(C.CHAL_C[id].name, 9) + '  (안 잼)'); continue; }
