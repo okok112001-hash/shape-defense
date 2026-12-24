@@ -43,6 +43,7 @@ async def main():
                     ok = ok and await ev(f"document.querySelector('.evx').classList.contains('s{j}')&&!document.querySelector('[data-act=evoOk]').disabled&&document.querySelector('[data-act=evoOk]').textContent.includes(Core.SKILLS['{t}'].br[{j}].name)&&Math.abs(document.querySelector('[data-act=evoOk]').getBoundingClientRect().top-{y0})<1")
                 check(ok, f'{th} {t}: 두 형태를 눌러 봄 (버튼 글, 버튼 자리 그대로)')
                 bad = sorted({k for x in r for k, v in x.items() if not v}); check(not bad, f'{th} {t}: 화면에 듦 {bad}')
+                check(await ev("(()=>{const w=Core.S.slots[2],d=Core.stats(w).dmg,v=[...document.querySelectorAll('.evx-up i,.evx-up b')].map(e=>parseFloat(e.textContent.replace(/,/g,'')));return Math.abs(v[0]/d-1)<.02&&Math.abs(v[1]/d/Core.CFG.evoAtk-1)<.02&&document.querySelector('.evx-up em').textContent==='+30%'})()"), f'{th} {t}: 진화 전후 공격력')
                 sheet += [pre + '_a.png', pre + '_b.png']
                 await pg.tap('[data-act=evoClose]'); await pg.wait_for_timeout(150)
                 check(await ev("!document.querySelector('.evx')&&!!document.querySelector('.modal.fg')"), f'{th} {t}: 닫으면 대장간')

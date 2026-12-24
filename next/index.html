@@ -1453,7 +1453,9 @@ b { font-weight: 600; }
 @keyframes evxt { from { opacity: 0; transform: translateY(5px); } }
 .evx-b .btn { height: 54px; display: flex; align-items: center; justify-content: center; gap: 12px; font: 19px/1 var(--font-display); }
 .evx-b .btn i { font-style: normal; font-size: 16px; opacity: .78; }
-.evx-b small { font-size: 12.500px; line-height: 1.3; text-align: center; color: #93a0bd; word-break: keep-all; } .evx-b small b { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 700; color: #e6ebf7; }
+.evx-b small { font-size: 12.500px; line-height: 1.3; text-align: center; color: #93a0bd; word-break: keep-all; }
+.evx-up { display: flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap; font: 17px/1 var(--font-display); color: #aab6cc; font-variant-numeric: tabular-nums; }
+.evx-up i { font-style: normal; color: #e6ebf7; } .evx-up b { font-weight: normal; font-size: 21px; color: #fff; } .evx-up em { font-style: normal; color: var(--wc); } .evx-up svg { flex: none; color: #7f8db3; }
 /* 홈을 흐르는 빛: l1 번짐, l2 빛, l3 흰 심. 고르면 갈래(0.38초) → 벽감 둘레(0.26초) → 형태가 켜짐 */
 .lg path { stroke: var(--wc); stroke-dasharray: 100 200; stroke-dashoffset: 101; transition: stroke-dashoffset .24s ease-out; }
 .lg .l1 { stroke-width: 24; stroke-opacity: .2; } .lg .l2 { stroke-width: 7.500; } .lg .l3 { stroke: #fff; stroke-opacity: .8; stroke-width: 2.200; }
@@ -1481,7 +1483,7 @@ b { font-weight: 600; }
 .evx.go { pointer-events: none; animation: evxgo .4s ease-in both; } .evx.go .frm { opacity: 0; } .evx.go .evx-t p { animation: none; } @keyframes evxgo { 0%, 20% { opacity: 1; } 100% { opacity: 0; } }
 .evfly { position: absolute; } .evfly svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .evfly i { position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(circle, #fff 0 12%, var(--wc) 34%, color-mix(in srgb, var(--wc) 30%, transparent) 54%, transparent 70%); }
-@media (max-height: 699px) { .evx-h { padding-top: 9px; } .evx-t { height: 62px; } .evx-t p { font-size: 14px; line-height: 1.45; } .evx-b { gap: 7px; padding: 4px 16px 9px; } .evx-b .btn { height: 48px; } .evx-m { width: min(100%, calc((100dvh - 200px) * .858)); } .evfc b { font-size: 20px; } .evx-b small { font-size: 12px; } }
+@media (max-height: 699px) { .evx-h { padding-top: 9px; } .evx-t { height: 54px; } .evx-t p { font-size: 14px; line-height: 1.45; } .evx-b { gap: 7px; padding: 4px 16px 9px; } .evx-b .btn { height: 48px; } .evx-m { width: min(100%, calc((100dvh - 200px) * .858)); } .evfc b { font-size: 20px; } .evx-b small { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) {
   .evx, .evx-t p, .evw, .evx .evb .lg path, .s0 .evb0 .fl, .s1 .evb1 .fl, .spk circle { animation: none !important; } .evx .fl { opacity: 0 !important; }
   .evx path, .evx g, .evx circle, .evfc b { transition: none !important; }
@@ -11523,7 +11525,7 @@ function fgEvo(w) {
     const n = C.skillPoints(w).left;
     return `<button type="button" class="btn evob skill${C.skLeft(w) > 0 ? ' has' : ''}" data-act="skOpen" ${st}>${body(evoEmbSkill(c, 30), '스킬', `<b class="ex-f">${skForm(w).name}</b> 스킬을 찍습니다`, '남은 포인트', n)}</button>`;
   }
-  if (w.lv >= C.CFG.evoLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', `공격력 ${C.CFG.evoAtk}배, 두 진화 형태 중<br>하나를 골라 스킬을 엽니다`, '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
+  if (w.lv >= C.CFG.evoLv) return `<button type="button" class="btn evob ready" data-act="evoOpen" ${st}>${body(evoEmbEvo(w.type, c, 30), '진화', `공격력 ${evoUp()}, 두 진화 형태 중<br>하나를 골라 스킬을 엽니다`, '비용', '◆ ' + fmtInt(C.CFG.evoCost), C.canEvolve(wmodal).reason === 'gold')}</button>`;
   return `<button type="button" class="btn evob locked" disabled ${st}>${body(evoEmbLock(w.type, c, 30, w.lv), '진화', `${C.CFG.evoLv}강이 되면 진화해서<br>스킬을 찍을 수 있습니다`, '강화', `${w.lv}<i>/${C.CFG.evoLv}</i>`)}</button>`;
 }
 // 교체 버튼 (T13f): 진화 전에만. 30강 전에는 잠긴 버튼
@@ -11784,11 +11786,17 @@ function evoScene(type) {
     <ellipse cx="${M}" cy="387" rx="44" ry="3.500" fill="${c}" opacity=".5"/>
     <g class="evw"><g transform="translate(${M - 36} ${EVX.wy - 36}) scale(3)">${wInk(type, c)}</g></g></svg>`;
 }
+// 진화로 오르는 공격력 (T74b, 사용자가 고른 안 B): 강화로 오르는 것과 같은 공격력이라 대장간의 수치 그대로 지금 → 뒤
+const evoUp = () => `+${Math.round((C.CFG.evoAtk - 1) * 100)}%`;
+function evoUpRow(w) {
+  const d = C.stats(w).dmg;
+  return `<div class="evx-up"><span>공격력</span><i>${fmt(d)}</i><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${fmt(d * C.CFG.evoAtk)}</b><em>${evoUp()}</em></div>`;
+}
 function evoHtml() {
   const w = C.S.slots[evoK], d = C.WEAPONS[w.type], T = C.SKILLS[w.type];
   return `<div class="evx" data-k="${evoK}" style="--wc:${WC0[w.type]}"><div class="evx-h"><h2>진화</h2><span class="sc-g"></span><button type="button" class="x" data-act="evoClose">닫기</button></div>
     <div class="evx-m">${evoScene(w.type)}${T.br.map((f, j) => `<button type="button" class="evfc" data-evf="${j}" aria-pressed="false"><b>${f.name}</b></button>`).join('')}<div class="evx-n"><i>+${w.lv}</i><b>${d.name}</b></div></div>
-    <div class="evx-b"><div class="evx-t"></div><button type="button" class="btn primary" data-act="evoOk"></button><small><b>진화하면 공격력 ${C.CFG.evoAtk}배</b>강화 단계는 그대로, 고른 진화 형태는 바꿀 수 없음</small></div></div>`;
+    <div class="evx-b"><div class="evx-t"></div><button type="button" class="btn primary" data-act="evoOk"></button>${evoUpRow(w)}<small>강화 단계는 그대로, 고른 진화 형태는 바꿀 수 없음</small></div></div>`;
 }
 function evoPaint() {                           // 고른 형태와 재화에 맞춰 글·클래스만 바꾼다
   const x = elO.querySelector('.evx'); if (!x || evoK < 0) return;
@@ -13014,7 +13022,7 @@ function helpHtml() {
       <p class="hnote">강화 버튼을 꾹 누르면 이어서 강화합니다. <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 한 번에 올립니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
-      <p class="hnote">${C.CFG.evoLv}강이 되면 진화시키세요. 두 진화 형태 중 하나를 고르고, 공격력이 ${C.CFG.evoAtk}배가 됩니다. 그 뒤로 ${C.CFG.skEvery}강마다 스킬 포인트를 받고, 모두 ${C.SK_TOTAL}개입니다.</p>`;
+      <p class="hnote">${C.CFG.evoLv}강이 되면 진화시키세요. 두 진화 형태 중 하나를 고르고, 공격력도 ${Math.round((C.CFG.evoAtk - 1) * 100)}% 오릅니다. 그 뒤로 ${C.CFG.skEvery}강마다 스킬 포인트를 받고, 모두 ${C.SK_TOTAL}개입니다.</p>`;
     const melt = `<div class="hflow">${hnode(hbox(partIcon(wp, 20), 'g2'), '파츠')}${HARR}${hnode(`<span class="hgauge"><i></i><b>100</b></span>`, '게이지 100')}${HARR}${hnode(`<span class="pic g3">${partIcon('core', 26)}</span>`, '새 파츠')}</div>
       <p class="hnote">쓰지 않는 파츠를 녹이세요. 게이지가 가득 차면 희귀 등급 이상의 새 파츠를 만듭니다. 만들 때마다 게이지가 더 들지만 좋은 등급이 잘 나옵니다.</p>`;
     body = sec('상점', gen) + sec('등급', grades) + sec('파츠', parts) + sec('강화와 증강', up) + sec('진화와 스킬', evoH) + sec('용해로', melt);
