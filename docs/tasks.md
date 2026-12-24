@@ -1936,3 +1936,9 @@ T1·T4(가능하면 T5)가 끝난 뒤 한다. 측정은 `tools/skill_eq.js`, 첫
 - 지금 화면은 알아볼 수 있게만 그린 것(ui `칼 (T77…)` 절: `drawCutLine`·`drawNick`·`drawAfterCut`·`drawShift`·`drawHalve`·`drawWound`, 스킬 그림 `halve`·`shift`·`recut`·`flurry`·`shade`·`hack`·`wound`·`longtip`·`afterim`, 소리 `nick`).
 - 할 것: ① 두 형태가 한눈에 다르게(발도 = 길고 고요한 선 하나 뒤에 갈라짐, 난무 = 짧은 선이 쏟아짐) ② **어긋나기**: 화면이 그 선을 따라 정말 어긋났다 돌아옴(core fx `shift` 에 선의 두 끝이 들어 있음) ③ 일도양단의 두 동강 ④ 그림자 칼은 맞은편의 그림자로 ⑤ 난도질을 기다리는 화면과 터치한 뒤 ⑥ 벌어지는 상처 ⑦ 스킬 그림 9개, 진화 무기 그림 `난무`(두 자루)가 새 컨셉에 맞는지 ⑧ 기 모으기의 칼집(`drawIaiCharge`)은 그대로 둠.
 - 스킬 그림 9개는 5개 이상이라 묻지 않고 추천안대로. 캡처 `python tests/side_fx_shots.py [테마,…] k_base,k_iai,k_halve,k_recut,k_after,k_shift,k_flurry,k_shade,k_tip,k_wound,k_hack,k_brush`, `tests/blade_shots.py`. 성능 `DRAW_TEAM=blade DRAW_SIDE=full`.
+
+## T78. 흠집 난 파츠 그림 (사용자 2026-12-24) (완료)
+- 사용자: 흠집 표시가 저품질로 보임. 기지에 흠집 난 파츠를 달면 표식이 너무 크게 보임.
+- 결과: 붉은 꼬리표를 없애고 파츠 판의 왼쪽 위 귀가 실제로 떨어져 나간 모습으로. 빈자리에 남은 웨이브 수(붉은 글자), 금은 남은 웨이브 3 이하·1 에서 더 길어짐. 기지 띠는 방패의 귀가 떨어짐. 액티브 표시는 흠집이 나면 왼쪽 아래로. 흠집 난 전설 칸은 빛나지 않음. 무기 칸의 파츠 점, 암시장 외투의 파츠, 쌍둥이 거울 연출(조각이 떨어져 나감)도 같은 모습.
+- 같이 고친 오류: 장인·거울·도깨비방망이 창에서 흠집 표식이 한 칸에 둘 겹쳐 있었음.
+- 구현: ui `flMark`(판 `FLP`, 방패 `FLB`, 금 `flCk`), CSS `.flm`. 빈자리는 칸이 놓인 바탕색 `--hole` 로 덮으므로 **바탕이 다른 곳에 파츠 칸을 새로 놓으면 그곳에 `--hole` 을 정한다**. 검사·캡처 `python tests/flaw_shots.py [테마,…] [가로 세로]`.
