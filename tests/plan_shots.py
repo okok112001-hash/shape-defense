@@ -18,6 +18,8 @@ CARD = """(()=>{const R=(s)=>{const e=document.querySelector(s);return e?e.getBo
   gv=!g.hidden&&getComputedStyle(g).visibility!=='hidden';
   return {in:p.top>=f.top-.5&&p.bottom<=f.bottom+.5,top:Math.round(p.top-f.top),bot:Math.round(f.bottom-p.bottom),h:Math.round(p.height),
     over:Math.max(0,...[...document.querySelectorAll('#prepBar .wr-bk')].map(e=>e.scrollWidth-e.clientWidth)),ft:(R('.wr-ft')||{height:0}).height,bk:(R('.wr-bk[data-act=bankOpen]')||{height:0}).height,guest:gv?Math.round(g.getBoundingClientRect().height):0}})()"""
+# 앞날 줄의 묶음마다 [줄의 맨 앞인가, 구분선이 안 보이는가]
+EDGE = """(()=>{let y=null;return [...document.querySelectorAll('.wr-ft .ft-c')].map(e=>{const t=e.offsetTop,f=y==null||t-y>9;y=t;const c=getComputedStyle(e);return [f,parseFloat(c.borderLeftWidth)===0||/, 0[)]$/.test(c.borderLeftColor)]})})()"""
 async def run(p, TH):
     b = await p.chromium.launch()
     c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True)
@@ -31,7 +33,8 @@ async def run(p, TH):
     async def tap(s, w=300): await pg.tap(s); await pg.wait_for_timeout(w)
     async def card(n, rows=1, fit=1):
         await pg.wait_for_timeout(900); r = await ev(CARD); await shot(n)
-        check(r['in'] and r['over'] <= 1 and ((not fit and VH >= 700) or r['ft'] <= 36), f'{TH} {n}: {r}'); return r
+        check(r['in'] and r['over'] <= 1 and ((not fit and VH >= 700) or r['ft'] <= 36), f'{TH} {n}: {r}')
+        q = await ev(EDGE); check(all(a == b for a, b in q), f'{TH} {n}: 구분선은 줄 맨 앞에만 없음 {q}'); return r   # T73b-그림
     await tap('[data-act=start]'); await tap('[data-act=pickRnd]'); await tap('[data-act=pickGo]', 600)
     await ev("Core.S.cheat={};1")   # 테스트 모드의 상인 부르기를 쓰려고
     await ev("(()=>{const S=Core.S;S.hp=S.maxHp;S.wn=11;S.wave.n=11;S.wr.n=11;S.bossN=10;S.gold=1450;S.prep.rdy=0;S.spawnAcc=-1e9;S.enemies=[];})()"); await pg.wait_for_timeout(400)

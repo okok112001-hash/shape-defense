@@ -1920,6 +1920,11 @@ function scene(type, lines, secs, opt) {
     const pay = (G) => { const x = clear(G, true).S; return [x.bank, x.gold - 999, x.intr.v, x.intr.g].join(); };
     assert.strictEqual(pay(F), [F, CP, CP, CP].join(), '가득: 이자는 모두 재화로');
     assert.strictEqual(pay(3500), [F, 550, 1050, 550].join(), '넘침: 가득 채우고 나머지는 재화로');
+    {   // 지난 이자 기록 (T73b-그림): 마지막 네 번, 기록을 남기기 전의 저장은 마지막 한 번부터
+      const x = clear(500, true).S; assert.deepStrictEqual(Core.intrLog(), [x.intr], '한 번'); delete x.intrL; assert.deepStrictEqual(Core.intrLog(), [x.intr], '예전 저장');
+      for (let i = 0; i < 6; i++) { Core.prepGo(); x.chOff = null; x.bank = 3500; if (x.prep.phase === 'rest') Core.prepGo(); x.prep.rdy = 0; Core.step(1 / 30); x.wave.bq = []; x.pendingBoss = null; x.wt = x.wave.t0 + Core.PREP.spawnT + 1; x.enemies = []; Core.step(1 / 30); x.chOff = null; }
+      const L = Core.intrLog(); assert(L.length === Core.INTR_N && L[L.length - 1] === x.intr && L.every((r, i) => (!i || r.n > L[i - 1].n) && r.v === 1050 && r.g === 550), '네 번까지 ' + JSON.stringify(L));
+    }
     assert.strictEqual(pay(3000), [3900, 0, 900, 0].join(), '안 넘침'); assert.strictEqual(pay(0), '0,0,0,0', '빈 통장');
     {   // 예전 저장: 끝보다 많이 든 통장은 그대로 이어지고, 빼는 것은 되고 넣는 것은 안 되며, 다음 이자 때 넘친 몫이 재화로
       const O = clear(500, true).S, J = JSON.parse(JSON.stringify(O)); J.bank = 4420; J.gold = 100; delete J.intr; Core.setState(J); const T = Core.S;

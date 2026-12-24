@@ -1439,9 +1439,12 @@ function intrNext() {
 // 이자가 붙음 (웨이브를 막을 때 한 번). 통장은 full 까지만 차고 넘친 몫은 바로 재화로 (T73b, 사용자 2026-12-24: 이자를 꺼내려고 다 빼고 다시 넣던 일을 대신함).
 // S.intr = { n 막은 웨이브, v 받은 이자, g 재화로 간 몫 } (화면용). 통장에 더해진 것은 v - g. 예전 저장처럼 통장이 full 을 넘어 있었으면 그 몫도 함께 나와 g 가 v 보다 크다
 function intrPay(dn) {
-  const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)), b = (S.bank || 0) + v, g = Math.max(0, Math.floor(b - intrNext().full));
-  S.bank = b - g; S.gold += g; S.intr = { n: dn, v, g };
+  const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)), b = (S.bank || 0) + v, g = Math.max(0, Math.floor(b - intrNext().full)), L = intrLog();
+  S.bank = b - g; S.gold += g; S.intr = { n: dn, v, g }; S.intrL = L.concat(S.intr).slice(-INTR_N);
 }
+// 통장에 찍힌 지난 이자 (T73b-그림, 화면용): 마지막 INTR_N 번. 기록을 남기기 전의 저장은 마지막 한 번(S.intr)만 안다
+const INTR_N = 4;
+function intrLog() { return S.intrL || (S.intr ? [S.intr] : []); }
 // 통장 (T48, 이자 거래): 정비 때만 재화를 넣고(v > 0) 뺀다(v < 0). 통장 재화는 상점·강화에 못 쓰고, 웨이브를 막으면 이자가 통장에 붙는다. 넣기는 full 까지만 (T73b)
 function bankOk() { return !!(S && S.pipe && hasPact('interest') && S.prep && S.prep.phase === 'rest' && !S.over); }
 function bankMove(v) {
@@ -6601,7 +6604,7 @@ const Core = {
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
-  crackShape, BOSS_PG, intrNext, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
+  crackShape, BOSS_PG, intrNext, intrLog, INTR_N, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   magPut, magOk, tmapNeed, tmapTx, tmapSee, TMAP_M, LAMP_W, lampWish, clubWhy, clubPool, clubMake, antMk,   // T68f
