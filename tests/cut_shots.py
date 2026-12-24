@@ -10,7 +10,7 @@ A = sys.argv[1:]; RM = 'rm' in A; A = [x for x in A if x != 'rm']
 THEMES = (A[0] if A else 'paper').split(','); VW, VH = (int(A[1]), int(A[2])) if len(A) > 2 else (360, 640)
 END = "(()=>{const S=Core.S,w=S.wave;S.prep.rdy=0;w.bq=[];w.sT=-1;S.spawnAcc=0;S.pendingBoss=null;S.crQ=0;S.enemies=[]})()"
 BTN = "JSON.stringify([...document.querySelectorAll('#overlay .modal .btn:not([data-act=boxTog]), #overlay .mg-b, #overlay .modal')].filter(b=>!b.closest('.scn')&&b.dataset.act!=='meltBulk').map(b=>{const r=b.getBoundingClientRect();return [b.dataset.act||b.dataset.mg||'창',Math.round(r.left),Math.round(r.top),Math.round(r.width)]}))"
-FIT = "(()=>{const m=document.querySelector('#overlay .modal'),r=m.getBoundingClientRect(),o=[...m.querySelectorAll('.btn,.mg-b,.mg-s small,.fl,.fd,.bx-c small,h2,.qty-a small')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.className+':'+e.innerText);return [r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,o,Math.max(0,m.scrollHeight-m.clientHeight)]})()"
+FIT = "(()=>{const m=document.querySelector('#overlay .modal'),r=m.getBoundingClientRect(),o=[...m.querySelectorAll('.btn,.mg-b,.mg-s small,.fl,.fd,.bx-c small,h2,.wbt small')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.className+':'+e.innerText);return [r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,o,Math.max(0,m.scrollHeight-m.clientHeight)]})()"
 SMALL = "[...document.querySelectorAll('#overlay .modal .btn,#overlay .mg-b')].filter(b=>!b.closest('.scn')&&(b.offsetHeight<40||b.offsetWidth<44)).map(b=>b.innerText)"
 fails = []
 def check(ok, what):

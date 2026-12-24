@@ -335,11 +335,17 @@ b { font-weight: 600; }
 .modal h1 span { color: var(--accent-ink); }
 .modal h2 { margin: 0; font: 24px/1.1 var(--font-display); }
 .modal p { margin: 0; color: var(--dim); }
+/* 창 규칙 (T73g, ui winBt·askBox): 아래 버튼 두 칸 = 왼쪽 그만두기, 오른쪽 하려던 일. 되돌릴 수 없는 일은 칠하지 않은 붉은 테두리 (하늘 테마의 강조색도 붉은 계열이라 색이 아니라 칠로 구분) */
+.wbt { flex: none; width: 100%; display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; }
+.wbt .btn { height: 46px; min-width: 0; border-radius: 9px; font-size: 15px; } .wbt .btn[disabled] { opacity: .42; cursor: default; }
+.wbt .btn.danger { border-width: 2px; background: color-mix(in srgb, var(--danger) 9%, var(--panel)); }
+.modal.cfm, .modal.prm, .modal.boxr, .modal.aqw { border: 0; border-radius: 14px; box-shadow: 0 14px 40px rgba(6, 10, 22, .38); }
+:is(.modal.prm, .modal.boxr, .modal.aqw) > .btn { height: 46px; border-radius: 9px; font-size: 15px; }   /* 버튼 하나뿐일 때도 같은 모양 */
+.modal.cfm { max-width: 330px; gap: 8px; } .cfm .wbt { margin-top: 8px; } .cfm > * { flex: none; }
+.modal .cf-q { color: var(--ink); font-size: 15px; line-height: 1.45; word-break: keep-all; } .modal .cf-d { font-size: 13.5px; line-height: 1.45; word-break: keep-all; }
 .modal p.ask-msg { color: var(--ink); font: 700 18px/1.4 var(--font-display, inherit); }
 /* 다음 웨이브 확인 창: 아직 할 수 있는 것 (ui askHtml) */
-.pask { gap: 12px; }
-.pask .ask-msg { text-align: center; }
-.pa-rows { display: flex; flex-direction: column; gap: 6px; }
+.pa-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .pa-row { display: grid; grid-template-columns: 48px 1fr 12px; align-items: center; gap: 12px; width: 100%; padding: 7px 10px 7px 7px; border: 1.5px solid var(--line); border-radius: 7px; background: var(--panel-2); color: var(--ink); text-align: left; }
 .pa-row:active { transform: scale(.98); }
 .pa-row .cell { width: 48px; height: 48px; pointer-events: none; }
@@ -353,7 +359,6 @@ b { font-weight: 600; }
 .pa-chk { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--panel); color: transparent; }
 .pa-mute.on { color: var(--ink); }
 .pa-mute.on .pa-chk { border-color: var(--accent); background: var(--accent); color: var(--panel); }
-.pa-acts { grid-template-columns: 1fr 1fr; }
 .modal ol { margin: 0; padding-left: 18px; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
 .aug {
   text-align: left; width: 100%; padding: 10px 12px; border-radius: 6px; border: 1.5px solid var(--line); background: var(--panel-2);
@@ -1706,7 +1711,7 @@ b { font-weight: 600; }
 .wantb svg { width: 32px; height: 32px; }
 .wantb.on { border: 2px solid var(--accent); background: var(--pp); }
 /* 수량 고르기 (T73a, ui qtyRow·qtyCard): 상점 구매·황금 블록 주머니·금고 열기. 칸 너비를 정해 두어 수가 두 자리가 되어도 버튼 자리가 그대로 */
-.qty-c { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 11px; padding: 14px; border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(6, 10, 22, .34); }
+.qty-c { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 11px; padding: 14px; border-radius: 14px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(6, 10, 22, .34); }
 .qty-c .btn { border-radius: 9px; } .qty-c .btn:disabled { opacity: .4; }
 .qty-h { display: flex; align-items: center; gap: 11px; } .qty-h .cell { width: 50px; height: 50px; flex: none; border-radius: 9px; border-color: transparent; background: var(--shade); }
 .qty-h b { display: block; font: 20px/1.15 var(--font-display); word-break: keep-all; } .qty-h small { font-size: 12px; }
@@ -1716,7 +1721,6 @@ b { font-weight: 600; }
 .qty .btn { height: 48px; padding: 0; font: 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .qty-s { display: flex; align-items: baseline; justify-content: space-between; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 11%, transparent); }
 .qty-s b { font: 22px var(--font-display); font-variant-numeric: tabular-nums; }
-.qty-a { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; } .qty-a .btn { height: 46px; }
 .shq.in .qty-c, .qty-c.in { animation: qtyup .18s cubic-bezier(.2, .8, .3, 1); } @keyframes qtyup { from { transform: translateY(10px) scale(.97); } }
 @media (prefers-reduced-motion: reduce) { .shq.in .qty-c, .qty-c.in { animation: none; } }
 /* ---- 승급석과 승급 창 ---- */
@@ -1743,7 +1747,7 @@ b { font-weight: 600; }
 .prm .evo-cost.short { border-color: var(--danger); } .prm .evo-cost.short > b { color: var(--danger); }
 .prm.go { overflow: hidden; }
 .prm.go .arr, .prm.go .cl { opacity: 0; transition: opacity .15s; }
-.prm.go .d-acts { opacity: .35; transition: opacity .2s; }
+.prm.go .wbt { opacity: .35; transition: opacity .2s; }
 .prm.go .cbox:first-child { animation: prml .52s cubic-bezier(.6, 0, .85, .4) forwards; }
 .prm.go .cbox:last-child { z-index: 1; animation: prmr .52s cubic-bezier(.6, 0, .85, .4) forwards, prmhit .6s cubic-bezier(.2, .8, .3, 1) .52s forwards; }
 @keyframes prml { 75% { opacity: 1; } 100% { transform: translateX(calc(50% + 15px)); opacity: 0; } }
@@ -2300,7 +2304,6 @@ b { font-weight: 600; }
 .tut-bub p { margin: 0 0 8px; font: 15px/1.5 var(--font-body); word-break: keep-all; }
 .tut-bt { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tut-bt .btn { min-width: 92px; height: 38px; padding: 0 14px; }
-.tut-skip { border: 0; background: none; padding: 6px 2px; font: 13px var(--font-body); color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
 .tut-bub.nudge { animation: tutnudge .32s ease-in-out; }
 @keyframes tutnudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 #tut .tut-fg { position: absolute; left: 0; top: 0; display: block; width: 36px; height: 79px; transform-origin: 18px 76px; }
@@ -2468,7 +2471,6 @@ b { font-weight: 600; }
 .modal .bx-o { grid-column: 1 / -1; margin: 2px 0 -2px; font-size: 12px; }
 .bx-d.pk { flex: none; height: 100px; overflow-y: auto; } .bx-d.pk > .btn { float: right; width: 66px; height: 44px; margin: 0 0 2px 8px; padding: 0; font-size: 14px; border-radius: 9px; } @media (min-height: 700px) { .bx-d.pk { height: 112px; } }
 .boxr .btn.fg-wide { height: 48px; min-height: 0; padding: 0 12px; border-radius: 9px; }
-.boxr .qty-a .btn { border-radius: 9px; } .boxr .qty-a .btn:disabled { opacity: .45; }
 .bx-c.mlt .pic > svg { animation: invfade .25s .4s ease-out backwards; }
 .bx-g { position: relative; overflow: hidden; border-radius: 9px; border: 3px solid #4a587c; outline: 1.5px solid #0c101c; outline-offset: -1px; background: #1d1018; color: #fff6e2; }
 .bx-g svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -2854,7 +2856,7 @@ button.ags:active { transform: scale(.98); }
 .ft-c .ft-b { width: 21px; height: 21px; } .ft-c .ft-b svg { width: 100%; height: 100%; } .ft-c .ft-b.s { width: 14px; height: 14px; }
 .ft-u { gap: 5px; } .ft-u b { margin: 0 2px 0 -3px; font: 14px var(--font-display); font-variant-numeric: tabular-nums; } .ft-n { font: 14px var(--font-display); }   /* 쓴 아이템 (T73b, ui planRow·planFit) */
 .ft-dv { color: var(--danger); } .ft-dv .fa { fill: currentColor; fill-opacity: .2; } .ft-dv .ln { fill: none; stroke: currentColor; stroke-width: 5; stroke-linejoin: round; } .ft-dv .ey { fill: currentColor; }
-.aqw h2 { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.aqw h2 { display: flex; align-items: center; gap: 8px; }
 .modal .aq-pv { display: grid; align-content: center; min-height: 54px; padding: 5px 11px; border-radius: 9px; background: var(--shade); color: var(--ink); font-size: 13px; line-height: 1.4; text-align: center; word-break: keep-all; } .modal .aq-pv.h { color: var(--dim); }
 .aq-pv b.g1 { color: var(--g1); } .aq-pv b.g2 { color: var(--g2); } .aq-pv b.g3 { color: var(--g3); }
 .modal .aq-n { text-align: center; font-size: 13px; color: var(--danger); }
@@ -11275,6 +11277,17 @@ function askList() {
   if ((opts.askGen && mcNew()) || (S.mc && S.mc.pend && !C.mcNo())) out.push({ id: 'mc' });   // 장인에게 맡긴 파츠를 아직 안 고름 (T68c): 설정과 상관없이 (안 고르면 첫 후보)   // 찾아온 상인을 아직 안 봄 (T68, 상점 알림과 같은 설정)
   return out;
 }
+/* ---------- 창의 규칙 (T73g, CLAUDE.md '창 규칙') ----------
+   winBt(그만두기, 하려던 일): 아래 버튼 두 칸. 왼쪽 좁은 칸이 그만두기, 오른쪽 넓은 칸이 하려던 일. 저마다 [data-act, 글, 모양, 끔]. 되돌릴 수 없는 일은 모양을 'danger' 로 (칠하지 않은 붉은 테두리).
+   askBox: 한 번 더 묻는 작은 창. 제목은 누른 버튼의 이름, 바깥을 누르면 그만두기(data-out), 뜬 직후 잠깐은 안 눌린다 (두 번 누른 손가락이 하려던 일로 새지 않게) */
+const winB = ([a, t, k = '', off = false], d) => `<button type="button" class="btn ${k || d}${off ? ' off' : ''}" data-act="${a}"${off ? ' disabled' : ''}>${t}</button>`;
+const winBt = (no, ok) => `<div class="wbt">${winB(no, '')}${winB(ok, 'primary')}</div>`;
+let askAt = 0;                              // 묻는 창이 뜬 때
+function askBox(key, title, body, no, ok) {
+  if (elO.hidden || !elO.querySelector(`:scope > .cfm[data-k="${key}"]`)) askAt = performance.now();
+  return `<div class="modal cfm" data-k="${key}" data-out="${no[0]}" role="dialog"><h2>${title}</h2>${body}${winBt(no, ok)}</div>`;
+}
+const askTx = (q, d) => `<p class="cf-q">${q}</p>${d ? `<p class="cf-d">${d}</p>` : ''}`;
 function askEnd() {   // 창을 닫는다. '띄우지 않기'를 표시했으면 지금 뜬 조건을 끈다
   if (askMute) { for (const r of askList()) opts[{ up: 'askUp', part: 'askPart', gen: 'askGen', mc: 'askGen' }[r.id]] = false; saveOpts(); }
   prepAsk = false; askMute = false;
@@ -11289,9 +11302,8 @@ function askHtml(L) {
     else { ic = `<span class="cell kg">${SHOP_IC(26)}</span>`; t = '상점'; d = '새 상품이 있습니다'; }
     return `<button type="button" class="pa-row" data-ar="${r.id}">${ic}<span class="pa-tx"><b>${t}</b><span>${d}</span></span><i class="pa-go"></i></button>`;
   }).join('');
-  return `<div class="modal pask"><p class="ask-msg">아직 할 수 있는 것이 있습니다</p><div class="pa-rows">${rows}</div>
-    <button type="button" class="pa-mute${askMute ? ' on' : ''}" data-act="prepAskMute" role="checkbox" aria-checked="${askMute}"><i class="pa-chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i><span>위 조건일 때 알림창 띄우지 않기</span></button>
-    <div class="acts pa-acts"><button type="button" class="btn primary" data-act="prepAskNo">뒤로가기</button><button type="button" class="btn" data-act="prepAskGo">다음 웨이브로</button></div></div>`;
+  return askBox('next', '다음 웨이브', `<p class="cf-q">아직 할 수 있는 것이 있습니다</p><div class="pa-rows">${rows}</div>
+    <button type="button" class="pa-mute${askMute ? ' on' : ''}" data-act="prepAskMute" role="checkbox" aria-checked="${askMute}"><i class="pa-chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i><span>위 조건일 때 알림창 띄우지 않기</span></button>`, ['prepAskNo', '뒤로'], ['prepAskGo', '다음 웨이브로']);
 }
 // 지금 가진 재화로 강화할 수 있는 무기나 기지가 있는가
 function canUp() {
@@ -12530,8 +12542,7 @@ function augHtml() {
   const S = C.S, pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
   const full = t.augs.every(Boolean), q = pa.q;   // q: 무기 교체 뒤 다시 고르는 차례 [몇 번째, 모두] (T13f)
   if (augSkip) {
-    return `<div class="modal"><h2>건너뛰기</h2><p>${q ? '이번 증강만 받지 않고 건너뜁니다' : '증강을 받지 않고 건너뜁니다'}</p>
-      <div class="d-acts two"><button type="button" class="btn danger" data-act="skipOk">건너뛰기</button><button type="button" class="btn" data-act="augBack">뒤로</button></div></div>`;
+    return askBox('skip', '건너뛰기', askTx(q ? '이번 증강만 받지 않고 건너뛸까요?' : '증강을 받지 않고 건너뛸까요?'), ['augBack', '뒤로'], ['skipOk', '건너뛰기', 'danger']);
   }
   const o = augSel >= 0 ? pa.options[augSel] : null;
   return o ? augSetHtml(pa, t, o, full && !t.augs.some((a) => a.id === o.id)) : augPickHtml(pa, t, full);
@@ -13100,24 +13111,18 @@ function renderOverlay() {
       <div class="mbs"><button type="button" class="btn primary" data-act="start">시작</button></div>
       ${micRow()}</div>`;
   } else if (mode === 'pause' && pauseView === 'tut') {
-    h = `<div class="modal"><h2>튜토리얼</h2><p>${S && S.tut ? '튜토리얼을 처음부터 다시 합니다.' : '지금 게임은 그대로 두고 튜토리얼을 합니다. 끝나면 이어서 할 수 있습니다.'}</p>
-      <button type="button" class="btn primary" data-act="tutOk">시작</button>
-      <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
+    h = askBox('tut', '튜토리얼', S && S.tut ? askTx('튜토리얼을 처음부터 다시 할까요?') : askTx('튜토리얼을 할까요?', '지금 게임은 그대로 남아, 끝나면 이어서 합니다.'), ['pauseBack', '뒤로'], ['tutOk', '시작']);
   } else if (mode === 'pause' && pauseView === 'quit') {
-    h = `<div class="modal"><h2>그만하기</h2><p>게임을 끝내고 결과를 볼까요? 이 게임은 이어서 할 수 없습니다.</p>
-      <button type="button" class="btn danger" data-act="quitOk">그만하기</button>
-      <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
+    h = askBox('quit', '그만하기', askTx('게임을 끝내고 결과를 볼까요?', '이 게임은 이어서 할 수 없습니다.'), ['pauseBack', '뒤로'], ['quitOk', '그만하기', 'danger']);
   } else if (mode === 'pause' && pauseView === 'confirm') {
-    h = `<div class="modal"><h2>다시하기</h2><p>처음부터 다시 시작할까요? 지금까지의 진행은 모두 사라집니다.</p>
-      <button type="button" class="btn danger" data-act="restartOk">다시 시작</button>
-      <button type="button" class="btn" data-act="pauseBack">뒤로</button></div>`;
+    h = askBox('again', '다시하기', askTx('처음부터 다시 시작할까요?', '지금까지의 진행은 모두 사라집니다.'), ['pauseBack', '뒤로'], ['restartOk', '다시하기', 'danger']);
   } else if (mode === 'pause') {
     h = `<div class="modal pausem"><h2>일시정지</h2>${S ? recLine({ wave: Math.max(1, S.wn || 0), t: C.playT(), kills: S.kills }) : ''}
       <div class="mbs"><button type="button" class="btn primary" data-act="resume">계속하기</button>
       ${S && S.tut ? '<button type="button" class="btn" data-act="tutQuit">튜토리얼 끝내기</button>' : '<button type="button" class="btn" data-act="quit">그만하기</button><button type="button" class="btn" data-act="restart">다시하기</button>'}</div>
       ${micRow()}</div>`;
   } else if (mode === 'over' && shareShow) {
-    h = `<div class="modal sharev"><h2>기록 이미지</h2><img class="shimg" src="${shareUrl}" alt="기록 이미지"><p>길게 눌러 저장하세요</p>
+    h = `<div class="modal sharev" data-out="shareClose"><h2>기록 이미지</h2><img class="shimg" src="${shareUrl}" alt="기록 이미지"><p>길게 눌러 저장하세요</p>
       <button type="button" class="btn primary" data-act="shareClose">닫기</button></div>`;
   } else if (mode === 'over') {
     h = overHtml();
@@ -13779,7 +13784,7 @@ function qtyRow(q, mx, ask = '몇 개를 고를까요?') {
 // o: { pic 그림, name, left 가진 수 문구, ask 물음, q, mx, sum 가운데 줄(없어도 됨), no·ok 취소·확인의 data-act, okT 확인 문구, cls }
 const qtyCard = (o) => `<div class="qty-c${o.cls || ''}" role="dialog" aria-label="${o.ask}"><div class="qty-h"><span class="cell ki">${o.pic}</span><span><b>${o.name}</b><small class="nte">${o.left}</small></span></div>
     ${qtyRow(o.q, o.mx, o.ask)}${o.sum || ''}
-    <div class="qty-a"><button type="button" class="btn" data-act="${o.no}">취소</button><button type="button" class="btn primary" data-act="${o.ok}">${o.okT}</button></div></div>`;
+    ${winBt([o.no, '취소'], [o.ok, o.okT])}</div>`;
 function qtyTap(d) {
   const q = qtyQ; if (!q || !elO.querySelector('.qty')) return;
   q.n = d === 'max' ? q.mx : Math.max(1, Math.min(q.n + +d, q.mx)); Snd.play('tap'); renderOverlay();
@@ -14144,23 +14149,23 @@ const AQ_WIN = {
   jar: { ok: '열기', no: '더 두기', h(it) {
     const k = C.jarLv(it), T = C.ANT.jar.t, row = (t, L, c) => `<div class="aq-j${c}"><b>${t}</b><div>${L.map((x) => `<span class="aq-t">${aqThing(x)}</span>`).join('<em>또는</em>')}</div></div>`;
     return `${row('지금 열면', T[k], ' on')}${k < T.length - 1 ? row('다음 웨이브를 막으면', T[k + 1], '') : '<div class="aq-j"><b>더 좋아지지 않습니다</b></div>'}<p class="aq-n">기지가 피해를 입으면 깨집니다</p>`; } },
-  twin: { ok: '복제하기', no: '닫기', ask: '복제할 파츠를 고르세요', h(it, s) { return `<div class="aq-pg">${partGrid(C.twinWhy, s, 'aqs')}</div>`; },
+  twin: { ok: '복제하기', no: '취소', ask: '복제할 파츠를 고르세요', h(it, s) { return `<div class="aq-pg">${partGrid(C.twinWhy, s, 'aqs')}</div>`; },
     pv(s) { const p = typeof s === 'number' ? C.S.inv[s] : (s.k === 'base' ? C.S.base : C.S.slots[s.k]).parts[s.p]; return `<b class="g${p.g}">${C.PARTS[p.id].name}</b> 복제품 ${nte(`${C.ANT.twin.w}웨이브 뒤 깨짐, 팔기·분해·승급 안 됨`)}`; },
     done(r) { say(`복제: <b>${C.PARTS[r.item.id].name}</b>`); sel = { from: 'inv', i: r.at }; } },
-  mask: { ok: '쓰기', no: '닫기', ask: '다음 웨이브의 종류를 고르세요', h(it, s) { return `<div class="aq-ws">${Object.keys(C.WAVES).map((v) => `<button type="button" class="aq-w${s === v ? ' on' : ''}" data-aqs='"${v}"'>${waveIc(v, 42)}<small>${wvName(v)}</small></button>`).join('')}</div>`; },
+  mask: { ok: '쓰기', no: '취소', ask: '다음 웨이브의 종류를 고르세요', h(it, s) { return `<div class="aq-ws">${Object.keys(C.WAVES).map((v) => `<button type="button" class="aq-w${s === v ? ' on' : ''}" data-aqs='"${v}"'>${waveIc(v, 42)}<small>${wvName(v)}</small></button>`).join('')}</div>`; },
     pv: (s) => `<b>${wvName(s)}</b> ${C.WAVES[s].desc}`, done(r, s) { say(`다음 웨이브는 <b>${wvName(s)}</b>입니다.`); } },
-  flute: { ok: '불기', no: '닫기', ask: '적을 홀릴 레인을 고르세요', h(it, s) { const S = C.S; return `<div class="aq-ls">${S.slots.map((w, k) => `<button type="button" class="aq-l${s === k ? ' on' : ''}" data-aqs="${k}" aria-label="${k + 1}번 레인"><b>${k + 1}</b>${w ? icon(w.type, 28, evN(w)) : '<i></i>'}</button>`).join('')}</div>`; },
+  flute: { ok: '불기', no: '취소', ask: '적을 홀릴 레인을 고르세요', h(it, s) { const S = C.S; return `<div class="aq-ls">${S.slots.map((w, k) => `<button type="button" class="aq-l${s === k ? ' on' : ''}" data-aqs="${k}" aria-label="${k + 1}번 레인"><b>${k + 1}</b>${w ? icon(w.type, 28, evN(w)) : '<i></i>'}</button>`).join('')}</div>`; },
     pv: (s) => `다음 웨이브의 일반 적 절반이 <b>${s + 1}번 레인</b>으로 몰림`, done(r, s) { say(`다음 웨이브의 적 절반이 <b>${s + 1}번 레인</b>으로 몰립니다.`); } },
   // T68f
-  magnet: { ok: '쓰기', no: '닫기', ask: '블록을 끌어올 무기를 고르세요', h(it, s) { const S = C.S, t = s == null ? null : S.slots[s].type; return `<div class="aq-ls aq-mg">${S.slots.map((w, k) => (w ? `<button type="button" class="aq-l${t === w.type ? ' on' : ''}" data-aqs="${k}">${icon(w.type, 34, evN(w))}<small>${C.WEAPONS[w.type].name}</small></button>` : '')).join('')}</div>`; },
+  magnet: { ok: '쓰기', no: '취소', ask: '블록을 끌어올 무기를 고르세요', h(it, s) { const S = C.S, t = s == null ? null : S.slots[s].type; return `<div class="aq-ls aq-mg">${S.slots.map((w, k) => (w ? `<button type="button" class="aq-l${t === w.type ? ' on' : ''}" data-aqs="${k}">${icon(w.type, 34, evN(w))}<small>${C.WEAPONS[w.type].name}</small></button>` : '')).join('')}</div>`; },
     pv: (s) => `<b>${C.WEAPONS[C.S.slots[s].type].name}</b> 블록 평균 5개 → <b>${5 + C.ANT.magnet.n}개</b> ${nte('다른 블록은 그만큼 줄어듦')}`, done(r) { say(`다음 웨이브의 판에 <b>${C.WEAPONS[r.ty].name}</b> 블록이 많아집니다.`); } },
-  lamp: { ok: '소원 빌기', no: '닫기', ask: '소원을 하나 고르세요', h(it, s) {
+  lamp: { ok: '소원 빌기', no: '취소', ask: '소원을 하나 고르세요', h(it, s) {
     const L = C.ANT.lamp, one = ([id, n]) => itemPicN({ kind: 'i', id, n }, 26);
     const T = { gold: ['재화', `<b class="aq-au">◆ ${L.gold}</b>`, '바로 받음'], part: ['파츠', `<span class="cell kp g${L.part[0]} aq-q">?</span>`, `${GR[L.part[0]]} (${Math.round(L.part[2] * 100)}%는 ${GR[L.part[1]]})`], item: ['아이템', `<span class="aq-4">${L.item.map(one).join('')}</span>`, '이 중 하나'] };
     return `<div class="aq-wi">${C.LAMP_W.map((k) => `<button type="button" class="aq-w${s === k ? ' on' : ''}" data-aqs='"${k}"'><b>${T[k][0]}</b><span class="aq-wp">${T[k][1]}</span><small>${T[k][2]}</small></button>`).join('')}</div><p class="aq-o">${Math.round(L.odd * 100)}% 확률로 엉뚱하게 알아듣습니다 ${nte('값어치는 비슷함')}</p>`; },
     pv: (s) => ({ gold: `재화 <b>◆ ${C.ANT.lamp.gold}</b>`, part: `<b class="g2">영웅</b> 또는 <b class="g3">전설</b> 파츠 하나`, item: C.ANT.lamp.item.map(C.thingTx).join(' · ') + ' 중 하나' })[s],
     done(r) { if (r.v) say(`소원대로 재화 <b>◆ ${r.v}</b>`); else boxRes.t = r.odd ? `<b>엉뚱하게 알아들음</b> ${{ gold: '금이라면 황금 블록이지!', part: '파츠는 많을수록 좋지!', item: '물건은 오래된 게 귀하지!' }[r.wish]}` : '소원대로 이루어졌습니다'; } },
-  club: { ok: '두드리기', no: '닫기', ask: '두드릴 물건을 고르세요', h(it, s) {
+  club: { ok: '두드리기', no: '취소', ask: '두드릴 물건을 고르세요', h(it, s) {
     const S = C.S; return `<div class="aq-pg aq-cb">${S.inv.map((p, i) => { if (!p) return '<span class="cell"></span>'; const why = C.clubWhy(i), q = p.kind === 'p';
       return `<button type="button" class="cell ${q ? `kp g${p.g}${isBasePart(p) ? ' kb' : ''}` : 'ki'}${why ? ' dim' : ''}${s === i ? ' mc-on' : ''}" data-aqs="${i}"${why ? ' disabled' : ''} aria-label="${q ? C.PARTS[p.id].name : itemName(p)}">${q ? partIcon(p.id, 24) + spMark(p.id, p) + (p.fl ? flMark(0) : '') : itemPicN(p, 28)}</button>`; }).join('')}</div>`; },
     pv(s) { const p = C.S.inv[s], L = C.clubPool(p), pc = (o) => (o.k === 'p' || o.k === 'sp' ? `<span class="cell kp g${o.g} aq-q">${o.k === 'sp' ? spMark(C.blackIds()[0]) : ''}?</span>` : `<span class="aq-ci">${itemPicN(o.k === 't' ? { kind: 't' } : { kind: 'i', id: o.id, n: o.n }, 26)}</span>`);
@@ -14176,7 +14181,7 @@ function aqHtml() {
   const S = C.S, W = AQ_WIN[aqW.id], it = aqW.i >= 0 ? S.inv[aqW.i] : null, s = aqW.sel;
   const pv = W.ask ? `<div class="aq-pv${s == null ? ' h' : ''}"><div>${s == null ? W.ask : W.pv(s)}</div></div>` : '';
   return `<div class="modal aqw aqw-${aqW.id}"><h2>${it ? `${itemPic(it, 28)}${itemName(it)}` : '정해진 앞날'}</h2>${W.h(it, s)}${pv}
-    <div class="d-acts ${W.ok ? 'two' : 'one'}">${W.ok ? `<button type="button" class="btn primary${W.ask && s == null ? ' off' : ''}" data-act="aqOk">${W.ok}</button>` : ''}<button type="button" class="btn${W.ok ? '' : ' primary'}" data-act="aqNo">${W.no}</button></div></div>`;
+    ${W.ok ? winBt(['aqNo', W.no], ['aqOk', W.ok, `primary${W.ask && s == null ? ' off' : ''}`]) : `<button type="button" class="btn primary" data-act="aqNo">${W.no}</button>`}</div>`;
 }
 const aqWhy = (r) => { const m = AQ_NO[r] || ITEM_NO[r]; if (m) say(typeof m === 'function' ? m() : m, true); };
 function aqUse(i) {   // '사용' 버튼
@@ -15553,7 +15558,7 @@ function promHtml() {
     ${cmpHtml({ lab: '지금', x: a }, { lab: '승급 후', x: b })}
     ${h && k !== 'base' ? statDeltaHtml(h, at.p, np) : ''}
     <div class="evo-cost${ok ? '' : ' short'}">${itemPic({ kind: 'i', id: 'stone' }, 22)}<b>승급석 ${f.need}</b><span>보유 <b>${f.have}</b></span></div>
-    <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="promOk"${ok ? '' : ' disabled'}>승급</button><button type="button" class="btn" data-act="promNo">${prm.k == null ? '닫기' : '뒤로'}</button></div></div>`;
+    ${winBt(['promNo', prm.k == null && !(ptw && ptw.fg) ? '닫기' : '뒤로'], ['promOk', '승급', 'primary', !ok])}</div>`;
 }
 function promClose() { prm = null; renderOverlay(); }
 function promGo() {
@@ -15950,7 +15955,7 @@ function boxResHtml() {
   return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name}${C.ITEMS[boxRes.id].ant ? '' : ` ${boxRes.k || L.length}개`}</h2>${boxRes.t ? `<p class="bx-t">${boxRes.t}</p>` : ''}<div class="bx-l">${L.map(cell).join('')}</div>
     <div class="bx-d${cx ? ' pk' : ''}">${cx ? `<button type="button" class="btn sm" data-act="boxTog"${oi < 0 ? ' disabled' : ''}>${cx.pk.has(oi) ? '빼기' : '고르기'}</button>` : ''}${o.item.kind === 'p' ? `<span class="chip g${o.item.g}">${GR[o.item.g]}</span> <b>${C.PARTS[o.item.id].name}</b><div>${pDesc(o.item)}</div>` : `<b>${itemName(o.item)}</b><div>${fxHtml(C.ITEMS[o.item.id] ? C.ITEMS[o.item.id].d(o.item) : '다음 보스가 황금체가 됨')}</div>`}</div>
     ${cx ? meltRow(cx) + (ml && !cx.pk.size ? boxVat(ml, an) : meltBtn(cx)) : cm.length ? `<button type="button" class="btn ember bx-m${boxArm ? ' danger' : ''}" data-act="boxMelt">${boxArm ? '정말 모두 녹이기' : `일반 ${cm.length}개 모두 녹이기`} <small>게이지 +${fmtInt(pts)}</small></button>` : ml ? boxVat(ml, an) : ''}
-    ${mb < 0 ? '<button type="button" class="btn primary" data-act="boxNo">확인</button>' : `<div class="qty-a"><button type="button" class="btn" data-act="boxNo">확인</button><button type="button" class="btn primary stk" data-act="boxMore"${mx ? '' : ' disabled'}>${mx ? `${mx}개 더 열기` : '더 열기'}<small>${mx ? `${S.inv[mb].n}개 남음` : '빈 칸 없음'}</small></button></div>`}</div>`;
+    ${mb < 0 ? '<button type="button" class="btn primary" data-act="boxNo">확인</button>' : winBt(['boxNo', '확인'], ['boxMore', `${mx ? `${mx}개 더 열기` : '더 열기'}<small>${mx ? `${S.inv[mb].n}개 남음` : '빈 칸 없음'}</small>`, 'primary stk', !mx])}</div>`;
 }
 // 보스 수배서 (T27): 벽보 한 장에 고른 보스와 현상금(보스 파츠), 아래 얼굴 줄에서 보스를 바꿔 본다
 const WDESC = {
@@ -16399,6 +16404,9 @@ $('#app').addEventListener('click', (ev) => {
   if (cxs.length && cxSkip()) return;                // 보상 카드가 뒤집히는 중 (T25d)
   if (skFx) return;                                  // 스킬 포인트 연출 중: 연타가 다음 강화나 창 바깥 누름으로 새지 않게 (T14a)
   // 무기 창이나 기지 창의 바깥 부분을 누르면 닫힌다
+  const cf = elO.querySelector(':scope > .cfm'), ox = ev.target === elO && elO.querySelector(':scope > [data-out]');
+  if (cf && (ev.target === elO || cf.contains(ev.target)) && performance.now() - askAt < SHQ_GAP) return;   // 묻는 창이 막 뜬 때
+  if (ox) { act(ox.dataset.out); return; }           // 바깥을 누르면 그만두기 버튼과 같은 일
   if (ev.target === elO && mode === 'play' && S && ptw && !prm) { if (performance.now() - ptw.t >= PT_GAP) ptClose(); return; }   // 파츠 창: 이 창만 (대장간은 그대로)
   if (ev.target === elO && mode === 'play' && S && evoK >= 0) { evoK = -1; renderOverlay(); return; }   // 진화 창은 바깥을 눌러도 닫힌다
   if (ev.target === elO && mode === 'play' && S && pouchI >= 0) { pouchI = -1; renderOverlay(); return; }
@@ -16408,7 +16416,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ev.target === elO && mode === 'play' && S && aqW) { if (performance.now() - aqAt >= SHQ_GAP) { aqW = null; renderOverlay(); } return; }
   if (ev.target === elO && mode === 'play' && S && bankUI) { bankUI = false; renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && mcUI) { mcUI = false; mcOff = {}; mcSel = -1; smReset(); renderOverlay(); return; }
-  if (ev.target === elO && mode === 'play' && S && prm) { promClose(); return; }
+  if (ev.target === elO && mode === 'play' && S && prm) { act('promNo'); return; }   // 파츠를 고르던 창에서 왔으면 그 창으로
   if (ev.target === elO && mode === 'play' && S && wantI >= 0) { wantI = -1; renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && swK >= 0) { swK = -1; swT = null; renderOverlay(); return; }   // 교체 창도
   if (ev.target === elO && mode === 'play' && S && skK < 0 && !S.pendingAug && fOpen()) { closeW(); return; }
@@ -24129,7 +24137,7 @@ function tutSync(now) {
   if (key !== tut.key) {
     tut.key = key;
     const btn = tut.st === 'fin' ? (tutStash ? '<button type="button" class="btn primary" data-tut="back">이어서 하기</button>'
-      : '<button type="button" class="tut-skip" data-tut="back">처음 화면</button><button type="button" class="btn primary" data-tut="pick">게임 시작</button>')
+      : '<div class="wbt"><button type="button" class="btn" data-tut="back">처음 화면</button><button type="button" class="btn primary" data-tut="pick">게임 시작</button></div>')
       : tut.st === 'bOk' ? '<button type="button" class="btn primary" data-tut="next">시작</button>'
       : tut.st === 'field' || tut.st === 'hp' ? '<button type="button" class="btn primary" data-tut="next">계속</button>' : '';
     tutBub.innerHTML = `<p>${TUT_TX[T.tx]()}</p>${btn ? `<div class="tut-bt">${btn}</div>` : ''}`;
