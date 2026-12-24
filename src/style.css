@@ -1107,7 +1107,7 @@ b { font-weight: 600; }
 .fc-cap i.no { color: #ff9aa6; } .fc-up { margin: 0; font-size: 13.5px; color: var(--pgb); } .fc-up .fx { justify-content: center; }
 .mpts { display: flex; gap: 2px; } .mpt { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 4px; font-style: normal; }
 .mpt.g0 { color: var(--g0); } .mpt.g1 { color: var(--g1); } .mpt.g2 { color: var(--g2); } .mpt.g3 { color: var(--g3); } .mpt:not(.no) { background: color-mix(in srgb, currentColor 15%, transparent); }
-.mpt.no { border-style: dashed; color: color-mix(in srgb, currentColor 38%, transparent); } .mpt.fl { box-shadow: 0 0 0 1.5px var(--danger); }
+.mpt.no { border-style: dashed; color: color-mix(in srgb, currentColor 38%, transparent); }
 @media (max-width: 379px) { .fc-c .mpt { width: 17px; height: 17px; } }
 .fcv.an .fc-go { animation: fcgo .34s cubic-bezier(.3, 1.2, .5, 1) backwards; } @keyframes fcgo { from { opacity: 0; transform: translateY(-20px); } }
 .fcv.an .fc-got { animation: fcgo .34s .12s cubic-bezier(.3, 1.2, .5, 1) backwards; }
@@ -2785,10 +2785,21 @@ button.ags:active { transform: scale(.98); }
 .bk-fl { padding: 0 5px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); font: 700 11px/16px var(--font-body); }
 .bk-none { margin: 6px 0; text-align: center; }
 .fl-d { color: var(--danger); }
-.flm { position: absolute; left: -1px; bottom: -1px; z-index: 1; display: flex; align-items: center; gap: 1px; height: 15px; min-width: 15px; padding: 0 3px 0 2px; border-top-right-radius: 8px; background: var(--danger); color: #fff; font: 700 10px/1 var(--font-body); pointer-events: none; }
-.flm svg { display: block; width: 10px; height: 10px; }
+/* 흠집 (T78, ui flMark): 귀가 떨어진 판. 판 바로 위, 그림과 글 아래에 깔린다. --hole = 칸이 놓인 바탕색 */
+#bottom { --hole: var(--bg); } .modal { --hole: var(--panel); }
+.cell:has(> .flm), .fpt:has(> .flm), #band .bb-ki:has(> .flm) { isolation: isolate; }
+.flm { position: absolute; left: -1.5px; top: -1.5px; z-index: -1; width: 52px; height: 40px; pointer-events: none; font-style: normal; }
+.flm svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
+.flm .h { fill: var(--hole, var(--panel)); } .flm .k { fill: currentColor; opacity: .8; } .flm .f { fill: currentColor; opacity: .32; } .flm .e { stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.flm b, .cell .flm b { position: absolute; left: 0; top: 0; width: 14px; text-align: center; font: 15px/15px var(--font-display); color: var(--danger); }
+.cell.kp.g3:has(> .flm) { overflow: visible; box-shadow: none; } .cell.kp.g3:has(> .flm)::after { display: none; }   /* 깨진 판은 빛나지 않는다 */
+.cell:has(> .flm)::before { clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 0 24px, 26px 24px); }   /* 떨어진 귀의 볼트 */
+.cell:has(> .flm) > .spm { border-top-right-radius: 5px; }
+:has(> .flm) > .acm { top: auto; bottom: 3px; }
+#band .flm.sh { left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; z-index: 0; --hole: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
+#band .bb-ki .flm.sh svg > .h:first-child { fill: var(--hole); } #band .flm.sh b { left: -5px; top: -2px; }
 .mc-hg { transform: rotate(var(--h, 0deg)); }
-.pp.fl { box-shadow: 0 0 0 1.5px var(--danger); }
+.pp.fl, .mpt.fl { clip-path: polygon(55% 0, 100% 0, 100% 100%, 0 100%, 0 62%, 30% 48%); }   /* 작은 파츠 표시도 귀가 떨어짐 */
 /* 장인 (T68c, 창은 T68-그림1): 작업 카드 셋 → 가운데 칸 → 미리 보기 → 맡기기. 창 높이가 늘 같아 무엇을 눌러도 자리가 안 바뀐다.
    위험한 작업은 색만이 아니라 빗금 띠와 꼬리표로 구분한다 (하늘 테마는 강조색도 붉은 계열이라 고른 표시와 헷갈렸음) */
 .modal.sm { overflow: hidden; --haz: repeating-linear-gradient(-45deg, var(--danger) 0 5px, color-mix(in srgb, var(--danger) 22%, var(--panel)) 5px 10px); }
@@ -2912,7 +2923,8 @@ button.ags:active { transform: scale(.98); }
 .mcs .q0 { color: #c3ccdc; } .mcs .q1 { color: #5cb8ff; } .mcs .q2 { color: #c48bff; } .mcs .q3 { color: #ffa63d; }   /* 어두운 장면 위의 등급 색 (ui GDK) */
 /* 어두운 막 위의 항아리·거울 (ui mfVeil) */
 .mf-ov { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); overflow: hidden; }
-#vlt.mfv.q0 { --qc: var(--g0); } #vlt.mfv .v-p.org, #vlt.mfv .v-p.cpy { visibility: hidden; } #vlt.mfv .cpm { position: absolute; inset: 1px; z-index: 1; } .cpm .flm { left: 0; bottom: 0; border-bottom-left-radius: 5px; transform-origin: 0 100%; opacity: 0; }
+#vlt.mfv.q0 { --qc: var(--g0); } #vlt.mfv .v-p.org, #vlt.mfv .v-p.cpy { visibility: hidden; } #vlt.mfv .cpm { position: absolute; inset: 0; color: var(--qc); } .cpm .flm { left: 0; top: 0; width: 91px; height: 70px; opacity: 0; } .cpm .flm .h { display: none; } .cpm .flm b { width: 25px; font-size: 27px; line-height: 27px; color: #ff6b6b; }
+#vlt.mfv .cpy.brk > i { clip-path: polygon(42.9px -5.2px, 42.9px 1.3px, 37.6px 8.8px, 28.9px 10.5px, 26.2px 21.0px, 15.8px 23.6px, 12.2px 33.2px, 1.3px 37.6px, -5.2px 37.6px, -3px 100%, 100% 100%, 100% -3px); } .cpm .flc { position: absolute; left: 0; top: 0; width: 91px; height: 70px; overflow: visible; opacity: 0; transform-origin: 16px 14px; stroke: var(--qc); stroke-width: 1.5; fill: color-mix(in srgb, var(--qc) 16%, var(--panel)); }
 #vlt.mfv .v-p.cpy::after { content: ''; position: absolute; inset: 0; border-radius: 13px; background: linear-gradient(115deg, #d9f3f5 20%, #fff 45%, #b9dfe3 60%); opacity: var(--gz, 0); }
 .mf-lay { animation: mflay .3s cubic-bezier(.5, 0, .8, 1) backwards; } @keyframes mflay { from { transform: translateY(-26px); opacity: 0; } 70% { transform: none; opacity: 1; } 84% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .mf-lay, .mf-bk .mf-m, .mf-bk .mf-sc, .mf-got > svg, .mf-got > .itn { animation: none; } }
