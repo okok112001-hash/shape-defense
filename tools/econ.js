@@ -28,7 +28,7 @@ function incomeW(n) {
 }
 // 강화 단계 E (진화해도 이어 셈, T53c): CFG.evoLv 에서 재화 CFG.evoCost 로 진화(값 ev 0~1 = 낸 몫)해야 그 위로 오른다
 function stepCost(E) { const C = core(); return C.CFG.upCost / C.BAL.success(E + 1); }   // E -> E+1 기대 재화
-const atkLn = (E) => { const M = core().CFG.maxLv; return Math.min(E, M) * Math.log(1.05) + Math.max(0, E - M) * Math.log(1.03); };
+const atkLn = (E, ev) => { const M = core().CFG.maxLv; return Math.min(E, M) * Math.log(1.05) + Math.max(0, E - M) * Math.log(1.03) + (ev >= 1 ? Math.log(core().CFG.evoAtk || 1) : 0); };   // ev 1 = 진화함 (T74: 공격력 CFG.evoAtk 배)
 // 무기 하나에 재화 x 를 쓴 뒤의 상태 {E, ev}
 function lvUp(st, x) {
   const C = core(), M = C.CFG.evoLv, top = 2 * C.CFG.maxLv;
@@ -56,7 +56,7 @@ function refLv(n) { return refSt(n).E; }                              // 시험�
 function wVal(n, w) {
   const r = roll(n), gold = w * W();
   const s5 = lvUp(r.st, gold / NW), s1 = lvUp(r.st, gold);
-  const atk = Math.exp(atkLn(s5.E) - atkLn(r.st.E)) - 1;               // 팀 공격력 (다섯 자루가 같은 몫)
+  const atk = Math.exp(atkLn(s5.E, s5.ev) - atkLn(r.st.E, r.st.ev)) - 1;               // 팀 공격력 (다섯 자루가 같은 몫)
   return { W: gold, lv5: s5.E - r.st.E, lv1: s1.E - r.st.E, atk };
 }
 // 파츠 하나의 W: 보급형 파츠 금고(BOX_W.pbox)에서 나오는 파츠의 상점 값 평균
