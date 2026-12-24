@@ -2010,7 +2010,6 @@ function bmHtml() {
       ${fgParts(b.parts, null)}
       ${fwTable(cells, [fwRec('체력', `${Math.ceil(S.hp)}<i>/${S.maxHp}</i>`), fwRec('처치', fmtInt(b.kills || 0)), fwRec('준 피해', fmt(b.dealt || 0))])}
       <p class="fg-note">기지 파츠의 효과는 모든 무기와 기지에 적용됩니다.</p>
-      ${pactListHtml()}
       ${fwAugPop(b.augs)}
       <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
     </div>
@@ -2638,7 +2637,6 @@ function recHtml(r) {   // 웨이브가 주(크게), 플레이 시간·처치·�
   return `<div class="rec"><div class="rmain"><small>웨이브</small><b>${r.wave}</b></div><div class="rsub"><div><small>플레이 시간</small><b>${fmtTime(r.t)}</b></div><div><small>처치</small><b>${r.kills}</b></div></div></div>`;
 }
 /* ---------- 천칭의 거래 ---------- */
-function pactLines(id) { const d = C.PACTS[id]; return `<span class="up">▲ ${fxHtml(d.up, 'line', null, false)}</span><span class="dn">▼ ${fxHtml(d.dn, 'line', null, false)}</span>`; }   // 득·실 줄이 색을 정하므로 칩 색은 쓰지 않음 (T46)
 // 천칭 그림: 저울대와 접시. 저울대는 기둥 꼭대기(가운데)를 축으로 돌고, 접시는 저울대 끝에서 항상 곧게 늘어진다.
 // 왼쪽 카드를 고르면 -EMB_TILT도, 오른쪽 카드를 고르면 +EMB_TILT도. 아무것도 고르지 않으면 수평
 const EMB_TILT = 8;
@@ -2714,11 +2712,6 @@ function pactToast(r) {
       : r.moved === 'melt' ? ` · 인벤토리가 가득 차 5번 칸 무기를 분해했습니다 (게이지 +${r.pts})` : ' · 5번 칸 무기를 인벤토리로 옮겼습니다';
   }
   return t;
-}
-// 받은 거래 목록 (기지 창)
-function pactListHtml() {
-  const S = C.S; if (!S.pacts || !S.pacts.length) return '';
-  return `<div class="wm-sec">거래</div><div class="plist">${S.pacts.map(id => `<div class="pdone"><b>${C.PACTS[id].name}</b>${pactLines(id)}</div>`).join('')}</div>`;
 }
 /* 증강 고르기와 교체 (T58, 사용자 2026-12-23: 처음 하는 사람은 글을 다 읽지 않고 누르고 본다. 창 모양만 봐도 하는 일이 다르게)
    고르기 = 받는 창: 창틀 없이 어두운 화면에 카드 셋이 떠 있다 (왼쪽 그림, 오른쪽 이름과 능력) (augPickHtml).

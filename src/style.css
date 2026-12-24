@@ -933,9 +933,6 @@ b { font-weight: 600; }
 
 /* ---- 천칭의 거래 ---- */
 .up { color: var(--ok); } .dn { color: var(--danger); }
-.pdone .up, .pdone .dn { display: block; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; word-break: keep-all; }
-.pdone { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
-.pdone b { font: 15px var(--font-display); color: var(--ink); }
 .pnames { color: var(--ink) !important; }
 .hdl { margin: 2px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; line-height: 1.5; word-break: keep-all; }
 .hdl dt { font-weight: 700; color: var(--ink); white-space: nowrap; }
