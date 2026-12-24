@@ -337,15 +337,6 @@ b { font-weight: 600; }
 .pa-mute.on .pa-chk { border-color: var(--accent); background: var(--accent); color: var(--panel); }
 .pa-acts { grid-template-columns: 1fr 1fr; }
 .modal ol { margin: 0; padding-left: 18px; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
-.rec { display: grid; gap: 6px; }
-.rec div { border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
-.rec small { display: block; font-size: 10px; color: var(--dim); }
-.rec b { font: 16px var(--font-display); font-variant-numeric: tabular-nums; }
-.rec .rmain { text-align: center; padding: 8px 8px 6px; }
-.rec .rmain small { font-size: 12px; }
-.rec .rmain b { font-size: 44px; line-height: 1.05; }
-.rec .rsub { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; border: 0; padding: 0; }
-.newrec { color: var(--accent-ink); font-weight: 600; }
 .aug {
   text-align: left; width: 100%; padding: 10px 12px; border-radius: 6px; border: 1.5px solid var(--line); background: var(--panel-2);
   display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 3px; align-items: center;
@@ -790,15 +781,9 @@ b { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .btn.up.hint:not(.on) { animation: none; } }
 .shb { display: inline-flex; align-items: center; gap: 4px; }
 .shb svg { flex: none; }
-/* ---- 능력치 변화, 도움말, 결과표 ---- */
+/* ---- 능력치 변화, 도움말 ---- */
 .sdelta { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .sd { color: var(--dim); } .sd.up { color: var(--ok); } .sd.dn { color: var(--danger); }
-.res { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.rrow { display: grid; grid-template-columns: 20px minmax(0, 1.5fr) .8fr 1.1fr .8fr; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
-.rrow > span:not(.ri) { text-align: right; }
-.rrow .rn { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left !important; }
-.rrow.rh { color: var(--dim); font-size: 10.5px; }
-.rrow .ri { display: flex; }
 
 /* ---- 시작, 일시정지 화면 ---- */
 .modal.start, .modal.pausem { gap: 14px; padding: 18px 16px 10px; text-align: center; }
@@ -936,7 +921,6 @@ b { font-weight: 600; }
 .pdone .up, .pdone .dn { display: block; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; word-break: keep-all; }
 .pdone { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
 .pdone b { font: 15px var(--font-display); color: var(--ink); }
-.pnames { color: var(--ink) !important; }
 .hdl { margin: 2px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; line-height: 1.5; word-break: keep-all; }
 .hdl dt { font-weight: 700; color: var(--ink); white-space: nowrap; }
 .hdl dd { margin: 0; color: var(--ink); }
@@ -2557,7 +2541,7 @@ button.ags:active { transform: scale(.98); }
 @keyframes ovhop { to { transform: translateY(-7%); } }
 .ov-d { opacity: 0; transform-origin: 50% 100%; }
 /* 등장 (한 번): 밤이 내리고, 조각이 차례로 꺼지며 흔들리고, 웨이브 수가 박힌다. 최고 기록이면 월계가 아래에서부터 돋고 띠가 펴진다 */
-#ovr.in { animation: ovfade .24s ease-out; }
+#ovr.in { animation: ovfade .18s ease-out; }
 @keyframes ovfade { from { opacity: 0; } }
 #ovr.in.fell .ov-k { animation: ovfall .4s cubic-bezier(.55, 0, .8, .5) var(--d) backwards; }
 @keyframes ovfall { from { transform: none; } 72% { transform: translateY(calc(var(--dy) * 1.18 + 1%)) rotate(calc(var(--r) * 1.3)); animation-timing-function: ease-out; } }

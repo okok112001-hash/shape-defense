@@ -76,7 +76,8 @@ async def flow(b, th):
     a = await ev("(()=>{const x=document.querySelector('#ovr .tt-s');x.mark=1;return performance.now()})()")
     await tap(g, '[data-act=restart]'); check(await ev("!!document.querySelector('.wpk')&&!document.querySelector('#ovr').hidden"), '다시하기: 무기 고르기 뒤에 장면이 남음'); await g.screenshot(path=str(OUT / f'{th}_pick.png'))
     await tap(g, '[data-act=pickBack]'); check(await ev("!!document.querySelector('.ovm')&&!document.querySelector('.ovm.in')&&document.querySelector('#ovr .tt-s').mark===1"), '뒤로: 장면을 다시 만들지 않고 연출도 되풀이 안 함')
-    await ev("window.open=()=>null;navigator.canShare=undefined"); await g.wait_for_timeout(300)
+    await g.wait_for_timeout(300); await tap(g, '[data-act=share]', 450); r = await ev("(()=>{const t=document.querySelector('#toast'),r=t.getBoundingClientRect();return {t:t.textContent,on:t.classList.contains('show')&&r.top>=0&&r.bottom<200}})()")
+    check('저장했습니다' in r['t'] and r['on'], f'기록 공유: 알림이 장면 위에 보임 {r}'); await g.screenshot(path=str(OUT / f'{th}_saved.png'))
     await ev("(()=>{const o=document.createElement.bind(document);document.createElement=t=>{const e=o(t);if(t==='a')Object.defineProperty(e,'click',{value:()=>{throw 1}});return e;}})()")   # 내려받기를 못 하는 화면: 이미지 창이 뜬다
     await tap(g, '[data-act=share]', 500); check(await ev("!!document.querySelector('.sharev img')&&!document.querySelector('#ovr').hidden"), '기록 공유: 이미지 창'); await g.screenshot(path=str(OUT / f'{th}_share.png'))
     await tap(g, '[data-act=shareClose]'); check(await ev("!!document.querySelector('.ovm')&&document.querySelector('#ovr .tt-s').mark===1"), '이미지 창을 닫으면 그대로')
