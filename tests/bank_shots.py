@@ -17,10 +17,10 @@ def check(ok, m):
     if not ok: fails.append(m)
 # 통장 줄은 꼭 [data-act=bankOpen] 으로 누른다: .wr-bk 는 상인 줄도 같은 모양이라, 웨이브 5쯤에 상인이 오면(15%) 상인 창이 열려 닫기(bankNo)를 기다리다 멈췄다
 YS = "JSON.stringify([...document.querySelectorAll('.modal.bank .btn')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width].map(Math.round)}))"   # 버튼 자리
-ROWS = "[...document.querySelectorAll('.bk-n:not(.hd)')].map(e=>[...e.children].map(c=>c.textContent).join('|'))"   # 장부의 줄: 웨이브|통장에|재화로
+ROWS = "[...document.querySelectorAll('.bk-n:not(.hd)')].map(e=>[...e.children].map(c=>c.textContent).join('|'))"   # 장부의 줄: 웨이브|받은 이자
 FIT = """(()=>{const B=document.querySelector('.bk-b').getBoundingClientRect(),M=document.querySelector('.modal.bank').getBoundingClientRect(),A=document.querySelector('#app').getBoundingClientRect(),o=[];
   for(const e of document.querySelectorAll('.modal.bank .bk-n>span,.modal.bank small,.modal.bank b,.modal.bank .btn'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')o.push(e.textContent);
-  const c=(a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return p.right>q.left+1};for(const r of document.querySelectorAll('.bk-n')){const s=r.children;if(c(s[0],s[1])||c(s[1],s[2]))o.push(r.textContent)}
+  const c=(a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return p.right>q.left+1};for(const r of document.querySelectorAll('.bk-n')){const s=r.children;if(c(s[0],s[1]))o.push(r.textContent)}
   const g=document.createRange();for(const r of document.querySelectorAll('.bk-n>span+span')){g.selectNodeContents(r);const w=g.getBoundingClientRect();if(w.width&&w.left<r.previousElementSibling.getBoundingClientRect().right-8)o.push('넘침 '+r.textContent)}
   if(M.top<A.top||M.bottom>A.bottom||B.left<A.left||B.right>A.right)o.push('화면 밖');return o})()"""   # 넘치는 글이나 화면 밖으로 나간 것
 END = """(()=>{const S=Core.S,wv=S.wave;S.hp=S.maxHp;S.wt=wv.t0+Core.PREP.spawnT;wv.bq=[];S.pendingBoss=null;for(const e of S.enemies)e.dead=true;S.enemies=[];})()"""
@@ -48,7 +48,7 @@ async def run(p, TH):
     await shot('1_prep')
     await tap('[data-act=bankOpen]'); await pg.wait_for_timeout(500)
     check(await ev("!!document.querySelector('.modal.bank')"), f'{TH}: 통장 창')
-    await shot('2_bank'); r = await ev(ROWS); check(r == ['1|+60|', '다음|+78|'], f'{TH}: 장부 {r}'); f = await ev(FIT); check(not f, f'{TH}: 넘치는 글 없음 {f}')
+    await shot('2_bank'); r = await ev(ROWS); check(r == ['1|+60', '다음 웨이브|+78'], f'{TH}: 장부 {r}'); f = await ev(FIT); check(not f, f'{TH}: 넘치는 글 없음 {f}')
     g0 = await ev("Math.floor(Core.S.gold)")
     y0 = await ev(YS); await pg.locator('.modal.bank .bk-g').nth(0).locator('.btn').nth(1).tap(); await pg.wait_for_timeout(250)
     s = await ev("[Math.floor(Core.S.gold), Core.S.bank]")
@@ -66,7 +66,7 @@ async def run(p, TH):
     check(s == [5000, 4000, '◆ 5000', '◆ 4000'], f'{TH}: 가득 {s}'); await shot('4_full')
     check(await ev("[...document.querySelectorAll('.modal.bank .bk-g')].map(e=>[...e.querySelectorAll('.btn')].map(b=>b.disabled))") == [[True, True], [False, False]], f'{TH}: 가득이면 넣기는 못 누름')
     check(await ev(YS) == y0, f'{TH}: 버튼 자리 그대로')
-    await ev("Core.S.bank=3500;1"); await tap('[data-act=bankNo]'); await tap('[data-act=bankOpen]', 700); r = await ev(ROWS); check(r[-1] == '다음|+500|+550', f'{TH}: 넘칠 이자 미리 보기 {r}'); await shot('5_over')
+    await ev("Core.S.bank=3500;1"); await tap('[data-act=bankNo]'); await tap('[data-act=bankOpen]', 700); r = await ev(ROWS); check(r[-1] == '다음 웨이브|+1050', f'{TH}: 넘칠 이자 미리 보기 {r}'); await shot('5_over')
     # 넘친 이자: 웨이브를 막으면 가득 채우고 나머지는 재화로. 가득인 통장, 예전 저장(4420)도
     async def wave(bank, gold):
         await ev(f"(()=>{{const S=Core.S;S.bank={bank};S.gold={gold};S.chOff=null;Core.prepGo();S.prep.rdy=0;S.spawnAcc=-1e9}})()"); await pg.wait_for_timeout(500); g = await ev("Core.S.gold"); await ev(END)
@@ -77,9 +77,9 @@ async def run(p, TH):
         r, q = await wave(bank, 100); check(r == want and tx in q[0] and q[1] < 20, f'{TH}: 통장 {bank} → {r}, 한 줄 {q}')
     await shot('6_row'); await ev("Core.S.bank=4420;1"); await pg.wait_for_timeout(300); t = await ev("document.getElementById('intrNext').textContent"); check('4420' in t, f'{TH}: 예전 저장의 통장은 그대로 보임 {t!r}')
     await tap('[data-act=bankOpen]', 700); await shot('7_old'); r = await ev(ROWS)
-    check(r == ['2|+500|+550', '3||+1200', '4|−420|+1620', '5|+900|', '다음|−420|+1620'], f'{TH}: 지난 이자 네 줄과 다음 {r}'); f = await ev(FIT); check(not f, f'{TH}: 넘치는 글 없음 {f}')
+    check(r == ['2|+1050', '3|+1200', '4|+1200', '5|+900', '다음 웨이브|+1200'], f'{TH}: 지난 이자 네 줄과 다음 {r}'); f = await ev(FIT); check(not f, f'{TH}: 넘치는 글 없음 {f}')
     # 기록이 없는 저장(이자를 받기 전, 기록을 남기기 전)
-    for js, want in (("S.intr=null;delete S.intrL;S.bank=0;S.gold=0", ['다음|0|']), ("S.intr={n:7,v:300,g:0};delete S.intrL;S.bank=1300;S.gold=99999", ['7|+300|', '다음|+390|'])):
+    for js, want in (("S.intr=null;delete S.intrL;S.bank=0;S.gold=0", ['다음 웨이브|0']), ("S.intr={n:7,v:300,g:0};delete S.intrL;S.bank=1300;S.gold=99999", ['7|+300', '다음 웨이브|+390'])):
         await ev("(()=>{const S=Core.S;" + js + "})()"); await tap('[data-act=bankNo]'); await tap('[data-act=bankOpen]', 700); r = await ev(ROWS); f = await ev(FIT)
         check(r == want and not f, f'{TH}: 기록 없는 저장 {r} {f}'); await shot('8_none' if want[0][0] == '다' else '9_one')
     check(await ev(YS) == y0, f'{TH}: 버튼 자리 그대로 (빈 통장·큰 수)')

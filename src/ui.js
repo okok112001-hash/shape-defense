@@ -1477,18 +1477,18 @@ function planHtml() {
     + (S.pch > 0 ? ln(i('pouch'), `다음 웨이브 블록판에 황금 블록 <b>${S.pch}개</b>`) : '');
 }
 /* ---------- 통장 그림과 동전 (T48-그림) ---------- */
-// 통장 책자: 아이템 그림(ITIC)과 같은 말투. 잉크 바깥선, 옅은 면, 띠와 ◆ 만 금색. 표지(.bk-cv)는 등 쪽을 축으로 열린다(빼기), 안쪽 장은 표지 뒤에
+// 통장 책자: 아이템 그림(ITIC)과 같은 말투. 먹 바깥선, 남색 표지(통장 창의 표지와 같은 색, 모든 테마에서 같음. 사용자 2026-12-24), 띠와 ◆ 만 금색. 표지(.bk-cv)는 등 쪽을 축으로 열린다(빼기), 안쪽 장은 표지 뒤에
 const BANK_IC = (() => {
   const K = 'currentColor', P = (d, x) => `<path d="${d}" ${x}/>`;
   const sh = (d, o) => P(d, `fill="${K}" fill-opacity="${o}" stroke="none"`), ln = (d, w = 1.7, o = 1) => P(d, `stroke="${K}" stroke-width="${w}" stroke-opacity="${o}"`);
   const gf = (d, o) => P(d, `fill="#ffc83d" fill-opacity="${o}" stroke="none"`), gl = (d, w, o = 1) => P(d, `stroke="var(--gold)" stroke-width="${w}" stroke-opacity="${o}"`);
   const CV = 'M5.400 3.200h12.400a1.800 1.800 0 0 1 1.800 1.800v14a1.800 1.800 0 0 1-1.800 1.800H5.400a1.400 1.400 0 0 1-1.400-1.400V4.600a1.400 1.400 0 0 1 1.400-1.400z';
   const PG = 'M5 4.200h14.400v15.600H5z', GEM = 'M13.300 10.300l2.900 3-2.900 3-2.900-3z';
-  const page = `<path d="${PG}" fill="var(--panel)" stroke="none"/>` + ln('M8 8h9M8 10.600h9M8 13.200h6.500M8 15.800h7.500', .9, .45) + ln(PG, 1.3);   // 안쪽 장: 줄 친 기록
-  const cover = `<path d="${CV}" fill="var(--panel)" stroke="none"/>` + sh(CV, .07) + sh('M13.300 3.200h4.500a1.800 1.800 0 0 1 1.800 1.800v14a1.800 1.800 0 0 1-1.800 1.800h-4.500z', .07)
+  const page = `<path d="${PG}" fill="#fcf6e5" stroke="none"/>` + ln('M8 8h9M8 10.600h9M8 13.200h6.500M8 15.800h7.500', .9, .45) + ln(PG, 1.3);   // 안쪽 장: 줄 친 기록
+  const cover = `<path d="${CV}" fill="#5b78b4" stroke="none"/>` + sh(CV, .07) + sh('M13.300 3.200h4.500a1.800 1.800 0 0 1 1.800 1.800v14a1.800 1.800 0 0 1-1.800 1.800h-4.500z', .07)
     + sh('M4 4.600a1.400 1.400 0 0 1 1.400-1.400H7.200v17.600H5.400A1.400 1.400 0 0 1 4 19.400z', .2) + ln('M7.200 3.200v17.600', 1, .55)   // 등
-    + gf('M7.200 6h12.400v2.300H7.200z', .5) + gl('M7.200 6h12.400M7.200 8.300h12.400', .8, .7)   // 금색 띠
-    + gf(GEM, .85) + P('M13.300 10.300l2.900 3-2.900 3z', `fill="var(--gold)" fill-opacity=".3" stroke="none"`) + gl(GEM, 1.2)
+    + gf('M7.200 6h12.400v2.300H7.200z', 1) + gl('M7.200 6h12.400M7.200 8.300h12.400', .8, .7)   // 금색 띠
+    + gf(GEM, 1) + P('M13.300 10.300l2.900 3-2.900 3z', `fill="var(--gold)" fill-opacity=".3" stroke="none"`) + gl(GEM, 1.2)
     + ln('M10.300 18.300h6', .9, .45) + P('M9 4.700 11 4.700', 'stroke="#fff" stroke-width="1" stroke-opacity=".8"') + ln(CV);
   return `${page}<g class="bk-cv">${cover}</g>`;
 })();
@@ -1647,11 +1647,11 @@ function bankHtml() {
   const S = C.S, q = C.intrNext(), g = Math.max(0, Math.floor(S.gold)), b = q.bank, up = Math.max(0, Math.min(g, q.full - b));   // up: 지금 넣을 수 있는 만큼
   const bt = (d, v, t) => `<button type="button" class="btn" data-bk="${d * v}"${v > 0 ? '' : ' disabled'}>${t}</button>`;
   const gs = BK.gold != null ? BK.gold : g, bs = BK.bank != null ? BK.bank : b;
-  const am = (v) => v ? (v > 0 ? '+' : '−') + fmtInt(Math.abs(v)) : '', ln = (c, n, v, o) => `<div class="bk-n${c}"><span>${n}</span><span>${v || o ? am(v - o) : 0}</span><span>${am(o)}</span></div>`;   // v 이자, o 그 가운데 재화로 간 몫
+  const ln = (c, n, v) => `<div class="bk-n${c}"><span>${n}</span><span>${v ? '+' + fmtInt(v) : 0}</span></div>`;   // 이자의 합만 (사용자 2026-12-24: 통장·재화로 나눈 칸은 언제 찍히는지 모르겠음)
   const at = performance.now() - bankAt, op = at < BKW.open && !RM.matches;   // 펼치는 중: 그 사이에 다시 그려도 이어지게 지난 시간만큼 당긴다
   return `<div class="modal bank${op ? ' in' : ''}"${op ? ` style="--t:${-Math.round(at)}ms"` : ''}><div class="bk-b">${BOOK}
-      <div class="bk-l"><h2>통장</h2><div class="bk-v0">${bankPic(46, 'bk-big' + (BK.open ? ' open' : ''))}<b id="bkB">◆ ${fmtInt(bs)}</b></div><small>최대 ◆ ${fmtInt(q.full)}</small>${bankSeal(bs >= q.full)}</div>
-      <div class="bk-r"><div class="bk-h"><b>이자</b><small>최대 ◆ ${fmtInt(q.cap)}</small></div><div class="bk-t"><div class="bk-n hd"><span>웨이브</span><span>통장에</span><span>재화로</span></div>${C.intrLog().map((r) => ln('', r.n, r.v, r.g || 0)).join('')}${ln(' nx', '다음', q.v, Math.max(0, b + q.v - q.full))}</div></div>${op ? BOOK_CV : ''}</div>
+      <div class="bk-l"><h2>통장</h2><div class="bk-v0">${bankPic(46, 'bk-big' + (BK.open ? ' open' : ''))}<small>넣은 재화</small><b id="bkB">◆ ${fmtInt(bs)}</b></div><small>최대 ◆ ${fmtInt(q.full)}</small>${bankSeal(bs >= q.full)}</div>
+      <div class="bk-r"><div class="bk-h"><b>이자</b><small>최대 ◆ ${fmtInt(q.cap)}</small></div><div class="bk-t"><div class="bk-n hd"><span>웨이브</span><span>받은 이자</span></div>${C.intrLog().map((r) => ln('', r.n, r.v)).join('')}${ln(' nx', '다음 웨이브', q.v)}</div></div>${op ? BOOK_CV : ''}</div>
     <div class="bk-c"><div class="bk-w">${pursePic(38)}<small>가진 재화</small><b id="bkG">◆ ${fmtInt(gs)}</b></div>
       <div class="bk-g"><small>넣기</small>${bt(1, Math.min(up, Math.floor(g / 2)), '절반')}${bt(1, up, '가득')}</div>
       <div class="bk-g"><small>빼기</small>${bt(-1, Math.floor(b / 2), '절반')}${bt(-1, b, '전부')}</div>
