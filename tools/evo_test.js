@@ -1899,10 +1899,10 @@ function scene(type, lines, secs, opt) {
       S.wave.bq = []; S.pendingBoss = null; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; S.gold = 999; S.bank = G;   // 원금은 통장 재화 (T48): 지갑의 999 는 안 셈, 이자는 통장에 붙음
       const cap = Core.waveGold() * P.intrCap; Core.step(1 / 30);
       assert.strictEqual(S.prep.phase, 'rest');
-      return { got: S.bank - G, gold: S.gold, cap, S };
+      return { got: S.intr ? S.intr.v : S.bank - G, gold: S.gold, cap, S };
     };
     const iv = Math.floor(500 * P.intrRate);
-    const a = clear(500, true); assert(a.cap > iv, '상한이 500의 이자보다 크다: ' + a.cap); near(a.got, iv, '이자'); assert(a.S.intr && a.S.intr.v === iv && a.S.intr.n === a.S.wn, '알림 값');
+    const a = clear(500, true); assert(a.S.bank === 500 + iv && a.S.intr.g === 0, '이자는 통장에'); assert(a.cap > iv, '상한이 500의 이자보다 크다: ' + a.cap); near(a.got, iv, '이자'); assert(a.S.intr && a.S.intr.v === iv && a.S.intr.n === a.S.wn, '알림 값');
     const b = clear(1e7, true); near(b.got, Math.floor(b.cap), '이자 상한');
     const c = clear(1000, false); assert(c.got === 0 && !c.S.intr, '거래가 없으면 이자 없음');
     assert(a.gold === 999, '이자는 지갑에 안 붙음');
@@ -1913,6 +1913,20 @@ function scene(type, lines, secs, opt) {
     r = Core.bankMove(-100); assert(r.ok && S.gold === 100 && S.bank === b0 + g0 - 100, '빼기');
     r = Core.bankMove(-1e12); assert(r.ok && S.bank === 0 && S.gold === g0 + b0, '빼기는 통장만큼');
     assert(!Core.bankMove(-5).ok, '빈 통장');
+    // 통장은 최대 이자가 나오는 재화(full)까지만 차고 넘친 이자는 바로 재화로 (T73b)
+    const F = Core.intrNext().full, CP = Core.intrNext().cap; assert(F === 4000 && CP === 1200, `통장의 끝 ${F} ${CP}`);
+    S.gold = 9000; S.bank = 0; r = Core.bankMove(1e9); assert(r.ok && r.v === F && S.bank === F && S.gold === 9000 - F, '넣기는 가득까지');
+    r = Core.bankMove(10); assert(!r.ok && r.reason === 'full' && S.bank === F, '가득이면 더 못 넣음'); assert(Core.intrNext().over === CP, '가득이면 이자가 모두 재화로');
+    const pay = (G) => { const x = clear(G, true).S; return [x.bank, x.gold - 999, x.intr.v, x.intr.g].join(); };
+    assert.strictEqual(pay(F), [F, CP, CP, CP].join(), '가득: 이자는 모두 재화로');
+    assert.strictEqual(pay(3500), [F, 550, 1050, 550].join(), '넘침: 가득 채우고 나머지는 재화로');
+    assert.strictEqual(pay(3000), [3900, 0, 900, 0].join(), '안 넘침'); assert.strictEqual(pay(0), '0,0,0,0', '빈 통장');
+    {   // 예전 저장: 끝보다 많이 든 통장은 그대로 이어지고, 빼는 것은 되고 넣는 것은 안 되며, 다음 이자 때 넘친 몫이 재화로
+      const O = clear(500, true).S, J = JSON.parse(JSON.stringify(O)); J.bank = 4420; J.gold = 100; delete J.intr; Core.setState(J); const T = Core.S;
+      assert(T.bank === 4420 && T.gold === 100 && Core.intrNext().v === CP, '예전 저장의 통장 그대로'); assert(!Core.bankMove(50).ok && T.bank === 4420, '넣기 안 됨');
+      const q = Core.intrNext(); assert(q.over === CP, '미리 보기'); assert.strictEqual(pay(4420), [F, CP + 420, CP, CP + 420].join(), '예전 저장의 넘친 원금도 재화로');
+    }
+    Core.setState(S); S.gold = 300; S.bank = 0;
     Core.bankMove(300); Core.prepGo(); assert(!Core.bankOk() && !Core.bankMove(-10).ok && S.bank === 300, '웨이브 중에는 못 함');
   }
   // 대출: 받는 순간 재화 loanG

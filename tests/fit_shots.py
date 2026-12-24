@@ -72,7 +72,7 @@ async def run(b, TH):
     want = await ev("[...Core.S.inv.keys()].filter(i=>{const it=Core.S.inv[i];return it&&it.kind==='p'&&!Core.PARTS[it.id].base&&Core.partPicks(it.id,'laser');})")
     check(fit_ids == sorted(want) and 4 in fit_ids and 0 not in fit_ids, f'{TH}: 대장간 파츠 고르기(레이저) 반짝임 줄 {fit_ids} (표 {want})')
     await shot('forge_laser', 0)
-    await tap('[data-act=wpickBack]'); await tap('[data-act=wclose]')
+    await tap('[data-act=ptNo]'); await tap('[data-act=wclose]')
     # 설정에서 끄기: 일시정지 → 설정 → 파츠 추천 끔 → 계속
     await tap('#pauseBtn'); await tap('[data-act=opts]')
     check(await has('.orow[data-opt=partTip]') and await ev("document.querySelector('.orow[data-opt=partTip]').getAttribute('aria-checked')") == 'true', f'{TH}: 설정 창에 파츠 추천, 처음엔 켬')
@@ -87,7 +87,7 @@ async def run(b, TH):
     await tap('[data-inv="0"]')
     await tap('#forgeBtn'); await tap('[data-fw="3"]'); await tap('.fpt.empty')
     check(await ev("document.querySelectorAll('[data-wput].fit, [data-wput] .fitic').length") == 0, f'{TH}: 끄면 대장간 파츠 줄에도 없음')
-    await tap('[data-act=wpickBack]'); await tap('[data-act=wclose]')
+    await tap('[data-act=ptNo]'); await tap('[data-act=wclose]')
     # 새로 고침 뒤에도 끔, 다시 켬
     await pg.reload(); await pg.wait_for_timeout(700)
     await tap('[data-act=opts]')
