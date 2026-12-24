@@ -3448,7 +3448,7 @@ function renderOverlay() {
     if (!C.bankOk()) bankUI = false; else h = bankHtml();
   }
   if (!h && mode === 'play' && S && pouchI >= 0) {     // 황금 블록 주머니·금고: 몇 개 쓸지
-    const mx = useMax(pouchI); if (!mx || prepWave()) pouchI = -1; else { pouchN = Math.max(1, Math.min(pouchN, mx)); h = pouchHtml(mx); }
+    const mx = useMax(pouchI); if (!mx || prepWave()) pouchI = -1; else h = pouchHtml(mx);
   }
   if (!h && mode === 'play' && S && boxRes) { if (prepWave()) boxRes = null; else h = boxResHtml(); }   // 금고 여러 개를 연 결과
   if (!h && mode === 'play' && S && aqW) {             // 골동품 창 (T68d)
@@ -3949,6 +3949,24 @@ function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 재화는 �
   else if (r.reason === 'max') say('이미 최대 강화입니다.', true);
   updateWInfo();
 }
+/* ---------- 수량 고르기 (T73a): 상점 구매·황금 블록 주머니·금고 열기가 함께 쓴다 ----------
+   쓰는 법: 수를 담는 객체 q = { n: 처음 수 } 를 두고, 그릴 때마다 qtyRow(q, 최대) 를 창(#overlay 안)에 넣으면 끝. 누름(data-qty)은 여기서 q.n 을 고치고 창을 다시 그리므로 q.n 만 읽으면 된다.
+   그림·이름·가진 수·취소/확인까지 든 칸 하나가 필요하면 qtyCard. 버튼은 −5 · −1 · 수 · +1 · +5, 끝에 닿으면 1 이나 최대에서 멈추고 꾹 누르기는 없다 (사용자) */
+let qtyQ = null;                            // 지금 떠 있는 줄의 { n, mx }
+function qtyRow(q, mx, ask = '몇 개를 고를까요?') {
+  q.mx = mx; q.n = Math.max(1, Math.min(q.n, mx)); qtyQ = q;
+  const b = (d) => `<button type="button" class="btn" data-qty="${d}" aria-label="${Math.abs(d)}개 ${d < 0 ? '덜' : '더'}"${(d < 0 ? q.n <= 1 : q.n >= mx) ? ' disabled' : ''}>${d < 0 ? '-' : '+'}${Math.abs(d)}</button>`;   // '-' 는 화면 글꼴에 있는 글자('−' 는 없어 가늘게 나온다)
+  return `<div class="qty-t"><p>${ask}</p><button type="button" class="btn" data-qty="max"${q.n >= mx ? ' disabled' : ''}>최대 ${mx}개</button></div>
+    <div class="qty">${b(-5)}${b(-1)}<b>${q.n}</b>${b(1)}${b(5)}</div>`;
+}
+// o: { pic 그림, name, left 가진 수 문구, ask 물음, q, mx, sum 가운데 줄(없어도 됨), no·ok 취소·확인의 data-act, okT 확인 문구, cls }
+const qtyCard = (o) => `<div class="qty-c${o.cls || ''}" role="dialog" aria-label="${o.ask}"><div class="qty-h"><span class="cell ki">${o.pic}</span><span><b>${o.name}</b><small class="nte">${o.left}</small></span></div>
+    ${qtyRow(o.q, o.mx, o.ask)}${o.sum || ''}
+    <div class="qty-a"><button type="button" class="btn" data-act="${o.no}">취소</button><button type="button" class="btn primary" data-act="${o.ok}">${o.okT}</button></div></div>`;
+function qtyTap(d) {
+  const q = qtyQ; if (!q || !elO.querySelector('.qty')) return;
+  q.n = d === 'max' ? q.mx : Math.max(1, Math.min(q.n + +d, q.mx)); Snd.play('tap'); renderOverlay();
+}
 /* ---------- 상점 (T53b2, core SHOP) ----------
    정비 때 아래 `상점` 버튼으로 연다. 상품 한 줄 = [그림 칸 | 이름과 효과 | 찜(압정) · 가격표 버튼]. 남은 것이 둘 이상이면 가격표를 누를 때 몇 개 살지 묻는다 (shopQ, T55a).
    그림 (T53b-그림, 사용자가 고른 안 C): 창 위에 차양, 가격은 꼬리표 모양. 찜하면 압정이 그림 칸에 꽂히고, 새로고침하면 압정 꽂힌 것만 남고 나머지가 옆에서 밀려 들어온다 */
@@ -3980,13 +3998,9 @@ function shopHtml() {
     const o = B.it[shopQ.i], mx = o && o.n > 1 ? C.shopMax(shopQ.i) : 0;
     if (!mx) shopQ = null;
     else {
-      const n = shopQ.n = Math.max(1, Math.min(shopQ.n, mx)), it = C.shopItem(o);
-      ask = `<div class="shq${an === 'ask' ? ' in' : ''}"><div class="shq-c" role="dialog" aria-label="몇 개 살지 고르기">
-        <div class="shq-h"><span class="cell ki">${pic(o, it)}</span><span><b>${itemName(it)}</b><small class="nte">${o.n}개 남음</small></span></div>
-        <p>몇 개를 살까요?</p>
-        <div class="qty"><button type="button" class="btn" data-act="shqM" aria-label="하나 덜"${n <= 1 ? ' disabled' : ''}>−</button><b>${n}</b><button type="button" class="btn" data-act="shqP" aria-label="하나 더"${n >= mx ? ' disabled' : ''}>＋</button><button type="button" class="btn mx" data-act="shqX"${n >= mx ? ' disabled' : ''}>최대</button></div>
-        <div class="shq-s"><span>합계</span><b>◆ ${fmtInt(n * C.shopPrice(shopQ.i))}</b></div>
-        <div class="shq-a"><button type="button" class="btn" data-act="shqNo">취소</button><button type="button" class="btn primary" data-act="shqOk">구매하기</button></div></div></div>`;
+      const it = C.shopItem(o), n = Math.max(1, Math.min(shopQ.n, mx));
+      ask = `<div class="shq${an === 'ask' ? ' in' : ''}">${qtyCard({ pic: pic(o, it), name: itemName(it), left: `${o.n}개 남음`, ask: '몇 개를 살까요?', q: shopQ, mx,
+        sum: `<div class="qty-s"><span>합계</span><b>◆ ${fmtInt(n * C.shopPrice(shopQ.i))}</b></div>`, no: 'shqNo', ok: 'shqOk', okT: '구매하기' })}</div>`;
     }
   }
   return `<div class="modal shop"><div class="scn shs">${shopScene(an === 'roll')}<div class="wm-head"><span class="nm">상점</span><span class="sh-g"><b>◆ ${fmtInt(g)}</b><small>인벤토리 ${used}/${S.inv.length}</small></span><button type="button" class="x" data-act="shopNo">닫기</button></div></div>
@@ -5437,7 +5451,7 @@ function useTicketAt(i) {
   renderWeapons(); renderBottom();
 }
 // 아이템 사용 (T25). arg: 고른 무기 칸이나 보스
-let pouchI = -1, pouchN = 1;               // 황금 블록 주머니·금고: 몇 개 쓸지 묻는 창이 열린 인벤토리 칸과 고른 개수
+let pouchI = -1, pouchQ = null;            // 황금 블록 주머니·금고: 몇 개 쓸지 묻는 창이 열린 인벤토리 칸과 고른 개수 { n, an 여는 움직임 한 번 } (qtyCard)
 const useMax = (i) => { const it = C.S.inv[i]; return it && C.BOXES[it.id] ? C.boxMax(i) : C.pouchMax(i); };
 let wantT = C.WANTED[0];                    // 수배서 창에서 보고 있는 보스
 let wantI = -1;                             // 보스 수배서: 보스를 고르는 창이 열린 인벤토리 칸
@@ -5744,11 +5758,8 @@ function vltEnd(land) {
 }
 function pouchHtml(mx) {
   const it = C.S.inv[pouchI], bx = !!C.BOXES[it.id];
-  return `<div class="modal"><h2>${itemName(it)}</h2><p>몇 개를 ${bx ? '열' : '쓸'}까요?</p>
-    <div class="qty"><button type="button" class="btn" data-act="pouchM"${pouchN <= 1 ? ' disabled' : ''}>−</button><b>${pouchN}</b><button type="button" class="btn" data-act="pouchP"${pouchN >= mx ? ' disabled' : ''}>＋</button></div>
-    <small class="qty-s nte">최대 ${mx}개</small>
-    <button type="button" class="btn primary" data-act="pouchOk">${bx ? '열기' : '사용'}</button>
-    <button type="button" class="btn" data-act="pouchNo">취소</button></div>`;
+  const an = pouchQ.an; pouchQ.an = 0;
+  return qtyCard({ pic: itemPicN(Object.assign({}, it, { n: 0 }), 32), name: itemName(it), left: `${it.n}개 보유`, ask: `몇 개를 ${bx ? '열' : '쓸'}까요?`, q: pouchQ, mx, no: 'pouchNo', ok: 'pouchOk', okT: bx ? '열기' : '사용', cls: an ? ' in' : '' });
 }
 // 금고 여러 개를 연 결과 (T53b2): 나온 것 목록, 누르면 아래에 설명. 일반 파츠는 한 번에 녹인다
 const boxCommon = () => boxRes.got.map((o) => (o.item.kind === 'p' && o.item.g === 0 ? C.S.inv.indexOf(o.item) : -1)).filter((i) => i >= 0);
@@ -6082,7 +6093,6 @@ function act(name) {
   if (name !== 'meltOne' && name !== 'dropItem') confirmDrop = false;
   switch (name) {
     case 'shop': if (!S.shop || C.shopNo() === 'busy') return; shopUI = true; sel = null; msg = ''; Snd.play('tap'); renderBottom(); renderOverlay(); return;   // 상점 (T53b2)
-    case 'shqM': case 'shqP': case 'shqX': if (!shopQ) return; shopQ.n = name === 'shqX' ? 99 : shopQ.n + (name === 'shqP' ? 1 : -1); Snd.play('tap'); renderOverlay(); return;
     case 'shqNo': if (!shopQ) return; shopQNo(); Snd.play('tap'); renderOverlay(); return;
     case 'shqOk': { if (!shopQ || performance.now() - shopQAt < SHQ_GAP) return; const q = shopQ; shopQNo(); shopTake(q.i, q.n); return; }
     case 'shopNo': shopQ = null; shopUI = false; Snd.play('tap'); renderBottom(); renderOverlay(); return;
@@ -6149,13 +6159,12 @@ function act(name) {
       if (!sel || sel.from !== 'inv') return;
       const it = C.S.inv[sel.i];
       if (it && it.kind === 'i' && C.ITEMS[it.id].ant) { aqUse(sel.i); return; }   // 골동품 (T68d)
-      if (it && it.id === 'pouch') { if (C.pouchMax(sel.i) < 1) return say('놓을 자리가 없습니다.', true); pouchI = sel.i; pouchN = C.pouchMax(sel.i); Snd.play('tap'); renderOverlay(); return; }
-      if (it && C.BOXES[it.id] && it.n > 1 && C.boxMax(sel.i) > 1) { pouchI = sel.i; pouchN = C.boxMax(sel.i); Snd.play('tap'); renderOverlay(); return; }   // 금고가 여럿: 몇 개 열지
+      if (it && it.id === 'pouch') { if (C.pouchMax(sel.i) < 1) return say('놓을 자리가 없습니다.', true); pouchI = sel.i; pouchQ = { n: 1, an: 1 }; Snd.play('tap'); renderOverlay(); return; }
+      if (it && C.BOXES[it.id] && it.n > 1 && C.boxMax(sel.i) > 1) { pouchI = sel.i; pouchQ = { n: C.boxMax(sel.i), an: 1 }; Snd.play('tap'); renderOverlay(); return; }   // 금고가 여럿: 몇 개 열지 (금고만 최대부터, 주머니와 구매는 1부터)
       useItemAt(sel.i); return;
     }
-    case 'pouchM': case 'pouchP': { if (pouchI < 0) return; pouchN += name === 'pouchP' ? 1 : -1; Snd.play('tap'); renderOverlay(); return; }
     case 'pouchNo': pouchI = -1; Snd.play('tap'); renderOverlay(); return;
-    case 'pouchOk': if (pouchI >= 0) useItemAt(pouchI, pouchN); return;
+    case 'pouchOk': if (pouchI >= 0) useItemAt(pouchI, pouchQ.n); return;
     case 'aqNo': aqW = null; Snd.play('tap'); renderOverlay(); return;
     case 'aqOk': if (aqW && performance.now() - aqAt >= SHQ_GAP) aqGo(); return;
     case 'fateOpen': if (mode === 'play' && S && S.prep && S.prep.phase === 'rest' && !C.chalOpen()) { aqW = { id: 'see', i: -1, sel: null }; aqAt = performance.now(); sel = null; Snd.play('tap'); renderAll(); } return;
@@ -6311,6 +6320,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.tmc) { testRun('mc', ds.tmc); return; }
   if (ds.tpa) { testRun('pact', ds.tpa); return; }  // 테스트 창의 거래 고르기     // 테스트 창의 보스 고르기
   if (ds.tv) { const [id, d] = ds.tv.split('|'); tuneStep(id, +d); return; }   // 테스트 수치 조절의 − / +
+  if (ds.qty) { qtyTap(ds.qty); return; }            // 수량 고르기 (T73a)
   if (ds.shb != null || ds.shh != null) {   // 상점: 사기, 찜
     if (!shopUI || mode !== 'play' || prepWave() || shopQ || performance.now() - shopQAt < SHQ_GAP) return;
     if (ds.shb != null) shopBuyAt(+ds.shb); else if (C.shopHold(+ds.shh)) { Snd.play('tap'); shopAn = 'pin'; renderOverlay(); }
