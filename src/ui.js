@@ -174,7 +174,7 @@ let pactLine = PACT_LINES[0];
 let pactSel = -1, pactSkip = false, pactOpenAt = 0, shownPact = null, pactIntro = false;   // 천칭의 거래 창: 고른 카드, 건너뛰기 확인, 열린 시각
 let lastRes = null;              // 게임 오버 때 남기는 무기별 결과
 let partSwap = null, pswapAt = 0;   // 가득 찬 무기에 파츠를 넣을 때: {i: 인벤토리 칸, k: 무기 칸, sel: 고른 교체 대상}
-let best = loadBest();
+let best = loadBest(), prevBest = null;   // prevBest: 이번 판 전의 최고 기록 (게임 오버 장면)
 let opts = loadOpts();
 let sc = 1, dpr = 1;
 
@@ -377,7 +377,7 @@ function loadBest() {   // wave 가 없는 예전 기록은 다른 방식의 기
 // 더 좋은 기록: 웨이브가 크면, 같으면 플레이 시간이 짧으면
 const beats = (a, b) => !b || a.wave > b.wave || (a.wave === b.wave && a.t < b.t);
 function saveBest(o) { best = o; try { localStorage.setItem(BEST_KEY, JSON.stringify(o)); } catch (e) { /* 무시 */ } }
-const barCol = () => { const tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', ttlOn() ? '#10162a' : theme.v.bg); };   // 주소창, 상태 표시줄 색 (첫 화면 그림이 떠 있으면 밤하늘 색)
+const barCol = () => { const tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', ttlOn() || ovrOn() ? '#10162a' : theme.v.bg); };   // 주소창, 상태 표시줄 색 (첫 화면 그림이 떠 있으면 밤하늘 색)
 function applyTheme(th, save) {
   theme = th; thLast[thSch(th)] = th;
   const rs = document.documentElement.style;
@@ -2634,9 +2634,6 @@ function swapHtml() {
 }
 
 /* ---------- 겹침 창 ---------- */
-function recHtml(r) {   // 웨이브가 주(크게), 플레이 시간·처치·보스 처치는 작게
-  return `<div class="rec"><div class="rmain"><small>웨이브</small><b>${r.wave}</b></div><div class="rsub"><div><small>플레이 시간</small><b>${fmtTime(r.t)}</b></div><div><small>처치</small><b>${r.kills}</b></div></div></div>`;
-}
 /* ---------- 천칭의 거래 ---------- */
 function pactLines(id) { const d = C.PACTS[id]; return `<span class="up">▲ ${fxHtml(d.up, 'line', null, false)}</span><span class="dn">▼ ${fxHtml(d.dn, 'line', null, false)}</span>`; }   // 득·실 줄이 색을 정하므로 칩 색은 쓰지 않음 (T46)
 // 천칭 그림: 저울대와 접시. 저울대는 기둥 꼭대기(가운데)를 축으로 돌고, 접시는 저울대 끝에서 항상 곧게 늘어진다.
@@ -2788,17 +2785,17 @@ function augHtml() {
   const o = augSel >= 0 ? pa.options[augSel] : null;
   return o ? augSetHtml(pa, t, o, full && !t.augs.some((a) => a.id === o.id)) : augPickHtml(pa, t, full);
 }
-// 게임 오버: 무기별 결과표
-function resultsHtml() {
-  if (!lastRes) return '';
-  const row = (ic, nm, k, d, pct) => `<div class="rrow"><span class="ri">${ic}</span><b class="rn">${nm}</b><span>${k}</span><span>${d}</span><span>${pct}</span></div>`;
-  const rows = lastRes.ws.map(w => row(icon(w.type, 18, evN(w)), `<span style="color:${C.WEAPONS[w.type].color}">${C.WEAPONS[w.type].name}</span> ${lvTxt(w)}`,
-    fmtInt(w.kills), fmt(w.dealt), (lastRes.total > 0 ? Math.round(w.dealt / lastRes.total * 100) : 0) + '%')).join('');
-  const b = lastRes.base;
-  return `<div class="wm-sec">무기별 결과</div><div class="res">
-    <div class="rrow rh"><span class="ri"></span><span class="rn">무기</span><span>처치</span><span>누적 피해</span><span>전체 중</span></div>
-    ${rows || '<p>장착한 무기가 없었습니다.</p>'}
-    <div class="rrow rb"><span class="ri">${BASEICON(16)}</span><b class="rn bcol">기지</b><span>${fmtInt(b.kills)}</span><span>${fmt(b.dealt)}</span><span></span></div></div>`;
+// 게임 오버 창 (T73f-그림): 그림은 #ovr (ovBuild), 여기는 성벽 돌벽 위의 글과 버튼. 무기마다의 결과는 그 무기 바로 아래 칸에
+const ovNum = (n) => { const f = (v) => (v >= 100 ? Math.round(v) : +v.toFixed(1)); return n >= 1e8 ? f(n / 1e8) + '억' : n >= 1e4 ? f(n / 1e4) + '만' : String(Math.round(n)); };   // 좁은 칸에 들어가는 피해
+function overHtml() {
+  const R = lastRes, r = lastRec, ts = isTest(), p = ts ? null : prevBest, tie = !!p && p.wave === r.wave, pct = (d) => (R.total > 0 ? Math.round(d / R.total * 100) : 0), b = R.base;
+  const col = R.slots.map((w, k) => (!w || w === 'closed' ? `<div class="ov-w no" style="--i:${k}"><small>${w ? '폐쇄된 칸' : '빈 칸'}</small></div>`
+    : `<div class="ov-w" style="--i:${k};--wc:${WC0[w.type]}"><b>${lvTxt(w)}</b><small>${C.WEAPONS[w.type].name}</small><u><s style="width:${pct(w.dealt)}%"></s></u><em>${pct(w.dealt)}%</em><span><i>피해</i>${ovNum(w.dealt)}</span><span><i>처치</i>${fmtInt(w.kills)}</span></div>`)).join('');
+  const ln = (b.dealt > 0 || b.kills > 0 ? `<p><i>기지</i><span>피해 ${ovNum(b.dealt)}, 처치 ${fmtInt(b.kills)}</span></p>` : '') + (R.pacts.length ? `<p><i>받은 거래</i><span>${R.pacts.join(', ')}</span></p>` : '');
+  return `<div class="modal ovm${ovr && performance.now() - ovr.t0 > OVR.in ? '' : ' in'}" role="region" aria-label="${newRec ? '최고 기록, ' : ''}웨이브 ${r.wave}"><div class="ov-c">${col}</div>${ln ? `<div class="ov-l">${ln}</div>` : ''}
+    ${ts ? '<p class="testnote">테스트 게임 · 기록 저장 안 함</p>' : ''}
+    <div class="recl${p ? '' : ' n2'}"><span><small>시간</small><b>${fmtTime(r.t)}</b></span><span><small>처치</small><b>${r.kills}</b></span>${p ? `<span><small>${newRec ? '이전 ' : ''}최고 ${tie ? '시간' : '웨이브'}</small><b>${tie ? fmtTime(p.t) : p.wave}</b></span>` : ''}</div>
+    <div class="mbs"><button type="button" class="btn primary" data-act="restart">다시하기</button><div class="ov-b"><button type="button" class="btn" data-act="home">처음으로</button>${ts ? '' : '<button type="button" class="btn" data-act="share">기록 공유</button>'}</div></div></div>`;
 }
 /* ---------- 테스트 모드 ---------- */
 // 테스트 게임인지는 상태(C.S.cheat)로만 판단한다. 일반 게임에는 cheat 가 없다.
@@ -3356,14 +3353,7 @@ function renderOverlay() {
     h = `<div class="modal sharev"><h2>기록 이미지</h2><img class="shimg" src="${shareUrl}" alt="기록 이미지"><p>길게 눌러 저장하세요</p>
       <button type="button" class="btn primary" data-act="shareClose">닫기</button></div>`;
   } else if (mode === 'over') {
-    h = `<div class="modal"><h2>기지가 무너졌습니다</h2>
-      ${isTest() ? '<p class="testnote">테스트 게임 · 기록 저장 안 함</p>' : newRec ? '<p class="newrec">최고 기록을 새로 썼습니다.</p>' : '<p>이번 기록</p>'}${recHtml(lastRec)}
-      ${best && !newRec && !isTest() ? '<p>최고 기록</p>' + recHtml(best) : ''}
-      ${resultsHtml()}
-      ${lastRes && lastRes.pacts.length ? `<div class="wm-sec">받은 거래</div><p class="pnames">${lastRes.pacts.join(', ')}</p>` : ''}
-      <div class="d-acts one"><button type="button" class="btn primary" data-act="restart">다시하기</button></div>
-      ${isTest() ? '<div class="d-acts one"><button type="button" class="btn" data-act="home">처음으로</button></div>'
-        : '<div class="d-acts two"><button type="button" class="btn" data-act="home">처음으로</button><button type="button" class="btn" data-act="share">기록 공유</button></div>'}</div>`;
+    h = overHtml();
   } else if (S && S.pendingAug) {
     if (!S.pendingAug.base && !S.slots[S.pendingAug.slot]) C.skipAug(true);
     else {
@@ -3450,6 +3440,7 @@ function renderOverlay() {
     h = chRwHtml(); chR = C.S.chRw; chRAt = performance.now();
   } else chR = null;
   ttlSync();
+  elO.classList.toggle('ovv', !!h && h.startsWith('<div class="modal ovm'));
   elO.classList.toggle('ttv', !!h && h.startsWith('<div class="modal start"'));
   elO.classList.toggle('pactv', !!h && h.startsWith('<div class="pv'));
   elO.classList.toggle('agpv', !!h && h.startsWith('<div class="agp'));
@@ -3473,6 +3464,7 @@ function renderOverlay() {
     if (mv.length) { void elO.offsetWidth; for (const e of mv) e.style.transform = e.dataset.to.slice(10); }
   }
   else { elO.hidden = true; elO.innerHTML = ''; }
+  ovrSync();
 }
 
 /* ---------- 첫 화면 그림 (T67) ----------
@@ -3512,6 +3504,7 @@ function ttlBuild(first) {
 }
 const ttAt = (x, y, w, h) => `left:${(x / 3.74).toFixed(2)}%;top:${(y / 5).toFixed(2)}%;width:${(w / 3.74).toFixed(2)}%;height:${(h / 5).toFixed(2)}%`;   // 장면 좌표의 네모 → 위치
 const ttSvg = (d) => `<svg class="tt-l" viewBox="0 0 374 500" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+const ttBoss = (rim) => `<path fill="#141b30" d="M9-20Q19-27 20-44 33-28 24-3L12 -4ZM-9-20Q-19-27-20-44-33-28-24-3L-12 -4Z"/><path fill="#0d1221" d="M20-44Q33-28 24-3L18 -9Q25 -26 20-44Z"/><path fill="#141b30" d="M0-30 30 4 0 38-30 4z"/><path fill="#0d1221" d="M0-30 30 4 0 38z"/><path stroke="#3a4770" stroke-width=".8" d="${rim}"/><path fill="#ff4a3c" d="M4 10L17 2L14 11L7 13zM-4 10L-17 2L-14 11L-7 13z"/><path fill="#ffd0a0" d="M7.500 10L14.600 5.500L12.600 9.800L8.600 11zM-7.500 10L-14.600 5.500L-12.600 9.800L-8.600 11z"/>`;   // 달을 등진 보스 (악마 문장의 모양). rim: 테두리 빛의 길. 게임 오버 장면도 같이 쓴다
 // 뒤 그림. V 소실점, R 지평선, z 보스 크기 배수
 function ttlBack(V, R, z) {
   const M = 187, my = R - 74, bz = 2.6 * z, by = R - 20 * bz, G = TTL.gy, at = (x, s) => `${(M + (x - M) * s).toFixed(1)} ${(V + (G - V) * s).toFixed(1)}`;
@@ -3522,8 +3515,7 @@ function ttlBack(V, R, z) {
     <path fill="url(#ttS)" d="M-40 -700H414V${R + 20}H-40Z"/><path fill="#56648c" d="${st}"/>
     <circle cx="${M}" cy="${my}" r="210" fill="url(#ttM)"/><circle cx="${M}" cy="${my}" r="${112 * z}" fill="#ffe3ab"/><path fill="#f3c67c" d="M${M + 40 * z} ${my - 104.6 * z}A${112 * z} ${112 * z} 0 1 1 ${M - 78 * z} ${my + 80.400 * z}A${122 * z} ${122 * z} 0 0 0 ${M + 40 * z} ${my - 104.6 * z}Z"/>`)
     + `<div class="tt-bo" style="${ttAt(M - 36 * bz, by - 46 * bz, 72 * bz, 86 * bz)}"><svg viewBox="-36 -46 72 86" fill="none" stroke-linejoin="round" aria-hidden="true">
-      <path fill="#141b30" d="M9-20Q19-27 20-44 33-28 24-3L12 -4ZM-9-20Q-19-27-20-44-33-28-24-3L-12 -4Z"/><path fill="#0d1221" d="M20-44Q33-28 24-3L18 -9Q25 -26 20-44Z"/><path fill="#141b30" d="M0-30 30 4 0 38-30 4z"/><path fill="#0d1221" d="M0-30 30 4 0 38z"/><path stroke="#3a4770" stroke-width=".8" d="M-30 4L0-30L30 4"/>
-      <path fill="#ff4a3c" d="M4 10L17 2L14 11L7 13zM-4 10L-17 2L-14 11L-7 13z"/><path fill="#ffd0a0" d="M7.500 10L14.600 5.500L12.600 9.800L8.600 11zM-7.500 10L-14.600 5.500L-12.600 9.800L-8.600 11z"/></svg></div><div class="tt-eg" style="${ttAt(M - gw / 2, by + 8 * bz - gw / 2, gw, gw)}"></div>`
+${ttBoss('M-30 4L0-30L30 4')}</svg></div><div class="tt-eg" style="${ttAt(M - gw / 2, by + 8 * bz - gw / 2, gw, gw)}"></div>`
     + ttSvg(`<defs><linearGradient id="ttG" gradientUnits="userSpaceOnUse" x1="0" y1="${R}" x2="0" y2="${TTL.lip}"><stop offset="0" stop-color="#2a3557"/><stop offset=".35" stop-color="#212a47"/><stop offset="1" stop-color="#171e34"/></linearGradient></defs>
     <path fill="url(#ttG)" d="${hill}V520H-40Z"/><path stroke="#6b7aa6" stroke-width="1.600" d="${hill}"/><path fill="#3a4770" d="${ln}"/>`);
 }
@@ -3572,9 +3564,12 @@ function ttlTick(dt) {
 }
 const TTV = { rail: 4, shotgun: 1.7, pulse: 1, mortar: 1, acid: 1, blade: 1.2 };   // 탄 빠르기 (땅 위 거리/초)
 const ttMix = (() => { const m = {}; return (a, b, q) => { q = Math.round(q * 16) / 16; const key = a + b + q; if (m[key]) return m[key]; const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = (s) => Math.round(((A >> s) & 255) * (1 - q) + ((B >> s) & 255) * q); return (m[key] = `rgb(${f(16)},${f(8)},${f(0)})`); }; })();
+const TTP = {   // 적의 몸: [윤곽, 오른쪽 그늘 면] (반지름 1)
+  basic: [[[-.86, -.86], [.86, -.86], [.86, .86], [-.86, .86]], [[.3, -.86], [.86, -.86], [.86, .86], [.05, .86]]], runner: [[[-.95, -.8], [.95, -.8], [0, 1]], [[.25, -.8], [.95, -.8], [0, 1]]],
+  swarm: [[[0, -1], [1, 0], [0, 1], [-1, 0]], [[0, -1], [1, 0], [0, 1]]], heavy: [[[-1, 0], [-.5, -.87], [.5, -.87], [1, 0], [.5, .87], [-.5, .87]], [[.25, -.87], [.5, -.87], [1, 0], [.5, .87], [0, .87]]],
+};
 function ttPath(g, ty, r, half) {   // 몸의 윤곽, half: 오른쪽 그늘 면
-  const P = ty === 'basic' ? [[-.86, -.86], [.86, -.86], [.86, .86], [-.86, .86]] : ty === 'runner' ? [[-.95, -.8], [.95, -.8], [0, 1]] : ty === 'swarm' ? [[0, -1], [1, 0], [0, 1], [-1, 0]] : [[-1, 0], [-.5, -.87], [.5, -.87], [1, 0], [.5, .87], [-.5, .87]];
-  const Q = half ? ty === 'basic' ? [[.3, -.86], [.86, -.86], [.86, .86], [.05, .86]] : ty === 'runner' ? [[.25, -.8], [.95, -.8], [0, 1]] : ty === 'swarm' ? [[0, -1], [1, 0], [0, 1]] : [[.25, -.87], [.5, -.87], [1, 0], [.5, .87], [0, .87]] : P;
+  const Q = TTP[ty][half ? 1 : 0];
   g.beginPath(); Q.forEach((p, i) => (i ? g.lineTo(p[0] * r, p[1] * r) : g.moveTo(p[0] * r, p[1] * r))); g.closePath();
 }
 function ttlDraw() {
@@ -3633,6 +3628,96 @@ function ttlStep(dt) {
   ttl.fire.length = 0; ttlTick(Math.min(.05, dt)); ttlDraw();
   for (const k of ttl.fire) if (ttl.wp[k] && ttl.wp[k].animate) ttl.wp[k].animate([{ transform: 'translateY(0)' }, { transform: 'translateY(6%)', offset: .2 }, { transform: 'translateY(0)' }], { duration: 240, easing: 'ease-out' });
 }
+/* ---------- 게임 오버 장면 (T73f-그림) ----------
+   첫 화면의 성벽 방어전이 끝난 자리. 같은 밤, 같은 카메라: 달을 등진 보스가 더 가까이 와 있고 그 이마에 이번 판의 웨이브 수가 크게, 성벽은 조각나 내려앉았고 적은 그 틈으로 몰려든다.
+   이번 판의 무기 다섯(진화했으면 그 형태의 그림)이 저마다 기운 조각 위에 남아 있고, 바로 아래 갈라진 돌벽에 무기마다의 결과가 적힌다(조각의 틈에서 내려온 금이 칸을 나눈다).
+   최고 기록이면 보스 대신 금빛 고리만 남은 달(금환) 안에 금빛 수, 양옆을 감싼 월계와 '최고 기록' 띠. 그만하기로 끝낸 판(기지 체력이 남음)은 성벽이 그대로 서 있다.
+   좌표와 원근은 첫 화면과 같다: 가로 374, y 500 이 조작부의 위 끝. 조작부 높이는 창(overHtml)을 재서 정한다. 움직이는 것은 저마다 따로 떼어 transform·opacity 만 바꾼다 */
+const OVR = { lip: 450, fell: [[0, -2], [8, 6.500], [18, -5], [10, -8], [0, 2.500]], ink: '#0c101c', in: 1700 };   // lip 성벽 윗면, fell 조각마다 [내려앉은 깊이, 기울기], in 등장 연출 길이 (ms)
+const ovrEl = document.createElement('div'); ovrEl.id = 'ovr'; ovrEl.hidden = true; $('#app').appendChild(ovrEl);
+let ovr = null;                 // { t0: 연 시각, rw, rh, ph: 조작부 높이 }
+const ovrOn = () => !!ovr;
+const ovrFull = () => !!ovr && performance.now() - ovr.t0 > 400;   // 전장을 다 덮었다 (그동안 전장과 판은 그리지 않는다)
+const ovPoly = (p) => 'M' + p.map(([x, y]) => `${+x.toFixed(1)} ${+y.toFixed(1)}`).join('L') + 'Z';
+const ovInk = (d, w) => `<path fill="#5a688d" stroke="${OVR.ink}" stroke-width="${w}" d="${d}"/><path fill="#5a688d" d="${d}"/>`;
+function ovStone(x, y, w, h, r) {          // 떨어진 돌: 윗면이 밝고 오른쪽이 그늘진 모난 돌. (x, y) 는 바닥 가운데
+  const a = w / 2;
+  return `<g transform="translate(${x} ${y}) rotate(${r})">${ovInk(ovPoly([[-a, 0], [-a * .92, -h * .62], [-a * .4, -h], [a * .5, -h * .94], [a, -h * .5], [a * .86, 0]]), 5)}<path fill="#46526f" d="${ovPoly([[a * .2, -h * .62], [a * .5, -h * .94], [a, -h * .5], [a * .86, 0], [a * .1, 0]])}"/><path fill="#aebbd6" d="${ovPoly([[-a * .92, -h * .62], [-a * .4, -h], [a * .5, -h * .94], [a * .2, -h * .62]])}"/></g>`;
+}
+function ovMer(x, w, h, cut) {             // 여장 (x 왼쪽 끝, 너비, 높이, cut: 윗동이 부러져 나감)
+  const m = x + w * .6, P = cut ? [[x, 2], [x, -h * .7], [x + w * .22, -h], [x + w * .45, -h * .66], [x + w * .7, -h * .86], [x + w, -h * .4], [x + w, 2]] : [[x, 2], [x, -h], [x + w, -h], [x + w, 2]];
+  const S = cut ? [[m, 2], [m, -h * .78], [x + w * .7, -h * .86], [x + w, -h * .4], [x + w, 2]] : [[m, 2], [m, -h], [x + w, -h], [x + w, 2]];
+  return `${ovInk(ovPoly(P), 6)}<path fill="#46526f" d="${ovPoly(S)}"/>${cut ? '' : `<path fill="#aebbd6" d="M${x} ${-h}h${w}v5h${-w}z"/>`}`;
+}
+function ovSlab(k) {                       // 성벽 윗면의 조각: 끝이 들쭉날쭉하게 부러졌다. 화면 가장자리 쪽은 밖으로 이어진다
+  const a = k ? -36 : -80, b = k < 4 ? 36 : 80, L = k ? [[-35, 0], [-37.5, 5], [-34, 10], [-36, 17]] : [[-80, 0], [-80, 17]], R = k < 4 ? [[34, 17], [37.5, 11.5], [34.5, 6], [36.5, 0]] : [[80, 17], [80, 0]];
+  return `${ovInk(ovPoly([...L, ...R]), 6)}<path fill="#46526f" d="M${a + 1.5} 10H${b - 1}L${b - 2.5} 17H${a + .5}Z"/><path fill="#aebbd6" d="M${a + 1} 0H${b + .5}L${b - 1.200} 4.200H${a - 1}Z"/><path stroke="#35405c" stroke-width="2" d="${['M-14 5L-10 10L-13 17', 'M12 5L9 11L15 17M-22 5L-19 9', 'M-8 5L-3 11L-7 17M20 5L17 10', 'M8 5L4 10L9 17', 'M-12 5L-8 11L-11 17'][k]}"/>`;
+}
+const OVM = [ovMer(-49, 23, 27) + ovMer(22, 14, 15, 1), ovMer(23, 12, 9, 1), '', ovMer(-36, 13, 18, 1), ovMer(-36, 21, 27) + ovMer(26, 23, 27)];   // 조각마다 남은 여장
+function ovWeapon(w) {                     // 조각 위의 무기 (조각 좌표)
+  const c = WC0[w.type], fm = w.evo && WEVO[w.type] ? (w.form === 1 ? 1 : 0) : -1, bl = fm < 0 && w.type === 'blade', z = bl ? 1.85 : 2.15, b = fm >= 0 ? WEVO[w.type][fm].y : bl ? 25.4 : WBOT[w.type] || 22;
+  return `<path stroke="${c}" stroke-opacity=".8" stroke-width="3" d="M-21 2h42"/><g transform="translate(${(-12 * z).toFixed(1)} ${(1 - b * z).toFixed(1)}) scale(${z})">${fm >= 0 ? evoArt(w.type, fm, c, 1) : `<g${bl ? ' transform="rotate(-42 12 12)"' : ''}>${wInk(w.type, c)}</g>`}</g>`;
+}
+// 제목과 같은 글자: 굵은 먹선, 아래로 두께
+const ovTxt = (t, y, fs, sw, fill, dy) => ['', 1].map((top) => `<text x="187" y="${(y + (top ? 0 : dy)).toFixed(1)}" font-size="${fs.toFixed(1)}" stroke-width="${sw}" fill="${top ? fill : OVR.ink}">${t}</text>`).join('');
+function ovLaurel(M, y, r) {               // 월계: 달의 양옆을 감싸 오르는 두 줄기. 잎은 두 면, 아래에서부터 차례로 돋는다
+  const n = 8, P = (s, a, q) => [M + s * Math.sin(a) * (r + q), y + Math.cos(a) * (r + q)].map((v) => v.toFixed(1)).join(' ');
+  return [-1, 1].map((s) => {
+    const st = `M${P(s, .42, 2)}A${r + 2} ${r + 2} 0 0 ${s > 0 ? 0 : 1} ${P(s, 2.45, 2)}`; let d = `<path class="ov-st" pathLength="1" stroke="${OVR.ink}" stroke-width="7" d="${st}"/><path class="ov-st" pathLength="1" stroke="#d9912a" stroke-width="3" d="${st}"/>`;
+    for (let i = 0; i < n; i++) for (const o of [1, -1]) {
+      const a = .5 + i * .27, lf = 'M0 0Q-7 -9 0 -23Q7 -9 0 0Z';
+      d += `<g transform="translate(${P(s, a, 2 + o * 3)}) rotate(${(s * (90 - a * 57.3 + o * 34)).toFixed(1)}) scale(${(1.12 - i * .06).toFixed(2)})"><g class="ov-lf" style="--i:${i}"><path fill="#ffc83d" stroke="${OVR.ink}" stroke-width="4.500" d="${lf}"/><path fill="#ffc83d" d="${lf}"/><path fill="#d9912a" d="M0 0Q${7 * s} -9 0 -23Z"/></g></g>`;
+    }
+    return d;
+  }).join('');
+}
+const OVRB = `<path fill="#b8741f" stroke="${OVR.ink}" stroke-width="4" d="M-74 -8H-104L-95 5L-104 18H-66ZM74 -8H104L95 5L104 18H66Z"/><path fill="#7d4a16" d="M-78 13V18L-66 18ZM78 13V18L66 18Z"/><path fill="#ffc83d" stroke="${OVR.ink}" stroke-width="4" d="M-78 -15H78V13H-78Z"/><path fill="#ffe08a" d="M-76 -13H76V-9H-76Z"/><path fill="#d9912a" d="M-76 8H76V11H-76Z"/><text y="6.500" font-size="21" fill="#1c1503">최고 기록</text>`;   // 띠: 월계의 두 줄기가 만나는 자리를 덮는다
+function ovMob(i, V, dl) {                 // 성벽의 틈을 보고 걸어오는 적 하나: s = 1 자리에 두고 소실점을 축으로 키우면 그대로 원근이 된다. dl: 미리 걸어온 시간 (초)
+  const ty = ['basic', 'runner', 'heavy', 'swarm', 'runner', 'basic', 'swarm', 'heavy', 'basic', 'runner'][i], r = TTE[ty][0], c = ttMix(ECOL[ty], '#2a3557', .22), x = TTL.w / 5 * [2, 3, 1, 4, 2, 1, 3, 4, 3, 2][i] + (hash(i * 3.3) - .5) * 10 - 36, y = TTL.gy - 66;
+  const one = (ox, oy) => { const d = (h) => ovPoly(TTP[ty][h].map(([a, b]) => [ox + a * r, oy - r * 1.02 - 2 + b * r])); return `<ellipse cx="${ox}" cy="${oy}" rx="${r * .95}" ry="${r * .26}" fill="#080b16" fill-opacity=".5"/><path fill="#1b2238" stroke="${OVR.ink}" stroke-width="7.500" d="${d(0)}"/><path fill="${c}" fill-opacity=".5" d="${d(0)}"/><path fill="#12182a" fill-opacity=".34" d="${d(1)}"/><path stroke="${c}" stroke-width="3" d="${d(0)}"/>`; };
+  return `<div class="ov-e" style="${ttAt(x, y, 72, 72)};transform-origin:${((187 - x) / .72).toFixed(1)}% ${((V - y) / .72).toFixed(1)}%;animation-delay:${(-dl).toFixed(1)}s"><svg viewBox="-36 -66 72 72" fill="none" stroke-linejoin="round">${ty === 'swarm' ? one(-15, -4) + one(15, 0) : one(0, 0)}</svg></div>`;
+}
+function ovBuild() {
+  const r = ovrEl.getBoundingClientRect(), ph = elO.querySelector('.ovm').offsetHeight;
+  if (Math.abs(r.width - (ovr.rw || 0)) < 1 && Math.abs(r.height - ovr.rh) < 1 && ph === ovr.ph) return;
+  const first = !ovr.rw, u = r.width / TTL.w, h = (r.height - ph) / u, top = 500 - h, M = 187, L = OVR.lip, nw = newRec, fell = lastRes.fell, w = lastRes.slots; ovr.rw = r.width; ovr.rh = r.height; ovr.ph = ph;
+  // mr 달 반지름, R 지평선, V 소실점, my 달 가운데, bz 보스 크기: 화면이 낮으면 하늘과 들판부터 줄인다
+  const mr = Math.max(80, Math.min(126, 92 + (h - 316) * .17)), R = Math.max(306, top + 6 + mr * 1.84), V = R - 98, my = R - mr * .8, bz = mr * .029, by = R - 20 * bz, q = mr / 112, G = TTL.gy;
+  const N = String(lastRec.wave), fs = mr * (N.length > 2 ? .95 : 1.2), at = (x, s) => `${(M + (x - M) * s).toFixed(1)} ${(V + (G - V) * s).toFixed(1)}`, hill = `M-40 ${R + 8}Q60 ${R - 5} 187 ${R}T414 ${R + 6}`;
+  const st = [[28, .06, 2.2], [66, .22, 1.5], [318, .1, 2.1], [350, .3, 1.6], [22, .46, 1.5], [344, .6, 1.9], [40, .7, 1.4], [120, .03, 1.6], [262, .05, 1.4]].map(([x, f, z]) => `M${x} ${(top + 14 + (R - top - 30) * f - z * 1.5).toFixed(1)}l${z} ${z * 1.5}l${-z} ${z * 1.5}l${-z} ${-z * 1.5}z`).join('');
+  let ln = ''; for (let i = 0; i <= 5; i++) for (let d = .02; 1 / (1 + d + .085) > 98 / (G - V); d += .17) { const x = TTL.w * i / 5, a = 1 / (1 + d), b = 1 / (1 + d + .085); ln += `M${at(x - 1.1, a)}L${at(x + 1.1, a)}L${at(x + 1.1, b)}L${at(x - 1.1, b)}Z`; }
+  const lit = (d) => `M${40 * d} ${-104.6 * d}A${112 * d} ${112 * d} 0 1 1 ${-78 * d} ${80.4 * d}A${122 * d} ${122 * d} 0 0 0 ${40 * d} ${-104.6 * d}Z`;   // 둥근 면의 오른쪽 아래 그늘
+  const back = ttSvg(`<defs><linearGradient id="ovS" gradientUnits="userSpaceOnUse" x1="0" y1="${R - 320}" x2="0" y2="${R}"><stop offset="0" stop-color="#10162a"/><stop offset=".55" stop-color="#1b2440"/><stop offset="1" stop-color="#2d3a60"/></linearGradient>${LGT('ovL', 0, 0, mr * 2.1, [[0, '#ffe7b8', nw ? .6 : .5], [.5, '#ffd58a', nw ? .32 : .2], [1, '#ffd58a', 0]])}</defs>
+    <path fill="url(#ovS)" d="M-40 -700H414V${R + 20}H-40Z"/><path fill="${nw ? '#ffc83d' : '#56648c'}" d="${st}"/>
+    <g transform="translate(${M} ${my})"><circle r="${mr * 2.1}" fill="url(#ovL)"/><circle r="${mr}" fill="${nw ? '#ffd76a' : '#ffe3ab'}"/><path fill="${nw ? '#f5b544' : '#f3c67c'}" d="${lit(q)}"/>${nw ? `<circle r="${mr * .87}" fill="#1b2440"/><path fill="#141b30" d="${lit(q * .87)}"/>` : ''}</g>`);
+  const gw = 48 * bz, boss = nw ? '' : `<div class="tt-bo" style="${ttAt(M - 36 * bz, by - 46 * bz, 72 * bz, 86 * bz)}"><svg viewBox="-36 -46 72 86" fill="none" stroke-linejoin="round" aria-hidden="true">${ttBoss('M-30 4L-19 -8.500M30 4L19 -8.500')}</svg></div><div class="tt-eg" style="${ttAt(M - gw / 2, by + 8 * bz - gw / 2, gw, gw)}"></div>`;
+  const field = ttSvg(`<defs><linearGradient id="ovG" gradientUnits="userSpaceOnUse" x1="0" y1="${R}" x2="0" y2="${L}"><stop offset="0" stop-color="#2a3557"/><stop offset=".35" stop-color="#212a47"/><stop offset="1" stop-color="#171e34"/></linearGradient></defs><path fill="url(#ovG)" d="${hill}V520H-40Z"/><path stroke="#6b7aa6" stroke-width="1.600" d="${hill}"/><path fill="#3a4770" d="${ln}"/>`);
+  // 적: 지평선(d0)에서 나와 성벽 뒤(d1)까지. 들판이 짧으면 그만큼 적게. 거리를 고르게 줄이면 s = 1/(1+d). 최고 기록이면 들판은 고요하다
+  const d0 = (G - V) / 104 - 1, d1 = .087, mt = (d0 - d1) / .065, mn = Math.max(3, Math.round(mt / 2.6)), kf = [0, .2, .4, .6, .8, 1].map((f) => `${f * 100}%{transform:scale(${(1 / (1 + d0 + (d1 - d0) * f)).toFixed(3)})${f ? '' : ';opacity:0'}}`).join('');
+  const mob = nw ? '' : `<style>@keyframes ovwalk{${kf}7%{opacity:1}}.ov-e{animation-duration:${mt.toFixed(1)}s}</style><div class="ov-mb">${[...Array(mn).keys()].reverse().map((i) => ovMob(i, V, (i + .3) * mt / mn)).join('')}</div>`;
+  const num = (nw ? ttSvg(ovLaurel(M, my, mr + 4)) : '') + `<svg class="tt-l ov-n" viewBox="0 0 374 500" style="transform-origin:50% ${(my / 5).toFixed(1)}%" text-anchor="middle" stroke="${OVR.ink}" stroke-linejoin="round" paint-order="stroke" aria-hidden="true">${ovTxt('웨이브', my - mr * (nw ? .58 : .72), mr * .22, 6, '#f6f8ff', 2)}${ovTxt(N, my + mr * (nw ? .36 : .2), fs, 11, nw ? '#ffc83d' : '#f6f8ff', 5)}</svg>`
+    + (nw ? `<svg class="tt-l ov-rb" viewBox="0 0 374 500" style="transform-origin:50% ${((R + 8) / 5).toFixed(1)}%" text-anchor="middle" stroke-linejoin="round" aria-hidden="true"><g transform="translate(${M} ${R + 8})">${OVRB}</g></svg>` : '');
+  // 돌벽: 조각 사이에서 금이 내려와 무기 칸을 나눈다 (서 있는 성벽이면 곧은 돌 이음)
+  const crack = [[75, 474, 92], [149, 482, 78], [224, 486, 96], [299, 474, 84]].map(([x, y, n], i) => { if (!fell) return `M${x} 500V568`; let d = `M${x} ${y}`; for (let j = 0, yy = y; yy < y + n; j++) { yy += 8 + 7 * hash(i * 3.1 + j); d += `L${(x + (j % 2 ? 1 : -1) * (1.5 + 3 * hash(i * 7.7 + j * 1.3))).toFixed(1)} ${yy.toFixed(1)}`; } return d; }).join('');
+  const face = ttSvg(`<path fill="#1b2238" stroke="${OVR.ink}" stroke-width="3" d="M-40 ${L + 8}${fell ? `L28 ${L + 10}L70 ${L + 20}L108 ${L + 22}L146 ${L + 32}L190 ${L + 36}L236 ${L + 30}L276 ${L + 22}L306 ${L + 12}` : ''}L414 ${L + 8}V1300H-40Z"/>${fell ? '' : `<path fill="#141a2c" d="M-40 ${L + 8}H414V${L + 25}H-40Z"/>`}<g class="ov-ck"><path stroke="#0f1424" stroke-width="2.400" d="${crack}"/><path stroke="#2f3a5b" transform="translate(1.700 .5)" d="${crack}"/></g>`);
+  const band = fell ? '' : ttSvg(`<g transform="translate(0 ${L})">${[0, 1, 2, 3, 4, 5].map((i) => ovMer(TTL.w * i / 5 - 11.5, 23, 27)).join('')}${ovInk('M-40 0H414V16H-40Z', 6)}<path fill="#46526f" d="M-40 9.500H414V16H-40Z"/><path fill="#aebbd6" d="M-40 0H414V4H-40Z"/></g>`);
+  const sl = [0, 4, 1, 3, 2].map((k) => { const [dy, a] = fell ? OVR.fell[k] : [0, 0], o = w[k];
+    return `<div class="ov-k" style="${ttAt(ttlX(k) - 60, L - 74, 120, 100)};--dy:${dy}%;--r:${a}deg;--d:${[60, 150, 250, 190, 90][k]}ms"><svg viewBox="-60 -74 120 100" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${fell ? OVM[k] + ovSlab(k) : ''}${o && o !== 'closed' ? ovWeapon(o) : ''}</svg></div>`; }).join('');
+  const rub = fell ? `<div class="ov-r">${ttSvg([[76, 33, 24, 15, 4], [152, 44, 30, 19, -7], [131, 46, 15, 10, 6], [226, 46, 34, 22, 9], [249, 47, 16, 11, -8], [299, 34, 26, 16, -5]].map(([x, y, ...a]) => ovStone(x, L + y, ...a)).join(''))}</div>`
+    + (first ? [[76, 30, 1], [150, 42, 1.3], [226, 44, 1.4], [299, 30, 1.1]].map(([x, y, z], i) => `<div class="ov-d" style="${ttAt(x - 34 * z, L + y - 26 * z, 68 * z, 30 * z)};--d:${[330, 430, 470, 370][i]}ms"><svg viewBox="-34 -26 68 30" aria-hidden="true"><path fill="#6b7aa6" d="M-32 2Q-34 -8 -24 -8Q-22 -18 -11 -15Q-5 -25 5 -19Q15 -23 18 -13Q30 -14 31 -4Q33 2 28 3H-28Q-32 4 -32 2Z"/><path fill="#8996bd" d="M-20 -7Q-18 -14 -10 -12Q-4 -20 4 -15Q12 -18 15 -10Q4 -13 -3 -8Q-12 -9 -20 -7Z"/></svg></div>`).join('') : '') : '';
+  $('#app').style.setProperty('--ovc', ph + 'px');
+  ovrEl.className = (first ? 'in ' : '') + (nw ? 'nw ' : '') + (fell ? 'fell' : '');
+  ovrEl.innerHTML = `<div class="tt-s"><div class="tt-c">${back}${boss}${field}${mob}${num}${face}${band}${sl}${rub}</div></div>`;
+}
+function ovrSync() {                       // 창을 다시 그릴 때마다: 결과 화면이면 열고, 떠나면 닫는다. 무기 고르기·기록 이미지 창 뒤에는 그대로 남는다
+  if (mode === 'over') {
+    if (!ovr) { ovr = { t0: performance.now(), ph: 0 }; ovrEl.hidden = false; barCol(); }
+    if (elO.querySelector('.ovm')) ovBuild();
+  } else if (ovr) {
+    ovr = null; ovrEl.classList.add('out'); setTimeout(() => { if (!ovr) { ovrEl.hidden = true; ovrEl.innerHTML = ''; } }, 420); barCol();
+  }
+}
+if (window.ResizeObserver) new ResizeObserver(() => { if (ovr && elO.querySelector('.ovm')) ovBuild(); }).observe(ovrEl);
 /* ---------- 조작 ---------- */
 function resetUi() {
   vltEnd(false); cxEnd();
@@ -3747,7 +3832,7 @@ function captureRes(S) {
     total: S.dealt || 0, base: { kills: S.base.kills || 0, dealt: S.base.dealt || 0 },
     ws: S.slots.filter(Boolean).map(one).sort((a, b) => b.dealt - a.dealt),
     slots: S.slots.map((w, k) => C.isClosed(k) ? 'closed' : w ? one(w) : null),
-    pacts: (S.pacts || []).map(id => C.PACTS[id].name),
+    pacts: (S.pacts || []).map(id => C.PACTS[id].name), fell: !(S.hp > 0),   // fell: 기지가 무너짐 (그만하기로 끝내면 아님)
   };
 }
 function gameOver() {
@@ -3756,9 +3841,11 @@ function gameOver() {
   lastRes = captureRes(S);
   const test = isTest();              // 테스트 게임: 최고 기록을 저장하지 않고 공유 이미지도 만들지 않는다
   newRec = !test && beats(lastRec, best);
+  prevBest = best;
   if (newRec) saveBest(lastRec);
   shareReset(); shareDate = new Date();
   mode = 'over'; saveClear(); resetUi(); renderAll(); Snd.play('over');
+  if (newRec) setTimeout(() => { if (mode === 'over') Snd.play('legend'); }, 900);   // 월계가 다 돋을 때
   if (!test) prepareShare();     // 버튼을 누르기 전에 이미지를 미리 만들어 둔다 (누르는 순간 바로 공유 창을 띄우기 위해)
 }
 // 처음으로: 앱을 켰을 때 처음 보이는 화면
@@ -14129,9 +14216,9 @@ function frame(ts) {
     else if (S.pendingPact) { renderAll(); }   // 천칭이 쓰러짐: 거래 제안 창을 연다
   }
   if (drag && performance.now() - drag.at > 6000) endDrag(false);   // 신호가 끊긴 끌기 정리
-  if (ttlOn()) ttlStep(dt); else draw();   // 첫 화면 그림이 전장을 다 덮는 동안은 전장을 그리지 않는다
+  if (ttlOn()) ttlStep(dt); else if (!ovrFull()) draw();   // 첫 화면 그림이나 게임 오버 장면이 전장을 다 덮는 동안은 전장을 그리지 않는다
   hud(); updateChips();
-  if (S && S.m3) m3Draw(dt);
+  if (S && S.m3 && !ovrFull()) m3Draw(dt);
   if (S && S.prep) prepSync(); else if (!prepEl.hidden) prepEl.hidden = true;
   bandSync();
   vltSync(); spSync(dt); apSync(); faSync(); tmSync(); dareSync(); chSync(); chDimSync(); cxSync(); waveSync(); spdSync(); readySync(); hurtSync(ts); tutSync(performance.now());
