@@ -15,6 +15,7 @@ fails = []
 def check(ok, m):
     print(('  ok ' if ok else 'FAIL ') + m)
     if not ok: fails.append(m)
+# 통장 줄은 꼭 [data-act=bankOpen] 으로 누른다: .wr-bk 는 상인 줄도 같은 모양이라, 웨이브 5쯤에 상인이 오면(15%) 상인 창이 열려 닫기(bankNo)를 기다리다 멈췄다
 YS = "JSON.stringify([...document.querySelectorAll('.modal.bank .btn')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width].map(Math.round)}))"   # 버튼 자리
 ROWS = "[...document.querySelectorAll('.bk-n:not(.hd)')].map(e=>[...e.children].map(c=>c.textContent).join('|'))"   # 장부의 줄: 웨이브|통장에|재화로
 FIT = """(()=>{const B=document.querySelector('.bk-b').getBoundingClientRect(),M=document.querySelector('.modal.bank').getBoundingClientRect(),A=document.querySelector('#app').getBoundingClientRect(),o=[];
