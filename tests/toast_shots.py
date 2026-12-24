@@ -74,7 +74,7 @@ async def run(b, th):
     await tap('[data-act=wup]', 350); await shot('forge'); await seen('대장간 재화 부족')
     await pg.wait_for_timeout(2500); await tap('[data-ft="m"]', 400); await ev("Core.S.melt=0;Core.S.cheat.melt=false")
     await ev("document.querySelector('[data-act=craft]').click()"); await pg.wait_for_timeout(350); await shot('melt'); await seen('용해로 게이지 부족')
-    await ev("Core.S.melt=9999"); await pg.wait_for_timeout(2400); await ev("document.querySelector('[data-act=craft]').click()"); await pg.wait_for_timeout(700); await shot('craft'); await seen('용해로 제조')
+    await ev("Core.S.melt=9999"); await pg.wait_for_timeout(2400); await ev("document.querySelector('[data-act=craft]').click()"); await pg.wait_for_timeout(700); await shot('craft'); check(await ev("!!document.querySelector('.fm-d.made .fm-t')&&!document.querySelector('#toast.show')"), f'{th}: 제조한 파츠는 알림 대신 설명 칸에 (T76)')
     check(not errs, f'{th}: 페이지 오류 없음 {errs[:2]}')
     await c.close(); return fs
 async def main():

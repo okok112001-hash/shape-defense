@@ -82,12 +82,10 @@ async def main():
             await ev("(()=>{const w=Core.BOX_W.pbox;w._=w.slice();w[1]=w[2]=w[3]=0})()"); await pg.wait_for_timeout(200)
             await tap(f"[data-inv=\"{await ev('Core.S.inv.findIndex(o=>o&&o.id===`pbox`)')}\"]"); await tap('[data-act=useItem]', 400); await tap('[data-act=pouchOk]', 500)
             await pg.wait_for_function("document.querySelector('#vlt').hidden", timeout=6000); await pg.wait_for_timeout(300); await shot('box_common')
-            n0 = await ev("Core.S.inv.filter(Boolean).length"); await tap('[data-act=meltSel]'); check(await ev(f"Core.S.inv.filter(Boolean).length==={n0}&&document.querySelectorAll('.bx-c.pk').length===3"), f'{th}: 선택: 일반 3개'); await shot('box_ask')
-            await tap('[data-bxi="1"]'); check(await ev("document.querySelectorAll('.bx-c.pk').length===3"), f'{th}: 설명을 봐도 고른 것은 그대로'); H = "document.querySelector('[data-act=boxNo]').getBoundingClientRect().top"; h0 = await ev(H)
-            await tap('[data-act=meltBulk]', 900); check(await ev(H) == h0 and await ev("!!document.querySelector('.bx-g')&&!document.querySelector('#mlLayer').children.length"), f'{th}: 녹인 뒤 쇳물 통, 확인 버튼 자리 그대로'); check(await ev(f"Core.S.inv.filter(Boolean).length==={n0}-3&&Core.S.melt===60"), f'{th}: 일반 3개 분해'); await shot('box_melted')
-            await tap('[data-act=boxNo]'); await ev("(()=>{const w=Core.BOX_W.pbox;for(let i=0;i<4;i++)w[i]=w._[i];delete w._})()")
+            await tap('[data-act=boxFur]', 300); n0 = await ev("Core.S.inv.filter(Boolean).length"); nc = await ev("Core.S.inv.filter(o=>Core.meltPick(o,0)).length"); g0 = await ev("Core.S.melt||0"); await tap('[data-act=meltSel]'); await shot('box_fur'); await tap('[data-act=meltBulk]', 900); check(await ev(f"Core.S.inv.filter(Boolean).length==={n0}-{nc}&&Core.S.melt==={g0}+{nc}*20"), f'{th}: 용해로로 이동해 일반 {nc}개 분해')
+            await tap('[data-act=wclose]'); await ev("(()=>{const w=Core.BOX_W.pbox;for(let i=0;i<4;i++)w[i]=w._[i];delete w._})()")
             # 강화는 재화로
-            await ev("Core.S.gold=100"); await tap('#forgeBtn', 400); await shot('forge'); await tap('[data-act=wup]'); check(await ev("Core.S.gold===75&&Core.S.slots.some(w=>w.lv===1)"), f'{th}: 강화 ◆ 25')
+            await ev("Core.S.gold=100"); await tap('#forgeBtn', 400); await tap('[data-ft=w]'); await shot('forge'); await tap('[data-act=wup]'); check(await ev("Core.S.gold===75&&Core.S.slots.some(w=>w.lv===1)"), f'{th}: 강화 ◆ 25')
             # 꾹 누르기: 재화가 모자라면 멈춤
             await ev("(()=>{const S=Core.S;S.gold=25*6+5;S.wm0=S.slots.reduce((a,w)=>a+w.lv,0)})()"); r = await ev("(()=>{const r=document.querySelector('[data-act=wup]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
             await pg.mouse.move(*r); await pg.mouse.down(); await pg.wait_for_timeout(2600); await pg.mouse.up(); await pg.wait_for_timeout(600)

@@ -1902,7 +1902,7 @@ b { font-weight: 600; }
 .fgm .fg-card .gbar { height: 9px; border-radius: 5px; margin: 0; }
 .fgm .odds { display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; font-size: 12.5px; }
 .fgm .inv { flex: none; }
-/* 등급으로 골라 분해 (T73d, ui meltRow). 왼쪽부터 고른 등급까지 이어서 칠해진 띠 + 선택 버튼. 금고 결과 창도 같이 씀 */
+/* 등급으로 골라 분해 (T73d, ui meltRow). 왼쪽부터 고른 등급까지 이어서 칠해진 띠 + 선택 버튼 */
 .mg { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 8px; }
 .mg-r { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border-radius: 9px; background: var(--shade); }
 .mg-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 40px; font: 600 13px/1 var(--font-body); color: var(--dim); }
@@ -1912,6 +1912,15 @@ b { font-weight: 600; }
 .modal .btn.mg-s { height: 46px; padding: 0 4px; flex-direction: column; gap: 1px; line-height: 1.15; border-radius: 9px; }
 .mg-s b { font: 18px/1.1 var(--font-display); } .mg-s small { font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; } .mg-s:disabled { opacity: .45; }
 .fg-wide .fd .ods { color: var(--ink); font-weight: 600; } .fg-wide .fd .ods i { width: 6px; height: 6px; }
+/* 설명 칸 (T76, ui fmShow): 방금 제조한 파츠나 마지막으로 누른 파츠. 높이는 늘 같다 */
+.fm-d { flex: none; display: flex; align-items: center; gap: 9px; height: 92px; padding: 0 10px; border: 1.5px solid transparent; border-radius: 9px; background: var(--shade); font-size: 12.5px; line-height: 1.35; }
+.fm-d.none { justify-content: center; color: var(--dim); } .fm-d .pic { flex: none; }
+.fm-t { flex: 1; min-width: 0; max-height: 100%; overflow-y: auto; } .modal .fm-n { display: flex; align-items: center; gap: 6px; margin: 0 0 1px; color: var(--ink); } .fm-n > b:not(.btag) { font: 17px/1.2 var(--font-display); }
+.fm-n .chip, .bx-d .chip { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; }
+.fm-p { display: flex; align-items: center; justify-content: center; width: 46px; height: 64px; margin-right: -6px; border-radius: 8px; opacity: .55; } .fm-p.on { opacity: 1; background: color-mix(in srgb, var(--ok) 20%, transparent); }
+.fm-d.made { border-color: var(--ok); } .inv.melting .cell.made:not(.msel) { outline: 2px solid var(--ok); outline-offset: 1px; }
+.fm-d.in > * { animation: fmin .32s cubic-bezier(.3, 1.4, .5, 1) backwards; } @keyframes fmin { from { opacity: 0; transform: translateY(7px); } }
+@media (prefers-reduced-motion: reduce) { .fm-d.in > * { animation: none; } }
 .inv.melting .cell .mchk { right: 0; top: 0; }   /* 전설 칸은 밖으로 나온 것이 잘린다 */
 
 /* ---- 도전 웨이브 (T11④ ②, T19) ---- */
@@ -2434,6 +2443,8 @@ b { font-weight: 600; }
 @media (max-height: 779px) { .fgs { height: 158px; } }
 @media (max-height: 699px) { .modal.fg, .modal.shop { gap: 7px; padding-bottom: 10px; } .fgs { height: 126px; } .sc-rk { display: none; } .fur-t { bottom: 36px; } .shs { height: 78px; } .shs .wm-head { top: 36px; }
   .modal.fg .fg-chip { height: 46px; } .modal.fg .fpt { height: 46px; gap: 1px; } .modal.fg .btn.fg-up, .modal.fg .btn.fg-goal { height: 54px; } .modal.fg .btn.fg-wide { min-height: 44px; } }
+@media (max-height: 699px) { .fgm .fgs { height: 118px; } }
+@media (max-height: 635px) { .modal.fgm { gap: 5px; } .fgm .fgs { height: 88px; } .fgm .fur-t { bottom: 12px; } .fgm .fm-d { height: 74px; } .modal.fgm .btn.fg-wide.primary { min-height: 48px; padding-bottom: 7px; } }   /* 설명 칸이 들어갈 자리 (T76) */
 @media (prefers-reduced-motion: reduce) { .fl1, .fl2, .sc-em circle, .mw, .mlv, .sc-bl.ring .bd, .sc-bl.ring .wv { animation: none; } }
 /* 무기 교체 (T73e, ui swHtml): 대장간 장면 + 고를 무기 · 카드 · 달라지는 것 · 버튼 */
 .modal.swm { --px: 14px; padding: 0 var(--px) 14px; border: 0; border-radius: 14px; gap: 10px; box-shadow: 0 14px 40px rgba(6, 10, 22, .38); } .modal.swm > * { flex: none; }
@@ -2464,23 +2475,11 @@ b { font-weight: 600; }
 .bx-c.g1 { --b: var(--g1); } .bx-c.g2 { --b: var(--g2); } .bx-c.g3 { --b: var(--g3); }
 .bx-c small { font-size: 11px; line-height: 1.15; word-break: keep-all; text-align: center; }
 .bx-c.sel { outline: 2.5px solid var(--accent); outline-offset: 1px; } .bx-c.gone { opacity: .35; }
-.btn.ember.bx-m, .bx-g { height: 48px; }
-/* 고른 것·앞서 나온 것·고르기 버튼 (T73d). 설명 칸은 높이를 정해 두어 무엇을 보든 아래 버튼 자리가 그대로 */
-.bx-c { position: relative; } .bx-c.pk { --b: var(--ember); background: color-mix(in srgb, var(--ember) 24%, var(--panel)); }
-.bx-c .mchk { position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ember); color: #fff; border: 1.5px solid #fff; pointer-events: none; }
-.modal .bx-o { grid-column: 1 / -1; margin: 2px 0 -2px; font-size: 12px; }
-.bx-d.pk { flex: none; height: 100px; overflow-y: auto; } .bx-d.pk > .btn { float: right; width: 66px; height: 44px; margin: 0 0 2px 8px; padding: 0; font-size: 14px; border-radius: 9px; } @media (min-height: 700px) { .bx-d.pk { height: 112px; } }
-.boxr .btn.fg-wide { height: 48px; min-height: 0; padding: 0 12px; border-radius: 9px; }
-.bx-c.mlt .pic > svg { animation: invfade .25s .4s ease-out backwards; }
-.bx-g { position: relative; overflow: hidden; border-radius: 9px; border: 3px solid #4a587c; outline: 1.5px solid #0c101c; outline-offset: -1px; background: #1d1018; color: #fff6e2; }
-.bx-g svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.bx-g .mlv { animation: none; } .bx-g.in .mlv { animation: furl .4s .42s cubic-bezier(.3, .7, .3, 1) backwards; }
-.bx-g > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-text-stroke: 4px #1d1018; paint-order: stroke fill; }
-.bx-g small { font-size: 12px; } .bx-g b { font: 22px/1 var(--font-display); font-variant-numeric: tabular-nums; } .bx-g span i { font: 18px/1 var(--font-display); color: #ffc65c; }
-.bx-g.in span i { animation: bxpl .3s .5s cubic-bezier(.3, 1.4, .5, 1) backwards; } @keyframes bxpl { from { opacity: 0; transform: translateY(8px) scale(.7); } }
-@media (prefers-reduced-motion: reduce) { .bx-g.in .mlv, .bx-g.in span i, .bx-c.mlt .pic > svg { animation: none; } }
+.btn.ember.bx-f { gap: 6px; }
+.modal .bx-o { grid-column: 1 / -1; margin: 2px 0 -2px; font-size: 12px; }   /* 앞서 나온 것 (T73d) */
 .bx-d { min-height: 62px; padding: 8px 10px; border-radius: 7px; background: var(--panel-2); font-size: 13px; line-height: 1.4; }
-.bx-d b { font: 17px var(--font-display); } .bx-d .chip { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; }
+.bx-d.fix { flex: none; height: 92px; overflow-y: auto; }   /* 파츠 금고: 무엇을 보든 아래 버튼 자리가 그대로 */
+.bx-d b { font: 17px var(--font-display); }
 #vlt.q0 { --qc: var(--g0); }
 /* 파츠 금고 열기 (T53b-그림, ui bxOpen) */
 .b-s { position: absolute; left: calc(-150 * var(--u)); top: calc(-96 * var(--u)); width: calc(300 * var(--u)); height: calc(200 * var(--u)); transform-origin: 50% 48%; color: var(--ink); will-change: transform; }

@@ -35,7 +35,7 @@ WINS = [
     ('ask', ['#prepBar [data-act=prepGo]']), ('ask1', ['!Core.S.inv.fill(null);Core.S.prep.up=1;Core.S.invDirty=true', '#prepBar [data-act=prepGo]']),
     ('prom', I(0, '[data-act=promote]')), ('promsh', ['!Core.S.inv[7].n=1;Core.S.invDirty=true', *I(0, '[data-act=promote]')]), ('promli', I(7, '[data-slot="1"]')), ('promlic', I(7, '[data-slot="1"]', '[data-prm]')),
     ('shop', ['[data-act=shop]']), ('shopq', ['!Core.S.shop.it[3]={k:"i",id:"stone",price:150,n:5}', '[data-act=shop]', '[data-shb="3"]']), ('pouch', I(4, '[data-act=useItem]')), ('pbox', I(5, '[data-act=useItem]')),
-    ('boxres', I(5, '[data-act=useItem]', '[data-act=pouchOk]', 4000)),
+    ('boxres', I(5, '[data-act=useItem]', '[data-act=pouchOk]', 7000)),
     ('bank', ['[data-act=bankOpen]', 700]), ('want', I(6, '[data-act=useItem]')), ('jar', I(8, '[data-act=useItem]')), ('lamp', I(9, '[data-act=useItem]')), ('twin', I(10, '[data-act=useItem]')),
     ('see', ['!Core.S.flr=2;Core.S.slotDirty=true;Core.S.wd="ghost"', 300, '#prepBar .wr-ft']),
     ('forge', FG + ['[data-fw="1"]']), ('forgeb', FG + ['[data-ft=b]']), ('forgem', FG + ['[data-ft=m]']), ('part', FG + ['[data-fw="1"]', '[data-wpart="0"]', '.pt-l .prow']), ('partin', I(0, '[data-slot="1"]')),
