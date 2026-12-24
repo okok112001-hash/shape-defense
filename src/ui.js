@@ -5262,7 +5262,7 @@ const LOCKED = '잠긴 칸입니다. 잠금이 풀릴 때까지 옮길 수 없�
 const CLOSED = '집중 거래로 폐쇄된 칸입니다. 무기를 넣을 수 없습니다.';
 const NO_WEAPON = '무기가 없는 칸입니다. 무기가 있는 칸을 누르세요.';
 function equipBasePart(i) { return baseFly(i, elB.querySelector(`[data-inv="${i}"]`)); }
-/* 기지 띠를 누름 (j: 누른 파츠 칸, 없으면 -1). 고른 물건을 놓는 곳으로 친다: 기지 파츠는 장착(차 있는 칸이면 교체 창),
+/* 기지 띠를 누름 (j: 누른 파츠 칸, 없으면 -1). 고른 물건을 놓는 곳으로 친다: 기지 파츠는 장착(차 있는 칸이면 파츠 창),
    승급석은 승급, 무기 파츠는 거절. 아무것도 안 골랐거나 다른 물건이면 대장간 기지 탭 */
 function bandPut(i, j, from) {
   const S = C.S;
@@ -5283,7 +5283,7 @@ function bandTap(j) {
   sel = null; Snd.play('tap'); openB();
 }
 /* 기지 파츠 장착 (T44): from(누른 무기 칸, 인벤토리 칸)에서 기지 띠의 칸으로 파츠가 날아가 딱 맞물린다. from 이 없으면 그 칸에서 바로.
-   빈 칸이 없으면 지금처럼 바꿀 파츠 고르기 */
+   빈 칸이 없으면 파츠 창 */
 let bandInc = null;                          // 날아오는 중인 기지 파츠 칸 { j, t } (다시 그려도 그 칸은 빈 채로)
 function baseFly(i, from, at) {             // at: 넣을 기지 파츠 칸 (없으면 빈 칸)
   const S = C.S, it = S.inv[i]; if (!it) return false;
@@ -5824,7 +5824,7 @@ function applyDrop(src, t) {               // 반환값: 실제로 옮겼는지
     const it = S.inv[src.i]; if (!it) return false;
     if (t.from === 'base') {                // 기지 버튼 위에 놓기
       if (prepWave()) { say(PREP_MSG, true); return false; }
-      if (isBasePart(it)) { bandPut(src.i, bandOnNow && t.el === bandEl ? t.j : -1, null); return false; }   // 기지 띠에 놓음: 놓은 파츠 칸(차 있으면 교체 창)이나 빈 칸으로 (T44)
+      if (isBasePart(it)) { bandPut(src.i, bandOnNow && t.el === bandEl ? t.j : -1, null); return false; }   // 기지 띠에 놓음: 놓은 파츠 칸(차 있으면 파츠 창)이나 빈 칸으로 (T44)
       say(it.kind === 'p' ? WPN_ONLY : '기지에는 기지 파츠만 달 수 있습니다.', true); return false;
     }
     if (t.from === 'inv') return C.moveInv(src.i, t.i);
