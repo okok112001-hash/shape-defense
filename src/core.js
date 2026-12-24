@@ -126,7 +126,7 @@ const WEAPONS = {
     desc: '체력이 가장 많은 적을 골라 크게 한 방 쏩니다.' },
   acid: { name: '애시드', dmg: 2.1, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
     desc: '산성 웅덩이를 뿌립니다. 안에 오래 있는 적일수록 부식이 쌓여 받는 피해가 늘어납니다.' },
-  blade: { name: '블레이드', dmg: 8, cd: 0.7, range: 0.6, lanes: 5, zone: { hw: 1.5, rg: 1 }, cap: 8, color: '#86a2ff',
+  blade: { name: '블레이드', dmg: 6, cd: 0.7, range: 0.6, lanes: 5, zone: { hw: 1.5, rg: 1 }, cap: 8, color: '#86a2ff',
     desc: '적이 가장 많이 걸리는 쪽으로 선을 그어, 닿은 적을 모두 벱니다.' },
   drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#f08fb0',
     desc: '드론이 떠올라 기지에 가까운 적을 쫓아가 쏩니다.' },
@@ -507,10 +507,10 @@ const AC = { pp: 0.6, ppR: 60, ppP: 0.6, ppT: 3, sa: 0.018, dsv: 0.09, dsR: 70, 
 //   난무: rc0·rc·rcD·rcT: 연참 베는 수 (rc0 + rc r)·한 번의 피해·사이(초). sh: 그림자 칼 랭크당 피해. nl: 짧은 선이 적의 몸 밖으로 나가는 길이(px)
 //     hkCd·hk·hkN·hkR·hkT: 난도질 쿨타임·한 번의 피해·베는 수·터치한 곳 둘레(px)·사이(초). 기다리는 시간과 느려지는 빠르기는 한붓 베기와 같다
 //     wd·wdT: 벌어지는 상처 한 레인 폭(100px)을 움직일 때의 피해·지속(초). bd·bdN·bdT: 칼춤 겹당 공격 속도(랭크당)·최대 겹·쉬면 풀리는 시간(초). tp·tpL: 긴 칼끝 랭크당 다른 적이 받는 몫·더 길어지는 길이(px, 양쪽 저마다)
-const BLD = { len: 230, lw: 9, dl: 0.14, pick: 14,
+const BLD = { len: 210, lw: 9, dl: 0.14, pick: 14,
   iaCd: 2.8, iaL: 1.7, ia0: 2.3, ia: 0.2, iaDl: 0.2, sp: 0.09, brCd: 14, br: 17, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32,
-  sfN: 5, sfK: 75, sfV: 520, sfA: 0.5, re: 0.18, reN: 3, reA: 0.6, reDl: 0.12, ai: 0.5, aiT: 2.5,
-  rc0: 2, rc: 1, rcD: 1.08, rcT: 0.07, sh: 0.11, nl: 14, hkCd: 14, hk: 10, hkN: 12, hkR: 150, hkT: 0.06, wd: 16, wdT: 3, bd: 0.012, bdN: 8, bdT: 1.6, tp: 0.055, tpL: 50 };
+  sfN: 5, sfK: 80, sfV: 520, sfA: 0.5, re: 0.18, reN: 3, reA: 0.6, reDl: 0.12, ai: 0.5, aiT: 2.5,
+  rc0: 2, rc: 1, rcD: 1.08, rcT: 0.07, sh: 0.11, nl: 14, hkCd: 14, hk: 11, hkN: 12, hkR: 150, hkT: 0.06, wd: 17, wdT: 3, bd: 0.012, bdN: 8, bdT: 1.6, tp: 0.07, tpL: 50 };
 // 드론 나무 (T53c4, 사용자와 정함 2026-12-22) 수치 한곳. 노드마다 tools/skill_eq.js 로 맞춤
 //   기본: v·a: 최고 속도·가속(px/초), rg: 표적과 이 거리(px) 안이면 쏨, hov: 표적 아래로 떨어져 나는 거리, stk: 다른 적이 이만큼(px) 더 기지에 가까워야 표적을 바꿈, gap: 여러 대가 이어서 쏘는 사이(초), sp: 탄 빠르기
 //   편대: fv·fa: 날쌘 드론의 속도·가속. fl: 증편 랭크당 모두 합친 피해 +. sr·srR: 포위 랭크당 같은 적을 함께 쏘는 드론 한 대마다 피해 +·둘러싸는 거리
