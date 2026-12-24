@@ -2625,7 +2625,7 @@ button.ags:active { transform: scale(.98); }
 .modal.mc { --px: 14px; gap: 8px; padding: 0 var(--px) 14px; border: 0; border-radius: 14px; box-shadow: 0 14px 40px rgba(6, 10, 22, .38); }
 .modal.mc > * { flex: none; }   /* 작은 화면: 줄이지 않고 창이 스크롤된다 */
 .modal.mc > .mcs { flex: 0 1000 168px; min-height: 92px; }   /* 화면이 낮으면 장면만 줄어든다 (그림은 meet 라 통째로 작아짐) */
-.mcs { margin-bottom: 0; --ink: #eef3ff; --panel: #232c48; --crate: #d9ad74; --gold: #ffd84a; --g3: #ffa63d; --ok: #7af0c1; --dim: #aab6cc; }
+.mcs { margin-bottom: 0; } .mcs, .mf-fl { --ink: #eef3ff; --panel: #232c48; --crate: #d9ad74; --gold: #ffd84a; --g3: #ffa63d; --ok: #7af0c1; --dim: #aab6cc; }
 .mcs .mc-sv { overflow: visible; } .mcs .wm-head .nm { font-size: 23px; white-space: nowrap; }
 .mcs .wm-head .x { margin-left: auto; } .mcs .sc-g + .x { margin-left: 0; }
 .mcs > .wm-info { position: absolute; left: 8px; right: 8px; bottom: 7px; z-index: 2; min-height: 0; justify-content: center; pointer-events: none; }
@@ -2804,3 +2804,16 @@ button.ags:active { transform: scale(.98); }
 .fa-i:active { transform: translateY(3px); box-shadow: none; }
 #faBox .fa-i .n { right: 4px; top: 4px; bottom: auto; }
 @media (prefers-reduced-motion: reduce) { .fa-pk { animation: none; } }
+/* 상인의 작업 연출 (T68-그림3, ui mfRun): 장면 안 그림은 JS 가 옮기고, 여기는 끝난 뒤 제자리로 돌아오는 것과 칸으로 날아가는 물건 */
+.mf-n { font: 7px var(--font-display); fill: #f2f5fc; stroke: #0c101c; stroke-width: 1.8px; paint-order: stroke; }
+.mf-bk .mf-m { animation: mfbk .3s cubic-bezier(.3, .8, .4, 1) backwards; } @keyframes mfbk { from { transform: translate(264px, 143px) scale(.94); } }
+.mf-bk .mf-sc { animation: mfsc .3s .08s ease-out backwards; } @keyframes mfsc { from { opacity: 0; transform: translateY(18px); } }
+.mf-fl { position: absolute; color: #f2f5fc; left: -27px; top: -27px; width: 54px; height: 54px; } .mf-fl svg { display: block; overflow: visible; }
+.mf-in > * { visibility: hidden; } .mf-got > svg, .mf-got > .itn { animation: mfgot .26s cubic-bezier(.3, 1.5, .5, 1); } @keyframes mfgot { from { transform: scale(1.35); } }
+.mcs .q0 { color: #c3ccdc; } .mcs .q1 { color: #5cb8ff; } .mcs .q2 { color: #c48bff; } .mcs .q3 { color: #ffa63d; }   /* 어두운 장면 위의 등급 색 (ui GDK) */
+/* 어두운 막 위의 항아리·거울 (ui mfVeil) */
+.mf-ov { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); overflow: hidden; }
+#vlt.mfv.q0 { --qc: var(--g0); } #vlt.mfv .v-p.org, #vlt.mfv .v-p.cpy { visibility: hidden; } #vlt.mfv .cpm { position: absolute; inset: 1px; z-index: 1; } .cpm .flm { left: 0; bottom: 0; border-bottom-left-radius: 5px; transform-origin: 0 100%; opacity: 0; }
+#vlt.mfv .v-p.cpy::after { content: ''; position: absolute; inset: 0; border-radius: 13px; background: linear-gradient(115deg, #d9f3f5 20%, #fff 45%, #b9dfe3 60%); opacity: var(--gz, 0); }
+.mf-lay { animation: mflay .3s cubic-bezier(.5, 0, .8, 1) backwards; } @keyframes mflay { from { transform: translateY(-26px); opacity: 0; } 70% { transform: none; opacity: 1; } 84% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .mf-lay, .mf-bk .mf-m, .mf-bk .mf-sc, .mf-got > svg, .mf-got > .itn { animation: none; } }
