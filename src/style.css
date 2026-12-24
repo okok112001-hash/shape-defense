@@ -1700,10 +1700,20 @@ b { font-weight: 600; }
 .wantb { height: 42px; min-width: 0; display: grid; place-items: center; overflow: hidden; border: 1.5px solid var(--line); border-radius: 6px; }
 .wantb svg { width: 32px; height: 32px; }
 .wantb.on { border: 2px solid var(--accent); background: var(--pp); }
-.qty { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; text-align: center; }
+/* 수량 고르기 (T73a, ui qtyRow·qtyCard): 상점 구매·황금 블록 주머니·금고 열기. 칸 너비를 정해 두어 수가 두 자리가 되어도 버튼 자리가 그대로 */
+.qty-c { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 11px; padding: 14px; border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(6, 10, 22, .34); }
+.qty-c .btn { border-radius: 9px; } .qty-c .btn:disabled { opacity: .4; }
+.qty-h { display: flex; align-items: center; gap: 11px; } .qty-h .cell { width: 50px; height: 50px; flex: none; border-radius: 9px; border-color: transparent; background: var(--shade); }
+.qty-h b { display: block; font: 20px/1.15 var(--font-display); word-break: keep-all; } .qty-h small { font-size: 12px; }
+.qty-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .qty-t p { margin: 0; color: var(--dim); } .qty-t .btn { flex: none; height: 36px; padding: 0 12px; font-size: 13px; }
+.qty { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr) 48px 48px; align-items: center; gap: 6px; text-align: center; }
 .qty b { font: 28px/1 var(--font-display, inherit); font-variant-numeric: tabular-nums; color: var(--ink); }
-.qty .btn { font-size: 22px; padding: 8px 0; }
-.qty-s { display: block; text-align: center; font-size: 12px; }
+.qty .btn { height: 48px; padding: 0; font: 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.qty-s { display: flex; align-items: baseline; justify-content: space-between; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 11%, transparent); }
+.qty-s b { font: 22px var(--font-display); font-variant-numeric: tabular-nums; }
+.qty-a { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; } .qty-a .btn { height: 46px; }
+.shq.in .qty-c, .qty-c.in { animation: qtyup .18s cubic-bezier(.2, .8, .3, 1); } @keyframes qtyup { from { transform: translateY(10px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .shq.in .qty-c, .qty-c.in { animation: none; } }
 /* ---- 승급석과 승급 창 ---- */
 /* 승급석을 고른 동안 (T55b): 승급할 수 있는 파츠는 초록 실선이 숨 쉬고 위 화살 표식, 승급석이 모자라면 그림만 옅게 + 보유/필요, 대상이 아니면 통째로 옅게 */
 .cell.pr-ok, .slot.pr-ok { outline: 2px solid var(--ok); outline-offset: 0; animation: prglow 1.2s ease-in-out infinite; }
@@ -2356,15 +2366,7 @@ b { font-weight: 600; }
 .modal.fg .btn.fg-wide.primary { min-height: 58px; padding-bottom: 9px; box-shadow: inset 0 -4px 0 rgba(20, 10, 0, .2); }
 /* 상점: 몇 개 살지 (T55a). 상점 위에 겹쳐 뜬다 */
 .shq { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 14px; background: var(--overlay); }
-.shq-c { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 11px; padding: 14px; border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(6, 10, 22, .34); }
-.shq-h { display: flex; align-items: center; gap: 11px; } .shq-h .cell { width: 50px; height: 50px; flex: none; border-radius: 9px; border-color: transparent; background: var(--shade); }
-.shq-h b { display: block; font: 20px/1.15 var(--font-display); word-break: keep-all; } .shq-h small { font-size: 12px; }
-.shq .qty { grid-template-columns: 50px 1fr 50px 58px; } .shq .qty .btn { height: 46px; padding: 0; } .shq .qty .btn.mx { font-size: 14px; } .shq .btn:disabled { opacity: .4; }
-.shq-s { display: flex; align-items: baseline; justify-content: space-between; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 11%, transparent); }
-.shq-s b { font: 22px var(--font-display); font-variant-numeric: tabular-nums; }
-.shq-a { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; } .shq-a .btn { height: 46px; }
-.shq.in { animation: invfade .14s ease-out; } .shq.in .shq-c { animation: shqup .18s cubic-bezier(.2, .8, .3, 1); } @keyframes shqup { from { transform: translateY(10px) scale(.97); } }
-@media (prefers-reduced-motion: reduce) { .shq.in .shq-c { animation: none; } }
+.shq.in { animation: invfade .14s ease-out; }   /* 안의 칸은 .qty-c (T73a) */
 /* 망치와 불티 */
 #ufx .ufx-hm { overflow: visible; fill: none; }
 #ufx .ufx-sp { height: 2.600px; margin-top: -1.300px; border-radius: 2px; opacity: 0; background: linear-gradient(90deg, #ff9a3c, #fff0b8); transform-origin: 0 50%; }
