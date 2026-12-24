@@ -13307,7 +13307,7 @@ function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 재화는 �
 let qtyQ = null;                            // 지금 떠 있는 줄의 { n, mx }
 function qtyRow(q, mx, ask = '몇 개를 고를까요?') {
   q.mx = mx; q.n = Math.max(1, Math.min(q.n, mx)); qtyQ = q;
-  const b = (d) => `<button type="button" class="btn" data-qty="${d}" aria-label="${Math.abs(d)}개 ${d < 0 ? '덜' : '더'}"${(d < 0 ? q.n <= 1 : q.n >= mx) ? ' disabled' : ''}>${d < 0 ? '−' : '+'}${Math.abs(d)}</button>`;
+  const b = (d) => `<button type="button" class="btn" data-qty="${d}" aria-label="${Math.abs(d)}개 ${d < 0 ? '덜' : '더'}"${(d < 0 ? q.n <= 1 : q.n >= mx) ? ' disabled' : ''}>${d < 0 ? '-' : '+'}${Math.abs(d)}</button>`;   // '-' 는 화면 글꼴에 있는 글자('−' 는 없어 가늘게 나온다)
   return `<div class="qty-t"><p>${ask}</p><button type="button" class="btn" data-qty="max"${q.n >= mx ? ' disabled' : ''}>최대 ${mx}개</button></div>
     <div class="qty">${b(-5)}${b(-1)}<b>${q.n}</b>${b(1)}${b(5)}</div>`;
 }
