@@ -1,5 +1,5 @@
 """대장간 (T13e) 검사와 캡처. 정비 시간에 대장간을 열고 모든 기능을 한 번씩 실행한다:
-   무기 탭(무기 바꾸기, 강화, 파츠 장착·해제, 장착 해제 없음, 무기를 인벤토리로 끌어도 안 들어감, 진화, 스킬), 기지 탭(강화, 기지 파츠 장착), 용해로 탭(고르기, 분해, 모두 분해, 제조),
+   무기 탭(무기 바꾸기, 강화, 파츠 장착·해제, 장착 해제 없음, 무기를 인벤토리로 끌어도 안 들어감, 진화, 스킬), 기지 탭(강화, 기지 파츠 장착), 용해로 탭(고르기, 등급으로 선택, 분해, 제조. 자세한 것은 cut_shots.py),
    웨이브 중 잠금, 무기 두 번 누르기로 열기, 바깥 누르면 닫기, 다시 열면 마지막 탭.
    실행 (저장소 루트, 먼저 python build.py): python tests/forge_shots.py [테마들 쉼표로, 기본 paper,navy] [가로 세로]
    결과: dist/forge/shot_<테마>_<번호>.png, 실패하면 FAIL 줄과 종료 코드 1"""
@@ -135,21 +135,21 @@ async def run(b, TH, full):
     check(not await has('.modal.fg'), '바깥을 누르면 닫힘')
     await tap('#forgeBtn')
     check(await ev("document.querySelector('.fg-tabs .on').dataset.ft") == 'b', '다시 열면 기지 탭')
-    # 용해로 탭: 게이지, 고르기, 선택 분해, 모두 분해(두 번), 제조
+    # 용해로 탭: 게이지, 고르기, 분해, 등급으로 선택, 제조
     await tap('[data-ft=m]')
     check(await has('.fgm .fur-t') and '게이지' in await ev("document.querySelector('.fgm .fur-t').innerText"), '용해로 탭에 게이지')
-    cells = await ev("[...document.querySelectorAll('#overlay .cell.meltable')].map(e=>e.dataset.inv)")
+    cells = await ev("[...document.querySelectorAll('#overlay .cell.meltable')].map(e=>e.dataset.inv).sort((a,b)=>Core.S.inv[a].g-Core.S.inv[b].g)")   # 낮은 등급부터 (영웅 이상은 한 번 더 눌러야 함)
     await tap(f'#overlay [data-inv="{cells[0]}"]')
     check(await ev("document.querySelectorAll('#overlay .cell.msel').length") == 1, '녹일 것 고르기')
     await shot('melt')
     m0 = await ev("Core.S.melt||0"); k0 = await ev("Core.S.inv.filter(Boolean).length")
     await tap('[data-act=meltBulk]')
-    check(await ev("Core.S.melt||0") > m0 and await ev("Core.S.inv.filter(Boolean).length") == k0 - 1, '선택 분해')
+    check(await ev("Core.S.melt||0") > m0 and await ev("Core.S.inv.filter(Boolean).length") == k0 - 1, '고른 하나 분해')
     k1 = await ev("Core.S.inv.filter(Boolean).length")
-    await tap('[data-act=meltBulk]')
-    check(await ev("Core.S.inv.filter(Boolean).length") == k1, '모두 분해: 첫 번은 확인만')
-    await tap('[data-act=meltBulk]')
-    check(await ev("Core.S.inv.filter(Boolean).length") <= k1, '모두 분해: 두 번째에 실행')
+    await ev("(()=>{const i=Core.S.inv.indexOf(null);Core.S.inv[i]={kind:'p',id:'heat',g:0}})()"); c0 = await ev("Core.S.inv.filter(o=>Core.meltPick(o,0)).length")
+    await tap('[data-act=meltBulk]'); check(await ev("Core.S.inv.filter(Boolean).length") == k1 + 1, '안 고르고 분해: 아무것도 안 녹음')
+    await tap('[data-act=meltSel]'); await tap('[data-act=meltBulk]')
+    check(await ev("Core.S.inv.filter(Boolean).length") == k1 + 1 - c0, f'선택(일반까지)·분해: {c0}개')
     await ev("Core.S.melt=500"); await tap('[data-ft=w]'); await tap('[data-ft=m]')
     k2 = await ev("Core.S.inv.filter(Boolean).length")
     await tap('[data-act=craft]')

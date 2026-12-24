@@ -133,7 +133,7 @@ let skFx = null;                // 강화로 스킬 포인트를 받은 연출 {
 let skIntro = false, skOpenAt = 0;   // 다음 그리기에 스킬 창이 떠오르며 나타남, 그렇게 뜬 때 (0.4초 동안, 그리고 그 전에 시작한 누름은 찍기·노드를 받지 않는다)
 let downAt = 0;                 // 마지막 누름이 시작한 때
 const ptrs = new Set();         // 지금 화면에 닿아 있는 손가락 (닿아 있는 동안에는 창을 바꾸지 않는다)
-let meltMode = false, meltAllArm = false;   // 대장간의 용해로 탭이 열림, 모두 분해 확인
+let meltMode = false, meltAllArm = false, meltG = 0;   // 대장간의 용해로 탭이 열림, 영웅 이상이 든 분해 확인, 선택의 등급 범위 (T73d, 열 때마다 일반)
 let fTab = 'w', fK = -1;       // 대장간을 다시 열 때의 탭(무기 w, 기지 b, 용해로 m)과 무기 칸
 const meltSet = new Set();   // 용해로 모드에서 고른 인벤토리 칸 (여러 개)
 let augSel = -1, augRep = -1, augSkip = false, augIntro = false;   // 증강 비교 창: 고른 선택지, 교체할 칸, 건너뛰기 확인, 처음 뜨는 연출
@@ -141,7 +141,7 @@ let lastUp = null;             // 무기 창 안의 강화 결과 표시
 let augAn = 0;                // 증강이 홈에 들어가고 빠지는 연출을 시작한 때 (T58)
 let augOpen = false;           // 대장간 카드의 증강 목록이 펼쳐짐 (T16d)
 let shopUI = false;                       // 상점 창 (T53b2)
-let boxRes = null, boxSel = 0, boxArm = false, boxAn = false;   // 금고 여러 개를 연 결과 창 { id, got, ml: 녹인 뒤의 게이지 }, 설명을 보는 것, 모두 녹이기 확인, 녹는 연출 한 번
+let boxRes = null, boxSel = 0, boxArm = false, boxAn = false;   // 금고 여러 개를 연 결과 창 { id, got, ml: 녹인 뒤의 게이지, 파츠 금고는 g·pk·k·at 도 (useItemAt) }, 설명을 보는 것, 모두 녹이기 확인, 녹는 연출 한 번
 let prepAsk = false, askMute = false;   // 다음 웨이브 확인 창 (아직 할 수 있는 것이 있을 때, askList), 창 안의 '알림창 띄우지 않기' 표시
 let confirmDrop = false, dropArmI = -1, dropArmAt = 0, armWhat = 'melt';   // armWhat: 무장한 버튼 (melt)
 let downOnBtn = true;                       // 마지막 누름이 버튼 위에서 시작했는가 (아니면 그 뒤에 생긴 버튼이 받는 click은 무시한다)
@@ -1672,6 +1672,7 @@ let fInfoH = '';
 const fInfoOk = () => { const S = C.S; return !!S.prep && S.prep.phase === 'rest' && !S.over && !(pOut && !pOut.sw) && !chHold(); };
 // 용해로 탭이 열려 있으면 인벤토리 칸은 대장간 창 안에 있다
 const invRoot = () => meltMode && !elO.hidden ? elO : elB;
+const MCHK = '<span class="mchk"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg></span>';   // 녹이려고 고름
 function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르기)
   let inner = '', cls = 'cell';
   if (!it) cls += ' empty';
@@ -1680,7 +1681,7 @@ function cellHtml(it, i, mv) {   // mv: 용해로 탭의 칸 (녹일 것 고르�
   else { inner = itemPicN(it, 26) + aqMark(it); cls += ' ki'; }
   const meltable = mv && C.meltable(it);
   if (mv) cls += meltable ? ' meltable' : ' dim';
-  if (meltable && meltSet.has(i)) { cls += ' msel'; inner += `<span class="mchk"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg></span>`; }
+  if (meltable && meltSet.has(i)) { cls += ' msel'; inner += MCHK; }
   else if (meltable) inner += '<span class="mcue"><i></i><i></i></span>';
   if (!mv && sel && sel.from === 'inv' && sel.i === i) cls += ' sel';
   else if (!mv && it && stoneSel()) { cls += ' pr-' + promSt(i); inner += promTag(i); }   // 승급석을 고름: 승급할 수 있는 파츠, 승급석이 모자란 파츠, 대상이 아닌 것
@@ -2118,19 +2119,57 @@ function bmHtml() {
     </div>
     ${fgUp(b, 'bup')}</div>`;
 }
+/* 등급으로 골라 분해 (T73d): 용해로 탭과 파츠 금고 결과 창이 같은 줄(meltRow)과 버튼(meltBtn)을 쓴다. 고른 것은 인벤토리 칸 번호.
+   `선택` 은 늘 지금 범위대로 새로 고른다(범위를 낮추고 누르면 높은 등급은 빠짐). 범위만 바꿔서는 고른 것이 달라지지 않는다. 이미 범위대로면 `해제` 가 된다 */
+function meltCtx() {
+  const S = C.S, c = boxRes ? { g: boxRes.g, pk: boxRes.pk, all: boxRes.got.map((o) => S.inv.indexOf(o.item)).filter((i) => i >= 0) } : { g: meltG, pk: meltSet, all: S.inv.map((_, i) => i) };
+  c.to = c.all.filter((i) => C.meltPick(S.inv[i], c.g));
+  c.no = c.pk.size > 0 && (!c.to.length || (c.to.length === c.pk.size && c.to.every((i) => c.pk.has(i))));   // 선택 버튼이 해제인가
+  return c;
+}
+function meltRow(c) {
+  return `<div class="mg"><div class="mg-r" role="group" aria-label="고를 등급">${GR.map((n, k) => `<button type="button" class="mg-b${k <= c.g ? ' on' : ''}${k === c.g ? ' to' : ''}" style="--g:var(--g${k})" data-mg="${k}" aria-label="${n}까지" aria-pressed="${k === c.g}"><i></i>${n}</button>`).join('')}</div>
+    <button type="button" class="btn mg-s" data-act="meltSel"${c.no || c.to.length ? '' : ' disabled'}><b>${c.no ? '해제' : '선택'}</b><small>${c.no ? `고른 ${c.pk.size}개` : `${GR[c.g]}까지 ${c.to.length}개`}</small></button></div>`;
+}
+function meltBtn(c) {
+  const S = C.S, L = [...c.pk].map((i) => S.inv[i]), n = L.length, hi = [2, 3].map((g) => [g, L.filter((x) => x.kind === 'p' && x.g === g).length]).filter((x) => x[1]).map(([g, v]) => [g, v + '개']);
+  return `<button type="button" class="btn ember fg-wide${n ? '' : ' off'}${meltAllArm ? ' danger' : ''}" data-act="meltBulk"><span class="fl">${meltAllArm ? '정말 분해' : n ? `분해 ${n}개` : '분해'}</span><span class="fd">${n ? `게이지 <b>+${fmtInt(L.reduce((a, x) => a + C.meltValue(x), 0))}</b>${hi.length ? '<br>' + oddsHtml(hi) : ''}` : ''}</span></button>`;
+}
+function meltSel() {
+  const S = C.S, c = meltCtx(); if (!c.no && !c.to.length) return;
+  c.pk.clear(); Snd.play('tap'); msg = '';
+  if (!c.no) {
+    for (const i of c.to) c.pk.add(i);
+    const x = c.all.filter((i) => C.meltable(S.inv[i]) && S.inv[i].g <= c.g && !c.pk.has(i)).length;
+    if (x) say(`보스·도전 파츠 ${x}개는 빼고 골랐습니다. 녹이려면 직접 누르세요.`);
+  }
+  renderOverlay();
+}
+function meltCut() {
+  const S = C.S, c = meltCtx(), ids = [...c.pk].filter((i) => C.meltable(S.inv[i])).sort((a, b) => a - b), hi = ids.filter((i) => S.inv[i].kind === 'p' && S.inv[i].g >= 2).length, B = boxRes;
+  if (!ids.length) return say('녹일 파츠를 먼저 고르세요.', true);
+  if (hi && !meltAllArm) { meltAllArm = true; Snd.play('tap'); renderOverlay(); return say(`영웅 이상 파츠 ${hi}개가 들어 있습니다. 한 번 더 누르면 분해합니다.`, true); }
+  const cut = B ? B.got.map((o, k) => (ids.includes(S.inv.indexOf(o.item)) ? k : -1)).filter((k) => k >= 0) : ids;
+  const src = cut.map((k) => elO.querySelector(B ? `[data-bxi="${k}"] .pic` : `[data-inv="${k}"]`)).filter(Boolean).map((e) => [e.getBoundingClientRect(), svgOf(e)]);
+  const from = C.meltCount(), r = C.meltList(ids), inf = from === Infinity;
+  meltAllArm = false; c.pk.clear(); msg = ''; toastEl.classList.remove('show'); Snd.play('melt');
+  if (B) { B.cut = cut; boxAn = true; B.ml = { from: inf ? 0 : from, to: inf ? 0 : C.meltCount(), pts: r.pts }; }
+  renderBottom(); renderOverlay();
+  const vt = B && elO.querySelector('.bx-g'), vr = vt && vt.getBoundingClientRect();   // 금고 결과: 버튼 자리의 쇳물 통으로 떨어진다
+  src.forEach(([q, pic], i) => meltFx(null, q, pic, vr && { x: Math.max(vr.left + 14, Math.min(vr.right - 14, q.left + q.width / 2)), y: vr.top + vr.height * 0.4 }, i));
+  if (!B) say(`<b>${r.n}개를 분해했습니다.</b> 게이지 +${r.pts} (현재 ${meltNow()})`);
+}
 // 용해로 탭: 게이지는 여기서만 보인다. 녹일 것은 창 안의 인벤토리에서 고른다
 function fmHtml() {
-  const S = C.S, cc = C.craftCost(), m = C.meltCount(), pct = Math.min(100, m / cc * 100), od = oddsPct();
-  const n = meltSet.size, v = n ? [...meltSet].reduce((a, i) => a + C.meltValue(S.inv[i]), 0) : C.meltAllValue().pts;
-  const label = n ? `선택 분해 ${n}개` : meltAllArm ? '정말 모두 분해' : '모두 분해';
+  const S = C.S, cc = C.craftCost(), m = C.meltCount(), pct = Math.min(100, m / cc * 100), od = oddsPct(), c = meltCtx();
   return `<div class="modal wm fg fgm">${fgHead(furScene(pct, `${fmtInt(m)} / ${fmtInt(cc)}`), '', '')}
     <div class="fg-card">
       <span class="odds">제조하면 ${oddsHtml([1, 2, 3].map((g) => [g, od[g] + '%']))}</span>
     </div>
-    <div class="wm-sec">${S.pipe ? '녹일 파츠를 누르세요' : '녹일 파츠·무기를 누르세요'}</div>
+    <div class="wm-sec">${S.inv.some(C.meltable) ? S.pipe ? '녹일 파츠를 누르세요' : '녹일 파츠·무기를 누르세요' : '녹일 파츠가 없습니다'}</div>
     <div class="inv melting">${S.inv.map((it, i) => cellHtml(it, i, true)).join('')}</div>
-    <button type="button" class="btn primary fg-wide${m >= cc ? '' : ' off'}" data-act="craft"><span class="fl">제조</span><span class="fd">게이지 <b>${fmtInt(cc)}</b> 소모</span></button>
-    <button type="button" class="btn ember fg-wide${meltAllArm && !n ? ' danger' : ''}" data-act="meltBulk"><span class="fl">${label}</span><span class="fd">게이지 <b>+${fmtInt(v)}</b>${n ? '' : '<br>' + nte(S.pipe ? '영웅 이상 파츠 제외' : '영웅 이상 파츠, 강화한 무기 제외')}</span></button></div>`;
+    ${meltRow(c)}${meltBtn(c)}
+    <button type="button" class="btn primary fg-wide${m >= cc ? '' : ' off'}" data-act="craft"><span class="fl">제조</span><span class="fd">게이지 <b>${fmtInt(cc)}</b> 소모</span></button></div>`;
 }
 /* ---------- 진화 창과 스킬 창 ---------- */
 /* 진화 창 (T53c, 다시 그림 T56): 화면 전체가 장면 하나. 어두운 석벽 앞 제단 위에 지금 무기가 떠 있고, 그 빛이 벽에 새긴 홈을 타고 둘로 갈라져 두 아치 벽감의 진화 형태로 오른다.
@@ -3618,10 +3657,10 @@ function renderOverlay() {
     fade.classList.add('fgout'); fade.scrollTop = st; elO.insertAdjacentHTML('beforeend', h);
     setTimeout(() => fade.remove(), 300);
   } else if (h) {
-    const ol = elO.querySelector('.sh-l, .pt-l'), st = ol ? ol.scrollTop : 0;   // 상점 목록이 길어 내려 본 자리는 그대로 (T55a)
+    const ol = elO.querySelector('.sh-l, .pt-l, .bx-l'), st = ol ? ol.scrollTop : 0;   // 상점 목록이 길어 내려 본 자리는 그대로 (T55a)
     if (!holdKeep(elO, h) && !goalKeep(elO, h)) elO.innerHTML = h;
     if (evoK >= 0) evoPaint();
-    const nl = st ? elO.querySelector('.sh-l, .pt-l') : null; if (nl) nl.scrollTop = st;
+    const nl = st ? elO.querySelector('.sh-l, .pt-l, .bx-l') : null; if (nl) nl.scrollTop = st;
     if (ptw && ptw.sc) { const q = elO.querySelector('.pt-l .prow.sel'); ptw.sc = 0; if (q) q.scrollIntoView({ block: 'nearest' }); }   // 인벤토리에서 들고 온 파츠의 줄이 보이게
     elO.hidden = false;
     const mv = elO.querySelectorAll('.pv-emb [data-to]');   // 천칭 그림: 이전 기울기에서 새 기울기로
@@ -3915,7 +3954,7 @@ const outBoard = () => !!pOut && !pOut.sw;  // 판이 가라앉는 중
 const outA = () => outBoard() ? Math.max(0, 1 - (performance.now() - pOut.t0) / (RM.matches ? 200 : 260)) : 1;   // 물길과 연결 표시가 꺼진다
 const prepWave = () => { const S = C.S; return !!S && !!S.prep && S.prep.phase === 'wave'; };   // 웨이브 중: 옮기기만 된다
 const m3Shown = () => { const S = C.S; return !!S && !!S.m3 && (!(S.prep && S.prep.phase !== 'wave') || outBoard()); };
-const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'mcOpen', 'mcGo', 'bkSell', 'forge', 'bandOpen', 'meltBulk', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'ptOk', 'wdetach', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk', 'aqOk', 'fateOpen']);
+const PREP_LOCK = new Set(['shop', 'shopRr', 'bankOpen', 'mcOpen', 'mcGo', 'bkSell', 'forge', 'bandOpen', 'meltBulk', 'meltSel', 'boxMore', 'craft', 'meltOne', 'bequip', 'bopen', 'evoOpen', 'evoOk', 'skOpen', 'skUp', 'bup', 'wopen', 'wup', 'ptOk', 'wdetach', 'swOpen', 'swOk', 'useItem', 'dropItem', 'useTicket', 'promote', 'promBase', 'promPart', 'promOk', 'pouchOk', 'aqOk', 'fateOpen']);
 const PREP_MSG = '웨이브 중에는 무기만 옮길 수 있습니다. 나머지는 정비 때 하세요.';
 /* 찾아온 상인 (T68-그림1): 정비 카드 바로 위에 자리를 편다. 처음 올 때만 옆에서 걸어 들어오고, 웨이브를 시작하면 떠난다. 물건 설명 카드(#fInfo)나 상인 창이 떠 있는 동안은 비켜 준다(투명).
    카드 위가 좁으면(작은 화면) 작아지고, 발밑은 카드 뒤로 조금 가려진다. 그것도 안 되면(통장 줄까지 있는 작은 화면) 줄만 */
@@ -4154,7 +4193,7 @@ const typeMsg = (id) => `${wsNames(id)}에만 달 수 있습니다.`;   // 듣�
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
 function openW(k) { augOpen = false; wmodal = k; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
 function openB() { augOpen = false; bmodal = true; wmodal = -1; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'b'; renderAll(); }
-function openM() { augOpen = false; meltMode = true; wmodal = -1; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltSet.clear(); fTab = 'm'; renderAll(); }
+function openM() { augOpen = false; meltMode = true; wmodal = -1; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltG = 0; meltSet.clear(); fTab = 'm'; renderAll(); }
 function openForge(t) {
   const S = C.S, k = fK >= 0 && S.slots[fK] ? fK : S.slots.findIndex(Boolean);
   if (t === 'm') openM(); else if (t === 'b' || k < 0) openB(); else openW(k);
@@ -6020,9 +6059,12 @@ function useItemAt(i, arg) {
     if (r.reason === 'target') { if (it.id === 'wanted') { wantI = i; wantT = C.WANTED[0]; Snd.play('tap'); renderOverlay(); } return false; }
     const m = ITEM_NO[r.reason]; if (m) say(typeof m === 'function' ? m() : m, true); return false;
   }
-  wantI = -1; pouchI = -1; sel = null; msg = '';
-  if (r.item && !RM.matches) vltOpen(i, it, r, from);
-  else if (r.item && r.got.length > 1) { boxRes = { id: it.id, got: r.got }; boxArm = false; boxSel = r.got.findIndex((o) => o.q === r.q); Snd.play(r.q === 3 ? 'legend' : 'ticket'); }
+  // 결과 창: 여러 개를 열었거나, 같은 금고가 남았거나(바로 더 열 수 있게), 결과 창에서 이어 연 것. k: 이번에 나온 수(뒤는 앞서 나온 파츠 중 남은 것), g·pk: 분해할 등급 범위와 고른 칸 (T73d)
+  const was = boxRes && boxRes.id === it.id ? boxRes : null, keep = was ? was.got.filter((o) => o.item.kind === 'p' && S.inv.includes(o.item)) : [];
+  const res = r.item && (r.got.length > 1 || was || S.inv.some((o) => o && o.id === it.id)) ? { id: it.id, got: r.got.concat(keep), k: r.got.length, g: was ? was.g : 0, pk: new Set() } : null;
+  wantI = -1; pouchI = -1; sel = null; msg = ''; if (was) boxRes = null;
+  if (r.item && !RM.matches) { vltOpen(i, it, r, from); if (vlt) vlt.res = res; }
+  else if (res) { boxRes = res; boxArm = false; boxSel = r.got.findIndex((o) => o.q === r.q); Snd.play(r.q === 3 ? 'legend' : 'ticket'); }
   else if (r.item) {                        // 금고: 나온 것을 고른 채로 보여 준다
     sel = { from: 'inv', i: r.at }; newCell = r.at; setTimeout(() => { if (newCell === r.at) newCell = -1; }, 500);
     Snd.play(r.q === 3 ? 'legend' : 'ticket');
@@ -6334,15 +6376,19 @@ function boxVat(ml, an) {
   return `<div class="bx-g${an ? ' in' : ''}" role="status" aria-label="게이지 +${fmtInt(ml.pts)}"><svg viewBox="0 0 340 46" preserveAspectRatio="none" fill="none" aria-hidden="true"><g transform="translate(0 ${y.toFixed(1)})"><g class="mlv" style="--d0:${d0.toFixed(1)}px"><path fill="#e8702a" fill-opacity=".25" d="M0 -9H340V0H0Z"/><g class="mw"><path fill="#b9481c" d="${w}V60H0Z" transform="translate(12 -3)"/><path fill="#ee7d2a" d="${w}V60H0Z"/><path stroke="#ffd884" stroke-width="2.500" d="${w}"/></g></g></g></svg>
     <span><small>게이지</small><b>${fmtInt(C.meltCount())} / ${fmtInt(cc)}</b><i>+${fmtInt(ml.pts)}</i></span></div>`;
 }
+const boxMoreAt = () => (C.BOXES[boxRes.id] ? C.S.inv.findIndex((o) => o && o.id === boxRes.id) : -1);   // 이어서 열 금고가 있는 칸 (T73d)
+const boxEarly = () => !!boxRes && performance.now() - (boxRes.at || 0) < SHQ_GAP;   // 결과가 막 뜬 때: 연출을 넘기던 누름이 버튼에 닿지 않게
 function boxResHtml() {
   const an = boxAn; boxAn = false;
-  const S = C.S, L = boxRes.got, ml = boxRes.ml, cm = boxCommon(), pts = cm.reduce((a, i) => a + C.meltValue(S.inv[i]), 0), o = L[boxSel] || L[0];
-  const cell = (x, i) => { const p = x.item.kind === 'p', gone = p && S.inv.indexOf(x.item) < 0 && S.drops.indexOf(x.item) < 0, it = p ? x.item : Object.assign({}, x.item, { n: x.n });
-    return `<button type="button" class="bx-c g${x.q}${i === boxSel ? ' sel' : ''}${gone ? ' gone' : ''}${gone && an ? ' mlt' : ''}" data-bxi="${i}">${p ? picHtml(it) : `<span class="pic ip">${itemPicN(it, 26)}</span>`}<small>${p ? C.PARTS[it.id].name : itemName(it)}</small></button>`; };
-  return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name}${C.ITEMS[boxRes.id].ant ? '' : ` ${L.length}개`}</h2>${boxRes.t ? `<p class="bx-t">${boxRes.t}</p>` : ''}<div class="bx-l">${L.map(cell).join('')}</div>
-    <div class="bx-d">${o.item.kind === 'p' ? `<span class="chip g${o.item.g}">${GR[o.item.g]}</span> <b>${C.PARTS[o.item.id].name}</b><div>${pDesc(o.item)}</div>` : `<b>${itemName(o.item)}</b><div>${fxHtml(C.ITEMS[o.item.id] ? C.ITEMS[o.item.id].d(o.item) : '다음 보스가 황금체가 됨')}</div>`}</div>
-    ${cm.length ? `<button type="button" class="btn ember bx-m${boxArm ? ' danger' : ''}" data-act="boxMelt">${boxArm ? '정말 모두 녹이기' : `일반 ${cm.length}개 모두 녹이기`} <small>게이지 +${fmtInt(pts)}</small></button>` : ml ? boxVat(ml, an) : ''}
-    <button type="button" class="btn primary" data-act="boxNo">확인</button></div>`;
+  const S = C.S, L = boxRes.got, ml = boxRes.ml, bx = !!C.BOXES[boxRes.id], cx = bx && L.some((o) => o.item.kind === 'p' && !C.PARTS[o.item.id].sp) ? meltCtx() : null;   // cx: 파츠가 나온 금고만 등급으로 골라 분해
+  if (bx && !boxRes.at) boxRes.at = performance.now();
+  const cm = bx ? [] : boxCommon(), pts = cm.reduce((a, i) => a + C.meltValue(S.inv[i]), 0), o = L[boxSel] || L[0], oi = S.inv.indexOf(o.item), mb = boxMoreAt(), mx = mb < 0 ? 0 : C.boxMax(mb);
+  const cell = (x, i) => { const p = x.item.kind === 'p', gone = p && S.inv.indexOf(x.item) < 0 && S.drops.indexOf(x.item) < 0, it = p ? x.item : Object.assign({}, x.item, { n: x.n }), pk = cx && !gone && cx.pk.has(S.inv.indexOf(x.item));
+    return `${i === boxRes.k ? '<p class="bx-o nte">앞서 나온 것</p>' : ''}<button type="button" class="bx-c g${x.q}${i === boxSel ? ' sel' : ''}${gone ? ' gone' : ''}${gone && an && (!boxRes.cut || boxRes.cut.includes(i)) ? ' mlt' : ''}${pk ? ' pk' : ''}" data-bxi="${i}">${p ? picHtml(it) : `<span class="pic ip">${itemPicN(it, 26)}</span>`}<small>${p ? C.PARTS[it.id].name : itemName(it)}</small>${pk ? MCHK : ''}</button>`; };
+  return `<div class="modal boxr"><h2>${C.ITEMS[boxRes.id].name}${C.ITEMS[boxRes.id].ant ? '' : ` ${boxRes.k || L.length}개`}</h2>${boxRes.t ? `<p class="bx-t">${boxRes.t}</p>` : ''}<div class="bx-l">${L.map(cell).join('')}</div>
+    <div class="bx-d${cx ? ' pk' : ''}">${cx ? `<button type="button" class="btn sm" data-act="boxTog"${oi < 0 ? ' disabled' : ''}>${cx.pk.has(oi) ? '빼기' : '고르기'}</button>` : ''}${o.item.kind === 'p' ? `<span class="chip g${o.item.g}">${GR[o.item.g]}</span> <b>${C.PARTS[o.item.id].name}</b><div>${pDesc(o.item)}</div>` : `<b>${itemName(o.item)}</b><div>${fxHtml(C.ITEMS[o.item.id] ? C.ITEMS[o.item.id].d(o.item) : '다음 보스가 황금체가 됨')}</div>`}</div>
+    ${cx ? meltRow(cx) + (ml && !cx.pk.size ? boxVat(ml, an) : meltBtn(cx)) : cm.length ? `<button type="button" class="btn ember bx-m${boxArm ? ' danger' : ''}" data-act="boxMelt">${boxArm ? '정말 모두 녹이기' : `일반 ${cm.length}개 모두 녹이기`} <small>게이지 +${fmtInt(pts)}</small></button>` : ml ? boxVat(ml, an) : ''}
+    ${mb < 0 ? '<button type="button" class="btn primary" data-act="boxNo">확인</button>' : `<div class="qty-a"><button type="button" class="btn" data-act="boxNo">확인</button><button type="button" class="btn primary stk" data-act="boxMore"${mx ? '' : ' disabled'}>${mx ? `${mx}개 더 열기` : '더 열기'}<small>${mx ? `${S.inv[mb].n}개 남음` : '빈 칸 없음'}</small></button></div>`}</div>`;
 }
 // 보스 수배서 (T27): 벽보 한 장에 고른 보스와 현상금(보스 파츠), 아래 얼굴 줄에서 보스를 바꿔 본다
 const WDESC = {
@@ -6654,7 +6700,9 @@ function act(name) {
     case 'shqOk': { if (!shopQ || performance.now() - shopQAt < SHQ_GAP) return; const q = shopQ; shopQNo(); shopTake(q.i, q.n); return; }
     case 'shopNo': shopQ = null; shopUI = false; Snd.play('tap'); renderBottom(); renderOverlay(); return;
     case 'shopRr': if (shopUI && !shopQ && performance.now() - shopQAt >= SHQ_GAP) shopRr(); return;
-    case 'boxNo': boxRes = null; Snd.play('tap'); renderBottom(); renderOverlay(); return;
+    case 'boxNo': if (boxEarly()) return; boxRes = null; Snd.play('tap'); renderBottom(); renderOverlay(); return;
+    case 'boxMore': { if (!boxRes || boxEarly()) return; const q = boxMoreAt(), mx = q < 0 ? 0 : C.boxMax(q); if (mx) useItemAt(q, mx); return; }   // 남은 금고를 빈 칸만큼 이어서 (T73d)
+    case 'boxTog': { if (!boxRes || !boxRes.pk) return; const q = S.inv.indexOf((boxRes.got[boxSel] || boxRes.got[0]).item); if (q < 0) return; if (!boxRes.pk.delete(q)) boxRes.pk.add(q); Snd.play('tap'); renderOverlay(); return; }
     case 'boxMelt': {
       if (!boxRes) return; const ids = boxCommon(); if (!ids.length) return;
       if (!boxArm) { boxArm = true; Snd.play('tap'); renderOverlay(); return say(`${ids.length}개를 녹이려면 한 번 더 누르세요.`, true); }
@@ -6666,19 +6714,8 @@ function act(name) {
       return;
     }
     case 'forge': Snd.play('tap'); openForge(fTab); return;   // 대장간: 마지막으로 본 탭으로 연다
-    case 'meltBulk': {                       // 고른 것이 있으면 그것만, 없으면 '모두 분해' (영웅 이상 파츠, 강화한 무기 제외)
-      const picked = [...meltSet].filter(i => { const x = S.inv[i]; return x && (x.kind === 'p' || x.kind === 'w'); });
-      const ok = x => C.meltable(x) && !C.meltSafe(x);
-      const idx = picked.length ? picked : S.inv.map((x, i) => ok(x) ? i : -1).filter(i => i >= 0);
-      if (!idx.length) return say('분해할 수 있는 물건이 없습니다. (영웅 이상 파츠, 강화한 무기는 제외)', true);
-      if (!picked.length && !meltAllArm) { meltAllArm = true; renderOverlay(); return say(`${idx.length}개를 분해하려면 한 번 더 누르세요. 제외: 영웅 이상 파츠, 강화한 무기, 영웅 이상 파츠가 달린 무기`, true); }
-      const src = [];
-      idx.forEach(i => { const e = invRoot().querySelector(`[data-inv="${i}"]`); if (e) src.push([e.getBoundingClientRect(), svgOf(e)]); });
-      const r = picked.length ? C.meltList(picked) : C.meltAll();
-      meltAllArm = false; meltSet.clear(); Snd.play('melt');
-      renderBottom(); renderOverlay(); src.forEach(([r, pic], i) => meltFx(null, r, pic, null, i)); gaugeFlash();
-      return say(`<b>${r.n}개를 분해했습니다.</b> 게이지 +${r.pts} (현재 ${meltNow()})`);
-    }
+    case 'meltSel': if (meltMode || (boxRes && boxRes.pk)) meltSel(); return;   // 등급으로 고르기, 고른 것 분해 (T73d)
+    case 'meltBulk': if (meltMode || (boxRes && boxRes.pk)) meltCut(); return;
     case 'craft': {
       legendMark();
       const r = C.craftPart();
@@ -6803,7 +6840,7 @@ $('#app').addEventListener('click', (ev) => {
   if (ev.target === elO && mode === 'play' && S && ptw && !prm) { if (performance.now() - ptw.t >= PT_GAP) ptClose(); return; }   // 파츠 창: 이 창만 (대장간은 그대로)
   if (ev.target === elO && mode === 'play' && S && evoK >= 0) { evoK = -1; renderOverlay(); return; }   // 진화 창은 바깥을 눌러도 닫힌다
   if (ev.target === elO && mode === 'play' && S && pouchI >= 0) { pouchI = -1; renderOverlay(); return; }
-  if (ev.target === elO && mode === 'play' && S && boxRes && !S.pendingAug) { boxRes = null; renderBottom(); renderOverlay(); return; }
+  if (ev.target === elO && mode === 'play' && S && boxRes && !S.pendingAug) { if (boxEarly()) return; boxRes = null; renderBottom(); renderOverlay(); return; }
   if (shopUI && shopQ && (ev.target === elO || ev.target.classList.contains('shq'))) { if (performance.now() - shopQAt >= SHQ_GAP) { shopQNo(); renderOverlay(); } return; }   // 수량 칸의 바깥: 그 칸만 닫는다
   if (ev.target === elO && mode === 'play' && S && shopUI && !tut) { shopUI = false; renderBottom(); renderOverlay(); return; }
   if (ev.target === elO && mode === 'play' && S && aqW) { if (performance.now() - aqAt >= SHQ_GAP) { aqW = null; renderOverlay(); } return; }
@@ -6891,7 +6928,8 @@ $('#app').addEventListener('click', (ev) => {
     if (ds.mcg != null) mcTapGood(ds.mcg === 'b' ? 'b' : +ds.mcg); else mcTapInv(+ds.mci);
     return;
   }
-  if (ds.bxi != null) { if (boxRes) { boxSel = +ds.bxi; boxArm = false; Snd.play('tap'); renderOverlay(); } return; }
+  if (ds.mg != null) { if (meltMode || (boxRes && boxRes.pk)) { if (boxRes) boxRes.g = +ds.mg; else meltG = +ds.mg; meltAllArm = false; Snd.play('tap'); renderOverlay(); } return; }   // 분해할 등급 범위 (T73d)
+  if (ds.bxi != null) { if (boxRes) { boxSel = +ds.bxi; boxArm = false; meltAllArm = false; Snd.play('tap'); renderOverlay(); } return; }
   if (ds.act) {
     if ((ds.act === 'skUp' || ds.act === 'skClose') && skLock(ev)) return;   // 포인트로 스킬 창이 막 떴을 때 (T14a)
     if (prepWave() && PREP_LOCK.has(ds.act)) { say(PREP_MSG, true); return; }
