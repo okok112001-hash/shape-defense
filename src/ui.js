@@ -1927,9 +1927,10 @@ function forgeRoom(arch, front) {           // 벽 · 굴뚝 · 아치(돌과 �
     <path fill="#1b2238" d="M0 0H374V182H0Z"/><g fill="#242d48">${BRK([[14, 58, 26], [44, 58, 14], [4, 122, 22], [30, 134, 30], [70, 46, 20], [296, 52, 28], [328, 52, 34], [318, 64, 24], [338, 118, 30], [300, 130, 24], [352, 130, 22]])}</g>
     ${arch}<path fill="#141a2c" d="M0 154H374V182H0Z"/><path fill="url(#scF)" d="M0 154H374V182H0Z"/><path stroke="#0c101c" stroke-width="2" d="M0 154H374"/>${front}</svg>`;
 }
-const RACK2 = `<g class="sc-rk" transform="translate(-4 -13)"><g><path d="M24 74H92" stroke="#4d5a7c" stroke-width="5"/><path d="M36 74V80M56 74V80M80 74V80" stroke="#4d5a7c" stroke-width="2.500"/>
+const RACKL = `<g><path d="M24 74H92" stroke="#4d5a7c" stroke-width="5"/><path d="M36 74V80M56 74V80M80 74V80" stroke="#4d5a7c" stroke-width="2.500"/>
   <g class="hm2"><path d="M80 84V120" stroke="#6b4a38" stroke-width="5"/><path d="M69 80H89L94 84V91L89 94H69Z" fill="#5d6b8d"/><path d="M71 82.500H88" stroke="#8a99bb" stroke-width="2"/></g>
-  <path d="M51 119C51 106 60 101 60 91C60 86 58 83 56 80M61 119C61 106 52 101 52 91C52 86 54 83 56 80" stroke="#5d6b8d" stroke-width="3.400"/><path d="M36 82V119" stroke="#5d6b8d" stroke-width="3.400"/><path d="M36 82a4 4 0 1 0 .1 0M31 119h10" stroke="#5d6b8d" stroke-width="3"/></g>
+  <path d="M51 119C51 106 60 101 60 91C60 86 58 83 56 80M61 119C61 106 52 101 52 91C52 86 54 83 56 80" stroke="#5d6b8d" stroke-width="3.400"/><path d="M36 82V119" stroke="#5d6b8d" stroke-width="3.400"/><path d="M36 82a4 4 0 1 0 .1 0M31 119h10" stroke="#5d6b8d" stroke-width="3"/></g>`;   // 왼쪽 벽에 걸린 연장
+const RACK2 = `<g class="sc-rk" transform="translate(-4 -13)">${RACKL}
   <g><path d="M288 74H350" stroke="#4d5a7c" stroke-width="5"/><path d="M300 74V84M338 74V84" stroke="#4d5a7c" stroke-width="2"/><path d="M300 84L311 104H289Z" stroke="#5d6b8d" stroke-width="3" fill="#2a3452"/><path d="M338 84l10 5.800v11.600l-10 5.800-10-5.800V89.800z" stroke="#5d6b8d" stroke-width="3" fill="#2a3452"/></g></g>`;
 const ARCHS = (() => {                      // 아치 돌 20개: 왼쪽 아래에서 시작해 한 바퀴. 안쪽 반지름 62, 바깥 80, 10강마다 조금 두껍게
   const cx = 187, cy = 98, L = [], legs = 3, n = 14, g = .9;
@@ -1942,10 +1943,10 @@ const ARCHS = (() => {                      // 아치 돌 20개: 왼쪽 아래�
   for (let i = legs - 1; i >= 0; i--) L.push(leg(1, i));
   return L;
 })();
-function archHtml(lit) {
+function archHtml(lit, was = 0) {          // was: 이만큼 켜져 있던 돌이 꺼진 자국 (무기 교체의 강화 −10)
   const HD = 'M92 154V66C92 54 104 34 118 22L126 0H248L256 22C270 34 282 54 282 66V154Z';
   return `<path fill="#262f4c" d="${HD}"/><path fill="#2f3a5b" d="M126 0H248L250.500 7H123.500Z"/><g fill="#2f3a5b">${BRK([[136, 10, 20], [214, 10, 22], [98, 72, 9], [267, 84, 9]])}</g><path fill="url(#scA)" d="M0 0H374V182H0Z"/>
-    <path fill="#0f1424" d="M103 154V98A84 84 0 0 1 271 98V154Z"/>${ARCHS.map((d, i) => `<path class="sc-st${i < lit ? ' on' : ''}" d="${d}"/>`).join('')}
+    <path fill="#0f1424" d="M103 154V98A84 84 0 0 1 271 98V154Z"/>${ARCHS.map((d, i) => `<path class="sc-st${i < lit ? ' on' : i < was ? ' was' : ''}" d="${d}"/>`).join('')}
     <path fill="url(#scI)" d="M127 154V98A60 60 0 0 1 247 98V154Z"/><g class="sc-fr"><path class="fl1" fill="#e8702a" d="${FIRE[0]}"/><path class="fl2" fill="#ffc65c" d="${FIRE[1]}"/></g><g class="sc-em">${[[142, 104], [160, 88], [214, 92], [232, 108], [198, 78], [175, 70]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1.2 + i % 3 * .4}" style="--i:${i}"/>`).join('')}</g>`;
 }
 const ANVIL2 = `<path fill="#5a3d30" d="M134 163H240V182H134Z"/><path fill="#7a5340" d="M134 163H240V168H134Z"/><path fill="#46526f" d="M134 172H240V177H134Z"/><g transform="translate(187 114) scale(.87) translate(-183 -114)"><path fill="#66749a" stroke="#0c101c" stroke-width="7" d="${ANVP}"/><path fill="#66749a" d="${ANVP}"/>
@@ -2125,9 +2126,9 @@ function evoFly(k, j) {
   d.firstChild.animate([{ opacity: 0 }, { opacity: .5, offset: .24 }, { opacity: 1, offset: .7 }, { opacity: 1 }], { duration: 620, fill: 'forwards' });
   setTimeout(() => d.remove(), 640);
 }
-// 무기 교체 창 (T13f): 바꿀 종류를 누르고 '교체한다'. 지금 종류는 같은 자리에 흐리게 (고를 수 없음)
-// 집중 (T47g): 거래 뒤 사라질 무기를 고르는 창. 고르고 한 번 더 눌러야 (버리기처럼 두 번)
-let fcSel = -1;
+// 집중 거래에서 고른 무기 칸 (fcHtml)
+let fcSel = -1, fcAn = 0;                    // fcAn: 고른 때 (연출)
+let swAn = 0, swA1 = false;                  // 교체 창: 고른 때, 처음 고른 것인가 (지금 무기가 모루에서 내려오는 것은 처음 한 번만)
 // 제조한 파츠를 보여 준다 (바로 제조, 설계 도면에서 고른 뒤)
 function crafted(r) {
   Snd.play('gen');
@@ -2176,24 +2177,64 @@ function crMake() {   // 종이가 말린 뒤 만든다
   if (!w || RM.matches) return done();
   crGo = true; w.classList.remove('in'); w.classList.add('go'); Snd.play('tap'); setTimeout(done, 340);
 }
+const miniPart = (p, cls = '') => p ? `<i class="mpt g${p.g}${p.fl ? ' fl' : ''}${cls}">${partIcon(p.id, 14)}</i>` : '<i class="mpt no"></i>';   // 무기 옆에 붙는 작은 파츠 그림
+const miniParts = (w, bad) => `<span class="mpts">${w.parts.map((p) => miniPart(p, p && bad && bad(p) ? ' bad' : '')).join('')}</span>`;
+/* ---------- 집중 거래: 보낼 무기 고르기 (T47g, 다시 그림 T73e) ----------
+   천칭의 거래(pactHtml)에 이어지는 창이라 같은 어둠과 금빛 천칭 앞이다. 고른 무기가 왼쪽 접시(치르는 것)에, 돌려받는 재화와 파츠가 오른쪽 접시에 놓인다.
+   아래는 지금의 무기 칸 다섯(누르는 곳, 자리는 늘 그대로)과 보낸 뒤의 칸. 둘을 잇는 금실이 오른쪽 무기가 한 칸씩 당겨지는 것을 보여 준다. 고르고 한 번 더 눌러야 보낸다 */
+function fcScale(w, parts) {
+  const gold = '#c9a55c', hi = '#e2c98a', ink = '#0c0a0e', cx = 181, xs = [88, 274], a = w ? -EMB_TILT : 0, from = embA; embA = a;
+  const rot = (deg) => `transform:rotate(${deg}deg)`;
+  const pan = (x, inner) => `<g class="pan" transform="translate(${x} 20)"><g data-to="${rot(-a)}" style="${rot(-from)}"><path d="M0 0L-40 66M0 0L40 66"/>${inner}<path d="M-42 66H42C36 76 20 80 0 80S-36 76 -42 66Z" fill="#2c241c" stroke="${ink}" stroke-width="4"/><path d="M-42 66H42C36 76 20 80 0 80S-36 76 -42 66Z" fill="#3a2f22" stroke="${gold}" stroke-width="1.600"/><path d="M-38 68.600H38" stroke="${hi}" stroke-width="1.200" stroke-opacity=".55"/></g></g>`;
+  const gem = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" stroke-linejoin="round"><path d="M0 -10L8.500 0L0 10L-8.500 0Z" fill="${ink}" stroke="${ink}" stroke-width="4"/><path d="M0 -10L8.500 0L0 10L-8.500 0Z" fill="#ffc83d"/><path d="M0 -10L8.500 0L0 10Z" fill="#d9912a"/><path d="M-1.500 -6L-5.500 -.5" stroke="#fff1c4" stroke-width="1.600"/></g>`;
+  const tile = (p, x, y) => `<g transform="translate(${x} ${y})"><rect x="0" y="-18" width="18" height="18" rx="3.500" fill="${ink}" stroke="${ink}" stroke-width="3.500"/><rect x="0" y="-18" width="18" height="18" rx="3.500" fill="var(--g${p.g})" fill-opacity=".26" stroke="var(--g${p.g})" stroke-width="1.400"/><g style="color:var(--g${p.g})">${partIcon(p.id, 13).replace('<svg ', '<svg x="2.500" y="-15.500" ')}</g></g>`;
+  const at = parts.length === 1 ? [[13, 65]] : [[3, 65], [22, 65], [12.500, 46]];
+  const got = w ? `<g class="fc-got">${parts.map((p, i) => tile(p, at[i][0], at[i][1])).join('')}<g transform="translate(${parts.length ? -19 : 0} 0)">${gem(0, 41, 1)}${gem(-10, 55, 1)}${gem(10, 55, 1)}</g></g>` : '';
+  const go = w ? `<g class="fc-go"><g transform="translate(${(-187 * 0.8).toFixed(1)} ${(65 - 113 * 0.8).toFixed(1)}) scale(.8)">${sceneW(w.type, evN(w))}</g></g>` : '';
+  return `<svg class="pv-emb" viewBox="0 0 362 114" width="100%" fill="none" stroke="${gold}" stroke-width="1.200" stroke-linecap="round" aria-hidden="true">
+    <path d="M${cx} 20V8M${cx - 8} 8h16"/><circle cx="${cx}" cy="5" r="3.200" fill="${gold}" stroke="none"/>
+    <g class="beam" data-to="${rot(a)}" style="transform-origin:${cx}px 20px;${rot(from)}"><path d="M${xs[0]} 20H${xs[1]}"/>${xs.map((x) => `<circle cx="${x}" cy="20" r="2.600" fill="${gold}"/>`).join('')}${pan(xs[0], go)}${pan(xs[1], got)}</g></svg>`;
+}
 function fcHtml() {
-  const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null;
-  return `<div class="modal evom swm"><h2>집중</h2><p class="dim">사라질 무기를 고르세요</p>
-    <div class="sw-grid fc-grid">${S.slots.map((x, k) => x ? `<button type="button" class="sw-t${k === fcSel ? ' on' : ''}" data-fcw="${k}" style="--wc:${C.WEAPONS[x.type].color}">${icon(x.type, 28, evN(x))}<small>${C.WEAPONS[x.type].name} ${lvTxt(x)}</small></button>` : '').join('')}</div>
-    <ul class="evo-list"><li>파츠는 인벤토리로, 강화에 쓴 재화의 ${Math.round(C.PACT.focusBack * 100)}%${w ? ` <b>◆ ${fmtInt(C.upSpent(w))}</b>` : ''}는 돌려받습니다</li><li>오른쪽 무기가 한 칸씩 당겨집니다</li></ul>
-    <div class="d-acts"><button type="button" class="btn primary${w ? '' : ' off'}" data-act="fcOk"${w ? '' : ' disabled'}>${w ? C.WEAPONS[w.type].name + ' 보내기' : '무기를 고르세요'}</button></div></div>`;
+  const S = C.S, w = fcSel >= 0 ? S.slots[fcSel] : null, parts = w ? w.parts.filter(Boolean) : [];
+  const over = Math.max(0, parts.length - S.inv.filter((x) => !x).length), last = S.slots.length - 1, nm = (x) => C.WEAPONS[x.type].name;
+  const pt = over ? `<i class="no">자리가 없는 파츠 ${over}개는 게이지로</i>` : `<i>${w && !parts.length ? '달린 파츠 없음' : `파츠${w ? ` ${parts.length}개` : ''}는 인벤토리로`}</i>`;
+  const now = S.slots.map((x, k) => x ? `<button type="button" class="fc-c${k === fcSel ? ' on' : ''}" data-fcw="${k}" aria-pressed="${k === fcSel}" style="--wc:${WC0[x.type]}">${augWho({}, x, 30)}<small>${nm(x)}</small><b>${lvTxt(x)}</b>${miniParts(x)}</button>` : '<span class="fc-c no"></span>').join('');
+  const aft = S.slots.map((_, k) => {         // 보낸 뒤: 고른 칸부터 오른쪽은 한 칸씩 당겨지고 마지막 칸은 닫힌다
+    if (k === last) return `<span class="fc-a x"><svg viewBox="0 0 24 24" width="20" height="20" ${SVG_ATTR}><path d="M5 5l14 14M19 5L5 19"/></svg></span>`;
+    const x = w ? S.slots[k < fcSel ? k : k + 1] : null;
+    return x ? `<span class="fc-a${k >= fcSel ? ' mv' : ''}" style="--wc:${WC0[x.type]}"><span>${augWho({}, x, 24)}<b>${lvTxt(x)}</b></span></span>` : '<span class="fc-a no"></span>';
+  }).join('');
+  const th = w ? S.slots.map((x, k) => { const q = k < fcSel ? k : k - 1; return !x || k === fcSel ? '' : `<path d="M${k + 0.5} 0C${k + 0.5} .55 ${q + 0.5} .45 ${q + 0.5} 1"/>`; }).join('') : '';
+  return `<div class="pv fcv${performance.now() - fcAn < 500 ? ' an' : ''}">
+    <div class="fc-sc">${fcScale(w, parts)}<h2 class="pv-title">집중</h2>
+      <div class="fc-cap"><span class="cost"><small>치르는 것</small><b>${w ? `${nm(w)} ${lvTxt(w)}` : '무기 하나'}</b><i>무기 칸 하나</i></span><span class="gain"><small>돌려받는 것</small><b>${w ? '◆ ' + fmtInt(C.upSpent(w)) : '재화와 파츠'}</b><i>강화에 쓴 재화의 ${Math.round(C.PACT.focusBack * 100)}%</i>${pt}</span></div></div>
+    <p class="pv-sub">사라질 무기를 고르세요</p>
+    <div class="fc-row">${now}</div>
+    <svg class="fc-th" viewBox="0 0 5 1" preserveAspectRatio="none" aria-hidden="true">${th}</svg>
+    <div class="fc-row af">${aft}</div>
+    <p class="fc-up">${fxHtml(C.PACTS.focus.up, 'line', null, false)}</p>
+    <div class="pv-acts"><button type="button" class="pv-ok${w ? '' : ' off'}" data-act="fcOk"${w ? '' : ' disabled'}>${w ? nm(w) + ' 보내기' : '무기를 고르세요'}</button></div></div>`;
+}
+/* ---------- 무기 교체 (T13f, 다시 그림 T73e) ----------
+   대장간 장면이 그대로 이어진다. 고르면 새 무기가 모루에 오르고, 지금 무기는 옆의 작업대로 내려오며, 깎인 강화만큼 아치 돌이 꺼진다.
+   아래는 고를 무기 · 고른 무기의 카드(이 무기 칸에서 본 공격 사거리, 지금 무기와 견준 능력 막대) · 달라지는 것 세 칸 · 버튼.
+   고르기 전에는 지금 무기의 카드를 보여 주므로 무엇을 골라도 자리가 그대로다 */
+const swBad = (t) => (p) => !C.partOn(p.id, t) || (!!C.PARTS[p.id].area && !(C.WEAPONS[t].cap && !C.WEAPONS[t].capSk));   // 새 무기에는 안 맞는 파츠 (다는 것은 그대로지만 듣지 않는다)
+function swScene(w, t) {
+  const tb = `<path fill="#6b4635" stroke="#0c101c" stroke-width="4.500" d="M302 137H310V163H302ZM344 137H352V163H344Z"/><path fill="#6b4635" d="M302 137H310V163H302ZM344 137H352V163H344Z"/><path stroke="#6b4635" stroke-width="3.500" d="M310 151H344"/><path fill="#a87350" stroke="#0c101c" stroke-width="4.500" d="M294 130H360V138H294Z"/><path fill="#a87350" d="M294 130H360V138H294Z"/><path fill="#cf9a6e" d="M294 130H360V133H294Z"/>`;   // 옆의 작업대
+  const old = t ? `<g class="sw-old"><g transform="translate(${(327 - 187 * 0.76).toFixed(1)} ${(128.5 - 113 * 0.76).toFixed(1)}) scale(.76)">${sceneW(w.type)}</g></g>` : '';
+  return forgeRoom(archHtml(litOf(t ? w.lv - C.SWAP.loss : w.lv), litOf(w.lv)), `<g class="sc-rk" transform="translate(-4 -13)">${RACKL}</g>${tb}${old}${ANVIL2}<g class="sw-new">${sceneW(t || w.type)}</g>`);
 }
 function swHtml() {
-  const w = C.S.slots[swK], d = C.WEAPONS[w.type], c = C.canSwap(swK, swT), nd = swT ? C.WEAPONS[swT] : null;
-  const lv = w.lv - C.SWAP.loss, ok = !!nd && c.ok, short = c.reason === 'gold';
-  return `<div class="modal evom swm"><h2>무기 교체</h2>
-    <div class="evo-w"><span class="evo-ic" style="--wc:${d.color}">${icon(w.type, 40)}</span><span class="evo-arr">${ARROW}</span><span class="evo-ic${nd ? ' on' : ' q'}"${nd ? ` style="--wc:${nd.color}"` : ''}>${nd ? icon(swT, 40) : '?'}</span>
-      <div class="evo-nm"><b style="color:${nd ? nd.color : 'var(--dim)'}">${nd ? nd.name : '무기를 고르세요'}</b><span>+${w.lv} → +${lv}</span>${nd ? `<span>${ROLE_LINE[swT]}</span>` : ''}</div></div>
-    <div class="sw-grid">${C.WEAPON_IDS.map(t => `<button type="button" class="sw-t${t === swT ? ' on' : ''}" data-swt="${t}" style="--wc:${C.WEAPONS[t].color}"${t === w.type ? ' disabled' : ''}>${icon(t, 28)}<small>${t === w.type ? '지금 무기' : C.WEAPONS[t].name}</small></button>`).join('')}</div>
-    <div class="evo-cost${short ? ' short' : ''}"><i class="gem">◆</i><b>비용 ${fmtInt(c.cost)}</b><span>보유 <b>${fmtInt(c.have)}</b></span></div>
-    <ul class="evo-list"><li>강화 −${C.SWAP.loss}, 파츠는 그대로</li><li>기존 증강은 사라지고, 새 증강을 선택하게 됩니다</li></ul>
-    ${short ? `<p class="warn">◆ ${fmtInt(c.cost - c.have)} 모자랍니다.</p>` : ''}
-    <div class="d-acts two"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="swOk"${ok ? '' : ' disabled'}>교체한다</button><button type="button" class="btn" data-act="swClose">닫기</button></div></div>`;
+  const S = C.S, w = S.slots[swK], c = C.canSwap(swK, swT), t = swT || w.type, d = C.WEAPONS[t], lv = w.lv - C.SWAP.loss, ok = !!swT && c.ok, short = c.have < c.cost;
+  const bad = swT ? swBad(swT) : null, nb = bad ? w.parts.filter((p) => p && bad(p)).length : 0, n = Math.floor(lv / C.CFG.augEvery), an = performance.now() - swAn < 500;
+  return `<div class="modal swm${an ? ' an' + (swA1 ? ' an1' : '') : ''}" style="--wc:${d.color}">
+    <div class="scn fgs" style="--sc:${WC0[t]}">${swScene(w, swT)}<div class="wm-head"><span class="nm">무기 교체</span><span class="sc-g">◆ ${fmtInt(c.have)}</span><button type="button" class="x" data-act="swClose">뒤로</button></div>${sceneName(d.name, '+' + (swT ? lv : w.lv))}</div>
+    <div class="sw-g">${C.WEAPON_IDS.filter((x) => x !== w.type).map((x) => `<button type="button" class="sw-t${x === swT ? ' on' : ''}" data-swt="${x}" aria-pressed="${x === swT}" style="--wc:${C.WEAPONS[x].color}">${icon(x, 28)}<small>${C.WEAPONS[x].name}</small></button>`).join('')}</div>
+    <div class="hwc"><div class="hwb">${wRangeSvg(t, swK, S.slots)}<div class="hwd"><div class="hwt"><b>${d.name}</b>${swT ? '' : '<small>지금 무기</small>'}</div><p>${PICK_DESC[t]}</p>${wStatCmp(t, swK, w.type)}</div></div></div>
+    <div class="sw-ch"><div><small>강화 <em>−${C.SWAP.loss}</em></small><b>+${w.lv} → +${lv}</b></div><div><small${nb ? ' class="dn"' : ''}>${nb ? `파츠 ${nb}개는 안 맞음` : '파츠는 그대로'}</small>${miniParts(w, bad)}</div><div><small>증강은 새로 고르기</small><span class="sw-em">${augEmblem(w.augs, 19)}${ARROW}${augEmblem([null, null, null], 19)}<b>${n}번</b></span></div></div>
+    <button type="button" class="btn primary sw-ok${ok ? '' : short ? ' short' : ' off'}" data-act="swOk"${ok ? '' : ' disabled'}><span class="fl">${swT ? euRo(d.name) + ' 교체' : '무기를 고르세요'}</span><span class="fv"><small>${short ? `◆ ${fmtInt(c.cost - c.have)} 모자랍니다` : '비용'}</small><b>◆ ${fmtInt(c.cost)}</b></span></button></div>`;
 }
 /* ---------- 스킬 그림 ---------- */
 // 파츠 그림과 같은 화풍(24x24, 선 굵기 1.8). 같은 줄의 세 노드는 같은 소재가 발전한다. 색은 CSS 가 정한다(currentColor)
@@ -3178,35 +3219,38 @@ function helpBoardSvg(cs) {
   const w = X(N - 1) + cs, h = Y(R - 1) + cs;
   return `<svg class="hboard" viewBox="-1 -1 ${w + 2} ${h + 2}" width="${w + 2}" height="${h + 2}" aria-hidden="true">${s}</svg>`;
 }
-// 무기의 공격 사거리 그림: 전장 5레인과 무기 칸, 이 무기(가운데 칸)가 닿는 곳과 공격 모양
-function wRangeSvg(t) {
-  const d = C.WEAPONS[t], c = d.color, FH = 104, B = FH - 1;
+// 무기의 공격 사거리 그림: 전장 5레인과 무기 칸, 이 무기가 닿는 곳과 공격 모양. k: 몇 번 칸에서 보나 (보통 가운데), ws: 다른 칸에 옅게 보일 무기들 (교체 창)
+// 그림은 가운데 칸으로 그려 두고 그 칸으로 옮긴다 (오른쪽 두 칸은 거울로 뒤집어 전장 안쪽을 보게). 전장 밖으로 나간 곳은 잘린다
+function wRangeSvg(t, k = 2, ws = null) {
+  const d = C.WEAPONS[t], c = d.color, FH = 104, B = FH - 1, dx = (k - 2) * 20, inF = (x) => { const X = (k > 2 ? 100 - x : x) + dx; return X > 3 && X < 97; };
   const en = (x, y, sz, k) => { sz = sz || 7; k = ECOL[k || 'basic']; return `<rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" fill="${k}" fill-opacity=".24" stroke="${k}" stroke-width="1.4"/>`; };
   const ln = (p, w, o, da) => `<path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"${da ? ` stroke-dasharray="${da}"` : ''}/>`;
   const L = d.lanes >= 5 ? [0, 5] : d.lanes === 1 ? [1, 4] : [2, 3], top = FH * (1 - (d.range || 0));
   let s = `<rect class="hfd" x="0" y="0" width="100" height="${FH}"/>` + [20, 40, 60, 80].map(x => `<path class="hlnd" d="M${x} 0V${FH}"/>`).join('');
   const area = `fill="${c}" fill-opacity=".13" stroke="${c}" stroke-opacity=".6" stroke-width="1" stroke-dasharray="3 2"`;
   const z = d.zone, zr = d.radius ? d.radius / 5 : z && z.r ? z.r * 20 : 0;   // 사거리 모양 (T42): 레인 20칸 = 100, 원은 무기 자리 중심
-  s += zr ? `<path d="M${50 - zr} ${FH}A${zr} ${zr} 0 0 1 ${50 + zr} ${FH}Z" ${area}/>`
+  let ar = zr ? `<path d="M${50 - zr} ${FH}A${zr} ${zr} 0 0 1 ${50 + zr} ${FH}Z" ${area}/>`
     : z ? `<rect x="${50 - z.hw * 20 + 1}" y="${(z.h ? FH - z.h * 20 : z.rg ? top : 0) + 1}" width="${z.hw * 40 - 2}" height="${(z.h ? z.h * 20 : z.rg ? FH - top : FH) - 1}" ${area}/>`
     : `<rect x="${L[0] * 20 + 1}" y="${top + 1}" width="${(L[1] - L[0]) * 20 - 2}" height="${FH - top - 1}" ${area}/>`;
   let fx = '';
   switch (t) {
     case 'blaster': fx = [96, 86, 76, 67].map((y, i) => `<circle cx="50" cy="${y}" r="${1.4 + i * 0.2}" fill="${c}" opacity="${0.35 + i * 0.2}"/>`).join('') + en(50, 58) + en(50, 34); break;
-    case 'shotgun': fx = [[31, 74], [50, 66], [70, 80]].map(([x, y]) => ln(`M50 ${B}L${x + (50 - x) * 0.12} ${y + (B - y) * 0.12}`, 1.6, 0.8, '2.5 3')).join('') + en(31, 74) + en(50, 66) + en(70, 80); break;
+    case 'shotgun': fx = [[31, 74], [50, 66], [70, 80]].filter(([x]) => inF(x)).map(([x, y]) => ln(`M50 ${B}L${x + (50 - x) * 0.12} ${y + (B - y) * 0.12}`, 1.6, 0.8, '2.5 3')).join('') + en(31, 74) + en(50, 66) + en(70, 80); break;
     case 'laser': fx = ln(`M50 ${B}V${top + 2}`, 5, 0.3) + ln(`M50 ${B}V${top + 2}`, 1.5, 0.95) + en(50, 82) + en(50, 58) + en(50, 34); break;
     case 'pulse': fx = ln(`M36 ${FH}A14 14 0 0 1 64 ${FH}`, 1.5, 0.55) + ln(`M28.5 ${FH}A21.5 21.5 0 0 1 71.5 ${FH}`, 1.2, 0.3) + en(40, 90) + en(61, 86) + en(50, 44); break;
     case 'mortar': fx = ln(`M50 ${B}Q57 52 69 81`, 1.4, 0.75, '2.5 3') + `<circle cx="70" cy="84" r="${d.blast / 5}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"/>` + en(70, 84) + en(77, 91) + en(30, 52) + en(50, 28); break;
-    case 'tesla': fx = ln(`M50 ${B}L47 95L53 90L50 82`, 1.5, 0.9) + ln('M50 82L44 78L40 70L32 66', 1.4, 0.8) + ln('M50 82L58 74L61 66L68 60', 1.4, 0.8) + en(50, 82) + en(32, 66) + en(68, 60); break;
+    case 'tesla': fx = ln(`M50 ${B}L47 95L53 90L50 82`, 1.5, 0.9) + (inF(32) ? ln('M50 82L44 78L40 70L32 66', 1.4, 0.8) + en(32, 66) : '') + ln('M50 82L58 74L61 66L68 60', 1.4, 0.8) + en(50, 82) + en(68, 60); break;
     case 'rail': fx = ln(`M50 ${B}L58 30`, 1.2, 0.95) + `<circle cx="58" cy="30" r="9.5" fill="none" stroke="${c}" stroke-width="1.1" stroke-opacity=".8"/>` + ln('M58 18v5M58 37v5M46 30h5M65 30h5', 1.1, 0.8) + en(30, 82) + en(72, 70) + en(28, 44) + en(58, 30, 12, 'heavy'); break;
-    case 'acid': fx = [[27, 62, 11, 5], [67, 36, 10, 4.5], [55, 84, 12, 5]].map(([x, y, rx, ry]) => ln(`M50 ${B}Q${(50 + x) / 2 - 8} ${(B + y) / 2 - 14} ${x} ${y - 2}`, 1, 0.45, '1.5 3') + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`).join('') + en(27, 61) + en(55, 83) + en(76, 66); break;
-    case 'blade': { const th = d.radius * C.BLD.thL / 5, w = C.BLD.thW / 5; s += `<path d="M${50 - w} ${FH - zr + 0.6}V${FH - th}H${50 + w}V${FH - zr + 0.6}" ${area}/>`;   // 찌르기: 정면 레인을 따라 길게
+    case 'acid': fx = [[27, 62, 11, 5], [67, 36, 10, 4.5], [55, 84, 12, 5]].filter(([x]) => inF(x)).map(([x, y, rx, ry]) => ln(`M50 ${B}Q${(50 + x) / 2 - 8} ${(B + y) / 2 - 14} ${x} ${y - 2}`, 1, 0.45, '1.5 3') + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`).join('') + en(27, 61) + en(55, 83) + en(76, 66); break;
+    case 'blade': { const th = d.radius * C.BLD.thL / 5, w = C.BLD.thW / 5; ar += `<path d="M${50 - w} ${FH - zr + 0.6}V${FH - th}H${50 + w}V${FH - zr + 0.6}" ${area}/>`;   // 찌르기: 정면 레인을 따라 길게
       fx = `<path d="M74 91A26 26 0 0 0 26 91A30 30 0 0 1 74 91Z" fill="${c}" fill-opacity=".7"/><path d="M50 ${FH - th + 3}L52.200 ${FH - 34}H47.800Z" fill="${c}" fill-opacity=".85"/>` + en(33, 88) + en(66, 86) + en(50, 58); break; }
     case 'drone': fx = ln(`M50 ${B}C50 84 58 80 70 77`, 1.3, 0.6, '2.5 3') + ln('M75 65L79 53', 1.5, 0.95) + `<g transform="translate(63 63)">${icon(t, 19)}</g>` + en(81, 47) + en(30, 40) + en(52, 33); break;
     case 'cloud': { const w = d.blast / 5, x = 62, y = 38, h = w * C.CLD.len; fx = `<path d="M${x - w} ${y}V${y + h - 4}Q${x} ${y + h + 4} ${x + w} ${y + h - 4}V${y}Z" fill="${c}" fill-opacity=".2"/>` + ln([-9, -4.5, 0, 4.5, 9].map((q, i) => `M${x + q + 1} ${y + 7 + i % 2 * 4}l-1.500 4M${x + q} ${y + 17 + i % 3 * 2}l-1.500 4`).join(''), 1.1, 0.85)
       + `<g transform="translate(${x - 15.6} ${y - 14}) scale(1.300)"><path d="${CLDP}" fill="var(--panel)"/><path d="${CLDP}" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="1.100"/></g>` + ln(`M50 ${B}Q40 70 48 44`, 1, 0.45, '1.5 3') + en(55, 56) + en(67, 61) + en(62, 50) + en(24, 72); break; }   // 구름: 전장을 떠다님
   }
-  s += fx + `<path class="hbl0" d="M0 ${FH}H100"/>` + [0, 1, 2, 3, 4].map(i => `<rect class="hbs" x="${i * 20 + 2}" y="${FH + 4}" width="16" height="16" rx="3"${i === 2 ? ` style="stroke:${c}"` : ''}/>`).join('') + icon(t, 12).replace('<svg ', `<svg x="44" y="${FH + 6}" `);
+  const all = d.lanes >= 5 && !z;   // 전장 전체를 떠다니는 무기의 사거리는 칸과 상관없다
+  s += k === 2 ? ar + fx : `<svg width="100" height="${FH}">${all ? ar : ''}<g transform="translate(${k > 2 ? 100 + dx : dx} 0)${k > 2 ? ' scale(-1 1)' : ''}">${all ? '' : ar}${fx}</g></svg>`;
+  s += `<path class="hbl0" d="M0 ${FH}H100"/>` + [0, 1, 2, 3, 4].map(i => `<rect class="hbs" x="${i * 20 + 2}" y="${FH + 4}" width="16" height="16" rx="3"${i === k ? ` style="stroke:${c}"` : ''}/>` + (ws && ws[i] && i !== k ? icon(ws[i].type, 11, evN(ws[i])).replace('<svg ', `<svg x="${i * 20 + 4.5}" y="${FH + 6.5}" opacity=".45" `) : '')).join('') + icon(t, 12).replace('<svg ', `<svg x="${44 + dx}" y="${FH + 6}" `);
   return `<svg class="hrng" viewBox="-1 -1 102 ${FH + 22}" width="102" height="${FH + 22}" aria-hidden="true">${s}</svg>`;
 }
 // 무기마다 다르게 듣는 것: 파츠 설명에는 적지 않고 여기에만 (사용자 2026-12-23)
@@ -3314,14 +3358,26 @@ const PICK_DESC = { blaster: '가장 가까운 적 하나에게 탄환을 빠르
 /* 능력 막대 (0~5칸): 무기의 느낌만 대략. 손으로 적지 않고 core 의 기본 수치에서 계산해 밸런스를 바꾸면 따라간다 (지원만 표)
    공격력 = 한 번 맞을 때의 피해(로그, 펄스는 적 3명에게 몰린 값), 공격 속도 = 1/간격(로그), 사거리 = 가운데 칸에서 전장의 얼마를 노리나(넓이의 제곱근), 다수 공격 = 공격 한 번에 맞는 적 수(로그), 지원 = 다른 무기를 돕는 힘 */
 const PICK_SUP = { acid: 5 };
-function wStats(t) {
+// 무기 칸 k 에서 노리는 곳이 가운데 칸의 몇 배인가 (가장자리 칸은 전장 밖으로 잘린다)
+function wCut(t, k) {
+  const d = C.WEAPONS[t], z = d.zone, r = d.radius ? d.radius / 100 : z && z.r, hw = z && z.hw ? z.hw : d.lanes + 0.5, at = (x) => r ? Math.sqrt(Math.max(0, r * r - x * x)) : Math.abs(x) <= hw ? 1 : 0;
+  const sum = (j) => { let v = 0; for (let x = 0.025; x < 5; x += 0.05) v += at(x - j - 0.5); return v; };
+  return k === 2 ? 1 : sum(k) / sum(2);
+}
+function wStats(t, k = 2) {
   const d = C.WEAPONS[t], lg = (v, lo, hi) => Math.max(1, Math.min(5, Math.round(1 + 4 * Math.log(v / lo) / Math.log(hi / lo)))), A = 500 * 520, z = d.zone;   // 전장 폭 500, 높이는 기준 520
   const n = t === 'shotgun' ? 1 + 2 * d.lanes : d.chain ? 1 + d.chain : d.cap && !d.capSk ? d.cap : 1;
   const half = (r) => Math.PI / 2 * r * r, a = d.radius ? half(d.radius) + (t === 'blade' ? 2 * C.BLD.thW * d.radius * (C.BLD.thL - 1) : 0)
     : z && z.r ? half(z.r * 100) : z ? z.hw * 200 * (z.h ? z.h * 100 : (z.rg ? d.range : 1) * 520) : Math.min(5, 1 + 2 * d.lanes) * 100 * d.range * 520;
-  return [['공격력', lg(d.dmg * (t === 'pulse' ? Math.pow(C.PULSE_FOC.n0 / 3, C.PULSE_FOC.k) : 1), 4, 62)], ['공격 속도', lg(1 / d.cd, 0.5, 1 / 0.45)], ['사거리', Math.max(1, Math.min(5, Math.round(5 * Math.sqrt(a / A))))], ['다수 공격', lg(n, 1, 8)], ['지원', PICK_SUP[t] || 0]];
+  return [['공격력', lg(d.dmg * (t === 'pulse' ? Math.pow(C.PULSE_FOC.n0 / 3, C.PULSE_FOC.k) : 1), 4, 62)], ['공격 속도', lg(1 / d.cd, 0.5, 1 / 0.45)], ['사거리', Math.max(1, Math.min(5, Math.round(5 * Math.sqrt(a / A * wCut(t, k)))))], ['다수 공격', lg(n, 1, 8)], ['지원', PICK_SUP[t] || 0]];
 }
 const wStatHtml = (t) => `<div class="wst">${wStats(t).map(([n, v]) => `<span>${n}</span><i role="img" aria-label="5칸 중 ${v}칸">${[1, 2, 3, 4, 5].map((k) => `<u${k <= v ? ' class="on"' : ''}></u>`).join('')}</i>`).join('')}</div>`;
+// 교체 창의 능력 막대: 무기 칸 k 기준. was(지금 무기)보다 늘고 주는 것은 막대 끝의 작은 화살표, 준 칸은 점선으로
+function wStatCmp(t, k, was) {
+  const old = was && was !== t ? wStats(was, k) : null;
+  return `<div class="wst cmpr">${wStats(t, k).map(([n, v], i) => { const o = old ? old[i][1] : v;
+    return `<span>${n}</span><i role="img" aria-label="5칸 중 ${v}칸${v === o ? '' : `, 지금 무기는 ${o}칸`}">${[1, 2, 3, 4, 5].map((q) => `<u${q <= v ? ' class="on"' : q <= o ? ' class="ls"' : ''}></u>`).join('')}</i><s class="${v > o ? 'up' : v < o ? 'dn' : ''}">${v > o ? '▲' : v < o ? '▼' : ''}</s>`; }).join('')}</div>`;
+}
 let pick = null;                            // { test: 테스트 게임, ws: 고른 무기(순서), f: 설명을 보는 무기 }
 function loadPick() {
   try { const a = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); if (Array.isArray(a)) return a.filter((t, i) => C.WEAPONS[t] && a.indexOf(t) === i).slice(0, C.LANES); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
@@ -6350,8 +6406,8 @@ $('#app').addEventListener('click', (ev) => {
   if (ds.wsel) { wantT = ds.wsel; Snd.play('tap'); renderOverlay(); return; }
   if (ds.want) { if (wantI >= 0) useItemAt(wantI, ds.want); return; }   // 보스 수배서
   if (ds.crp != null) { if (!S.crP || crGo) return; crSel = +ds.crp; Snd.play('tap'); crPaint(); return; }   // 설계 도면: 만들 파츠
-  if (ds.fcw != null) { if (!S.fcP) return; fcSel = +ds.fcw; Snd.play('tap'); renderOverlay(); return; }   // 집중: 사라질 무기 고르기
-  if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
+  if (ds.fcw != null) { if (!S.fcP) return; if (fcSel === +ds.fcw) return; fcSel = +ds.fcw; fcAn = performance.now(); Snd.play('tap'); renderOverlay(); return; }   // 집중: 사라질 무기 고르기
+  if (ds.swt) { if (swK < 0 || !S.slots[swK] || ds.swt === S.slots[swK].type) return; if (swT === ds.swt) return; swA1 = !swT; swAn = performance.now(); swT = ds.swt; Snd.play('tap'); renderOverlay(); return; }   // 교체 창의 무기 고르기
   if (swK >= 0) return;
   const open = fOpen() || skK >= 0 || evoK >= 0;
   if (ds.ft && fOpen() && skK < 0 && evoK < 0) {      // 대장간 탭
