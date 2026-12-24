@@ -1917,7 +1917,7 @@ function tmapTx(it) {
   const n = tmapNeed(it); return it.m === 'boss' ? `보스를 나타난 뒤 ${n}초 안에 쓰러뜨리면` : it.m === 'link' ? `한 무기에 블록을 ${n}개 이으면` : `${ANT.tmap.m.combo.t}초 안에 일반 적을 ${n}마리 쓰러뜨리면`;
 }
 const tmapBoss = () => S.enemies.reduce((a, e) => (!e.dead && e.boss && e.tm0 != null && !(a >= e.tm0) ? e.tm0 : a), null);   // 가장 늦게 나온 살아 있는 보스가 나타난 때
-function comboN() { const L = S.kl || [], from = Math.max(S.wt - ANT.tmap.m.combo.t, S.wave ? S.wave.t0 : 0); let n = 0; for (let i = L.length - 2; i >= 0 && L[i] >= from; i -= 2) n++; return n; }   // 처치 기록(tipLog)을 같이 씀
+function comboN() { const L = S.kl || [], from = Math.max(S.wt - ANT.tmap.m.combo.t, S.wave ? S.wave.t0 : 0); let n = 0; for (let i = L.length - 1; i >= 0 && L[i] >= from; i--) n++; return n; }   // 처치 기록(tipLog)을 같이 씀
 // 웨이브 중의 임무 상황 (화면용): [{ m, need, v 지금 값(보스는 남은 초, 안 나왔으면 null), best 이번 웨이브의 가장 좋은 값, out 이번 웨이브에는 끝남 }]
 function tmapSee() {
   if (!S || !S.prep || S.prep.phase !== 'wave' || !S.wave) return [];
@@ -2671,7 +2671,7 @@ function spawn(type, lane, x, y) {
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
     r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * (d.boss ? BAL.bossG : BAL.goldMul(tD())),
-    boss: !!d.boss, born: S.t, f0: -1, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
+    boss: !!d.boss, born: S.t, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
     fcB: null, fcN: 0, fcT: 0,   // 스킬: 초점 누적
   };
   e.x = Math.max(e.r * 0.7, Math.min(W - e.r * 0.7, e.x));
@@ -2891,6 +2891,7 @@ function appearBoss() {
   const p = S.pendingBoss; S.pendingBoss = null;
   const e = spawn(p.type, p.lane, p.x, p.y * H);
   if (p.wb != null) e.wb = p.wb;
+  if (S.prep && S.wave) S.wave.bA = S.wt;          // 배속 알려 주기: 마지막 보스가 나타난 때
   if (S.prep && invAt('tmap') >= 0) e.tm0 = S.t;   // 보물 지도 (T68f)
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
   if (p.hn) { e.hn = p.hn; if (S.wave) (S.wave.hbT = S.wave.hbT || []).push(p.type); }   // 사냥철: 순서와 이 웨이브에 나온 보스 종류
@@ -2969,7 +2970,7 @@ function kill(e, st) {
   if (e.dead) return;
   if (e.cr) { crateOpen(e); return; }        // 보급 상자: 처치가 아니다
   e.dead = true; S.kills++;
-  if (S.prep && !e.boss) tipLog(e);
+  if (S.prep && !e.boss) tipLog();
   if (S.prep && invAt('tmap') >= 0) tmapKill(e);   // 보물 지도 (T68f)
   if (st && st.w) st.w.kills = (st.w.kills || 0) + 1;
   if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
@@ -3008,6 +3009,7 @@ function kill(e, st) {
   }
   if (e.boss) {
     S.bossKills++;
+    if (S.prep && S.wave) S.wave.bK = S.wt;        // 배속 알려 주기: 마지막으로 보스가 쓰러진 때
     if (bs.bossHeal) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.bossHeal * healMul());   // 보스를 처치하면 체력 회복
     // 사냥철 (T47g, 사용자 2026-12-17): 앞의 두 보스는 보상 없음, 마지막 보스는 이 웨이브에 나온 보스 중 하나의 보스 파츠. 황금체·수배·천칭은 원래 보상 그대로
     const hn = e.hn && !e.gd && !e.wd && e.type !== 'scale' ? e.hn : 0, hL = PACT.huntAt.length;
@@ -3111,7 +3113,7 @@ function dot(e, amt, st) {
   if (e.gd && st && st.w && st.w.au) amt *= 1 + GOLD.blkDmg * st.w.au;   // 황금 블록이 이어진 무기
   if (st && st.w && st.w.au) { const md = bstats().moldD; if (md) amt *= 1 + md * st.w.au; }   // 만능 주형: 이어진 황금 블록마다 공격력
   if (ghW(st)) { ghostHeal(e, amt); return; }   // 망령 블록과 이어진 무기: 피해 대신 회복
-  credit(st, amt, e); e.hp -= amt; if (!(e.f0 >= 0)) e.f0 = S.t;   // f0: 처음 맞은 때 (배속 추천)
+  credit(st, amt, e); e.hp -= amt;
   if (S.ch) e.dmT = S.t;                                            // 마지막으로 피해를 받은 때 (도전 웨이브 재생)
   e.dAcc = (e.dAcc || 0) + amt;
   if (S.t - (e.dT || -1) >= 0.4 || e.hp <= 0) { fxNum(e.x + (rnd() - 0.5) * e.r, e.y - e.r * 0.2, e.dAcc, 2); e.dAcc = 0; e.dT = S.t; }
@@ -3199,7 +3201,7 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   }
   if (ghW(st)) { ghostHeal(e, d); return; }   // 망령 블록과 이어진 무기: 피해 대신 회복 (부가 효과, 폭발탄 없음)
   credit(st, d, e);
-  e.hp -= d; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
+  e.hp -= d; e.flash = 0.12;
   if (e.dmgMul === 0) immuneFx(e);
   if (S.ch) e.dmT = S.t;                                            // 마지막으로 피해를 받은 때 (도전 웨이브 재생)
   if (!noFx) {
@@ -4710,7 +4712,7 @@ function wsLand(s) {
     if (shBlock(e, st)) continue;
     if (e.dmgMul === 0) { immuneFx(e); continue; }   // 천칭 단단함
     const amt = e.maxHp * AC.wsP * (e.boss ? AC.wsB : 1);
-    credit(st, amt, e); e.hp -= amt; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
+    credit(st, amt, e); e.hp -= amt; e.flash = 0.12;
     fx({ k: 'wsh', d: 0.9, x: e.x, y: e.y, r: e.r, c: AC.col });
     fxNum(e.x, e.y - e.r * 0.2, amt, 1);
     if (e.hp <= 0) kill(e, st);
@@ -5870,7 +5872,7 @@ function step(dt) {
       if (!(dmg > 0)) continue;              // 방호막이 다 받음
       if (!(S.cheat && S.cheat.god)) S.hp = S.tut ? Math.max(1, S.hp - dmg) : S.hp - dmg;   // 테스트: 기지 무적. 튜토리얼: 1 아래로 안 내려감
       if (bs.alarm) S.alT = S.t + ALARM.t;   // 반격 경보 (T33m)
-      if (S.prep) S.lkW = S.wt;               // 배속 추천: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
+      if (S.prep) S.lkW = S.wt;               // 배속 알려 주기: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
       const d0 = S.wr ? S.wr.d : 0;
       if (S.wr && !S.wr.done) S.wr.d += dmg;  // 이번 웨이브 기록: 받은 피해
       if (S.pipe) jarBreak(e.x);               // 봉인된 항아리 (T68d)
@@ -6207,26 +6209,21 @@ const chalUp = (n) => CHAL.up * (1 - Math.exp(-n / CHAL.upK));
 function tD() { const n = S.prep ? Math.max(1, S.wn) : 0; return S.prep ? PREP.span * (n - 0.5 + (S.ch ? chalUp(n) : 0)) : S.t; }   // 도전 웨이브: 웨이브 n + chalUp(n) 것 (번호 표시는 n 그대로)
 function playT() { return S.t - (S.prep ? S.prep.rest : 0); }   // 기록의 플레이 시간: 정비 시간은 빼고 웨이브 중에 흐른 시간만 (사용자 결정 2026-11-29)
 const spawnT = () => S.prep ? (chHas('raid') ? CHAL.rush : PREP.spawnT) : CFG.waveSpawnT;   // 웨이브 하나에서 적이 나오는 시간 (도전 웨이브 급습은 짧다)
-// 배속 추천 (T13d, 연결 모드): 적이 쉽게 쓰러지는 동안 화면이 2배를 권한다. 웨이브 시계(S.wt, 게임 시간)로 재서 배속과 상관없고 난수를 쓰지 않는다.
-// 조건 둘 (사용자와 정함 2026-11-28, 같은 날 ②를 고쳤다): ① 최근 win 초 동안 기지 피해 없음 ② 그 동안 쓰러진 일반 적(보스, 상자 제외) 중 처음 맞고 hit 초 안에 쓰러진 적(한 방에 쓰러진 적 포함)이 n명 이상
-// ("맞으면 바로 쓰러진다" = 화력이 남는다. 사거리에 들기 전 시간은 세지 않으니 무기 사거리와 상관없다).
-// 재는 방법: 이번 웨이브 안의 최근 win 초만 보므로 웨이브 시작 win 초 뒤부터.
-// 다른 안(나타나서 쓰러지기까지, 무기가 노릴 적 없이 쉰 시간 비율, 헛쓴 피해 비율)은 사거리 짧은 팀·긴 팀·산성 팀 중 하나에서 갈리지 않았다 (docs/tasks.md 의 T13d).
-// show: 화면에 떠 있는 시간(초, 눌리지 않으면 사라지고 그 웨이브에는 다시 뜨지 않는다. ui spdSync)
-const SPD_TIP = { win: 20, n: 8, hit: 1, show: 10, keep: 64 };   // keep: 처치 기록을 남기는 수 (고리 배열)
-function tipLog(e) {   // 처치 기록: [웨이브 시각, 처음 맞고 쓰러지기까지] 를 이어 붙인 배열
+// 배속 알려 주기 (T80, 사용자 2026-12-25. 예전 '배속 추천' T13d 를 대신함): 배속을 한 번도 안 눌러 본 사람에게 여유가 있을 때 배속 버튼이 있다는 것을 알린다 (화면 ui spdSync).
+// 조건: 이번 웨이브에 기지 피해가 없고, 마지막 보스까지 나타난 지 boss 초 안에 쓰러뜨렸다. 튜토리얼과 예전 방식(도구)은 보스 시각이 없어 늘 false.
+// 2912판에서 잰 것: 이렇게 뜬 뒤 그 웨이브에 기지가 맞은 판 7% (예전 조건 '20초 피해 없음 + 1초 안에 쓰러진 적 8명' 은 50% 넘게). 다른 안의 비교는 docs/tasks.md T80
+// wait: 보스 보상 연출이 끝나기를 기다리는 시간(초), show: 떠 있는 시간(초), n: 안 누르면 몇 번까지 보여 주나 (웨이브마다 한 번)
+const SPD_TIP = { boss: 30, wait: 2, show: 10, n: 5 };
+function tipLog() {   // 일반 적 처치 시각(웨이브 시계) 최근 64개: 보물 지도의 연속 처치 comboN
   const L = S.kl || (S.kl = []);
-  L.push(S.wt, e.f0 >= 0 ? S.t - e.f0 : 0);
-  if (L.length > SPD_TIP.keep * 2) L.splice(0, L.length - SPD_TIP.keep * 2);
+  L.push(S.wt); if (L.length > 64) L.splice(0, L.length - 64);
 }
 function spdTip() {
-  const P = S && S.prep, wv = S && S.wave, L = S && S.kl, T = SPD_TIP;
-  if (!P || P.phase !== 'wave' || !wv || S.over || !L || S.wt - wv.t0 < T.win) return false;
-  const from = S.wt - T.win;
-  if (S.lkW != null && S.lkW >= from) return false;                    // ① 기지 피해 없음
-  let q = 0;
-  for (let i = L.length - 2; i >= 0 && L[i] >= from; i -= 2) if (L[i + 1] <= T.hit) q++;
-  return q >= T.n;                                                      // ② 맞고 1초 안에 쓰러진 적이 8마리 이상
+  const P = S && S.prep, wv = S && S.wave, T = SPD_TIP;
+  if (!P || P.phase !== 'wave' || !wv || S.over || !(wv.bA >= 0) || !(wv.bK >= wv.bA)) return false;
+  if (S.lkW != null && S.lkW >= wv.t0) return false;                                         // 기지 피해 없음
+  if ((wv.bq && wv.bq.length) || S.pendingBoss || S.enemies.some((e) => e.boss && !e.dead && !e.cr)) return false;   // 보스가 남았다 (사냥철은 셋 다)
+  return wv.bK - wv.bA <= T.boss && S.wt - wv.bK >= T.wait;
 }
 // 웨이브 기록 (T16c): 정비 화면에 지난 웨이브의 걸린 시간(플레이 시간), 처치, 받은 재화(가진 재화의 차, 웨이브 중에는 쓸 곳이 없다), 받은 피해. 시작 때 값을 넣고 막을 때 차로 바꾼다
 function waveRec() { S.wr = { n: S.wn, t: playT(), k: S.kills, g: S.gold, d: 0, done: false }; }
