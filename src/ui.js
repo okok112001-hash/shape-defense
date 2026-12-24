@@ -1447,6 +1447,12 @@ function planFit() {
     e.remove(); n++; if (!m) { m = document.createElement('span'); m.className = 'ft-c ft-n'; r.insertBefore(m, r.lastElementChild); } m.textContent = '+' + n;
   }
 }
+// 줄이 바뀌어 맨 앞에 온 것은 구분선을 숨긴다 (T73b-그림)
+function fateEdge() {
+  const r = prepEl.querySelector('.wr-ft'); if (!r || r._fe === innerWidth || !r.offsetHeight) return;
+  r._fe = innerWidth; let y = null;
+  for (const e of r.querySelectorAll('.ft-c')) { const t = e.offsetTop; e.classList.toggle('nl', y != null && t - y > 9); y = t; }
+}
 function planHtml() {
   const S = C.S; if (!S.pipe) return '';
   const b = planBoss(), nm = (t) => `<b>${C.ENEMIES[t].name}</b>`, ln = (it, t) => `<div class="aq-x">${itemPic(it, 26)}<span>${t}</span></div>`, i = (id) => ({ kind: 'i', id });
@@ -1490,6 +1496,7 @@ function bkCanvas() {
   if (BK.cv.width !== w || BK.cv.height !== h) { BK.cv.width = w; BK.cv.height = h; }
   BK.cv.hidden = false; return ar;
 }
+const bkOver = () => !elO.hidden || !vltEl.hidden || C.chalOpen();   // 이자가 붙는 중에 위에 뜬 것(창, 금고 연출, 도전 창): 거기서 끝내고 숫자는 바로 실제 값으로 (T73b-그림)
 function bkEnd() { BK.run.length = 0; BK.bank = BK.gold = null; BK.due = BK.row = BK.open = 0; }
 function bkStop(quiet) {                     // 남은 동전은 버리고 숫자를 실제 값으로 (quiet: 곧 새 동전이 이어지므로 아직 그리지 않음)
   bkEnd(); if (BK.cv) BK.cv.hidden = true;
@@ -1536,7 +1543,7 @@ function bkPos(c, T, out) {                  // 시각 T(ms): 살짝 튀어 오�
   out[2] = Math.min(1, 0.6 + u * 3) * (u > 0.82 ? 1 - (u - 0.82) / 0.18 * 0.55 : 1); out[3] = u > 0.9 ? 1 - (u - 0.9) / 0.1 * 0.7 : 1; return true;
 }
 function bkStep() {
-  BK.raf = 0; if (!BK.run.length || (BK.row && !elO.hidden)) { bkStop(); return; }   // 이자가 붙는 중에 창이 열리면 거기서 끝낸다
+  BK.raf = 0; if (!BK.run.length || (BK.row && bkOver())) { bkStop(); return; }
   const ar = bkCanvas(), g = BK.g, now = performance.now(), light = theme.scheme === 'light', R0 = 6.5;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, BK.cv.width, BK.cv.height); g.setTransform(dpr, 0, 0, dpr, -ar.left * dpr, -ar.top * dpr);
   for (let i = BK.run.length - 1; i >= 0; i--) {
@@ -1607,7 +1614,7 @@ const BOOK_K = '#0c101c';
 const BOOK = (() => {
   const mir = (s) => `<g transform="matrix(-1 0 0 1 374 0)">${s}</g>`, K = BOOK_K;
   const PG = 'M13 13H161q19 .5 26 8V220q-7-7.500-26-8H13z', ED = 'M8.500 13H161q19 .5 26 8V226.500q-8-8-26-8H12a3.500 3.500 0 0 1-3.500-3.500z', dip = (y, h) => `M13 ${y}H161q19 .5 26 8v${h}q-7-7.500-26-8H13z`;   // PG 맨 위 장, ED 그 밑에 쌓인 장들, dip 등 쪽으로 내려앉는 띠
-  const half = `<path d="M187.500 4H11a9 9 0 0 0-9 9V225a9 9 0 0 0 9 9H187.500z" fill="#41598f"/><path d="M2 214V225a9 9 0 0 0 9 9H187.500V214z" fill="#2e416c"/><path d="M11 6.500H187" stroke="#7f9bd0" stroke-width="2"/>
+  const half = `<path d="M187.500 4H11a9 9 0 0 0-9 9V225a9 9 0 0 0 9 9H187.500z" fill="#41598f"/><path d="M2 214V225a9 9 0 0 0 9 9H187.500V214z" fill="#2e416c"/><path d="M11 6.500H169" stroke="#7f9bd0" stroke-width="2"/>
     <path d="M171 4h16.500v230H171z" fill="#24345a"/><path d="M2 44h7v8H2z" fill="#ffc83d"/><path d="M2 49.500h7V52H2z" fill="#d9912a"/><path d="M187 4H11a9 9 0 0 0-9 9V225a9 9 0 0 0 9 9H187" stroke="${K}" stroke-width="3"/>
     <path d="${ED}" fill="#dccfa9"/><path d="M10.700 15V215.500H161q17 .4 26 7.500" stroke="#a5956a" stroke-width="1"/>
     <path d="${PG}" fill="#fcf6e5"/><path d="M160 13q19.500 .4 27 8V220q-7.500-7.600-27-8z" fill="#f2e8cd"/><path d="M174.500 14.600q8.500 2 12.500 6.400V220q-4-4.600-12.500-6.500z" fill="#e2d5b0"/>
@@ -3780,14 +3787,14 @@ function prepSync() {                     // 정비 막대와 단계가 바뀔 �
     }
     else if (now - pOut.sw > T.rise + 300) { elB.classList.remove('rise'); if (now - pOut.t0 > outMsg()) { if (pOut.iv && !pOut.ivGo) bkStop(); pOut = null; } }
   }
-  if (BK.row && !elO.hidden) { if (pOut) pOut.ivGo = true; bkStop(); }   // 이자가 붙는 중에 다른 창(상점·대장간·통장 등)을 열면 숫자는 바로 실제 값으로 (T73b-그림)
+  if (BK.row && bkOver()) { if (pOut) pOut.ivGo = true; bkStop(); }   // 동전이 나오기 전이어도 (T73b-그림)
   const on = !!P && mode === 'play' && P.phase === 'rest' && !S.over && !chWait() && !(pOut && (!pOut.sw || now - pOut.sw < T.bar));
   const vis = !prepEl.hidden && !prepOutAt;   // 보이는 중 (사라지는 중은 아님)
   if (on && !vis) { prepOutAt = 0; prepEl.classList.remove('out'); prepEl.hidden = false; }   // 나타날 때는 위에서 살짝 내려온다 (CSS)
   else if (!on && vis) { if (P && P.phase === 'wave' && mode === 'play') { prepOutAt = now; prepEl.classList.add('out'); } else prepEl.hidden = true; }   // 다음 웨이브: 위로 흐려지며 사라진다
   if (prepOutAt && now - prepOutAt > 240) { prepOutAt = 0; prepEl.classList.remove('out'); prepEl.hidden = true; }
   if (on && !prepOutAt) { const h = S.pipe ? waveRecHtml() : ''; if (h !== prepRec) { prepRec = h; prepEl.querySelector('.prr').innerHTML = h; prepEl.classList.toggle('wr', !!h); if (BK.bank != null) bkPaint(); } }   // 사라지는 동안은 그대로
-  if (on) planFit();
+  if (on) { planFit(); fateEdge(); }
   if (on && pOut && pOut.iv && !pOut.ivGo && pOut.sw && now - pOut.sw > T.bar + 220) { if (now - pOut.t0 < outMsg() - 150) bkInterest(); else { pOut.ivGo = true; bkStop(); } }   // 이자: 카드가 내려온 뒤 동전이 통장으로 (T48-그림)
   guestSync(on);
   const ph = P ? P.phase : '';

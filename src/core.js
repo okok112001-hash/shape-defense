@@ -1439,9 +1439,8 @@ function intrNext() {
 // 이자가 붙음 (웨이브를 막을 때 한 번). 통장은 full 까지만 차고 넘친 몫은 바로 재화로 (T73b, 사용자 2026-12-24: 이자를 꺼내려고 다 빼고 다시 넣던 일을 대신함).
 // S.intr = { n 막은 웨이브, v 받은 이자, g 재화로 간 몫 } (화면용). 통장에 더해진 것은 v - g. 예전 저장처럼 통장이 full 을 넘어 있었으면 그 몫도 함께 나와 g 가 v 보다 크다
 function intrPay(dn) {
-  const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)), b = (S.bank || 0) + v, g = Math.max(0, Math.floor(b - intrNext().full));
-  S.bank = b - g; S.gold += g; S.intr = { n: dn, v, g };
-  S.intrL = intrLog().concat(S.intr).slice(-INTR_N);
+  const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)), b = (S.bank || 0) + v, g = Math.max(0, Math.floor(b - intrNext().full)), L = intrLog();
+  S.bank = b - g; S.gold += g; S.intr = { n: dn, v, g }; S.intrL = L.concat(S.intr).slice(-INTR_N);
 }
 // 통장에 찍힌 지난 이자 (T73b-그림, 화면용): 마지막 INTR_N 번. 기록을 남기기 전의 저장은 마지막 한 번(S.intr)만 안다
 const INTR_N = 4;

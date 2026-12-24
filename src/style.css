@@ -2238,7 +2238,7 @@ b { font-weight: 600; }
 .bk-v0 b { font: 28px/1 var(--font-display); white-space: nowrap; }
 .bk-v0 .bk-ic { --gold: #d9912a; color: #0c101c; } .bk-v0 .bk-cv > path:first-child { fill: #5b78b4; } .bk-v0 .bk-cv [fill="#ffc83d"] { fill-opacity: 1; }
 .bk-l > small { position: absolute; left: 3px; bottom: 5px; }
-.bk-st { position: absolute; right: 1px; bottom: -2px; width: 46px; height: 46px; color: #c4452f; transform: rotate(-13deg); }
+.bk-st { overflow: visible; position: absolute; right: 1px; bottom: -2px; width: 46px; height: 46px; color: #c4452f; transform: rotate(-13deg); }
 .bk-st .o { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1.300; stroke-dasharray: 3 3.440; } .bk-st .i { stroke: currentColor; opacity: 0; transform-origin: 24px 24px; transition: opacity .2s; }
 .bk-st.on .o { opacity: 0; } .bk-st.on .i { opacity: .92; } .bk-st.hit .i { animation: bkseal .24s cubic-bezier(.5, 0, .9, .5) both; }
 @keyframes bkseal { 0% { transform: scale(2); opacity: 0; } 40% { opacity: .5; } 70% { transform: scale(.93); opacity: 1; } 100% { transform: scale(1); opacity: .92; } }
@@ -2712,7 +2712,7 @@ button.ags:active { transform: scale(.98); }
 .aqp i { width: 4px; height: 4px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 1px var(--dim); } .aqp i.on { background: var(--ok); box-shadow: none; }
 .aqon { position: absolute; right: -2px; top: -2px; width: 15px; height: 15px; border-radius: 50%; background: var(--danger); color: #fff; font: 700 10px/15px var(--font-body); text-align: center; pointer-events: none; }
 .wr-ft { flex-wrap: wrap; gap: 2px 7px; padding: 3px 5px; color: var(--ink); }
-.ft-c { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; } .ft-c + .ft-c { padding-left: 7px; border-left: 1px solid var(--line); }
+.ft-c { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; } .ft-c + .ft-c { padding-left: 7px; border-left: 1px solid var(--line); } .ft-c.nl { padding: 0 3px 0 4px; border-color: transparent; }   /* nl: 다음 줄의 맨 앞 (T73b-그림, 너비는 그대로 두어 줄바꿈이 안 바뀌게) */
 .ft-c small { font: 15px var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; } .ft-c svg { display: block; flex: none; }
 .ft-c .ft-b { width: 21px; height: 21px; } .ft-c .ft-b svg { width: 100%; height: 100%; } .ft-c .ft-b.s { width: 14px; height: 14px; }
 .ft-u { gap: 5px; } .ft-u b { margin: 0 2px 0 -3px; font: 14px var(--font-display); font-variant-numeric: tabular-nums; } .ft-n { font: 14px var(--font-display); }   /* 쓴 아이템 (T73b, ui planRow·planFit) */
