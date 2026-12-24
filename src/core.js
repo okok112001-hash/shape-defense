@@ -1428,20 +1428,28 @@ function randomWeapon(preferNew, r) {
   if (preferNew) { const o = ownedTypes(); const f = ids.filter(id => !o[id]); if (f.length) ids = f; }
   return newWeapon(pick(ids, r || subG()));
 }
-// 이자 미리 보기 (T47g, 화면용): 지금 다음 웨이브를 시작하면 받을 이자와 상한 (원금은 통장 재화 S.bank, T48). full: 이자가 상한에 닿는 통장 재화
+// 이자 미리 보기 (T47g, 화면용): 지금 다음 웨이브를 시작하면 받을 이자와 상한 (원금은 통장 재화 S.bank, T48). full: 이자가 상한에 닿는 통장 재화 = 통장에 들어가는 끝 (T73b), over: 받을 이자 가운데 통장이 가득 차 재화로 들어올 몫
 function intrNext() {
   if (!S || !hasPact('interest')) return null;
   const k = S.wn; S.wn = k + 1; const g = waveGold(); S.wn = k;
   const cap = Math.floor(g * PACT.intrCap);
-  return { v: Math.min(Math.floor((S.bank || 0) * PACT.intrRate), cap), cap, full: Math.ceil(cap / PACT.intrRate), bank: Math.floor(S.bank || 0) };
+  const bank = Math.floor(S.bank || 0), full = Math.ceil(cap / PACT.intrRate), v = Math.min(Math.floor((S.bank || 0) * PACT.intrRate), cap);
+  return { v, cap, full, bank, over: Math.min(v, Math.max(0, bank + v - full)) };
 }
-// 통장 (T48, 이자 거래): 정비 때만 재화를 넣고(v > 0) 뺀다(v < 0). 통장 재화는 상점·강화에 못 쓰고, 웨이브를 막으면 이자가 통장에 붙는다
+// 이자가 붙음 (웨이브를 막을 때 한 번). 통장은 full 까지만 차고 넘친 몫은 바로 재화로 (T73b, 사용자 2026-12-24: 이자를 꺼내려고 다 빼고 다시 넣던 일을 대신함).
+// S.intr = { n 막은 웨이브, v 받은 이자, g 재화로 간 몫 } (화면용). 통장에 더해진 것은 v - g. 예전 저장처럼 통장이 full 을 넘어 있었으면 그 몫도 함께 나와 g 가 v 보다 크다
+function intrPay(dn) {
+  const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)), b = (S.bank || 0) + v, g = Math.max(0, Math.floor(b - intrNext().full));
+  S.bank = b - g; S.gold += g; S.intr = { n: dn, v, g };
+}
+// 통장 (T48, 이자 거래): 정비 때만 재화를 넣고(v > 0) 뺀다(v < 0). 통장 재화는 상점·강화에 못 쓰고, 웨이브를 막으면 이자가 통장에 붙는다. 넣기는 full 까지만 (T73b)
 function bankOk() { return !!(S && S.pipe && hasPact('interest') && S.prep && S.prep.phase === 'rest' && !S.over); }
 function bankMove(v) {
   if (!bankOk()) return { ok: false, reason: 'busy' };
   const b = S.bank || 0;
-  v = Math.floor(v > 0 ? Math.min(v, Math.max(0, Math.floor(S.gold))) : Math.max(v, -Math.floor(b)));
-  if (!v) return { ok: false, reason: v === 0 && S.gold < 1 ? 'gold' : 'zero' };
+  const room = Math.max(0, intrNext().full - b);
+  v = Math.floor(v > 0 ? Math.min(v, room, Math.max(0, Math.floor(S.gold))) : Math.max(v, -Math.floor(b)));
+  if (!v) return { ok: false, reason: S.gold < 1 ? 'gold' : room < 1 ? 'full' : 'zero' };
   S.gold -= v; S.bank = b + v; S.invDirty = true;
   return { ok: true, v, bank: S.bank };
 }
@@ -6222,7 +6230,7 @@ function prepStep(dt) {
     // 도전 웨이브였으면 웨이브가 넘어간다 (S.wn 이 CHAL.skip - 1 만큼 오른다. 번호 표시는 막은 웨이브 n = S.wr.n). 장기전은 넘어간 웨이브 몫까지 센다 (이자는 한 번, T47g). 난이도 수치는 넘기기 전과 같다(tD 는 n + up 것)
     const dn = S.wn, nw = S.ch ? CHAL.skip : 1;
     if (S.ch) { S.wn += nw - 1; S.ch = null; if (S.wr) S.wr.ch = 1; }
-    if (hasPact('interest')) { const v = Math.floor(Math.min((S.bank || 0) * PACT.intrRate, waveGold() * PACT.intrCap)); S.bank = (S.bank || 0) + v; S.intr = { n: dn, v }; }   // 이자 (T47g, T48 통장): 통장 재화로, 막으면 통장에 붙음(웨이브 중에는 통장이 그대로). 도전 웨이브도 한 번   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
+    if (hasPact('interest')) intrPay(dn);   // 이자 (T47g, T48 통장): 통장 재화로, 막으면 통장에 붙고 넘친 몫은 재화로 (T73b)(웨이브 중에는 통장이 그대로). 도전 웨이브도 한 번   // 이자: 화면은 '웨이브 N 막음' 아래에 (예전 방식은 정비가 없어 이자도 없다)
     if (hasPact('long')) { S.longK = (S.longK || 0) + nw; pactDirty(); }   // 장기전: 막은 웨이브 수   // 화면은 판이 가라앉은 뒤 인벤토리로 바뀐다 (ui prepSync)
     flawBreak();                              // 흠집 난 파츠 (T68b): 웨이브 번호로 셈 (도전 웨이브로 넘어간 몫도)
     chalAfter(dn, nw > 1);

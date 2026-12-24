@@ -82,12 +82,12 @@ async def run(p, TH):
     await tap('[data-inv="2"]'); await tap('#band', 400)
     check(await ev("!document.querySelector('.modal')") and '무기 칸에만' in await toast(), f'{TH}: 무기 파츠 + 띠는 거절')
     await tap('[data-inv="2"]')   # 고르기 취소
-    # 차 있는 칸: 그 파츠와 견주는 교체 창
+    # 차 있는 칸: 그 파츠와 견주는 파츠 창
     await ev("(()=>{const S=Core.S;S.inv[3]={kind:'p',id:Core.BASE_PART_IDS[3],g:2};S.inv[4]={kind:'i',id:'stone',n:20};})()")
     await tap('[data-inv="5"]'); await tap('[data-inv="5"]')
     await tap('[data-inv="3"]'); await tap('#band [data-bp="0"]', 400)
-    check(await ev("!!document.querySelector('[data-act=pswapOk]:not([disabled])')"), f'{TH}: 차 있는 칸을 누르면 그 칸 교체 창')
-    await shot('8b_swap'); await tap('[data-act=pswapCancel]', 300)
+    check(await ev("!!document.querySelector('[data-act=ptOk]:not([disabled])')"), f'{TH}: 차 있는 칸을 누르면 그 칸을 고른 파츠 창')
+    await shot('8b_swap'); await tap('[data-act=ptNo]', 300)
     # 승급석 + 띠: 승급할 수 있는 방패가 빛나고 누르면 그 파츠 승급 창
     await tap('[data-inv="4"]', 400)
     check(await ev("!!document.querySelector('#band .bb-k.pr-ok .prt')"), f'{TH}: 승급석을 고르면 승급할 수 있는 방패에 표식')
