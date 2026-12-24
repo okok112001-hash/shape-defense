@@ -15,6 +15,7 @@ SLOW = """(()=>{const o=performance.now.bind(performance);let rb=o(),sb=rb,k=1;c
 COL = [[250, .82], [262, .68], [240, .55], [255, .42]]
 SIDE = [[150, .5], [165, .36], [350, .46], [342, .33], [140, .3], [360, .22]]
 KN = [[250, .84], [200, .86], [305, .85], [160, .93], [345, .92], [235, .77]]   # 칼 둘레
+NF = [[250, .7], [185, .62], [318, .6], [250, .5], [150, .5], [360, .46, 'heavy']]   # 난무: 가운데 적 하나가 잘 보이게
 DF = [[250, .62], [160, .52], [345, .5], [270, .4], [70, .36], [430, .34, 'heavy'], [225, .28]]   # 드론
 CW = 'w.cp=[250,C.H*.36,0,0];'   # 구름을 가운데 위에
 CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
@@ -49,11 +50,13 @@ Z = {
   'k_recut': ('blade', '{iai:3,recut:3}', KN + COL + SIDE, 'w.cd=0', "S.fx.some(f=>f.k==='cutln')", .07, 0),
   'k_after': ('blade', '{iai:3,afterim:3}', KN + COL, "w.cd=0;setTimeout(()=>S.enemies.forEach(e=>{e.speed=.03}),900)", "S.pools.some(p=>p.kind==='aft')", .16, 0),
   'k_shift': ('blade', '{iai:3,halve:2,shift:1}', KN + COL + SIDE, 'w.sfC=C.BLD.sfN-1;w.cd=0', "S.fx.some(f=>f.k==='cutln')", .08, 0),
-  'k_flurry': ('blade', '{flurry:3}', KN, 'w.cd=0', "S.fx.some(f=>f.k==='nick')", .05, 0),
-  'k_shade': ('blade', '{flurry:3,shade:2}', KN, 'w.cd=0', "S.fx.some(f=>f.k==='nick')", .05, 0),
-  'k_tip': ('blade', '{flurry:3,longtip:3}', KN, 'w.cd=0', "S.fx.some(f=>f.k==='nick')", .05, 0),
-  'k_wound': ('blade', '{flurry:3,shade:2,wound:1}', KN, 'S.enemies.forEach(e=>{e.speed=.03});w.cd=0', "S.enemies.some(e=>e.wd)", .15, 1),
-  'k_hack': ('blade', '{flurry:3,shade:2,hack:1}', COL + SIDE, "C.hackAt(250,C.H*.5,2)", "S.fx.some(f=>f.k==='nick')", .07, 0),
+  'k_flurry': ('blade', '{flurry:3}', NF, 'w.cd=0', "S.fx.some(f=>f.k==='nick')", .05, 0),
+  'k_shade': ('blade', '{flurry:3,shade:2}', NF, 'w.cd=0', "S.fx.some(f=>f.k==='nick')", .05, 0),
+  'k_tip': ('blade', '{flurry:3,longtip:3}', NF, 'w.cd=0', "S.fx.some(f=>f.k==='nick')", .05, 0),
+  'k_wound': ('blade', '{flurry:3,shade:2,wound:1}', NF, 'S.enemies.forEach(e=>{e.speed=.03});w.cd=0', "S.enemies.some(e=>e.wd)", .17, 0),
+  'k_dice': ('blade', '{flurry:3}', NF, 'S.enemies[0].hp=1;w.cd=0', "S.fx.some(f=>f.k==='cutk')", .07, 0),   # 난무에 쓰러짐: 잘게 조각남
+  'k_hkwait': ('blade', '{flurry:3,shade:2,hack:1}', COL + SIDE, "S.enemies[2].hp*=2;S.br=null;C.act(2,'hk')", 'S.br', .02, 0),   # 난도질을 기다리는 화면
+  'k_hack': ('blade', '{flurry:3,shade:2,hack:1}', COL + SIDE, "C.hackAt(250,C.H*.5,2)", "S.fx.some(f=>f.k==='nick')", .13, 0),
   'k_brush': ('blade', '{iai:3,halve:2,onestroke:1}', COL + SIDE, "S.enemies.forEach((e,i)=>{if(i%2)e.hp=1});const P=[];for(let i=0;i<=30;i++){const u=i/30;P.push([90+320*u,C.H*(.66-.4*u+.12*Math.sin(u*7))]);}C.brushCut(P,2)", "S.fx.some(f=>f.k==='brush')", .1, 0),
   # 드론 (T53c4): 기본과 두 형태
   'd_base': ('drone', '{}', DF, 'w.cd=.2', "S.bullets.some(b=>b.dn)", .06, 1),

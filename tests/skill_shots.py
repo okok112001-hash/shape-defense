@@ -76,7 +76,7 @@ async def theme(b, th, errs):
                 n = await ev("(()=>{const l=[...document.querySelectorAll('.sknl')],q=l.map(e=>e.getBoundingClientRect());let hit=0;q.forEach((a,i)=>q.forEach((b,j)=>{if(j>i&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)hit++}));return [l.length,Core.skillInfo?document.querySelectorAll('.sknd').length:0,l.filter(e=>e.scrollWidth>e.clientWidth+1).length,hit]})()")
                 check(n[0] == n[1] and n[2] == 0 and n[3] == 0, f'{th} {t}:{f}: 노드 이름 {n[0]}/{n[1]}, 잘림 {n[2]}, 겹침 {n[3]}'); await fit(f'{t}:{f}')
                 fs.append(await shot(f'form_{t}_{f}')); await tap('[data-act=skClose]', 150); await tap('[data-act=wclose]', 150)
-        im = [Image.open(f) for f in fs]; w, h = im[0].size; sh = Image.new('RGB', (w // 2 * 8, h // 2 * 2))
+        im = [Image.open(f) for f in fs]; w, h = im[0].size; sh = Image.new('RGB', (w // 2 * ((len(im) + 1) // 2), h // 2 * 2))
         for i, m in enumerate(im): sh.paste(m.resize((w // 2, h // 2), Image.LANCZOS), ((i // 2) * (w // 2), (i % 2) * (h // 2)))
         sh.save(os.path.join(OUT, f'{th}_{VW}_forms.png'))
     await c.close()
