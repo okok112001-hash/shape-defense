@@ -37,7 +37,7 @@ async def main():
                 await ev(OPEN, await ev("Object.keys(Core.PARTS).find(k=>Core.PARTS[k].sp==='chal')")); await pg.wait_for_selector('.dwr')
                 if v == 'intro':
                     t0 = await ev('performance.now()')
-                    for t in [60, 330, 520, 700, 850, 930, 1050, 1130, 1230, 1330, 1450, 1650, 1900, 2200]: await at(t0, t); await shot()
+                    for t in [60, 220, 340, 480, 620, 760, 900, 1040, 1120, 1200, 1300, 1450, 1650, 2100]: await at(t0, t); await shot()
                 else: await pg.wait_for_timeout(2100)
                 if v[0] == 'q':
                     await slow(.1); await pg.tap(f'[data-chc="{PICK[v]}"]'); t0 = await ev('performance.now()')
@@ -47,10 +47,10 @@ async def main():
                     async def t(sel): await pg.evaluate("(q)=>{const e=document.querySelector(q),r=e.getBoundingClientRect();window.__p=[r.left+r.width/2,r.top+r.height/2]}", sel); await pg.touchscreen.tap(*(await ev('window.__p')))
                     async def ok(n, x, want): x = await x; g = x == want; print(th, 'ok ' if g else 'BAD', n, x); g or bad.append((th, n, x))
                     await t('[data-chc="6"]'); await t('[data-chc="0"]'); await t('[data-chc="9"]'); await ok('뒤집는 동안 다른 카드는 안 눌림', st(), '[[6],false,0]')
-                    await pg.wait_for_timeout(700); await t('h2'); await pg.wait_for_timeout(450); await ok('누르면 바로 터짐 (전설이면 뿔이 부러짐)', ev("document.querySelector('.dw-ht.r > g').dataset.x||''"), '1')
+                    await pg.wait_for_timeout(700); await t('h2'); await pg.wait_for_timeout(450); await ok('누르면 바로 터짐 (앞면이 보임)', ev("Math.abs(parseFloat(document.querySelector('.cxo .ci').style.transform.slice(8)))>150"), True)
                     await pg.wait_for_timeout(350); await t('h2'); await pg.wait_for_timeout(150); await t('[data-chc="0"]'); await ok('내려가는 중에 다음 카드', st(), '[[6,0],false,0]')
                     await pg.wait_for_timeout(500); await ev("history.back()"); await pg.wait_for_timeout(200); await ok('뒤집는 중 일시정지', ev("document.querySelector('#cx').hidden+' '+!!document.querySelector('.dwr')"), 'true false')
-                    await pg.tap('[data-act=resume]'); await pg.wait_for_timeout(500); await ok('돌아오면 고른 카드가 진열대에, 뿔은 둘 다 부러짐', ev("document.querySelectorAll('.dw-s').length+' '+document.querySelectorAll('.dw-ht.r').length+' '+getComputedStyle(document.querySelector('.dw-ht > g')).opacity+' '+document.querySelector('.dwr').className"), '2 0 0 dwr chrw'); await shot()
+                    await pg.tap('[data-act=resume]'); await pg.wait_for_timeout(500); await ok('돌아오면 고른 카드가 진열대에, 등장 연출은 없음', ev("document.querySelectorAll('.dw-s').length+' '+document.querySelector('.dwr').className"), '2 dwr chrw'); await shot()
                     await t('[data-chc="4"]'); await pg.wait_for_selector('[data-act=chRwOk]:not([disabled])', timeout=9000); await pg.wait_for_timeout(1300); await ok('다 고름', st(), '[[6,0,4],true,3]')
                     await t('[data-chc="8"]'); await ok('못 고른 카드의 글', ev("document.querySelector('.dw-i b').textContent+Core.S.chRw.picked.length"), '보스 수배서3'); await t('[data-dws="6"]'); await ok('진열대 카드의 글', ev("document.querySelector('.dw-i b').className"), 'q3')
                     await t('[data-act=chRwOk]'); await pg.wait_for_timeout(900); await ok('받으면 창과 날던 카드가 사라짐', ev("document.querySelectorAll('.dwr,.dw-fly').length+' '+document.querySelector('#overlay').hidden+' '+Core.S.chRw.shut"), '0 true 1'); await shot()

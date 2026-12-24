@@ -2046,16 +2046,14 @@ b { font-weight: 600; }
 #chDim > canvas { position: absolute; left: 0; top: var(--hh); width: 100%; }
 /* ---- 도전 보상 (T25d, T75. ui chRwHtml·dwLay): 화면 전체가 도전 창에서 이어지는 장면 하나, 모든 테마에서 같은 색. u = 장면 단위, cw = 카드 너비 ---- */
 #overlay.chrwv { padding: 0; background: none; }
-.dwr { --drb: #ff7a70; --di: #f3e9e2; --dd: #b9a6a0; position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse 100% 62% at 50% 30%, #2e151c 0, #180b10 60%, #0b0508 100%); box-shadow: 0 0 0 16px #0d0609; color: var(--di); text-align: center; }
+.dwr { --drb: #ff7a70; --di: #f3e9e2; --dd: #b9a6a0; position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse 100% 62% at 50% 24%, #34151b 0, #170a0e 58%, #090406 100%); box-shadow: 0 0 0 16px #0d0609; color: var(--di); text-align: center; }
 .dwr h2 { position: absolute; left: 18px; top: 13px; margin: 0; font: 26px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 #12060a; }
-.dw-b { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
 .dw-d { position: absolute; left: 50%; top: calc(var(--top) - var(--dz) * 8); width: calc(var(--dz) * 88); margin-left: calc(var(--dz) * -44); transform-origin: 50% 85%; pointer-events: none; will-change: transform; }
 .dw-d svg { display: block; width: 100%; overflow: visible; }
-.dw-ul { opacity: 0; } .dw-st { opacity: 0; } .dw-ht > g { transform-box: fill-box; transform-origin: 50% 60%; }
+.dw-ul { opacity: 0; } .dw-m { transform-origin: 0 -3px; }
 .dw-v { position: absolute; inset: -20px; z-index: -1; background: #080306; opacity: 0; pointer-events: none; }
 /* 부채: 카드마다 아래의 한 점을 축으로 기울고, 펼쳐질 때도 그 점에서 벌어진다 */
 .dw-f { position: absolute; left: 50%; top: var(--fan); width: calc(var(--u) * 374); height: calc(var(--u) * 200); margin-left: calc(var(--u) * -187); --vl: 0; }
-.dw-h { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .dwr .cc { position: absolute; left: calc(var(--u) * 187); top: calc(var(--u) * 341); width: var(--cw); height: calc(var(--cw) * 1.42); margin: calc(var(--cw) * -.71) 0 0 calc(var(--cw) * -.5); padding: 0; border: 0; background: none; perspective: 520px; --cw: calc(var(--u) * 58);
   transform: rotate(var(--a)) translateY(calc(var(--u) * (var(--R) + var(--lf, 0)) * -1)) scale(1); transition: transform .14s ease-out; -webkit-tap-highlight-color: transparent; }
 .dwr:not(.done) .cc:active { --lf: 7; }
@@ -2097,17 +2095,19 @@ b { font-weight: 600; }
 .dw-l > .btn { position: absolute; left: 50%; bottom: 12px; width: min(calc(100% - 32px), 400px); height: 46px; transform: translateX(-50%); font: 19px/1 var(--font-display); transition: opacity .25s; }
 .dw-l > .btn[disabled] { opacity: .32; }
 .dw-lv { position: absolute; inset: 0 0 -20px; background: #080306; opacity: 0; pointer-events: none; }
-/* 등장: 어둠 속의 눈 → 몸 → 뿔이 부러짐 → 손과 카드 (차례는 ui dwSync 와 맞춘다). 받으면 걷힌다 */
+/* 등장: 어둠 속의 눈 → 달이 떠오르며 그림자가 드러남 → 카드 (차례는 ui dwSync 와 맞춘다). 받으면 눈을 감고 걷힌다 */
 .dwr.in { animation: dvf .3s ease-out; }
-.dwr.in .dw-b, .dwr.in h2, .dwr.in .dv-e { animation: dvf .5s .45s ease-out backwards; }
-.dwr.in .dw-d svg > :not(.dw-e):not(.dw-ul):not(.dw-st) { animation: dvf .4s .46s ease-out backwards; } .dwr.in .dw-e { animation: dvf .2s .16s ease-out backwards; }
-.dwr.in .dw-l { animation: dwup .4s .5s cubic-bezier(.2, .7, .3, 1) backwards; }
-.dwr.in .dw-h { animation: dwup .34s 1.02s cubic-bezier(.2, .7, .3, 1) backwards; }
-.dwr.in .cc { animation: dwfan .52s calc(1.08s + var(--d)) cubic-bezier(.2, .75, .25, 1.06) backwards; }
+.dwr.in::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #070304; animation: dvout .7s .5s ease-in-out forwards; }
+.dwr.in .dw-d svg > .dw-m { animation: dwmoon .85s .5s cubic-bezier(.2, .7, .2, 1) backwards; } .dwr.in .dw-e { animation: dvf .2s .14s ease-out backwards; }
+@keyframes dwmoon { from { opacity: 0; transform: translateY(26px) scale(.9); } }
+.dwr.in h2, .dwr.in .dv-e { animation: dvf .5s .7s ease-out backwards; }
+.dwr.in .dw-l { animation: dwup .45s .72s cubic-bezier(.2, .7, .3, 1) backwards; }
+.dwr.in .cc { animation: dwfan .52s calc(.96s + var(--d)) cubic-bezier(.2, .75, .25, 1.06) backwards; }
 @keyframes dwup { from { opacity: 0; transform: translateY(46px); } }
 @keyframes dwfan { from { opacity: 0; transform: rotate(0deg) translateY(calc(var(--u) * -150)) scale(.72); } 30% { opacity: 1; } }
 .dwr.go .dw-p { visibility: hidden; }
-.dwr.go { pointer-events: none; animation: dvout .4s ease-in forwards; }
+.dwr.go { pointer-events: none; animation: dvout .34s .12s ease-in forwards; } .dwr.go .dw-e { transform-box: fill-box; transform-origin: 50% 50%; animation: dwshut .16s ease-in forwards; }
+@keyframes dwshut { to { transform: scaleY(0); } }
 .dw-fly { position: absolute; pointer-events: none; }
 /* 뒤집히는 카드 (ui cxOpen) */
 #cx { position: absolute; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
