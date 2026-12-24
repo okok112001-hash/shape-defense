@@ -134,8 +134,8 @@ async def run(b, TH):
     check(await ev(f"document.querySelector('.fg-name .nm').innerText.startsWith(Core.WEAPONS[{to!r}].name)"), '대장간에 새 무기 이름')
     await shot('done')
     await tap('[data-act=wclose]')
-    await pg.evaluate("Core.S.prep.up=1"); await tap('[data-act=prepGo]'); await pg.wait_for_timeout(400)
-    check(await ev("Core.S.prep.phase") == 'wave', '그 뒤 다음 웨이브')
+    await pg.evaluate("Core.S.prep.up=1;Core.S.mc=null"); await tap('[data-act=prepGo]'); await pg.wait_for_timeout(400)
+    check(await ev("Core.S.prep.phase") == 'wave', '그 뒤 다음 웨이브 ' + await ev("(document.querySelector('#overlay').innerText||'').replace(/\s+/g,' ').slice(0,80)+'|'+document.querySelector('#toast').innerText"))
     check(not errs, f'페이지 오류 없음 {errs[:2]}')
     await c.close()
 
