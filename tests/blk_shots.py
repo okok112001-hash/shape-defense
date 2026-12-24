@@ -20,7 +20,7 @@ async def main():
         pg = await c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-        await pg.add_init_script(f"""localStorage.setItem('shape-defense-theme', '{THEME}'); localStorage.setItem('shape-defense-mute', '1');
+        await pg.add_init_script(f"""localStorage.setItem('shape-defense-theme', '{THEME}'); localStorage.setItem('shape-defense-mute', '1'); localStorage.setItem('shape-defense-tut', '1');
           (() => {{ const o = performance.now.bind(performance); let last = o(), acc = last; window._slow = 1;   // 늦출 수 있는 시계 (판 연출은 performance.now, 게임은 rAF 시각)
             performance.now = () => {{ const t = o(); acc += (t - last) * window._slow; last = t; return acc; }};
             const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf(() => f(performance.now())); }})();""")

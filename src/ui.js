@@ -308,6 +308,7 @@ const Snd = (function () {
     mfwow: [300, () => { seq('triangle', [784, 988, 1175, 1568, 1976], 0.18, 0.08, 0.05); seq('sine', [1568, 2349], 0.4, 0.04, 0.16); }],              // 대박
     smash: [100, () => { tone('triangle', 260, 80, 0.12, 0.14); hiss(0.22, 0.14, 1800, 1.1, 'bandpass', 0.005); hiss(0.1, 0.06, 4200, 1.5, 'highpass', 0.03); }],   // 망치로 돌을 깸: 딱 하고 부서지는 소리
     rally: [300, () => { for (const d of [0, 0.32]) { tone('sine', 150, 48, 0.34, 0.42, d); tone('triangle', 92, 50, 0.2, 0.16, d); hiss(0.09, 0.16, 520, 0.8, 'lowpass', d); } }],   // 결전의 북: 둥 둥 (T33n)
+    wash: [250, () => { sweep(0.42, 0.13, 700, 3400, 0.9); hiss(0.3, 0.045, 5200, 0.8, 'highpass', 0.2); tone('sine', 988, 1319, 0.16, 0.035, 0.26); tone('sine', 1319, 1760, 0.22, 0.028, 0.34); }],   // 정화 필터: 물결이 쏴 하고 씻고 맑게 울림 (T79)
     unhook: [150, () => { hiss(0.03, 0.12, 2900, 2, 'bandpass'); tone('triangle', 784, 1175, 0.09, 0.05, 0.015); }],   // 걸린 블록을 줄에서 뗌: 탁 (T45)
     stonetap: [120, () => { tone('triangle', 180, 120, 0.07, 0.07); hiss(0.04, 0.05, 1600, 2, 'bandpass'); }],                                       // 굳은 칸은 안 움직임: 딱
     hitghost: [250, () => { tone('sine', 620, 880, 0.5, 0.06); tone('sine', 932, 660, 0.55, 0.04, 0.08); hiss(0.6, 0.05, 1200, 0.6, 'bandpass', 0.02); }],              // 망령: 서늘하게 오르내리는 두 음과 바람 소리
@@ -13903,6 +13904,7 @@ function m3Star(g, x, y, s, col, a) {           // 네 갈래 작은 별 (판 �
 // core 가 남긴 판 사건을 연출로 바꾼다
 function m3Ev(b, now) {
   for (const ev of b.ev) {
+    if (ev.w) wshGo(b, ev, now);                  // T79: 정화 필터가 씻어 냄 (희귀는 맞자마자, 일반은 시간이 다 되면)
     if (ev.k === 'cast') { if (castFx.length < 8 && !outBoard()) castFx.push({ c: ev.c, id: ev.id, i: ev.i, x: ev.x, y: ev.y, t0: now, sd: hash(ev.i * 3.7 + ev.id * 0.37 + (now % 91)) }); }
     else if (ev.k === 'jumble') for (const o of ev.old) {          // 바뀌는 블록: 제자리에서 흩어지며 옅어진다 (블록마다 방향과 빠르기가 조금씩 다르게)
       const v = m3vis.get(o.id), h1 = hash(o.id * 1.7), h2 = hash(o.id * 3.1);
@@ -13945,10 +13947,10 @@ function m3Ev(b, now) {
       for (let k = 0; k < 7; k++) m3fx.push({ k: 'spl', i: ev.i, ox, oy, sd: hash(id * 3.3 + k * 2.7 + (now % 83)), t0: now + k * 25, d: 520 + 160 * hash(k * 5.1 + id) });
     } else if (ev.k === 'seal' && !RM.matches) {   // 봉쇄: 사슬이 팽팽해질 때 그 끝이 닿은 가장자리에서 짧은 불티가 튄다
       for (let k = 0; k < 6; k++) { const L = k % 2; m3fx.push({ k: 'snap', i: ev.i, ox: L ? -0.7 : 0.7, oy: L ? 0.7 : -0.7, sd: (L ? 0.5 : 0) + 0.28 * (hash(ev.i * 2.9 + k * 3.1 + (now % 71)) - 0.5), t0: now + (L ? 400 : 240) + k * 8, d: 240 + 120 * hash(k * 4.3 + ev.i) }); }
-    } else if (ev.k === 'rustEnd' && !RM.matches) { for (let k = 0; k < 4; k++) m3fx.push({ k: 'fume', i: ev.i, sd: hash(ev.i * 4.1 + k * 3.7 + (now % 79)), t0: now + k * 90, d: 900 }); }
+    } else if (ev.k === 'rustEnd' && !ev.w && !RM.matches) { for (let k = 0; k < 4; k++) m3fx.push({ k: 'fume', i: ev.i, sd: hash(ev.i * 4.1 + k * 3.7 + (now % 79)), t0: now + k * 90, d: 900 }); }
     else if (ev.k === 'ghost' && !RM.matches) {   // 망령이 깃듦: 옅은 빛 알갱이가 둘레에서 블록 쪽으로 모여들며 스민다
       for (let k = 0; k < 7; k++) m3fx.push({ k: 'mote', i: ev.i, sd: hash(ev.i * 3.9 + k * 2.3 + (now % 73)), t0: now + k * 45, d: 650 + 250 * hash(k * 2.7 + ev.i) });
-    } else if (ev.k === 'ghostEnd' && !RM.matches) { for (let k = 0; k < 4; k++) m3fx.push({ k: 'fume', i: ev.i, c: TC.ghost, sd: hash(ev.i * 5.3 + k * 2.9 + (now % 67)), t0: now + k * 110, d: 1100 }); }
+    } else if (ev.k === 'ghostEnd' && !ev.w && !RM.matches) { for (let k = 0; k < 4; k++) m3fx.push({ k: 'fume', i: ev.i, c: TC.ghost, sd: hash(ev.i * 5.3 + k * 2.9 + (now % 67)), t0: now + k * 110, d: 1100 }); }
   }
   b.ev.length = 0;
   if (m3fx.length > 90) m3fx.splice(0, m3fx.length - 90);
@@ -14027,6 +14029,7 @@ function m3Draw(dt) {
   g.globalAlpha = 1;
   if (b.ev.length) m3Ev(b, now);
   if (pa > 0) { g.globalAlpha = pa * pa * (3 - 2 * pa); m3Pipes(g, S, b, cw, ch, cx, cy, Rb, now, dt); g.globalAlpha = 1; }   // 무기와 이어진 블록 아래에 물길
+  if (pa > 0) for (const v of m3vis.values()) if (v.wf || v.wd) { g.globalAlpha = pa; m3Flow(g, v, i => cx(i % N), i => cy(Math.floor(i / N)), cy(-0.5) - 16, Rb, now); g.globalAlpha = 1; }   // T79: 물길을 내려오는 맑은 물
   if (pa >= 1) m3Hook(b, now); else m3hk.clear();   // T45: 걸린 블록을 줄에서 뗌
   m3Help(b, dt, now, pa);
   const dm = m3Demo(now);                        // 손가락 시범 (블록도 손가락을 따라 밀린다)
@@ -14053,7 +14056,7 @@ function m3Draw(dt) {
     const o = b.g[i]; if (!o || !(o.ru > 0) || o.ru < o.rs + 0.15) continue;   // 번지기 전에 사라질 부식은 빼고
     for (const j of C.rustTo(b, i)) { const u = Math.max(0, 1 - o.rs / C.RUST.spread), q = creep && creep.get(j); if (!q || q[2] < u) (creep || (creep = new Map())).set(j, [i % N - j % N, Math.floor(i / N) - Math.floor(j / N), u]); }
   }
-  const k = 1 - Math.exp(-dt * 18), seen = new Set();
+  const k = 1 - Math.exp(-dt * 18), seen = new Set(), cut = S.base ? C.bstats().blkCut : 0;   // cut: 정화 필터 (T79)
   g.save(); g.beginPath(); g.rect(0, M3TOP, rc.width, rc.height - M3TOP); g.clip();
   for (let i = 0; i < b.g.length; i++) {
     const o = b.g[i]; if (!o) continue;
@@ -14094,6 +14097,8 @@ function m3Draw(dt) {
       if (!rm) { y += q * q * ch * 0.42; x += (hash(o.id * 3.7 + 0.9) - 0.5) * cw * 0.08 * q; R *= 1 - 0.1 * q; }
     }
     if (al <= 0) continue;
+    const ws = cut > 0 || v.wf ? m3Wash(b, o, v, i, cut, now) : null;   // T79: 정화 필터의 물이 이 블록을 씻는 중
+    if (ws && ws.kick) { x -= ws.d[0] * ws.kick * R * 0.12; y -= ws.d[1] * ws.kick * R * 0.12; }
     if (tq && tq[2]) { g.save(); g.translate(x, y); g.rotate(tq[2]); g.translate(-x, -y); }
     const gw = v.wt ? Math.min(1, (now - v.wt) / 200) * pa : 0;   // 망령 예고가 나타난 정도
     if (gw > 0) { const wx = x - cw / 2 + 3, wy = y - ch / 2 + 1; m3WarnFill(g, wx, wy, cw - 6, ch - 2, AB_COL.ghost, bl, gw * al); gwr.push([wx, wy, cw - 6, ch - 2, AB_COL.ghost, gw * al, G_GHOST, o.ghw, C.GHOST.warn]); }
@@ -14113,14 +14118,16 @@ function m3Draw(dt) {
     else {
       const f = !v.lt ? 0 : !v.lx ? 1 : rm ? 0 : 1 - (now - v.lx) / 520;   // 봉쇄 블록: 사슬이 감기고, 풀리면 빠진다
       if (o.sl > 0) v.lr = o.sl;                  // 일찍 풀려도 남은 시간의 붉은 기운이 한 번에 사라지지 않게
-      if (f > 0) m3Seal(g, x, y, R, o.s, rm ? 1 : Math.min(1, (now - v.lt) / 650), f, v.lr || 0);
+      if (ws && ws.c === 'sl') { m3Block(g, x, y, R, o.s); if (ws.a > 0) { wshDirt(g, x, y, R, o.id, ws, now); m3Seal(g, x, y, R, o.s, ws.fin ? ws.u : rm ? 1 : Math.min(1, (now - v.lt) / 650), 1, ws.fin ? ws.rem : v.lr || 0); g.restore(); } }
+      else if (f > 0) m3Seal(g, x, y, R, o.s, rm ? 1 : Math.min(1, (now - v.lt) / 650), f, v.lr || 0);
       else { v.lt = v.lx = 0; m3Block(g, x, y, R, o.s); }
       if (o.sv) { v.li = (v.li || 0) + ((m3lit.has(i) ? pa : 0) - (v.li || 0)) * Math.min(1, dt * 6); m3SlabBroken(g, x, y, R, o, v.li, now); }   // 깬 석판: 조각이 붙어 남고 틈으로 빛이 샌다
     }
     const cq = creep && creep.get(i);
     if (cq) { v.cd = cq; v.ca = 1; } else if (v.ca > 0) v.ca = Math.max(0, v.ca - dt * 2.5);   // 떼어 놓거나 번지면 옅어진다
     if (v.ca > 0 && !o.st && o.s !== 'gold') m3Creep(g, x, y, R, o.id, v.cd, v.cd[2], v.ca * pa, now);
-    if (v.rt && !o.st && o.s !== 'gold') {       // 부식 블록: 얼룩이 번지고, 걷힐 때는 옅어진다
+    if (ws && ws.c === 'ru') { if (ws.a > 0) { wshDirt(g, x, y, R, o.id, ws, now); m3Rust(g, x, y, R, o.id, ws.fin ? ws.u : rm ? 1 : Math.min(1, (now - v.rt) / 900), 1, o.ru || 0, now); g.restore(); } }
+    else if (v.rt && !o.st && o.s !== 'gold') {       // 부식 블록: 얼룩이 번지고, 걷힐 때는 옅어진다
       const f = v.rx ? (rm ? 0 : 1 - (now - v.rx) / 700) : 1;
       if (f <= 0) v.rt = v.rx = 0;
       else m3Rust(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.rt) / 900), f, o.ru || 0, now);
@@ -14141,11 +14148,13 @@ function m3Draw(dt) {
       if (v.yx) { const f = rm ? 0 : 1 - (now - v.yx) / 420; if (f <= 0 || o.st || o.s === 'gold' || o.s !== v.ye) v.yt = v.yx = 0; else m3Cryst(g, x, y, R, o.id, o.s, v.yd, 1, f, 1, now, !v.lt); }
       if (v.ga > 0 && v.gd && !o.st && o.s !== 'gold') m3Cryst(g, x, y, R, o.id, o.s, v.gd, CY_U * v.gd[2], 0.6 * v.ga * pa, 0, now, 0);
     }
-    if (v.ht && !o.st && o.s !== 'gold') {       // 망령 블록: 안개가 서서히 덮고, 떠날 때는 위로 흩어지며 옅어진다
+    if (ws && ws.c === 'gh') { if (ws.a > 0) { wshDirt(g, x, y, R, o.id, ws, now); m3Ghost(g, x, y, R, o.id, ws.fin ? ws.u : rm ? 1 : Math.min(1, (now - v.ht) / 1000), 1, o.gh || 0, now); g.restore(); } }
+    else if (v.ht && !o.st && o.s !== 'gold') {       // 망령 블록: 안개가 서서히 덮고, 떠날 때는 위로 흩어지며 옅어진다
       const f = v.hx ? (rm ? 0 : 1 - (now - v.hx) / 800) : 1;
       if (f <= 0) v.ht = v.hx = 0;
       else m3Ghost(g, x, y, R, o.id, rm ? 1 : Math.min(1, (now - v.ht) / 1000), f, o.gh || 0, now);
     } else if (v.wt && !o.st && o.s !== 'gold') m3Ghost(g, x, y, R, o.id, GW_U * Math.max(0, 1 - (o.ghw || 0) / C.GHOST.warn), 1, 0, now);   // 예고 동안 안개가 아래에서 조금씩 스민다
+    if (ws) m3Water(g, x, y, R, o.id, ws, now);
     if (o.st && (o.pt || o.sv)) {                // 망치를 집으면 돌이 빛난다 (바로 옆 돌은 더)
       const f = held < 0 ? 0 : Math.abs(held % N - tx) + Math.abs(Math.floor(held / N) - ty) === 1 ? 1 : 0.55;
       v.hg = (v.hg || 0) + (f - (v.hg || 0)) * Math.min(1, dt * (f > (v.hg || 0) ? 16 : 6));
@@ -14267,6 +14276,8 @@ function m3Draw(dt) {
       g.globalAlpha = pa;
     } else if (f.k === 'unh') {                   // T45: 걸린 블록을 줄에서 뗌
       const v = m3vis.get(f.id); m3Unhook(g, f, u, v ? cx(v.x) : cx(f.i % N), v ? cy(v.y) : cy(Math.floor(f.i / N)), Rb, now);
+    } else if (f.k === 'wdr') {                   // T79: 물결에 쓸려 나간 것
+      const v = m3vis.get(f.id); m3WshBit(g, f, u, v ? cx(v.x) : cx(f.i % N), v ? cy(v.y) : cy(Math.floor(f.i / N)), Rb, now);
     } else if (f.k === 'chip') {                  // 결정 조각: 가장자리에서 떨어지며 돌고 옅어진다
       const a = f.sd * 6.28, x = cx(f.i % N) + Math.cos(a) * Rb * 0.7 + Math.cos(a) * Rb * 0.3 * u, y = cy(Math.floor(f.i / N)) + Math.sin(a) * Rb * 0.6 + 1.6 * Rb * u * u, z = (2.2 + 1.8 * hash(f.sd * 7)) * (1 - 0.4 * u), r = a + u * 5;
       g.beginPath(); g.moveTo(x + Math.cos(r) * z * 1.5, y + Math.sin(r) * z * 1.5); g.lineTo(x - Math.sin(r) * z * 0.6, y + Math.cos(r) * z * 0.6); g.lineTo(x - Math.cos(r) * z * 1.5, y - Math.sin(r) * z * 1.5); g.lineTo(x + Math.sin(r) * z * 0.6, y - Math.cos(r) * z * 0.6); g.closePath();
@@ -14536,6 +14547,132 @@ function m3Finger(g, x0, y0, ox, oy, st, ch) {   // (x0, y0): 누를 블록 가�
   if (!im) return;
   g.save(); g.globalAlpha *= al; g.translate(tx, ty + dy + 2 * pr); g.rotate(0.42); g.scale(s * (1 - 0.04 * pr), s * (1 - 0.04 * pr));
   g.drawImage(im, -15, -55, 30, 66); g.restore();
+}
+
+/* ---------- 정화 필터의 물 (T79, 사용자 2026-12-25) ----------
+   맑은 물이 무기에서 물길을 타고 내려와 걸린 블록을 씻고, 더러움(얼룩·사슬·안개)이 맞은편으로 쓸려 나간다.
+   ① 씻는 중(일반 등급, 블록이 걸려 있는 동안): 물이 찰싹찰싹 밀고 들어온다. 물이 닿은 데는 원래 블록이 보이고, 아직 안 씻긴 넓이가 남은 시간
+   ② 마지막 물결(wshGo): 큰 물결이 남은 것을 한 번에 쓸어 낸다. 일반은 시간이 다 된 순간(core 의 rustEnd·sealEnd·ghostEnd 에 w), 희귀는 능력이 닿아 번지기 시작하자마자(cast 에 w)
+   물은 늘 들어오는 쪽 d(물길에서 무기 쪽 이웃 [x, y], 이어지지 않았으면 위)에서 맞은쪽으로 흐른다. 규칙에는 아무 영향이 없다 */
+const WSH = { hit: BTIP.beam, stain: 330, run: 210, sweep: 400, tail: 460, lap: 1050 };   // ms: 빛줄기가 닿는 때, 번지게 두는 동안, 물이 물길을 내려오는 동안, 쓸고 지나가는 동안, 물이 빠지는 동안 / 찰싹이는 한 번
+function wshCol() { return theme.scheme === 'light' ? { e: '#3f97e0', b: '#b4dfff', m: '#e6f5ff', f: '#f2faff', h: '#ffffff' } : { e: '#e2f3ff', b: '#86c8f0', m: '#9fd6f6', f: '#5b9fcc', h: '#ffffff' }; }   // 물: 또렷한 선, 앞쪽 면, 비치는 면, 거품 속, 밝은 결
+function m3Way(b, i) {                            // 무기에서 칸 i 까지의 물길 (칸 번호, 무기 쪽부터). 이어지지 않았으면 null
+  const N = b.C, need = C.pipeP().need, L = C.pipeLinks(), k = L.findIndex(([n, cells]) => n >= need && cells.indexOf(i) >= 0); if (k < 0) return null;
+  const set = new Set(L[k][1]), par = new Map([[k, -1]]), q = [k];
+  while (q.length) { const a = q.shift(), c = a % N; for (const j of [a - N, a + N, c > 0 ? a - 1 : -1, c < N - 1 ? a + 1 : -1]) if (j >= 0 && set.has(j) && !par.has(j)) { par.set(j, a); q.push(j); } }
+  if (!par.has(i)) return null;
+  const P = []; for (let x = i; x >= 0; x = par.get(x)) P.unshift(x);
+  return { k, P, d: P.length > 1 ? [P[P.length - 2] % N - i % N, Math.floor(P[P.length - 2] / N) - Math.floor(i / N)] : [0, -1] };
+}
+function wshGo(b, ev, now) {                      // 마지막 물결을 건다
+  const o = b.g[ev.i], v = o && m3vis.get(o.id); if (!v || outBoard()) return;
+  const c = ev.c || (ev.k === 'sealEnd' ? 'sl' : ev.k === 'ghostEnd' ? 'gh' : 'ru'), cast = ev.k === 'cast', w = m3Way(b, ev.i);
+  const run = w ? WSH.run + 30 * w.P.length : 80, t1 = now + (cast ? WSH.hit + WSH.stain : 0) + run;   // t1: 물결이 블록에 닿는 때
+  const d = !cast && v.wd ? v.wd : w ? w.d : [0, -1], sd = hash(o.id * 1.9 + (now % 83));
+  v.wf = { c, cast, d, P: w && w.P, k: w ? w.k : 0, x: ev.i % b.C, y: Math.floor(ev.i / b.C), t0: now, t1, run, u0: cast ? 0 : v.wu || 0, rem: v.lr || 0 };
+  setTimeout(() => { if (!outBoard()) Snd.play('wash'); }, Math.max(0, t1 - now - 60));
+  if (RM.matches) return;
+  for (let k = 0; k < 13; k++) m3fx.push({ k: 'wdr', c: k < 8 ? c : 'w', id: o.id, i: ev.i, dx: -d[0], dy: -d[1], n: k, sd: hash(sd * 7 + k * 2.3), t0: t1 + WSH.sweep * (0.45 + 0.35 * hash(sd * 5 + k * 1.7)), d: 460 + 220 * hash(sd * 3 + k * 3.1) });
+  for (let k = 0; k < 3; k++) m3fx.push({ k: 'wdr', c: '*', id: o.id, i: ev.i, dx: 0, dy: 0, n: k, sd: hash(sd * 11 + k * 4.7), t0: t1 + WSH.sweep * 0.8 + k * 110, d: 460 });
+}
+// 이 블록에 지금 흐르는 물: { c 씻기는 능력, d 물이 들어오는 쪽, u 얼룩이 번진 정도, w 물의 앞선(0 들어오는 가장자리 ~ 1 맞은편), a 남은 얼룩(1~0), s 물의 진하기, p 물결의 세기, fin 마지막 물결, kick 밀림 }
+function m3Wash(b, o, v, i, cut, now) {
+  const rm = RM.matches, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  if (o.st || o.rb || o.s === 'gold') { v.wf = null; v.wd = null; return null; }
+  const F = v.wf;
+  if (F) {
+    const el = now - F.t1, u = !F.cast ? 1 : Math.max(0, (now - F.t0 - WSH.hit) / 900);
+    if (el >= WSH.sweep + WSH.tail) { v.wf = null; v.wd = null; v.wu = 0; v.rt = v.rx = v.lt = v.lx = v.ht = v.hx = 0; return null; }
+    if (F.cast && u <= 0) return null;            // 빛줄기가 아직 내려오는 중
+    const R = { c: F.c, d: F.d, fin: 1, u: F.c === 'sl' ? u * 1.1 : u, rem: F.cast ? C.SEAL.dur : F.rem, w: F.u0, a: 1, s: F.u0 > 0 ? 0.7 : 0, p: 0.4, kick: 0 };
+    if (rm) { const q = Math.max(0, Math.min(1, el / 300)); R.w = 0; R.a = 1 - q; R.s = 0; return R; }   // 움직임 줄이기: 얼룩이 옅어지기만
+    if (el < 0) { if (F.cast) R.w = -0.3; return R; }
+    const q = Math.min(1, el / WSH.sweep), e = q * q * (3 - 2 * q) * 0.6 + q * 0.4, tl = Math.max(0, (el - WSH.sweep) / WSH.tail);
+    R.w = F.u0 + (1.25 - F.u0) * e; R.s = tl > 0 ? 1 - sm(tl) : Math.min(1, 0.6 + q * 2); R.p = 1; R.a = q < 1 ? 1 : 0; R.kick = Math.sin(Math.PI * Math.min(1, el / 300));
+    return R;
+  }
+  const c = cut > 0 && cut < 1 ? blkKind(o) : null; if (!c) { v.wd = null; return null; }
+  if (!v.wd) { v.wt0 = now; v.wq = 0; }
+  if (v.wi !== i || now - v.wq > 200) { const w = m3Way(b, i); v.wq = now; v.wi = i; if (!v.wd) v.wd = w ? w.d : [0, -1]; v.wy = w && w.d[0] === v.wd[0] && w.d[1] === v.wd[1] ? w : null; }   // wy: 지금 물이 들어오는 물길
+  const T = (c === 'sl' ? C.SEAL : c === 'gh' ? C.GHOST : C.RUST).dur * (1 - cut), g = Math.max(0, Math.min(1, 1 - o[c] / T)), in0 = sm((now - v.wt0 - 350) / 450);   // 걸리는 모습을 먼저 보여 준 뒤에 물이 든다
+  const q = ((now - v.wt0) % WSH.lap) / WSH.lap, L = rm ? 0.3 : q < 0.26 ? sm(q / 0.26) : 1 - sm((q - 0.26) / 0.74);   // 찰싹: 빠르게 밀고 천천히 물러난다
+  v.wu = (0.1 + 0.42 * g + 0.13 * L) * in0; v.wl = L * in0;
+  return { c, d: v.wd, fin: 0, u: 1, rem: 0, w: v.wu, a: 1, s: 0.8 * in0, p: 0.35 + 0.5 * L, kick: 0 };
+}
+function wshPts(x, y, h, id, ws, now) {          // 물의 앞쪽 선: 가운데가 앞서고 자리마다 일렁인다
+  const n = 7, P = [], [ax, ay] = ws.d, rm = RM.matches;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n * 2 - 1, q = t * 1.3 * h, s = -h + 2 * h * ws.w + h * (0.2 * ws.p * (1 - t * t) + 0.075 * Math.sin(i * 1.7 + id * 2.1 + (rm ? 0 : now / 150)) + 0.05 * Math.sin(i * 2.9 + id - (rm ? 0 : now / 230)));
+    P.push([x - ax * s + ay * q, y - ay * s + ax * q]);
+  }
+  return P;
+}
+function wshCurve(g, P) { g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) { const e = i === P.length - 2 ? P[i + 1] : [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2]; g.quadraticCurveTo(P[i][0], P[i][1], e[0], e[1]); } }
+function wshDirt(g, x, y, R, id, ws, now) {      // 아직 안 씻긴 쪽만 그리게 자른다 (부른 쪽에서 restore)
+  const h = R * 1.05, P = wshPts(x, y, h, id, ws, now), [ax, ay] = ws.d, n = P.length - 1;
+  g.save(); g.globalAlpha *= ws.a; g.beginPath(); wshCurve(g, P); g.lineTo(P[n][0] - ax * h * 5, P[n][1] - ay * h * 5); g.lineTo(P[0][0] - ax * h * 5, P[0][1] - ay * h * 5); g.closePath(); g.clip();
+}
+function m3Water(g, x, y, R, id, ws, now) {      // 씻는 물: 앞선 뒤로 맑은 물 면(뒤로 갈수록 비침), 앞선의 또렷한 선과 거품, 물이 달리는 가는 줄. 블록 테두리는 가리지 않는다
+  if (ws.s <= 0.01 || ws.w < -0.15) return;
+  const h = R * 1.05, W = wshCol(), light = theme.scheme === 'light', [ax, ay] = ws.d, P = wshPts(x, y, h, id, ws, now), n = P.length - 1, a = ws.s, rm = RM.matches;
+  const fx = x - ax * (-h + 2 * h * ws.w), fy = y - ay * (-h + 2 * h * ws.w);   // 앞선의 가운데
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.save(); m3RR(g, x - h + 1, y - h + 1, h * 2 - 2, h * 2 - 2, 6); g.clip();
+  const back = h * 1.15, gr = g.createLinearGradient(fx, fy, fx + ax * back, fy + ay * back);
+  gr.addColorStop(0, rgba(W.b, 0.95 * a)); gr.addColorStop(0.3, rgba(W.m, (light ? 0.8 : 0.5) * a)); gr.addColorStop(1, rgba(W.m, (light ? 0.12 : 0.06) * a));
+  g.beginPath(); wshCurve(g, P); g.lineTo(P[n][0] + ax * h * 5, P[n][1] + ay * h * 5); g.lineTo(P[0][0] + ax * h * 5, P[0][1] + ay * h * 5); g.closePath(); g.fillStyle = gr; g.fill();
+  if (!rm) for (let k = 0; k < 4; k++) {          // 물이 달리는 줄: 자리와 길이가 저마다 다르고, 앞선 쪽으로 달려간다
+    const T = 520 + 260 * hash(id * 3.1 + k), t = now + T * hash(id * 5.3 + k * 1.9), m = Math.floor(t / T), q = (t % T) / T, s1 = -h + 2 * h * ws.w * q, len = h * (0.3 + 0.35 * hash(m * 1.7 + k)), off = ((k + 0.5) / 4 * 2 - 1 + 0.3 * (hash(m * 2.9 + k) - 0.5)) * h * 0.85;
+    const al = Math.sin(Math.PI * q) * a; if (al < 0.05) continue;
+    g.beginPath(); g.moveTo(x - ax * (s1 - len) + ay * off, y - ay * (s1 - len) + ax * off); g.lineTo(x - ax * s1 + ay * off, y - ay * s1 + ax * off);
+    g.lineWidth = 1.4; g.strokeStyle = rgba(W.e, (light ? 0.5 : 0.45) * al); g.stroke();
+  }
+  g.beginPath(); wshCurve(g, P.map(p => [p[0] + ax * h * 0.21, p[1] + ay * h * 0.21])); g.lineWidth = 1.8; g.strokeStyle = rgba(W.h, (light ? 1 : 0.6) * a); g.stroke();   // 앞선 뒤를 따르는 밝은 결
+  g.beginPath(); wshCurve(g, P); g.lineWidth = 2.4; g.strokeStyle = rgba(W.e, a); g.stroke();
+  g.restore();
+  if (!rm && ws.w < 1.05) for (let k = 0; k < 5; k++) {   // 앞선에서 튀는 거품
+    const T = 340 + 160 * hash(id * 2.7 + k), t = now + T * hash(id * 4.9 + k * 2.3), m = Math.floor(t / T), q = (t % T) / T, p = P[1 + Math.floor(hash(m * 3.7 + k * 1.3) * (n - 1))], r = h * (0.05 + 0.055 * hash(m * 5.1 + k)) * (0.6 + 0.7 * ws.p);
+    const j = h * (0.05 + 0.3 * q) * (0.5 + ws.p), px = p[0] - ax * j, py = p[1] - ay * j - Math.sin(Math.PI * q) * h * 0.12;
+    g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fillStyle = rgba(W.f, a * (1 - q)); g.fill(); g.lineWidth = 1.2; g.strokeStyle = rgba(W.e, a * (1 - q)); g.stroke();
+  }
+  g.restore();
+}
+// 무기에서 물길을 채우며 내려오는 맑은 물 (블록 아래, 물길 위에 그린다). 마지막 물결: 무기에서 블록까지 차올라 씻는 동안 흐르다가 꼬리가 빠진다. 씻는 중: 찰싹일 때마다 블록 바로 앞 마디만
+function m3Flow(g, v, X, Y, y0, Rb, now) {
+  const F = v.wf, w = F ? F.P && { k: F.k, P: F.P } : v.wy; if (!w || RM.matches || F && Math.abs(v.x - F.x) + Math.abs(v.y - F.y) > 0.4) return;   // 그사이 블록이 옮겨졌으면 물줄기는 없이
+  let A = 0, B = 1, a = 1;                        // 찬 데의 시작과 끝 (0 무기 ~ 1 블록)
+  if (F) { const el = now - F.t1; if (el < -F.run || el > WSH.sweep) return; const q = Math.max(0, (el - 160) / (WSH.sweep - 160)); B = Math.min(1, 1 + el / F.run); A = q * q; }
+  else a = Math.min(1, (v.wl || 0) * 1.5);
+  const P = F ? [[X(w.k), y0], ...w.P.map(i => [X(i), Y(i)])] : [w.P.length > 1 ? [X(w.P[w.P.length - 2]), Y(w.P[w.P.length - 2])] : [X(w.k), y0], [X(w.P[w.P.length - 1]), Y(w.P[w.P.length - 1])]];
+  const D = [0]; for (let j = 1; j < P.length; j++) D.push(D[j - 1] + Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]));
+  const L = D[D.length - 1], s0 = A * L, s1 = B * L; if (a <= 0.02 || s1 - s0 < 1) return;
+  const W = wshCol(), wd = Rb * (F ? 0.9 : 0.7), n = Math.max(2, Math.ceil((s1 - s0) / 2.5)), Q = [];
+  for (let m = 0; m <= n; m++) {                  // 물줄기의 마디: [x, y, 법선 x, y, 반폭, 반폭]. 양 가장자리가 따로 일렁이고 앞머리는 둥글게, 꼬리는 가늘게
+    const s = s0 + (s1 - s0) * m / n; let j = 1; while (j < D.length - 1 && D[j] < s) j++;
+    const l = D[j] - D[j - 1] || 1, t = (s - D[j - 1]) / l, tx = (P[j][0] - P[j - 1][0]) / l, ty = (P[j][1] - P[j - 1][1]) / l, hd = B < 1 ? Math.min(1, (s1 - s) / (wd * 0.6)) : 1, tl = A > 0 ? Math.min(1, (s - s0) / (wd * 1.6)) : 1, w0 = wd / 2 * Math.sqrt(1 - (1 - hd) * (1 - hd)) * tl;
+    const wv = (p) => w0 * (1 + 0.2 * Math.sin(s / 10 - now / 95 + p) + 0.12 * Math.sin(s / 5.3 - now / 70 + p * 2.7));
+    Q.push([P[j - 1][0] + (P[j][0] - P[j - 1][0]) * t, P[j - 1][1] + (P[j][1] - P[j - 1][1]) * t, -ty, tx, wv(0.6), wv(3.9)]);
+  }
+  const rib = (k) => { g.beginPath(); Q.forEach((q, m) => { const x = q[0] + q[2] * q[4] * k, y = q[1] + q[3] * q[4] * k; m ? g.lineTo(x, y) : g.moveTo(x, y); }); for (let m = Q.length - 1; m >= 0; m--) { const q = Q[m]; g.lineTo(q[0] - q[2] * q[5] * k, q[1] - q[3] * q[5] * k); } g.closePath(); };
+  g.save(); g.globalAlpha *= a; g.lineCap = 'round'; g.lineJoin = 'round';
+  rib(1); g.fillStyle = W.f; g.fill(); rib(0.55); g.fillStyle = W.b; g.fill();
+  for (const [o, ds, sp] of [[-0.42, [13, 17, 5, 22], 0.27], [0.3, [7, 24, 16, 14], 0.21]]) {   // 블록 쪽으로 달리는 밝은 결 두 줄 (길이와 빠르기가 저마다)
+    g.beginPath(); Q.forEach((q, m) => { const x = q[0] + q[2] * q[4] * o, y = q[1] + q[3] * q[4] * o; m ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.setLineDash(ds); g.lineDashOffset = -(now * sp); g.lineWidth = 1.6; g.strokeStyle = rgba(W.h, 0.95); g.stroke();
+  }
+  g.setLineDash([]); rib(1); g.lineWidth = 1.9; g.strokeStyle = W.e; g.stroke();
+  g.restore();
+}
+function m3WshBit(g, f, u, x, y, Rb, now) {      // 쓸려 나가는 조각 하나. c: 능력(ru 얼룩 방울, sl 끊긴 고리와 붉은 불티, gh 안개 덩이), w 맑은 물방울, * 다 씻긴 블록의 반짝임
+  const h = Rb * 1.05, W = wshCol(), light = theme.scheme === 'light', side = (hash(f.sd * 17) - 0.5) * 2;
+  if (f.c === '*') { m3Star(g, x + [-0.55, 0.6, 0.1][f.n] * h, y + [-0.5, -0.15, 0.55][f.n] * h, h * (0.2 + 0.12 * f.sd) * Math.sin(Math.PI * u), light ? W.e : W.h, 0.95); return; }
+  const v = h * (0.9 + 0.9 * f.sd), e = 1 - (1 - u) * (1 - u), px = x + f.dx * (h * 0.95 + v * e) - f.dy * side * h * (0.8 + 0.3 * e), py = y + f.dy * (h * 0.95 + v * e) + f.dx * side * h * (0.8 + 0.3 * e) + 1.1 * h * u * u;
+  const z = 1.3 + 1.9 * hash(f.sd * 13), al = Math.min(1, (1 - u) * 1.6);
+  if (f.c === 'sl' && f.n < 3) { g.save(); g.translate(px, py); g.rotate((f.sd - 0.5) * 8 * u + f.n); g.globalAlpha *= al; m3RR(g, -Rb * 0.24, -Rb * 0.14, Rb * 0.48, Rb * 0.28, Rb * 0.14); g.lineWidth = 2; g.strokeStyle = steel(); g.stroke(); g.restore(); return; }
+  if (f.c === 'gh') { g.fillStyle = rgba(light ? TC.ghost : TC.ghostB, (light ? 0.3 : 0.26) * Math.sin(Math.PI * Math.min(1, u + 0.15))); m3Blob(g, px, py - 1.1 * h * u * u - h * 0.4 * u, h * (0.16 + 0.3 * u), f.sd, now, false); g.fill(); return; }
+  g.beginPath(); g.ellipse(px, py, z, z * 1.25, 0, 0, 6.3);
+  if (f.c === 'w') { g.fillStyle = rgba(W.f, 0.95 * al); g.fill(); g.lineWidth = 1.1; g.strokeStyle = rgba(W.e, 0.95 * al); g.stroke(); }
+  else { g.fillStyle = rgba(abCol(f.c), 0.9 * al); g.fill(); }
 }
 
 /* ---------- 튜토리얼 (T50, 사용자 2026-12-19·20) ----------
@@ -14876,6 +15013,6 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 // 점검용
 window.__game = { start: startGame, get mode() { return mode; } };
 window.__ttl = { get s() { return ttl; }, draw: () => ttlDraw(), tick: (t) => { for (let i = 0; i < t * 30; i++) ttlTick(1 / 30); } };   // 점검용 (T67 tests/title_shots.py)
-window.__blk = { get cast() { return castFx; }, get ep() { return m3ep; }, get dm() { return m3dm; }, get list() { return m3ndL; }, fix: m3Fix };   // 점검용 (T45 tests/blk_shots.py)
+window.__blk = { vis: m3vis, get cast() { return castFx; }, get ep() { return m3ep; }, get dm() { return m3dm; }, get list() { return m3ndL; }, fix: m3Fix };   // 점검용 (T45 tests/blk_shots.py)
 window.__shareBlob = () => buildShare();   // 점검용: 공유 이미지(PNG Blob)를 지금 상태로 만든다
 })();

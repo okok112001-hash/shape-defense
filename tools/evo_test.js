@@ -2053,6 +2053,32 @@ function scene(type, lines, secs, opt) {
   }
 }
 ok('판 옵션 (T17l): 연결 모드에서만 나옴, 연장관·정화 필터 연결 수치와 보스 블록 지속, 만능 주형 황금 블록, 수맥 공격력, 고집 불통 준비 33초·x2·잠금, 급류 피해 x1.25·8초마다 한 줄');
+// T79: 정화 필터가 보스 블록을 씻는 화면 사건. 희귀는 판에 아무것도 안 걸고 필터가 없을 때와 같은 간격으로 cast(w)만, 일반은 시간이 다 돼 풀릴 때만 w
+{
+  const run = (boss, g, T, kill) => {
+    Core.seed(91); Core.test.newGame({ god: true }, 520, 'pipe'); const S = Core.S; S.base.parts = [g == null ? null : { id: 'filter', g }, null, null, null]; Core.bdirty();
+    Core.step(1 / 30); S.prep.rdy = 0; S.wave.bq = []; S.spawnAcc = -1e9; S.pendingBoss = null; S.enemies = [];
+    S.inv[0] = { kind: 'i', id: 'doll', g: 2, n: 1, u: 3, out: g === 1 ? 1 : 0 };   // 희귀 필터가 짚 인형보다 먼저: 인형이 안 닳는다
+    const e = Core.spawn(boss, 2, 250, 60), b = S.m3, ids = b.g.map((o) => o.id).join(), out = { cast: [], end: [], hit: 0 }; e.hp = e.maxHp = 1e15; e.speed = 0; b.ev.length = 0;
+    for (let t = 0; t < T; t += 1 / 30) {
+      if (kill && b.g.some((o) => o.ru > 0 || o.sl > 0 || o.gh > 0)) { e.dead = true; S.enemies = []; S.wt = S.wave.t0; }
+      S.spawnAcc = -1e9; Core.step(1 / 30);
+      for (const v of b.ev) if (v.k === 'cast') out.cast.push([t, v.w || 0]); else if (/End$/.test(v.k)) out.end.push(v.w || 0);
+      b.ev.length = 0; if (b.g.some((o) => o.ru != null || o.ruw != null || o.sl != null || o.gh != null || o.ghw != null)) out.hit++;
+      if (kill && out.end.length) break;
+    }
+    assert.strictEqual(b.g.map((o) => o.id).join(), ids, '판은 그대로'); out.doll = S.inv[0] && S.inv[0].u; return out;
+  };
+  for (const boss of ['corrode', 'jammer', 'ghost']) {
+    const a = run(boss, null, 40), r = run(boss, 1, 40), c = run(boss, 0, 40), k = run(boss, 0, 20, true), gap = (q) => q.cast[2][0] - q.cast[1][0];
+    assert(a.cast.length >= 3 && a.cast.every((q) => !q[1]) && a.end.length && a.end.every((w) => !w), boss + ' 필터 없음: w 없음');
+    assert(!r.hit && r.cast.every((q) => q[1] === 1) && !r.end.length && r.doll === 3, boss + ' 희귀: 안 걸리고 사건만, 인형 그대로');
+    assert.strictEqual(r.cast.length, a.cast.length, boss + ' 희귀: 횟수'); assert(Math.abs(gap(r) - gap(a)) < 0.15, `${boss} 희귀 간격 ${gap(r)} / ${gap(a)}`);
+    assert(c.hit && c.cast.every((q) => !q[1]) && c.end.length && c.end.every((w) => w === 1), boss + ' 일반: 풀릴 때 w');
+    assert(k.end.length === 1 && !k.end[0], boss + ' 일반: 보스가 없어져 풀리면 w 없음');
+  }
+}
+ok('정화 필터의 씻는 연출 사건 (T79): 희귀는 판을 안 건드리고 필터가 없을 때와 같은 간격, 짚 인형보다 먼저, 일반은 시간이 다 될 때만');
 // T17d: 테스트 수치 조절. 바꾼 값이 실제로 먹고, 일반 게임은 기본값으로 돌아간다
 {
   const T = Core.test;

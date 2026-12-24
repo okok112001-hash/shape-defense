@@ -5278,13 +5278,17 @@ function rustAb(e, dt, b) {
   e.abT = (e.abT == null ? RUST.first : e.abT) - dt;
   if (e.abT > 0 || rustWarnAt(b) >= 0) return;
   e.abT = RUST.every;
-  if (bstats().blkCut >= 1) return;   // 전설 정화 필터: 부식 블록이 생기지 않음
+  if (bstats().blkCut >= 1) { washOff(b, e, 'ru'); return; }   // 희귀 정화 필터: 부식 블록이 생기지 않음
   const had = new Set(); for (const o of b.g) if (o && o.ru > 0) had.add(o.s);
   const i = boardPick(b, had); if (i < 0) return;
   b.g[i].ruw = RUST.warn; castEv(b, e, i, 'ru'); snd('alert');
 }
 // 보스가 판의 블록에 능력을 건 순간 (화면: 보스에서 그 블록으로 빛줄기, T45). c: 능력 키 (ru 부식, sl 봉쇄, gh 망령, st 석화)
-function castEv(b, e, i, c) { const o = b.g[i]; b.ev.push({ k: 'cast', c, i, id: o ? o.id : 0, x: e.x, y: e.y }); }
+function castEv(b, e, i, c, w) { const o = b.g[i], v = { k: 'cast', c, i, id: o ? o.id : 0, x: e.x, y: e.y }; if (w) v.w = 1; b.ev.push(v); }
+// 희귀 정화 필터 (T79): 능력이 블록에 닿자마자 씻겨 나간다. 화면 사건(w: 1)만 남기고 판에는 아무것도 걸지 않으며, 게임 난수도 쓰지 않는다
+function washOff(b, e, c) { const i = boardPick(b, null, Math.random); if (i >= 0) castEv(b, e, i, c, 1); }
+// 부식·봉쇄·망령 블록이 풀림. w: 1 = 정화 필터 때문에 일찍 시간이 다 됨 (화면: 마지막 물결). 보스가 없어졌거나 굳어서 풀린 것은 빼고
+function blkEnd(b, k, i, timed) { const v = { k, i }; if (timed && bstats().blkCut > 0) v.w = 1; b.ev.push(v); }
 function rustOn(b, i) { const o = b.g[i], re = o.ru != null; o.ru = RUST.dur * (1 - bstats().blkCut); o.rs = RUST.spread; if (!re) b.ev.push({ k: 'rust', i }); }
 const RUST_E = 0.1;   // 남은 시간이 이보다 적은 부식은 사라진 것으로 치고 다시 번진다 (같은 순간에 사라지고 번질 때 끊기지 않게)
 function rustTo(b, i) {   // 판 칸 i 의 부식이 번질 수 있는 이웃 칸들 (화면의 번짐 예고도 이것을 쓴다)
@@ -5304,7 +5308,7 @@ function rustStep(b, dt, on) {   // 부식 블록: 시간이 다 되거나, 굳�
     if (o.ru > RUST_E) for (const j of rustTo(b, i)) (add || (add = new Set())).add(j);
   }
   if (add) { for (const j of add) rustOn(b, j); snd('hitcorr'); }
-  for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && o.ru != null && !(o.ru > 0)) { if (on && rustSoon(b, i)) { o.ru = 1e-3; continue; } delete o.ru; delete o.rs; b.ev.push({ k: 'rustEnd', i }); } }
+  for (let i = 0; i < b.g.length; i++) { const o = b.g[i]; if (o && o.ru != null && !(o.ru > 0)) { if (on && rustSoon(b, i)) { o.ru = 1e-3; continue; } delete o.ru; delete o.rs; blkEnd(b, 'rustEnd', i, on && !o.st && o.s !== 'gold'); } }
 }
 // 결정 배양기 (T32a, 부식체 보스 파츠): 부식 블록과 같은 방식의 결정 블록 (o.cy 남은 시간, o.cs 번짐 시계).
 // 웨이브 중(준비 시간 뒤) 이 파츠를 단 무기 바로 아래(0행) 블록이 그 무기 종류면 RUST.spread 초마다 결정이 돋고, 결정은 spread 초마다 닿은 같은 종류 블록으로 모두 번진다.
@@ -5474,7 +5478,7 @@ function bossStep(dt) {
   if (b) crystStep(b, dt);   // 결정 배양기 (T32a)
   if (b) for (const [k, boss, end] of [['sl', 'jammer', 'sealEnd'], ['gh', 'ghost', 'ghostEnd']]) {
     const i = blkAt(b, k);
-    if (i >= 0) { const o = b.g[i]; if (!alive[boss] || o.st || (o[k] -= dt) <= 0) { delete o[k]; b.ev.push({ k: end, i }); } }
+    if (i >= 0) { const o = b.g[i], off = !alive[boss] || o.st; if (off || (o[k] -= dt) <= 0) { delete o[k]; blkEnd(b, end, i, !off && o.s !== 'gold'); } }
   }
   // 망령 예고 (T17c): 다 되면 그 블록(그동안 옮겨졌으면 옮겨진 자리)이 망령 블록이 된다. 굳거나 보스가 없어지면 예고도 사라진다
   if (b) { const i = blkAt(b, 'ghw'); if (i >= 0) { const o = b.g[i];
@@ -5983,13 +5987,13 @@ function ghostAt(b) { return blkAt(b, 'gh'); }  // 망령 블록이 있는 칸 (
 function rustWarnAt(b) { return blkAt(b, 'ruw'); }   // 부식 예고가 걸린 블록이 있는 칸 (없으면 -1)
 function ghostWarnAt(b) { return blkAt(b, 'ghw'); }   // 망령 예고가 걸린 블록이 있는 칸 (없으면 -1)
 // 부식·봉쇄·망령 블록을 걸 칸: 0행, 굳은 칸, 황금 블록, 이미 걸린 블록(망령 예고 포함)은 빼고, 켜진 무기와 이어진 블록이 있으면 그중에서 (없으면 아무 칸)
-function boardPick(b, had) {   // had: 되도록 피할 블록 종류 (부식체)
+function boardPick(b, had, rg) {   // had: 되도록 피할 블록 종류 (부식체), rg: 난수 (없으면 rndS)
   const ok = (i) => { const o = b.g[i]; return i >= b.C && o && !o.st && !o.rb && o.s !== 'gold' && !o.ru && !o.sl && !o.gh && !o.ghw && !o.ruw; };
   const on = new Set(); const need = pipeP().need; for (const [n, cells] of pipeLinks()) if (n >= need) for (const i of cells) if (ok(i)) on.add(i);
   let c = [...on].sort((x, y) => x - y);
   if (had && had.size) { const d = c.filter(i => !had.has(b.g[i].s)); if (d.length) c = d; else { c = []; for (let i = 0; i < b.g.length; i++) if (ok(i) && !had.has(b.g[i].s)) c.push(i); } }
   if (!c.length) for (let i = 0; i < b.g.length; i++) if (ok(i)) c.push(i);
-  return c.length ? pick(c, rndS) : -1;
+  return c.length ? pick(c, rg || rndS) : -1;
 }
 // 부식체·봉쇄체·망령체: 판에 하나만. 있는 동안(예고 포함)은 보스의 시계가 gap 에 머물고, 사라진 뒤 gap 초에 다시 건다.
 // P.warn 이 있으면(망령체) 먼저 블록에 예고(키 k + 'w')를 걸고, 예고가 다 되면 bossStep 이 그 블록에 능력을 건다
@@ -5998,7 +6002,7 @@ function boardAb(e, dt, b, k, P, sound) {
   e.abT = (e.abT == null ? P.first : e.abT) - dt;
   if (e.abT > 0) return;
   e.abT = P.gap;
-  if (bstats().blkCut >= 1) return;   // 전설 정화 필터: 봉쇄·망령 블록이 생기지 않음
+  if (bstats().blkCut >= 1) { washOff(b, e, k); e.abT = P.gap + P.dur + (P.warn || 0); return; }   // 희귀 정화 필터: 봉쇄·망령 블록이 생기지 않음. 다음 능력은 필터가 없을 때와 같은 간격으로
   const i = boardPick(b); if (i < 0) return;
   if (!P.warn && dollHit(e, k)) { e.abT = P.gap + P.dur * (1 - bstats().blkCut); return; }   // 짚 인형 (T68e): 예고가 없는 봉쇄는 거는 순간에. 다음 봉쇄는 블록이 있었을 때와 같은 때에
   castEv(b, e, i, k);
