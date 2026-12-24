@@ -40,7 +40,7 @@ const TEST_KEY = KEY0 + 'test';     // 테스트 모드의 마지막 체크 설�
 const TUNE_KEY = KEY0 + 'tune';     // 테스트 모드의 수치 조절: 기본값과 다른 값만 { 코드 이름: 값 } (T17d)
 const PICK_KEY = KEY0 + 'pick';     // 새 게임에서 마지막으로 고른 시작 무기 5종 (고른 순서)
 const OPTS_KEY = KEY0 + 'opts';     // 설정 창의 켬/끔 (JSON, 없는 값은 켬)
-const OPTS = [{ k: 'spdTip', name: '배속 추천' }, { k: 'partTip', name: '파츠·증강 추천' }, { k: 'askUp', name: '강화 알림' }, { k: 'askPart', name: '파츠 장착 알림' }, { k: 'askGen', name: '상점 알림' }, { k: 'blkTip', name: '블록 대처 시범' }];   // 알림 셋: 다음 웨이브 확인 창의 조건 (사용자 2026-12-16)   // 설정 창의 줄 (T13d 배속 추천, T13g 파츠 추천, 증강 추천도 이 줄 2026-12-13)
+const OPTS = [{ k: 'partTip', name: '파츠·증강 추천' }, { k: 'askUp', name: '강화 알림' }, { k: 'askPart', name: '파츠 장착 알림' }, { k: 'askGen', name: '상점 알림' }, { k: 'blkTip', name: '블록 대처 시범' }];   // 알림 셋: 다음 웨이브 확인 창의 조건 (사용자 2026-12-16)   // 설정 창의 줄 (T13g 파츠 추천, 증강 추천도 이 줄 2026-12-13)
 
 /* ---------- 테마 ---------- */
 // v: :root의 CSS 변수, cv: 전장(canvas)에서 쓰는 색, wc: 무기 색 (없으면 원래 색)
@@ -6880,7 +6880,7 @@ $('#app').addEventListener('click', (ev) => {
   Snd.ensure();
   if (performance.now() < suppressClick) return;   // 끌기가 끝난 직후의 누름은 무시
   if (b.id === 'pauseBtn') { pause(); return; }
-  if (b.id === 'speedBtn') { if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
+  if (b.id === 'speedBtn') { spdKnow(); if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
   if (ds.evf != null) { if (evoK < 0) return; if (evoF !== +ds.evf) { evoF = +ds.evf; Snd.play('evopick'); evoPaint(); } return; }   // 진화 창의 형태 (T53c)
@@ -12983,31 +12983,70 @@ const waveEl = document.createElement('div'); waveEl.id = 'waveBar'; waveEl.hidd
 waveEl.innerHTML = '<i class="wf"></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wt" hidden></i>'; $('#hud').appendChild(waveEl);
 const waveF = waveEl.firstChild, waveB = [waveEl.children[1], waveEl.children[2], waveEl.children[3]];   // 사냥철은 보스 셋
 const wvPrev = { on: false, p: '', o: '', cls: '', pos: '', b: ['', '', ''] }, wvEnd = { w: null, h: 0 };
-// 배속 추천 (T13d): 적이 쉽게 쓰러지면(core spdTip) 1배 버튼이 숨 쉬듯 빛나고, 아래에서 작은 화살표가 버튼 쪽으로 올라간다.
-// 2배를 누르거나 조건이 깨지면 서서히 사라지고, 눌리지 않으면 SPD_TIP.show 초(게임 시간) 뒤 사라진다. 한 웨이브에 한 번만. 설정 창에서 끌 수 있다
+// 배속 알려 주기 (T80, 사용자 2026-12-25): 배속 버튼을 한 번도 안 눌러 본 사람에게만, 여유 있게 보스를 잡으면(core spdTip) 버튼이 있다는 것을 알린다.
+// 눈은 아래의 블록판에 가 있으므로, 빨리 감기 표식이 성벽 바로 위에 떠올랐다가 배속 버튼으로 날아가 꽂힌다(10초 동안 세 번). 그동안 버튼은 숨 쉬듯 빛나고 아래에서 작은 화살표가 올라간다.
+// 버튼을 한 번이라도 누르면 다시는 안 뜬다. 안 누르면 웨이브마다 한 번, 모두 SPD_TIP.n 번까지. 저장 SPD_KEY = 보여 준 횟수 (99 = 눌러 봄)
 const spdBtn = $('#speedBtn'), spdEl = document.createElement('i'); spdEl.id = 'spdTip'; spdEl.hidden = true; spdEl.setAttribute('aria-hidden', 'true');
 spdEl.innerHTML = '<b></b><b></b><b></b>'; $('#hud').appendChild(spdEl);
-const spd = { on: false, S: null, wn: -1, t0: 0, chk: 0, off: 0 };   // 떠 있나, 그 게임, 이미 띄운 웨이브, 뜬 게임 시각, 다음 확인 시각, 숨기는 타이머
+const spdFl = document.createElement('div'); spdFl.id = 'spdFly'; spdFl.hidden = true; spdFl.setAttribute('aria-hidden', 'true');
+spdFl.innerHTML = '<i class="t"></i>'.repeat(12) + '<i class="m"><svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4.2 6.2 11.4 12l-7.2 5.8zM12.6 6.2 19.8 12l-7.2 5.8z"/></svg></i>';
+$('#app').appendChild(spdFl);
+const SPD_KEY = KEY0 + 'spd', SPD_FLY = { gap: 3.3, d: 2100, n: 14 };   // 표식이 날아가는 간격(초), 한 번의 길이(ms), 길을 나눈 수
+let spdN = opts.spdTip === false ? 99 : 0;   // 예전 설정에서 배속 추천을 꺼 둔 사람은 이미 안다
+try { spdN = Math.max(spdN, +localStorage.getItem(SPD_KEY) || 0); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+const spd = { on: false, S: null, wn: -1, t0: 0, chk: 0, off: 0, k: 0, an: [] };   // 떠 있나, 그 게임, 이미 띄운 웨이브, 뜬 게임 시각, 다음 확인 시각, 숨기는 타이머, 날린 횟수, 움직임
+function spdSave(n) { spdN = n; try { localStorage.setItem(SPD_KEY, String(n)); } catch (e) { /* 무시 */ } }
+function spdKnow() { if (spdN < 99) spdSave(99); }
 function spdSync() {
   const S = C.S;
-  if (spd.S !== S) { spd.S = S; spd.wn = -1; spd.chk = 0; }
-  const live = !!S && !!S.prep && S.prep.phase === 'wave' && !S.over && opts.spdTip && speed === 1 && (mode === 'play' || mode === 'pause');
+  if (spd.S !== S) { if (spd.on) spdHide(); spd.S = S; spd.wn = -1; spd.chk = 0; }
+  const live = !!S && !!S.prep && S.prep.phase === 'wave' && !S.over && spdN < C.SPD_TIP.n && speed === 1 && (mode === 'play' || mode === 'pause');
   if (!live || spd.wn === S.wn) { if (spd.on) spdHide(); return; }
-  if (mode !== 'play' || S.t < spd.chk && !(spd.on && S.t - spd.t0 >= C.SPD_TIP.show)) return;   // 일시정지 중에는 그대로 (시간도 멈춘다)
-  if (S.t >= spd.chk) spd.chk = S.t + 0.25;
-  const ok = C.spdTip();
-  if (!spd.on) { if (ok) spdShow(S); }
-  else if (!ok || S.t - spd.t0 >= C.SPD_TIP.show) spdHide();
+  if (mode !== 'play') return;   // 일시정지 중에는 그대로 (시간도 멈춘다)
+  if (spd.on) {
+    if (S.t - spd.t0 >= C.SPD_TIP.show || !C.spdTip()) spdHide();
+    else if (S.t - spd.t0 >= spd.k * SPD_FLY.gap && S.t - spd.t0 < C.SPD_TIP.show - SPD_FLY.d / 1000) { spd.k++; spdFly(); }
+    return;
+  }
+  if (S.t < spd.chk) return;
+  spd.chk = S.t + 0.25; if (C.spdTip()) spdShow(S);
 }
 function spdShow(S) {
-  spd.on = true; spd.t0 = S.t; clearTimeout(spd.off);
+  spd.on = true; spd.t0 = S.t; spd.k = 0; clearTimeout(spd.off);
   spdEl.hidden = false; spdBtn.classList.remove('tipo'); void spdEl.offsetWidth;   // 숨김을 푼 다음 프레임부터 서서히 나타나게
   spdEl.classList.add('on'); spdBtn.classList.add('tip');
 }
 function spdHide() {
-  const S = C.S; spd.on = false; if (S) spd.wn = S.wn;   // 이번 웨이브에는 다시 뜨지 않는다
+  const S = C.S; spd.on = false; spd.wn = spd.S ? spd.S.wn : -1;   // 이번 웨이브에는 다시 뜨지 않는다
+  if (spdN < 99 && spd.S === S && S && S.t - spd.t0 >= 3) spdSave(spdN + 1);   // 바로 사라진 것은 보여 준 것으로 치지 않는다
+  spdFl.classList.add('off');
   spdEl.classList.remove('on'); if (spdBtn.classList.contains('tip')) spdBtn.classList.replace('tip', 'tipo');
-  clearTimeout(spd.off); spd.off = setTimeout(() => { if (!spd.on) { spdEl.hidden = true; spdBtn.classList.remove('tipo'); } }, 900);
+  clearTimeout(spd.off); spd.off = setTimeout(() => { if (spd.on) return; spdEl.hidden = spdFl.hidden = true; for (const a of spd.an) a.cancel(); spd.an = []; spdBtn.classList.remove('tipo'); }, 900);
+}
+function spdFly() {   // 표식 하나: 성벽 위에서 톡 떠올라 잠깐 머물고, 휘어진 길로 배속 버튼에 꽂힌다. 뒤로 가늘어지는 빛 꼬리(촘촘히 겹친 번진 빛 열둘)
+  const A = $('#app').getBoundingClientRect(), F = wrap.getBoundingClientRect(), B = spdBtn.getBoundingClientRect(), rm = RM.matches, D = SPD_FLY.d;
+  const x0 = F.left - A.left + F.width * 0.5, y0 = F.bottom - A.top - 68, x1 = B.left - A.left + B.width / 2, y1 = B.top - A.top + B.height / 2;
+  const cx = x0 + (x1 - x0) * 0.12, cy = y0 + (y1 - y0) * 0.62, at = (u) => { const v = 1 - u; return [v * v * x0 + 2 * v * u * cx + u * u * x1, v * v * y0 + 2 * v * u * cy + u * u * y1]; };
+  const T = (p, s) => `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) scale(${s.toFixed(3)})`, el = [...spdFl.children], m = el.pop(), p0 = [x0, y0];
+  for (const a of spd.an) a.cancel(); spd.an = [];
+  spdFl.hidden = false; spdFl.classList.remove('off');
+  if (rm) {   // 움직임 줄이기: 성벽 위에서 나타났다 사라지고, 버튼 아래에서 한 번 더
+    const p1 = [x1, y1 + 46];
+    spd.an.push(m.animate([{ transform: T(p0, 1), opacity: 0 }, { transform: T(p0, 1), opacity: 1, offset: 0.12 }, { transform: T(p0, 1), opacity: 1, offset: 0.42 }, { transform: T(p0, 1), opacity: 0, offset: 0.5 },
+      { transform: T(p1, 0.8), opacity: 0, offset: 0.501 }, { transform: T(p1, 0.8), opacity: 1, offset: 0.62 }, { transform: T(p1, 0.8), opacity: 1, offset: 0.88 }, { transform: T(p1, 0.8), opacity: 0 }], { duration: D, fill: 'both' }));
+    return;
+  }
+  const g0 = 0.42, g1 = 0.92, ease = (u) => u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);   // 떠나는 때, 닿는 때 (길이의 몫)
+  const K = [{ transform: T([x0, y0 + 16], 0.3), opacity: 0, offset: 0 }, { transform: T([x0, y0 - 5], 1.16), opacity: 1, offset: 0.1 }, { transform: T(p0, 1), opacity: 1, offset: 0.17 }, { transform: T([x0, y0 + 5], 0.95), opacity: 1, offset: g0 - 0.03 }];
+  for (let i = 0; i <= SPD_FLY.n; i++) { const u = i / SPD_FLY.n; K.push({ transform: T(at(ease(u)), 1 - 0.42 * u), opacity: 1, offset: g0 + (g1 - g0) * u }); }
+  K.push({ transform: T([x1, y1], 0.2), opacity: 0, offset: 1 });
+  spd.an.push(m.animate(K, { duration: D, fill: 'both' }));
+  el.forEach((e, j) => {   // 뒤따르는 빛
+    const lag = (j + 1) * 0.0095, s = 1 - j * 0.066, k = [{ transform: T(p0, s), opacity: 0, offset: 0 }, { transform: T(p0, s), opacity: 0, offset: g0 + lag }];
+    for (let i = 1; i <= SPD_FLY.n; i++) { const u = i / SPD_FLY.n; k.push({ transform: T(at(ease(u)), s * (1 - 0.35 * u)), opacity: (0.42 - j * 0.033) * Math.min(1, u * 5) * (u > 0.9 ? (1 - u) * 10 : 1), offset: Math.min(1, g0 + lag + (g1 - g0) * u * (1 - lag)) }); }
+    k[k.length - 1].opacity = 0; spd.an.push(e.animate(k, { duration: D, fill: 'both' }));
+  });
+  spd.an.push(spdBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: 0.35 }, { transform: 'scale(.97)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, delay: D * g1 - 40, easing: 'ease-out' }));
 }
 // 웨이브 앞 준비 시간 (T17e): 전장 가운데에 이번 웨이브의 그림·이름·한 줄과 남은 시간 띠, '바로 시작'. 다 되면 위로 흐려진다
 const rdy = { on: false, off: 0, bar: null, k: '' };

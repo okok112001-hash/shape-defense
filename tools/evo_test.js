@@ -1570,27 +1570,25 @@ function scene(type, lines, secs, opt) {
     assert(Math.abs(got - deep / g.maxHp * g.gd.G) < 1e-6 * g.gd.G, '재화는 깎인 가장 낮은 체력까지 ' + got + ' ' + deep / g.maxHp * g.gd.G);
   }
   ok('망령 블록 (망령체, 연결 판): 이어진 무기는 회복(부가 효과·처치·재화 없음), 떼면 피해, 시간이 되면 사라졌다 다시, 황금체 재화 한 번');
-  // (i) 배속 추천 (T13d): 모두 100강에 판을 무기마다 3칸 이으면 웨이브 win 초에 뜬다. 기지가 맞으면, 절반 깎인 뒤 쓰러지기까지가 길면, 정비 중이면 안 뜬다.
-  //     예전 방식(판 없음, 도구)은 처치 기록도 남기지 않고 늘 안 뜬다
+  // (i) 배속 알려 주기 (T80): 기지 피해 없이 마지막 보스를 SPD_TIP.boss 초 안에 쓰러뜨리고 wait 초 뒤. 기지가 맞거나, 늦게 잡거나, 보스가 남았거나, 정비 중이면 안 뜬다.
+  //     예전 방식(판 없음, 도구)은 보스 시각도 처치 기록도 남기지 않고 늘 안 뜬다
   {
-    const T = Core.SPD_TIP, S = pipe(2); Core.test.evolveAll(); Core.test.addTime(450);
-    const b = S.m3, own = S.slots.map((w) => w.type), rest = WEAPON_IDS.filter((t) => own.indexOf(t) < 0);
-    for (let k = 0; k < b.C; k++) for (let r = 0; r < b.R; r++) { const o = b.g[r * b.C + k]; o.s = r < 3 ? own[k] : rest[(r + k) % rest.length]; o.st = 0; }
-    let first = -1;
-    run(S, 40, () => { if (first < 0 && Core.spdTip()) first = S.wt - S.wave.t0; return first < 0; });
-    assert(first >= T.win - 1e-9 && first < T.win + 1, '100강이면 웨이브 20초에 뜸 ' + first);
-    assert(S.kl.length % 2 === 0 && S.kl.length <= T.keep * 2, '처치 기록 길이 ' + S.kl.length);
-    S.lkW = S.wt; assert(!Core.spdTip(), '기지가 맞으면 안 뜸');
-    run(S, T.win - 1); assert(!Core.spdTip(), '맞은 뒤 20초 안에는 안 뜸');
-    run(S, 1.5); assert(Core.spdTip(), '20초 지나면 다시 ' + (S.wt - S.lkW));
-    const kl = S.kl.slice(); for (let i = 1; i < S.kl.length; i += 2) S.kl[i] = T.hit + 1; assert(!Core.spdTip(), '절반 깎인 뒤 쓰러지기까지가 길면 안 뜸');
-    S.kl = kl; assert(Core.spdTip(), '되돌리면 다시');
-    S.prep.phase = 'rest'; assert(!Core.spdTip(), '정비 중에는 안 뜸'); S.prep.phase = 'wave';
+    const T = Core.SPD_TIP, S = pipe(2), boss = () => S.enemies.filter((e) => e.boss && !e.dead && !e.cr); S.cheat = { god: true };
+    run(S, 60, () => { assert(!Core.spdTip(), '보스 전에는 안 뜸'); return !(S.wave && S.wave.bA >= 0); });
+    assert(boss().length === 1 && S.wave.bK == null, '보스가 나타난 때');
+    for (const e of S.enemies) if (!e.boss) e.dead = true;
+    S.lkW = null; for (let i = 0; i < 9 && boss().length; i++) for (const e of boss()) Core.kill(e);
+    const wv = S.wave; assert(wv.bK === S.wt && !Core.spdTip(), '잡은 직후는 아직');
+    run(S, T.wait + 0.1); assert(Core.spdTip(), '잡고 조금 뒤 뜸');
+    S.lkW = S.wt; assert(!Core.spdTip(), '기지가 맞으면 안 뜸'); S.lkW = wv.t0 - 1; assert(Core.spdTip(), '지난 웨이브에 맞은 것은 상관없음');
+    const bA = wv.bA; wv.bA = wv.bK - T.boss - 1; assert(!Core.spdTip(), '늦게 잡으면 안 뜸'); wv.bA = bA;
+    wv.bq = [50]; assert(!Core.spdTip(), '보스가 더 남았으면 안 뜸'); wv.bq = [];
+    S.prep.phase = 'rest'; assert(!Core.spdTip(), '정비 중에는 안 뜸'); S.prep.phase = 'wave'; assert(Core.spdTip());
     Core.seed(3); Core.test.newGame({ god: true }, 520); const S2 = Core.S; Core.test.maxAll();
     run(S2, 60, () => { assert(!Core.spdTip(), '예전 방식은 안 뜸'); });
     assert(S2.kills > 0 && !S2.kl && S2.lkW == null, '예전 방식은 기록 없음');
   }
-  ok('배속 추천 (T13d): 100강이면 웨이브 20초에 뜸, 기지 피해·느린 처치·정비 중이면 안 뜸, 예전 방식은 없음');
+  ok('배속 알려 주기 (T80): 피해 없이 보스를 빨리 잡으면 뜸, 기지 피해·늦은 처치·남은 보스·정비 중이면 안 뜸, 예전 방식은 없음');
   // (j) 무기 교체 (T13f): 진화 전·30강 이상·정비 때만, 비용 재화 500 고정. 무기 종류만 바뀌고 강화·파츠·증강은 그대로, 기록만 0부터
   {
     const SW = Core.SWAP, S = pipe(5); Core.step(DT); Core.test.addTime(450);
