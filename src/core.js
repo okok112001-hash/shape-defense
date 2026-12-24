@@ -126,8 +126,8 @@ const WEAPONS = {
     desc: '체력이 가장 많은 적을 골라 크게 한 방 쏩니다.' },
   acid: { name: '애시드', dmg: 2.1, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
     desc: '산성 웅덩이를 뿌립니다. 안에 오래 있는 적일수록 부식이 쌓여 받는 피해가 늘어납니다.' },
-  blade: { name: '블레이드', dmg: 12, cd: 0.62, range: 0, lanes: 0, radius: 140, cap: 8, color: '#86a2ff',
-    desc: '두 번 베고 한 번 찌릅니다. 베기는 넓게, 찌르기는 멀리 닿습니다.' },
+  blade: { name: '블레이드', dmg: 8, cd: 0.7, range: 0.6, lanes: 5, zone: { hw: 1.5, rg: 1 }, cap: 8, color: '#86a2ff',
+    desc: '적이 가장 많이 걸리는 쪽으로 선을 그어, 닿은 적을 모두 벱니다.' },
   drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#f08fb0',
     desc: '드론이 떠올라 기지에 가까운 적을 쫓아가 쏩니다.' },
   cloud: { name: '스콜', dmg: 5.8, cd: 0.55, range: 1, lanes: 5, blast: 62, cap: 8, color: '#93b8d3',
@@ -498,16 +498,19 @@ const AC = { pp: 0.6, ppR: 60, ppP: 0.6, ppT: 3, sa: 0.018, dsv: 0.09, dsR: 70, 
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP)
   bN: 2, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
-// 칼 (T53c3, 설계서 docs/overhaul.md 1절) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
-//   기본 3연격 (공격 한 번에 동작 하나, w.kc = 다음 동작 0 왼쪽 베기·1 오른쪽 베기·2 찌르기): thM·thL·thW: 찌르기 피해 배수·길이(베기 반경의 배)·반폭
-//   발도: iaCd·iaR·ia0·ia: 기 모으기 공격 간격 배수·반경 배수·피해 배수 (ia0 + ia r)·iaDl: 선이 지나간 뒤 피해까지(초). sw·swV·swW: 검기 랭크당 피해(그 베기의 몫)·빠르기(px/초)·반폭(베기 반경의 배)
-//     br..: 한붓 베기 쿨타임·피해·그을 수 있는 길이·반폭·긋는 시간(실제 초)·그동안의 게임 빠르기·안 그었을 때 남는 쿨타임·그은 뒤 피해까지(초). gs: 베인 자국 랭크당 (자국을 남긴 베기 피해의 몫)
-//   난무: du: 이도류 랭크당 둘째 칼 피해. kwN·kw·kwD: 칼바람 칼날 수·랭크당 피해·날아가는 거리. whN·wh·whR·whV: 회오리 몇 번째 공격마다·초당 피해·반경·빠르기(px/초)
-//     pyCd·py·pyK·pyV·pyY: 튕겨내기 간격·피해·되돌려 보내는 거리(px)·날아가는 빠르기(px/초)·기지 앞 몇 px 에서
-//   곁가지 (사용자 2026-12-22): ai·aiDl: 잔상 랭크당 피해(그 베기의 몫)·늦는 시간(초). bd·bdN·bdT: 칼춤 겹당 공격 속도(랭크당)·최대 겹·쉬면 풀리는 시간(초). sk·skL·skW: 꿰뚫기 랭크당 찌르기 피해·길이·폭 +
-const BLD = { ai: 0.1, aiDl: 0.5, bd: 0.012, bdN: 8, bdT: 1.6, sk: 0.09, skL: 0.14, skW: 0.2, thM: 1.7, thL: 2.3, thW: 24,
-  iaCd: 2.4, iaR: 1.15, ia0: 2.45, ia: 0.24, iaDl: 0.2, sw: 0.065, swV: 760, swW: 0.55, brCd: 14, br: 15, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32, gs: 0.09,
-  du: 0.09, kwN: 3, kw: 0.27, kwD: 230, whN: 5, wh: 4.8, whR: 44, whV: 170, pyCd: 7, py: 3, pyK: 180, pyV: 560, pyY: 34 };
+// 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
+//   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
+//   발도: iaCd·iaL·ia0·ia: 기 모으기 공격 간격 배수·선 길이 배수·피해 배수 (ia0 + ia r)·iaDl: 피해까지(초). sp: 일도양단 랭크당 남은 체력 (보스는 x BOSS_PCT)
+//     br..: 한붓 베기 쿨타임·피해·그을 수 있는 길이·반폭·긋는 시간(실제 초)·그동안의 게임 빠르기·안 그었을 때 남는 쿨타임·그은 뒤 피해까지(초)
+//     sfN·sfK·sfV·sfA: 어긋나기 몇 번째 베기마다 (되베기는 안 셈)·밀려나는 거리(px)·빠르기(px/초)·선의 가장 큰 기울기(rad)
+//     re·reN·reA·reDl: 되베기 피해(첫 베기의 몫)·이만큼 베면 이어짐·앞 선과 적어도 이만큼 다른 각(rad)·피해까지(초). ai·aiT: 잔상 랭크당 피해(그 베기의 몫)·선이 남는 시간(초)
+//   난무: rc0·rc·rcD·rcT: 연참 베는 수 (rc0 + rc r)·한 번의 피해·사이(초). sh: 그림자 칼 랭크당 피해. nl: 짧은 선이 적의 몸 밖으로 나가는 길이(px)
+//     hkCd·hk·hkN·hkR·hkT: 난도질 쿨타임·한 번의 피해·베는 수·터치한 곳 둘레(px)·사이(초). 기다리는 시간과 느려지는 빠르기는 한붓 베기와 같다
+//     wd·wdT: 벌어지는 상처 한 레인 폭(100px)을 움직일 때의 피해·지속(초). bd·bdN·bdT: 칼춤 겹당 공격 속도(랭크당)·최대 겹·쉬면 풀리는 시간(초). tp·tpL: 긴 칼끝 랭크당 다른 적이 받는 몫·더 길어지는 길이(px, 양쪽 저마다)
+const BLD = { len: 230, lw: 9, dl: 0.14, pick: 14,
+  iaCd: 2.8, iaL: 1.7, ia0: 2.3, ia: 0.2, iaDl: 0.2, sp: 0.09, brCd: 14, br: 17, brL: 620, brW: 16, brT: 4, brSlow: 0.1, brRe: 4, brDl: 0.32,
+  sfN: 5, sfK: 75, sfV: 520, sfA: 0.5, re: 0.18, reN: 3, reA: 0.6, reDl: 0.12, ai: 0.5, aiT: 2.5,
+  rc0: 2, rc: 1, rcD: 1.08, rcT: 0.07, sh: 0.11, nl: 14, hkCd: 14, hk: 10, hkN: 12, hkR: 150, hkT: 0.06, wd: 16, wdT: 3, bd: 0.012, bdN: 8, bdT: 1.6, tp: 0.055, tpL: 50 };
 // 드론 나무 (T53c4, 사용자와 정함 2026-12-22) 수치 한곳. 노드마다 tools/skill_eq.js 로 맞춤
 //   기본: v·a: 최고 속도·가속(px/초), rg: 표적과 이 거리(px) 안이면 쏨, hov: 표적 아래로 떨어져 나는 거리, stk: 다른 적이 이만큼(px) 더 기지에 가까워야 표적을 바꿈, gap: 여러 대가 이어서 쏘는 사이(초), sp: 탄 빠르기
 //   편대: fv·fa: 날쌘 드론의 속도·가속. fl: 증편 랭크당 모두 합친 피해 +. sr·srR: 포위 랭크당 같은 적을 함께 쏘는 드론 한 대마다 피해 +·둘러싸는 거리
@@ -550,18 +553,19 @@ const NEWSK = {
   flood:    { name: '홍수', d: () => `폭우가 그치면 물이 위로 밀려 올라가 닿은 적을 밀어내고 공격력의 ${pc(CLD.fl)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.fld2 = CLD.fl; } },
   fog:      { name: '짙은 안개', d: (k) => `구름 아래의 적을 ${pc(CLD.fog * k)}% 둔화`, ap: (s, k) => { s.fog = CLD.fog * k; } },
   puddle:   { name: '고인 물', d: (k) => `비가 지나간 자리에 ${CLD.pdT}초 동안 웅덩이. 안의 적에게 초당 공격력의 ${pc(CLD.pd * k)}% 피해`, ap: (s, k) => { s.pdl = CLD.pd * k; } },
-  // 칼 (T53c3): 발도 / 난무
-  iai:      { name: '기 모으기', d: (k) => `3연격 대신 힘을 모아 크게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1(BLD.ia0 + BLD.ia * k)}, 피해 범위 +${pc(BLD.iaR - 1)}%`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
-  swave:    { name: '검기', d: (k) => `벤 선이 전장 끝까지 날아가 닿은 적에게 그 피해의 ${pc(BLD.sw * k)}%`, ap: (s, k) => { s.swv = BLD.sw * k; } },
+  // 칼 (T77): 발도 / 난무
+  iai:      { name: '기 모으기', d: (k) => `힘을 모아 길게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1(BLD.ia0 + BLD.ia * k)}, 선 길이 x${BLD.iaL}`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
+  halve:    { name: '일도양단', d: (k) => `베고 남은 체력이 ${r1(BLD.sp * k * 100)}% 이하인 적은 두 동강`, ap: (s, k) => { s.hlv = BLD.sp * k; } },
   onestroke: { name: '한붓 베기', d: () => `시간이 느려지고, 손가락으로 그은 선에 닿은 적에게 공격력의 ${pc(BLD.br)}% 피해 (액티브, ${BLD.brCd}초마다)`, ap: (s) => { s.br = BLD.br; } },
-  gash:     { name: '베인 자국', d: (k) => `베인 적에게 자국이 남음. 다음에 베이면 앞서 받은 피해의 ${pc(BLD.gs * k)}%를 더 받음`, ap: (s, k) => { s.gsh = BLD.gs * k; } },
-  afterim:  { name: '잔상', d: (k) => `크게 벤 자리를 잔상이 한 번 더 벰 (그 피해의 ${pc(BLD.ai * k)}%)`, ap: (s, k) => { s.aft = BLD.ai * k; } },
-  dual:     { name: '이도류', d: (k) => `둘째 칼이 반대쪽에서 함께 공격 (피해의 ${pc(BLD.du * k)}%)`, ap: (s, k) => { s.dual = BLD.du * k; } },
-  bwind:    { name: '칼바람', d: (k) => `공격할 때마다 칼날 ${BLD.kwN}개가 앞으로 흩날림 (하나에 공격력의 ${pc(BLD.kw * k)}%)`, ap: (s, k) => { s.kwd = BLD.kw * k; } },
+  shift:    { name: '어긋나기', d: () => `${BLD.sfN}번째 베기마다 선이 전장 끝까지 뻗고, 선 위쪽의 적이 모두 뒤로 밀려남. 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.sft = 1; } },
+  recut:    { name: '되베기', d: (k) => `선 하나로 ${BLD.reN}마리 이상 베면 다른 방향으로 한 번 더 벰 (그 피해의 ${pc(BLD.re)}%, 최대 ${k}번)`, ap: (s, k) => { s.rct = k; } },
+  afterim:  { name: '잔상', d: (k) => `그은 선이 ${BLD.aiT}초 동안 남아, 새로 닿는 적에게 그 피해의 ${pc(BLD.ai * k)}%`, ap: (s, k) => { s.aft = BLD.ai * k; } },
+  flurry:   { name: '연참', d: (k) => `한 적을 ${BLD.rc0 + BLD.rc * k}번 잇달아 벰 (한 번에 공격력의 ${pc(BLD.rcD)}%). 쓰러지면 다음 적에게`, ap: (s, k) => { s.ren = BLD.rc0 + BLD.rc * k; } },
+  shade:    { name: '그림자 칼', d: (k) => `맞은편에서 그림자 칼이 같이 벰 (피해의 ${pc(BLD.sh * k)}%)`, ap: (s, k) => { s.shd = BLD.sh * k; } },
+  hack:     { name: '난도질', d: () => `터치한 곳 둘레의 체력이 가장 높은 적을 ${BLD.hkN}번 벰 (한 번에 공격력의 ${pc(BLD.hk)}%). 쓰러지면 다음 적에게 (액티브, ${BLD.hkCd}초마다)`, ap: (s) => { s.hck = BLD.hk; } },
+  wound:    { name: '벌어지는 상처', d: () => `베인 적은 ${BLD.wdT}초 동안 움직인 만큼 피해. 한 레인 폭에 공격력의 ${pc(BLD.wd)}% (밀려난 거리도 포함)`, ap: (s) => { s.wnd = BLD.wd; } },
   bdance:   { name: '칼춤', d: (k) => `공격할 때마다 공격 속도 +${pc(BLD.bd * k)}% (최대 ${BLD.bdN}번 겹침). ${BLD.bdT}초 쉬면 풀림`, ap: (s, k) => { s.bdn = BLD.bd * k; } },
-  skewer:   { name: '꿰뚫기', d: (k) => `세 번째 찌르기의 길이 +${pc(BLD.skL * k)}%, 폭 +${pc(BLD.skW * k)}%, 피해 +${pc(BLD.sk * k)}%`, ap: (s, k) => { s.skw = k; } },
-  whirl:    { name: '회오리', d: () => `${BLD.whN}번째 공격마다 회오리가 정면 레인을 따라 올라감. 닿은 적에게 초당 공격력의 ${pc(BLD.wh)}% 피해`, ap: (s) => { s.whl = BLD.wh; } },
-  parry:    { name: '튕겨내기', d: () => `기지에 닿기 직전의 적을 되돌려 보내고 공격력의 ${pc(BLD.py)}% 피해 (${BLD.pyCd}초마다)`, ap: (s) => { s.pry = BLD.py; } },
+  longtip:  { name: '긴 칼끝', d: (k) => `선이 길어져 둘레의 적도 그 피해의 ${pc(BLD.tp * k)}%를 받음`, ap: (s, k) => { s.tip = BLD.tp * k; } },
   // 블래스터 (T33e, 사용자와 정함 2026-12-09): 탄막 / 기폭. 수치는 BL 한곳
   gatling:  { name: '개틀링 포신', d: (k) => `공격 속도 +${pc(BL.gat * k)}%`, ap: (s, k) => { s.gat = k; s.ratePct += BL.gat * k; } },
   spray:    { name: '난사', d: (k) => `${SPRAY_ON}초 동안 공격 속도 x${r1(BL.spray - BL.sprK * (3 - k))}로 쏟아붓고, ${SPRAY_RL}초 동안 재장전`, ap: (s, k) => { s.spray = BL.spray - BL.sprK * (3 - k); } },
@@ -703,8 +707,8 @@ const SKILLS0 = {
             LINE('연쇄 처치', [SN('overkill', 3), SN('relay', 2), SN('streak', 1, 3), SN('twinsn', 3, 1, SIDE), SN('trail', 3, 1, SIDE)])],
   acid:    [LINE('녹아내림', [SN('strongac', 3), SN('dsvb', 2), SN('wangsu', 1, 3), SN('expose', 3, 1, SIDE), SN('vital', 2)]),
             LINE('살아 있는 산', [SN('blob', 3), SN('breed', 2), SN('kingb', 1, 3), SN('blobpop', 3, 1, { par: 'blob' }), SN('stickac', 3, 1, SIDE)])],
-  blade:   [LINE('발도', [SN('iai', 3), SN('swave', 2), SN('onestroke', 1, 3), SN('afterim', 3, 1, { par: 'iai' }), SN('gash', 3, 1, SIDE)]),
-            LINE('난무', [SN('dual', 3), SN('bwind', 2), SN('whirl', 1, 3, { alt: 'kA' }), SN('parry', 1, 3, { par: 'bwind', alt: 'kA' }), SN('bdance', 3, 1, SIDE), SN('skewer', 3, 1, SIDE)])],
+  blade:   [LINE('발도', [SN('iai', 3), SN('halve', 2), SN('onestroke', 1, 3, { alt: 'kB' }), SN('shift', 1, 3, { par: 'halve', alt: 'kB' }), SN('recut', 3, 1, { par: 'iai' }), SN('afterim', 3, 1, SIDE)]),
+            LINE('난무', [SN('flurry', 3), SN('shade', 2), SN('hack', 1, 3, { alt: 'kA' }), SN('wound', 1, 3, { par: 'shade', alt: 'kA' }), SN('bdance', 3, 1, SIDE), SN('longtip', 3, 1, { par: 'flurry' })])],
   drone:   [LINE('편대', [SN('addfl', 3), SN('encirc', 2), SN('volley', 1, 3), SN('kamikaze', 3, 1, SIDE), SN('swoop', 3, 1, SIDE)]),
             LINE('모함', [SN('bigbody', 3), SN('tractor', 2), SN('hangar', 1, 3), SN('bombrun', 3, 1, SIDE), SN('supply', 3, 1, SIDE)])],
   cloud:   [LINE('폭풍', [SN('thunderb', 3), SN('efield', 2), SN('darkcl', 1, 3), SN('lrod', 3, 1, { par: 'thunderb' }), SN('clap', 3, 1, { par: 'thunderb' })]),
@@ -1170,8 +1174,8 @@ function blankStats(lanes, chain) {
     carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, mkV: 0, crk: 0, crkY: 0, bst: 0, bstD: 0, bcC: 0, bcD: 0, bcA: 0,
     // 애시드 스킬 (T33l): 용해, 왕수 / 약점 노출, 급소
     dsv: 0, ws: 0, xp: 0, vt: 0, blob: 0, breed: 0, king: 0,
-    // 칼 스킬 (T53c3): 기 모으기(피해 배수), 검기, 한붓 베기, 베인 자국, 잔상 / 이도류, 칼바람, 회오리, 튕겨내기, 칼춤, 꿰뚫기
-    iai: 0, swv: 0, br: 0, gsh: 0, aft: 0, dual: 0, kwd: 0, whl: 0, pry: 0, bdn: 0, skw: 0,
+    // 칼 스킬 (T77): 기 모으기(피해 배수), 일도양단, 한붓 베기, 어긋나기, 되베기, 잔상 / 연참(베는 수), 그림자 칼, 난도질, 벌어지는 상처, 칼춤, 긴 칼끝
+    iai: 0, hlv: 0, br: 0, sft: 0, rct: 0, aft: 0, ren: 0, shd: 0, hck: 0, wnd: 0, bdn: 0, tip: 0, cutM: 1,
     // 드론 스킬 (T53c4): 증편(더 뜨는 수, 한 대의 몫), 포위, 일제 포화, 자폭, 급강하 / 대형 기체, 견인 광선, 격납고, 폭탄 투하, 보급 투하
     fln: 0, flm: 1, srd: 0, vol: 0, kam: 0, dive: 0, hvy: 0, trac: 0, hgr: 0, bmb: 0, spl: 0,
     // 구름 스킬 (T53c5): 낙뢰(줄기 수), 전기장, 먹구름, 피뢰침, 천둥 / 산성비, 폭우, 홍수, 짙은 안개, 고인 물
@@ -1232,7 +1236,8 @@ function stats(w) {
   s.zone = d.zone ? { hw: (d.zone.hw || 0) * LW * rg, h: (d.zone.h || 0) * LW * rg, r: (d.zone.r || 0) * LW * rg, rg: d.zone.rg ? s.range : 0 } : null;   // 사거리 모양 (T42, inZone)
   s.lanes = Math.min(5, s.lanes);
   s.radius = (d.radius || 0) * (rg + s.areaPct);
-  if (s.iai) { s.cd *= BLD.iaCd; s.radius *= BLD.iaR; }   // 기 모으기 (칼 발도)
+  s.cutM = rg + s.areaPct;       // 칼: 선 길이 배수
+  if (s.iai) s.cd *= BLD.iaCd;   // 기 모으기 (칼 발도)
   if (s.hvy) s.cd *= DRN.hvCd;   // 대형 기체 (드론 모함)
   s.blast = (d.blast || 0) * Math.pow(rg + s.areaPct, d.blP || 1) * (s.dk ? CLD.dkR : 1);   // dk: 먹구름 (구름). blP: 캐논의 폭발은 범위 +N% 가 넓이로 듣는다 (반지름은 제곱근, T53d3)
   s.capOn = !!d.cap && (!d.capSk || s.arc > 0 || s.ball > 0 || s.kam > 0 || s.bmb > 0);   // 화면용: 이 무기에 제한이 걸리는 범위 공격이 있다
@@ -2188,7 +2193,7 @@ MC_NEW.smith = function (rg) {
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
 const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'pdT', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hwT', 'hwN', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'mt', 'bcW', 'ag', 'pyT', 'aim', 'aimT', 'aimFx', 'kc'];
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'mt', 'bcW', 'ag', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -3050,7 +3055,7 @@ function ghostHeal(e, amt) {
 //   같은 출처가 다시 맞히면 더하지 않고 시간만 새로 (세기는 센 값). 다른 출처끼리는 모두 겹친다: 둔화는 남는 몫끼리 곱함(100% 에 안 닿음),
 //   화상·취약은 더함, 기절·얼림은 남은 시간을 더함(앞 기록부터 차례로 흐름). 누적 제어 내성(CC)은 그대로.
 //   e.slowPct·slowT·burnT·burnDps·vulnPct·vulnT·stunT·ice 는 합친 값(화면·검사용)
-const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, ball: 10, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, hw: 20, wave: 21, daz: 22, ckS: 23, fog: 24, clap: 25 };
+const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, ball: 10, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, hw: 20, wave: 21, daz: 22, ckS: 23, fog: 24, clap: 25, wd: 26 };
 const srcK = (st, s) => ((st && st.w ? S.slots.indexOf(st.w) : -1) + 1) * 32 + (s || 0);
 function slowOn(e, st, s, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (완충막: 풀려 가는 둔화)
   if (S.ch) p *= chRes();   // 저항 (도전 웨이브)
@@ -3656,86 +3661,165 @@ function fire(w, slot, st) {
   return false;
 }
 
-/* ---------- 칼 (T53c3) ---------- */
-// 베기: 앞쪽 반원 (펄스와 같은 판정), 찌르기: 정면 레인을 따라 길게
-function bladeArc(wx, R) { const a = []; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R + e.r * 0.5)) a.push(e); return a; }
-function bladeLane(wx, L, wd) { const a = []; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && Math.abs(e.x - wx) <= wd + e.r * 0.5 && H - e.y <= L + e.r * 0.5) a.push(e); return a; }
-// 칼에 베임: 베인 자국이 있으면 벌어지고(자국에 담긴 피해) 새 자국이 남는다
+/* ---------- 칼 (T77) ---------- */
+// 선 하나: 가운데 (x, y), 각 a (-π/2 ~ π/2), 길이 L
+function segAt(x, y, a, L) { while (a > Math.PI / 2) a -= Math.PI; while (a <= -Math.PI / 2) a += Math.PI; const c = Math.cos(a) * L / 2, s = Math.sin(a) * L / 2; return { x0: x - c, y0: y - s, x1: x + c, y1: y + s, a }; }
+function segHit(s, e) { return segDist(e.x, e.y, s.x0, s.y0, s.x1, s.y1) <= BLD.lw + e.r * 0.6; }
+function segList(s) { const L = []; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && segHit(s, e)) L.push(e); return L; }
+const angGap = (a, b) => { const d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); };
+// 사거리 안의 적이 가장 많이 걸리는 선 (수가 같으면 기지에 더 가까운 쪽). no: 이 각과는 BLD.reA 넘게 다르게 (되베기), lim: 가장 큰 기울기 (어긋나기)
+const BLA = [0.45, -0.45, 1.2, -1.2, 0];   // 둘을 잇는 방향이 없을 때(적이 하나) 볼 각
+function bladeLine(wx, st, L, no, lim) {
+  const P = [], E = [];
+  for (const e of S.enemies) { if (e.dead || e.y + e.r <= 0) continue; E.push(e); if (inReach(e, wx, st)) P.push(e); }
+  if (!P.length) return null;
+  P.sort(byNear); if (P.length > BLD.pick) P.length = BLD.pick;
+  let best = null, bv = 0;
+  const go = (x, y, a) => {
+    const s = segAt(x, y, a, L); if ((no != null && angGap(s.a, no) < BLD.reA) || (lim && Math.abs(s.a) > lim)) return;
+    let n = 0, my = 0; for (const e of E) if (segHit(s, e)) { n++; if (e.y > my) my = e.y; }
+    const v = Math.min(n, lim ? st.capBig : st.cap) + 0.9 * Math.max(0, my) / H; if (v > bv + 1e-9) { bv = v; best = s; }
+  };
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i]; if (i < 3) for (let j = 0; j < BLA.length; j++) go(p.x, p.y, st.w && st.w.n % 2 ? -BLA[j] : BLA[j]);
+    for (let j = i + 1; j < P.length; j++) {
+      const q = P[j], a = Math.atan2(q.y - p.y, q.x - p.x), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, c = Math.cos(a) * L * 0.28, d = Math.sin(a) * L * 0.28;
+      go(mx, my, a); if (!lim) { go(mx + c, my + d, a); go(mx - c, my - d, a); }
+    }
+  }
+  return best;
+}
+// 칼에 베임. 일도양단: 베고 남은 체력이 적으면 두 동강. 벌어지는 상처: 움직인 만큼 피해 (step 의 적 이동)
 function bladeHit(e, d, st, noSplash) {
   if (e.dead) return;
-  if (st.gsh && !ghW(st)) {
-    const g = e.gs || 0;
-    if (g > 0) { e.gs = 0; fx({ k: 'gsh', d: 0.32, x: e.x, y: e.y, r: e.r, a: e.gsA || 0, c: st.color }); hit(e, g, st, true, false, true); if (e.dead) return; }
-    hit(e, d, st, noSplash);
-    if (!e.dead && !e.cr) { e.gs = d * st.gsh; e.gsA = CUT != null ? CUT : (rnd() - 0.5) * 1.6; e.gsT = S.t; }
-    return;
-  }
   hit(e, d, st, noSplash);
+  if (e.dead || e.cr || ghW(st) || shBlock(e, st)) return;
+  if (st.hlv && e.dmgMul !== 0 && e.hp / e.maxHp <= st.hlv * (e.boss ? BOSS_PCT : 1)) { fx({ k: 'halve', d: 0.4, x: e.x, y: e.y, r: e.r, a: CUT || 0, c: st.color }); credit(st, e.hp, e); e.hp = 0; kill(e, st); return; }
+  if (st.wnd) {
+    const a = e.wd || (e.wd = []), k = srcK(st, SX.wd); if (!a.length) { e.wdX = e.x; e.wdY = e.y; }
+    let o = a.find((x) => x.k === k); if (!o) a.push(o = { k }); o.t = BLD.wdT; o.v = st.dmg * st.wnd; o.st = st;
+  }
+}
+// 벌어지는 상처: 지난 걸음에서 움직인 거리(내려온 것, 밀리고 끌린 것 모두)만큼
+function woundStep(e, dt) {
+  const m = Math.min(60, Math.hypot(e.x - e.wdX, e.y - e.wdY)); e.wdX = e.x; e.wdY = e.y;
+  for (const o of e.wd) { o.t -= dt; if (m > 0 && !e.dead && o.st) dot(e, o.v * m / LW, o.st); }
+  e.wd = e.wd.filter((o) => o.t > 0);
 }
 function bladeFire(w, slot, st) {
-  const wx = (slot + 0.5) * LW, R = st.radius;
-  if (st.iai) {                              // 발도: 크게 한 번. 선이 지나가고 BLD.iaDl 초 뒤에 피해 (지나간 순간의 적들)
-    const list = bladeArc(wx, R); if (!list.length) return false;
-    w.n++; const sd = w.n % 2 ? 1 : -1;
-    capPick(list, st.cap);
-    bladeLater(list.map((e) => [e, sd * 0.35 + (e.x - wx) / R * 0.7]), st.dmg * st.iai, st, BLD.iaDl);
-    fx({ k: 'iai', d: 0.46, x: wx, y: H, r: R, s: sd, c: st.color, dl: BLD.iaDl });
-    if (st.swv) { const p = { kind: 'swv', wk: w, x: wx, y: H - R * 0.55, w: R * BLD.swW, t: 99, dmg: st.dmg * st.iai * st.swv, st, c: st.color, n: 0, s: sd, dl: BLD.iaDl * 0.5 }; hide(p, 'hs', new Set()); S.pools.push(p); }
-    if (st.aft) S.pools.push({ kind: 'aft', x: wx, t: BLD.aiDl, r: R, s: -sd, dmg: st.dmg * st.iai * st.aft, st });   // 잔상
+  const wx = (slot + 0.5) * LW;
+  if (st.ren) {                              // 난무: 한 적을 잘게
+    const t = nearest(wx, st); if (!t) return false;
+    w.n++; bdUp(w, st);
+    const p = { kind: 'ren', t: 99, q: 0, it: Math.min(BLD.rcT, st.cd * 0.8 / st.ren), n: st.ren, i: 0, wk: w, dmg: st.dmg * BLD.rcD, st }; hide(p, 'tg', t); S.pools.push(p); renTick(p, 0);
     return true;
   }
-  const tl = Math.min(H, R * BLD.thL * (1 + BLD.skL * st.skw)), tw = BLD.thW * (1 + BLD.skW * st.skw);   // 찌르기 길이·반폭 (꿰뚫기)
-  let c = w.kc || 0, list = c === 2 ? bladeLane(wx, tl, tw) : bladeArc(wx, R);
-  if (c === 2 && !list.length) { c = 0; list = bladeArc(wx, R); }   // 찌를 적이 없으면 다시 왼쪽 베기부터
-  if (!list.length) return false;
-  w.n++; w.kc = (c + 1) % 3;
-  capPick(list, st.cap);
-  if (c === 2 && st.freeze) st = Object.assign({}, st, { freeze: 0 });   // 냉각탄은 벨 때만 (T53d3: 한 번에 여럿을 빨리 때려 다른 무기의 1.5배로 얼렸음)
-  if (st.bdn) { w.bdC = Math.min(BLD.bdN, (w.bdE > S.t ? w.bdC || 0 : 0) + 1); w.bdE = S.t + BLD.bdT; }   // 칼춤
-  const d = st.dmg * (c === 2 ? BLD.thM * (1 + BLD.sk * st.skw) : 1) * grpM(st, list.length);
-  for (const e of list) bladeHit(e, d, st);
-  if (st.dual) for (const e of list) bladeHit(e, d * st.dual, st);   // 이도류: 둘째 칼이 반대쪽에서
-  if (c === 2) fx({ k: 'thr', d: 0.24, x: wx, y0: H, y1: H - tl, w: tw, c: st.color, du: st.dual ? 1 : 0, sk: st.skw, big: st.th3 ? 1 : 0 });
-  else fx({ k: 'slash', d: 0.27, x: wx, y: H, r: R, s: c ? -1 : 1, c: st.color, du: st.dual ? 1 : 0, dn: st.bdn ? w.bdC / BLD.bdN : 0, big: st.th3 ? 1 : 0 });
-  if (st.kwd) for (let i = 0; i < BLD.kwN; i++) {   // 칼바람
-    const a = (i - (BLD.kwN - 1) / 2) * 0.3 + (rnd() - 0.5) * 0.16;
-    bullet(wx + Math.sin(a) * R * 0.2, H - Math.cos(a) * R * 0.2, a, st.dmg * st.kwd, st, BLD.kwD * (0.85 + 0.3 * rnd()), { kb: 1, sp: 520 + 120 * rnd(), r: 7, pierce: 0, rico: 0, split: 0, sd: rnd() });
-  }
-  if (st.whl && w.n % BLD.whN === 0) S.pools.push({ kind: 'whl', x: wx, y: H - 30, r: BLD.whR, dps: st.dmg * st.whl, t: (H + BLD.whR) / BLD.whV, st, c: st.color, sd: rnd() });   // 회오리
+  const sf = st.sft && ((w.sfC || 0) + 1) % BLD.sfN === 0, L = BLD.len * st.cutM * (st.iai ? BLD.iaL : 1);
+  let s = bladeLine(wx, st, sf ? W * 1.4 : L, null, sf ? BLD.sfA : 0); if (!s) return false;
+  w.n++; bdUp(w, st); if (st.sft) w.sfC = ((w.sfC || 0) + 1) % BLD.sfN;
+  if (sf) { const k = Math.tan(s.a), y = (x) => s.y0 + (x - s.x0) * k; s = { x0: -20, y0: y(-20), x1: W + 20, y1: y(W + 20), a: s.a }; }   // 전장 끝에서 끝까지
+  bladeCut(s, st.dmg * (st.iai || 1), st, st.iai ? BLD.iaDl : BLD.dl, st.rct, sf);
   return true;
 }
-// 나중에 들어가는 베기: L = [[적, 갈라지는 방향]…]
-function bladeLater(L, dmg, st, dl) {
-  const p = { kind: 'cutl', t: dl, dmg, st }; hide(p, 'L', L); S.pools.push(p);
+function bdUp(w, st) { if (st.bdn) { w.bdC = Math.min(BLD.bdN, (w.bdE > S.t ? w.bdC || 0 : 0) + 1); w.bdE = S.t + BLD.bdT; } }   // 칼춤
+// 선을 긋고 dl 초 뒤에 피해 (선이 지나간 순간의 적들). re: 이어질 수 있는 되베기 수, sf: 어긋나기, d0: 되베기의 바탕이 되는 첫 베기의 피해
+function bladeCut(s, dmg, st, dl, re, sf, d0) {
+  const L = segList(s); capPick(L, sf ? st.capBig : st.cap);
+  fx({ k: 'cutln', d: dl + 0.3, dl, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, c: st.color, iai: st.iai ? 1 : 0, re: d0 ? 1 : 0, sf: sf ? 1 : 0, big: st.th3 ? 1 : 0 });
+  bladeLater(L.map((e) => [e, s.a]), dmg, st, dl, { pts: [[s.x0, s.y0], [s.x1, s.y1]], a: s.a, re: re || 0, sf: sf ? 1 : 0, d0: d0 || dmg });
 }
-// 잔상: 크게 벤 자리(지금 그 안에 있는 적)를 한 번 더
-function aftTick(p) {
-  if (p.t > 0) return;
-  const L = bladeArc(p.x, p.r); capPick(L, p.st.cap);
-  fx({ k: 'iai', d: 0.42, x: p.x, y: H, r: p.r, s: p.s, c: p.st.color, dl: 0.1, im: 1 });
-  if (L.length) bladeLater(L.map((e) => [e, p.s * 0.35 + (e.x - p.x) / p.r * 0.7]), p.dmg, p.st, 0.1);
+// 나중에 들어가는 베기: L = [[적, 갈라지는 방향]…], o = 그은 선 (잔상·되베기·어긋나기)
+function bladeLater(L, dmg, st, dl, o) {
+  const p = Object.assign({ kind: 'cutl', t: dl, dmg, st }, o); hide(p, 'L', L); S.pools.push(p);
 }
 function cutTick(p) {
-  if (p.t > 0) return;
-  const L = p.L, g = grpM(p.st, L.length);
-  for (const [e, a] of L) { CUT = a; bladeHit(e, p.dmg * g, p.st); }
+  if (p.t > 0 || !p.L) return;
+  const L = p.L, st = p.st, g = grpM(st, L.length);
+  for (const [e, a] of L) { CUT = a; bladeHit(e, p.dmg * g, st); }
   CUT = null; if (L.length) snd('cut');
+  if (st.aft && p.pts) { const q = { kind: 'aft', t: BLD.aiT, d: BLD.aiT, pts: p.pts, dmg: p.dmg * st.aft, n: 0, st, c: st.color }; hide(q, 'hs', new Set(L.map((x) => x[0]))); S.pools.push(q); }
+  if (p.sf) shiftGo(p, st);
+  const w = st.w, k = w ? S.slots.indexOf(w) : -1;
+  if (p.re > 0 && L.length >= BLD.reN && k >= 0 && !w.off) { const s = bladeLine((k + 0.5) * LW, st, BLD.len * st.cutM, p.a); if (s) bladeCut(s, p.d0 * BLD.re, st, BLD.reDl, p.re - 1, 0, p.d0); }   // 되베기
 }
-// 검기: 벤 선이 위로 날아가며 지나간 적을 한 번씩
-function swvTick(p, dt) {
-  if (p.dl > 0) { p.dl -= dt; p.t = 99; return; }
-  const y0 = p.y; p.y -= BLD.swV * dt;
+// 어긋나기: 선 위쪽(선에 걸친 적도)의 적을 모두 뒤로 (보스는 절반, 누적 제어 내성)
+function shiftGo(p, st) {
+  const [[x0, y0], [x1, y1]] = p.pts, k = (y1 - y0) / (x1 - x0);
+  fx({ k: 'shift', d: 0.6, x0, y0, x1, y1, c: st.color }); if (ghW(st)) return;
+  for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && e.y - e.r * 0.6 <= y0 + (e.x - x0) * k) pushE(e, BLD.sfK, BLD.sfV);
+}
+// 잔상: 남아 있는 선에 새로 닿는 적을 한 번씩 (그 선에 이미 베인 적은 빼고, 최대 타격 수까지)
+function aftTick(p) {
+  if (p.t <= 0 || !p.hs) { p.t = 0; return; }
   for (let i = 0, n = S.enemies.length; i < n && p.n < p.st.cap; i++) {
     const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0 || p.hs.has(e)) continue;
-    if (Math.abs(e.x - p.x) > p.w + e.r * 0.4 || e.y > y0 + e.r * 0.5 || e.y < p.y - e.r * 0.5) continue;
-    p.hs.add(e); p.n++; CUT = p.s * 0.25; bladeHit(e, p.dmg, p.st, true); CUT = null;
+    for (let j = 1; j < p.pts.length; j++) {
+      const a = p.pts[j - 1], b = p.pts[j]; if (segDist(e.x, e.y, a[0], a[1], b[0], b[1]) > BLD.lw + e.r * 0.6) continue;
+      p.hs.add(e); p.n++; CUT = Math.atan2(b[1] - a[1], b[0] - a[0]); fx({ k: 'nick', d: 0.2, x0: e.x - Math.cos(CUT) * e.r, y0: e.y - Math.sin(CUT) * e.r, x1: e.x + Math.cos(CUT) * e.r, y1: e.y + Math.sin(CUT) * e.r, c: p.st.color }); bladeHit(e, p.dmg, p.st, true); CUT = null; break;
+    }
   }
-  p.t = p.y < -30 ? 0 : 99;
+}
+// 짧은 선 하나로 적 e 를 벤다 (연참·난도질). 긴 칼끝이면 선이 길어져 닿은 다른 적도, 그림자 칼이면 맞은편에서 한 번 더
+function bladeNick(e, dmg, st, i) {
+  const T = st.tip ? BLD.tpL * st.cutM : 0, x = e.x, y = e.y, r = e.r; let a = null;
+  if (T) { let bd = Infinity; for (const o of S.enemies) { if (o === e || o.dead || o.y + o.r <= 0) continue; const d = Math.hypot(o.x - x, o.y - y) - o.r * 0.6 - r - BLD.nl; if (d < bd && d <= T) { bd = d; a = Math.atan2(o.y - y, o.x - x); } } }   // 가장 가까운 다른 적 쪽으로
+  if (a == null) a = (i % 2 ? 1 : -1) * (0.45 + 0.45 * rnd());
+  const go = (an, m, sh) => {
+    const s = segAt(x, y, an, 2 * (r + BLD.nl + T)), L = []; if (T) for (const o of segList(s)) if (o !== e) L.push(o); capPick(L, st.cap - 1);
+    const d = dmg * m * grpM(st, 1 + L.length);
+    fx({ k: 'nick', d: 0.2, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, c: st.color, sh });
+    CUT = s.a; bladeHit(e, d, st); for (const o of L) bladeHit(o, d * st.tip, st, true); CUT = null;
+  };
+  go(a, 1, 0); if (st.shd) go(Math.PI - a, st.shd, 1);
+}
+// 연참: p.n 번 남음. 노리던 적이 쓰러지면 사거리 안의 다음 적으로
+function renTick(p, dt) {
+  p.t = 99; p.q -= dt;
+  while (p.q <= 1e-9 && p.n > 0) {
+    const k = S.slots.indexOf(p.wk); if (k < 0) { p.n = 0; break; }
+    if (!p.tg || p.tg.dead || p.tg.y + p.tg.r <= 0) hide(p, 'tg', nearest((k + 0.5) * LW, p.st));
+    if (!p.tg) { p.n = 0; break; }
+    p.q += p.it; p.n--; bladeNick(p.tg, p.dmg, p.st, p.i++); snd('nick');
+  }
+  if (!(p.n > 0)) p.t = 0;
+}
+// 난도질 (액티브): 한붓 베기처럼 S.br 로 기다리다(hk: 1) 터치한 곳을 hackAt 이 받는다. 둘레 BLD.hkR 에서 체력이 가장 높은 적을, 없으면 가장 가까운 적을. 쓰러지면 그 자리에서 같은 규칙으로
+function hackPick(x, y) {
+  let b = null, n = null, bd = Infinity;
+  for (const e of S.enemies) { if (e.dead || e.cr || e.y + e.r <= 0) continue; const d = Math.hypot(e.x - x, e.y - y) - e.r; if (d <= BLD.hkR && (!b || e.hp > b.hp)) b = e; if (d < bd) { bd = d; n = e; } }
+  return b || n;
+}
+function hackReady(k) { return actIdle(k) && !!stats(S.slots[k]).hck && !(S.slots[k].hkT > 0); }
+function hackGo(k) { if (!hackReady(k)) return false; hide(S, 'br', { w: S.slots[k], t: 0, hk: 1 }); snd('brush'); return true; }
+function hackAt(x, y, k) {
+  const b = S && S.br, w = b ? b.w : S && S.slots[k]; if (!w) return false;
+  const st = stats(w), t = st.hck ? hackPick(x, y) : null; if (b) hide(S, 'br', null);
+  if (!t) { w.hkT = Math.max(w.hkT || 0, BLD.brRe); return false; }
+  w.hkT = BLD.hkCd; const p = { kind: 'hack', t: 99, q: 0, n: BLD.hkN, i: 0, x, y, wk: w, dmg: st.dmg * st.hck, st }; hide(p, 'tg', t); S.pools.push(p);
+  fx({ k: 'hackon', d: 0.4, x, y, r: BLD.hkR, c: st.color }); return true;
+}
+function hackTick(p, dt) {
+  p.t = 99; p.q -= dt;
+  while (p.q <= 1e-9 && p.n > 0) {
+    const o = p.tg; if (o) { p.x = o.x; p.y = o.y; }
+    if (!o || o.dead || o.y + o.r <= 0) hide(p, 'tg', hackPick(p.x, p.y));
+    if (!p.tg) { p.n = 0; break; }
+    p.q += BLD.hkT; p.n--; bladeNick(p.tg, p.dmg, p.st, p.i++); snd('nick');
+  }
+  if (!(p.n > 0)) p.t = 0;
+}
+// 도구: 켠 액티브(한붓 베기·난도질)를 사람 대신 쓴다. 난도질은 보스를, 없으면 기지에 가장 가까운 적을 터치
+function brushTool(k) {
+  const w = S.br ? S.br.w : S.slots[k], st = w && stats(w); if (!st) return false;
+  if (S.br ? !S.br.hk : st.br) return brushCut(brushAuto(), k);
+  let t = null; for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && (!t || (!!e.boss === !!t.boss ? e.y > t.y : e.boss))) t = e;
+  return t ? hackAt(t.x, t.y, k) : (S.br && brushEnd(), false);
 }
 // 한붓 베기 (액티브): 두 번 누르면 S.br 가 생기고(화면이 게임을 BLD.brSlow 배로 늦춘다), 손가락이 그은 길 [[x, y]…] 을 brushCut 이 받는다. 도구는 brushAuto 가 긋는다
-function brReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !w.off && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !S.br && !!stats(w).br && !(w.brT > 0) && S.enemies.some((e) => !e.dead && e.y + e.r > 0); }
+function actIdle(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !w.off && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !S.br && S.enemies.some((e) => !e.dead && !e.cr && e.y + e.r > 0); }
+function brReady(k) { return actIdle(k) && !!stats(S.slots[k]).br && !(S.slots[k].brT > 0); }
 function brushGo(k) { if (!brReady(k)) return false; hide(S, 'br', { w: S.slots[k], t: 0 }); snd('brush'); return true; }
-function brushEnd() { const b = S && S.br; if (!b) return; b.w.brT = Math.max(b.w.brT || 0, BLD.brRe); hide(S, 'br', null); }   // 긋지 않고 끝냄
+function brushEnd() { const b = S && S.br; if (!b) return; const q = b.hk ? 'hkT' : 'brT'; b.w[q] = Math.max(b.w[q] || 0, BLD.brRe); hide(S, 'br', null); }   // 긋지 않고 끝냄 (난도질은 터치하지 않고)
 function brushTrim(pts) {   // 그을 수 있는 길이까지만
   const o = [pts[0]]; let L = BLD.brL;
   for (let i = 1; i < pts.length && L > 0; i++) {
@@ -3757,7 +3841,7 @@ function brushCut(pts, k) {
     if (bd <= BLD.brW + e.r * 0.8) L.push([e, a]);
   }
   if (L.length > st.capBig) { L.sort((x, y) => y[0].y - x[0].y); L.length = st.capBig; }
-  bladeLater(L, st.dmg * st.br, st, BLD.brDl);
+  bladeLater(L, st.dmg * st.br, st, BLD.brDl, { pts: P, a: 0, re: 0, d0: 0 });
   fx({ k: 'brush', d: BLD.brDl + 0.55, pts: P, c: st.color, dl: BLD.brDl }); snd('iai');
   return true;
 }
@@ -3771,22 +3855,6 @@ function brushAuto() {
   }
   P.push([c.x, c.y - c.r - 1]);
   return P;
-}
-// 튕겨내기: BLD.pyCd 초마다, 기지에 닿기 직전의 적 (베기 반경 안의 가로 자리)
-function parryTick(w, slot, st, dt) {
-  if (w.pyT > 0) { w.pyT -= dt; return; }
-  const wx = (slot + 0.5) * LW, L = [];
-  for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r * 0.3 >= H - BLD.pyY && Math.abs(e.x - wx) <= st.radius + e.r * 0.5) L.push(e);
-  if (!L.length) return;
-  w.pyT = BLD.pyCd; capPick(L, st.cap);
-  for (const e of L) {
-    fx({ k: 'pry', d: 0.4, x: e.x, y: e.y, r: e.r, x0: wx, c: st.color });
-    bladeHit(e, st.dmg * st.pry, st, true);
-    if (!e.dead && !ghW(st)) {               // 되돌아 날아간다 (순간 이동이 아니라 step 의 적 이동에서 e.pyD 만큼). 내성은 밀치기와 같게
-      pushE(e, BLD.pyK, BLD.pyV);
-    }
-  }
-  snd('parry');
 }
 
 /* ---------- 드론 (T53c4) ---------- */
@@ -4099,7 +4167,7 @@ function floodTick(p, dt) {
   }
   p.t = p.y < -30 ? 0 : 99;
 }
-// 되돌려 보내기 (튕겨내기·홍수): 순간 이동이 아니라 step 의 적 이동에서 e.pyD 만큼 빠르기 v 로. 내성은 밀치기와 같게
+// 되돌려 보내기 (어긋나기·홍수): 순간 이동이 아니라 step 의 적 이동에서 e.pyD 만큼 빠르기 v 로. 내성은 밀치기와 같게
 function pushE(e, k, v) { const d = k * bcc(e) * chRes() * ccMul(e); hide(e, 'cc', e.cc + d / Math.max(1, e.speed * H)); e.pyD = d; e.pyV = v; }
 
 /* ---------- 전기장, 전기 줄, 구전 ---------- */
@@ -4670,7 +4738,7 @@ function wsReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && 
 // 다섯째는 그 액티브를 주는 파츠·스킬 노드 번호 (화면의 액티브 표시, isAct)
 const ACTS = [['clutch', () => PARTS.clutch.name, clutchReady, (k) => clutch(k), 'clutch'], ['ws', () => NEWSK.wangsu.name, wsReady, (k) => wsCast(S.slots[k], k, stats(S.slots[k])), 'wangsu'],
   ['nk', () => NEWSK.nukeb.name, nkReady, (k) => nukeCast(S.slots[k], k, stats(S.slots[k])), 'nukeb'], ['ag', () => NEWSK.antigrav.name, agReady, (k) => agCast(S.slots[k], k, stats(S.slots[k])), 'antigrav'],
-  ['br', () => NEWSK.onestroke.name, brReady, brushGo, 'onestroke']];   // 한붓 베기: 켜면 긋기를 기다린다 (S.br)
+  ['br', () => NEWSK.onestroke.name, brReady, brushGo, 'onestroke'], ['hk', () => NEWSK.hack.name, hackReady, hackGo, 'hack']];   // 한붓 베기: 켜면 긋기를 기다린다 (S.br)
 function actReady(k) { return ACTS.some((a) => a[2](k)); }
 function actList(k) { return ACTS.filter((a) => a[2](k)).map((a) => a[0]); }
 function isAct(id) { return ACTS.some((a) => a[4] === id); }
@@ -4793,9 +4861,9 @@ function focusN(e, owner) {
 function skillStep(w, i, st, dt) {
   const wx = (i + 0.5) * LW;
   switch (w.type) {
-    case 'blade':                            // 한붓 베기 쿨타임 (도구는 차면 바로 그음), 튕겨내기
+    case 'blade':                            // 한붓 베기·난도질 쿨타임 (도구는 차면 바로 씀)
       if (st.br) { if (w.brT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.brT = Math.max(0, w.brT - dt * twM(w)); if (!S.pipe && !(w.brT > 0)) { if (!brushCut(brushAuto(), i)) w.brT = 0.25; } }
-      if (st.pry) parryTick(w, i, st, dt);
+      if (st.hck) { if (w.hkT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.hkT = Math.max(0, w.hkT - dt * twM(w)); if (!S.pipe && !(w.hkT > 0)) { if (!brushTool(i)) w.hkT = 0.25; } }
       break;
     case 'rail': {                           // 표지기 (T33k): RL.bcCd 초마다 저격 표적(체력이 가장 많은 적)의 조금 앞에. 처음은 1초 뒤
       if (!st.bcC) break;
@@ -5695,8 +5763,8 @@ function step(dt) {
       case 'flood': floodTick(p, dt); continue;   // 홍수
       case 'cutl': cutTick(p); continue;        // 칼: 반 박자 뒤의 피해 (T53c3)
       case 'aft': aftTick(p); continue;         // 잔상
-      case 'swv': swvTick(p, dt); continue;     // 검기
-      case 'whl': p.y -= BLD.whV * dt; break;   // 회오리: 레인을 따라 위로
+      case 'ren': renTick(p, dt); continue;     // 연참 (T77)
+      case 'hack': hackTick(p, dt); continue;   // 난도질
       case 'rip': ripTick(p, dt); continue;   // 물결 (T33h)
       case 'dud': dudTick(p, dt); continue;     // 불발탄 (T53c1b)
       case 'crk': crackTick(p, dt); continue;   // 균열 (T33i)
@@ -5781,8 +5849,9 @@ function step(dt) {
       if (e.dead) continue;
       e.bn = e.bn.filter((o) => o.t > 0); burnAgg(e);
     }
+    if (e.wd && e.wd.length) { woundStep(e, dt); if (e.dead) continue; }   // 벌어지는 상처 (T77)
     if (e.cr) { if (!idle && (e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
-    if (e.pyD > 0) { const mv = Math.min(e.pyD, Math.max(60, (e.pyV || BLD.pyV) * Math.min(1, e.pyD / 60)) * dt); e.pyD -= mv; e.y = Math.max(-e.r, e.y - mv); continue; }   // 튕겨내기 (칼)·홍수 (구름): 되돌아가는 중
+    if (e.pyD > 0) { const mv = Math.min(e.pyD, Math.max(60, (e.pyV || 560) * Math.min(1, e.pyD / 60)) * dt); e.pyD -= mv; e.y = Math.max(-e.r, e.y - mv); continue; }   // 어긋나기 (칼)·홍수 (구름): 밀려나는 중
     if (e.stunT > 0) { stunTick(e, dt); continue; }
     if (e.orb && orbStep(e, dt)) continue;    // 소환체의 회전 대형
     if (e.tx != null) { const dx = e.tx - e.x, mv = 150 * dt; if (Math.abs(dx) <= mv) { e.x = e.tx; e.tx = null; } else e.x += Math.sign(dx) * mv; }   // 옆 레인으로 옮겨 가는 적 (분열체, 회전 대형)
@@ -6596,7 +6665,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,

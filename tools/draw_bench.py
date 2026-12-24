@@ -82,15 +82,15 @@ window.__game = {'''
             {strongac: 3, dsvb: 2, wangsu: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, strongac: 3, dsvb: 2, wangsu: 1}];   // T33l 산성 분사기 나무 (DRAW_TEAM=acid, 가지 둘씩. 왕수는 쓸 수 있으면 바로)
           const RSK = [{laserm: 3, markv: 2, crack: 1, burst: 3, beacon: 3}, {burst: 3, twinsn: 3, beacon: 3, trail: 3}, {overkill: 3, relay: 2, streak: 1, twinsn: 3, trail: 3},
             {beacon: 3, burst: 3, twinsn: 3, overkill: 3, relay: 2}, {laserm: 3, markv: 2, crack: 1, beacon: 3, twinsn: 3}];   // 저격포
-          const KSK = [{iai: 3, swave: 2, onestroke: 1, afterim: 3, gash: 3}, {dual: 3, bwind: 2, whirl: 1, bdance: 3, skewer: 3}, {iai: 3, swave: 2, afterim: 3, gash: 3},
-            {dual: 3, bwind: 2, whirl: 1, gash: 3}, {dual: 3, bwind: 2, parry: 1, bdance: 3, skewer: 3}];   // 칼 (T53c3. 한붓 베기는 쿨타임마다 저절로)
+          const KSK = [{iai: 3, halve: 2, onestroke: 1, afterim: 3, recut: 3}, {flurry: 3, shade: 2, hack: 1, bdance: 3, longtip: 3}, {iai: 3, halve: 2, shift: 1, afterim: 3, recut: 3},
+            {flurry: 3, shade: 2, wound: 1, longtip: 3}, {flurry: 3, shade: 2, wound: 1, bdance: 3, longtip: 3}];   // 칼 (T77. 한붓 베기는 쿨타임마다 저절로)
           const DSK = [{addfl: 3, encirc: 2, volley: 1, kamikaze: 3, swoop: 3}, {bigbody: 3, tractor: 2, hangar: 1, bombrun: 3, supply: 3}, {addfl: 3, kamikaze: 3, swoop: 3},
             {bigbody: 3, tractor: 2, hangar: 1}, {addfl: 3, encirc: 2, volley: 1}];   // 드론 (T53c4)
           const CSK = [{thunderb: 3, efield: 2, darkcl: 1, lrod: 3, clap: 3}, {rainb: 3, downpour: 3, flood: 1, fog: 3, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, clap: 3},
             {rainb: 3, downpour: 3, flood: 1, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, lrod: 3}];   // 구름 (T53c5)
           const NSK = { drone: DSK, cloud: CSK, blade: KSK, acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
           if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
-          if (team === 'blade' && Core.brReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.brReady(k)) Core.brushCut(Core.brushAuto(), k); }, 300);
+          if (team === 'blade' && Core.brReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.brReady(k) || (Core.hackReady && Core.hackReady(k))) (Core.brushTool ? Core.brushTool(k) : Core.brushCut(Core.brushAuto(), k)); }, 300);
           if (team === 'pulse' && Core.agReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.agReady(k)) Core.act(k); }, 300);   // 반중력 (액티브)
           S.slots.forEach((w, k) => { w.skp = 20; w.sk = Object.assign({}, NSK[w.type][k]); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))

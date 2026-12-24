@@ -11,7 +11,7 @@ VW, VH = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (390, 76
 bad = 0
 def check(ok, msg):
     global bad; bad += not ok; print('ok  ' if ok else 'FAIL', msg)
-SET = """(f)=>{const C=Core,S=C.S,w=S.slots[2]=C.newWeapon('blade');w.lv=w.hi=f<0?12:95;if(f>=0){w.evo=true;w.form=f;w.skp=10;w.sk=f?{dual:3,bwind:2,whirl:1,bdance:2}:{iai:3,swave:2,onestroke:1,gash:2};}C.dirty(w);S.slotDirty=true;
+SET = """(f)=>{const C=Core,S=C.S,w=S.slots[2]=C.newWeapon('blade');w.lv=w.hi=f<0?12:95;if(f>=0){w.evo=true;w.form=f;w.skp=10;w.sk=f?{flurry:3,shade:2,hack:1,bdance:2}:{iai:3,halve:2,onestroke:1,afterim:2};}C.dirty(w);S.slotDirty=true;
   for(let r=0;r<4;r++)if(S.m3)S.m3.g[r*S.m3.C+2].s='blade';}"""
 async def main():
     async with async_playwright() as p:
@@ -46,6 +46,11 @@ async def main():
             if not await pg.evaluate('!!Core.S.br'): await pg.touchscreen.tap(cx, cy); await pg.wait_for_timeout(100)
             on = await pg.evaluate('!!Core.S.br'); await pg.wait_for_timeout(4600); check(on and await pg.evaluate('!Core.S.br && Core.S.slots[2].brT > 0'), f'{TH}: 안 그으면 저절로 끝남')
             await pg.evaluate('(' + SET + ')(1)'); await pg.wait_for_timeout(1500); await shot('nanmu')
+            # 난도질 (T77): 무기 칸 두 번 → 느려짐 → 전장을 한 번 터치하면 바로 끝나고 벰
+            await pg.evaluate("Core.S.slots[2].dealt=0;Core.S.slots[2].cd=99"); await pg.touchscreen.tap(cx, cy); await pg.wait_for_timeout(250); await pg.touchscreen.tap(cx, cy); await pg.wait_for_timeout(200)
+            check(await pg.evaluate('!!Core.S.br&&Core.S.br.hk===1'), f'{TH}: 두 번 눌러 터치를 기다림'); await shot('hack0')
+            await pg.touchscreen.tap(f['x'] + f['width'] * .7, f['y'] + f['height'] * .4); await pg.wait_for_timeout(260); await shot('hack1'); await pg.wait_for_timeout(900)
+            r = await pg.evaluate('[!Core.S.br, Core.S.slots[2].hkT, Core.S.slots[2].dealt]'); check(r[0] and r[1] > 5 and r[2] > 0, f'{TH}: 한 번 터치로 벰, 쿨타임 {r}')
             # 대장간 장면
             await pg.evaluate('Core.test.endWave&&Core.test.endWave()'); await pg.wait_for_timeout(2600); await pg.evaluate('Core.S.chOff=null')
             for k, n in ((-1, 'forge_base'), (0, 'forge_iai'), (1, 'forge_nanmu')):

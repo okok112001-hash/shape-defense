@@ -20,7 +20,7 @@ const LV = { 0: 51, 1: 51, 6: 77, 10: 95 };
 
 // 가상 플레이어: 액티브는 쓸 수 있을 때마다
 function useActs(C, S) {
-  for (let k = 0; k < 5; k++) if (S.slots[k] && C.actReady(k)) { C.act(k); if (S.br) C.brushCut(C.brushAuto(), k); }
+  for (let k = 0; k < 5; k++) if (S.slots[k] && C.actReady(k)) { C.act(k); if (S.br) C.brushTool(k); }
 }
 if (!isMainThread && require.main === module) {
   const Core = A.init(), C0 = {}; for (const k of KEEP) C0[k] = JSON.stringify(Core[k]);

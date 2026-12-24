@@ -30,7 +30,7 @@ const OP = [1, 1.15, 1.3, 1.5], RARE = 1.2;
 //   무결점 훈장(오래 버텨야 득), 석판 각인기(처음에 돌을 깨야, 사용자: 1.5 쯤), 결정 배양기(퍼지길 기다림 + 끊기면 사라짐).
 //   궁합 증강 5종(제압·대물·근접·저격·사거리 확장)은 1: 알맞은 무기에 뜨는 것 자체를 난이도로 봄, 고출력보다 세야 고르는 뜻이 있음 (사용자 2026-12-23, T71). 어느 무기에나 비슷한 증강은 0
 //   0: 나머지(그 밖의 증강, 거래형 포함 일반 파츠, 기지 파츠, 모방 칩, 도전자의 인장, 액티브를 키우는 하위 노드, 택일 노드)
-const OP_ITEM = { roam: 3, coil: 3, quick: 2, clutch: 1, medal: 1, slab: 1, cryst: 1, mimic: 1, wangsu: 1, nukeb: 1, antigrav: 1, onestroke: 1, a_mob: 1, a_boss: 1, a_close: 1, a_far: 1, a_range: 1 };
+const OP_ITEM = { roam: 3, coil: 3, quick: 2, clutch: 1, medal: 1, slab: 1, cryst: 1, mimic: 1, wangsu: 1, nukeb: 1, antigrav: 1, onestroke: 1, hack: 1, a_mob: 1, a_boss: 1, a_close: 1, a_far: 1, a_range: 1 };
 const opOf = (id) => OP_ITEM[id] || 0, opMul = (id) => OP[opOf(id)];
 const KIND = { weapon: '무기', boss: '보스', wave: '웨이브 종류', chal: '도전 조건', pact: '거래', reward: '보상' };
 // 처음 목표 (새 줄을 만들 때). null = 목표 안 정함
@@ -82,8 +82,8 @@ function defOf(C, key) {
   }
   return d == null ? null : JSON.stringify(d);
 }
-// 무기 표(WEAPONS) 밖에 있는 기본 공격 수치 (T53d1): 칼의 찌르기, 드론의 비행, 구름의 비와 움직임, 펄스 집중, 산성 부식
-const BASE_X = { blade: ['BLD', ['thM', 'thL', 'thW']], drone: ['DRN', ['v', 'a', 'rg', 'hov', 'stk']], cloud: ['CLD', ['len', 'up', 'v', 'a', 're', 'bw', 'near', 'oth']], pulse: ['PULSE_FOC', ['n0', 'k']], acid: ['CORR', ['k', 'max', 'dt', 'hold', 'drop']] };
+// 무기 표(WEAPONS) 밖에 있는 기본 공격 수치 (T53d1): 칼의 선, 드론의 비행, 구름의 비와 움직임, 펄스 집중, 산성 부식
+const BASE_X = { blade: ['BLD', ['len', 'lw', 'pick']], drone: ['DRN', ['v', 'a', 'rg', 'hov', 'stk']], cloud: ['CLD', ['len', 'up', 'v', 'a', 're', 'bw', 'near', 'oth']], pulse: ['PULSE_FOC', ['n0', 'k']], acid: ['CORR', ['k', 'max', 'dt', 'hold', 'drop']] };
 function baseX(C, id) { const b = BASE_X[id], t = b && C[b[0]]; if (!t) return null; const o = {}; for (const k of b[1]) o[k] = t[k]; return o; }
 // core 에 있는 항목 전부
 function universe(C) {
