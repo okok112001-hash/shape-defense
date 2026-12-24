@@ -108,7 +108,7 @@ b { font-weight: 600; }
 #pauseBtn, #speedBtn { width: 38px; height: 34px; padding: 0; font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; color: var(--dim); }
 #speedBtn.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 600; }
 #speedBtn.lk { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 12px; white-space: nowrap; }   /* 잠금 2배 */
-/* 배속 추천 (T13d, ui spdSync): 1배 버튼이 숨 쉬듯 빛나고, 버튼 아래에서 작은 화살표가 버튼 쪽으로 올라간다. 나타나고 사라질 때는 서서히 */
+/* 배속 알려 주기 (T80, ui spdSync): 1배 버튼이 숨 쉬듯 빛나고, 버튼 아래에서 작은 화살표가 버튼 쪽으로 올라간다. 나타나고 사라질 때는 서서히 */
 #speedBtn { position: relative; }
 #speedBtn::before { content: ''; position: absolute; inset: -3px; border-radius: 6px; pointer-events: none; opacity: 0; transition: opacity .8s ease-out;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 62%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 9px color-mix(in srgb, var(--accent) 28%, transparent); }
@@ -127,6 +127,13 @@ b { font-weight: 600; }
   #speedBtn.tip::before, #speedBtn.tipo::before, #spdTip b { animation: none; }
   #spdTip b { opacity: .5; transform: translateY(-14px) rotate(45deg); } #spdTip b:nth-child(2) { opacity: .25; transform: translateY(-4px) rotate(45deg); } #spdTip b:nth-child(3) { display: none; }
 }
+
+#spdFly { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; transition: opacity .4s; }   /* 빨리 감기 표식이 성벽 위에서 배속 버튼으로 (ui spdFly) */
+#spdFly[hidden] { display: none; }
+#spdFly.off { opacity: 0; }
+#spdFly i { position: absolute; left: 0; top: 0; opacity: 0; border-radius: 50%; will-change: transform, opacity; }
+#spdFly .m { width: 44px; height: 44px; margin: -22px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2.5px var(--panel), 0 0 0 5px color-mix(in srgb, var(--accent) 45%, transparent), 0 2px 12px 4px color-mix(in srgb, var(--accent) 40%, transparent); }
+#spdFly .t { width: 34px; height: 34px; margin: -17px; background: radial-gradient(circle, var(--accent) 18%, transparent 68%); }
 
 /* 전장 */
 #fieldWrap { position: relative; min-height: 0; }
@@ -4891,7 +4898,7 @@ function tmapTx(it) {
   const n = tmapNeed(it); return it.m === 'boss' ? `보스를 나타난 뒤 ${n}초 안에 쓰러뜨리면` : it.m === 'link' ? `한 무기에 블록을 ${n}개 이으면` : `${ANT.tmap.m.combo.t}초 안에 일반 적을 ${n}마리 쓰러뜨리면`;
 }
 const tmapBoss = () => S.enemies.reduce((a, e) => (!e.dead && e.boss && e.tm0 != null && !(a >= e.tm0) ? e.tm0 : a), null);   // 가장 늦게 나온 살아 있는 보스가 나타난 때
-function comboN() { const L = S.kl || [], from = Math.max(S.wt - ANT.tmap.m.combo.t, S.wave ? S.wave.t0 : 0); let n = 0; for (let i = L.length - 2; i >= 0 && L[i] >= from; i -= 2) n++; return n; }   // 처치 기록(tipLog)을 같이 씀
+function comboN() { const L = S.kl || [], from = Math.max(S.wt - ANT.tmap.m.combo.t, S.wave ? S.wave.t0 : 0); let n = 0; for (let i = L.length - 1; i >= 0 && L[i] >= from; i--) n++; return n; }   // 처치 기록(tipLog)을 같이 씀
 // 웨이브 중의 임무 상황 (화면용): [{ m, need, v 지금 값(보스는 남은 초, 안 나왔으면 null), best 이번 웨이브의 가장 좋은 값, out 이번 웨이브에는 끝남 }]
 function tmapSee() {
   if (!S || !S.prep || S.prep.phase !== 'wave' || !S.wave) return [];
@@ -5645,7 +5652,7 @@ function spawn(type, lane, x, y) {
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
     r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * (d.boss ? BAL.bossG : BAL.goldMul(tD())),
-    boss: !!d.boss, born: S.t, f0: -1, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
+    boss: !!d.boss, born: S.t, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
     fcB: null, fcN: 0, fcT: 0,   // 스킬: 초점 누적
   };
   e.x = Math.max(e.r * 0.7, Math.min(W - e.r * 0.7, e.x));
@@ -5865,6 +5872,7 @@ function appearBoss() {
   const p = S.pendingBoss; S.pendingBoss = null;
   const e = spawn(p.type, p.lane, p.x, p.y * H);
   if (p.wb != null) e.wb = p.wb;
+  if (S.prep && S.wave) S.wave.bA = S.wt;          // 배속 알려 주기: 마지막 보스가 나타난 때
   if (S.prep && invAt('tmap') >= 0) e.tm0 = S.t;   // 보물 지도 (T68f)
   if (p.wd) e.wd = 1;   // 보스 수배서: 처치 보상이 그 보스 파츠
   if (p.hn) { e.hn = p.hn; if (S.wave) (S.wave.hbT = S.wave.hbT || []).push(p.type); }   // 사냥철: 순서와 이 웨이브에 나온 보스 종류
@@ -5943,7 +5951,7 @@ function kill(e, st) {
   if (e.dead) return;
   if (e.cr) { crateOpen(e); return; }        // 보급 상자: 처치가 아니다
   e.dead = true; S.kills++;
-  if (S.prep && !e.boss) tipLog(e);
+  if (S.prep && !e.boss) tipLog();
   if (S.prep && invAt('tmap') >= 0) tmapKill(e);   // 보물 지도 (T68f)
   if (st && st.w) st.w.kills = (st.w.kills || 0) + 1;
   if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
@@ -5982,6 +5990,7 @@ function kill(e, st) {
   }
   if (e.boss) {
     S.bossKills++;
+    if (S.prep && S.wave) S.wave.bK = S.wt;        // 배속 알려 주기: 마지막으로 보스가 쓰러진 때
     if (bs.bossHeal) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.bossHeal * healMul());   // 보스를 처치하면 체력 회복
     // 사냥철 (T47g, 사용자 2026-12-17): 앞의 두 보스는 보상 없음, 마지막 보스는 이 웨이브에 나온 보스 중 하나의 보스 파츠. 황금체·수배·천칭은 원래 보상 그대로
     const hn = e.hn && !e.gd && !e.wd && e.type !== 'scale' ? e.hn : 0, hL = PACT.huntAt.length;
@@ -6085,7 +6094,7 @@ function dot(e, amt, st) {
   if (e.gd && st && st.w && st.w.au) amt *= 1 + GOLD.blkDmg * st.w.au;   // 황금 블록이 이어진 무기
   if (st && st.w && st.w.au) { const md = bstats().moldD; if (md) amt *= 1 + md * st.w.au; }   // 만능 주형: 이어진 황금 블록마다 공격력
   if (ghW(st)) { ghostHeal(e, amt); return; }   // 망령 블록과 이어진 무기: 피해 대신 회복
-  credit(st, amt, e); e.hp -= amt; if (!(e.f0 >= 0)) e.f0 = S.t;   // f0: 처음 맞은 때 (배속 추천)
+  credit(st, amt, e); e.hp -= amt;
   if (S.ch) e.dmT = S.t;                                            // 마지막으로 피해를 받은 때 (도전 웨이브 재생)
   e.dAcc = (e.dAcc || 0) + amt;
   if (S.t - (e.dT || -1) >= 0.4 || e.hp <= 0) { fxNum(e.x + (rnd() - 0.5) * e.r, e.y - e.r * 0.2, e.dAcc, 2); e.dAcc = 0; e.dT = S.t; }
@@ -6173,7 +6182,7 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   }
   if (ghW(st)) { ghostHeal(e, d); return; }   // 망령 블록과 이어진 무기: 피해 대신 회복 (부가 효과, 폭발탄 없음)
   credit(st, d, e);
-  e.hp -= d; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
+  e.hp -= d; e.flash = 0.12;
   if (e.dmgMul === 0) immuneFx(e);
   if (S.ch) e.dmT = S.t;                                            // 마지막으로 피해를 받은 때 (도전 웨이브 재생)
   if (!noFx) {
@@ -7684,7 +7693,7 @@ function wsLand(s) {
     if (shBlock(e, st)) continue;
     if (e.dmgMul === 0) { immuneFx(e); continue; }   // 천칭 단단함
     const amt = e.maxHp * AC.wsP * (e.boss ? AC.wsB : 1);
-    credit(st, amt, e); e.hp -= amt; e.flash = 0.12; if (!(e.f0 >= 0)) e.f0 = S.t;
+    credit(st, amt, e); e.hp -= amt; e.flash = 0.12;
     fx({ k: 'wsh', d: 0.9, x: e.x, y: e.y, r: e.r, c: AC.col });
     fxNum(e.x, e.y - e.r * 0.2, amt, 1);
     if (e.hp <= 0) kill(e, st);
@@ -8848,7 +8857,7 @@ function step(dt) {
       if (!(dmg > 0)) continue;              // 방호막이 다 받음
       if (!(S.cheat && S.cheat.god)) S.hp = S.tut ? Math.max(1, S.hp - dmg) : S.hp - dmg;   // 테스트: 기지 무적. 튜토리얼: 1 아래로 안 내려감
       if (bs.alarm) S.alT = S.t + ALARM.t;   // 반격 경보 (T33m)
-      if (S.prep) S.lkW = S.wt;               // 배속 추천: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
+      if (S.prep) S.lkW = S.wt;               // 배속 알려 주기: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
       const d0 = S.wr ? S.wr.d : 0;
       if (S.wr && !S.wr.done) S.wr.d += dmg;  // 이번 웨이브 기록: 받은 피해
       if (S.pipe) jarBreak(e.x);               // 봉인된 항아리 (T68d)
@@ -9185,26 +9194,21 @@ const chalUp = (n) => CHAL.up * (1 - Math.exp(-n / CHAL.upK));
 function tD() { const n = S.prep ? Math.max(1, S.wn) : 0; return S.prep ? PREP.span * (n - 0.5 + (S.ch ? chalUp(n) : 0)) : S.t; }   // 도전 웨이브: 웨이브 n + chalUp(n) 것 (번호 표시는 n 그대로)
 function playT() { return S.t - (S.prep ? S.prep.rest : 0); }   // 기록의 플레이 시간: 정비 시간은 빼고 웨이브 중에 흐른 시간만 (사용자 결정 2026-11-29)
 const spawnT = () => S.prep ? (chHas('raid') ? CHAL.rush : PREP.spawnT) : CFG.waveSpawnT;   // 웨이브 하나에서 적이 나오는 시간 (도전 웨이브 급습은 짧다)
-// 배속 추천 (T13d, 연결 모드): 적이 쉽게 쓰러지는 동안 화면이 2배를 권한다. 웨이브 시계(S.wt, 게임 시간)로 재서 배속과 상관없고 난수를 쓰지 않는다.
-// 조건 둘 (사용자와 정함 2026-11-28, 같은 날 ②를 고쳤다): ① 최근 win 초 동안 기지 피해 없음 ② 그 동안 쓰러진 일반 적(보스, 상자 제외) 중 처음 맞고 hit 초 안에 쓰러진 적(한 방에 쓰러진 적 포함)이 n명 이상
-// ("맞으면 바로 쓰러진다" = 화력이 남는다. 사거리에 들기 전 시간은 세지 않으니 무기 사거리와 상관없다).
-// 재는 방법: 이번 웨이브 안의 최근 win 초만 보므로 웨이브 시작 win 초 뒤부터.
-// 다른 안(나타나서 쓰러지기까지, 무기가 노릴 적 없이 쉰 시간 비율, 헛쓴 피해 비율)은 사거리 짧은 팀·긴 팀·산성 팀 중 하나에서 갈리지 않았다 (docs/tasks.md 의 T13d).
-// show: 화면에 떠 있는 시간(초, 눌리지 않으면 사라지고 그 웨이브에는 다시 뜨지 않는다. ui spdSync)
-const SPD_TIP = { win: 20, n: 8, hit: 1, show: 10, keep: 64 };   // keep: 처치 기록을 남기는 수 (고리 배열)
-function tipLog(e) {   // 처치 기록: [웨이브 시각, 처음 맞고 쓰러지기까지] 를 이어 붙인 배열
+// 배속 알려 주기 (T80, 사용자 2026-12-25. 예전 '배속 추천' T13d 를 대신함): 배속을 한 번도 안 눌러 본 사람에게 여유가 있을 때 배속 버튼이 있다는 것을 알린다 (화면 ui spdSync).
+// 조건: 이번 웨이브에 기지 피해가 없고, 마지막 보스까지 나타난 지 boss 초 안에 쓰러뜨렸다. 튜토리얼과 예전 방식(도구)은 보스 시각이 없어 늘 false.
+// 2912판에서 잰 것: 이렇게 뜬 뒤 그 웨이브에 기지가 맞은 판 7% (예전 조건 '20초 피해 없음 + 1초 안에 쓰러진 적 8명' 은 50% 넘게). 다른 안의 비교는 docs/tasks.md T80
+// wait: 보스 보상 연출이 끝나기를 기다리는 시간(초), show: 떠 있는 시간(초), n: 안 누르면 몇 번까지 보여 주나 (웨이브마다 한 번)
+const SPD_TIP = { boss: 30, wait: 2, show: 10, n: 5 };
+function tipLog() {   // 일반 적 처치 시각(웨이브 시계) 최근 64개: 보물 지도의 연속 처치 comboN
   const L = S.kl || (S.kl = []);
-  L.push(S.wt, e.f0 >= 0 ? S.t - e.f0 : 0);
-  if (L.length > SPD_TIP.keep * 2) L.splice(0, L.length - SPD_TIP.keep * 2);
+  L.push(S.wt); if (L.length > 64) L.splice(0, L.length - 64);
 }
 function spdTip() {
-  const P = S && S.prep, wv = S && S.wave, L = S && S.kl, T = SPD_TIP;
-  if (!P || P.phase !== 'wave' || !wv || S.over || !L || S.wt - wv.t0 < T.win) return false;
-  const from = S.wt - T.win;
-  if (S.lkW != null && S.lkW >= from) return false;                    // ① 기지 피해 없음
-  let q = 0;
-  for (let i = L.length - 2; i >= 0 && L[i] >= from; i -= 2) if (L[i + 1] <= T.hit) q++;
-  return q >= T.n;                                                      // ② 맞고 1초 안에 쓰러진 적이 8마리 이상
+  const P = S && S.prep, wv = S && S.wave, T = SPD_TIP;
+  if (!P || P.phase !== 'wave' || !wv || S.over || !(wv.bA >= 0) || !(wv.bK >= wv.bA)) return false;
+  if (S.lkW != null && S.lkW >= wv.t0) return false;                                         // 기지 피해 없음
+  if ((wv.bq && wv.bq.length) || S.pendingBoss || S.enemies.some((e) => e.boss && !e.dead && !e.cr)) return false;   // 보스가 남았다 (사냥철은 셋 다)
+  return wv.bK - wv.bA <= T.boss && S.wt - wv.bK >= T.wait;
 }
 // 웨이브 기록 (T16c): 정비 화면에 지난 웨이브의 걸린 시간(플레이 시간), 처치, 받은 재화(가진 재화의 차, 웨이브 중에는 쓸 곳이 없다), 받은 피해. 시작 때 값을 넣고 막을 때 차로 바꾼다
 function waveRec() { S.wr = { n: S.wn, t: playT(), k: S.kills, g: S.gold, d: 0, done: false }; }
@@ -9703,7 +9707,7 @@ const TEST_KEY = KEY0 + 'test';     // 테스트 모드의 마지막 체크 설�
 const TUNE_KEY = KEY0 + 'tune';     // 테스트 모드의 수치 조절: 기본값과 다른 값만 { 코드 이름: 값 } (T17d)
 const PICK_KEY = KEY0 + 'pick';     // 새 게임에서 마지막으로 고른 시작 무기 5종 (고른 순서)
 const OPTS_KEY = KEY0 + 'opts';     // 설정 창의 켬/끔 (JSON, 없는 값은 켬)
-const OPTS = [{ k: 'spdTip', name: '배속 추천' }, { k: 'partTip', name: '파츠·증강 추천' }, { k: 'askUp', name: '강화 알림' }, { k: 'askPart', name: '파츠 장착 알림' }, { k: 'askGen', name: '상점 알림' }, { k: 'blkTip', name: '블록 대처 시범' }];   // 알림 셋: 다음 웨이브 확인 창의 조건 (사용자 2026-12-16)   // 설정 창의 줄 (T13d 배속 추천, T13g 파츠 추천, 증강 추천도 이 줄 2026-12-13)
+const OPTS = [{ k: 'partTip', name: '파츠·증강 추천' }, { k: 'askUp', name: '강화 알림' }, { k: 'askPart', name: '파츠 장착 알림' }, { k: 'askGen', name: '상점 알림' }, { k: 'blkTip', name: '블록 대처 시범' }];   // 알림 셋: 다음 웨이브 확인 창의 조건 (사용자 2026-12-16)   // 설정 창의 줄 (T13g 파츠 추천, 증강 추천도 이 줄 2026-12-13)
 
 /* ---------- 테마 ---------- */
 // v: :root의 CSS 변수, cv: 전장(canvas)에서 쓰는 색, wc: 무기 색 (없으면 원래 색)
@@ -9928,6 +9932,8 @@ const Snd = (function () {
     supply: [200, () => { tone('triangle', 420, 420, 0.05, 0.06); seq('sine', [660, 880], 0.09, 0.05, 0.07); }],   // 보급이 칸에 떨어짐
     volley: [300, () => { hiss(0.05, 0.2, 2600, 0.9, 'bandpass'); tone('sine', 190, 52, 0.26, 0.2); tone('square', 720, 240, 0.09, 0.04); }],   // 일제 포화
     nick: [45, () => { hiss(0.03, 0.13, 4600, 0.9, 'highpass'); tone('triangle', 760, 240, 0.05, 0.05); }],   // 연참·난도질: 짧게 베는 소리 (T77)
+    shift: [300, () => { sweep(0.1, 0.22, 7600, 2200, 2); tone('sine', 122, 44, 0.42, 0.24, 0.02); hiss(0.34, 0.12, 520, 0.7, 'lowpass', 0.03); tone('sine', 2500, 2100, 0.4, 0.016, 0.02); hiss(0.12, 0.06, 1500, 1.2, 'bandpass', 0.3); }],   // 어긋나기: 전장이 갈라져 밀리는 묵직한 소리 (T77-그림)
+    hackend: [200, () => { hiss(0.09, 0.24, 3000, 0.8, 'highpass'); tone('triangle', 620, 70, 0.2, 0.15); tone('sine', 150, 46, 0.3, 0.2, 0.01); for (let i = 0; i < 4; i++) hiss(0.03, 0.1, 5200 - i * 500, 1.4, 'bandpass', 0.03 + i * 0.03); }],   // 난도질의 끝: 벤 자리가 한꺼번에 벌어짐
     splat: [90, () => { hiss(0.13, 0.06, 900, 1, 'lowpass'); tone('sine', 260, 120, 0.1, 0.035); }],          // 웅덩이에 철퍽
     boom: [90, () => { hiss(0.28, 0.2, 500, 0.6); tone('sine', 90, 40, 0.25, 0.17); }],
     nuke: [160, () => { tone('sine', 120, 26, 0.95, 0.26); hiss(0.8, 0.24, 360, 0.5); tone('triangle', 64, 30, 0.7, 0.1, 0.04); hiss(0.12, 0.08, 2600, 1, 'highpass'); }],   // 핵탄두: 낮고 긴 굉음
@@ -10227,7 +10233,7 @@ const WEVO = (() => {
   ],
   blade: [   // 칼 (T53c3)
     { y: 23.8, o: 'M1.400 23.800C.6 22.800 .2 21.600 .3 20.400C4.400 18.200 7.200 15.600 9.300 12.600L13.200 15.800C10.400 19.600 6.400 22.600 1.400 23.800Z', s: 'M1.400 23.800C.9 23.200 .6 22.600 .4 21.900C5 20.200 8.600 17.600 11.300 14.300L13.200 15.800C10.400 19.600 6.400 22.600 1.400 23.800Z', r: [['M12.300 3.800L19.300 8.800', 2.600], ['M16.300 5.600L20.800 1.500', 3.600]], k: 'M10.300 11.300C11.800 9.400 13.200 7.400 14.300 5.400L17.400 7.600C16.500 9.900 15.400 12.200 14 14.500ZM5.600 .8Q6.500 5.300 11 6.200Q6.500 7.100 5.600 11.600Q4.700 7.100 .2 6.200Q4.700 5.300 5.600 .8Z', kk: 1 },   // 발도: 칼집에서 막 뽑히는 칼과 번쩍임
-    { y: 23, o: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L6.200 14.800C12 11.200 17.800 7 22.8 .8Z', o2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L17.800 14.800C12 11.200 6.200 7 1.200 .8Z', rt: 1, s: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L7.500 16.200C14 12.600 19.200 8.200 22.8 .8Z', s2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L16.500 16.200C10 12.600 4.800 8.200 1.200 .8Z', r: [['M4.600 13.800L9.800 19M19.400 13.800L14.200 19', 2.3], ['M6.800 17L2.400 21.600M17.200 17L21.600 21.600', 2.8]] },   // 난무: 엇갈린 두 자루
+    { y: 23, sd: 1, o: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L6.200 14.800C12 11.200 17.800 7 22.8 .8Z', o2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L17.800 14.800C12 11.200 6.200 7 1.200 .8Z', rt: 1, s: 'M22.8 .8C22 8 16.600 13.600 8.800 17.600L7.500 16.200C14 12.600 19.200 8.200 22.8 .8Z', s2: 'M1.200 .8C2 8 7.400 13.600 15.200 17.600L16.500 16.200C10 12.600 4.800 8.200 1.200 .8Z', r: [['M4.600 13.800L9.800 19M19.400 13.800L14.200 19', 2.3], ['M6.800 17L2.400 21.600M17.200 17L21.600 21.600', 2.8]] },   // 난무: 칼과 마주 선 그림자 칼 (뒤의 것은 속이 검다. T77-그림)
   ],
   drone: [   // 드론 (T53c4)
     { y: 23.6, o: DART(12, 6.3, 1.02) + DART(4.4, 16, .92) + DART(19.6, 16, .92), s: DART(12, 6.3, 1.02, 1) + DART(4.4, 16, .92, 1) + DART(19.6, 16, .92, 1), r: [['M12 14V18.500M4.400 21.500V22.500M19.600 21.500V22.500', 2]] },   // 편대: 쐐기꼴로 줄지어 나는 날쌘 드론 셋
@@ -10245,9 +10251,9 @@ function evoArt(type, j, c, ink) {   // c: 무기 색, ink: 대장간 장면용 
   const sil = (col, q, op) => `<g stroke="${col}" fill="${ink ? col : 'none'}" opacity="${op}">${ink ? pa(g.bg, `stroke-width="${q}"`) : ''}${O.map((d) => pa(d, `stroke-width="${q}"`)).join('')}${g.kk ? pa(g.k, `stroke-width="${+(ink ? q - .6 : q - 1.6).toFixed(1)}"`) : ''}${(g.r || []).map(([d, w]) => st(d, w + q - 1.7, RC)).join('')}</g>`;
   // 부품은 뒤에서 앞으로(굵은 선 r → u → o → o2) 한 겹씩 불투명하게 쌓는다: 앞 부품이 뒤 부품의 선과 면을 가린다. rt 면 굵은 선이 맨 앞
   const base = ink ? '#1b2238' : 'var(--panel)', bars = (g.r || []).map(([d, w]) => st(d, w, `stroke="${c}" ${RC}`)).join('');
-  const part = (d, sh) => (d ? pa(d, `fill="${base}"`) + pa(d, `fill="${c}" fill-opacity="${g.of || (ink ? .55 : .3)}"`) + pa(sh, `fill="${c}" fill-opacity=".34"`) + (g.of ? '' : st(d, 1.6, `stroke="${c}"`)) : '');
+  const part = (d, sh, dk) => (d ? dk ? pa(d, 'fill="#0c1122"') + st(d, 1.6, `stroke="${c}"`) : pa(d, `fill="${base}"`) + pa(d, `fill="${c}" fill-opacity="${g.of || (ink ? .55 : .3)}"`) + pa(sh, `fill="${c}" fill-opacity=".34"`) + (g.of ? '' : st(d, 1.6, `stroke="${c}"`)) : '');
   return `<g stroke-linejoin="round">${ink ? sil(c, 5.6, .45) + sil('#0c101c', 3.6, 1) : sil(c, 4.6, .26) + pa(g.bg, `fill="${base}"`)}`
-    + pa(g.bg, `fill="${c}" fill-opacity="${ink ? .3 : .2}"`) + (g.rt ? '' : bars) + part(g.u) + part(g.o, g.s) + part(g.o2, g.s2) + (g.rt ? bars : '')
+    + pa(g.bg, `fill="${c}" fill-opacity="${ink ? .3 : .2}"`) + (g.rt ? '' : bars) + part(g.u) + part(g.o, g.s, g.sd) + part(g.o2, g.s2) + (g.rt ? bars : '')
     + (g.l || []).map(([d, w]) => st(d, w, `stroke="${c}" ${RC}`)).join('')
     + pa(g.k, `fill="${c}"`) + pa(g.dk, 'fill="#12182a"') + pa(g.w, 'fill="#fff" fill-opacity=".85"') + '</g>';
 }
@@ -12167,15 +12173,15 @@ const SKICON = {
   supply: `<path d="M4 9.500a8 6.800 0 0 1 16 0z" ${SOFT}/><path d="M4 9.500l5 5.500M20 9.500L15 15M12 9.500V15"/><path d="M8.500 15h7v6.500h-7z" ${SOFT}/><path d="M10.300 19.300l1.700-1.700 1.700 1.700"/>`,   // 보급 투하: 낙하산에 매단 짐
   iai: `<path d="M2 21L11.500 11.500" stroke-width="4.200" stroke-opacity=".3"/><path d="M2 21L16.500 6.500M13.800 4.600L18.400 9.200M17 6L20.500 2.500"/><path d="M6.500 3.500q.5 3 3.500 3.500-3 .5-3.500 3.500-.5-3-3.500-3.500 3-.5 3.500-3.500z" ${FILL}/>`,   // 기 모으기: 칼집에서 뽑히는 칼 (칼, T53c3)
   onestroke: `<path d="M3 19C4 9 9 5 11.500 9S9 17 13.500 16 19 8 20.500 4M20.500 4l-4.600 2.300M20.500 4l.5 5"/><circle cx="3" cy="19.500" r="1.700" ${FILL}/>`,   // 한붓 베기: 손가락이 그은 길
-  halve: `<path d="M5.500 12.500A7.500 7.500 0 0 1 18.300 6.400z" ${SOFT}/><path d="M18.500 11.500A7.500 7.500 0 0 1 5.700 17.600z" ${SOFT}/><path d="M2 20L22 4"/>`,   // 일도양단: 두 쪽으로 어긋난 몸 (T77, 그림은 T77-그림에서 다듬음)
-  shift: `<path d="M1.500 15.500L22.500 8.500" stroke-width="2.400"/><path d="M6 11V4M3.500 6.500L6 4l2.500 2.500M12 9V2M9.500 4.500L12 2l2.500 2.500M18 7V2.500M15.800 4.700L18 2.500l2.200 2.200" ${SOFT}/><path d="M4 20h16" stroke-opacity=".5"/>`,   // 어긋나기: 끝에서 끝까지 그은 선과 밀려 오르는 위쪽
-  recut: `<path d="M3 19L21 5" stroke-width="2.400"/><path d="M4 7l16 9M20 16l-4.600-.6M20 16l-1.800-4.200" stroke-opacity=".8"/>`,   // 되베기: 다른 방향으로 되돌아오는 선
-  flurry: `<circle cx="12" cy="12" r="6.500" ${SOFT}/><path d="M3.500 9.500L15 3M4 16.500L20.500 7M9 21L20.500 14.500" stroke-width="2.200"/>`,   // 연참: 한 몸에 여러 선
-  shade: `<path d="M3.500 20.500L15.500 3.500" stroke-width="2.600"/><path d="M20.500 20.500L8.500 3.500" stroke-dasharray="2.800 2.400"/><circle cx="12" cy="8.600" r="2.200" ${FILL}/>`,   // 그림자 칼: 맞은편의 점선 칼
-  hack: `<circle cx="12" cy="12" r="9.500" ${SOFT} stroke-dasharray="3 2.600"/><path d="M6.500 9.500l9-4.500M6.500 15.500l11-7M9 19l8.500-5.500" stroke-width="2.200"/>`,   // 난도질: 터치한 둘레와 마구 벤 선
-  wound: `<path d="M4 15.500Q9.500 6.500 20 4.500Q15 14 4 15.500z" ${SOFT}/><path d="M6.500 14Q11.500 9.500 17.500 6.500"/><path d="M8 18.500v3M13 16v5.500M18 12.500V18" stroke-opacity=".7"/>`,   // 벌어지는 상처
-  longtip: `<path d="M2.500 21.500L18.500 5.500" stroke-width="2.200"/><path d="M22 2l-6.800 2.600 4.200 4.200z" ${FILL}/><circle cx="6.500" cy="9.500" r="2.600" ${SOFT}/><circle cx="16.500" cy="16.500" r="2.600" ${SOFT}/>`,   // 긴 칼끝: 길어진 선에 걸리는 둘레의 적
-  afterim: `<path d="M3 17L21 7" stroke-width="2.400"/><path d="M3 11.500L18 3M6 21.500L21 13" stroke-dasharray="2.500 2.600" stroke-opacity=".7"/>`,   // 잔상: 남아 있는 선
+  halve: `<path d="M2.8 6.1L15.8 6.1L15.8 8.5L2.8 16.6z" ${SOFT}/><path d="M20.7 7.7L20.7 18.2L7.7 18.2L7.7 15.8z" ${SOFT}/><path d="M0.6 19.1Q12.7 13.1 23.4 4.9Q11.3 10.9 0.6 19.1z" ${FILL}/>`,   // 일도양단: 선을 따라 두 쪽으로 미끄러진 몸 (T77-그림)
+  shift: `<path d="M6.1 0.5L22.1 0.5L22.1 8.8L6.1 14.6z" ${SOFT}/><path d="M19.1 10.8L19.1 22.9L3.1 22.9L3.1 16.6z"/><path d="M10.6 8.600l2.400-2.900 2.400 2.900" stroke-width="2"/>`,   // 어긋나기: 선을 따라 어긋난 전장, 위쪽이 밀려남 (T77-그림)
+  recut: `<path d="M1.6 8.4Q12.2 7.7 21.6 2.6Q11 3.3 1.6 8.4zM21.6 2.6Q10.9 7.3 2.8 15.6Q13.5 10.9 21.6 2.6zM2.8 15.6Q11.9 20.7 22.4 21.4Q13.3 16.3 2.8 15.6z" ${FILL}/>`,   // 되베기: 끝에서 되돌아오며 이어지는 선 (T77-그림)
+  flurry: `<path d="M6.300 6.300h11.400v11.400H6.300z" ${SOFT} stroke-opacity=".75"/><path d="M1.6 10.4Q11.8 10.3 18.4 2.6Q10.1 6.7 1.6 10.4zM2.2 16.8Q12 12.4 22 8.4Q10.3 8.4 2.2 16.8zM6.2 21.8Q16 21.9 22.4 14.4Q14.4 18.3 6.2 21.8z" ${FILL}/>`,   // 연참: 한 몸에 쏟아지는 짧은 선 (T77-그림)
+  shade: `<path d="M20.3 8.8Q14.9 15.2 8.8 18.8Q10.5 14 17.9 6.4z" stroke-width="1.300" ${SOFT}/><path d="M22 9.7L17 4.7M19.5 7.2L22.4 4.3" stroke-width="1.700"/><path d="M3.7 15.2Q9.1 8.8 15.2 5.2Q13.5 10 6.1 17.6z" ${FILL}/><path d="M2 14.3L7 19.3M4.5 16.8L1.6 19.7" stroke-width="2.200"/>`,   // 그림자 칼: 마주 보고 엇갈리는 칼과 그림자 (T77-그림)
+  hack: `<circle cx="12" cy="12" r="5.200" ${SOFT} stroke="none"/><path d="M2 12.7Q9.4 8.3 16.1 2.8Q7.5 5.5 2 12.7zM11.3 2Q14 10.6 21.2 16.1Q16.8 8.6 11.3 2zM2.8 18.4Q13.5 14.2 21.2 5.6Q11.6 11.4 2.8 18.4zM5.6 2.8Q11.4 12.4 18.4 21.2Q14.2 10.5 5.6 2.8zM7.9 21.2Q16.5 18.5 22 11.3Q14.6 15.7 7.9 21.2zM2.8 7.9Q7.2 15.4 12.7 22Q10 13.4 2.8 7.9z" ${FILL}/>`,   // 난도질: 한 곳을 이리저리 겹쳐 벤 선 (T77-그림)
+  wound: `<path d="M3.800 1.800h16.400v16.400H3.800z" ${SOFT}/><path d="M5.800 15L8.200 9.600 10.400 8.800 12.200 5.600 14.800 5.700 18.300 4 16.600 8.200 14.200 9.800 13.300 12.900 10.600 13.300 9.300 15z" ${FILL}/><path d="M7 21v1.600M12 21v2.200M17 21v1.600" stroke-width="2"/>`,   // 벌어지는 상처: 찢긴 틈과 움직임 (T77-그림)
+  longtip: `<path d="M7.600 9.400h7v7h-7z" stroke-width="1.500" ${SOFT}/><path d="M14.200 2.800h7v7h-7z" stroke-width="1.500" ${SOFT}/><path d="M4.5 17.7Q13.4 8.2 21.7 1.6Q17.9 7.7 6.3 19.5z" ${FILL}/><path d="M3.2 17.3L6.7 20.8M5 19L2.1 21.9" stroke-width="2.100"/>`,   // 긴 칼끝: 길어진 날에 함께 걸린 둘 (T77-그림)
+  afterim: `<path d="M1.4 14.8Q11.9 10.8 19.6 2.6Q9.1 6.6 1.4 14.8z" ${FILL}/><path d="M3 18.6Q13 13.8 21.2 6.4Q11.2 11.2 3 18.6z" ${FILL} fill-opacity=".6"/><path d="M4.6 22.4Q14.3 17.2 22.8 10.2Q13.1 15.4 4.6 22.4z" ${FILL} fill-opacity=".34"/>`,   // 잔상: 허공에 남아 옅어지는 선 (T77-그림)
   bdance: `<path d="M12 21.500a9.500 9.500 0 1 1 9.300-11.500q-2.600-5-9.300-5a7 7 0 1 0 7 7.500" ${SOFT}/><path d="M9 9.500l3.200 3-3.200 3M13.500 9.500l3.200 3-3.200 3"/>`,   // 칼춤: 돌수록 빨라짐
   blobpop: `<path d="M6.500 16.500c0-3.600 2.400-6.400 5.500-6.400s5.500 2.800 5.500 6.400z" ${SOFT}/><ellipse cx="12" cy="19.500" rx="10" ry="2.600" ${SOFT}/><path d="M12 7V4M6.800 9L4.600 6.800M17.200 9l2.200-2.200"/><circle cx="12" cy="2.300" r="1.300" ${FILL}/><circle cx="3.500" cy="5.600" r="1.300" ${FILL}/><circle cx="20.500" cy="5.600" r="1.300" ${FILL}/><path d="M10 13.200l1.200 1.200M11.200 13.200L10 14.400M13 13.200l1.200 1.200M14.200 13.200L13 14.400" stroke-width="1.300"/>`,   // 터지는 점액: 터지며 웅덩이를 남김 (T53c1b)
   kingb: `<path d="M3 21.5c0-6.4 4-11.5 9-11.5s9 5.1 9 11.5c-1.5.7-3 .7-4.5 0-1.5.7-3 .7-4.5 0-1.5.7-3 .7-4.5 0-1.5.7-3 .7-4.5 0z" ${SOFT}/><path d="M7.7 8.3L6.6 3.3l3 2.4L12 1.9l2.4 3.8 3-2.4-1.1 5z" ${SOFT}/><circle cx="9.3" cy="15.8" r="1.45" ${FILL}/><circle cx="14.7" cy="15.8" r="1.45" ${FILL}/><path d="M6 13.5c.6-1.4 1.6-2.4 3-3"/>`,   // 대왕 점액: 왕관을 쓴 큰 덩이 (T33l-그림)
@@ -16542,7 +16548,7 @@ $('#app').addEventListener('click', (ev) => {
   Snd.ensure();
   if (performance.now() < suppressClick) return;   // 끌기가 끝난 직후의 누름은 무시
   if (b.id === 'pauseBtn') { pause(); return; }
-  if (b.id === 'speedBtn') { if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
+  if (b.id === 'speedBtn') { spdKnow(); if (speed === 1) speedSet(2); else if (!spdLock) speedSet(2, true); else speedSet(1); abKey = ''; renderWeapons(); renderBottom(); return; }   // 예고 막대는 속도에 맞춰 다시 만든다
   const ds = b.dataset;
   if (ds.sk != null) { if (skK < 0 || skAsk || skLock(ev)) return; skSel = ds.sk; Snd.play('tap'); renderOverlay(); return; }
   if (ds.evf != null) { if (evoK < 0) return; if (evoF !== +ds.evf) { evoF = +ds.evf; Snd.play('evopick'); evoPaint(); } return; }   // 진화 창의 형태 (T53c)
@@ -17612,37 +17618,177 @@ function drawFling(f, p) {
     ctx.fill();
   }
 }
-/* ---------- 칼 (T77. 여기 연출은 알아볼 수 있게만 둔 것이고 T77-그림에서 다시 만든다) ---------- */
-// 양 끝이 뾰족하고 가운데가 두꺼운 선. w 반폭
-function bladeSeg(x0, y0, x1, y1, w, fill) {
-  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w * 2, ny = dx / l * w * 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx + nx, my + ny, x1, y1); ctx.quadraticCurveTo(mx - nx, my - ny, x0, y0); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+/* ---------- 칼 (T77-그림) ----------
+   발도: 칼은 보이지 않는다. 고요한 선 하나가 지나가고, 반 박자 뒤 그 선을 따라 벌어진다 (베인 몸이 어긋났다 붙는다. 어긋나기는 전장이 통째로)
+   난무: 칼이 보인다. 칼 한 자루가 적 앞으로 날아와 춤추고 짧은 칼자국이 쏟아진다. 그림자 칼은 맞은편에서 똑같이 움직이는, 속이 검은 칼
+   모든 벤 자리는 같은 말투: 무기 색 테 안이 하얗게 비치는 틈 (blSlit). 그림자의 것만 속이 검다 */
+const BLV = { slip: 0.24, nick: 0.45, open: 0.36, dance: 0.42 };   // 몸이 어긋났다 붙는 시간, 몸에 남는 칼자국, 난도질 끝에 한꺼번에 벌어짐, 칼이 적 앞에 머무는 시간 (초)
+const BINK = '#0c1122', blRim = (col) => (VX.light ? VX.mix(col, -0.2) : col);
+const blCut = new Map(), blNk = [], blLast = { x: 0, y: 0, t: -9 }, blHk = { p: null, L: [], x: 0, y: 0, end: -9, n: 0 };   // 베인 몸, 몸에 남은 칼자국, 마지막 선의 끝, 난도질
+// 양 끝이 뾰족하고 가운데가 두꺼운 모양을 지금 경로에 더한다. w 반폭, b 가운데가 휜 정도
+function blLens(x0, y0, x1, y1, w, b) {
+  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * 2, ny = dx / l * 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, o = (b || 0) + w, i = (b || 0) - w;
+  ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx + nx * o, my + ny * o, x1, y1); ctx.quadraticCurveTo(mx + nx * i, my + ny * i, x0, y0); ctx.closePath();
 }
-const bladeHot = (col) => (VX.light ? VX.mix(col, -0.2) : '#ffffff');
-// 베는 선: 머리카락 같은 선이 한순간에 지나가고, 반 박자 뒤 피해와 함께 벌어졌다 사라진다. iai 기 모으기, re 되베기, sf 어긋나기
+function blSlit(x0, y0, x1, y1, w, b, rim, core, a) {
+  const l = Math.hypot(x1 - x0, y1 - y0) || 1, ex = (x1 - x0) / l * 4, ey = (y1 - y0) / l * 4;
+  ctx.beginPath(); blLens(x0 - ex, y0 - ey, x1 + ex, y1 + ey, w + Math.min(1.5, 0.75 + w * 0.22), b);   // 닫힐수록 테도 가늘어져 선 하나로 모인다 (두 줄로 남지 않게)
+  ctx.fillStyle = rgba(rim, a); ctx.fill();
+  if (w > 0.7) { ctx.beginPath(); blLens(x0, y0, x1, y1, w, b); ctx.fillStyle = core; ctx.fill(); }
+}
+function blStar(x, y, r, rim, a) { if (r < 0.6) return; starPath(x, y, r + 2, 0.2); ctx.fillStyle = rgba(rim, a); ctx.fill(); starPath(x, y, r, 0.16); ctx.fillStyle = rgba('#ffffff', a); ctx.fill(); }
+// 베는 선: 머리카락 같은 선이 한순간에 지나가 멎었다가, 피해와 함께 벌어졌다 닫힌다. iai 기 모으기, re 되베기(앞 선의 끝에서 되돌아온다), sf 어긋나기(벌어짐은 drawFieldCut)
 function drawCutLine(f, p) {
-  const T = (1 - p) * f.d, col = seenCol(f.c), hot = bladeHot(col), v = VX.ease(Math.min(1, T / 0.07), 2), flip = f.x0 > f.x1 !== !!f.re, a = flip ? [f.x1, f.y1, f.x0, f.y0] : [f.x0, f.y0, f.x1, f.y1], ex = a[0] + (a[2] - a[0]) * v, ey = a[1] + (a[3] - a[1]) * v, k = (f.sf ? 1.7 : f.iai && !f.re ? 1.3 : 1) * (f.big ? 1.2 : 1);
-  if (T < f.dl) { bladeSeg(a[0], a[1], ex, ey, 3.2 * k, rgba(col, 0.28)); bladeSeg(a[0], a[1], ex, ey, 1.1, rgba(hot, 1)); if (T < 0.12) { VX.add(); VX.glow(ex, ey, 22 * k, col, 0.6 * (1 - T / 0.12)); VX.norm(); } return; }
-  const w = (T - f.dl) / (f.d - f.dl), al = 1 - w * w, o = Math.min(1, w / 0.15) * (1 - 0.75 * w); bladeSeg(...a, 11 * k * o, rgba(col, 0.38 * al)); bladeSeg(...a, 3.6 * k * o + 0.4, rgba(hot, 0.95 * al));
+  const T = (1 - p) * f.d, t = C.S.t, u = VX.ui(f), col = seenCol(f.c), rim = blRim(col), k = (f.sf ? 1.5 : f.re ? 0.8 : f.iai ? 1.3 : 1) * (f.big ? 1.2 : 1);
+  if (u.n) {
+    const near = f.re && blLast.t <= t && blLast.t > t - 0.6;
+    u.fl = near ? Math.hypot(f.x1 - blLast.x, f.y1 - blLast.y) < Math.hypot(f.x0 - blLast.x, f.y0 - blLast.y) : Math.abs(f.y1 - f.y0) < 50 ? u.sd < 0.5 : f.y1 > f.y0;   // 아래(무기 쪽)에서 위로, 누운 선은 아무 쪽에서나
+    if (near) u.lk = [blLast.x, blLast.y];
+    blLast.x = u.fl ? f.x0 : f.x1; blLast.y = u.fl ? f.y0 : f.y1; blLast.t = t;
+  }
+  const x0 = u.fl ? f.x1 : f.x0, y0 = u.fl ? f.y1 : f.y0, x1 = u.fl ? f.x0 : f.x1, y1 = u.fl ? f.y0 : f.y1, dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, run = f.sf ? 0.12 : f.iai && !f.re ? 0.09 : 0.06;
+  if (T < f.dl) {
+    const v = VX.ease(T / run, 2), s = Math.max(0, v - 0.6 * (1 - T / (run * 1.7))), hx = x0 + dx * v, hy = y0 + dy * v;
+    if (u.lk && T < run * 2) { const q = T / (run * 2), g = VX.light ? 0.7 : 0.8, mx = (u.lk[0] + x0) / 2 + dx / l * -26, my = (u.lk[1] + y0) / 2 + dy / l * -26; ctx.beginPath(); ctx.moveTo(u.lk[0], u.lk[1]); ctx.quadraticCurveTo(mx, my, x0, y0); ctx.lineWidth = 1.6 * (1 - q) + 0.4; ctx.strokeStyle = rgba(rim, g * (1 - q)); ctx.stroke(); }   // 되돌아오는 칼끝의 자취
+    if (v > s) { ctx.beginPath(); blLens(x0 + dx * s, y0 + dy * s, hx, hy, 4.2 * k * (1 - T / (run * 1.7)) + 0.2, 0); ctx.fillStyle = rgba(rim, 0.4); ctx.fill(); }   // 휙 지나가는 결
+    ctx.beginPath(); blLens(x0, y0, hx, hy, 0.95, 0); ctx.fillStyle = rgba(rim, 0.95); ctx.fill();
+    const g = T < run ? 0.75 : Math.max(0, 1 - (T - run) / 0.1); if (g > 0) blStar(hx, hy, (f.iai && !f.re ? 11 : 7) * k * g, rim, 1);   // 칼끝의 빛: 끝에 닿아 한 번 반짝
+    return;
+  }
+  if (f.sf && !RM.matches) return;
+  const w = Math.min(1, (T - f.dl) / (f.d - f.dl)), o = w < 0.14 ? w / 0.14 : Math.pow(1 - (w - 0.14) / 0.86, 2.2);
+  if (!u.h) {
+    u.h = 1; const hot = VX.hot(col), m = Math.round((2 + l / 70) * (f.re ? 0.5 : k));
+    for (let i = 0; i < m; i++) { const s = 0.12 + 0.76 * Math.random(), g = i % 2 ? 1 : -1, n = g * (50 + 110 * Math.random()), c = 60 + 130 * Math.random(); VX.spark(x0 + dx * s, y0 + dy * s, dx / l * c - dy / l * n, dy / l * c + dx / l * n, 0.14 + 0.16 * Math.random(), 1.5, hot, 0, 5, 1); }
+  }
+  if (!VX.light && !f.re && o > 0.4) { ctx.save(); ctx.translate((x0 + x1) / 2, (y0 + y1) / 2); ctx.rotate(Math.atan2(dy, dx)); VX.add(); VX.glow(0, 0, l * 0.56, col, 0.6 * o, 24 * k); VX.norm(); ctx.restore(); }
+  blSlit(x0, y0, x1, y1, 4.6 * k * o, 0, rim, '#ffffff', Math.min(1, (1 - w) * 2.4));
 }
-// 짧은 선 (연참·난도질·잔상에 닿음). sh: 그림자 칼 (옅게, 반대쪽에서)
+// 베인 몸: 피해가 들어가는 순간 선을 따라 어긋났다 도로 붙는다 (drawAll 의 적 그리기에서)
+function cutMark(p) { const u = VX.ui(p); if (!u.n || !p.L || RM.matches || p.d0 && p.dmg < p.d0 * 0.5) return;   // 되베기는 약해서 몸이 어긋나지 않는다
+  for (const [e, a] of p.L) blCut.set(e, { t: C.S.t + Math.max(0, p.t), a, k: p.st.iai ? 1.35 : 1 }); }
+function drawSlip(e, ct) {
+  const q = (C.S.t - ct.t) / BLV.slip, v = q < 0.12 ? q / 0.12 : 1 - VX.ease((q - 0.12) / 0.88, 1.8), d = (2.4 + Math.min(e.r, 60) * 0.17) * ct.k * v, c = Math.cos(ct.a), s = Math.sin(ct.a), R = e.r * 1.6 + 30, col = seenCol(C.WEAPONS.blade.color);
+  if (d < 0.8) drawEnemy(e);                   // 거의 붙었으면 그냥 (두 번 잘라 그리는 값이 크다)
+  else for (const g of [-1, 1]) { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(ct.a); ctx.beginPath(); ctx.rect(-R, g < 0 ? -R : 0, R * 2, R); ctx.clip(); ctx.rotate(-ct.a); ctx.translate(-e.x - g * c * d, -e.y - g * s * d); drawEnemy(e); ctx.restore(); }
+  const l = e.r * 1.25; blSlit(e.x - c * l, e.y - s * l, e.x + c * l, e.y + s * l, Math.min(e.r, 60) * 0.11 * v, 0, blRim(col), '#ffffff', Math.min(1, v * 1.6));
+}
+// 짧은 선 (연참·난도질·잔상에 닿음). 몸 가운데만 지나지 않게 조금씩 비켜 긋는다. sh: 그림자 칼 (속이 검다). 난도질의 선은 어두운 막 위에 (hackShow)
 function drawNick(f, p) {
-  const q = 1 - p, col = seenCol(f.c), v = VX.ease(Math.min(1, q / 0.35), 2.5), a = f.sh ? [f.x1, f.y1, f.x0, f.y0] : [f.x0, f.y0, f.x1, f.y1], k = f.sh ? 0.55 : 1, s = Math.max(0, (q - 0.4) / 0.6);
-  const x0 = a[0] + (a[2] - a[0]) * s, y0 = a[1] + (a[3] - a[1]) * s, x1 = a[0] + (a[2] - a[0]) * v, y1 = a[1] + (a[3] - a[1]) * v; bladeSeg(x0, y0, x1, y1, 5.5 * p + 1, rgba(col, 0.45 * k)); bladeSeg(x0, y0, x1, y1, 1.8 * p + 0.5, rgba(f.sh ? col : bladeHot(col), k));
+  const q = 1 - p, u = VX.ui(f), t = C.S.t, dx = f.x1 - f.x0, dy = f.y1 - f.y0, l = Math.hypot(dx, dy) || 1;
+  if (u.n) {
+    const mx = (f.x0 + f.x1) / 2, my = (f.y0 + f.y1) / 2; let e = null; for (const o of C.S.enemies) if (Math.abs(o.x - mx) < 3 && Math.abs(o.y - my) < 6) { e = o; break; }
+    const r = e ? e.r : l / 3; u.of = (hash(f.x0 * 1.7 + f.y1 * 0.31 + u.sd) - 0.5) * Math.min(r, 60) * 1.1; u.r = r; u.lt = l / 2 - r - C.BLD.nl > 6; u.g = u.sd < 0.5 ? 1 : -1;
+    if (blHk.p && (!e || e === blHk.e)) { u.hk = 1; if (!f.sh) blHk.n++; const n = blHk.L.length; blHk.L.push({ t, a: n * 2.4 + u.sd * 0.4, of: (n % 3 - 1) * (r * 0.62 + 5) + u.of * 0.35, l: (r + 30) * (0.95 + 0.5 * hash(u.sd * 9)), b: (n % 2 ? 1 : -1) * (0.05 + 0.09 * u.sd), e, x: mx, y: my, sh: f.sh }); }
+    else if (e && !f.sh && blNk.length < 60) blNk.push({ e, t, a: Math.atan2(dy, dx), of: u.of, l: r * 0.92 });
+  }
+  if (u.hk) return;
+  const ux = dx / l * (f.sh ? -1 : 1), uy = dy / l * (f.sh ? -1 : 1), cx = (f.x0 + f.x1) / 2 - uy * u.of, cy = (f.y0 + f.y1) / 2 + ux * u.of, v = VX.ease(q / 0.32, 2.2), s = q < 0.34 ? 0 : Math.pow((q - 0.34) / 0.66, 1.2), h = l * (u.lt ? 0.5 : 0.58);
+  const x0 = cx + ux * h * (2 * s - 1), y0 = cy + uy * h * (2 * s - 1), x1 = cx + ux * h * (2 * v - 1), y1 = cy + uy * h * (2 * v - 1), z = Math.min(2, 0.8 + u.r / 60), col = seenCol(f.c), b = l * (u.lt ? 0.05 : 0.15) * u.g * (v - s) * (v - s), w = (u.lt ? 1.8 : 1.7) * z * (1 - 0.6 * q);
+  if ((v - s) * l < 14 && q > 0.3) return;
+  if (f.sh) blSlit(x0, y0, x1, y1, w * 1.1, b, VX.light ? VX.mix(col, 0.35) : col, BINK, 0.95); else blSlit(x0, y0, x1, y1, w, b, blRim(col), '#ffffff', 1);
+  if (u.lt && !f.sh && q < 0.7) blStar(x1, y1, 7 * (1 - q / 0.7), blRim(col), 1);   // 긴 칼끝: 끝에서 반짝
 }
-// 잔상: 남아 있는 선. 천천히 옅어진다
+function drawNickMarks() {                    // 몸에 남은 가는 칼자국들 (한 번에)
+  const t = C.S.t; for (let i = blNk.length - 1; i >= 0; i--) { const m = blNk[i], g = t - m.t; if (g < 0 || g > BLV.nick || m.e.dead) { blNk[i] = blNk[blNk.length - 1]; blNk.pop(); } }
+  if (!blNk.length) return; const col = blRim(seenCol(C.WEAPONS.blade.color));
+  for (let k = 0; k < 2; k++) {                // 새 것 / 흐려지는 것
+    ctx.beginPath(); for (const m of blNk) { const g = (t - m.t) / BLV.nick; if ((g < 0.55 ? 0 : 1) !== k) continue; const c = Math.cos(m.a), s = Math.sin(m.a), x = m.e.x - s * m.of, y = m.e.y + c * m.of; blLens(x - c * m.l, y - s * m.l, x + c * m.l, y + s * m.l, 0.95 - 0.4 * g, 0); }
+    ctx.fillStyle = rgba(VX.light ? col : VX.mix(col, 0.45), k ? 0.35 : 0.7); ctx.fill();
+  }
+}
+// 난무의 칼: 적 앞(무기 쪽)에 떠서 벨 때마다 좌우로 휘둘린다. 그림자 칼은 적을 사이에 두고 맞은편에 똑같이. 칼춤이 겹치면 칼의 잔상이 는다
+const SW_BL = new Path2D('M0 -3.1Q19 -5.600 38 -6.600Q23 -.2 0 2.900Z'), SW_LN = new Path2D('M3 -.1Q18 -2.200 31 -4.800'), SW_GD = new Path2D('M-.6 -6.200L.4 5.800'), SW_HD = new Path2D('M-13.500 2.600L-2 .1');
+function blSword(x, y, a, g, z, lz, col, sh, al) {   // g: 날이 향하는 쪽 (1·-1), lz: 날 길이 배수
+  if (al < 0.02) return; const L = VX.light, rim = sh ? (L ? BINK : VX.mix(col, 0.1)) : L ? VX.mix(col, -0.2) : col;
+  ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(a); ctx.scale(z, z * g); ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.lineWidth = 5.4; ctx.strokeStyle = rim; ctx.stroke(SW_HD); ctx.lineWidth = 2.4; ctx.strokeStyle = sh ? BINK : L ? VX.mix(col, 0.55) : VX.mix(col, -0.45); ctx.stroke(SW_HD);
+  ctx.save(); ctx.scale(lz, 1); ctx.lineWidth = 3; ctx.strokeStyle = rim; ctx.stroke(SW_BL); ctx.fillStyle = sh ? BINK : '#ffffff'; ctx.fill(SW_BL); if (!sh) { ctx.lineWidth = 1; ctx.strokeStyle = rgba(col, 0.6); ctx.stroke(SW_LN); } ctx.restore();
+  ctx.lineWidth = 3; ctx.strokeStyle = rim; ctx.stroke(SW_GD); ctx.restore();
+}
+function drawDance(w, k, H, st, aim) {        // aim: 난도질을 기다리며 겨눈 적 (칼을 치켜들고 떤다). 시간은 실제 초
+  const S = C.S, u = VX.ui(w), t = S.t, D = u.dn || (u.dn = { o: 0, x: 0, y: 0, a: 0, i: 0, s: 1, at: -9, tg: null, on: 0, rt: 0 }), bx = (k + 0.5) * C.LW, by = H - 24;
+  let p = null; if (!aim) for (const o of S.pools) if ((o.kind === 'ren' || o.kind === 'hack') && o.wk === w && o.tg && !o.tg.dead) { p = o; if (o.kind === 'hack') break; }
+  const dt = aim ? Math.max(0, Math.min(0.05, brI.T - D.rt)) : VX.dt || 0; D.rt = aim ? brI.T : 0;
+  if (p) { D.tg = p.tg; D.at = t; if (p.i !== D.i) { D.i = p.i; D.s = -D.s; } } else if (aim) { D.tg = aim; D.at = t; }
+  const e = D.tg, live = e && !e.dead && t >= D.at && t - D.at < BLV.dance; D.o += ((live ? 1 : 0) - D.o) * Math.min(1, dt * (live ? 22 : 9));
+  if (!e || D.o < 0.03 && !live) { D.on = 0; return; }
+  const z = (e.r > 30 ? 1.5 : 1.22) * (aim ? 1.1 : 1), lz = st.tip ? 1.35 : 1, th = Math.atan2(by - e.y, bx - e.x), R = e.r + (29 + 17 * (lz - 1)) * z, ps = th + (aim ? 0.5 : D.s * 0.45), rm = RM.matches;
+  const X = e.x + Math.cos(ps) * R, Y = e.y + Math.sin(ps) * R; let A = th + Math.PI + (aim ? 1.15 + (rm ? 0 : 0.05 * Math.sin(brI.T * 31)) : D.s * 0.8);
+  if (!e.dead || aim) {
+    if (!D.on) { D.on = 1; D.x = X + (bx - X) * 0.25; D.y = Y + (by - Y) * 0.25; D.a = A; }
+    const kf = rm ? 1 : 1 - Math.exp(-dt * 26); let da = (A - D.a) % TAU; if (da > Math.PI) da -= TAU; else if (da < -Math.PI) da += TAU; D.pa = D.a; D.a += da * kf; D.x += (X - D.x) * kf; D.y += (Y - D.y) * kf; D.ex = e.x; D.ey = e.y;
+  }
+  const col = seenCol(st.color), g = aim ? 1 : D.s, n = st.bdn && w.bdE > t ? Math.floor((w.bdC || 0) / 3) : 0;
+  if (st.shd) blSword(2 * D.ex - D.x, 2 * D.ey - D.y, D.a + Math.PI, g, z, lz, col, 1, 0.9 * D.o);
+  if (!aim && !rm) for (let i = n; i > 0; i--) blSword(D.x, D.y, D.a - D.s * 0.42 * i, g, z, lz, col, 0, 0.26 * D.o / i);
+  blSword(D.x, D.y, D.a, g, z, lz, col, 0, D.o);
+}
+// 잔상: 허공에 남은 가는 틈. 빛이 가끔 훑고 지나가며, 끝날 때 양 끝에서부터 닫힌다
 function drawAfterCut(p) {
-  const al = Math.min(1, p.t / 0.8) * Math.min(1, (p.d - p.t) / 0.25), col = seenCol(p.c); if (al <= 0) return;
-  for (let i = 1; i < p.pts.length; i++) { const a = p.pts[i - 1], b = p.pts[i]; if (p.pts.length === 2) { bladeSeg(a[0], a[1], b[0], b[1], 4, rgba(col, 0.2 * al)); bladeSeg(a[0], a[1], b[0], b[1], 1, rgba(col, 0.75 * al)); } }
-  if (p.pts.length > 2) { strokeRib(p.pts, 3.5, rgba(col, 0.2 * al)); strokeRib(p.pts, 1, rgba(col, 0.75 * al)); }
+  const age = p.d - p.t, al = Math.min(1, age / 0.2), o = Math.min(1, p.t / 0.7), col = blRim(seenCol(p.c)); if (al <= 0 || o <= 0) return;
+  if (p.pts.length > 2) { strokeRib(p.pts, 2.8 * o, rgba(col, 0.8 * al * o)); strokeRib(p.pts, 1.3 * o, `rgba(255,255,255,${(al * o).toFixed(3)})`); return; }
+  const [[x0, y0], [x1, y1]] = p.pts, e = 0.5 * (1 - o * (2 - o)), X = (s) => x0 + (x1 - x0) * s, Y = (s) => y0 + (y1 - y0) * s;
+  ctx.beginPath(); blLens(X(e), Y(e), X(1 - e), Y(1 - e), 3.4 * o, 0); ctx.fillStyle = rgba(col, 0.15 * al); ctx.fill(); ctx.beginPath(); blLens(X(e), Y(e), X(1 - e), Y(1 - e), 1, 0); ctx.fillStyle = rgba(col, 0.8 * al * Math.min(1, o * 2)); ctx.fill();
+  if (RM.matches) return; const u = VX.ui(p), v = ((age + u.sd * 0.8) % 1.1) / 0.5; if (v < 1) { const m = e + (1 - 2 * e) * v, h = 0.09; ctx.beginPath(); blLens(X(Math.max(e, m - h)), Y(Math.max(e, m - h)), X(Math.min(1 - e, m + h)), Y(Math.min(1 - e, m + h)), 3 * Math.sin(Math.PI * v), 0); ctx.fillStyle = VX.light ? rgba(col, 0.9) : '#ffffff'; ctx.fill(); }
 }
-// 어긋나기: 전장을 가른 선에서 위로 번지는 빛 띠 (화면이 어긋나는 연출은 T77-그림에서)
+// 어긋나기: 그은 선에서 전장이 통째로 갈라져 위쪽이 선을 따라 미끄러졌다 돌아온다. 이미 그린 화면을 잘라 옮겨 찍고, 벌어진 틈을 채운다 (보스 체력 막대·성벽보다 먼저)
 function drawShift(f, p) {
-  const q = 1 - p, col = seenCol(f.c), h = 70 * VX.ease(q, 2.2), g = ctx.createLinearGradient(0, (f.y0 + f.y1) / 2, 0, (f.y0 + f.y1) / 2 - h - 1);
-  g.addColorStop(0, rgba(col, 0.34 * p)); g.addColorStop(1, rgba(col, 0)); ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.lineTo(f.x1, f.y1 - h); ctx.lineTo(f.x0, f.y0 - h); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  const u = VX.ui(f); if (u.n) Snd.play('shift'); if (!RM.matches) return;
+  const q = 1 - p, col = seenCol(f.c); blSlit(f.x0, f.y0, f.x1, f.y1, 6 * p, 0, blRim(col), '#ffffff', p);   // 움직임 줄이기: 틈만
 }
-// 일도양단: 몸을 지나 길게 벌어지는 틈
-function drawHalve(f, p) { const q = 1 - p, col = seenCol(f.c); gapPath(f.x, f.y, f.a, f.r * (1.9 + 0.7 * q), f.r * 0.3 * p); ctx.fillStyle = rgba(col, 0.5 * p); ctx.fill(); gapPath(f.x, f.y, f.a, f.r * (1.7 + 0.7 * q), f.r * 0.1 * p + 0.5); ctx.fillStyle = rgba(bladeHot(col), p); ctx.fill(); }
+function drawFieldCut(S, W, H) {
+  if (RM.matches) return; let f = null; for (const o of S.fx) if (o.k === 'shift') f = o; if (!f) return;
+  const T = f.d - f.t, v = T < 0.05 ? T / 0.05 : T < 0.22 ? 1 : 1 - VX.ease((T - 0.22) / (f.d - 0.22), 2.6), a = Math.atan2(f.y1 - f.y0, f.x1 - f.x0), g = a > 0 ? -1 : 1, D = 22 * v * g, z = dpr * sc, col = seenCol(f.c); if (v < 0.012) return;
+  const top = -80, half = () => { ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.lineTo(f.x1, top); ctx.lineTo(f.x0, top); ctx.closePath(); }, px = g > 0 ? f.x1 : f.x0, py = g > 0 ? f.y1 : f.y0;   // px·py: 덜 벌어지는 위쪽 끝
+  const mv = () => { ctx.translate(px, py); ctx.rotate(0.02 * v * g); ctx.translate(-px, -py); ctx.translate(Math.cos(a) * D + Math.sin(a) * 2.5 * v, Math.sin(a) * D - Math.cos(a) * 2.5 * v); }, hh = Math.min(cv.height, Math.ceil((Math.max(f.y0, f.y1) + 4) * z));
+  ctx.save(); ctx.setTransform(z, 0, 0, z, 0, 0); ctx.beginPath(); half(); ctx.clip();
+  ctx.save(); mv(); ctx.beginPath(); half(); ctx.clip(); ctx.drawImage(cv, 0, 0, cv.width, hh, 0, 0, cv.width / z, hh / z); ctx.restore();
+  ctx.beginPath(); ctx.rect(-90, top - 90, W + 180, H + 300); ctx.save(); mv(); half(); ctx.restore(); ctx.fillStyle = VX.light ? BINK : '#eef1ff'; ctx.fill('evenodd');   // 벌어진 틈: 밝은 테마는 먹빛, 어두운 테마는 새어 나오는 빛
+  ctx.restore();
+  ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.min(1, v * 4); ctx.lineWidth = 1.8; ctx.strokeStyle = blRim(col); ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.save(); mv(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.restore(); ctx.stroke(); ctx.restore();
+}
+// 난도질: 기다리는 동안은 어두운 막 위에 가장 튼튼한 적만 밝고, 칼이 치켜든 채 떨며, 베일 자리가 가늘게 비친다. 터치하면 선이 쌓이다가 마지막에 한꺼번에 벌어진다
+function hackStep() {                         // 난도질이 도는 중인가 (0~1: 막의 진하기)
+  const S = C.S; let p = null; for (const o of S.pools) if (o.kind === 'hack') p = o; if (blHk.end > S.t) { blHk.end = -9; blHk.p = null; blHk.L.length = 0; }   // 새 게임
+  if (p) { if (blHk.p !== p) { blHk.p = p; blHk.L = []; blHk.n = 0; blHk.end = -9; blHk.x = p.x; blHk.y = p.y; blHk.t = S.t; } if (p.tg) blHk.e = p.tg; }
+  else if (blHk.p) { blHk.p = null; blHk.end = S.t; if (blHk.L.length > 3) Snd.play('hackend'); }
+  const g = S.t - blHk.end; if (!p && !(g >= 0 && g < BLV.open)) { blHk.L.length = 0; return 0; }
+  return p ? 0.75 : 0.75 * (1 - g / BLV.open);
+}
+function hackShow(H) {
+  const S = C.S, rm = RM.matches;
+  if (S.br && S.br.hk) {
+    let t = null; for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && (!t || e.hp > t.hp)) t = e; if (!t) return;
+    const col = C.WEAPONS.blade.color, k = S.slots.indexOf(S.br.w), st = C.stats(S.br.w); drawEnemy(t);
+    for (let i = 0; i < 4; i++) {               // 베일 자리: 하나씩 비쳤다 사라진다
+      const u = rm ? 0.5 : (brI.T * 0.9 - i * 0.16 + 9) % 1, a = Math.sin(Math.PI * Math.min(1, u * 1.5)); if (u > 0.66 || a <= 0) continue;
+      const an = 0.5 + i * 2.35, l = t.r + 20, c = Math.cos(an), s = Math.sin(an), o = (i - 1.5) * t.r * 0.28, x = t.x - s * o, y = t.y + c * o, v = rm ? 1 : VX.ease(u / 0.3, 2); ctx.beginPath(); blLens(x - c * l, y - s * l, x - c * l + 2 * c * l * v, y - s * l + 2 * s * l * v, 1.3, 0); ctx.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`; ctx.fill();
+    }
+    if (k >= 0) drawDance(S.br.w, k, H, st, t); return;
+  }
+  const g = S.t - blHk.end, done = !blHk.p; if (!blHk.L.length && done) return;
+  const col = seenCol(C.WEAPONS.blade.color), rim = VX.light ? VX.mix(col, 0.2) : col, e = blHk.e;
+  if (!done && e && !e.dead) drawEnemy(e);
+  const wk = !done && blHk.p.wk, wi = wk ? S.slots.indexOf(wk) : -1; if (wi >= 0) drawDance(wk, wi, H, C.stats(wk));
+  for (const f of S.fx) if (f.k === 'hackon') {   // 터치한 곳에서 고른 적으로 날아가는 결
+    const q = 1 - f.t / f.d, a = e || f, d = Math.hypot(a.x - f.x, a.y - f.y); blStar(f.x, f.y, 15 * (1 - q), rim, 1);
+    if (d > 14 && q < 0.75) { const v = VX.ease(q / 0.3, 2), s = VX.ease((q - 0.15) / 0.6, 2); ctx.beginPath(); blLens(f.x + (a.x - f.x) * s, f.y + (a.y - f.y) * s, f.x + (a.x - f.x) * v, f.y + (a.y - f.y) * v, 3, d * 0.06); ctx.fillStyle = rgba('#ffffff', 0.8); ctx.fill(); }
+  }
+  const o = !done ? 0 : g / BLV.open < 0.16 ? g / BLV.open / 0.16 : Math.pow(1 - (g / BLV.open - 0.16) / 0.84, 1.8), z = Math.min(1.9, 0.85 + (e ? e.r : 14) / 55);
+  blHk.L.forEach((m, i) => {                    // 지나간 선은 가늘게 남고, 막 그은 것은 굵다
+    if (m.e && !m.e.dead) { m.x = m.e.x; m.y = m.e.y; }
+    const q = (S.t - m.t) / 0.13, c = Math.cos(m.a), s = Math.sin(m.a), x = m.x - s * m.of, y = m.y + c * m.of, v = rm ? 1 : VX.ease(q / 0.6, 2), w = done ? (m.sh ? 0 : 3.4) * z * o : 2.8 * z * Math.max(0, 1 - q);
+    if (w > 0.25) blSlit(x - c * m.l, y - s * m.l, x - c * m.l + 2 * c * m.l * v, y - s * m.l + 2 * s * m.l * v, w, m.l * m.b, m.sh && VX.light ? BINK : rim, m.sh ? BINK : '#ffffff', done ? Math.min(1, o * 2.5) : 0.95);
+    else if (!done || g / BLV.open < 0.16) { ctx.beginPath(); blLens(x - c * m.l, y - s * m.l, x + c * m.l, y + s * m.l, 0.95, m.l * m.b); ctx.fillStyle = m.sh ? rgba(VX.light ? BINK : rim, Math.max(0, 0.6 - 0.35 * q / 2)) : 'rgba(255,255,255,.95)'; ctx.fill(); }
+  });
+  if (done && !blHk.b && g < 0.1) { blHk.b = 1; const m = blHk.L[blHk.L.length - 1]; if (m) for (let i = 0; i < 18; i++) { const a = Math.random() * TAU, v = 160 + 260 * Math.random(); VX.spark(m.x + Math.cos(a) * 8, m.y + Math.sin(a) * 8, Math.cos(a) * v, Math.sin(a) * v, 0.18 + 0.22 * Math.random(), 1.8, VX.light ? rim : '#ffffff', 0, 5, 1); } } else if (!done) blHk.b = 0;
+}
+// 일도양단: 두 동강은 drawCutKill 이 그린다 (여기는 몸을 넘어 길게 지나간 한 줄)
+function drawHalve(f, p) {
+  const q = 1 - p, col = seenCol(f.c), c = Math.cos(f.a), s = Math.sin(f.a), l = f.r * 1.3 + 4, o = q < 0.08 ? q / 0.08 : q < 0.36 ? 1 : Math.pow(1 - (q - 0.36) / 0.64, 2);
+  blSlit(f.x - c * l, f.y - s * l, f.x + c * l, f.y + s * l, 2.2 * o, 0, blRim(col), '#ffffff', Math.min(1, p * 2));
+}
 function starPath(x, y, r, k) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, d = i % 2 ? r * k * 1.4 : r; if (i) ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); else ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); }
 // 기 모으기: 레인 상태 글자 위에 칼집에 든 칼이 떠오르고, 다음 베기가 찰수록 날이 뽑혀 나오며 빛난다. 다 차면 날밑에서 번쩍 (T53c6: 글자와 겹치던 것을 올리고 다시 그림)
 function drawIaiCharge(w, x, H, st) {
@@ -17659,26 +17805,48 @@ function drawIaiCharge(w, x, H, st) {
   if (c > 0.8) { const k = (c - 0.8) / 0.2, r = at((m + g) / 2); starPath(r[0], r[1], (7 + 7 * k) * (RM.matches ? 1 : 0.92 + 0.08 * Math.sin(VX.t * 22)), 0.16); if (VX.light) { ctx.lineWidth = 3; ctx.strokeStyle = rgba(col, k); ctx.stroke(); } ctx.fillStyle = rgba('#ffffff', k); ctx.fill(); }
   ctx.lineCap = 'butt'; ctx.restore();
 }
-// 벌어지는 상처: 몸 위의 가는 칼자국
+// 벌어지는 상처: 몸에 난 틈. 움직이는 만큼 벌어지고, 지나온 쪽으로 빛 조각이 떨어져 나간다. 서 있으면 다물어진다
 function drawWound(e) {
-  const a = -0.7 + (VX.ui(e).sd - 0.5) * 0.9, r = e.r * 0.8, c = Math.cos(a) * r, s = Math.sin(a) * r;
-  ctx.beginPath(); ctx.moveTo(e.x - c, e.y - s); ctx.lineTo(e.x + c, e.y + s); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2.4, e.r * 0.13); ctx.strokeStyle = VX.light ? '#ffffff' : '#0d1220'; ctx.stroke();
-  ctx.lineWidth = Math.max(1.3, e.r * 0.06); ctx.strokeStyle = seenCol(C.WEAPONS.blade.color); ctx.stroke(); ctx.lineCap = 'butt';
+  const u = VX.ui(e), dt = VX.dt || 0, r = Math.min(e.r, 70), col = seenCol(C.WEAPONS.blade.color), L = VX.light;
+  if (u.wx == null || Math.hypot(e.x - u.wx, e.y - u.wy) > 80) { u.wx = e.x; u.wy = e.y; u.wv = 0; u.wo = 0; }
+  if (dt > 0) { u.wv += (Math.hypot(e.x - u.wx, e.y - u.wy) / dt - u.wv) * Math.min(1, dt * 8); u.wo += (Math.min(1, 0.22 + u.wv / 55) - u.wo) * Math.min(1, dt * 9); }
+  const vx = e.x - u.wx, vy = e.y - u.wy; u.wx = e.x; u.wy = e.y;
+  const a = -0.62 + (u.sd - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a), l = r * 0.86, w = r * 0.3 * u.wo * (RM.matches ? 1 : 1 + 0.08 * Math.sin(VX.t * 9 + u.sd * 20));
+  ctx.beginPath(); ctx.moveTo(e.x - c * l, e.y - s * l);   // 가장자리가 고르지 않은 틈
+  for (let i = 1; i < 14; i++) { const g = i < 7 ? 1 : -1, v = i < 7 ? i / 7 * 2 - 1 : i === 7 ? 1 : 1 - (i - 7) / 7 * 2, k = i === 7 ? 0 : g * (w * (1 - v * v) * (0.3 + 1.15 * hash(u.sd * 31 + i * 2.7)) + 0.4); ctx.lineTo(e.x + c * l * v - s * k, e.y + s * l * v + c * k); }
+  ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.6, r * 0.09); ctx.strokeStyle = blRim(col); ctx.stroke(); ctx.fillStyle = L ? BINK : '#eef1ff'; ctx.fill(); ctx.lineJoin = 'miter';
+  const m = Math.hypot(vx, vy); if (m > 0) for (let i = VX.rate(Math.min(26, 5 + u.wv * 0.22)); i > 0; i--) { const h = Math.random() * 1.2 - 0.6; VX.spark(e.x + c * l * h, e.y + s * l * h, -vx / m * (30 + 50 * Math.random()) + (Math.random() - 0.5) * 50, -vy / m * (30 + 50 * Math.random()), 0.3 + 0.3 * Math.random(), 1.9, i % 2 && !L ? '#ffffff' : blRim(col), 0, 2.5, 1); }
 }
 function gapPath(x, y, a, r, w) { const c = Math.cos(a), s = Math.sin(a); ctx.beginPath(); ctx.moveTo(x - c * r, y - s * r); ctx.quadraticCurveTo(x - s * w, y + c * w, x + c * r, y + s * r); ctx.quadraticCurveTo(x + s * w, y - c * w, x - c * r, y - s * r); ctx.closePath(); }
-// 갈라짐: 벤 선을 따라 두 쪽이 어긋나 미끄러지며 벌어지고 옅어진다
+// 칼에 쓰러짐. 발도: 선을 따라 두 쪽으로. 일도양단(hv): 먹빛 윤곽만 남아 멎었다가 위쪽 반이 선을 따라 미끄러져 내린다. 난무(dc): 여러 조각으로 잘게
+function cutBody(f, o, fill, line, face, edge) {   // 지금 자르기 안에 몸을 그리고 단면(edge)을 덧긋는다
+  enemyPath(o); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = f.r > 40 ? 3.5 : 2.5; ctx.strokeStyle = line; ctx.stroke(); ctx.clip(); ctx.rotate(f.a); ctx.beginPath(); edge(); ctx.lineWidth = 4; ctx.strokeStyle = face; ctx.stroke();
+}
 function drawCutKill(f, p) {
-  const q = 1 - p, col = ECOL[f.ty] || ECOL.basic, a = f.a, c = Math.cos(a), s = Math.sin(a), hold = 0.1, v = q < hold ? 0 : VX.ease((q - hold) / (1 - hold), 2.2), al = q < 0.45 ? 1 : 1 - (q - 0.45) / 0.55, R = f.r * 1.7;
-  const o = { type: f.ty, x: 0, y: 0, r: f.r };
-  for (const d of [-1, 1]) {                 // d -1 위쪽 조각, 1 아래쪽 조각
-    const sl = f.r * 0.62 * v, gp = f.r * 0.34 * v + 1.2;
-    ctx.save(); ctx.globalAlpha = al; ctx.translate(f.x - s * d * gp + c * d * sl, f.y + c * d * gp + s * d * sl + f.r * 0.5 * v * v); ctx.rotate(a + d * 0.32 * v);
-    ctx.beginPath(); ctx.rect(-R, d < 0 ? -R : 0, R * 2, R); ctx.clip(); ctx.rotate(-a);
-    enemyPath(o); ctx.fillStyle = q < hold ? TC.hit : rgba(col, 0.28); ctx.fill(); ctx.lineWidth = f.r > 40 ? 3.5 : 2.5; ctx.strokeStyle = col; ctx.stroke();
-    ctx.clip(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-R, 0); ctx.lineTo(R, 0); ctx.lineWidth = 4; ctx.strokeStyle = VX.light ? col : '#ffffff'; ctx.stroke();   // 잘린 단면
-    ctx.restore();
+  const u = VX.ui(f), q = 1 - p, col = ECOL[f.ty] || ECOL.basic, a = f.a, c = Math.cos(a), s = Math.sin(a), R = f.r * 1.7, o = { type: f.ty, x: 0, y: 0, r: f.r }, L = VX.light, bc = seenCol(f.c);
+  if (u.n) {
+    u.hv = C.S.fx.some((h) => h.k === 'halve' && h.x === f.x && h.y === f.y);
+    u.dc = !u.hv && C.S.fx.some((h) => h.k === 'nick' && Math.abs((h.x0 + h.x1) / 2 - f.x) < 1 && Math.abs((h.y0 + h.y1) / 2 - f.y) < 1 && Math.hypot(h.x1 - h.x0, h.y1 - h.y0) > f.r * 2 + 4);
   }
-  if (q < 0.3) { const k = q / 0.3; gapPath(f.x, f.y, a, f.r * (1.5 + 0.9 * k), f.r * 0.1 * (1 - k) + 0.6); ctx.fillStyle = rgba(VX.light ? VX.mix(seenCol(f.c), -0.2) : '#ffffff', 1 - k); ctx.fill(); }
+  if (u.dc) {                                  // 세 띠 x 두 쪽 = 여섯 조각이 저마다 밀려나며 돌고 작아진다
+    const v = VX.ease(q, 2.4), al = q < 0.35 ? 1 : 1 - (q - 0.35) / 0.65, a2 = a + 1.15 + 0.4 * u.sd, h = f.r * 0.3; if (q > 0.98) return;
+    for (let i = -1; i < 2; i++) for (const g of [-1, 1]) {
+      const n = i * f.r * 0.62, m = g * f.r * 0.45, px = -s * n + Math.cos(a2 + Math.PI / 2) * m, py = c * n + Math.sin(a2 + Math.PI / 2) * m, d = Math.hypot(px, py) || 1, z = hash(u.sd * 40 + i * 3 + g), go = f.r * (0.35 + 0.7 * z) * v, k = 1 - 0.45 * q;
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(f.x + px + px / d * go, f.y + py + py / d * go + f.r * 0.5 * q * q); ctx.rotate((z - 0.5) * 2.6 * v); ctx.scale(k, k); ctx.translate(-px, -py);
+      ctx.rotate(a); ctx.beginPath(); ctx.rect(-R, i < 0 ? -R : i ? h : -h, R * 2, i ? R - h : h * 2); ctx.clip(); ctx.rotate(a2 - a); ctx.beginPath(); ctx.rect(-R, g < 0 ? -R : 0, R * 2, R); ctx.clip(); ctx.rotate(-a2);
+      cutBody(f, o, q < 0.08 ? TC.hit : rgba(col, 0.32), col, L ? VX.mix(bc, -0.2) : '#ffffff', () => { ctx.moveTo(-R, -h); ctx.lineTo(R, -h); ctx.moveTo(-R, h); ctx.lineTo(R, h); }); ctx.restore();
+    }
+    return;
+  }
+  const hold = u.hv ? 0.17 : 0.08, w = q < hold ? 0 : (q - hold) / (1 - hold), v = u.hv ? w * w * (3 - 2 * w) : VX.ease(w, 2.2), al = u.hv ? (q < 0.62 ? 1 : 1 - (q - 0.62) / 0.38) : q < 0.45 ? 1 : 1 - (q - 0.45) / 0.55, dn = s >= 0 ? 1 : -1;   // dn: 선을 따라 내려가는 쪽
+  const ink = u.hv ? Math.max(0, 1 - Math.max(0, q - hold) / 0.14) : 0, IK = L ? BINK : '#04070f';   // 먹빛 몸 (어두운 테마는 윤곽을 칼 색으로)
+  for (const d of [1, -1]) {                   // 1 아래쪽 조각, -1 위쪽 조각 (나중에 그려 앞에)
+    const sl = u.hv ? (d < 0 ? 1.15 * dn : -0.18 * dn) * f.r * v : d * f.r * 0.62 * v, gp = f.r * (u.hv ? 0.1 : 0.34) * v + (u.hv ? 0.9 : 1.2), tn = u.hv ? (d < 0 ? 0.42 * dn : -0.08 * dn) * v : d * 0.32 * v;
+    ctx.save(); ctx.globalAlpha = al; ctx.translate(f.x - s * d * gp + c * sl, f.y + c * d * gp + s * sl + f.r * (u.hv ? (d < 0 ? 0.35 : 0.12) : 0.5) * v * v); ctx.rotate(a + tn);
+    ctx.beginPath(); ctx.rect(-R, d < 0 ? -R : 0, R * 2, R); ctx.clip(); ctx.rotate(-a);
+    cutBody(f, o, ink ? rgba(IK, 0.25 + 0.75 * ink) : q < hold ? TC.hit : rgba(col, 0.28), ink > 0.5 ? (L ? IK : bc) : col, ink > 0.5 ? '#ffffff' : L ? bc : '#ffffff', () => { ctx.moveTo(-R, 0); ctx.lineTo(R, 0); }); ctx.restore();
+  }
+  if (q < 0.3 && !u.hv) { const k = q / 0.3; gapPath(f.x, f.y, a, f.r * (1.5 + 0.9 * k), f.r * 0.1 * (1 - k) + 0.6); ctx.fillStyle = rgba(L ? VX.mix(bc, -0.2) : '#ffffff', 1 - k); ctx.fill(); }
 }
 /* ---------- 구름 (T53c5) ---------- */
 // 구름 몸: 윗가장자리의 뭉게 다섯 + 납작한 아랫면. 한 덩어리의 윤곽이라 반투명해도 겹친 자국이 없다. 뭉게마다 다른 박자로 천천히 부풀었다 가라앉는다. x·y 아랫면 가운데 조금 위, w 반폭, h 높이
@@ -17815,22 +17983,19 @@ function strokeRib(P, w, fill) {
   ctx.beginPath(); l.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); for (let i = n - 1; i >= 0; i--) ctx.lineTo(r[i][0], r[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
 }
 function drawBrushMode(H) {                  // 긋는 동안의 전장 덧그림
-  const on = !!C.S.br; brI.a += ((on ? 1 : 0) - brI.a) * 0.2; if (brI.a < 0.02) return;
-  const W = C.W, c0 = VX.light ? VX.mix(C.WEAPONS.blade.color, 0.25) : C.WEAPONS.blade.color; ctx.fillStyle = `rgba(10,14,28,${(0.42 * brI.a).toFixed(3)})`; ctx.fillRect(0, 0, W, H); if (!on) return;
+  const on = !!C.S.br, hk = hackStep(); brI.a += ((on ? 1 : hk) - brI.a) * 0.2; if (brI.a < 0.02 && !hk) return;
+  const W = C.W, c0 = VX.light ? VX.mix(C.WEAPONS.blade.color, 0.25) : C.WEAPONS.blade.color; ctx.fillStyle = `rgba(10,14,28,${(0.42 * brI.a).toFixed(3)})`; ctx.fillRect(0, 0, W, H); if (!on) { if (hk) hackShow(H); return; }
   const left = Math.max(0, 1 - brI.T / C.BLD.brT); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(W / 2 - W * 0.36 * left, 8, W * 0.72 * left, 3);   // 남은 시간
-  if (C.S.br.hk) {                            // 난도질: 터치하면 베일 둘레 (가장 튼튼한 적에 조여 드는 고리로 보여 줌)
-    let t = null; for (const e of C.S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && (!t || e.hp > t.hp)) t = e; if (!t) return;
-    const u = RM.matches ? 0.5 : (brI.T % 1.1) / 1.1, R = t.r + 12 + 46 * (1 - VX.ease(u, 2)); ctx.beginPath(); ctx.arc(t.x, t.y, R, 0, TAU); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(255,255,255,${(0.75 * Math.sin(Math.PI * Math.min(1, u + 0.12))).toFixed(3)})`; ctx.stroke(); return;
-  }
+  if (C.S.br.hk) { hackShow(H); return; }     // 난도질 (T77-그림)
   if (brI.pts.length > 1) { strokeRib(brI.pts, 9, rgba(c0, 0.45)); strokeRib(brI.pts, 3, '#ffffff'); }
   else if (brI.id == null && !RM.matches) {   // 아직 안 그었으면 옅은 선이 한 번씩 지나가 보인다
     const u = (brI.T % 1.5) / 1.1; if (u < 1) { const P = []; for (let i = 0; i <= 18; i++) { const k = u * i / 18; P.push([W * (0.2 + 0.6 * k), H * (0.62 - 0.3 * k + 0.13 * Math.sin(k * 6))]); } strokeRib(P, 4, `rgba(255,255,255,${(0.5 * (1 - u * u)).toFixed(3)})`); }
   }
 }
 function drawBrushCut(f, p) {
-  const T = (1 - p) * f.d, col = seenCol(f.c), hot = VX.light ? VX.mix(col, -0.25) : '#ffffff', P = f.pts;
-  if (T < f.dl) { strokeRib(P, 1.4 + 2.2 * (1 - T / f.dl), hot); return; }
-  const w = (T - f.dl) / (f.d - f.dl), a = 1 - w * w, o = Math.min(1, w / 0.12) * (1 - 0.6 * w); strokeRib(P, 15 * o, rgba(col, 0.45 * a)); strokeRib(P, 5 * o + 0.6, rgba(hot, a));
+  const T = (1 - p) * f.d, rim = blRim(seenCol(f.c)), P = f.pts;
+  if (T < f.dl) { strokeRib(P, 1.6 + 2.2 * (1 - T / f.dl), rim); strokeRib(P, 0.5 + 1.4 * (1 - T / f.dl), '#ffffff'); return; }
+  const w = (T - f.dl) / (f.d - f.dl), a = Math.min(1, (1 - w) * 2.4), o = w < 0.12 ? w / 0.12 : Math.pow(1 - (w - 0.12) / 0.88, 1.8); strokeRib(P, 9 * o + 1.8, rgba(rim, a)); strokeRib(P, 9 * o, `rgba(255,255,255,${a.toFixed(3)})`);   // 벌어진 틈 (blSlit 과 같은 말투)
 }
 function spBrPic(g, c) {                     // 물결치며 그어 올린 획
   g.strokeStyle = c; g.lineWidth = 1.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(-4.6, 3.6); g.bezierCurveTo(-3.6, -5.4, 0.6, -3.6, -0.2, 0.6); g.bezierCurveTo(-0.8, 4, 3.4, 3, 4.6, -4.2); g.stroke(); g.lineCap = 'butt';
@@ -21321,7 +21486,7 @@ function drawFx(f, H) {
     case 'nick': drawNick(f, p); break;
     case 'shift': drawShift(f, p); break;
     case 'halve': drawHalve(f, p); break;
-    case 'hackon': { const q = 1 - p, r = f.r * (0.35 + 0.65 * VX.ease(q, 3)); ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.lineWidth = 2.4 * p + 0.3; ctx.strokeStyle = rgba(seenCol(f.c), 0.7 * p); ctx.stroke(); break; }
+    case 'hackon': break;                      // 난도질: 어두운 막 위에 (hackShow)
     case 'dvs': drawDive(f, p); break;        // 드론 (T53c4): 급강하의 첫 발
     case 'dbo': f.mine = 2; drawBoom(f, p); break;   // 자폭, 폭탄
     case 'crn': drawDrops(f, p); break;       // 구름 (T53c5)
@@ -21552,7 +21717,8 @@ function drawKindPool(p, nowT, H) {
   if (p.kind === 'pud') { drawPud(p); return; }   // 고인 물 (T53c5)
   if (p.kind === 'flood') return;               // 홍수: 적 위에
   if (p.kind === 'aft') drawAfterCut(p);   // 잔상 (T77)
-  else if (p.kind === 'cutl' || p.kind === 'ren' || p.kind === 'hack' || p.kind === 'dbm' || p.kind === 'dsp') return;
+  else if (p.kind === 'cutl') cutMark(p);
+  else if (p.kind === 'ren' || p.kind === 'hack' || p.kind === 'dbm' || p.kind === 'dsp') return;
   else if (p.kind === 'rip') drawRip(p);   // 물결 (T33h)
   else if (p.kind === 'crk') drawCrack(p);   // 균열 (T33i)
   else if (p.kind === 'fall') drawFallout(p);   // 낙진 (T33i)
@@ -21822,6 +21988,7 @@ function drawAll() {
     const f = S.fx[i]; if (f.k !== 'quake') continue;
     const T = f.d - f.t, q = (1 - T / f.d) * (f.a || 1); ctx.translate(Math.sin(T * 140) * 3 * q, Math.cos(T * 113) * 2.2 * q); break;
   }
+  if (S && !RM.matches && S.t >= blHk.end && S.t - blHk.end < 0.16) { const T = S.t - blHk.end, q = 1 - T / 0.16; ctx.translate(Math.sin(T * 150) * 3.4 * q, Math.cos(T * 121) * 2.4 * q); }   // 난도질의 끝 (T77-그림)
   if (evoRun.length) evoShake();             // 진화의 쿵 (실제 시간 기준)
   if (AR.k < 1) fieldGrid(ctx, TC, W, H);
   if (AR.k > 0) arFloor(W, H, performance.now());
@@ -21891,13 +22058,16 @@ function drawAll() {
   if (S.crate) crateShadow(S.crate.x, S.crate.y, crateAlt(S.crate, nowW, crSd(S.crate.id))[0], 1);   // 날거나 떨어지는 보급 상자의 그림자 (떨어질 자리)
   let dsvP = null;                           // 용해를 찍은 무기의 웅덩이 (녹기 시작하는 적)
   for (const p of S.pools) if (p.acid && p.st.dsv && p.r >= 1) (dsvP || (dsvP = [])).push(p);
+  if (blCut.size) for (const [e, o] of blCut) if (e.dead || S.t > o.t + BLV.slip || o.t > S.t + 1) blCut.delete(e);
   for (const e of S.enemies) {
+    const ct = blCut.size ? blCut.get(e) : null;   // 칼에 베인 몸 (T77-그림)
     const lg = S.fa && S.t - (e.hdT == null ? -9 : e.hdT) < 0.05 ? scareLunge(e) : 0; if (lg) ctx.translate(0, lg);   // 허수아비를 때리는 적 (T68e)
     const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvP && !e.boss && !e.dead ? meltOf(e, dsvP) : 0;
     if (age < 0.3) {                         // 보스 등장: 작게 시작해 살짝 넘쳤다가 제 크기로 (보이는 효과만)
       const u = age / 0.3, k = Math.max(0.05, 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2));
       ctx.save(); ctx.translate(e.x, e.y); ctx.scale(k, k); ctx.translate(-e.x, -e.y); drawEnemy(e); ctx.restore();
     } else if (mt > 0) drawMelting(e, mt);
+    else if (ct && S.t >= ct.t && S.t < ct.t + BLV.slip) drawSlip(e, ct);
     else drawEnemy(e);
     if (e.sl && !e.dead) drawStuck(e);           // 갈라진 땅에 걸린 발 (T53-fx4)
     if (e.dzT != null && !e.dead) drawDazz(e);   // 눈부심 (T53c1b)
@@ -21906,6 +22076,7 @@ function drawAll() {
     if (e.wd && e.wd.length && !e.dead) drawWound(e);   // 벌어지는 상처 (T77)
     if (lg) ctx.translate(0, -lg);
   }
+  if (blNk.length) drawNickMarks();          // 연참이 몸에 남긴 칼자국 (T77-그림)
   if (S.blobs) for (const b of S.blobs) if (b.on) drawBlob(b, 1);   // 적에게 붙은 점액 덩이 (T33l-그림)
   for (const b of S.beams) {                // 지속 빔: 꺼질 때는 가늘어지며 사라진다
     const u = VX.ui(b); if (u.n) u.t0 = S.t;
@@ -21921,6 +22092,7 @@ function drawAll() {
     if (w.type === 'laser' && st.always) { drawHoldBeam(w.lj != null ? w.lj : k, st, w, 1, k * 7.3 + 1, odLvl(w, st)); const ch = odCharge(w, st); if (ch > 0) drawOdCharge(x, ch, st.color, k * 7.3); }   // 상시 빔: 꺼지지 않는 빔. 과부하 중에는 굵게, 직전에는 빛이 모여듦 (T33g-그림)
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
     if (st.iai && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) drawIaiCharge(w, x, H, st);   // 기 모으기 (T53c3)
+    if (st.ren && !(S.prep && S.prep.phase !== 'wave') && !(S.br && S.br.w === w && S.br.hk) && !(blHk.p && blHk.p.wk === w)) drawDance(w, k, H, st);   // 난무의 칼 (T77-그림). 난도질 동안은 어두운 막 위에
     if (w.type !== 'pulse') continue;
     if (st.fld) { drawField(x, H, st.radius * C.FLD_R, st, w, k); if (st.cl && w.cly != null) drawGather(x, w.cly, st, w); }   // 역장: 항상 켜진 막. 붕괴로 모이는 점 (T33h)
     if (st.agCd) drawAgMark(w, st);   // 반중력 (액티브): 날아가는 적의 꼬리
@@ -21976,6 +22148,7 @@ function drawAll() {
   drawBrushMode(H);                          // 한붓 베기 (T53c3): 긋는 동안의 어두운 막과 붓 자국
   for (const f of S.fx) if (f.k === 'brush') drawBrushCut(f, Math.max(0, f.t / f.d));
   if (S.crate) drawCrateAir(S.crate, nowW);   // 날거나 떨어지는 보급 상자 (모든 것 위에)
+  drawFieldCut(S, W, H);                     // 어긋나기: 전장이 선을 따라 갈라짐 (T77-그림)
   // 보스가 살아 있는 동안 위쪽에 체력 막대
   let boss = null;
   for (const e of S.enemies) if (e.boss && !e.cr && (!boss || e.y > boss.y)) boss = e;
@@ -22478,31 +22651,70 @@ const waveEl = document.createElement('div'); waveEl.id = 'waveBar'; waveEl.hidd
 waveEl.innerHTML = '<i class="wf"></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wb" hidden></i><i class="wt" hidden></i>'; $('#hud').appendChild(waveEl);
 const waveF = waveEl.firstChild, waveB = [waveEl.children[1], waveEl.children[2], waveEl.children[3]];   // 사냥철은 보스 셋
 const wvPrev = { on: false, p: '', o: '', cls: '', pos: '', b: ['', '', ''] }, wvEnd = { w: null, h: 0 };
-// 배속 추천 (T13d): 적이 쉽게 쓰러지면(core spdTip) 1배 버튼이 숨 쉬듯 빛나고, 아래에서 작은 화살표가 버튼 쪽으로 올라간다.
-// 2배를 누르거나 조건이 깨지면 서서히 사라지고, 눌리지 않으면 SPD_TIP.show 초(게임 시간) 뒤 사라진다. 한 웨이브에 한 번만. 설정 창에서 끌 수 있다
+// 배속 알려 주기 (T80, 사용자 2026-12-25): 배속 버튼을 한 번도 안 눌러 본 사람에게만, 여유 있게 보스를 잡으면(core spdTip) 버튼이 있다는 것을 알린다.
+// 눈은 아래의 블록판에 가 있으므로, 빨리 감기 표식이 성벽 바로 위에 떠올랐다가 배속 버튼으로 날아가 꽂힌다(10초 동안 세 번). 그동안 버튼은 숨 쉬듯 빛나고 아래에서 작은 화살표가 올라간다.
+// 버튼을 한 번이라도 누르면 다시는 안 뜬다. 안 누르면 웨이브마다 한 번, 모두 SPD_TIP.n 번까지. 저장 SPD_KEY = 보여 준 횟수 (99 = 눌러 봄)
 const spdBtn = $('#speedBtn'), spdEl = document.createElement('i'); spdEl.id = 'spdTip'; spdEl.hidden = true; spdEl.setAttribute('aria-hidden', 'true');
 spdEl.innerHTML = '<b></b><b></b><b></b>'; $('#hud').appendChild(spdEl);
-const spd = { on: false, S: null, wn: -1, t0: 0, chk: 0, off: 0 };   // 떠 있나, 그 게임, 이미 띄운 웨이브, 뜬 게임 시각, 다음 확인 시각, 숨기는 타이머
+const spdFl = document.createElement('div'); spdFl.id = 'spdFly'; spdFl.hidden = true; spdFl.setAttribute('aria-hidden', 'true');
+spdFl.innerHTML = '<i class="t"></i>'.repeat(12) + '<i class="m"><svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4.2 6.2 11.4 12l-7.2 5.8zM12.6 6.2 19.8 12l-7.2 5.8z"/></svg></i>';
+$('#app').appendChild(spdFl);
+const SPD_KEY = KEY0 + 'spd', SPD_FLY = { gap: 3.3, d: 2100, n: 14 };   // 표식이 날아가는 간격(초), 한 번의 길이(ms), 길을 나눈 수
+let spdN = opts.spdTip === false ? 99 : 0;   // 예전 설정에서 배속 추천을 꺼 둔 사람은 이미 안다
+try { spdN = Math.max(spdN, +localStorage.getItem(SPD_KEY) || 0); } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+const spd = { on: false, S: null, wn: -1, t0: 0, chk: 0, off: 0, k: 0, an: [] };   // 떠 있나, 그 게임, 이미 띄운 웨이브, 뜬 게임 시각, 다음 확인 시각, 숨기는 타이머, 날린 횟수, 움직임
+function spdSave(n) { spdN = n; try { localStorage.setItem(SPD_KEY, String(n)); } catch (e) { /* 무시 */ } }
+function spdKnow() { if (spdN < 99) spdSave(99); }
 function spdSync() {
   const S = C.S;
-  if (spd.S !== S) { spd.S = S; spd.wn = -1; spd.chk = 0; }
-  const live = !!S && !!S.prep && S.prep.phase === 'wave' && !S.over && opts.spdTip && speed === 1 && (mode === 'play' || mode === 'pause');
+  if (spd.S !== S) { if (spd.on) spdHide(); spd.S = S; spd.wn = -1; spd.chk = 0; }
+  const live = !!S && !!S.prep && S.prep.phase === 'wave' && !S.over && spdN < C.SPD_TIP.n && speed === 1 && (mode === 'play' || mode === 'pause');
   if (!live || spd.wn === S.wn) { if (spd.on) spdHide(); return; }
-  if (mode !== 'play' || S.t < spd.chk && !(spd.on && S.t - spd.t0 >= C.SPD_TIP.show)) return;   // 일시정지 중에는 그대로 (시간도 멈춘다)
-  if (S.t >= spd.chk) spd.chk = S.t + 0.25;
-  const ok = C.spdTip();
-  if (!spd.on) { if (ok) spdShow(S); }
-  else if (!ok || S.t - spd.t0 >= C.SPD_TIP.show) spdHide();
+  if (mode !== 'play') return;   // 일시정지 중에는 그대로 (시간도 멈춘다)
+  if (spd.on) {
+    if (S.t - spd.t0 >= C.SPD_TIP.show || !C.spdTip()) spdHide();
+    else if (S.t - spd.t0 >= spd.k * SPD_FLY.gap && S.t - spd.t0 < C.SPD_TIP.show - SPD_FLY.d / 1000) { spd.k++; spdFly(); }
+    return;
+  }
+  if (S.t < spd.chk) return;
+  spd.chk = S.t + 0.25; if (C.spdTip()) spdShow(S);
 }
 function spdShow(S) {
-  spd.on = true; spd.t0 = S.t; clearTimeout(spd.off);
+  spd.on = true; spd.t0 = S.t; spd.k = 0; clearTimeout(spd.off);
   spdEl.hidden = false; spdBtn.classList.remove('tipo'); void spdEl.offsetWidth;   // 숨김을 푼 다음 프레임부터 서서히 나타나게
   spdEl.classList.add('on'); spdBtn.classList.add('tip');
 }
 function spdHide() {
-  const S = C.S; spd.on = false; if (S) spd.wn = S.wn;   // 이번 웨이브에는 다시 뜨지 않는다
+  const S = C.S; spd.on = false; spd.wn = spd.S ? spd.S.wn : -1;   // 이번 웨이브에는 다시 뜨지 않는다
+  if (spdN < 99 && spd.S === S && S && S.t - spd.t0 >= 3) spdSave(spdN + 1);   // 바로 사라진 것은 보여 준 것으로 치지 않는다
+  spdFl.classList.add('off');
   spdEl.classList.remove('on'); if (spdBtn.classList.contains('tip')) spdBtn.classList.replace('tip', 'tipo');
-  clearTimeout(spd.off); spd.off = setTimeout(() => { if (!spd.on) { spdEl.hidden = true; spdBtn.classList.remove('tipo'); } }, 900);
+  clearTimeout(spd.off); spd.off = setTimeout(() => { if (spd.on) return; spdEl.hidden = spdFl.hidden = true; for (const a of spd.an) a.cancel(); spd.an = []; spdBtn.classList.remove('tipo'); }, 900);
+}
+function spdFly() {   // 표식 하나: 성벽 위에서 톡 떠올라 잠깐 머물고, 휘어진 길로 배속 버튼에 꽂힌다. 뒤로 가늘어지는 빛 꼬리(촘촘히 겹친 번진 빛 열둘)
+  const A = $('#app').getBoundingClientRect(), F = wrap.getBoundingClientRect(), B = spdBtn.getBoundingClientRect(), rm = RM.matches, D = SPD_FLY.d;
+  const x0 = F.left - A.left + F.width * 0.5, y0 = F.bottom - A.top - 68, x1 = B.left - A.left + B.width / 2, y1 = B.top - A.top + B.height / 2;
+  const cx = x0 + (x1 - x0) * 0.12, cy = y0 + (y1 - y0) * 0.62, at = (u) => { const v = 1 - u; return [v * v * x0 + 2 * v * u * cx + u * u * x1, v * v * y0 + 2 * v * u * cy + u * u * y1]; };
+  const T = (p, s) => `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) scale(${s.toFixed(3)})`, el = [...spdFl.children], m = el.pop(), p0 = [x0, y0];
+  for (const a of spd.an) a.cancel(); spd.an = [];
+  spdFl.hidden = false; spdFl.classList.remove('off');
+  if (rm) {   // 움직임 줄이기: 성벽 위에서 나타났다 사라지고, 버튼 아래에서 한 번 더
+    const p1 = [x1, y1 + 46];
+    spd.an.push(m.animate([{ transform: T(p0, 1), opacity: 0 }, { transform: T(p0, 1), opacity: 1, offset: 0.12 }, { transform: T(p0, 1), opacity: 1, offset: 0.42 }, { transform: T(p0, 1), opacity: 0, offset: 0.5 },
+      { transform: T(p1, 0.8), opacity: 0, offset: 0.501 }, { transform: T(p1, 0.8), opacity: 1, offset: 0.62 }, { transform: T(p1, 0.8), opacity: 1, offset: 0.88 }, { transform: T(p1, 0.8), opacity: 0 }], { duration: D, fill: 'both' }));
+    return;
+  }
+  const g0 = 0.42, g1 = 0.92, ease = (u) => u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);   // 떠나는 때, 닿는 때 (길이의 몫)
+  const K = [{ transform: T([x0, y0 + 16], 0.3), opacity: 0, offset: 0 }, { transform: T([x0, y0 - 5], 1.16), opacity: 1, offset: 0.1 }, { transform: T(p0, 1), opacity: 1, offset: 0.17 }, { transform: T([x0, y0 + 5], 0.95), opacity: 1, offset: g0 - 0.03 }];
+  for (let i = 0; i <= SPD_FLY.n; i++) { const u = i / SPD_FLY.n; K.push({ transform: T(at(ease(u)), 1 - 0.42 * u), opacity: 1, offset: g0 + (g1 - g0) * u }); }
+  K.push({ transform: T([x1, y1], 0.2), opacity: 0, offset: 1 });
+  spd.an.push(m.animate(K, { duration: D, fill: 'both' }));
+  el.forEach((e, j) => {   // 뒤따르는 빛
+    const lag = (j + 1) * 0.0095, s = 1 - j * 0.066, k = [{ transform: T(p0, s), opacity: 0, offset: 0 }, { transform: T(p0, s), opacity: 0, offset: g0 + lag }];
+    for (let i = 1; i <= SPD_FLY.n; i++) { const u = i / SPD_FLY.n; k.push({ transform: T(at(ease(u)), s * (1 - 0.35 * u)), opacity: (0.42 - j * 0.033) * Math.min(1, u * 5) * (u > 0.9 ? (1 - u) * 10 : 1), offset: Math.min(1, g0 + lag + (g1 - g0) * u * (1 - lag)) }); }
+    k[k.length - 1].opacity = 0; spd.an.push(e.animate(k, { duration: D, fill: 'both' }));
+  });
+  spd.an.push(spdBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: 0.35 }, { transform: 'scale(.97)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, delay: D * g1 - 40, easing: 'ease-out' }));
 }
 // 웨이브 앞 준비 시간 (T17e): 전장 가운데에 이번 웨이브의 그림·이름·한 줄과 남은 시간 띠, '바로 시작'. 다 되면 위로 흐려진다
 const rdy = { on: false, off: 0, bar: null, k: '' };
