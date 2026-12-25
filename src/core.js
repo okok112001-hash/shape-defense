@@ -489,7 +489,7 @@ const BIG_CAP = 3;
 const NUKE_R0 = 2.0;
 const SLUG_N = 9, SLUG_KN = 36;
 const BALL_N2 = 12, BALL_TW = 1.5, BALL_BOOM_R = 140, BALL_BOOM = 2.2, BALL_STUN = 1.2;
-// 부식 겹 (T10e, 사용자 결정): 산성 웅덩이(작은 웅덩이, 구름의 산성비 포함) 안에 있으면 처음 닿을 때 1겹, 그 뒤 CORR_DT 초마다 1겹 (최대 CORR_MAX).
+// 부식 겹 (T10e, 사용자 결정): 산성 웅덩이(작은 웅덩이 포함) 안에 있으면 처음 닿을 때 1겹, 그 뒤 CORR_DT 초마다 1겹 (최대 CORR_MAX).
 //   겹당 받는 모든 피해 +(CORR_K + 증강 부식액). 나간 뒤 CORR_HOLD 초 유지하고, 그 뒤 CORR_DROP 초마다 1겹씩 빠진다.
 //   산성 무기가 여럿이어도 겹은 하나로 센다 (두 자루는 손해). 다른 취약(표식, 약화)과는 따로 곱한다
 const CORR_K = 0.13, CORR_MAX = 5, CORR_DT = 0.5, CORR_HOLD = 3, CORR_DROP = 0.5;
@@ -535,12 +535,17 @@ const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
 // 구름 (T53c5, 설계서 docs/overhaul.md 1절) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 구름 w.cp = [x, y, vx, vy] (y = 구름 몸의 높이)가 떠가며 공격 간격마다 바로 아래 비 기둥 (가로 반폭 = 피해 범위 st.blast, 길이 그 len 배, 구름 몸 높이 위로 up 까지) 안의 적을 때린다
 //     v·a: 가장 빠를 때(px/초)·가속, re: 갈 곳을 다시 고르는 간격(초), bw: 고를 때 보스를 적 몇 명으로 치나, near: 기지에 가까운 적에게 더하는 몫, oth: 다른 구름이 맡은 적의 몫
-//   폭풍: thN: 낙뢰는 몇 번째 비마다, th: 한 줄기 피해 (랭크 = 줄기 수), thR: 비 기둥 가운데에서 닿는 거리. ef·efR·efT: 전기장 랭크당 초당 피해·반경·시간. dkR·dkN: 먹구름 피해 범위 배수·낙뢰 간격
-//     rd·rdT: 피뢰침 랭크당 다음 벼락 피해 +·남는 시간. cp·cpR: 천둥 랭크당 기절(초)·반경
-//   궂은 날씨: ac·acF: 산성비 랭크당 부식 겹마다 받는 피해 +·쌓이는 빠르기 배수. dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수
-//     fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리. fog: 짙은 안개 랭크당 둔화. pd·pdE·pdT·pdR: 고인 물 랭크당 초당 피해·생기는 간격·남는 시간·반경 (피해 범위의 비)
-const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, dkR: 1.25, dkN: 2, rd: 1, rdT: 5, cp: 0.2, cpR: 62,
-  ac: 0.021, acF: 1, dpCd: 9, dpT: 4, dp: 0.23, dpR: 1.25, fl: 2.7, flV: 270, flK: 70, fog: 0.1, pd: 0.32, pdE: 1.1, pdT: 3, pdR: 0.62 };
+//   폭풍: thN: 낙뢰는 몇 번째 비마다, th: 한 줄기 피해 (랭크 = 줄기 수), thR: 비 기둥 가운데에서 닿는 거리. ef·efR·efT: 전기장 랭크당 초당 피해·반경·시간. cp·cpR: 천둥 랭크당 기절(초)·반경
+//     먹구름 (T82f): dkN: 비를 이만큼 뿌리면 다 자람, dkR: 다 자랐을 때 비 기둥이 넓어진 몫, dkB: 한꺼번에 쏟는 벼락 수(정해져 있음), dkD: 한 줄기 피해, dkT: 줄기 사이(초)
+//     피뢰침 (T82f, 랭크 = 개수): rd·rdR·rdC: 침에 떨어진 벼락의 피해·둘레 반경·최대 마리 수의 몫, rdF: 적의 몸 앞(기지 쪽) 이만큼에 박힘(px), rdS: 침끼리의 가장 가까운 거리, rdW: 새 침을 박기까지(초), rdCp: 침에서 난 천둥의 기절 시간 배수 (기지 앞을 내내 묶지 않게)
+//   궂은 날씨 (T82f): 흩어짐(w.dpc 를 셈) → 모임(w.gaT) → 폭우(w.dpT) → 다시 흩어짐. 폭우가 없으면 모였다가 바로 흩어짐
+//     조각구름 (랭크 = 개수): scR·scD·scC: 비 기둥 크기·피해·최대 마리 수의 몫(큰 구름의 배), scV·scA: 빠르기·가속, scG·scGA: 모일 때의 것, gaT: 모이는 데 가장 오래 걸리는 시간
+//     dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수. fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리
+//     dm·dmR: 물벼락 랭크당 피해·조각구름 비 기둥의 배. ev·evM: 증발 랭크당 하나에 앞당기는 시간·폭우 한 번에 앞당길 수 있는 가장 긴 시간(초). fgT·fgR·fgB: 짙은 안개가 남는 시간·크기(폭우 비 기둥의 배)·거꾸로 걷는 시간
+const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, cp: 0.2, cpR: 62,
+  dkN: 12, dkR: 0.2, dkB: 12, dkD: 1.12, dkT: 0.06, rd: 0.8, rdC: 0.25, rdCp: 0.3, rdR: 58, rdF: 34, rdS: 84, rdW: 0.3,
+  scR: 0.56, scD: 0.45, scC: 0.5, scV: 240, scA: 700, scG: 420, scGA: 1300, gaT: 1.3, dpCd: 9, dpT: 4, dp: 0.26, dpR: 1.25, fl: 2.7, flV: 270, flK: 70,
+  dm: 0.6, dmR: 1.15, ev: 0.35, evM: 4, fgT: 6, fgR: 1, fgB: 2.6 };
 const NEWSK = {
   // 드론 (T53c4): 편대 / 모함
   addfl:    { name: '증편', d: (k) => `드론 ${k}대 더 (모두 ${1 + k}대, 한 발에 공격력의 ${Math.round(100 * (1 + DRN.fl * k) / (1 + k))}%). 모두 더 빠르게 낢`, ap: (s, k) => { s.fln = k; s.flm = (1 + DRN.fl * k) / (1 + k); } },
@@ -556,14 +561,15 @@ const NEWSK = {
   // 구름 (T53c5): 폭풍 / 궂은 날씨
   thunderb: { name: '낙뢰', d: (k) => `${CLD.thN}번째 비마다 둘레의 적 ${k}마리에게 벼락 (공격력의 ${pc(CLD.th)}%)`, ap: (s, k) => { s.th = k; } },
   efield:   { name: '전기장', d: (k) => `벼락이 떨어진 자리에 ${CLD.efT}초 동안 전기장. 안의 적에게 초당 공격력의 ${pc(CLD.ef * k)}% 피해`, ap: (s, k) => { s.efD = CLD.ef * k; } },
-  darkcl:   { name: '먹구름', d: () => `피해 범위 +${pc(CLD.dkR - 1)}%. 벼락이 ${CLD.dkN}번째 비마다 떨어짐`, ap: (s) => { s.dk = 1; } },
-  lrod:     { name: '피뢰침', d: (k) => `벼락에 맞은 적은 ${CLD.rdT}초 동안 벼락에 받는 피해 +${pc(CLD.rd * k)}%`, ap: (s, k) => { s.rod = CLD.rd * k; } },
-  clap:     { name: '천둥', d: (k) => `벼락이 떨어진 자리 둘레의 적이 ${r1(CLD.cp * k)}초 기절`, ap: (s, k) => { s.clp = CLD.cp * k; } },
-  rainb:    { name: '산성비', d: (k) => `비에 맞은 적에게 부식이 쌓임 (최대 ${CORR_MAX}겹). 겹마다 받는 모든 피해 +${pc(CLD.ac * k)}%`, ap: (s, k) => { s.acR = CLD.ac * k; } },
-  downpour: { name: '폭우', d: (k) => `${CLD.dpCd}초마다 ${CLD.dpT}초 동안 비가 쏟아짐. 비 피해 +${pc(CLD.dp * k)}%, 피해 범위 +${pc(CLD.dpR - 1)}%`, ap: (s, k) => { s.dpo = CLD.dp * k; } },
+  darkcl:   { name: '먹구름', d: () => `구름이 점점 커지다 ${CLD.dkN}번째 비마다 벼락 ${CLD.dkB}개를 한꺼번에 쏟음 (하나에 공격력의 ${pc(CLD.dkD)}%)`, ap: (s) => { s.dk = 1; } },
+  lrod:     { name: '피뢰침', d: (k) => `벼락이 칠 때마다 기지에 가까운 적 앞의 피뢰침 ${k}개에도 떨어짐 (둘레에 공격력의 ${pc(CLD.rd)}%)`, ap: (s, k) => { s.rod = k; } },
+  clap:     { name: '천둥', d: (k) => `벼락이 떨어진 자리 둘레의 적이 ${r1(CLD.cp * k)}초 기절 (피뢰침에서는 ${pc(CLD.rdCp)}%)`, ap: (s, k) => { s.clp = CLD.cp * k; } },
+  scud:     { name: '조각구름', d: (k) => `작은 구름 ${k}개가 따로 비를 뿌림 (비 피해의 ${pc(CLD.scD)}%). 하나는 기지에 가장 가까운 적을 따라감`, ap: (s, k) => { s.scn = k; } },
+  downpour: { name: '폭우', d: (k) => `${CLD.dpCd}초마다 구름이 한데 모여 ${CLD.dpT}초 동안 쏟아부음. 비 피해 +${pc(CLD.dp * k)}%, 피해 범위 +${pc(CLD.dpR - 1)}%`, ap: (s, k) => { s.dpo = CLD.dp * k; } },
   flood:    { name: '홍수', d: () => `폭우가 그치면 물이 위로 밀려 올라가 닿은 적을 밀어내고 공격력의 ${pc(CLD.fl)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.fld2 = CLD.fl; } },
-  fog:      { name: '짙은 안개', d: (k) => `구름 아래의 적을 ${pc(CLD.fog * k)}% 둔화`, ap: (s, k) => { s.fog = CLD.fog * k; } },
-  puddle:   { name: '고인 물', d: (k) => `비가 지나간 자리에 ${CLD.pdT}초 동안 웅덩이. 안의 적에게 초당 공격력의 ${pc(CLD.pd * k)}% 피해`, ap: (s, k) => { s.pdl = CLD.pd * k; } },
+  murk:     { name: '짙은 안개', d: () => `폭우가 그친 자리에 ${CLD.fgT}초 동안 안개. 처음 들어온 적은 ${r1(CLD.fgB)}초 동안 거꾸로 걸음`, ap: (s) => { s.fog = CLD.fgB; } },
+  dump:     { name: '물벼락', d: (k) => `조각구름이 모이기 직전 물을 통째로 쏟아 공격력의 ${pc(CLD.dm * k)}% 피해`, ap: (s, k) => { s.dmp = CLD.dm * k; } },
+  evap:     { name: '증발', d: (k) => `비에 쓰러진 적 하나마다 다음 폭우가 ${r1(CLD.ev * k)}초 빨리 옴 (최대 ${CLD.evM}초)`, ap: (s, k) => { s.evp = CLD.ev * k; } },
   // 칼 (T77): 발도 / 난무
   iai:      { name: '기 모으기', d: (k) => `힘을 모아 길게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1(BLD.ia0 + BLD.ia * k)}, 선 길이 x${BLD.iaL}`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
   halve:    { name: '일도양단', d: (k) => `베고 남은 체력이 ${r1(BLD.sp * k * 100)}% 이하인 적은 두 동강`, ap: (s, k) => { s.hlv = BLD.sp * k; } },
@@ -724,7 +730,7 @@ const SKILLS0 = {
   drone:   [LINE('편대', [SN('addfl', 3), SN('encirc', 2), SN('volley', 1, 3), SN('kamikaze', 3, 1, SIDE), SN('swoop', 3, 1, SIDE)]),
             LINE('모함', [SN('bigbody', 3), SN('tractor', 2), SN('hangar', 1, 3), SN('bombrun', 3, 1, SIDE), SN('supply', 3, 1, SIDE)])],
   cloud:   [LINE('폭풍', [SN('thunderb', 3), SN('efield', 2), SN('darkcl', 1, 3), SN('lrod', 3, 1, { par: 'thunderb' }), SN('clap', 3, 1, { par: 'thunderb' })]),
-            LINE('궂은 날씨', [SN('rainb', 3), SN('downpour', 3), SN('flood', 1, 3), SN('fog', 3, 1, SIDE), SN('puddle', 2, 1, SIDE)])],
+            LINE('궂은 날씨', [SN('scud', 3), SN('downpour', 3), SN('flood', 1, 3, { alt: 'cA' }), SN('murk', 1, 3, { par: 'downpour', alt: 'cA' }), SN('dump', 3, 1, { par: 'scud' }), SN('evap', 2, 1, { par: 'downpour' })])],
 };
 // 형태에 들지 않은 예전 가지를 새 무기의 재료로 잠시 남겨 두던 자리 (게임에서는 찍을 수 없고 기구·검사만). 지원 사격은 드론(T53c4), 폭풍·궂은 날씨는 구름(T53c5)으로 옮겨 이제 비어 있다.
 //   나머지 떼어 낸 스킬(화염·냉동·미사일·위성 재료 등)은 T53c2 에서 코드째 지웠다: git 태그 before-overhaul 에서 꺼낸다 (목록은 docs/overhaul.md 1절)
@@ -799,7 +805,7 @@ function formFix(w) {
   w.form = pt[1] > pt[0] ? 1 : 0; w.lv += CFG.maxLv; w.hi = w.lv; w.skp = SK_TOTAL; w.sk = {}; dirty(w);
 }
 // 리메이크로 빠진 노드 → 그 자리를 이은 노드 (T82). 찍은 랭크를 옮기고, 넘치는 랭크는 포인트로 돌아온다
-const SK_MOVE = { gatling: 'hang', heatw: 'bltrain', pfspread: 'uboom', twoshot: 'shove', pointbl: 'kickup', quickm: 'wreckm', novab: 'bhole', echo: 'rback', ripple: 'parry', rwmulti: 'fwall' };
+const SK_MOVE = { gatling: 'hang', heatw: 'bltrain', pfspread: 'uboom', twoshot: 'shove', pointbl: 'kickup', quickm: 'wreckm', rainb: 'scud', puddle: 'dump', novab: 'bhole', echo: 'rback', ripple: 'parry', rwmulti: 'fwall' };
 // 못 읽는 스킬 저장(예전 줄 배열, 없는 노드 id, 다른 형태의 노드, 앞 노드가 바뀌어 이제는 열리지 않은 노드 T82e)은 버린다 (포인트는 돌아온다)
 function skClean(w) {
   if (!w || w.kind !== 'w' || !w.sk) return;
@@ -1196,8 +1202,8 @@ function blankStats(lanes, chain) {
     iai: 0, hlv: 0, br: 0, sft: 0, rct: 0, aft: 0, ren: 0, shd: 0, hck: 0, wnd: 0, bdn: 0, tip: 0, cutM: 1,
     // 드론 스킬 (T53c4): 증편(더 뜨는 수, 한 대의 몫), 포위, 일제 포화, 자폭, 급강하 / 대형 기체, 견인 광선, 격납고, 폭탄 투하, 보급 투하
     fln: 0, flm: 1, srd: 0, vol: 0, kam: 0, dive: 0, hvy: 0, trac: 0, hgr: 0, bmb: 0, spl: 0,
-    // 구름 스킬 (T53c5): 낙뢰(줄기 수), 전기장, 먹구름, 피뢰침, 천둥 / 산성비, 폭우, 홍수, 짙은 안개, 고인 물
-    th: 0, efD: 0, dk: 0, rod: 0, clp: 0, acR: 0, dpo: 0, fld2: 0, fog: 0, pdl: 0,
+    // 구름 스킬 (T53c5, T82f): 낙뢰(줄기 수), 전기장, 먹구름, 피뢰침(개수), 천둥 / 조각구름(개수), 폭우, 홍수, 짙은 안개(거꾸로 걷는 초), 물벼락, 증발
+    th: 0, efD: 0, dk: 0, rod: 0, clp: 0, scn: 0, dpo: 0, fld2: 0, fog: 0, dmp: 0, evp: 0,
     };
 }
 // 특별 파츠(T18) 중 다른 무기에 기대는 것: 모방 칩(왼쪽 칸의 첫째 파츠), 강화 공명기(무기 칸의 가장 높은 강화). 그쪽이 바뀌면 능력치 사본을 다시 만든다
@@ -1257,7 +1263,7 @@ function stats(w) {
   s.cutM = rg + s.areaPct;       // 칼: 선 길이 배수
   if (s.iai) s.cd *= BLD.iaCd;   // 기 모으기 (칼 발도)
   if (s.hvy) s.cd *= DRN.hvCd;   // 대형 기체 (드론 모함)
-  s.blast = (d.blast || 0) * Math.pow(rg + s.areaPct, d.blP || 1) * (s.dk ? CLD.dkR : 1);   // dk: 먹구름 (구름). blP: 캐논의 폭발은 범위 +N% 가 넓이로 듣는다 (반지름은 제곱근, T53d3)
+  s.blast = (d.blast || 0) * Math.pow(rg + s.areaPct, d.blP || 1);   // blP: 캐논의 폭발은 범위 +N% 가 넓이로 듣는다 (반지름은 제곱근, T53d3)
   s.capOn = !!d.cap && (!d.capSk || s.arc > 0 || s.ball > 0 || s.kam > 0 || s.bmb > 0);   // 화면용: 이 무기에 제한이 걸리는 범위 공격이 있다
   s.cap = d.cap ? d.cap + s.spread : CAP_NONE;
   s.capBig = s.cap < CAP_NONE ? s.cap * BIG_CAP : CAP_NONE;   // 간격 스킬의 큰 한 방 (T10c)
@@ -2210,7 +2216,7 @@ MC_NEW.smith = function (rg) {
 };
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
-const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'pdT', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
+const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'dkc', 'dkQ', 'dkT', 'rods', 'rdW', 'sc', 'gaT', 'evA', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
   'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
@@ -2926,7 +2932,7 @@ function appearBoss() {
 }
 
 /* ---------- 피해 처리 ---------- */
-// 큰 한 방 (T10c: 붕괴·반중력, 핵탄두·충격파, 슬러그, 쌍구전 폭발, 산성비)이 때리는 동안 BIGK 에 그 자리(와 탄의 방향)를 둔다.
+// 큰 한 방 (T10c: 붕괴·반중력, 핵탄두·충격파, 슬러그, 쌍구전 폭발)이 때리는 동안 BIGK 에 그 자리(와 탄의 방향)를 둔다.
 // 그동안 죽은 일반 적은 'pop' 대신 'fling' 으로 쓰러진다: 맞은 자리에서 바깥으로 (탄이면 탄이 가는 쪽으로) 날아가며 돌고 흩어진다 (화면용, 난수를 쓰지 않는다)
 const BIGO = { x: 0, y: 0, k: '', vx: 0, vy: 0 };
 let BIGK = null;
@@ -2996,6 +3002,7 @@ function kill(e, st) {
   if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
   if (e.pf > 0 && e.pfS && (e.pfS.pfMv || e.pfS.pfOld)) { if (e.pfS.pfMv) pfMove(e); else pfBoom(e, 1); }   // 파편 이동 (T33e), 묵은 파편: 쓰러지며 터짐 (T82)
   if (S.dvN > 0) devourOn(e);                 // 탐식 구체 (T33j): 탐식 구체가 떠 있을 때만
+  if (st && st.evp && st.w && !ghW(st)) evapOn(e, st);   // 증발 (스콜, T82f)
   if (st && st.hunt && st.w) { const w = st.w; w.hnN = Math.min(HUNT.n, (w.hnT > S.t ? w.hnN || 0 : 0) + 1); w.hnT = S.t + HUNT.t; }   // 사냥 본능 (T33c): 겹마다 시간은 함께 새로
   if (snipeW && st && st.w === snipeW) { snipeN++; if (st.stk) fx({ k: 'hkx', d: 0.9, x: e.x, y: e.y, r: e.r, c: st.color }); }   // 연속 사냥: 이 저격으로 처치 (✕ 자국)
   const bs = bstats();
@@ -3077,7 +3084,7 @@ function ghostHeal(e, amt) {
 //   같은 출처가 다시 맞히면 더하지 않고 시간만 새로 (세기는 센 값). 다른 출처끼리는 모두 겹친다: 둔화는 남는 몫끼리 곱함(100% 에 안 닿음),
 //   화상·취약은 더함, 기절·얼림은 남은 시간을 더함(앞 기록부터 차례로 흐름). 누적 제어 내성(CC)은 그대로.
 //   e.slowPct·slowT·burnT·burnDps·vulnPct·vulnT·stunT·ice 는 합친 값(화면·검사용)
-const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, ball: 10, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, wave: 21, daz: 22, fog: 24, clap: 25, wd: 26 };
+const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, ball: 10, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, wave: 21, daz: 22, clap: 25, wd: 26 };
 const srcK = (st, s) => ((st && st.w ? S.slots.indexOf(st.w) : -1) + 1) * 32 + (s || 0);
 function slowOn(e, st, s, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (완충막: 풀려 가는 둔화)
   if (S.ch) p *= chRes();   // 저항 (도전 웨이브)
@@ -4168,17 +4175,22 @@ const VOL_DL = [0.1, 0, 0.16, 0.05];
 
 /* ---------- 스파크 스킬: 낙뢰, 전기장, 먹구름, 전기 줄, 구전 ---------- */
 /* ---------- 구름 (T53c5) ---------- */
-// 비 기둥: 구름 몸 바로 아래. 폭우 동안은 넓다
-const cloudR = (w, st) => st.blast * (w.dpT > 0 ? CLD.dpR : 1);
+// 비 기둥: 구름 몸 바로 아래. 폭우 동안은 넓고, 먹구름은 자란 만큼 넓다
+const cloudG = (w) => Math.min(1, w.dkQ > 0 ? w.dkQ / CLD.dkB : (w.dkc || 0) / CLD.dkN);   // 먹구름이 자란 정도 0~1 (쏟는 동안은 남은 벼락만큼)
+const cloudR = (w, st) => st.blast * (w.dpT > 0 ? CLD.dpR : 1) * (st.dk ? 1 + CLD.dkR * cloudG(w) : 1);
+const scudR = (st) => st.blast * CLD.scR;     // 조각구름의 비 기둥
 function cloudIn(e, x, y, R) { return !e.dead && e.y + e.r > 0 && Math.abs(e.x - x) <= R + e.r * 0.4 && e.y >= y - CLD.up - e.r * 0.4 && e.y <= y + R * CLD.len + e.r * 0.4; }
-function cloudUnder(w, st, out) {   // 지금 비를 맞는 적 (최대 타격 수까지, 기지에 가까운 적부터)
-  const p = w.cp, R = cloudR(w, st); out.length = 0;
-  for (let i = 0, n = S.enemies.length; i < n; i++) if (cloudIn(S.enemies[i], p[0], p[1], R)) out.push(S.enemies[i]);
-  capPick(out, st.cap); return out;
+function rainOn(x, y, R, cap, out) {   // 그 비 기둥 안의 적 (최대 cap 마리까지, 기지에 가까운 적부터)
+  out.length = 0;
+  for (let i = 0, n = S.enemies.length; i < n; i++) if (cloudIn(S.enemies[i], x, y, R)) out.push(S.enemies[i]);
+  capPick(out, cap); return out;
 }
+const cloudUnder = (w, st, out) => rainOn(w.cp[0], w.cp[1], cloudR(w, st), st.cap, out);   // 지금 큰 구름의 비를 맞는 적
+const scudCap = (st) => Math.max(1, Math.ceil(st.cap * CLD.scC));
 // 갈 곳 고르기: 적마다 그 적이 비 기둥 가운데쯤 오는 자리를 놓고 가장 많이 맞는 곳 (기지에 가까운 적과 보스는 더 침, 먼 곳은 조금 덜 침). 다른 구름이 맡은 적은 적게 쳐서 구름끼리 갈라진다
-function cloudAim(w, st) {
-  const R = st.blast, L = R * CLD.len, p = w.cp, E = [], V = [], O = [];
+// p: 지금 자리, R: 비 기둥 반폭, own: 같은 무기의 다른 구름이 맡은 곳 [[x, y, R]]
+function cloudAim(w, p, R, own) {
+  const L = R * CLD.len, E = [], V = [], O = own || [];
   for (let k = 0; k < LANES; k++) { const o = S.slots[k]; if (o && o !== w && o.type === 'cloud' && !o.off && o.cg) O.push([o.cg[0], o.cg[1], stats(o).blast]); }
   for (const e of S.enemies) {
     if (e.dead || e.y + e.r <= 0) continue;
@@ -4195,55 +4207,150 @@ function cloudAim(w, st) {
   }
   return best;
 }
-// 떠가기: 가속·감속이 있다. 정비·준비 시간에는 자기 무기 위로 돌아오고, 꺼진 무기(이음 없음·봉쇄)의 구름은 그 자리에 멈춘다
-function cloudMove(w, slot, dt, idle) {
-  if (!w.cp) w.cp = [(slot + 0.5) * LW, H - 230, 0, 0];
-  const p = w.cp; let g = null;
-  if (idle) { g = [(slot + 0.5) * LW, H - 230]; w.dpT = 0; hide(w, 'cg', null); w.clT = 0; }
-  else if (!w.off) {
-    w.clT = (w.clT || 0) - dt;
-    if (w.clT <= 0) { w.clT = CLD.re; hide(w, 'cg', cloudAim(w, stats(w))); }
-    g = w.cg;
-  }
-  const dx = g ? g[0] - p[0] : 0, dy = g ? g[1] - p[1] : 0, l = Math.hypot(dx, dy), want = Math.min(CLD.v, l * 2.4);
-  let ax = (l > 0.01 ? dx / l * want : 0) - p[2], ay = (l > 0.01 ? dy / l * want : 0) - p[3]; const al = Math.hypot(ax, ay), am = CLD.a * dt;
+// 구름 하나를 g 쪽으로 민다 (가속·감속이 있다). p = [x, y, vx, vy]
+function cloudFly(p, g, V, A, dt) {
+  const dx = g ? g[0] - p[0] : 0, dy = g ? g[1] - p[1] : 0, l = Math.hypot(dx, dy), want = Math.min(V, l * 2.4);
+  let ax = (l > 0.01 ? dx / l * want : 0) - p[2], ay = (l > 0.01 ? dy / l * want : 0) - p[3]; const al = Math.hypot(ax, ay), am = A * dt;
   if (al > am) { ax *= am / al; ay *= am / al; }
   p[2] += ax; p[3] += ay; p[0] += p[2] * dt; p[1] += p[3] * dt;
+}
+// 떠가기: 정비·준비 시간에는 자기 무기 위로 돌아오고, 꺼진 무기(이음 없음·봉쇄)의 구름은 그 자리에 멈춘다
+function cloudMove(w, slot, dt, idle) {
+  if (!w.cp) w.cp = [(slot + 0.5) * LW, H - 230, 0, 0];
+  let g = null, re = false;
+  if (idle) { g = [(slot + 0.5) * LW, H - 230]; w.dpT = 0; hide(w, 'cg', null); w.clT = 0; w.gaT = 0; if (w.sc) w.sc = null; if (w.rods) w.rods = null; }
+  else if (!w.off) {
+    w.clT = (w.clT || 0) - dt;
+    if (w.clT <= 0) { w.clT = CLD.re; re = true; hide(w, 'cg', cloudAim(w, w.cp, stats(w).blast)); }
+    g = w.cg;
+  }
+  cloudFly(w.cp, g, CLD.v, CLD.a, dt);
+  if (!idle) scudMove(w, dt, re);
+}
+// 조각구름 (T82f): w.sc = [[x, y, vx, vy], …]. 흩어져 있을 때 큰 구름에서 떨어져 나온다. 첫 조각은 기지에 가장 가까운 적을, 나머지는 큰 구름과 다른 조각이 안 맡은 무리를 따라간다. 모일 때는 큰 구름으로 돌아가 합쳐진다
+function scudMove(w, dt, re) {
+  const st = stats(w); if (!st.scn) { if (w.sc) w.sc = null; return; }
+  if (w.off) { if (w.sc) for (const q of w.sc) cloudFly(q, null, CLD.scV, CLD.scA, dt); return; }
+  const R = scudR(st);
+  if (w.gaT > 0) { if (w.sc) { for (const q of w.sc) cloudFly(q, w.cp, CLD.scG, CLD.scGA, dt); w.sc = w.sc.filter((q) => !within(q[0] - w.cp[0], q[1] - w.cp[1], 22)); } return; }
+  if (w.dpT > 0) return;
+  if (!w.sc) w.sc = [];
+  while (w.sc.length < st.scn) { const k = w.sc.length, a = k ? (k % 2 ? -1 : 1) : 0; w.sc.push([w.cp[0], w.cp[1], a * CLD.scV * 0.9, CLD.scV * (a ? 0.2 : 0.8)]); re = true; }   // 옆과 아래로 튀어나온다
+  if (w.sc.length > st.scn) w.sc.length = st.scn;
+  if (re) {
+    const O = [[...(w.cg || w.cp).slice(0, 2), st.blast]];
+    for (let i = 0; i < w.sc.length; i++) {
+      const q = w.sc[i]; let g = null;
+      if (!i) { let f = null; for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && (!f || e.y > f.y)) f = e; if (f) g = [Math.max(R * 0.7, Math.min(W - R * 0.7, f.x)), Math.max(20, Math.min(H - R * CLD.len * 0.95, f.y - R * CLD.len * 0.6))]; }
+      else g = cloudAim(w, q, R, O.slice());
+      hide(q, 'g', g); if (g) O.push([g[0], g[1], R]);
+    }
+  }
+  for (const q of w.sc) cloudFly(q, q.g || null, CLD.scV, CLD.scA, dt);
 }
 const CLL = [];
 function cloudFire(w, st) {
   if (!w.cp) return false;
-  const L = cloudUnder(w, st, []); if (!L.length) return false;
+  const L = cloudUnder(w, st, []), Q = [];
+  if (w.sc && !(w.gaT > 0)) for (const q of w.sc) { const M = rainOn(q[0], q[1], scudR(st), scudCap(st), []); if (M.length) Q.push(M); }   // 모이러 가는 조각구름은 비를 안 뿌린다
+  if (!L.length && !Q.length) return false;
   w.n++;
-  const p = w.cp, R = cloudR(w, st), d = st.dmg * (w.dpT > 0 ? 1 + st.dpo : 1) * grpM(st, L.length);
-  fx({ k: 'crn', d: 0.3, c: st.color, ac: st.acR ? 1 : 0, big: st.th3 ? 1 : 0, pt: L.map((e) => [e.x, e.y, e.r]), sd: rnd() });   // 맞은 자리의 물 튐
-  for (const e of L) hit(e, d, st);
-  if (st.th && w.n % (st.dk ? CLD.dkN : CLD.thN) === 0) {   // 낙뢰: 구름 둘레의 무작위 적
+  const p = w.cp, R = cloudR(w, st), d = st.dmg * (w.dpT > 0 ? 1 + st.dpo : 1);
+  fx({ k: 'crn', d: 0.3, c: st.color, big: st.th3 ? 1 : 0, pt: L.concat(...Q).map((e) => [e.x, e.y, e.r]), sd: rnd() });   // 맞은 자리의 물 튐
+  { const g = grpM(st, L.length); for (const e of L) hit(e, d * g, st); }
+  for (const M of Q) { const g = grpM(st, M.length); for (const e of M) hit(e, st.dmg * CLD.scD * g, st); }
+  if (st.th && w.n % CLD.thN === 0) {       // 낙뢰: 구름 둘레의 무작위 적
     const y = p[1] + R * CLD.len * 0.5, pool = S.enemies.filter((e) => !e.dead && e.y + e.r > 0 && within(e.x - p[0], e.y - y, CLD.thR + e.r));
-    for (let k = 0; k < st.th && pool.length; k++) strike(w, pool.splice(Math.floor(rnd() * pool.length), 1)[0], st, p);
+    for (let k = 0; k < st.th && pool.length; k++) strike(w, pool.splice(Math.floor(rnd() * pool.length), 1)[0], st, p, CLD.th);
+    if (st.rod) rodHit(w, st);
   }
-  if (st.pdl && !(S.t < (w.pdT || 0))) {     // 고인 물: 비 기둥 아래쪽에 웅덩이가 남는다
-    w.pdT = S.t + CLD.pdE; const r = R * CLD.pdR;
-    S.pools.push({ kind: 'pud', wk: w, x: Math.max(8, Math.min(W - 8, p[0] + (rnd() - 0.5) * R)), y: Math.min(H - 10, p[1] + R * CLD.len * (0.5 + 0.4 * rnd())), r, t: CLD.pdT, d: CLD.pdT, dps: st.dmg * st.pdl, cv: st.acR, st, c: st.color, sd: rnd() });
-  }
+  if (st.dk && !(w.dkQ > 0) && (w.dkc = (w.dkc || 0) + 1) >= CLD.dkN) { w.dkc = 0; w.dkQ = CLD.dkB; w.dkT = 0; hide(w, 'dkH', null); if (st.rod) rodHit(w, st); }   // 먹구름: 다 자람
   return true;
 }
-// 구름의 스킬이 매 스텝 하는 일: 짙은 안개, 산성비, 폭우와 홍수
+// 먹구름이 쏟는 벼락: dkT 초마다 하나, 모두 CLD.dkB 개. 구름 아래의 적에게 고르게 (적이 적으면 한 적에게 몰린다). 아래에 없으면 낙뢰가 닿는 둘레, 거기도 없으면 기다린다
+function dkTick(w, st, dt) {
+  w.dkT = (w.dkT || 0) - dt; if (w.dkT > 0) return;
+  const p = w.cp, R = st.blast * (1 + CLD.dkR), y = p[1] + R * CLD.len * 0.5; if (!w.dkH) hide(w, 'dkH', new Map());
+  while (w.dkQ > 0 && w.dkT <= 0) {
+    let t = null, tn = 0;
+    for (const wide of [0, 1]) {
+      for (let i = 0, n = S.enemies.length; i < n; i++) {
+        const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0 || !(wide ? within(e.x - p[0], e.y - y, CLD.thR + e.r) : cloudIn(e, p[0], p[1], R))) continue;
+        const k = w.dkH.get(e) || 0; if (!t || k < tn || (k === tn && e.y > t.y)) { t = e; tn = k; }
+      }
+      if (t) break;
+    }
+    if (!t) { w.dkT = 0.1; return; }
+    w.dkH.set(t, tn + 1); w.dkQ--; w.dkT += CLD.dkT; strike(w, t, st, p, CLD.dkD);
+  }
+}
+// 피뢰침 (T82f): w.rods = [{x, y, t}]. 기지에 가까운 적부터 그 앞에 하나씩. 벼락이 칠 때마다 침마다 하나씩 떨어져 둘레의 적을 때리고, 맞은 침은 타 없어져 새 침이 그때의 가장 가까운 적 앞에 박힌다
+function rodHit(w, st) {
+  const L = w.rods; if (!L || !L.length) return;
+  const R = CLD.rdR * (1 + st.areaPct), M = []; w.rods = []; w.rdW = CLD.rdW;
+  for (const q of L) {
+    M.length = 0; for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - q.x, e.y - q.y, R + e.r * 0.5)) M.push(e); }
+    capPick(M, Math.max(1, Math.ceil(st.cap * CLD.rdC))); const g = grpM(st, M.length); for (const e of M.slice()) hit(e, st.dmg * CLD.rd * g, st);
+    boltAt(w, q.x, q.y, st, w.cp, 1);
+  }
+}
+function rodTick(w, st, dt) {
+  w.rdW = (w.rdW || 0) - dt; if (w.rdW > 0) return; w.rdW = CLD.rdW;
+  const E = S.enemies.filter((e) => !e.dead && !e.cr && e.y + e.r > 0).sort(byNear), R = CLD.rdR * (1 + st.areaPct);
+  const L = w.rods = (w.rods || []).filter((q) => E.some((e) => within(e.x - q.x, e.y - q.y, R + e.r)) || (E.length && E[0].y <= q.y && E.some((e) => Math.abs(e.x - q.x) <= R)));   // 적이 지나쳐 버린 침은 뽑는다
+  for (const e of E) {
+    if (L.length >= st.rod) break;
+    const x = e.x, y = Math.min(H - 14, e.y + e.r * 0.5 + CLD.rdF); if (L.some((q) => within(q.x - x, q.y - y, CLD.rdS))) continue;
+    L.push({ x, y, t: S.t });
+  }
+}
+// 구름의 스킬이 매 스텝 하는 일: 먹구름·피뢰침, 흩어짐 → 모임 → 폭우
 function cloudTick(w, st, dt) {
   if (!w.cp) return;
-  const L = st.fog || st.acR || st.dpo ? cloudUnder(w, st, CLL) : CLL, gh = ghW(st);
-  if (!gh && (st.fog || st.acR)) for (const e of L) {   // 망령 블록과 이어진 무기는 부가 효과 없음
-    if (st.fog && !e.cr) slowOn(e, st, SX.fog, st.fog * bcc(e), 0.25);
-    if (st.acR) corrode(e, st.acR, dt, st, CLD.acF);
+  if (st.dk && w.dkQ > 0) dkTick(w, st, dt);
+  if (st.rod) rodTick(w, st, dt);
+  if (!st.scn && !st.dpo) return;
+  if (w.dpT > 0) { w.dpT -= dt; if (w.dpT <= 0) { w.dpT = 0; w.dpc = CLD.dpCd; if (st.fld2) floodGo(w, st); if (st.fog) fogGo(w, st); } return; }
+  if (w.gaT > 0) {                           // 모이는 중: 다 모였거나 시간이 다 되면
+    w.gaT -= dt; if (w.gaT > 0 && w.sc && w.sc.length) return;
+    w.gaT = 0; w.sc = null; w.dpc = CLD.dpCd; w.evA = 0;
+    if (st.dpo) { w.dpT = CLD.dpT; snd('rain'); } return;
   }
-  if (!st.dpo) return;
-  if (w.dpT > 0) { w.dpT -= dt; if (w.dpT <= 0) { w.dpT = 0; w.dpc = CLD.dpCd; if (st.fld2) floodGo(w, st); } return; }
   w.dpc = (w.dpc == null ? 3 : w.dpc) - dt;
-  if (w.dpc <= 0) { if (L.length) { w.dpT = CLD.dpT; snd('rain'); } else w.dpc = 0.2; }
+  if (w.dpc - (w.evA || 0) > 0) return;
+  let on = cloudUnder(w, st, CLL).length > 0; if (!on && w.sc) for (const q of w.sc) if (rainOn(q[0], q[1], scudR(st), 1, CLL).length) { on = true; break; }
+  if (!on) { w.dpc = (w.evA || 0) + 0.2; return; }
+  if (st.dmp && w.sc) for (const q of w.sc) dumpGo(q, st);
+  w.gaT = CLD.gaT;
+}
+// 물벼락 (T82f): 조각구름이 모이러 떠나기 직전 물을 통째로 쏟는다
+function dumpGo(q, st) {
+  const R = scudR(st) * CLD.dmR, L = rainOn(q[0], q[1], R, st.cap, []);
+  fx({ k: 'dump', d: 0.5, x: q[0], y: q[1], r: R, l: R * CLD.len, c: st.color, sd: rnd() }); snd('flood');
+  const g = grpM(st, L.length); for (const e of L) hit(e, st.dmg * st.dmp * g, st, true);
+}
+// 증발 (T82f): 구름이 쓰러뜨린 적 하나마다 다음 폭우를 앞당긴다. 폭우 한 번에 CLD.evM 초까지만 (끝없이 이어지지 않게). kill 에서 부른다
+function evapOn(e, st) {
+  const w = st.w; if (!w.cp || !((w.evA || 0) < CLD.evM)) return;
+  w.evA = Math.min(CLD.evM, (w.evA || 0) + st.evp);
+  fx({ k: 'steam', d: 0.8, x: e.x, y: e.y, r: e.r, x1: w.cp[0], y1: w.cp[1], c: st.color, sd: rnd() });
+}
+// 짙은 안개 (T82f): 폭우가 그친 비 기둥 자리에 남는다. 처음 들어온 적은 길을 잃고 거꾸로 걷는다 (둔화 아님, 보스 절반, 누적 제어 내성: 걷는 시간과 되돌아간 거리를 함께 쌓는다)
+function fogGo(w, st) {
+  const R = st.blast * CLD.dpR * CLD.fgR, p = { kind: 'fog', wk: w, x: w.cp[0], y: w.cp[1], r: R, l: R * CLD.len, t: CLD.fgT, d: CLD.fgT, st, c: st.color, sd: rnd() };
+  hide(p, 'hs', new Set()); S.pools.push(p);
+}
+function fogTick(p) {
+  if (ghW(p.st)) return;
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const e = S.enemies[i]; if (e.cr || p.hs.has(e) || !cloudIn(e, p.x, p.y, p.r)) continue;
+    p.hs.add(e); const t = p.st.fog * bcc(e) * chRes() * ccMul(e); if (!(t > 0.05)) continue;
+    hide(e, 'cc', e.cc + 2 * t); e.rvT = Math.max(e.rvT || 0, t);
+  }
 }
 // 홍수: 폭우가 그친 자리(비 기둥의 아래 끝)에서 물결이 위로 밀려 올라가며 닿은 적을 한 번씩 때리고 쓸고 간다
 function floodGo(w, st) {
-  const R = st.blast * CLD.dpR, p = { kind: 'flood', wk: w, x: w.cp[0], y: Math.min(H, w.cp[1] + R * CLD.len + 14), w: R, t: 99, dmg: st.dmg * st.fld2, st, c: st.color, ac: st.acR ? 1 : 0, n: 0, sd: rnd() };
+  const R = st.blast * CLD.dpR, p = { kind: 'flood', wk: w, x: w.cp[0], y: Math.min(H, w.cp[1] + R * CLD.len + 14), w: R, t: 99, dmg: st.dmg * st.fld2, st, c: st.color, n: 0, sd: rnd() };
   hide(p, 'hs', new Set()); S.pools.push(p); snd('flood');
 }
 function floodTick(p, dt) {
@@ -4252,7 +4359,6 @@ function floodTick(p, dt) {
     const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0 || p.hs.has(e) || Math.abs(e.x - p.x) > p.w + e.r * 0.4 || e.y > y0 + e.r * 0.5 || e.y < p.y - e.r * 0.5) continue;
     p.hs.add(e); p.n++; hit(e, p.dmg, st, true);
     if (e.dead || e.cr || ghW(st)) continue;
-    if (st.acR) corrAdd(e, 1, st.acR, st);
     pushE(e, CLD.flK, CLD.flV);
   }
   p.t = p.y < -30 ? 0 : 99;
@@ -4263,17 +4369,21 @@ function pushE(e, k, v) { const d = k * bcc(e) * chRes() * ccMul(e); hide(e, 'cc
 /* ---------- 전기장, 전기 줄, 구전 ---------- */
 // 저장되지 않는 참조
 function hide(o, k, v) { Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false }); }
-// 벼락 한 줄기 (구름): 피해, 연출, 전기장, 피뢰침, 천둥. from: 구름 자리 [x, y]
-function strike(w, e, st, from) {
-  const x = e.x, y = e.y, m = st.rod && e.rdT > S.t ? 1 + st.rod : 1, gh = ghW(st);
-  hit(e, st.dmg * CLD.th * m, st);
-  if (st.rod && !gh && !e.dead) { e.rdT = S.t + CLD.rdT; }   // 피뢰침: 다음 벼락을 더 아프게
-  fx({ k: 'thunder', d: 0.36, x, y, x0: from[0] + (rnd() - 0.5) * st.blast * 0.7, y0: from[1] + 8, c: st.color, cl: 1, rd: m > 1 ? 1 : 0, w: st.dk ? 1 : 0 });
+// 벼락 한 줄기 (구름): 피해, 연출, 전기장, 천둥. from: 구름 자리 [x, y], m: 피해 (공격력의 배)
+function strike(w, e, st, from, m) {
+  const x = e.x, y = e.y;
+  hit(e, st.dmg * m, st); boltAt(w, x, y, st, from, 0);
+}
+// 벼락이 (x, y) 에 떨어진 뒤의 일: 연출, 전기장, 천둥 (적에게든 피뢰침에든 같다). rd: 피뢰침
+function boltAt(w, x, y, st, from, rd) {
+  fx({ k: 'thunder', d: 0.36, x, y, x0: from[0] + (rnd() - 0.5) * st.blast * 0.7, y0: from[1] + 8, c: st.color, cl: 1, rd, w: st.dk ? 1 : 0 });
   snd('thunder');
-  if (st.efD) S.pools.push({ kind: 'efield', wk: w, x, y, r: CLD.efR * (1 + st.areaPct), t: CLD.efT, d: CLD.efT, dps: st.dmg * st.efD, st, c: st.color, sd: rnd() });
-  if (st.clp && !gh) {                       // 천둥: 떨어진 자리 둘레의 적이 잠깐 기절
+  if (st.efD) {                              // 먹구름이면 거의 같은 자리의 것은 옮기고 시간만 새로 (같은 무기의 것은 어차피 한 번만 때린다. 쏟을 때 수십 개가 쌓이지 않게)
+    const o = st.dk && S.pools.find((q) => q.kind === 'efield' && q.wk === w && within(q.x - x, q.y - y, 16)); if (o) { o.x = x; o.y = y; o.t = CLD.efT; o.dps = st.dmg * st.efD; o.st = st; }
+    else S.pools.push({ kind: 'efield', wk: w, x, y, r: CLD.efR * (1 + st.areaPct), t: CLD.efT, d: CLD.efT, dps: st.dmg * st.efD, st, c: st.color, sd: rnd() }); }
+  if (st.clp && !ghW(st)) {                  // 천둥: 떨어진 자리 둘레의 적이 잠깐 기절
     const R = CLD.cpR * (1 + st.areaPct); fx({ k: 'clap', d: 0.42, x, y, r: R, c: st.color, sd: rnd() });
-    for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.cr && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) stunE(o, st.clp * bcc(o) * chRes(), false, srcK(st, SX.clap)); }
+    for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.cr && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) stunE(o, st.clp * (rd ? CLD.rdCp : 1) * bcc(o) * chRes(), false, srcK(st, SX.clap)); }
   }
 }
 // 같은 무기의 전기장, 줄, 구체는 (종류마다) 겹쳐도 적 하나에게 한 스텝에 한 번만 피해를 준다. 한 틱에 때리는 적은 최대 타격 수까지
@@ -4286,7 +4396,7 @@ function fieldTick(p, dt, seen) {
     if (!e.dead && e.y + e.r > 0 && within(dx, dy, p.r + e.r * 0.5) && !got.has(e)) list.push(e);
   }
   capPick(list, p.st.cap); const g = grpM(p.st, list.length);
-  for (let i = 0, n = list.length; i < n; i++) { const e = list[i]; got.add(e); if (p.cv && !ghW(p.st)) corrode(e, p.cv, dt, p.st); dot(e, p.dps * dt * g, p.st); }   // cv: 고인 물 (산성비)
+  for (let i = 0, n = list.length; i < n; i++) { const e = list[i]; got.add(e); dot(e, p.dps * dt * g, p.st); }
 }
 // 전기 줄: 연쇄된 두 적을 잇고 따라 움직인다 (적이 죽으면 그 자리에 남는다). 같은 두 적을 다시 이으면 시간만 새로. 무기마다 최대 ARC_MAX 개
 const ARC_MAX = 16, ARC_HW = 7;
@@ -4683,7 +4793,7 @@ function carryOver(t, x, y, pool, used, st) {
   }
 }
 // 부식 겹 (T10e): 웅덩이·비에 닿은 스텝마다 부른다 (같은 스텝에 여러 번 불려도 시간은 한 번만 센다). cv = 겹당 받는 피해 증가 (큰 쪽)
-// st: 건 무기 (약점 노출·급소 값을 적에 남긴다, 큰 쪽. T33l), f: 쌓이는 빠르기 배수 (산성비)
+// st: 건 무기 (약점 노출·급소 값을 적에 남긴다, 큰 쪽. T33l), f: 쌓이는 빠르기 배수
 function corrode(e, cv, dt, st, f) {
   if (st && (st.xp || st.vt)) corX(e, st);
   if (e.corS === S.t) { if (cv > e.corV) e.corV = cv; return; }
@@ -5133,7 +5243,7 @@ function skillStep(w, i, st, dt) {
       if (st.ws) { if (w.wsT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.wsT = Math.max(0, w.wsT - dt * twM(w)); if (!S.pipe && !(w.wsT > 0)) { if (!wsCast(w, i, st)) w.wsT = 0.25; } }
       break;
     }
-    case 'cloud': cloudTick(w, st, dt); break;   // 짙은 안개, 산성비, 폭우와 홍수 (T53c5)
+    case 'cloud': cloudTick(w, st, dt); break;   // 먹구름·피뢰침, 조각구름과 폭우의 차례 (T53c5, T82f)
     case 'mortar': {                         // 핵탄두 쿨타임. 대지진: MT.eqCd 초마다 (T33i)
       if (st.nkCd) {                         // 핵탄두 쿨타임, 다 차면 임계 질량이 쌓임 (도구는 차면 바로, 임계 질량이면 다 쌓인 뒤 씀)
         if (!(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) { if (w.nkT > 0) w.nkT = Math.max(0, w.nkT - dt * twM(w)); else if (st.cm) w.nkM = Math.min(MT.cmT, (w.nkM || 0) + dt * twM(w)); }
@@ -5983,7 +6093,7 @@ function step(dt) {
 
   // 화염 지대
   const aSeen = new Map();
-  let eSeen = null, rSeen = null, bSeen = null, nSeen = null, dvN = 0;   // 전기장, 줄, 구체, 고인 물 (종류마다 따로)
+  let eSeen = null, rSeen = null, bSeen = null, dvN = 0;   // 전기장, 줄, 구체 (종류마다 따로)
   for (const p of S.pools) {
     p.t -= dt;
     if (p.acid) { acidTick(p, dt, aSeen); continue; }
@@ -5993,7 +6103,7 @@ function step(dt) {
       case 'ball': ballTick(p, dt, bSeen || (bSeen = new Map())); if (p.st.devour) dvN++; continue;
       case 'dbm': dbmTick(p); continue;         // 드론의 폭탄 (T53c4)
       case 'dsp': dspTick(p); continue;         // 드론의 보급
-      case 'pud': fieldTick(p, dt, nSeen || (nSeen = new Map())); continue;   // 고인 물 (구름, T53c5)
+      case 'fog': fogTick(p); continue;         // 짙은 안개 (구름, T82f)
       case 'flood': floodTick(p, dt); continue;   // 홍수
       case 'cutl': cutTick(p); continue;        // 칼: 반 박자 뒤의 피해 (T53c3)
       case 'aft': aftTick(p); continue;         // 잔상
@@ -6099,7 +6209,8 @@ function step(dt) {
     if (e.slowT > 0) { sp *= 1 - e.slowPct; slowTick(e, dt); }
     if (bs.nearSlow && e.y > H * 0.75) sp *= 1 - bs.nearSlow * bcc(e) * chRes();
     if (S.fa && S.fa.sc.length) sp *= scareHold(e, dt);   // 허수아비 (T68e)
-    e.y += sp * H * dt;
+    if (e.rvT > 0) { e.rvT -= dt; e.y = Math.max(-e.r, e.y - Math.min(sp, e.speed) * H * dt); }   // 짙은 안개 (스콜, T82f): 길을 잃고 거꾸로 걷는 중
+    else e.y += sp * H * dt;
     if (e.y + e.r * 0.3 >= H) {
       e.dead = true;
       if (S.wallN > 0 && (!e.boss || rnd() < BOSS_PCT)) {   // 철벽 문장 (T18): 웨이브마다 처음 닿는 적 몇 마리의 피해를 막는다 (보스는 BOSS_PCT 확률, 못 막으면 횟수를 안 씀)
@@ -6901,7 +7012,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_N2, BALL_STUN, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_N2, BALL_STUN, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,

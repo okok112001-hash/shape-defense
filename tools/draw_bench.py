@@ -86,8 +86,8 @@ window.__game = {'''
             {flurry: 3, shade: 2, wound: 1, longtip: 3}, {flurry: 3, shade: 2, wound: 1, bdance: 3, longtip: 3}];   // 칼 (T77. 한붓 베기는 쿨타임마다 저절로)
           const DSK = [{addfl: 3, encirc: 2, volley: 1, kamikaze: 3, swoop: 3}, {bigbody: 3, tractor: 2, hangar: 1, bombrun: 3, supply: 3}, {addfl: 3, kamikaze: 3, swoop: 3},
             {bigbody: 3, tractor: 2, hangar: 1}, {addfl: 3, encirc: 2, volley: 1}];   // 드론 (T53c4)
-          const CSK = [{thunderb: 3, efield: 2, darkcl: 1, lrod: 3, clap: 3}, {rainb: 3, downpour: 3, flood: 1, fog: 3, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, clap: 3},
-            {rainb: 3, downpour: 3, flood: 1, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, lrod: 3}];   // 구름 (T53c5)
+          const CSK = [{thunderb: 3, efield: 2, darkcl: 1, lrod: 3, clap: 3}, {scud: 3, downpour: 3, flood: 1, dump: 3, evap: 2}, {thunderb: 3, efield: 2, darkcl: 1, clap: 3},
+            {scud: 3, downpour: 3, murk: 1, dump: 3}, {thunderb: 3, efield: 2, darkcl: 1, lrod: 3}];   // 구름 (T53c5)
           const NSK = { drone: DSK, cloud: CSK, blade: KSK, acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
           if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
           if (team === 'blade' && Core.brReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.brReady(k) || (Core.hackReady && Core.hackReady(k))) (Core.brushTool ? Core.brushTool(k) : Core.brushCut(Core.brushAuto(), k)); }, 300);

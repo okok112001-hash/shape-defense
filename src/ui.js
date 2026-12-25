@@ -2494,11 +2494,12 @@ const SKICON = {
   strongac: `<path d="M12 2.2c3.6 4.6 6.6 8.3 6.6 12.2a6.6 6.6 0 0 1-13.2 0c0-3.9 3-7.6 6.6-12.2z" ${SOFT}/><path d="M8.8 14.2l3.2-2.6 3.2 2.6M8.8 17.8l3.2-2.6 3.2 2.6" stroke-width="2"/>`,   // 강한 산: 겹마다 세지는 방울 (T33l-그림)
   dsvb: `<path d="M12 2.5c3 4 5 6.6 5 9.3a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9.3z" ${SOFT}/><path d="M3 20.5c2.5-1.6 5.5-1.6 9 0s6.5 1.6 9 0"/>`,
   wangsu: `<path d="M12 8.2c2.9 3.6 5.2 6.2 5.2 9.1a5.2 5.2 0 0 1-10.4 0c0-2.9 2.3-5.5 5.2-9.1z" ${SOFT}/><path d="M8.3 6.4L7.5 2.3l2.4 1.8L12 1.1l2.1 3 2.4-1.8-.8 4.1z" ${SOFT}/><circle cx="3.9" cy="12.6" r="1.5" ${FILL}/><circle cx="20.1" cy="12.6" r="1.5" ${FILL}/><circle cx="3.2" cy="18.6" r="1.05" ${FILL}/><circle cx="20.8" cy="18.6" r="1.05" ${FILL}/>`,   // 왕수: 왕관 쓴 산 방울과 흩어지는 방울 (T33l-그림)
-  rainb: `<path d="M6 10.5a3.5 3.5 0 0 1 .5-7 4.8 4.8 0 0 1 9-.5 3.8 3.8 0 0 1 2.5 7.5z" ${SOFT}/><path d="M7.5 14l-1 2.5M12 14l-1 2.5M16.5 14l-1 2.5M9.5 19l-1 2.5M14 19l-1 2.5"/>`,
+  scud: `<path d="M6.500 9.500a3 3 0 0 1 .4-6 4.600 4.600 0 0 1 8.700-.4 3.300 3.300 0 0 1 2.200 6.400z" ${SOFT}/><path d="M3.300 18a1.900 1.900 0 0 1 .2-3.800 2.900 2.900 0 0 1 5.400-.2 2.100 2.100 0 0 1 .6 4zM15.300 18a1.900 1.900 0 0 1 .2-3.800 2.900 2.900 0 0 1 5.400-.2 2.100 2.100 0 0 1 .6 4z" ${SOFT}/><path d="M4.800 20l-.8 2.200M8 20l-.8 2.200M16.800 20l-.8 2.200M20 20l-.8 2.200M10.700 12l1.300-1.300 1.300 1.300"/>`,   // 조각구름 (T82f)
   downpour: `<path d="M6 9.500a3.300 3.300 0 0 1 .5-6.600 4.800 4.800 0 0 1 9-.5 3.700 3.700 0 0 1 2.500 7.100z" ${SOFT}/><path d="M7 12.500L4.500 19M11 12.500L8 20.500M15 12.500L12 20.500M19 12.500L16.500 19" stroke-width="2.100"/><path d="M2.500 22.500h19" stroke-opacity=".6"/>`,   // 폭우: 굵은 빗줄기 (T53c5)
   flood: `<path d="M2 21.500v-6c2.500-5.500 5.500-6.500 9-4.500 1.800 1 3.400.8 4.500-.7-3 .2-3.800-2.300-1.700-3.600 3.400-2 8.200 1.300 8.200 7.300v7.500z" ${SOFT}/><path d="M5 18.500c2-1.600 4-1.600 6 0s4 1.600 6 0"/><path d="M12 5V1.500M10 3.300l2-2 2 2"/>`,   // 홍수: 위로 밀려가는 물결
-  fog: `<path d="M6 9.500a3.300 3.300 0 0 1 .5-6.600 4.800 4.800 0 0 1 9-.5 3.700 3.700 0 0 1 2.500 7.100z" ${SOFT}/><path d="M2.500 13.500h12M17.500 13.500h4M5 17.500h15M2.500 21.500h7M12.500 21.500h7.500"/>`,   // 짙은 안개
-  puddle: `<path d="M12 1.500c2 2.700 3.200 4.300 3.200 6.100a3.200 3.200 0 0 1-6.400 0c0-1.800 1.200-3.400 3.200-6.100z" ${SOFT}/><path d="M2 17.500c0-2.500 3.800-3.200 7-3.700 4-.6 5.500.6 8 .6 2.800 0 5 1.200 5 3.300 0 2.900-4.500 4.300-10 4.300s-10-1.500-10-4.500z" ${SOFT}/><ellipse cx="12" cy="18" rx="4.500" ry="1.600"/>`,   // 고인 물
+  murk: `<path d="M6 9.500a3.300 3.300 0 0 1 .5-6.600 4.800 4.800 0 0 1 9-.5 3.700 3.700 0 0 1 2.500 7.100z" ${SOFT}/><path d="M2.500 13.500h12M17.500 13.500h4M5 17.500h15M2.500 21.500h7M12.500 21.500h7.500"/>`,   // 짙은 안개
+  dump: `<path d="M7 7.500a2.700 2.700 0 0 1 .4-5.300 4.300 4.300 0 0 1 8-.2 3 3 0 0 1 1.900 5.500z" ${SOFT}/><path d="M8.500 9.500h7l1.200 8.500H7.300z" ${FILL}/><path d="M2 20.500c2.500 2.200 5 2 10 2s7.500.2 10-2M5.500 17.500L3 15M18.500 17.500L21 15"/>`,   // 물벼락 (T82f)
+  evap: `<path d="M7 8.500a2.800 2.800 0 0 1 .4-5.500 4.300 4.300 0 0 1 8-.3 3.100 3.100 0 0 1 1.900 5.800z" ${SOFT}/><path d="M7 21.500c-2-2 2-3.500 0-5.500s1.500-3 .5-4.500M12 21.500c-2-2 2-3.500 0-5.500s1.500-3 .5-4.500M17 21.500c-2-2 2-3.500 0-5.500s1.500-3 .5-4.500"/>`,   // 증발 (T82f)
   stickac: `<path d="M12 2.2l4.5 2.6v5l-4.5 2.6-4.5-2.6v-5z" ${SOFT}/><ellipse cx="12" cy="19.8" rx="9.5" ry="2.6" ${SOFT}/><path d="M8.3 10.6c-.3 3.2-2.1 5.2-2.1 8.4M12 12.4c-.7 2.3.7 4.3 0 6.8M15.7 10.6c.3 3.2 2.1 5.2 2.1 8.4" stroke-width="1.5"/><circle cx="11.7" cy="15.4" r="1.2" ${FILL}/>`,   // 끈적한 산: 바닥에 늘어붙은 적 (T33l-그림)
   expose: `<path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8-7.5 9.8-4.3-1.8-7.5-5.2-7.5-9.8V5.5z" ${SOFT}/><path d="M13.4 9.3c1.7-.4 3 .9 2.7 2.6-.2 1.1.6 1.9-.3 2.8-1 1-2.4.2-3.4.4-1.5.2-2.6-1.1-2.2-2.6.3-1.2-.3-2.3 1-3 .7-.4 1.4-.1 2.2-.2z" ${FILL}/><path d="M12.8 4.6v2.2M12.8 17.3v2.2M6.4 12h2.2M17.4 12h2.2"/>`,   // 약점 노출: 산에 뚫린 갑옷 구멍을 겨눔 (T33l-그림)
   vital: `<path d="M12 20.8s-8.2-4.9-8.2-10.6A4.4 4.4 0 0 1 12 7.8a4.4 4.4 0 0 1 8.2 2.4c0 5.7-8.2 10.6-8.2 10.6z" ${SOFT}/><path d="M12 9.6l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1z" ${FILL}/><path d="M4.5 2.8v3M3 4.3h3M19.5 2.8v3M18 4.3h3" stroke-width="1.5"/>`,   // 급소: 심장의 치명타 반짝임 (T33l-그림)
@@ -2697,8 +2698,8 @@ const SK_BRD = {
   'blade:난무': '한 적을 쉬지 않고 잘게 벱니다. 그림자 칼이 맞은편에서 함께 벱니다.',
   'drone:편대': '날쌘 드론 여럿이 저마다 적을 쫓습니다. 한 적을 둘러싸거나, 지원 드론을 불러 함께 쏩니다.',
   'drone:모함': '크고 느린 드론이 큰 탄을 쏩니다. 작은 드론을 내보내고, 옆 무기에 보급을 떨어뜨립니다.',
-  'cloud:폭풍': '구름이 벼락을 떨어뜨리고, 그 자리에 전기장이 남습니다. 끝에는 먹구름이 되어 벼락이 잦아집니다.',
-  'cloud:궂은 날씨': '산성비로 적을 모든 무기에 약하게 만듭니다. 폭우가 그치면 불어난 물이 적을 밀어냅니다.',
+  'cloud:폭풍': '구름이 벼락을 떨어뜨리고, 그 자리에 전기장이 남습니다. 비를 뿌릴수록 검게 자란 먹구름은 벼락을 한꺼번에 쏟습니다.',
+  'cloud:궂은 날씨': '작은 구름들이 흩어져 전장 곳곳을 적십니다. 때가 되면 한데 모여 폭우를 쏟아붓고, 다시 흩어집니다.',
 };
 // 택일 확인 (T33a, 사용자 결정): 택일 묶음의 노드에 처음 찍을 때 다른 쪽을 못 찍게 된다고 한 번 더 묻는다
 function skAltIds(w, id) {
@@ -8229,54 +8230,63 @@ function cloudPath(x, y, w, h, sd) {
   arc(A, P[0], 0.45); ctx.closePath();
 }
 const cloudOn = (w) => { const P = C.S.prep; return !w.off && (!P || (P.phase === 'wave' && !(P.rdy > 0))); };
-const cloudCol = (st) => { const c = seenCol(st.color); return st.acR && !(st.w && st.w.gz) ? VX.lerp(c, C.WEAPONS.acid.color, 0.6) : c; };   // 산성비면 빗물이 산성 초록
-function cloudUi(w, st) {   // 화면에서만 쓰는 부드러운 값: 비 세기 r, 폭우 b, 꺼짐 o, 먹구름 속 번쩍 f
+function cloudUi(w, st) {   // 화면에서만 쓰는 부드러운 값: 비 세기 r, 폭우 b, 꺼짐 o, 먹구름이 자란 정도 g, 먹구름 속 번쩍 f
   const u = VX.ui(w), dt = VX.dt || 0, on = cloudOn(w), k = (a, b, v) => a + (b - a) * Math.min(1, dt * v);
-  if (u.r == null) { u.r = 0; u.b = 0; u.o = on ? 0 : 1; u.f = 0; u.nn = w.n; u.nT = -9; }
+  if (u.r == null) { u.r = 0; u.b = 0; u.g = 0; u.o = on ? 0 : 1; u.f = 0; u.nn = w.n; u.nT = -9; }
   if (w.n !== u.nn) { u.nn = w.n; u.nT = C.S.t; }
-  u.r = k(u.r, !on ? 0 : C.S.t - u.nT < 0.9 ? 1 : 0.4, on ? 5 : 9); u.b = k(u.b, on && w.dpT > 0 ? 1 : 0, 4); u.o = k(u.o, w.off && C.S.prep && C.S.prep.phase === 'wave' ? 1 : 0, 6);
+  u.r = k(u.r, !on ? 0 : C.S.t - u.nT < 0.9 ? 1 : 0.4, on ? 5 : 9); u.b = k(u.b, on && w.dpT > 0 ? 1 : 0, 4); u.g = k(u.g, st.dk ? C.cloudG(w) : 0, 7); u.o = k(u.o, w.off && C.S.prep && C.S.prep.phase === 'wave' ? 1 : 0, 6);
   u.f = Math.max(0, u.f - dt * 3.2); if (st.th) for (const f of C.S.fx) if (f.k === 'thunder' && f.d - f.t < 0.06 && Math.abs(f.x0 - w.cp[0]) < st.blast && Math.abs(f.y0 - w.cp[1] - 8) < 6) u.f = 1;
   return u;
 }
+const cloudRu = (st, u) => st.blast * (1 + (C.CLD.dpR - 1) * u.b) * (1 + C.CLD.dkR * u.g);
 function drawCloudGr(w) {   // 비가 닿는 바닥: 옅게 젖은 자리
-  if (!w.cp) return; const st = C.stats(w), u = cloudUi(w, st), R = st.blast * (1 + (C.CLD.dpR - 1) * u.b), L = R * C.CLD.len; if (u.r < 0.03) return;
-  ctx.beginPath(); ctx.ellipse(w.cp[0], w.cp[1] + L * 0.58, R, L * 0.4, 0, 0, TAU); ctx.fillStyle = rgba(cloudCol(st), (VX.light ? 0.1 : 0.085) * u.r * (1 + 0.6 * u.b)); ctx.fill();
+  if (!w.cp) return; const st = C.stats(w), u = cloudUi(w, st); if (u.r < 0.03) return;
+  const wet = (x, y, R, a) => { const L = R * C.CLD.len; ctx.beginPath(); ctx.ellipse(x, y + L * 0.58, R, L * 0.4, 0, 0, TAU); ctx.fillStyle = rgba(seenCol(st.color), (VX.light ? 0.1 : 0.085) * a); ctx.fill(); };
+  wet(w.cp[0], w.cp[1], cloudRu(st, u), u.r * (1 + 0.6 * u.b)); if (w.sc && !(w.gaT > 0)) for (const q of w.sc) wet(q[0], q[1], C.scudR(st), u.r * 0.8);
+}
+// 빗줄기: 몸 아래에서 비스듬히. b 폭우면 굵고 길고 빽빽하게. a 짙은 정도
+function cloudRain(x, y, R, L, c, sd, b, a, mn) {
+  const t = VX.t, Lt = VX.light, n = Math.round(19 * Math.max(mn || 0, R / 62) * (1 + 0.8 * b)), sl = 0.16; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const h1 = hash(sd + i * 3.7), h2 = hash(sd + i * 7.1), v = (270 + 130 * h2) * (1 + 0.5 * b), tt = t * v / L + h2 * 3, ph = tt - Math.floor(tt), len = (8 + 8 * h1) * (1 + 0.8 * b), yy = y + 12 + (L - 14) * ph;
+    const xx = x + ((h1 * 7.31 + Math.floor(tt) * 0.37) % 1 * 2 - 1) * R * 0.92 + (0.5 - ph) * L * sl * 0.5, e = Math.min(len, y + L - yy); if (e < 2) continue;
+    ctx.moveTo(xx, yy); ctx.lineTo(xx - e * sl, yy + e);
+  }
+  ctx.lineWidth = 1.7 + 0.7 * b; ctx.strokeStyle = rgba(Lt ? VX.mix(c, -0.12) : VX.mix(c, 0.25), (Lt ? 0.72 : 0.62) * a); ctx.stroke();
+  ctx.lineCap = 'butt'; if (mn) return;       // 조각구름은 여기까지 (그리기 비용)
+  ctx.beginPath();                            // 바닥에 떨어져 번지는 물결
+  for (let i = 0; i < 4 + Math.round(3 * b); i++) { const tt = t * (2 + 0.6 * hash(sd + i)) + i * 0.41, cy = Math.floor(tt), ph = tt - cy, r = 2 + 6 * VX.ease(ph, 2), xx = x + (hash(cy * 1.3 + i + sd) * 2 - 1) * R * 0.8, yy = y + L * (0.4 + 0.55 * hash(cy * 2.9 + i * 5 + sd)); if (ph > 0.85) continue; ctx.moveTo(xx + r, yy); ctx.ellipse(xx, yy, r, r * 0.38, 0, 0, TAU); }
+  ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, 0.5 * a); ctx.stroke();
+}
+// 구름 몸: 옅은 면 + 아래쪽 그늘 + 윤곽. 아래의 적이 비쳐 보이게 반투명. dk 검은 정도 0~1, inn 속에 그릴 것
+function cloudBody(x, y, W0, H0, sd, col, dk, a, lw, inn) {
+  const Lt = VX.light, base = Lt ? VX.mix(col, 0.62 - 1.3 * dk) : VX.mix(col, -0.12 - 0.6 * dk), sh = Lt ? VX.mix(col, 0.12 - 0.85 * dk) : VX.mix(col, -0.45 - 0.35 * dk), ln = Lt ? VX.mix(col, -0.35 * dk) : VX.mix(col, 0.2 - 0.25 * dk);
+  cloudPath(x, y, W0, H0, sd); ctx.fillStyle = rgba(base, ((Lt ? 0.5 : 0.46) + 0.3 * dk) * a); ctx.fill();
+  if (inn === false) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = rgba(ln, 0.9 * a); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y + H0 * 0.12, W0 * 0.72, H0 * 0.16, 0, 0, TAU); ctx.fillStyle = rgba(sh, 0.3 * a); ctx.fill(); return; }   // 조각구름: 가볍게
+  ctx.save(); ctx.clip();
+  ctx.beginPath(); ctx.moveTo(x - W0 * 1.3, y + H0); ctx.lineTo(x - W0 * 1.3, y - H0 * 0.02); ctx.quadraticCurveTo(x - W0 * 0.5, y + H0 * 0.2, x, y); ctx.quadraticCurveTo(x + W0 * 0.5, y - H0 * 0.22, x + W0 * 1.3, y - H0 * 0.12); ctx.lineTo(x + W0 * 1.3, y + H0); ctx.closePath(); ctx.fillStyle = rgba(sh, (0.32 + 0.25 * dk) * a); ctx.fill();
+  if (inn) inn();
+  ctx.restore();
+  cloudPath(x, y, W0, H0, sd); ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = rgba(ln, 0.9 * a); ctx.stroke();
 }
 function drawCloudW(k, w) {
   if (!w.cp) return;
-  const st = C.stats(w), u = cloudUi(w, st), t = VX.t, Lt = VX.light, col = seenCol(st.color), rc = cloudCol(st), sd = u.sd * 40, R = st.blast * (1 + (C.CLD.dpR - 1) * u.b), L = R * C.CLD.len, x = w.cp[0], y = w.cp[1] + (RM.matches ? 0 : Math.sin(t * 1.3 + sd) * 2.5), dk = st.dk ? 1 : st.th ? 0.45 : 0.25 * u.b;
-  if (st.fog && u.r > 0.05) for (let i = 0; i < 5; i++) {   // 짙은 안개: 양 끝이 가는 띠들이 층층이 엇갈려 흐른다
-    const h = hash(sd + i * 3.1), s = i % 2 ? 1 : -1, xx = x + s * Math.sin(t * (0.45 + 0.2 * h) + i * 1.9) * R * 0.34, yy = y + L * (0.26 + 0.165 * i) + Math.sin(t * 0.8 + i * 2.3) * 2, w2 = R * (0.72 + 0.34 * h), h2 = 6.5 + 3.5 * h, fc = Lt ? VX.mix(col, 0.5) : VX.mix(col, 0.15);
-    ctx.beginPath(); ctx.moveTo(xx - w2, yy + s * 2); ctx.bezierCurveTo(xx - w2 * 0.45, yy - h2 * 1.5, xx + w2 * 0.35, yy - h2 * 0.9, xx + w2, yy - s * 2); ctx.bezierCurveTo(xx + w2 * 0.4, yy + h2 * 1.3, xx - w2 * 0.4, yy + h2, xx - w2, yy + s * 2); ctx.closePath();
-    ctx.fillStyle = rgba(fc, (Lt ? 0.5 : 0.36) * u.r); ctx.fill();
+  const st = C.stats(w), u = cloudUi(w, st), t = VX.t, Lt = VX.light, col = seenCol(st.color), sd = u.sd * 40, R = cloudRu(st, u), L = R * C.CLD.len, bob = (i) => (RM.matches ? 0 : Math.sin(t * 1.3 + sd + i * 2.1) * 2.5), x = w.cp[0], y = w.cp[1] + bob(0), a = 1 - 0.45 * u.o, lw = st.evo ? 2.4 : 2;
+  const dk = Math.max(st.dk ? 0.15 + 0.85 * u.g : st.th ? 0.18 : 0, 0.22 * u.b);
+  if (w.sc) for (let i = 0; i < w.sc.length; i++) {   // 조각구름 (T82f): 작은 구름. 모이러 갈 때는 비를 그치고 큰 구름으로 빨려 간다
+    const q = w.sc[i], r = C.scudR(st), yy = q[1] + bob(i + 1); if (!(w.gaT > 0) && u.r > 0.03) cloudRain(q[0], yy, r, r * C.CLD.len, col, sd + 7 + i * 11, 0, 0.9 * u.r, 0.5);
+    cloudBody(q[0], yy, r * 1.05, r * 0.6, sd + 5 + i * 3.3, col, 0, a, lw * 0.85, false);
   }
-  if (u.r > 0.03) {                           // 빗줄기: 몸 아래에서 비스듬히. 폭우면 굵고 길고 빽빽하게
-    const n = Math.round(19 * R / 62 * (1 + 0.8 * u.b)), sl = 0.16; ctx.lineCap = 'round'; ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      const h1 = hash(sd + i * 3.7), h2 = hash(sd + i * 7.1), v = (270 + 130 * h2) * (1 + 0.5 * u.b), tt = t * v / L + h2 * 3, ph = tt - Math.floor(tt), len = (8 + 8 * h1) * (1 + 0.8 * u.b), yy = y + 12 + (L - 14) * ph;
-      const xx = x + ((h1 * 7.31 + Math.floor(tt) * 0.37) % 1 * 2 - 1) * R * 0.92 + (0.5 - ph) * L * sl * 0.5, e = Math.min(len, y + L - yy); if (e < 2) continue;
-      ctx.moveTo(xx, yy); ctx.lineTo(xx - e * sl, yy + e);
-    }
-    ctx.lineWidth = 1.7 + 0.7 * u.b; ctx.strokeStyle = rgba(Lt ? VX.mix(rc, -0.12) : VX.mix(rc, 0.25), (Lt ? 0.72 : 0.62) * u.r); ctx.stroke();
-    ctx.beginPath();                          // 바닥에 떨어져 번지는 물결
-    for (let i = 0; i < 4 + Math.round(3 * u.b); i++) { const tt = t * (2 + 0.6 * hash(sd + i)) + i * 0.41, cy = Math.floor(tt), ph = tt - cy, r = 2 + 6 * VX.ease(ph, 2), xx = x + (hash(cy * 1.3 + i + sd) * 2 - 1) * R * 0.8, yy = y + L * (0.4 + 0.55 * hash(cy * 2.9 + i * 5 + sd)); if (ph > 0.85) continue; ctx.moveTo(xx + r, yy); ctx.ellipse(xx, yy, r, r * 0.38, 0, 0, TAU); }
-    ctx.lineWidth = 1; ctx.strokeStyle = rgba(rc, 0.5 * u.r); ctx.stroke(); ctx.lineCap = 'butt';
-  }
-  // 몸: 옅은 면 + 아래쪽 그늘 + 윤곽. 아래의 적이 비쳐 보이게 반투명
-  const W0 = R * 1.02, H0 = R * 0.52, a = (1 - 0.45 * u.o), base = Lt ? VX.mix(col, 0.62 - 0.5 * dk) : VX.mix(col, -0.12 - 0.42 * dk), sh = Lt ? VX.mix(col, 0.12 - 0.35 * dk) : VX.mix(col, -0.45 - 0.25 * dk);
-  cloudPath(x, y, W0, H0, sd); ctx.fillStyle = rgba(base, (Lt ? 0.5 : 0.46) * a); ctx.fill();
-  ctx.save(); ctx.clip();
-  ctx.beginPath(); ctx.moveTo(x - W0 * 1.3, y + H0); ctx.lineTo(x - W0 * 1.3, y - H0 * 0.02); ctx.quadraticCurveTo(x - W0 * 0.5, y + H0 * 0.2, x, y); ctx.quadraticCurveTo(x + W0 * 0.5, y - H0 * 0.22, x + W0 * 1.3, y - H0 * 0.12); ctx.lineTo(x + W0 * 1.3, y + H0); ctx.closePath(); ctx.fillStyle = rgba(sh, 0.32 * a); ctx.fill();
-  if (st.th) {                                // 폭풍: 속에서 가끔 번쩍이고, 벼락이 나갈 때 크게 밝아진다
-    const c = Math.floor(t * 5), am = u.r > 0.2 && hash(c * 1.3 + sd) > 0.8 ? 0.3 : 0, f = Math.max(u.f, am * (0.6 + 0.4 * dk));
+  if (u.r > 0.03) cloudRain(x, y, R, L, col, sd, Math.max(u.b, 0.5 * u.g), u.r);
+  const W0 = R * 1.02, H0 = R * (0.52 + 0.16 * u.g);
+  cloudBody(x, y, W0, H0, sd, col, dk, a, lw, st.th ? () => {   // 폭풍: 속에서 가끔 번쩍이고(자랄수록 자주), 벼락이 나갈 때 크게 밝아진다
+    const c = Math.floor(t * 5), am = u.r > 0.2 && hash(c * 1.3 + sd) > 0.8 - 0.35 * u.g ? 0.3 : 0, f = Math.max(u.f, am * (0.6 + 0.4 * dk));
     if (f > 0.02) { VX.add(); VX.glow(x + (hash(c + sd) - 0.5) * W0 * (u.f > 0.1 ? 0.2 : 0.9), y - H0 * 0.1, W0 * (0.55 + 0.5 * u.f), Lt ? '#ffffff' : VX.mix(col, 0.5), 0.9 * f, H0 * (0.8 + 0.4 * u.f)); VX.norm(); }
-  }
-  ctx.restore();
-  cloudPath(x, y, W0, H0, sd); ctx.lineJoin = 'round'; ctx.lineWidth = st.evo ? 2.4 : 2; ctx.strokeStyle = rgba(Lt ? col : VX.mix(col, st.dk ? 0 : 0.2), 0.9 * a); ctx.stroke();
+  } : null);
 }
 // 비에 맞은 자리: 몸 위에서 튀는 물방울 왕관 (맞은 적을 한 번에 그린다)
 function drawDrops(f, p) {
-  const q = 1 - p, e = VX.ease(q, 2), c = f.ac ? VX.lerp(seenCol(f.c), C.WEAPONS.acid.color, 0.6) : seenCol(f.c); ctx.beginPath();
+  const q = 1 - p, e = VX.ease(q, 2), c = seenCol(f.c); ctx.beginPath();
   f.pt.forEach(([x, y, r], i) => {
     const s = Math.min(1.5, 0.75 + r / 45) * (f.big ? 1.4 : 1), x0 = x + (hash(f.sd * 31 + i) - 0.5) * r * 0.9, y0 = y - r * 0.45;
     for (let j = 0; j < 3; j++) { const a = -Math.PI / 2 + (j - 1) * 0.85 + (hash(f.sd * 17 + i * 3 + j) - 0.5) * 0.5, d0 = (3 + 9 * e) * s, d1 = d0 + 5 * p * s; ctx.moveTo(x0 + Math.cos(a) * d0, y0 + Math.sin(a) * d0 + 7 * q * q); ctx.lineTo(x0 + Math.cos(a) * d1, y0 + Math.sin(a) * d1 + 7 * q * q); }
@@ -8291,26 +8301,45 @@ function drawClap(f, p) {
   for (let i = 0; i < 9; i++) { const h = hash(f.sd * 41 + i * 2.3), a = (i + 0.7 * h) / 9 * TAU, d = f.r * (0.3 + 0.62 * VX.ease(q, 2.2)) * (0.85 + 0.25 * h), l = (4 + 8 * h) * p; ctx.moveTo(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d); ctx.lineTo(f.x + Math.cos(a + 0.12) * (d + l), f.y + Math.sin(a + 0.12) * (d + l)); }
   ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(c, 0.8 * p); ctx.stroke(); ctx.lineCap = 'butt';
 }
-// 피뢰침: 다음 벼락이 더 아픈 적의 머리에 선 작은 침. 끝에서 잔번개가 튄다
-function drawRod(e) {
-  const k = Math.min(1, (e.rdT - C.S.t) * 2), L = VX.light, col = C.WEAPONS.cloud.color, c = L ? VX.mix(col, -0.35) : VX.mix(col, 0.55), h = 8 + e.r * 0.16, x = e.x + e.r * 0.3, y = e.y - e.r * 0.82;
-  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.lineTo(x, y - h); ctx.lineWidth = 2; ctx.strokeStyle = rgba(c, 0.95 * k); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - h, 2.3, 0, TAU); ctx.fillStyle = rgba(c, k); ctx.fill();
-  const n = Math.floor(VX.t * 8 + e.x), g = hash(n * 1.7); if (g > 0.35) { const s = g > 0.67 ? 1 : -1; ctx.beginPath(); ctx.moveTo(x + s * 3, y - h - 1); ctx.lineTo(x + s * 6, y - h - 4); ctx.lineTo(x + s * 6.5, y - h); ctx.lineTo(x + s * 10, y - h - 3 + 4 * g); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(c, 0.9 * k); ctx.stroke(); }
-  ctx.lineCap = 'butt';
+// 피뢰침 (T82f): 기지 앞 땅에 박힌 침. 박힐 때 위에서 떨어지고, 끝의 공에서 잔번개가 튄다. 둘레의 옅은 고리 = 벼락이 닿는 넓이
+function drawRod(q, st) {
+  const L = VX.light, u = VX.ui(q), col = C.WEAPONS.cloud.color, c = L ? VX.mix(col, -0.45) : VX.mix(col, 0.55), k = Math.min(1, Math.max(0, C.S.t - q.t) / 0.16), x = q.x, y = q.y - (1 - k) * 46, h = 34, R = C.CLD.rdR * (1 + st.areaPct);
+  ctx.beginPath(); ctx.ellipse(x, q.y, R * k, R * 0.42 * k, 0, 0, TAU); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(c, 0.4 * k); ctx.stroke(); ctx.fillStyle = rgba(c, 0.07 * k); ctx.fill();
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 7, y + 3); ctx.lineTo(x, y - 9); ctx.lineTo(x + 7, y + 3); ctx.closePath(); ctx.fillStyle = rgba(c, 0.5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.lineTo(x, y - h); ctx.lineWidth = 3; ctx.strokeStyle = rgba(c, 1); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - h - 3, 4.2, 0, TAU); ctx.fillStyle = rgba(c, 1); ctx.fill();
+  const n = Math.floor(VX.t * 8 + u.sd * 9), g = hash(n * 1.7 + u.sd); if (g > 0.35 && k >= 1) { const s = g > 0.67 ? 1 : -1, z = y - h - 3; ctx.beginPath(); ctx.moveTo(x + s * 5, z); ctx.lineTo(x + s * 9, z - 5); ctx.lineTo(x + s * 10, z); ctx.lineTo(x + s * 15, z - 4 + 6 * g); ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(c, 0.9); ctx.stroke(); }
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
-// 고인 물: 가장자리가 고르지 않은 얕은 웅덩이가 번졌다가 마른다. 안에서 물결이 퍼진다
-function drawPud(p) {
-  const L = VX.light, c = p.cv ? VX.lerp(seenCol(p.c), C.WEAPONS.acid.color, 0.6) : seenCol(p.c), age = p.d - p.t, al = Math.min(1, p.t / 0.8), R = p.r * (0.3 + 0.7 * VX.ease(Math.min(1, age / 0.45), 2)) * (0.72 + 0.28 * al), n = 11;
-  for (let k = 0; k < n; k++) { const a = k * TAU / n, rr = R * (1 + 0.26 * (hash(p.sd * 40 + k * 1.7) - 0.5) + (RM.matches ? 0 : 0.03 * Math.sin(VX.t * 2.4 + k * 1.9))); PPX[k] = p.x + Math.cos(a) * rr; PPY[k] = p.y + Math.sin(a) * rr * 0.86; }
-  ctx.beginPath(); ctx.moveTo((PPX[n - 1] + PPX[0]) / 2, (PPY[n - 1] + PPY[0]) / 2); for (let k = 0; k < n; k++) { const j = (k + 1) % n; ctx.quadraticCurveTo(PPX[k], PPY[k], (PPX[k] + PPX[j]) / 2, (PPY[k] + PPY[j]) / 2); } ctx.closePath();
-  ctx.fillStyle = rgba(c, (L ? 0.26 : 0.22) * al); ctx.fill(); ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(c, 0.62 * al); ctx.stroke();
-  if (RM.matches) return; ctx.beginPath();
-  for (let i = 0; i < 2; i++) { const tt = VX.t * 1.25 + i * 0.53 + p.sd, cy = Math.floor(tt), ph = tt - cy, r = 2 + R * 0.34 * VX.ease(ph, 2), xx = p.x + (hash(cy * 1.3 + i + p.sd) - 0.5) * R * 0.8, yy = p.y + (hash(cy * 2.7 + i + p.sd) - 0.5) * R * 0.6; if (ph < 0.8) { ctx.moveTo(xx + r, yy); ctx.ellipse(xx, yy, r, r * 0.5, 0, 0, TAU); } }
-  ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(c, -0.2) : VX.mix(c, 0.4), 0.55 * al); ctx.stroke();
+// 짙은 안개 (T82f): 폭우가 그친 비 기둥 자리에 층층이 엇갈려 흐르는 띠 (양 끝이 가늘다)
+function drawFog(p) {
+  const L = VX.light, col = seenCol(p.c), a = Math.min(1, p.t / 0.9, (p.d - p.t) / 0.4 + 0.15), t = RM.matches ? 0 : VX.t, R = p.r, n = 8;
+  for (let i = 0; i < n; i++) {
+    const h = hash(p.sd * 40 + i * 3.1), s = i % 2 ? 1 : -1, x = p.x + s * Math.sin(t * (0.45 + 0.2 * h) + i * 1.9) * R * 0.3, y = p.y + p.l * (0.06 + 0.9 * (i + 0.5) / n) + Math.sin(t * 0.8 + i * 2.3) * 3, w = R * (0.85 + 0.35 * h), b = p.l / n * (0.62 + 0.3 * h);
+    ctx.beginPath(); ctx.moveTo(x - w, y + s * 2); ctx.bezierCurveTo(x - w * 0.45, y - b * 1.5, x + w * 0.35, y - b * 0.9, x + w, y - s * 2); ctx.bezierCurveTo(x + w * 0.4, y + b * 1.3, x - w * 0.4, y + b, x - w, y + s * 2); ctx.closePath();
+    ctx.fillStyle = rgba(L ? VX.mix(col, i % 3 ? 0.5 : 0.25) : VX.mix(col, i % 3 ? 0.05 : 0.3), (L ? 0.5 : 0.34) * a); ctx.fill();
+  }
+}
+// 길을 잃은 적 (짙은 안개): 머리 위에 도는 점 셋과 뒤(위)를 가리키는 화살
+function drawLost(e) {
+  const k = Math.min(1, e.rvT * 3), L = VX.light, c = L ? VX.mix(C.WEAPONS.cloud.color, -0.5) : VX.mix(C.WEAPONS.cloud.color, 0.6), y = e.y - e.r - 7, t = RM.matches ? 0 : VX.t * 6; ctx.fillStyle = rgba(c, 0.95 * k);
+  for (let i = 0; i < 3; i++) { const a = t + i * TAU / 3; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * 9, y + Math.sin(a) * 3.4, 2.1 + 0.6 * Math.sin(a), 0, TAU); ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(e.x - 5, y - 8); ctx.lineTo(e.x, y - 14); ctx.lineTo(e.x + 5, y - 8); ctx.lineWidth = 2.2; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = rgba(c, 0.95 * k); ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+}
+// 물벼락 (T82f): 물기둥 하나가 통째로 떨어져 바닥에서 납작하게 퍼지며 튄다
+function drawDump(f, p) {
+  const q = 1 - p, L = VX.light, c = seenCol(f.c), hot = L ? VX.mix(c, -0.25) : VX.mix(c, 0.6), y1 = f.y + f.l, d = Math.min(1, q / 0.35), w = f.r * (0.72 + 0.16 * q);
+  if (q < 0.6) { const top = f.y + 8 + (y1 - f.y) * Math.max(0, (q - 0.18) / 0.42), bot = f.y + 8 + (y1 - f.y - 8) * VX.ease(d, 0.7), a = 1 - Math.max(0, (q - 0.4) / 0.2); if (bot > top) { ctx.beginPath(); ctx.moveTo(f.x - w * 0.8, top); ctx.lineTo(f.x + w * 0.8, top); ctx.lineTo(f.x + w, bot); ctx.quadraticCurveTo(f.x, bot + 14, f.x - w, bot); ctx.closePath(); ctx.fillStyle = rgba(c, 0.55 * a); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = rgba(hot, 0.9 * a); ctx.stroke(); } }
+  if (q > 0.3) { const v = (q - 0.3) / 0.7; ctx.beginPath(); ctx.ellipse(f.x, y1 - 6, f.r * (0.6 + 0.9 * VX.ease(v, 2)), f.r * (0.2 + 0.3 * VX.ease(v, 2)), 0, 0, TAU); ctx.lineWidth = 3.4 * (1 - v) + 0.6; ctx.strokeStyle = rgba(hot, 0.9 * (1 - v)); ctx.stroke(); }
+  const u = VX.ui(f); if (q > 0.3 && !u.sp) { u.sp = 1; for (let i = 0; i < 14; i++) VX.spark(f.x + (Math.random() * 2 - 1) * f.r * 0.8, y1 - 8, (Math.random() - 0.5) * 220, -90 - 170 * Math.random(), 0.3 + 0.2 * Math.random(), 1.8, hot, 520, 1, 0); }
+}
+// 증발 (T82f): 쓰러진 자리에서 김 덩이 셋이 구불거리며 구름으로 빨려 든다
+function drawSteam(f, p) {
+  const q = 1 - p, c = VX.light ? VX.mix(seenCol(f.c), 0.2) : VX.mix(seenCol(f.c), 0.45);
+  for (let i = 0; i < 3; i++) { const v = Math.max(0, Math.min(1, (q - i * 0.1) / 0.8)); if (v <= 0 || v >= 1) continue; const e = v * v * (3 - 2 * v), x = f.x + (f.x1 - f.x) * e + Math.sin(v * 7 + i * 2 + f.sd * 9) * 9 * (1 - v), y = f.y + (f.y1 - f.y) * e; ctx.beginPath(); ctx.arc(x, y, (5 + f.r * 0.28) * (1 - 0.5 * v), 0, TAU); const a = Math.min(1, v * 6) * (1 - v * 0.5); ctx.fillStyle = rgba(c, 0.75 * a); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(VX.light ? VX.mix(seenCol(f.c), -0.25) : '#ffffff', 0.8 * a); ctx.stroke(); }
 }
 // 홍수: 물마루가 휘어 넘실대며 위로 밀려가고, 뒤로 옅어지는 물이 따라온다
 function drawFlood(p) {
-  const L = VX.light, c = p.ac ? VX.lerp(seenCol(p.c), C.WEAPONS.acid.color, 0.6) : seenCol(p.c), hot = L ? VX.mix(c, -0.25) : VX.mix(c, 0.65), t = VX.t, w = p.w, x = p.x, u = VX.ui(p); if (u.y0 == null) u.y0 = p.y;
+  const L = VX.light, c = seenCol(p.c), hot = L ? VX.mix(c, -0.25) : VX.mix(c, 0.65), t = VX.t, w = p.w, x = p.x, u = VX.ui(p); if (u.y0 == null) u.y0 = p.y;
   const al = Math.min(1, (u.y0 - p.y) / 40 + 0.15) * Math.max(0, Math.min(1, (p.y + 40) / 80)), T = Math.min(120, u.y0 - p.y + 14), n = 12, top = (i, d) => { const s = i / n * 2 - 1; return p.y + d + w * 0.26 * s * s + 4 * Math.sin(t * 9 + i * 1.3 + p.sd * 9) + 3 * Math.sin(t * 5.3 - i * 2.1); };
   const line = (d, k) => { let ax = 0, ay = 0; for (let i = 0; i <= n; i++) { const xx = x + (i / n * 2 - 1) * w * k, yy = top(i, d); if (!i) ctx.moveTo(xx, yy); else if (i < n) ctx.quadraticCurveTo(ax, ay, (ax + xx) / 2, (ay + yy) / 2); else ctx.quadraticCurveTo(ax, ay, xx, yy); ax = xx; ay = yy; } };
   const g = ctx.createLinearGradient(0, p.y, 0, p.y + T); g.addColorStop(0, rgba(c, 0.5 * al)); g.addColorStop(0.35, rgba(c, 0.26 * al)); g.addColorStop(1, rgba(c, 0));
@@ -11803,6 +11832,8 @@ function drawFx(f, H) {
     case 'dbo': f.mine = 2; drawBoom(f, p); break;   // 자폭, 폭탄
     case 'crn': drawDrops(f, p); break;       // 구름 (T53c5)
     case 'clap': drawClap(f, p); break;
+    case 'dump': drawDump(f, p); break;       // 물벼락, 증발 (T82f)
+    case 'steam': drawSteam(f, p); break;
     case 'cutk': drawCutKill(f, p); break;
     case 'brush': break;                       // 한붓 베기의 선은 어두운 막 위에 (drawBrushCut)
     case 'agbrk': drawAgBrk(f, p); break;     // 반중력: 펄스 범위가 튀어 나감
@@ -12029,8 +12060,7 @@ function drawFx(f, H) {
 }
 // 오래 남는 효과
 function drawKindPool(p, nowT, H) {
-  if (p.kind === 'pud') { drawPud(p); return; }   // 고인 물 (T53c5)
-  if (p.kind === 'flood') return;               // 홍수: 적 위에
+  if (p.kind === 'flood' || p.kind === 'fog') return;   // 홍수, 짙은 안개: 적 위에
   if (p.kind === 'aft') drawAfterCut(p);   // 잔상 (T77)
   else if (p.kind === 'cutl') cutMark(p);
   else if (p.kind === 'ren' || p.kind === 'hack' || p.kind === 'dbm' || p.kind === 'dsp') return;
@@ -12389,7 +12419,6 @@ function drawAll() {
     else drawEnemy(e);
     if (e.dzT != null && !e.dead) drawDazz(e);   // 눈부심 (T53c1b)
     if (e.scT > S.t && !e.dead) drawStatic(e);   // 정전기 (T53c1b)
-    if (e.rdT > S.t && !e.dead) drawRod(e);      // 피뢰침 (T53c5)
     if (e.wd && e.wd.length && !e.dead) drawWound(e);   // 벌어지는 상처 (T77)
     if (lg) ctx.translate(0, -lg);
   }
@@ -12398,7 +12427,9 @@ function drawAll() {
     const u = VX.ui(b); if (u.n) u.t0 = S.t;
     drawHoldBeam(b.k, b.st, b, Math.min(1, b.t / 0.12, 0.45 + (S.t - u.t0) / 0.08), u.sd * 40);
   }
-  for (const p of S.pools) { if (p.kind === 'arc') drawArc(p); else if (p.kind === 'ball') drawBall(p); else if (p.kind === 'dbm') drawBomb(p); else if (p.kind === 'dsp') drawSupplyDrop(p, H); else if (p.kind === 'flood') drawFlood(p); }   // 스파크: 전기 줄, 구전. 홍수 (적 위에)
+  for (const p of S.pools) { if (p.kind === 'arc') drawArc(p); else if (p.kind === 'ball') drawBall(p); else if (p.kind === 'dbm') drawBomb(p); else if (p.kind === 'dsp') drawSupplyDrop(p, H); else if (p.kind === 'flood') drawFlood(p); else if (p.kind === 'fog') drawFog(p); }
+  for (const w of S.slots) if (w && w.rods && w.rods.length) { const st = C.stats(w); for (const q of w.rods) drawRod(q, st); }   // 피뢰침 (T82f)
+  for (const e of S.enemies) if (e.rvT > 0 && !e.dead) drawLost(e);   // 안개에 길을 잃은 적 (T82f)   // 스파크: 전기 줄, 구전. 홍수 (적 위에)
   for (let k = 0; k < C.LANES; k++) if (S.slots[k] && S.slots[k].type === 'cloud') drawCloudW(k, S.slots[k]);   // 구름 (T53c5): 적 위에, 피해 숫자 아래에
   for (let k = 0; k < C.LANES; k++) {       // 진화 무기의 스킬 표시 (항상 켜진 것들)
     const w = S.slots[k]; if (!w || !w.evo) continue;
