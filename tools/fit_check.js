@@ -17,8 +17,8 @@ function table(kind) {   // V[무기][id] = [등급마다 공격력 %어치 (없
 function test(V, fit) {
   let on = 0, all = 0, pairs = 0, bad = 0, bad10 = 0; const ex = [];
   for (const t in V) for (let g = 0; g < 4; g++) { const c = Object.keys(V[t]).filter((id) => V[t][id][g] != null);
-    for (const a of c) { all++; if (!fit(a, t)) continue; on++;
-      for (const b of c) { if (fit(b, t)) continue; pairs++; const r = V[t][b][g] / V[t][a][g]; if (r > 1) bad++; if (r > 1.1) { bad10++; ex.push([r, t, g, a, V[t][a][g], b, V[t][b][g]]); } } } }
+    for (const a of c) { all++; if (!fit(a, t, g)) continue; on++;
+      for (const b of c) { if (fit(b, t, g)) continue; pairs++; const r = V[t][b][g] / V[t][a][g]; if (r > 1) bad++; if (r > 1.1) { bad10++; ex.push([r, t, g, a, V[t][a][g], b, V[t][b][g]]); } } } }
   ex.sort((a, b) => b[0] - a[0]);
   return { on: on / all, bad: bad / pairs, bad10: bad10 / pairs, ex };
 }

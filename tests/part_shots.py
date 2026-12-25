@@ -64,7 +64,7 @@ async def run(b, TH):
     # 1. 대장간, 빈 칸: 위의 칸 없이 목록만, 누르면 바로 장착하고 대장간으로
     await inv(FULL15); await parts(0, []); await tap('#forgeBtn'); await tap('[data-wpart="1"]'); s = await seen()
     check(s == dict(top='', on=-1, put=True, slot=False, go=False) and '누르면 장착' in await txt('.ptw > .wm-sec') and not await has('[data-act=ptOk]'), f'{TH}: 대장간 빈 칸: 목록만 {s}'); await shot('forge_empty15')
-    o = await ev("""()=>[...document.querySelectorAll('.pt-l .ags')].map(e=>{const it=Core.S.inv[+e.dataset.wput];return [Core.partPicks(it.id,'blade')?1:0,it.g]})""")
+    o = await ev("""()=>[...document.querySelectorAll('.pt-l .ags')].map(e=>{const it=Core.S.inv[+e.dataset.wput];return [Core.partPicks(it.id,'blade',it.g)?1:0,it.g]})""")
     check(o == sorted(o, key=lambda x: (-x[0], -x[1])) and any(x[0] for x in o) and len(o) == len(await ev("Core.S.inv.filter(x=>x&&Core.partOn(x.id,'blade')).map(x=>1)")), f'{TH}: 잘 맞는 것 먼저, 그다음 등급 {o}')
     r0 = await ev("+document.querySelector('.pt-l .ags').dataset.wput"); w = await ev("(i)=>Core.S.inv[i].id+Core.S.inv[i].g", r0)
     await tap('.pt-l .ags'); check((await ids(0))[1] == w and not await has('.modal.ptw') and await has('.modal.fg'), f'{TH}: 빈 칸은 누르면 바로 장착, 대장간으로')

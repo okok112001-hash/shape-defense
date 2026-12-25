@@ -654,12 +654,13 @@ function scene(type, lines, secs, opt) {
     const near1 = L.slice().sort((a, b) => b.y - a.y)[0]; near(took(near1), st.dmg * MT.eq, '한 명 D x eq'); assert(S.fx.some((f) => f.k === 'eqk') && S.fx.some((f) => f.k === 'quake'), '흔들림과 금');
     let n = 1; const seen = new WeakSet(S.fx); for (let i = 0; i < 60 * (2 * MT.eqCd + 0.1); i++) { Core.step(1 / 60); for (const f of S.fx) if (f.k === 'eqk' && !seen.has(f)) { seen.add(f); n++; } } assert.strictEqual(n, 3, 'eqCd 초마다 ' + n);
     assert.strictEqual(Core.skillInfo(w, 'delayf').reason, 'alt', '택일: 지연 신관 잠김'); }
-  // 지연 신관 (T82e): 떨어진 자리에서는 안 터지고 땅속으로 dlL 만큼 레인을 따라 올라가며 가르고(포탄 피해 x dlG, 한 번씩) 끝에서 범위 x dlR, 피해 x dlM 으로 터짐
-  { const { w, S, st } = mk({ crackb: 3, aftersh: 2, delayf: 1 }); const t = foe2(270, 420), mid = foe2(250, 330), side = foe2(250 + MT.dlW + 40, 330), end = foe2(250, 420 - MT.dlL - st.blast * 0.8);
-    fireOnce(w); fly(0.56); const p = S.pools.find((q) => q.bore); assert(p && !S.shells.length && p.br.length === 1 && !S.fx.some((f) => f.k === 'boom'), '땅속으로'); near(took(t), st.dmg * MT.dlG, '표적도 가르는 피해');
-    fly(p.D / MT.dlV - 0.1); assert(p.d < p.D && took(end) === 0); near(took(mid), st.dmg * MT.dlG, '길 위의 적: 한 번'); assert.strictEqual(took(side), 0, '옆은 그대로'); fly(0.15); assert(Math.abs(p.bore.tx - 250) < 8 && Math.abs(p.bore.ty - (420 - MT.dlL)) < 20, '레인 가운데로 올라감');
-    near(p.bore.dmg, st.dmg * MT.dlM, '끝의 피해'); near(p.bore.R, st.blast * MT.dlR, '끝의 범위'); assert(took(end) >= st.dmg * MT.dlM * 0.999, '끝에서 터짐'); assert(S.pools.some((q) => q.kind === 'crk' && !q.bore), '끝에서 균열');
-    const h = took(mid); fly(MT.asT + 0.1); assert(took(mid) > h, '가른 자리에도 여진'); }
+  // 지연 신관 (T82e, T82e2): 떨어진 자리에서는 안 터지고 땅속으로 레인을 따라 올라가며 가르고(포탄 피해 x dlG, 한 번씩), dlN 번째로 가른 적 밑에서 피해 x dlM 으로 터짐. 가를 적이 더 없으면 dlLo 만 가서 터짐
+  { const go = (ys, side) => { const { w, S, st } = mk({ crackb: 3, aftersh: 2, delayf: 1 }); const E = ys.map((y) => foe2(255, y)), sd = side ? foe2(250 + MT.dlW + 40, side) : null; fireOnce(w); fly(0.56); const p = S.pools.find((q) => q.bore);
+      assert(p && !S.shells.length && p.br.length === 1 && !S.fx.some((f) => f.k === 'boom'), '땅속으로'); near(took(E[0]), st.dmg * MT.dlG, '표적: 가르는 피해'); const y0 = p.y0; let n = 0; while (!S.fx.some((f) => f.k === 'boom') && n++ < 120) Core.step(1 / 60);
+      assert(p.D <= MT.dlL && p.br[0][p.br[0].length - 1] === p.D && Math.abs(p.bore.R - st.blast * MT.dlR) < 1e-9 && Math.abs(p.bore.dmg - st.dmg * MT.dlM) < 1e-9, '끊긴 길과 터질 포탄'); return { S, st, E, p, sd, up: y0 - p.bore.ty }; };
+    const a = go([420, 345, 270]); assert(a.up >= 36 && a.up < 60, '둘째 적 밑 ' + a.up); assert(took(a.E[1]) >= a.st.dmg * (MT.dlG + MT.dlM) * 0.999, '둘째 적: 가르기 + 폭발'); assert(a.S.pools.some((q) => q.kind === 'crk' && !q.bore), '터진 자리에서 균열');
+    const b = go([420]); assert(Math.abs(b.up - MT.dlLo) < 8 && took(b.E[0]) >= b.st.dmg * (MT.dlG + MT.dlM) * 0.999, '혼자면 조금 가서 터짐: 그 적도 맞음 ' + b.up);
+    const c = go([420, 290], 370); assert(c.up > a.up + 25 && c.up <= MT.dlL, '더 먼 둘째 적까지 ' + c.up); fly(1.5); assert(!Core.S.pools.some((q) => q.bore), '가른 자리도 닫힘'); }
   { const { w, S } = mk({ crackb: 3, aftersh: 2, delayf: 1 }); foe2(250, 28); fireOnce(w); fly(0.6); assert(!S.pools.some((q) => q.bore) && S.fx.some((f) => f.k === 'boom'), '맨 위에서는 바로 터짐'); }
   // 이어진 금 (T82e): 금이 lkT x 랭크 초 더 남고, 새 금이 닿으면 이어진 것이 모두 함께 (같은 적은 한 번만). 안 닿은 금은 그대로. 남는 수 상한
   { const { w, S, st } = mk({ crackb: 3, linkck: 3 }); near(st.lkT, 3 * MT.lkT, '남는 시간'); const bar = (x, y, dx, dy) => { const o = [1]; for (let i = 0; i < 9; i++) o.push(x + dx * i * 13, y + dy * i * 13, i * 13); return [o]; };
@@ -1709,9 +1710,10 @@ function scene(type, lines, secs, opt) {
   for (const [nm, T, TB] of [['AUG_FIT', Core.AUG_FIT, Core.AUGS], ['PART_PICK', Core.PART_PICK, Core.PARTS]]) {
     assert(Object.keys(T).length > 0, nm + ' 이 비었다');
     for (const id in T) { const D = TB[id]; assert(D && !D.base && !D.sp && D.for !== 'base', nm + ': ' + id);
-      for (const t of T[id]) assert(WEAPONS[t] && (nm === 'AUG_FIT' || Core.partOn(id, t)), nm + ': ' + id + ' ' + t); } }
+      for (const x of T[id]) { const [t, gs] = x.split(':'); assert(gs == null || /^[0-3]{1,3}$/.test(gs), nm + ': 등급 ' + x); assert(WEAPONS[t] && (nm === 'AUG_FIT' || Core.partOn(id, t)), nm + ': ' + id + ' ' + t); } } }
   for (const t of WEAPON_IDS) assert(Core.augFits('a_dmg', t) && Core.partPicks('link', t), '어디나 좋은 것은 모든 무기에서 따봉 ' + t);
   assert(Core.augFits('a_boss', 'rail') && !Core.augFits('a_far', 'pulse') && !Core.partPicks('lone', 'acid'));
+  assert(Core.augFits('a_range', 'mortar', 3) && !Core.augFits('a_range', 'mortar', 1), '캐논의 사거리 확장은 전설에서만 (사용자 2026-12-25)');
   ok(`파츠 추천 표: 파츠 ${Object.keys(F).length}종, 무기 파츠만, 아는 무기만, 범위 전용은 범위 무기만`);
 }
 
