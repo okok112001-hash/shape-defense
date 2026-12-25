@@ -173,7 +173,7 @@ const PACT_LINES = ['원하는 것을 주지. 대신 그만한 것을 내놓아�
 let pactLine = PACT_LINES[0];
 let pactSel = -1, pactSkip = false, pactOpenAt = 0, shownPact = null, pactIntro = false;   // 천칭의 거래 창: 고른 카드, 건너뛰기 확인, 열린 시각
 let lastRes = null;              // 게임 오버 때 남기는 무기별 결과
-let ptw = null;                  // 파츠 창 (T73c): {k: 무기 칸 | 'base', p: 파츠 칸 (-1 = 아직), i: 새 파츠의 인벤토리 칸 (-1 = 아직), fg: 대장간에서 열었는가, t: 연 시각, sc: 고른 줄이 보이게 목록을 내릴 차례}
+let ptw = null;                  // 파츠 창 (T73c): {k: 무기 칸 | 'base', p: 파츠 칸 (-1 = 아직), i: 새 파츠의 인벤토리 칸 (-1 = 아직), fg: 대장간에서 열었는가, t: 연 시각, an: 마지막으로 고른 시각}
 let best = loadBest(), prevBest = null;   // prevBest: 이번 판 전의 최고 기록 (게임 오버 장면)
 let opts = loadOpts();
 let sc = 1, dpr = 1;
@@ -1928,13 +1928,14 @@ function partAddable(w) {   // w = 무기 (없으면 기지)
   const area = w ? C.stats(w).capOn : false;
   return C.S.inv.some(it => it && it.kind === 'p' && isBasePart(it) === !w && (!w || ((!C.PARTS[it.id].area || area) && C.partOn(it.id, w.type))));
 }
-function fgParts(parts, w, on = -1, hk = w ? wmodal : 'base') {   // on: 고른 칸 (파츠 창), hk: 무기 칸이나 'base'
+function fgParts(parts, w) {
+  const hk = w ? wmodal : 'base';
   const can = parts.includes(null) && partAddable(w);
   const gh = (add) => `<span class="fpg">${ghostPart(!w, 26)}${add}</span><small>빈 파츠</small>`;
   return `<div class="fg-parts n${parts.length}">${parts.map((p, k) => p
-    ? `<button type="button" class="fpt g${p.g}${k === on ? ' on' : ''}" data-wpart="${k}">${promCan({ k: hk, p: k }) ? promTag({ k: hk, p: k }) : ''}${partIcon(p.id, 22)}${spMark(p.id, p)}<small>${C.PARTS[p.id].name}</small></button>`
-    : can ? `<button type="button" class="fpt empty can${k === on ? ' on' : ''}" data-wpart="${k}" aria-label="빈 파츠 칸, 장착할 수 있는 파츠 있음">${gh(FPT_ADD)}</button>`
-    : `<button type="button" class="fpt empty${k === on ? ' on' : ''}" data-wpart="${k}">${gh('')}</button>`).join('')}</div>`;
+    ? `<button type="button" class="fpt g${p.g}" data-wpart="${k}">${promCan({ k: hk, p: k }) ? promTag({ k: hk, p: k }) : ''}${partIcon(p.id, 22)}${spMark(p.id, p)}<small>${C.PARTS[p.id].name}</small></button>`
+    : can ? `<button type="button" class="fpt empty can" data-wpart="${k}" aria-label="빈 파츠 칸, 장착할 수 있는 파츠 있음">${gh(FPT_ADD)}</button>`
+    : `<button type="button" class="fpt empty" data-wpart="${k}">${gh('')}</button>`).join('')}</div>`;
 }
 // 강화 버튼: 비용 · 성공 확률 (보유 재화는 장면 위쪽에)
 function fgUp(t, act) {
@@ -2828,15 +2829,16 @@ function augPvHtml(pa, t, o, rep) {
   const h = sdLines(pa.base ? SD_B : SD_W, a, b, false);
   return h ? `<span class="augpv">${h}</span>` : '';
 }
-/* ---------- 파츠 창 (T73c) ----------
-   무기·기지의 파츠를 달고 바꾸고 빼는 창 하나. 대장간의 파츠 칸을 눌러도, 가득 찬 무기나 기지에 파츠를 달려고 해도 이 창이고, 이미 정해진 쪽만 골라져 있다.
-   위에서부터 장면 · 파츠 칸 · 인벤토리의 고를 파츠 · 고른 것(지금 ↔ 새 파츠, 바뀌는 수치, 버튼). 고른 것은 늘 창 아래에 붙어 있고 높이가 같아서, 무엇을 골라도 칸·줄·버튼의 자리가 그대로다.
-   빈 칸을 고른 동안은 고른 것이 없으니 아래가 비고(투명한 .ptg 가 자리만 지킴) 목록의 파츠를 누르면 바로 달린다 */
+/* ---------- 파츠 창 (T73c, 다시 짬 2026-12-25) ----------
+   무기·기지의 파츠를 달고 바꾸고 빼는 창 하나. 증강 교체 창(augSetHtml)과 같은 짜임: 묻는 것은 늘 하나이고, 위의 큰 칸이 이미 정해진 쪽, 아래 줄들이 고를 것이다.
+   인벤토리에서 들고 옴(fg 0): 위 = 새 파츠(초록), 줄 = 그 무기의 파츠 칸(붉은 빼기). 누르면 그 파츠가 위로 빠지고 새 파츠가 그 칸에 들어간다.
+   대장간의 파츠 칸(fg 1): 위 = 지금 파츠(해제·승급), 줄 = 인벤토리의 파츠(초록 더하기). 누르면 위가 붉게 빠지고 그 줄이 초록으로 켜진다. 빈 칸이면 위가 없고 누르면 바로 장착.
+   줄마다 이름 위에 한 줄(등급이나 '새 파츠')을 늘 두고 높이를 맞춰, 무엇을 골라도 줄과 버튼의 자리가 그대로다 */
 const PT_GAP = 350;                          // 연 직후 이만큼은 안 눌림 (끌어 놓은 손가락, 연타)
 const ptH = () => ptw.k === 'base' ? C.S.base : C.S.slots[ptw.k];
-const ptWhy = (i) => ptw.p >= 0 && C.partDup(ptH(), C.S.inv[i].id, ptw.p) ? (ptw.k === 'base' ? ONE_BASE : ONE_MSG) : '';   // 고른 칸에 그 파츠를 달 수 없는 까닭
+const ptWhy = (i, p = ptw.p) => p >= 0 && C.partDup(ptH(), C.S.inv[i].id, p) ? (ptw.k === 'base' ? ONE_BASE : ONE_MSG) : '';   // 그 칸에 그 파츠를 달 수 없는 까닭
 function ptOpen(k, p, i, fg) {
-  ptw = { k, p, i, fg: !!fg, t: performance.now(), sc: 1 }; msg = '';
+  ptw = { k, p, i, fg: !!fg, t: performance.now(), an: 0 }; msg = '';
   const it = i >= 0 ? C.S.inv[i] : null;
   if (p < 0 && it && C.PARTS[it.id].one) ptw.p = ptH().parts.findIndex((x) => x && x.id === it.id);   // 하나만 달 수 있는 파츠가 이미 있으면 바꿀 칸은 그 칸뿐
   if (fg) renderOverlay(); else { sel = null; renderAll(); }
@@ -2845,36 +2847,46 @@ function ptClose() { ptw = null; msg = ''; renderAll(); }
 function ptRows(h) {                          // 고를 파츠: 잘 맞는 것 먼저, 그다음 등급 높은 순
   const b = ptw.k === 'base';
   return C.S.inv.map((it, i) => ({ it, i })).filter(({ it }) => it && it.kind === 'p' && isBasePart(it) === b && (b || C.partOn(it.id, h.type)))
-    .map((o) => Object.assign(o, { fit: !b && !!opts.partTip && C.partPicks(o.it.id, h.type) })).sort((x, y) => y.fit - x.fit || y.it.g - x.it.g || x.i - y.i);
+    .map((o) => Object.assign(o, { fit: !b && !!opts.partTip && C.partPicks(o.it.id, h.type, o.it.g) })).sort((x, y) => y.fit - x.fit || y.it.g - x.it.g || x.i - y.i);
 }
-function ptDelta(h, np) {                     // 고른 칸을 np 로 바꿨을 때 달라지는 수치
-  const put = (t) => { t.parts[ptw.p] = np; };
-  if (ptw.k === 'base') { const [a, b] = baseWith(put); return sdLines(SD_B, a, b, false); }
-  const [a, b] = statsWith(h, put); return sdLines(SD_W, a, b, true);
+function ptDelta(h, np) {                     // 고른 칸을 np 로 바꿨을 때 달라지는 수치만
+  const put = (t) => { t.parts[ptw.p] = np; }, b = ptw.k === 'base', [x, y] = b ? baseWith(put) : statsWith(h, put);
+  return sdLines(b ? SD_B : SD_W, x, y, false);
 }
-const ptCard = (p, lab, cls) => `<div class="ptc ${cls}"><span class="pth">${picHtml(p)}<span><small>${lab}</small><b class="nm g${p.g}">${C.PARTS[p.id].name}</b></span><span class="chip g${p.g}">${GR[p.g]}</span></span><span class="ds">${pDesc(p)}</span></div>`;
+const ptIn = (p, lab, fit) => `<span class="agh">${picHtml(p)}${fit ? `<span class="fitic">${FIT_SVG(13)}</span>` : ''}</span><span class="agx"><small>${lab || GR[p.g]}</small><span class="nm g${p.g}">${C.PARTS[p.id].name}</span><span class="ds">${pDesc(p)}</span></span>`;
+const ptVoid = (t) => `<span class="agh"><span class="pic no"></span></span><span class="agx no">${t}</span>`;
 function ptHtml() {
-  const S = C.S, b = ptw.k === 'base', h = ptH(), cur = ptw.p >= 0 ? h.parts[ptw.p] : null, it = ptw.i >= 0 ? S.inv[ptw.i] : null, L = ptRows(h), why = it ? ptWhy(ptw.i) : '';
-  const scene = forgeRoom(archHtml(litOf(h.lv)), (b ? PLINTH + CASTLE : ANVIL2 + sceneW(h.type, evN(h))) + '<path fill="#141a2c" d="M-80 154H1V182H-80Z"/><path stroke="#0c101c" stroke-width="2" d="M-80 154H1"/>').replace('0 0 374 182', '-58 46 374 122');   // 증강 교체 창(augSetHtml)과 같은 자리
-  const rows = L.map(({ it: o, i, fit }) => partRow(o, `data-wput="${i}"${ptWhy(i) ? ' data-no' : ''}`, i === ptw.i, fit)).join('');
-  const stone = S.inv.some((o) => o && o.kind === 'i' && o.id === 'stone'), pr = cur && C.promoteInfo({ k: ptw.k, p: ptw.p }), go = !!it && ptw.p >= 0 && !why;
-  const tip = why ? `<p class="no">${why}</p>` : go ? ptDelta(h, it) : it ? '<p>위에서 뺄 파츠를 고르세요</p>' : L.length ? '<p>목록에서 새 파츠를 고르세요</p>' : '';
-  const dock = cur || it ? `<div class="ptd"><div class="ptcs">${cur ? ptCard(cur, it ? '인벤토리로 빠짐' : '지금 파츠', it ? 'out' : 'now') : ''}${cur && it ? ARROW : ''}${it ? ptCard(it, '새 파츠', 'in') : ''}</div><div class="sdelta">${tip}</div>
-      <div class="d-acts ptb${stone ? ' st' : ''}"><button type="button" class="btn primary${go ? '' : ' off'}" data-act="ptOk"${go ? '' : ' disabled'}>${ptw.p >= 0 && !cur ? '장착' : '교체'}</button>${stone ? `<button type="button" class="btn" data-act="promPart"${pr ? '' : ' disabled'}>승급</button>` : ''}<button type="button" class="btn" data-act="wdetach"${cur ? '' : ' disabled'}>해제</button></div></div>` : '';
-  return `<div class="ptz"><div class="modal ptw" style="--wc:${b ? '#7af0c1' : WC0[h.type]}">
-    <div class="scn">${scene}<div class="wm-head"><span class="nm">파츠</span><button type="button" class="x" data-act="ptNo">${ptw.fg ? '뒤로' : '닫기'}</button></div>${sceneName(b ? '기지' : C.WEAPONS[h.type].name, b ? '+' + h.lv : lvTxt(h))}</div>
-    <div class="ptk${ptw.p < 0 ? ' ask' : ''}">${fgParts(h.parts, b ? null : h, ptw.p, ptw.k)}</div>
-    <div class="wm-sec">인벤토리의 ${b ? '기지 ' : ''}파츠${L.length && !dock ? ' (누르면 장착)' : ''}</div>
-    <div class="plist pt-l">${rows || `<p>달 수 있는 ${b ? '기지 ' : ''}파츠가 없습니다.</p>`}</div>${dock}</div>${!dock && h.parts.some(Boolean) ? '<div class="ptg"></div>' : ''}</div>`;
+  const S = C.S, b = ptw.k === 'base', fg = ptw.fg, h = ptH(), cur = ptw.p >= 0 ? h.parts[ptw.p] : null, it = ptw.i >= 0 ? S.inv[ptw.i] : null, go = !!it && ptw.p >= 0;
+  const scene = forgeRoom(archHtml(litOf(h.lv)), (b ? PLINTH + CASTLE : ANVIL2 + sceneW(h.type, evN(h))) + '<path fill="#141a2c" d="M-80 154H1V182H-80Z"/><path stroke="#0c101c" stroke-width="2" d="M-80 154H1"/>').replace('0 0 374 182', '-58 46 374 122');
+  const bdg = (k) => `<span class="agm${k}" aria-hidden="true"></span>`, out = (p, bt = '') => `<div class="agy out">${ptIn(p, '인벤토리로 빠짐')}${bt}</div>`;
+  let body, any = 1;
+  if (fg) {
+    const pr = cur && C.promoteInfo({ k: ptw.k, p: ptw.p }), bt = cur && `<span class="ptx${it ? ' off' : ''}">${pr && pr.have ? '<button type="button" class="btn sm" data-act="promPart">승급</button>' : ''}<button type="button" class="btn sm" data-act="wdetach">해제</button></span>`, L = ptRows(h); any = L.length;
+    const row = ({ it: o, i, fit }) => { const on = i === ptw.i, no = ptWhy(i); return `<button type="button" class="ags${on ? ' new' : ''}${fit ? ' fit' : ''}${no ? ' x' : ''}" data-wput="${i}" aria-pressed="${on}"${fit ? ` aria-label="${C.PARTS[o.id].name} 잘 맞음"` : ''}>${ptIn(o, on ? '새 파츠' : '', fit)}${bdg(on ? ' ok' : no ? ' none' : ' ad')}</button>`; };
+    body = `${!cur ? '' : it ? out(cur, bt) : `<div class="agy now">${ptIn(cur, '지금 파츠')}${bt}</div>`}
+    <div class="wm-sec">인벤토리의 ${b ? '기지 ' : ''}파츠${L.length && !cur ? ' (누르면 장착)' : ''}</div>
+    <div class="agl pt-l">${L.map(row).join('') || `<p>달 수 있는 ${b ? '기지 ' : ''}파츠가 없습니다.</p>`}</div>`;
+  } else {
+    const row = (p, i) => { const on = i === ptw.p, no = ptWhy(ptw.i, i); return `<button type="button" class="ags${on ? ' new' : ''}${p || on ? '' : ' empty'}${no ? ' x' : ''}" data-wpart="${i}" aria-pressed="${on}" aria-label="${p ? C.PARTS[p.id].name + ' 빼기' : '빈 파츠 칸'}">${on ? ptIn(it, '새 파츠') : p ? ptIn(p) : ptVoid('빈 파츠 칸')}${bdg(on || no ? ' none' : p ? '' : ' ad')}</button>`; };
+    const long = [it, ...h.parts].some((p) => p && C.partDesc(p).length > 68);   // 설명이 아주 긴 파츠가 끼면 줄 높이를 글에 맞춰 모두 보이게 (버튼 자리는 그대로)
+    body = `<div class="agl"><div class="pt-s${long ? ' v' : ''}">${!go ? `<div class="agy">${ptIn(it, '새 파츠')}</div>` : cur ? out(cur) : `<div class="agy now">${ptVoid('빠지는 파츠 없음')}</div>`}${h.parts.map(row).join('')}</div></div>`;
+  }
+  return `<div class="modal agw ptw${performance.now() - ptw.an < 500 ? ' sw' : ''}${fg ? '' : ' sl'}" style="--wc:${b ? '#7af0c1' : WC0[h.type]}">
+    <div class="scn">${scene}<div class="wm-head"><span class="nm">${fg ? '새 파츠 선택' : '뺄 파츠 선택'}</span><button type="button" class="x" data-act="ptNo">${fg ? '뒤로' : '닫기'}</button></div>${sceneName(b ? '기지' : C.WEAPONS[h.type].name, b ? '+' + h.lv : lvTxt(h))}</div>
+    ${body}${fg && !cur || !any ? '' : `
+    <div class="sdelta">${go ? ptDelta(h, it) : '<p>빠진 파츠는 인벤토리로 돌아갑니다</p>'}</div>
+    <button type="button" class="btn primary${go ? '' : ' off'}" data-act="ptOk"${go ? '' : ' disabled'}>${cur || !go ? '교체' : '장착'}</button>`}</div>`;
 }
-function ptTapSlot(p) {
-  if (!ptw.fg && performance.now() - ptw.t < PT_GAP || p === ptw.p) return;
-  ptw.p = p; Snd.play('tap'); renderOverlay();
+function ptTapSlot(p) {                       // 뺄 칸 고르기
+  if (performance.now() - ptw.t < PT_GAP || p === ptw.p) return;
+  const why = ptWhy(ptw.i, p); if (why) { say(why, true); return; }
+  ptw.p = p; ptw.an = performance.now(); Snd.play('tap'); renderOverlay();
 }
-function ptTapRow(i) {                        // 빈 칸이면 바로 장착, 아니면 새 파츠로 고른다
-  if (!ptw.fg && performance.now() - ptw.t < PT_GAP || !C.S.inv[i]) return;
-  if (ptw.p >= 0 && !ptH().parts[ptw.p] && ptw.i < 0) { ptPut(i); return; }
-  ptw.i = i; Snd.play('tap'); renderOverlay();
+function ptTapRow(i) {                        // 새 파츠 고르기: 빈 칸이면 바로 장착. 고른 것을 다시 누르면 푼다
+  if (!C.S.inv[i]) return;
+  const why = ptWhy(i); if (why) { say(why, true); return; }
+  if (!ptH().parts[ptw.p]) { ptPut(i); return; }
+  ptw.i = ptw.i === i ? -1 : i; ptw.an = performance.now(); Snd.play('tap'); renderOverlay();
 }
 function ptPut(i) {                           // 고른 칸에 넣는다 (차 있으면 맞바꾼다)
   const { k, p, fg } = ptw, g = C.S.inv[i].g, why = ptWhy(i);
@@ -2993,7 +3005,7 @@ function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
 function augPickHtml(pa, t, full) {
   const nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
   const card = (o, i) => {
-    const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type);
+    const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type, o.g);
     return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 46)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
   };
   return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:${col}">
@@ -3708,7 +3720,6 @@ function renderOverlay() {
     if (!holdKeep(elO, h) && !goalKeep(elO, h)) elO.innerHTML = h;
     if (evoK >= 0) evoPaint();
     const nl = st ? elO.querySelector('.sh-l, .pt-l, .bx-l') : null; if (nl) nl.scrollTop = st;
-    if (ptw && ptw.sc) { const q = elO.querySelector('.pt-l .prow.sel'); ptw.sc = 0; if (q) q.scrollIntoView({ block: 'nearest' }); }   // 인벤토리에서 들고 온 파츠의 줄이 보이게
     elO.hidden = false;
     const mv = elO.querySelectorAll('.pv-emb [data-to]');   // 천칭 그림: 이전 기울기에서 새 기울기로
     if (mv.length) { void elO.offsetWidth; for (const e of mv) e.style.transform = e.dataset.to.slice(10); }
@@ -6075,7 +6086,7 @@ function promEnd() {
   if (inv) { newCell = at; setTimeout(() => { if (newCell === at) newCell = -1; }, 500); }
   else if (ptw && ptw.fg) ptw = null;
   renderAll();
-  if (!inv) { if (fOpen() || ptw) flashNode(at.p, p.g); else equipFx(at.k, p.g); }
+  if (!inv) { if (fOpen()) flashNode(at.p, p.g); else equipFx(at.k, p.g); }
 }
 function tapInv(i) {                      // 누르면 고르기만 한다. 다른 것을 누르면 이전 선택은 풀린다
   const S = C.S, it = S.inv[i];
@@ -6857,7 +6868,7 @@ function act(name) {
       if (!ptw || ptw.p < 0 || performance.now() - ptw.t < PT_GAP) return;
       const ok = ptw.k === 'base' ? C.baseDetach(ptw.p) : C.detachPart(ptw.k, ptw.p);
       if (!ok) { say('인벤토리에 빈 칸이 없어 해제할 수 없습니다.', true); renderOverlay(); return; }
-      Snd.play('equip'); if (ptw.i < 0) ptClose(); else renderAll(); return;   // 새 파츠를 골라 둔 채면 빈 칸에 장착할 수 있게 창은 그대로
+      Snd.play('equip'); ptClose(); return;
     }
   }
 }
@@ -9092,8 +9103,8 @@ function fisDraw(L, open, al, col, heat, halo) {
 }
 // 균열탄의 금 (core crackShape 의 가지들). 한 번 만들어 둔다
 function crackGeo(p) {
-  const u = VX.ui(p); if (u.g) return u.g;
-  const sd = (p.sd || 0) * 97, w0 = p.bore ? 5 : p.big ? 3.8 : 2.9, B = [];
+  const u = VX.ui(p); if (u.g && u.gD === p.D) return u.g;   // 지연 신관은 가던 길이 끊겨 짧아질 수 있다
+  u.gD = p.D; const sd = (p.sd || 0) * 97, w0 = p.bore ? 5 : p.big ? 3.8 : 2.9, B = [];
   p.br.forEach((o, j) => {
     const pts = []; for (let k = 1; k < o.length; k += 3) pts.push(o[k], o[k + 1], o[k + 2]);
     B.push(fisGeo(pts, w0 * o[0], sd + j * 13));
@@ -9144,12 +9155,12 @@ function drawCrack(p) {
   ctx.fillStyle = pebC(); ctx.globalAlpha = al; ctx.fill(); ctx.globalAlpha = 1;
   if (as) drawAftershock(p, G, q, col, lk);
 }
-// 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다. 끝에는 터질 자리
+// 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다
 //   (적에 가려지지 않게 drawAll 에서 적 위에 그린다)
 function drawBore(p) {
   const G = crackGeo(p), c = fisCut(G.B[0], p.d), col = seenCol(p.c), sd = G.sd; if (!c) return;
   const x = c[1], y = c[2], b = p.bore, k = p.d / p.D, K = rockCol(), L = VX.light, u = VX.ui(p), g = Math.min(1, p.d / 40), rm = RM.matches;
-  VX.add(); VX.glow(b.tx, b.ty, b.R * (0.35 + 0.5 * k), col, (L ? 0.24 : 0.18) * k * k, b.R * (0.24 + 0.36 * k)); VX.norm();   // 터질 자리가 달아오른다
+  VX.add(); VX.glow(x, y, b.R * (0.4 + 0.5 * k), col, (L ? 0.24 : 0.2) * (0.4 + 0.6 * k), b.R * (0.28 + 0.36 * k)); VX.norm();   // 터질 힘이 포탄 둘레의 땅을 달군다 (어디서 터질지는 미리 정해지지 않는다)
   if (u.by != null && !rm && Math.random() < 0.6) puff(x + (Math.random() - 0.5) * 20, y + 10, 3 + 2 * Math.random(), (Math.random() - 0.5) * 50, -8, 0.45, 12);
   u.by = y;
   const wb = rm ? 0 : Math.sin(VX.t * 60) * 0.8, W = 15 * g;

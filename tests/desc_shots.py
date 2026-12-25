@@ -64,7 +64,7 @@ async def main():
                 await pg.tap('#fieldWrap', position={'x': 20, 'y': 20}); await pg.wait_for_timeout(200)
             # 4. 대장간 파츠 고르기, 교체 비교, 승급
             await tap('#forgeBtn', 400); await tap('[data-fw="0"]', 300); await tap('[data-wpart="1"]', 400); await shot('part_pick')
-            check(await ev("document.querySelectorAll('.prow .fx').length>0"), f'{th}: 파츠 고르기 칩')
+            check(await ev("document.querySelectorAll('.ptw .ags .fx').length>0"), f'{th}: 파츠 고르기 칩')
             await pg.tap('[data-act=ptNo]'); await pg.wait_for_timeout(300)
             await tap('[data-wpart="0"]', 400); await shot('part_cur')
             await pg.tap('[data-act=promPart]') if await ev("!!document.querySelector('[data-act=promPart]')") else None
