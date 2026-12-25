@@ -970,8 +970,8 @@ function scene(type, lines, secs, opt) {
     Core.acidLand(Core.acidThrow(250, 518, a, st)); assert(a.cor === R.n && b.cor === R.sn && !(c.cor > 0), '겹');
     near(a.maxHp - a.hp, st.dmg * (1 + R.n * R.k), '맞은 적'); near(b.maxHp - b.hp, st.dmg * R.sd * (1 + R.sn * R.k), '튄 적'); assert(c.hp === c.maxHp, '밖');
     const { st: s2 } = mk(), L = []; for (let i = 0; i < 12; i++) L.push(foe2(240 + i * 2, 300)); Core.acidLand(Core.acidThrow(250, 518, L[0], s2)); assert(L[0].cor === R.n && L.filter((e) => e.cor > 0).length === s2.cap, '최대 타격 수 ' + s2.cap); }
-  // 범위 +% 는 넓이로, 맞을 적이 쓰러지면 그 자리에서 튀기만
-  { const { w, st, S } = mk(), r0 = st.blast; w.augs[0] = { id: 'a_range', g: 2 }; Core.dirty(w); near(Core.stats(w).blast, r0 * Math.sqrt(1 + Core.AUGS.a_range.v[2] / 100), '넓이');
+  // 범위 +%, 맞을 적이 쓰러지면 그 자리에서 튀기만
+  { const { w, st, S } = mk(), r0 = st.blast; w.augs[0] = { id: 'a_range', g: 2 }; Core.dirty(w); near(Core.stats(w).blast, r0 * (1 + Core.AUGS.a_range.v[2] / 100), '튀는 반경');
     const a = foe2(250, 300, { hp: 9e5, maxHp: 9e5 }), b = foe2(270, 300, { hp: 1e5, maxHp: 1e5 }); shot(w); a.dead = true; run(R.fly + 0.1); assert(b.cor === R.sn && !S.shells.length, '튀기만'); }
   // 유지와 빠짐
   { const { st } = mk(), e = foe2(250, 300), tl = []; for (let i = 0; i < 3; i++) Core.acidLand(Core.acidThrow(250, 518, e, st)); Core.S.shells.length = 0; assert.strictEqual(e.cor, R.max, '최대');

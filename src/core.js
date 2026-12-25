@@ -124,7 +124,7 @@ const WEAPONS = {
     desc: '가까운 적을 때리고, 번개가 주변 2마리에게 이어집니다.' },
   rail: { name: '스나이퍼', dmg: 62, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2 }, color: '#f2f2ff',
     desc: '체력이 가장 많은 적을 골라 크게 한 방 쏩니다.' },
-  acid: { name: '애시드', dmg: 2.6, cd: 0.8, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, blast: 85, blP: 0.5, cap: 6, color: '#a6e84a',
+  acid: { name: '애시드', dmg: 2.7, cd: 0.6, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, blast: 80, cap: 6, color: '#a6e84a',
     desc: '튼튼한 적에게 산성 방울을 던집니다. 맞은 적과 튄 적은 부식이 쌓여 받는 피해가 늘어납니다.' },
   blade: { name: '블레이드', dmg: 6, cd: 0.7, range: 0.6, lanes: 5, zone: { hw: 1.5, rg: 1 }, cap: 8, color: '#86a2ff',
     desc: '적이 가장 많이 걸리는 쪽으로 선을 그어, 닿은 적을 모두 벱니다.' },
@@ -269,10 +269,12 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 // (수치를 바꾸면 node tools/part_fit.js --write). 표에 없는 파츠는 어디에 달아도 비슷하다
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_FIT = {
-  light: ['pulse', 'acid'],
-  glass: ['blaster', 'tesla', 'rail', 'drone'],
-  big: ['mortar', 'cloud'],
-  ember: ['rail', 'acid'],
+  heavy: ['blaster', 'laser', 'pulse', 'tesla', 'rail', 'blade', 'drone', 'cloud'],
+  light: ['acid'],
+  glass: ['blaster', 'tesla', 'rail', 'acid', 'drone'],
+  big: ['mortar', 'acid', 'cloud'],
+  ember: ['rail'],
+  ramp: ['mortar', 'acid'],
   spread: ['laser'],
   boom: ['rail'],
   lanes: ['shotgun'],
@@ -281,38 +283,38 @@ const PART_FIT = {
   stun: ['pulse'],
   kboom: ['mortar'],
   hunt: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade'],
-  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
+  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'blade', 'drone', 'cloud'],
   lone: ['pulse'],
 };
 // PART_FIT 끝
 // AUG_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const AUG_FIT = {
   a_dmg: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
-  a_rate: ['mortar'],
+  a_rate: ['mortar', 'acid'],
   a_crit: ['shotgun', 'laser', 'pulse', 'mortar:0', 'tesla', 'blade', 'cloud'],
-  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'acid:123', 'blade', 'cloud'],
-  a_mob: ['blaster:01', 'pulse', 'tesla', 'acid', 'blade', 'drone:01', 'cloud'],
+  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'acid:3', 'blade', 'cloud'],
+  a_mob: ['blaster:01', 'pulse', 'tesla', 'acid:3', 'blade', 'drone:01', 'cloud'],
   a_boss: ['laser:0', 'rail'],
   a_close: ['shotgun', 'pulse', 'mortar', 'tesla', 'drone'],
   a_exec: ['shotgun', 'laser', 'mortar:2'],
-  a_first: ['mortar', 'rail:23', 'drone:0', 'cloud:01'],
+  a_first: ['mortar', 'rail:23', 'acid', 'drone:0', 'cloud:01'],
   a_far: ['laser', 'rail', 'acid', 'blade', 'cloud'],
   a_range: ['mortar:3', 'cloud:012'],
   a_third: ['shotgun', 'laser', 'pulse', 'mortar', 'rail:3', 'acid', 'blade', 'cloud'],
-  a_dbl: ['acid'],
-  a_bal: ['mortar', 'cloud'],
+  a_dbl: ['acid:2'],
+  a_bal: ['mortar', 'acid', 'cloud'],
 };
 // AUG_FIT 끝
 // PART_PICK 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_PICK = {
   core: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
-  heavy: ['blaster', 'laser', 'tesla', 'rail:3', 'acid', 'blade', 'drone', 'cloud'],
+  heavy: ['blaster', 'laser', 'tesla', 'rail:3', 'blade', 'drone', 'cloud'],
   light: ['acid'],
-  glass: ['rail', 'acid:3'],
-  big: ['cloud'],
+  glass: ['rail', 'acid'],
+  big: ['acid', 'cloud'],
   ember: ['rail'],
-  gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla', 'blade', 'drone', 'cloud'],
-  ramp: ['blaster', 'mortar', 'acid:3'],
+  gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla', 'acid', 'blade', 'drone', 'cloud'],
+  ramp: ['blaster', 'mortar', 'acid'],
   multi: ['blaster', 'shotgun', 'drone'],
   pierce: ['blaster', 'rail'],
   boom: ['rail', 'drone:3'],
@@ -323,11 +325,10 @@ const PART_PICK = {
   hunt: ['mortar'],
   link: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
   heat: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'blade', 'drone'],
-  crowd: ['shotgun', 'mortar', 'acid', 'blade', 'drone', 'cloud'],
+  crowd: ['shotgun', 'mortar', 'blade', 'drone', 'cloud'],
   lone: ['pulse'],
   knock: ['pulse'],
   spread: ['laser'],
-  area: ['acid'],
 };
 // PART_PICK 끝
 // 표의 'mortar' = 모든 등급, 'mortar:3' = 그 등급들에서만 (0 일반 ~ 3 전설). g 를 안 주면 어느 등급이든
@@ -496,8 +497,8 @@ const BALL_EV = 4;   // 구전: 몇 번째 공격마다
 //   k: 겹당 받는 모든 피해 +(+ 강한 산), max: 최대 겹, hold: 마지막으로 쌓인 뒤 유지되는 시간(초), drop: 그 뒤 한 겹씩 빠지는 간격(초)
 //   n: 방울에 맞은 적에게 쌓이는 겹, sn: 튄 산에 맞은 적의 겹, sd: 튄 산의 피해 몫, fly: 방울이 날아가는 시간(초), step: 한 번에 여럿일 때 사이(초)
 //   산성 무기가 여럿이어도 겹은 하나로 센다. 다른 취약(표식, 약화)과는 따로 곱한다
-//   공격 속도 = 부식을 유지하는 적의 수, 피해 범위 = 튀는 넓이 (반경은 제곱근 blP: 범위 +N% 가 넓이 +N%)
-const CORR = { k: 0.14, max: 5, hold: 8, drop: 0.5, n: 3, sn: 2, sd: 0.4, fly: 0.45, step: 0.08 };
+//   공격 속도 = 부식을 유지하는 적의 수, 피해 범위 = 튀는 넓이 (한 번에 최대 cap 마리라 끝없이 커지지 않는다)
+const CORR = { k: 0.12, max: 5, hold: 8, drop: 0.5, n: 3, sn: 2, sd: 0.3, fly: 0.45, step: 0.08 };
 // 애시드 나무 (T33l, 사용자와 정함 2026-12-09): 녹아내림 / 살아 있는 산. 서포트(부식·둔화·치명타) 중심
 //   강한 산: 부식 겹당 +sa r. 용해: 체력 dsv r 이하 일반 적을 녹이고 둘레 dsR 안의 적에게 부식 dsN 겹
 //   왕수 (액티브): 웨이브 중 무기 칸을 두 번 누르면 (도구는 바로) 부채꼴(반각 wsA, 길이 = 겨눈 적까지 + wsL)로 흩뿌려 wsT 초 뒤
@@ -513,7 +514,7 @@ const AC = { pp: 0.6, ppR: 60, ppN: 2, sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, ws
 //   점액 덩이: 산성 방울 bN 개마다 덩이 (bT 초, 무기마다 bMax 개, 기어가는 빠르기 bSpd px/초, 크기 bR). 붙은 적은 부식 5겹 유지·둔화 bSl·초당 공격력의 bD r.
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP)
-  bN: 5, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
+  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
 // 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
 //   발도: iaCd·iaL·ia0·ia: 기 모으기 공격 간격 배수·선 길이 배수·피해 배수 (ia0 + ia r)·iaDl: 피해까지(초). sp: 일도양단 랭크당 남은 체력 (보스는 x BOSS_PCT)
