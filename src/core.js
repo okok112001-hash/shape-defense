@@ -426,8 +426,8 @@ const SG = { shTo: [0, 0.6, 1], shR: 15, shT: 6, shD: [0, 0.4, 0.8], kkCd: [0, 1
 //   tiA·tiS·tiW: 기우는 빔이 기울 수 있는 각(라디안)·도는 빠르기(라디안/초)·기운 빔의 반폭. hlN·hl: 집광 구멍이 뚫릴 때까지 빔에 맞는 횟수·랭크당 피해. ht·htR: 열점 랭크당 피해·반경
 //   pr: 굴절 랭크당, 뚫은 적이 낸 갈래 하나 (T53c: 첫 적만 갈라지던 0.065 와 세기가 같게). mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
 //   T53c1b: tk: 굵어지는 빔 랭크당, 앞에서 뚫은 적 하나마다. sc·scN·scR: 산란 랭크당 피해·조각 수·반경. gaN·ga·gaR: 모인 빛 몇 번째 발사마다·랭크당 갈래 피해 배수·모인 자리에서 터지는 반경
-const LS = { tk: 0.05, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, alw: 0.74, odE: 16, odT: 2.5, odM: 3.5,
-  tiA: 0.95, tiS: 3.2, tiW: 40, hlN: 15, hl: 1.5, ht: 0.4, htR: 90,
+const LS = { tk: 0.05, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, alw: 0.74, odE: 24, odT: 2.5, odM: 3.5,
+  tiA: 0.95, tiS: 3.2, tiW: 40, hlN: 15, hl: 1, ht: 0.32, htR: 90,
   pr: 0.019, mir: 0.11, rbM: 1.7 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. wlX·wlN·wlV: 중력 우물 '가운데에 모인 적'(무기와 가로 거리 wlX 안)·랭크당 최대 타격 수에 더 드는 수·그 적이 받는 펄스 피해 + (사용자 2026-12-11)
@@ -613,12 +613,12 @@ const NEWSK = {
   bait:     { name: '미끼', d: (k) => `지뢰가 터지기 직전 둘레의 적을 끌어 모음. 남은 거리의 ${pc(SG.btP * k)}%만큼 당김`, ap: (s, k) => { s.bait = SG.btP * k; } },
   // 레이저 (T33g, 사용자와 정함 2026-12-09): 끈질긴 빛 / 프리즘. 수치는 LS 한곳
   holdb:    { name: '지속 빔', d: (k) => `빔이 ${r1(LS.holdT * k)}초 남아 0.1초마다 공격력의 ${pc(LS.holdD)}% 피해`, ap: (s, k) => { s.holdT = LS.holdT * k; s.holdD = LS.holdD; } },
-  lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞은 적은 구멍이 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
+  lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞으면 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
   always:   { name: '상시 빔', d: () => `빔이 꺼지지 않음. 초당 피해는 보통 빔의 ${pc(LS.alw)}% (적중 효과는 0.5초에 한 번)`, ap: (s) => { s.always = 1; s.alwaysM = LS.alw; } },
-  overload: { name: '과부하', d: () => `지지는 적이 많을수록 빨리 달아오름. 다 차면 ${r1(LS.odT)}초 동안 빔이 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
-  tilt:     { name: '기우는 빔', d: () => `자기 레인에 적이 없으면 빔이 옆 레인의 적에게 기욺`, ap: (s) => { s.tilt = 1; } },
+  overload: { name: '과부하', d: () => `지지는 적이 많을수록 빨리 달아올라 ${r1(LS.odT)}초 동안 빔이 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
+  tilt:     { name: '기우는 빔', d: () => `자기 레인이 비면 빔이 옆 레인의 적에게 기욺`, ap: (s) => { s.tilt = 1; } },
   thickb:   { name: '굵어지는 빔', d: (k) => `빔이 뚫은 적 하나마다 뒤의 적에게 피해 +${r1(LS.tk * k * 100)}%`, ap: (s, k) => { s.thk = LS.tk * k; } },
-  hotend:   { name: '열점', d: (k) => `쏠 때마다 빔이 멈춘 끝이 터져 빔이 못 닿은 둘레의 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
+  hotend:   { name: '열점', d: (k) => `쏠 때마다 빔 끝이 터져 빔에 안 맞은 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
   prismb:   { name: '굴절', d: (k) => `빔이 뚫은 적마다 양옆으로 갈라져 옆 레인의 적을 때림 (갈래마다 공격력의 ${pc(LS.pr * k)}%)`, ap: (s, k) => { s.prism = LS.pr * k; } },
   mirror:   { name: '궤도 거울', d: (k) => `쏠 때마다 거울이 적이 가장 많은 다른 레인에 빔을 내리꽂음 (공격력의 ${pc(LS.mir * k)}%)`, ap: (s, k) => { s.mir = LS.mir * k; } },
   rainbow:  { name: '무지개', d: () => `갈라진 빔이 또 갈라져 모든 레인을 덮음 (바깥 레인은 60%). 갈라진 빔과 거울 빔의 피해 x${r1(LS.rbM)}`, ap: (s) => { s.rainbow = 1; s.prism *= LS.rbM; s.mir *= LS.rbM; } },
