@@ -3527,7 +3527,7 @@ const NEWSK = {
   encirc:   { name: '포위', d: (k) => `드론이 모두 한 적을 둘러싸고 쏨. 함께 쏘는 드론 한 대마다 피해 +${pc(DRN.sr * k)}%`, ap: (s, k) => { s.srd = DRN.sr * k; } },
   volley:   { name: '일제 포화', d: () => `${DRN.volCd}초마다 지원 드론 ${DRN.volN}대가 내려와, 체력이 많은 적부터 다 함께 큰 한 방 (한 발에 공격력의 ${pc(DRN.volD)}%)`, ap: (s) => { s.vol = DRN.volD; } },
   kamikaze: { name: '자폭', d: (k) => `${DRN.kmN}발을 쏜 드론이 적에게 부딪혀 터져 둘레에 공격력의 ${pc(DRN.km * k)}% 피해. 곧 새 드론이 떠오름`, ap: (s, k) => { s.kam = DRN.km * k; } },
-  swoop:    { name: '급강하', d: (k) => `${r1(DRN.dvC - DRN.dvR * k)}초마다 기지 앞에 내리꽂았다가 나란히 솟구침. 사거리 안의 모든 적에게 한 발씩 (공격력의 ${pc(DRN.dv)}%)`, ap: (s, k) => { s.dive = DRN.dvC - DRN.dvR * k; } },
+  swoop:    { name: '급강하', d: (k) => `${r1(DRN.dvC - DRN.dvR * k)}초마다 기지 앞에 내리꽂았다가 나란히 솟음. 사거리 안의 적을 모두 쏨. 한 발에 공격력의 ${pc(DRN.dv)}%`, ap: (s, k) => { s.dive = DRN.dvC - DRN.dvR * k; } },
   bigbody:  { name: '대형 기체', d: (k) => `드론이 크고 느려지고 큰 탄을 쏨. 공격 간격 x${DRN.hvCd}, 피해 x${r1(DRN.hv0 + DRN.hv * k)}`, ap: (s, k) => { s.hvy = DRN.hv0 + DRN.hv * k; } },
   tractor:  { name: '견인 광선', d: (k) => `${DRN.tbCd}초마다 가까운 무리 위로 날아감. 광선으로 ${DRN.tbN * k}마리까지 끌고 올라감. 한 덩어리로 떨어뜨려 공격력의 ${pc(DRN.tb)}% 피해`, ap: (s, k) => { s.trac = DRN.tbN * k; } },
   hangar:   { name: '격납고', d: () => `작은 드론 ${DRN.hgN}대를 내보내 ${DRN.hgT}초 동안 저마다 다른 적을 쏨 (한 발에 공격력의 ${pc(DRN.hg)}%). 돌아오면 ${DRN.hgC}초 쉼. 견인 광선에 든 작은 적을 ${DRN.hgA}마리까지 납치. 다음 출격에 그만큼 더 나옴`, ap: (s) => { s.hgr = DRN.hg; } },
