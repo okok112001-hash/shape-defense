@@ -352,6 +352,7 @@ const Snd = (function () {
     hrun: [200, () => tone('triangle', 784, 1175, 0.09, 0.05)],       // 꾹 누르기: 빛이 가득 차 반복이 시작됨 (T14c)
     hok: [70, () => seq('triangle', [659, 880], 0.06, 0.07, 0.035)],
     hfail: [90, () => tone('triangle', 247, 196, 0.05, 0.03)],
+    giant: [600, () => { tone('sine', 92, 34, 0.7, 0.5); tone('triangle', 58, 40, 0.5, 0.2, 0.03); hiss(0.25, 0.2, 380, 0.8, 'lowpass'); sweep(0.6, 0.16, 300, 2200, 0.8, 0.06); }],   // 수호 거상 (T84b)
     bell: [900, () => { for (const [f, v, d] of [[523, 0.10, 2.2], [1046, 0.05, 1.5], [1254, 0.035, 1.1], [1568, 0.022, 0.8]]) tone('sine', f, f, d, v); hiss(0.03, 0.05, 3200, 1, 'bandpass'); }],   // 종탑의 종 (T84)
     aug: [200, () => seq('sine', [523, 659, 784, 1047], 0.5, 0.08, 0.05)],
     hero: [200, () => seq('triangle', [880, 1175, 1568], 0.16, 0.08, 0.05)],   // 영웅 파츠가 나옴: 전설 차임보다 한 단계 낮게
@@ -3009,19 +3010,24 @@ const BLP = {
   trade: `<path d="M3 3.500h18l1.500 5.500h-21z" ${SPF}/><path d="M1.500 9a2.600 2.600 0 0 0 5.200 0 2.600 2.600 0 0 0 5.300 0 2.600 2.600 0 0 0 5.300 0 2.600 2.600 0 0 0 5.200 0M3.500 12.500V22h17v-9.500"/><path d="M12 13.800l2.600 3.200-2.600 3.200L9.400 17z" ${FILL}/>`,
   shrine: `<path d="M12 1.800 2 7.500h20z" ${SPF}/><path d="M4.500 7.500V19M19.500 7.500V19M2.500 19h19M1.500 22h21"/><path d="M12 9.500V17M8 11h8M10 17h4"/><path d="M6.700 14.200h2.900L8.100 11zM14.400 14.200h2.900L15.900 11z" ${FILL}/>`,
 };
+Object.assign(BLP, {   // 100강 큰 건물 (T84b)
+  arch: `<path d="M2 3h20v5.500H2z" ${SPF}/><path d="M3.500 8.500V22h5v-6.500a3.500 3.500 0 0 1 7 0V22h5V8.500M2 22h20" /><path d="M3.500 8.500h17V22h-5v-6.500a3.500 3.500 0 0 0-7 0V22h-5z" ${FILL} fill-opacity=".22"/><path d="M12 4l.700 1.300 1.500.2-1.100 1 .3 1.500-1.400-.700-1.400.700.3-1.500-1.100-1 1.500-.2z" ${FILL}/>`,
+  archive: `<path d="M4 9.500a8 8 0 0 1 16 0z" ${SPF}/><path d="M12 1.500v-.5M3 9.500h18M4.500 9.500V19M19.500 9.500V19M2.500 19h19M1.500 22h21"/><path d="M12 12.800c-1.300-1-3-1.300-4.700-1.100v5c1.700-.2 3.400.1 4.700 1.100 1.300-1 3-1.300 4.700-1.100v-5c-1.700-.2-3.400.1-4.700 1.100zM12 12.800v5" ${SPF}/>`,
+  giant: `<path d="M9.300 2.500h5.400l1 3.500-1.500 2.800H9.800L8.300 6z" ${SPF}/><path d="M9.800 5.800h4.400" stroke-width="2.200"/><path d="M7 9.500h10l2.500 2.500-1.500 5h-2.500V22h-7v-5H6l-1.500-5z" ${SPF}/><path d="M4.500 12 2 15.500V19M19.500 12l2.500 3.500V19M12 9.500V22"/>`,
+});
 const bldIc = (id, n) => `<svg class="bli" viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}>${BLP[id]}</svg>`;
 const bldName = (id) => C.BUILDS[id].name, bldDs = (id, f) => `<span class="ds">${fxHtml(C.bldDesc(id, f))}</span>`;
-const bldOwn = () => C.BUILD_IDS.filter((id) => C.bldF(id));
+const bldOwn = () => C.GRAND_IDS.concat(C.BUILD_IDS).filter((id) => C.bldF(id)), bldTop = (id) => !!C.BUILDS[id].top, bldLv = (id) => (bldTop(id) ? '큰 건물' : C.bldF(id) + '층');
 function bldPickHtml(pa) {
-  const own = bldOwn(), card = (o, i) => `<button type="button" class="aug bld${o.f > 1 ? ' f2' : ''}" data-aug="${i}" style="--i:${i}"><span class="agt">${bldIc(o.id, 44)}</span><span class="nm">${bldName(o.id)}</span><span class="chip">${o.f > 1 ? '2층으로' : '새 건물'}</span>${bldDs(o.id, o.f)}</button>`;
+  const own = bldOwn(), card = (o, i) => `<button type="button" class="aug bld${o.f > 1 ? ' f2' : ''}${bldTop(o.id) ? ' top' : ''}" data-aug="${i}" style="--i:${i}"><span class="agt">${bldIc(o.id, 44)}</span><span class="nm">${bldName(o.id)}</span><span class="chip">${bldTop(o.id) ? '큰 건물' : o.f > 1 ? '2층으로' : '새 건물'}</span>${bldDs(o.id, o.f)}</button>`;
   return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:#7af0c1">
-    <div class="agp-h">${augWho(pa, C.S.base, 46)}<h2>기지 증축</h2><p><b>기지 +${pa.lv}</b> · 하나를 고르세요</p></div>
+    <div class="agp-h">${augWho(pa, C.S.base, 46)}<h2>${pa.top ? '마지막 증축' : '기지 증축'}</h2><p><b>기지 +${pa.lv}</b> · ${pa.top ? '큰 건물 하나를 세우세요' : '하나를 고르세요'}</p></div>
     <div class="agp-c">${pa.options.map(card).join('')}</div>
-    ${own.length ? `<div class="agp-n"><small>지은 건물</small><div>${own.map((id) => `<span>${bldIc(id, 22)}${bldName(id)} ${C.bldF(id)}층</span>`).join('')}</div></div>` : ''}</div>`;
+    ${own.length ? `<div class="agp-n"><small>지은 건물</small><div>${own.map((id) => `<span>${bldIc(id, 22)}${bldName(id)} ${bldLv(id)}</span>`).join('')}</div></div>` : ''}</div>`;
 }
 function bldSetHtml(pa, o) {
   const S = C.S, arms = o.id === 'arms', ok = !arms || C.armsAt().indexOf(augRep) >= 0;
-  const row = (f, nw) => `<div class="ags${nw ? ' new' : ''}"><span class="agh">${bldIc(o.id, 34)}</span><span class="agx"><small>${f}층${nw ? ' · 새로 지음' : ''}</small>${f === 1 || nw ? `<span class="nm">${bldName(o.id)}</span>` : ''}${bldDs(o.id, f)}</span></div>`;
+  const row = (f, nw) => `<div class="ags${nw ? ' new' : ''}"><span class="agh">${bldIc(o.id, 34)}</span><span class="agx"><small>${bldTop(o.id) ? '큰 건물' : f + '층'}${nw ? ' · 새로 지음' : ''}</small>${f === 1 || nw ? `<span class="nm">${bldName(o.id)}</span>` : ''}${bldDs(o.id, f)}</span></div>`;
   const ws = arms ? `<p class="bl-q">파츠 칸을 늘릴 무기를 고르세요</p><div class="bl-ws">${S.slots.map((w, k) => (!w ? '<span class="bl-w no"></span>'
     : `<button type="button" class="bl-w${k === augRep ? ' on' : ''}" data-rep="${k}"${C.armsOn(w) ? ' disabled' : ''} aria-pressed="${k === augRep}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 28, evN(w))}<b>${lvTxt(w)}</b><small>${C.armsOn(w) ? '늘림' : C.WEAPONS[w.type].name}</small></button>`)).join('')}</div>` : '';
   const scene = forgeRoom(archHtml(litOf(pa.lv)), PLINTH + CASTLE + '<path fill="#141a2c" d="M-80 154H1V182H-80Z"/><path stroke="#0c101c" stroke-width="2" d="M-80 154H1"/>').replace('0 0 374 182', '-58 46 374 122');
@@ -3038,7 +3044,7 @@ function fwBldBtn() {
 function fwBldPop() {
   if (!bldOpen) return '';
   const own = bldOwn();
-  return `<button type="button" class="fw-pop bl" data-act="bldView" aria-label="건물 닫기">${own.map((id) => `<span class="fw-pr bl"><span class="chip">${C.bldF(id)}층</span><b>${bldName(id)}</b><span class="ds">${Array.from({ length: C.bldF(id) }, (_, f) => fxHtml(C.bldDesc(id, f + 1))).join('')}</span></span>`).join('')
+  return `<button type="button" class="fw-pop bl" data-act="bldView" aria-label="건물 닫기">${own.map((id) => `<span class="fw-pr bl"><span class="chip">${bldLv(id)}</span><b>${bldName(id)}</b><span class="ds">${Array.from({ length: C.bldF(id) }, (_, f) => fxHtml(C.bldDesc(id, f + 1))).join('')}</span></span>`).join('')
     || `<span class="fw-pr empty">${C.BLD_EVERY}강마다 건물을 짓습니다</span>`}</button>`;
 }
 function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
@@ -3134,6 +3140,7 @@ function testHtml() {
       <button type="button" class="btn" data-act="testBMax">기지 100강</button>
       <button type="button" class="btn" data-act="testBAug">기지 증강 뽑기</button>
       <button type="button" class="btn" data-act="testBBld">기지 증축 뽑기</button>
+      <button type="button" class="btn" data-act="testBTop">큰 건물 고르기</button>
     </div>
     <div class="wm-sec">전장 <b class="tnow">${fmtTime(S.t)}${C.CFG.waves ? ' · 웨이브 ' + S.wn : ''}</b></div>
     <div class="tgrid">
@@ -3194,8 +3201,8 @@ function testRun(name, arg) {
     case 'ant': ok = arg === 'all' ? T.items() > 0 : T.antique(arg) >= 0; m = (arg === 'all' ? '아이템' : C.ITEMS[arg].name) + ' 받음'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
-    case 'testBBld': {                       // 기지 증축 (T84)
-      if (!T.baseBld()) return;
+    case 'testBBld': case 'testBTop': {      // 기지 증축 (T84), 100강 큰 건물 (T84b)
+      if (!T.baseBld(name === 'testBTop')) return;
       testClose(); augSel = -1; augRep = -1; augSkip = false; renderAll(); return;
     }
     case 'testBAug': {                       // 기지 증강: 무기 증강과 같은 흐름
@@ -6731,7 +6738,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testBBld': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': case 'testMc': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testBBld': case 'testBTop': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': case 'testMc': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'theme': optsFrom = mode; thmView = true; Snd.play('tap'); renderOverlay(); return;
@@ -12033,6 +12040,14 @@ function drawFx(f, H) {
       ctx.font = '30px "Do Hyeon", sans-serif'; ctx.strokeText(t1, x0, y); ctx.fillStyle = rgba(ink, al); ctx.fillText(t1, x0, y);
       if (t2) { ctx.font = '26px "Do Hyeon", sans-serif'; ctx.strokeText(t2, x0 + w1, y); ctx.fillStyle = rgba(TC.bossTxt, al); ctx.fillText(t2, x0 + w1, y); }
       ctx.textAlign = 'center';
+      break;
+    }
+    case 'giant': {                         // 수호 거상 (T84b): 성벽에서 넓은 물결이 맨 위까지 쓸고 올라간다
+      const W = C.W, u = 1 - p, e = 1 - Math.pow(1 - Math.min(1, u * 1.5), 2), y = H * (1 - e) - 20 * e, al = RM.matches ? 0.5 * p : Math.min(1, u * 12) * Math.pow(1 - Math.max(0, u - 0.45) / 0.55, 1.5), h = 46 + 70 * e;
+      if (RM.matches) { ctx.fillStyle = rgba(TC.turret, 0.25 * p); ctx.fillRect(0, 0, W, H); break; }
+      const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, rgba(TC.turret, 0.5 * al)); g.addColorStop(1, rgba(TC.turret, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, y + 26); ctx.quadraticCurveTo(W / 2, y - 26, W, y + 26); ctx.lineTo(W, y + h + 26); ctx.lineTo(0, y + h + 26); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = rgba(TC.turret, 0.9 * al); ctx.lineWidth = 4.5 * al + 0.5; ctx.beginPath(); ctx.moveTo(0, y + 26); ctx.quadraticCurveTo(W / 2, y - 26, W, y + 26); ctx.stroke();
       break;
     }
     case 'bell': {                          // 종탑의 종 (T84): 성벽에서 부드러운 물결 두 겹이 전장으로 퍼지며 옅어진다

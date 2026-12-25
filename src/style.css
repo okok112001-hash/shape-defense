@@ -2546,6 +2546,7 @@ button.ags:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) { .agw.sw .gem { animation: none !important; } }
 /* 기지 증축 (T84): 등급이 없어 초록(기지 색) 하나로. 틀은 증강 고르기·적용과 같다 */
 .agp .aug.bld { border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); } .agp .aug.bld .agt { color: var(--ok); } .agp .aug.bld .chip { color: var(--dim); } .agp .aug.bld.f2 { border-color: var(--ok); } .agp .aug.bld.f2 .chip { color: var(--ok); }
+.agp .aug.bld.top { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 9%, var(--panel)); } .agp .aug.bld.top .chip { color: var(--ok); }
 .blw .agh { color: var(--ok); width: 40px; } .blw .ags:not(.new) .agh { opacity: .6; } .bli { flex: none; }
 .bl-q { margin: 2px 0 0; font-size: 13px; text-align: center; } .bl-ws { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .bl-w { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 76px; padding: 8px 0 6px; border: 2px solid transparent; border-radius: 10px; background: var(--shade); color: var(--ink); } .bl-w b { font: 14px/1 var(--font-display); } .bl-w small { font-size: 11px; line-height: 1.1; white-space: nowrap; }
