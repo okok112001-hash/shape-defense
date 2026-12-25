@@ -57,7 +57,7 @@ const KEY_KO = {
   pipeFree: '더 이은 것으로 치는 블록 수', blkCut: '보스 블록 지속 감소', shots: '추가 탄', shotMul: '추가 탄 피해', splash: '폭발', lanes: '레인', knock: '밀치기', closePct: '근접 피해', pierce: '관통', pk: '관통 뒤 피해',
   third: '3번째 발사', lens: '집광', areaPct: '피해 범위', cluster: '소형 폭발 수', clusterD: '소형 폭발 피해', pool: '화염 지대', chain: '연쇄', stun: '기절 확률', chainGrow: '연쇄 증가',
   deathBoom: '처치 폭발', split: '분열 탄 수', splitD: '분열 탄 피해', freeze: '얼림 확률', orbit: '궤도 포격', shrap: '파편 수', multi: '첫 표적 수', multiD: '추가 연쇄 피해',
-  vuln: '취약', vulnT: '취약 시간', through: '관통 저격', twin: '이중 저격', aVuln: '부식 겹 세기', aSlow: '산에 맞은 적 둔화', aMulti: '산성 방울 수',
+  vuln: '취약', vulnT: '취약 시간', through: '관통 저격', twin: '이중 저격', aVuln: '부식 겹 세기', aMulti: '산성 방울 수',
   dmgRed: '받는 피해 감소(장갑)', turret: '포탑', shock: '충격 방벽', fence: '울타리', wave: '빙결 간격', bomb: '폭격 문턱', bombCd: '폭격 간격', vein: '이음당 공격력',
 };
 const ITEMS = [];   // {kind: 'p'|'a', id, D, base, rules}

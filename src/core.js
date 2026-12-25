@@ -524,7 +524,7 @@ const bcc = (e) => e.cr ? 0 : e.boss ? BOSS_CC : 1;   // 보급 상자는 움직
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP). 끝나면 덩이 kS 개로 갈라짐 (갈라진 덩이는 다시 합쳐지지 않음: 대왕이 끝없이 이어지지 않게)
 //     pp·ppR·ppN: 터지는 점액 랭크당 피해·반경·부식 겹. th: 점액 실 랭크당 나눠 받는 몫
 const AC = { sa: 1, dsv: 0.06, dsR: 70, dsN: 3, wsCd: 21, wsT: 0.6, wsR: 62, wsO: 5, wsN: 8, wsH: 4, wsC: 0.2, ho: 0.1, hoL: 150, hoW: 40, rx: 0.12, rxI: 3, rxR: 60, rxO: 0.5,
-  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2, kS: 3, pp: 0.6, ppR: 60, ppN: 2, th: 0.06, col: '#eaffb8' };
+  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.5, kM: 3, kR: 90, kD: 1.3, kS: 3, pp: 0.6, ppR: 60, ppN: 2, th: 0.06, col: '#eaffb8' };
 // 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
 //   발도: iaCd·iaL·ia0·ia: 기 모으기 공격 간격 배수·선 길이 배수·피해 배수 (ia0 + ia r)·iaDl: 피해까지(초). sp: 일도양단 랭크당 남은 체력 (보스는 x BOSS_PCT)

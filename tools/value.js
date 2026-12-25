@@ -322,12 +322,12 @@ function model(st, ref, c, lay, PP, vr) {
     case 'acid': {   // 산성 방울 (T82j): 적 하나에게, 곁의 적에게 조금. 부식을 유지하는 적의 수 = 방울 빈도 x 유지 시간
       const C0 = Core.CORR, shots = (1 + st.aMulti) * rate, ar = capE(splashN(st.blast) * 0.7, N - 1);
       const cm = 1 + st.crit * (1 + st.critDmg), bm = beta * (1 + st.bossPct) * (st.bossM || 1) + (1 - beta) * (1 + st.mobPct) * (st.mobM || 1);
-      const cv = C0.k + st.aVuln, on = C0.hold + C0.drop * (C0.max - 1) / 2, lay = Math.min(C0.max, (C0.n + C0.sn * ar) / (1 + ar) * 2);   // on: 겹이 남는 시간, lay: 부식된 적의 평균 겹 (어림: 두 번쯤 맞음)
+      const cv = C0.k + st.aVuln, mx = Core.corrCap(st), on = C0.hold + C0.drop * (mx - 1) / 2, lay = Math.min(mx, (C0.n + C0.sn * ar) / (1 + ar) * 2);   // on: 겹이 남는 시간, lay: 부식된 적의 평균 겹 (어림: 두 번쯤 맞음)
       let dd = shots * (1 + C0.sd * ar) * cm * bm * (1 + lay * cv * 0.7);
       if (st.dsv) dd /= 1 - st.dsv * (1 - bb);   // 용해: 문턱 아래는 녹인다 (처형과 같은 몫)
       const tt = shots * (1 + ar) * on, cov = 1 - Math.exp(-tt / Math.max(1, LANES * lam));
       corrTeam = cov * lay * cv; dot = dd; q = 1;
-      const sl = Math.max(st.aSlow, st.slow); if (sl) sig.push(sl * Math.min(0.9, cov) * (1 - 0.5 * bb));
+      const sl = st.slow; if (sl) sig.push(sl * Math.min(0.9, cov) * (1 - 0.5 * bb));
       if (st.deathBoom) dot += dd * st.deathBoom * splashN(70 * (1 + st.areaPct)) * 0.3 / Math.max(1, pK * pw.kw);
       break;
     }

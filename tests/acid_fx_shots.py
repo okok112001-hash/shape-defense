@@ -1,11 +1,12 @@
-"""산성 분사기 진화 연출 캡처 (2026-12-11): 왕수(흩뿌림 → 떨어짐 → 마름)와 점액 덩이(보통·대왕).
+"""산성 분사기 진화 연출 캡처 (2026-12-11): 왕수(칸을 두 번 누르고 전장을 터치 → 병 → 구덩이 → 닫힘, T82k)와 점액 덩이(보통·대왕).
    python tests/acid_fx_shots.py [테마,…] -> dist/acidfx/<테마>_ws.png (왕수 시간 순), <테마>_blob.png (덩이 확대)"""
 import asyncio, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
+sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist', 'acidfx'); THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper,navy').split(',')
-SK = "{strongac:3,dsvb:2,wangsu:1,stickac:3,expose:1,blob:3}"
+SK = "{strongac:3,dsvb:2,wangsu:1,holearm:3,react:3,blob:3,slimeth:3}"
 async def run(b, TH):
     c = await b.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=2, has_touch=True, is_mobile=True)
     await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}'); localStorage.setItem('shape-defense-mute','1');")
@@ -17,17 +18,21 @@ async def run(b, TH):
     if await pg.query_selector('[data-act=pickRnd]'): await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]')
     await pg.wait_for_timeout(500)
     ev = pg.evaluate
-    await ev(f"""(()=>{{const S=Core.S;S.cheat.god=true;const w=S.slots[2];w.type='acid';w.evo=true;w.lv=100;w.hi=100;w.skp=20;w.sk={SK};w.augs=[];w.wsT=99;Core.dirty(w);S.slotDirty=true;if(S.prep&&S.prep.rdy)S.prep.rdy=0.01;}})()""")
+    await ev(f"""(()=>{{const S=Core.S;S.cheat.god=true;const w=S.slots[2];w.type='acid';w.evo=true;w.lv=100;w.hi=100;w.skp=20;w.sk={SK};w.augs=[];w.wsT=99;Core.BAL.hpMul=()=>4000;for(let r=0;r<4;r++)S.m3.g[r*S.m3.C+2].s='acid';Core.dirty(w);S.slotDirty=true;if(S.prep&&S.prep.rdy)S.prep.rdy=0.01;}})()""")
     await pg.wait_for_timeout(5000)
     # 왕수: 적이 들어온 뒤 한 번 쓰고 시간 순으로 찍는다
     await ev("(()=>{const w=Core.S.slots[2];w.wsT=0;})()")
     for _ in range(40):
         if await ev("Core.actReady(2)"): break
         await pg.wait_for_timeout(100)
-    await ev("Core.act(2)")
+    el = await pg.evaluate("(()=>{const r=[...document.querySelectorAll('[data-slot]')][2].getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+    await pg.touchscreen.tap(*el); await pg.wait_for_timeout(250); await pg.touchscreen.tap(*el); await pg.wait_for_timeout(250)
+    print('터치를 기다림', await ev("!!(Core.S.br&&Core.S.br.ws)"))
+    q = await ev("(()=>{const q=Core.wsPick()||[250,200],r=document.querySelector('canvas').getBoundingClientRect(),k=r.width/500;return [r.x+q[0]*k,r.y+q[1]*k]})()")
+    await pg.touchscreen.tap(*q); await pg.wait_for_timeout(30); print('던짐', await ev("!Core.S.br&&Core.S.shells.some(s=>s.ws)&&Core.S.slots[2].wsT>0"))
     fs = []
-    for i, t in enumerate([120, 300, 520, 760, 1000, 1500, 2100]):
-        await pg.wait_for_timeout(t - ([0, 120, 300, 520, 760, 1000, 1500][i]))
+    for i, t in enumerate([200, 700, 1500, 2600, 3800, 5000, 6500]):
+        await pg.wait_for_timeout(t - ([0, 200, 700, 1500, 2600, 3800, 5000][i]))
         f = os.path.join(OUT, f'_{TH}_ws{i}.png'); await pg.screenshot(path=f); fs.append(f)
     ims = [Image.open(f).crop((0, 60, 780, 1100)).resize((390, 520)) for f in fs]
     sheet = Image.new('RGB', (sum(im.width for im in ims) + 10 * (len(ims) - 1), ims[0].height), 'white'); x = 0
