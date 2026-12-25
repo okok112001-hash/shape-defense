@@ -584,7 +584,7 @@ const NEWSK = {
   deepst:   { name: '깊이 박힘', d: (k) => `치명타 확률 +${pc(BL.dpC * k)}%p. 치명타로 맞히면 파편이 하나 더 박힘`, ap: (s, k) => { s.deep = 1; s.crit += BL.dpC * k; } },
   // 샷건 (T33f, 사용자와 정함 2026-12-09): 강타 / 함정. 수치는 SG 한곳
   slugb:    { name: '슬러그탄', d: (k) => `${SLUG_N}번째 발사마다 정면의 적을 모두 꿰뚫고 밀어내는 대형 탄 (공격력의 ${pc(SG.slug * k)}%)`, ap: (s, k) => { s.slug = SG.slug * k; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
-  shove:    { name: '밀고 나가기', d: (k) => `슬러그탄이 맞은 적을 사거리의 ${pc(SG.shTo[k])}% 지점까지 밀고 올라가 뭉쳐 놓음. 놓일 때 공격력의 ${pc(SG.shD[k])}% 피해`, ap: (s, k) => { s.shv = SG.shTo[k]; s.shvD = SG.shD[k]; } },
+  shove:    { name: '밀고 나가기', d: (k) => `슬러그탄이 적을 사거리의 ${pc(SG.shTo[k])}%까지 밀고 감. 한 덩어리로 뭉쳐 놓으며 공격력의 ${pc(SG.shD[k])}% 피해`, ap: (s, k) => { s.shv = SG.shTo[k]; s.shvD = SG.shD[k]; } },
   clash:    { name: '연쇄 충돌', d: (k) => `밀려난 적이 다른 적과 부딪히면 둘 다 공격력의 ${pc(SG.cs * k)}% 피해`, ap: (s, k) => { s.clash = SG.cs * k; } },
   kickup:   { name: '걷어차기', d: (k) => `${SG.kkCd[k]}초마다 기지에 다 온 적 하나를 위로 걷어참. 부딪힌 적과 둘 다 공격력의 ${pc(SG.kk)}% 피해`, ap: (s, k) => { s.kkCd = SG.kkCd[k]; } },
   homer:    { name: '홈런', d: () => `슬러그탄에 맞은 적이 ${pc(SG.hr)}% 확률로 전장 밖으로 날아감`, ap: (s) => { s.hr = SG.hr; } },
