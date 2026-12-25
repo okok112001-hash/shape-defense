@@ -3211,7 +3211,7 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   if (st.stun && rnd() < st.stun) stunE(e, 0.8 * bcc(e) * chRes(), false, srcK(st, SX.st));
   if (st.freeze && rnd() < st.freeze) stunE(e, FRZ_T * (1 + st.frzAmp) * bcc(e) * chRes(), true, srcK(st, SX.fz));   // 냉각탄 (T39): 확률로 얼림
   if (st.vuln) vulnOn(e, st, SX.vu, st.vuln, st.vulnT);   // 출처마다 따로 더한다 (T17q, T39)
-  if (sparkCap > 0 && S.fx.length < 150) { sparkCap--; S.fx.push({ k: 'spark', d: 0.22, t: 0.22, x: e.x + (rnd() - 0.5) * e.r, y: e.y + (rnd() - 0.5) * e.r, c: st.color }); }
+  if (sparkCap > 0 && S.fx.length < 150) { sparkCap--; S.fx.push({ k: 'spark', d: 0.22, t: 0.22, x: e.x + (rnd() - 0.5) * e.r, y: e.y + (rnd() - 0.5) * e.r, c: st.color, a: CUT }); }   // a: 칼에 베인 방향 (T77-그림. 칼이 아니면 null)
   }
   e.nAcc = (e.nAcc || 0) + d; if (crit) e.nCrit = true;
   if (e.hp <= 0 || S.t - (e.nT || -1) >= 0.2) flushNum(e);
@@ -3762,14 +3762,15 @@ function aftTick(p) {
   }
 }
 // 짧은 선 하나로 적 e 를 벤다 (연참·난도질). 긴 칼끝이면 선이 길어져 닿은 다른 적도, 그림자 칼이면 맞은편에서 한 번 더
-function bladeNick(e, dmg, st, i) {
+function bladeNick(e, dmg, st, i, p) {   // p: 연참·난도질의 웅덩이 (화면이 어느 칼의 몇 초짜리 베기인지 알게: wi 무기 칸, it 다음 베기까지, hk 난도질, r 적 크기, tip 긴 칼끝)
+ 
   const T = st.tip ? BLD.tpL * st.cutM : 0, x = e.x, y = e.y, r = e.r; let a = null;
   if (T) { let bd = Infinity; for (const o of S.enemies) { if (o === e || o.dead || o.y + o.r <= 0) continue; const d = Math.hypot(o.x - x, o.y - y) - o.r * 0.6 - r - BLD.nl; if (d < bd && d <= T) { bd = d; a = Math.atan2(o.y - y, o.x - x); } } }   // 가장 가까운 다른 적 쪽으로
   if (a == null) a = (i % 2 ? 1 : -1) * (0.45 + 0.45 * rnd());
   const go = (an, m, sh) => {
     const s = segAt(x, y, an, 2 * (r + BLD.nl + T)), L = []; if (T) for (const o of segList(s)) if (o !== e) L.push(o); capPick(L, st.cap - 1);
     const d = dmg * m * grpM(st, 1 + L.length);
-    fx({ k: 'nick', d: 0.2, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, c: st.color, sh });
+    fx({ k: 'nick', d: 0.2, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, c: st.color, sh, r, wi: S.slots.indexOf(p.wk), it: p.it || BLD.hkT, hk: p.kind === 'hack' ? 1 : 0, tip: T ? 1 : 0 });
     CUT = s.a; bladeHit(e, d, st); for (const o of L) bladeHit(o, d * st.tip, st, true); CUT = null;
   };
   go(a, 1, 0); if (st.shd) go(Math.PI - a, st.shd, 1);
@@ -3781,7 +3782,7 @@ function renTick(p, dt) {
     const k = S.slots.indexOf(p.wk); if (k < 0) { p.n = 0; break; }
     if (!p.tg || p.tg.dead || p.tg.y + p.tg.r <= 0) hide(p, 'tg', nearest((k + 0.5) * LW, p.st));
     if (!p.tg) { p.n = 0; break; }
-    p.q += p.it; p.n--; bladeNick(p.tg, p.dmg, p.st, p.i++); snd('nick');
+    p.q += p.it; p.n--; bladeNick(p.tg, p.dmg, p.st, p.i++, p); snd('nick');
   }
   if (!(p.n > 0)) p.t = 0;
 }
@@ -3806,7 +3807,7 @@ function hackTick(p, dt) {
     const o = p.tg; if (o) { p.x = o.x; p.y = o.y; }
     if (!o || o.dead || o.y + o.r <= 0) hide(p, 'tg', hackPick(p.x, p.y));
     if (!p.tg) { p.n = 0; break; }
-    p.q += BLD.hkT; p.n--; bladeNick(p.tg, p.dmg, p.st, p.i++); snd('nick');
+    p.q += BLD.hkT; p.n--; bladeNick(p.tg, p.dmg, p.st, p.i++, p); snd('nick');
   }
   if (!(p.n > 0)) p.t = 0;
 }
