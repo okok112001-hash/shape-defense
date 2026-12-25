@@ -100,6 +100,14 @@ Z = {
   'a_drop': ('acid', '{}', [[250, .52, 'heavy'], [205, .55], [300, .49], [270, .6], [120, .4], [400, .62]], 'w.cd=0', "S.shells.some(q=>q.acid)", .09, 0),   # 산성 방울 (T82j)
   'a_corr': ('acid', '{}', [[70, .4], [160, .4], [250, .4], [340, .4], [430, .4, 'heavy'], [150, .6, 'giant'], [330, .6, 'runner']], "w.cd=1e9;S.enemies.forEach((e,i)=>{e.cor=i%5+1;e.corV=.13;e.corH=99})", 'true', .3, 0),   # 부식 겹 1~5
   'a_dsv': ('acid', '{strongac:3,dsvb:2}', CL, "w.cd=0;S.enemies.forEach((e,i)=>{e.hp=e.maxHp*.2})", "S.shells.some(q=>q.acid)", .12, 0),
+  # 애시드 진화 (T82k): 5겹을 넘은 부식, 왕수의 구덩이, 뚫린 갑옷, 화학 반응, 점액 실, 대왕이 갈라짐
+  'a_deep': ('acid', '{strongac:3}', [[60, .35], [155, .35], [250, .35], [345, .35], [440, .35, 'heavy'], [150, .58, 'giant'], [330, .58, 'runner']], "w.cd=1e9;S.enemies.forEach((e,i)=>{e.cor=[4,5,6,7,8,8,8][i];e.corV=.12;e.corH=99})", 'true', .3, 0),
+  'a_pit': ('acid', '{strongac:3,dsvb:2,wangsu:1}', [[250, .5], [215, .42], [290, .38], [235, .32], [265, .26, 'heavy'], [120, .4], [400, .4]], "w.cd=1e9;S.enemies.forEach(e=>{e.speed=.09});C.wsAt(250,C.H*.56,2)", "S.shells.some(q=>q.ws&&q.p>.3)", .28, 0),
+  'a_aim': ('acid', '{strongac:3,dsvb:2,wangsu:1}', [[250, .5], [215, .42], [290, .38], [235, .32]], "w.cd=1e9;w.wsT=0;setTimeout(()=>C.act(2),200)", "S.br&&S.br.ws", .02, 0),   # 던질 곳을 기다림
+  'a_hole': ('acid', '{holearm:3}', [[250, .7], [262, .56], [245, .44], [350, .6], [345, .48]], "S.slots[1]=C.newWeapon('laser');w.cd=1e9;S.enemies.forEach(e=>C.corrAdd(e,5,.12,C.stats(w)));setInterval(()=>{const b=S.slots[1];C.hit(S.enemies[0],9e4,C.stats(b),true)},300)", "S.fx.some(f=>f.k==='holea')", .03, 0),
+  'a_react': ('acid', '{react:3}', [[250, .6, 'heavy'], [205, .56], [300, .55], [120, .4]], "S.slots[1]=C.newWeapon('rail');w.cd=1e9;S.enemies.forEach(e=>C.corrAdd(e,5,.12,C.stats(w)));C.stunE(S.enemies[0],2,true,69)", "S.fx.some(f=>f.k==='react')", .05, 0),
+  'a_thread': ('acid', '{blob:3,slimeth:3}', [[90, .45], [250, .62], [410, .45, 'heavy'], [250, .3], [170, .75]], "S.slots[1]=C.newWeapon('laser');w.cd=1e9;S.enemies.slice(0,4).forEach((e,i)=>S.blobs.push({wk:w,x:e.x+20,y:e.y,t:8,k:0,sd:i/4,ht:0,hx:0,hy:0}));setInterval(()=>{if(S.blobs.every(b=>b.on))C.hit(S.enemies[1],9e4,C.stats(S.slots[1]),true)},900)", "S.fx.some(f=>f.k==='thp')", .05, 0),
+  'a_split': ('acid', '{blob:3,breed:2,kingb:1}', [[250, .5, 'heavy'], [140, .55], [360, .5], [250, .3]], "w.cd=1e9;S.blobs.push({wk:w,x:250,y:C.H*.48,t:.7,k:1,sd:.4,ht:0,hx:0,hy:0,kt:9})", "S.blobs.some(b=>b.k&&b.t<.15)", .12, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
   # 펄스 (T82c): 받아치기(충격이 쌓임, 고리), 앞선 막, 되울림, 검은 구멍
   'p_charge': ('pulse', '{buffer:3,parry:3}', PF, 'w.pyN=4;w.cd=1e9', "w.pyN>=4", .1, 0),

@@ -5240,7 +5240,7 @@ function pitTick(p, dt) {
   for (const e of L) {
     if (n >= AC.wsN) break;
     const t = AC.wsH * bcc(e) * ccMul(e) * chRes(); p.had.add(e); if (t < 0.2) continue;
-    n++; hide(e, 'cc', e.cc + t); e.pitT = t; hide(e, 'pitP', p); hide(e, 'pitC', AC.wsC); hide(e, 'pitX', p.x + (e.x - p.x) * 0.62); hide(e, 'pitY', p.y + (e.y - p.y) * 0.35 + 6);
+    n++; hide(e, 'cc', e.cc + t); e.pitT = t; hide(e, 'pitP', p); hide(e, 'pitC', AC.wsC); hide(e, 'pitX', p.x + (e.x - p.x) * 0.62); hide(e, 'pitY', p.y + (e.y - p.y) * 0.5 + 2);
     fx({ k: 'pitin', d: 0.4, x: e.pitX, y: e.pitY, r: e.r }); snd('splat');
   }
   p.n = n; if (p.op <= 0 && !n) p.t = 0;
