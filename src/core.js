@@ -475,12 +475,12 @@ const MARK_MAX = 5;
 //   ok·okM: 과잉 살상 랭크당 넘어가는 횟수 1, 넘어가는 피해의 최소 (공격력 x okM x 랭크). stk·stkF: 연속 사냥 대기 감소와 이어질 때 배수
 //   ry: 증폭 전달 랭크당, 쓰러진 적의 최대 체력 가운데 실려 넘어가는 몫 (보스는 x BOSS_PCT)
 //   mk: 조준 레이저 랭크당 겹당 저격 피해, mx: 고정한 적이 죽으면 다음 표적이 이어받는 겹 비율. mv·mvT: 표식 랭크당 겹당 받는 피해 +, 유지 시간. ckN·ckP·ckY: 균열 (위)
-//   wg·wgN·wgI: 쐐기탄 랭크당 한 번 파고들 때 피해, 다 파고들 때까지의 횟수, 파고드는 간격(초. 자주 때리는 무기 하나가 한순간에 다 밀어 넣지 않게)
+//   wg·wgN·wgM·wgI: 쐐기탄 랭크당 한 단 파고들 때 피해, 다 파고들 때까지의 단, 한 적에 무기마다 쌓이는 쐐기 수, 파고드는 간격(초. 자주 때리는 무기 하나가 한순간에 다 밀어 넣지 않게)
 //   tw: 이중 저격 랭크당 둘째 적 피해. sb·sbT: 잠든 탄 랭크당 튀어나오는 피해, 쓰러진 뒤 튀어나오기까지(초)
 //   bcCd·bcT·bcR·bcF·bcC·bcD: 표지기 간격·유지·반경·표적보다 기지 쪽으로 박는 거리·랭크당 치명타 확률 +·랭크당 치명타 피해 +
 //     bcAll: 이 랭크부터는 확률을 더하지 않고 확정 치명타 (사용자 2026-12-10: 기본 치명타 확률이 깎이는 기구가 생겨도 100%). 그것만으로 몫이 차서 치명타 피해 + 는 0
-const RL = { okM: 0.2, ry: 0.08, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.3, ckY: 1.5,
-  wg: 0.03, wgN: 6, wgI: 0.2, tw: 0.15, sb: 0.2, sbT: 0.16,
+const RL = { okM: 0.2, ry: 0.15, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.3, ckY: 3,
+  wg: 0.04, wgN: 3, wgM: 6, wgI: 0.2, tw: 0.15, sb: 0.3, sbT: 0.16,
   bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.3, bcAll: 3, bcD: 0 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
 //   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 슬러그는 원래 제한이 없다
@@ -666,7 +666,7 @@ const NEWSK = {
   laserm:   { name: '조준 레이저', d: (k) => `한 적을 고정해 쓰러질 때까지 노림. 저격할 때마다 겹이 쌓임. 겹마다 저격 피해 +${pc(RL.mk * k)}% (최대 ${MARK_MAX}겹). 쓰러지면 다음 적이 겹의 ${pc(RL.mx)}%를 이어받음`, ap: (s, k) => { s.mkD = RL.mk * k; s.mkXfer = RL.mx; } },
   markv:    { name: '표식', d: (k) => `고정한 적이 모든 무기에게 겹마다 받는 피해 +${pc(RL.mv * k)}%`, ap: (s, k) => { s.mkV = RL.mv * k; } },
   crack:    { name: '균열', d: () => `겹이 다 차면 저격 ${RL.ckN}발마다 모서리가 부러져 최대 체력의 ${pc(RL.ckP)}%를 잃음 (보스 ${pc(RL.ckP * BOSS_PCT)}%, 공격력의 ${pc(RL.ckY)}%까지). 쓰러지면 다음 적이 겹을 모두 이어받음`, ap: (s) => { s.crk = RL.ckP; s.crkY = RL.ckY; s.mkXfer = 1; } },
-  wedgeb:   { name: '쐐기탄', d: (k) => `저격탄이 박힘. 다른 무기가 때릴 때마다 파고들어 공격력의 ${pc(RL.wg * k)}% 피해 (한 발에 최대 ${RL.wgN}번)`, ap: (s, k) => { s.wdg = RL.wg * k; } },
+  wedgeb:   { name: '쐐기탄', d: (k) => `저격탄이 적에게 박혀 쌓임 (최대 ${RL.wgM}개). 다른 무기가 때릴 때마다 모두 파고들어 하나에 공격력의 ${pc(RL.wg * k)}% 피해. ${RL.wgN}번 파고들면 사라짐`, ap: (s, k) => { s.wdg = RL.wg * k; } },
   twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%). 남은 피해도 넘어감`, ap: (s, k) => { s.twin = RL.tw * k; } },
   beacon:   { name: '표지기', d: (k) => `${RL.bcCd}초마다 저격 표적 앞에 표지기를 박음 (${RL.bcT}초). 둘레의 적은 모든 무기에게 ${k >= RL.bcAll ? '받는 공격이 모두 치명타' : `받는 치명타 확률 +${pc(RL.bcC * k)}%p`}${RL.bcD ? `, 치명타 피해 +${pc(RL.bcD * k)}%p` : ''}`, ap: (s, k) => { s.bcC = RL.bcC * k; s.bcD = RL.bcD * k; s.bcA = k >= RL.bcAll ? 1 : 0; } },
   // 애시드 (T33l): 녹아내림 / 살아 있는 산. 수치는 AC 한곳
@@ -4797,22 +4797,24 @@ function snipe(w, wx, wy, t, mul, st, pool, used, tw) {
   if (st.slb && !t.cr && !(t.slp && t.slp.indexOf(w) >= 0)) { if (!t.slp) hide(t, 'slp', []); t.slp.push(w); }   // 잠든 탄: 한 적에 무기마다 하나
 }
 const hpShare = (e) => (e.boss || e.cr ? BOSS_PCT : 1);   // 최대 체력 비례의 보스 규칙 (균열, 증폭 전달)
-// 쐐기탄 (T82h): 저격탄이 박혀 있다가 다른 무기의 적중(hit)마다 한 단 파고든다. 저격이 다시 맞으면 새 쐐기로 (무기마다 하나).
+// 쐐기탄 (T82h): 저격탄이 박혀 쌓였다가(무기마다 wgM 개, 넘치면 가장 깊이 든 것을 새것으로) 다른 무기의 적중(hit)마다 모두 한 단씩 파고든다. wgN 단이면 다 들어가 사라진다.
+//   처음에는 한 적에 하나만 두었는데, 저격 표적은 다른 무기가 아직 못 닿는 먼 적이 많아 저격 한 발에 1번쯤만 파고들고 버려졌다 (balance_log T82h)
 //   피해는 박은 스나이퍼의 공격이고 기록도 그 스나이퍼에. 쐐기의 피해로는 다른 쐐기가 파고들지 않는다 (wdIn: 두 스나이퍼의 쐐기가 서로를 밀어 끝없이 돌지 않게). 지속 피해(dot)·기지의 공격은 때리는 것으로 안 침
 let wdIn = false;
 function wedgePut(e, w, st, a) {
   if (e.cr) return; if (!e.wdg) hide(e, 'wdg', []);
-  let g = e.wdg.find((x) => x.w === w); if (!g) e.wdg.push(g = { w });
-  g.st = st; g.n = RL.wgN; g.T = -9; g.a = a;
+  let g = e.wdg.find((x) => x.w === w); if (!g) e.wdg.push(g = { w, T: -9, q: [] });   // q: 쐐기마다 { n 남은 단, a 날아온 방향 }
+  g.st = st; if (g.q.length >= RL.wgM) g.q.shift(); g.q.push({ n: RL.wgN, a });   // 먼저 박힌 것이 가장 깊다
 }
 function wedgeHit(e, st) {
   if (wdIn || !st.w) return;
   wdIn = true;
   for (let i = e.wdg.length - 1; i >= 0 && !e.dead; i--) {
     const g = e.wdg[i]; if (g.w === st.w || S.t - g.T < RL.wgI - 1e-9 || S.slots.indexOf(g.w) < 0 || ghW(g.st)) continue;
-    g.T = S.t; g.n--; if (!(g.n > 0)) e.wdg.splice(i, 1);
-    fx({ k: 'wdg', d: 0.22, x: e.x, y: e.y, r: e.r, a: g.a, n: g.n, c: g.st.color });
-    hit(e, g.st.dmg * g.st.wdg, g.st, true, true, true);
+    const n = g.q.length, a = g.q[n - 1].a; let out = 0;
+    g.T = S.t; for (const q of g.q) if (!(--q.n > 0)) out++; if (out) g.q = g.q.filter((q) => q.n > 0); if (!g.q.length) e.wdg.splice(i, 1);
+    fx({ k: 'wdg', d: 0.22, x: e.x, y: e.y, r: e.r, a, n, o: out, c: g.st.color });
+    hit(e, g.st.dmg * g.st.wdg * n, g.st, true, true, true);
   }
   wdIn = false;
 }
@@ -4870,6 +4872,7 @@ function railShoot(w, slot, st) {
   const tw = st.twin ? pool.find(e => used.indexOf(e) < 0 && !e.dead) : null;   // 이중 저격: 그다음으로 체력이 많은 적에게 TWIN_GAP 초 뒤 (사용자 2026-12-11: 같은 때에 한 발만 더 나가 어색함)
   if (tw) { w.tq = 1; w.tT = TWIN_GAP * aimK(w, st); hide(w, 'twT', [tw, first]); }
   snipeEnd(w, st, !tw);
+  hide(w, 'sT', S.t);                        // 마지막으로 쏜 때 (검사용)
   snd('railfire');
 }
 // 이중 저격의 한 발 (주 저격 TWIN_GAP 초 뒤): 고른 적 (죽었으면 주 표적이 아닌 체력이 가장 많은 적)

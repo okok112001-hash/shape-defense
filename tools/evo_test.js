@@ -825,13 +825,13 @@ function scene(type, lines, secs, opt) {
     const hs = w.hs; assert(hs >= 4, '연속 처치가 쌓인다 ' + hs);
     S.enemies.length = 0; const big = foeN(250, 300, 1e11); shoot(w); assert(!big.dead && w.hs === 0 && w.hsL === hs, '처치하지 못하면 연속이 끊긴다'); }
   { const { w, S, D } = mk({ overkill: 3, relay: 2 }); foeN(250, 300, 0.5 * D); shoot(w); assert(w.cd > 98 && !S.fx.some((f) => f.k === 'hkx') && !w.hs, '연속 사냥 없으면 그대로'); }
-  // 쐐기탄 (T82h): 저격에 맞은 적에게 다른 무기가 때릴 때마다 D x wg x 랭크, 간격 wgI, 한 발에 wgN 번까지. 피해 기록은 박은 스나이퍼
-  { const { w, S, D } = mk({ wedgeb: 3 }); const o = put('laser', 1, 50), o2 = put('rail', 3, 50); o.cd = o2.cd = 1e9; const ls = Core.stats(o); ls.crit = -1; const A = foeH(250, 300, 1e11), B = foeH(150, 300, 1e10); shoot(w); assert(A.wdg.length === 1 && !B.wdg);
+  // 쐐기탄 (T82h): 저격탄이 박혀 쌓이고(wgM 개까지), 다른 무기가 때릴 때마다 모두 한 단씩 하나에 D x wg x 랭크, 간격 wgI, wgN 단이면 사라짐. 피해 기록은 박은 스나이퍼
+  { const { w, S, D } = mk({ wedgeb: 3 }); const o = put('laser', 1, 50), o2 = put('rail', 3, 50), N = RL.wgN, M = RL.wgM; o.cd = o2.cd = 1e9; const ls = Core.stats(o); ls.crit = -1; const A = foeH(250, 300, 1e11), B = foeH(150, 300, 1e10), nq = () => (A.wdg.length ? A.wdg[0].q.length : 0); shoot(w); assert(nq() === 1 && !B.wdg);
     const go = (e, st) => { const h = e.hp, d0 = w.dealt || 0; Core.hit(e, 0, st, true, true, true); const v = h - e.hp; assert(Math.abs((w.dealt || 0) - d0 - v) < 1e-3, '기록은 스나이퍼에'); return v / D; };
     near(go(A, ls), 3 * RL.wg, '파고듦'); assert.strictEqual(go(A, ls), 0, '간격 안'); wait(13); assert.strictEqual(go(B, ls), 0, '안 박힌 적'); assert.strictEqual(go(A, Core.stats(w)), 0, '자기 공격으로는 안 파고듦');
-    let n = 1; for (let k = 0; k < 20; k++) { if (go(A, ls) > 0) n++; wait(13); } assert.strictEqual(n, RL.wgN, '한 발에 최대'); shoot(w); assert(go(A, ls) > 0, '다시 맞히면 새 쐐기');
+    let n = 1; for (let k = 0; k < 9; k++) { if (go(A, ls) > 0) n++; wait(13); } assert.strictEqual(n, N, '다 파고들면 사라짐'); shoot(w); shoot(w); near(go(A, ls), 2 * 3 * RL.wg, '쌓인 만큼'); for (let k = 0; k < M + 2; k++) shoot(w); assert.strictEqual(nq(), M, '최대 개수'); near(go(A, ls), M * 3 * RL.wg);
     // 두 스나이퍼의 쐐기가 서로를 밀지 않는다
-    o2.evo = true; o2.sk = { wedgeb: 3 }; Core.dirty(o2); wait(13); shoot(o2); assert(A.wdg.length === 2); wait(13); const h = A.hp; Core.hit(A, 0, ls, true, true, true); near(h - A.hp, 3 * RL.wg * (D + Core.stats(o2).dmg), '저마다 한 번'); }
+    o2.evo = true; o2.sk = { wedgeb: 3 }; Core.dirty(o2); wait(13); for (let k = 0; k < N; k++) { go(A, ls); wait(13); } assert(!nq()); shoot(w); shoot(o2); assert(A.wdg.length === 2); wait(13); const h = A.hp; Core.hit(A, 0, ls, true, true, true); near(h - A.hp, 3 * RL.wg * (D + Core.stats(o2).dmg), '저마다 한 번'); }
   // 잠든 탄 (T82h): 저격에 버틴 적이 어느 무기에게든 쓰러지면 sbT 뒤 체력이 가장 많은 적에게 D x sb x 랭크. 다시 잠들지 않고, 적 하나에 하나
   { const { w, S, D } = mk({ overkill: 3, sleepb: 3 }); const o = put('laser', 1, 50); o.cd = 1e9; const A = foeH(250, 300, 3 * D), B = foeH(150, 300, 1.8 * D), C = foeH(350, 300, 1.5 * D); shoot(w); shoot(w); assert.deepStrictEqual([A.slp && A.slp.length, B.slp], [1, undefined], '적 하나에 하나');
     const x = foeH(50, 300, 1); Core.hit(x, 9, Core.stats(o), true, true); wait(20); assert(B.hp === 1.8 * D, '안 박힌 적');

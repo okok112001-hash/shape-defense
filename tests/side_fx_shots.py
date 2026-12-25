@@ -67,7 +67,7 @@ Z = {
   't_link': ('tesla', '{ballb:3,linkb:3}', TF, "S.pools.push({kind:'ball',wk:w,x:130,y:C.H*.6,vx:0,vy:-20,r:46,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:0},{kind:'ball',wk:w,x:370,y:C.H*.45,vx:0,vy:-20,r:46,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:0})", "S.pools.some(p=>p.ln)", .2, 0),
   # 스나이퍼 (T82h): 균열(세 번째 모서리), 쐐기탄(옆 무기가 때리는 척), 잠든 탄(남았다가 옆 무기가 쓰러뜨림)
   'r_crack': ('rail', '{laserm:3,markv:2,crack:1}', [[250, .45, 'heavy'], [140, .6], [360, .55]], "const e=S.enemies[0];e.hp=2e12;w.mk=e;w.mkN=5;w.ckC=C.RL.ckN-1;e.ckB=2;w.cd=0", "S.fx.some(f=>f.k==='chip')", .05, 0),
-  'r_wedge': ('rail', '{wedgeb:3}', [[250, .45, 'heavy'], [140, .6], [360, .55]], "const e=S.enemies[0];e.hp=2e12;w.cd=0;setInterval(()=>{if(e.wdg&&e.wdg.length)C.hit(e,1,C.stats(S.slots[1]),true,true,true)},5)", "S.enemies[0].wdg", .1, 0),
+  'r_wedge': ('rail', '{wedgeb:3}', [[250, .45, 'heavy'], [140, .6], [360, .55]], "const e=S.enemies[0];e.hp=2e12;w.cd=0;let k=0;setInterval(()=>{if(!e.wdg||!e.wdg.length)return;if(!k){k=S.t;const q=e.wdg[0].q;for(let i=0;i<3;i++)q.push({n:3,a:q[0].a});}if(S.t>k+.15)C.hit(e,1,C.stats(S.slots[1]),true,true,true)},5)", "S.enemies[0].wdg", .1, 0),
   'r_sleep': ('rail', '{overkill:3,relay:2,sleepb:3}', [[250, .6, 'heavy'], [120, .35, 'heavy'], [360, .5]], "const e=S.enemies[0];e.hp=2e12;w.cd=0;let t0=0;setInterval(()=>{if(e.slp&&!t0)t0=S.t;if(t0&&S.t>t0+.2&&!e.dead){e.hp=1;C.hit(e,9,C.stats(S.slots[1]),true,true)}},5)", "S.enemies[0].slp", .06, 0),
   # 칼 (T77): 기본 선 하나와 두 형태
   'k_base': ('blade', '{}', KN + COL, 'w.cd=0', "S.fx.some(f=>f.k==='cutln')", .035, 0),

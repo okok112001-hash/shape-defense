@@ -11060,25 +11060,30 @@ function drawBkc() {   // 떨어져 나간 조각: 튀어 올랐다 돌며 떨�
     o.t += dt; o.vy += 420 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
   }
 }
-/* 쐐기탄 (T82h): 저격탄이 날아온 쪽으로 몸에 꽂힌 쐐기. 다른 무기가 때릴 때마다 한 단씩 깊이 들어가며 (밖에 남은 길이가 줄고) 꽂힌 자리의 금이 자란다 */
+/* 쐐기탄 (T82h): 저격탄이 날아온 쪽으로 몸에 꽂힌 쐐기들 (조금씩 벌어져 개수가 보임). 다른 무기가 때릴 때마다 모두 한 단씩 깊이 들어가며 (밖에 남은 길이가 줄고) 꽂힌 자리의 금이 자란다 */
 function drawWedges(e) {
-  const L = VX.light, N = C.RL.wgN, body = L ? '#39435a' : '#e6edf8', edge = L ? '#ffffff' : '#1a2233', k = Math.max(0.85, Math.min(1.6, e.r / 18));
+  const L = VX.light, N = C.RL.wgN, body = L ? '#39435a' : '#e6edf8', edge = L ? '#ffffff' : '#1a2233', k = Math.max(0.8, Math.min(1.5, e.r / 19)), sd = VX.ui(e).sd * 30, l = 19 * k, w = 4.4 * k;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   for (const g of e.wdg) {
-    const p = 1 - g.n / N, jolt = Math.max(0, 1 - (C.S.t - g.T) / 0.12), dx = Math.cos(g.a), dy = Math.sin(g.a), l = 19 * k, w = 4.6 * k, d = e.r * 0.92 - (3 * k + p * (l - 5 * k)) + 3 * jolt * k, tx = e.x - dx * d, ty = e.y - dy * d, bx = tx - dx * l, by = ty - dy * l;   // t: 끝, b: 뒤
-    if (p > 0) {                                // 꽂힌 자리에서 벌어지는 금
-      const sd = VX.ui(e).sd * 30, R = e.r * (0.3 + 0.75 * p); ctx.save(); enemyPath(e); ctx.clip(); ctx.beginPath();
-      for (let i = 0; i < 4; i++) { const a = g.a + (i - 1.5) * 0.55 + (hash(sd + i) - 0.5) * 0.3, m = R * (0.7 + 0.5 * hash(sd + i * 3.1)), b = a + (hash(sd + i * 7.7) - 0.5) * 0.7; ctx.moveTo(tx, ty); ctx.lineTo(tx + Math.cos(b) * m * 0.5, ty + Math.sin(b) * m * 0.5); ctx.lineTo(tx + Math.cos(a) * m, ty + Math.sin(a) * m); }
-      ctx.lineWidth = 1 + 1.2 * p; ctx.strokeStyle = L ? 'rgba(25,30,48,.8)' : 'rgba(10,14,26,.85)'; ctx.stroke(); ctx.restore();
+    const jolt = Math.max(0, 1 - (C.S.t - g.T) / 0.12), T = [], m0 = g.q.length;
+    g.q.forEach((q, i) => {                      // [끝 x, y, 방향, 파고든 만큼]. 가운데부터 좌우로 벌어진다
+      const a = q.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.42, p = 1 - q.n / N, d = e.r * 0.92 - (3 * k + p * (l - 5 * k)) + 3 * jolt * k; T.push([e.x - Math.cos(a) * d, e.y - Math.sin(a) * d, a, p]);
+    });
+    if (T.some((o) => o[3] > 0)) {               // 꽂힌 자리에서 벌어지는 금
+      ctx.save(); enemyPath(e); ctx.clip(); ctx.beginPath();
+      for (let j = 0; j < m0; j++) { const [tx, ty, ga, p] = T[j]; if (!p) continue; const R = e.r * (0.25 + 0.7 * p);
+        for (let i = 0; i < 3; i++) { const a = ga + (i - 1) * 0.6 + (hash(sd + i + j * 5) - 0.5) * 0.4, m = R * (0.7 + 0.5 * hash(sd + i * 3.1 + j)), b = a + (hash(sd + i * 7.7 + j) - 0.5) * 0.7; ctx.moveTo(tx, ty); ctx.lineTo(tx + Math.cos(b) * m * 0.5, ty + Math.sin(b) * m * 0.5); ctx.lineTo(tx + Math.cos(a) * m, ty + Math.sin(a) * m); } }
+      ctx.lineWidth = 1.8; ctx.strokeStyle = L ? 'rgba(25,30,48,.8)' : 'rgba(10,14,26,.85)'; ctx.stroke(); ctx.restore();
     }
-    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx - dy * w, by + dx * w); ctx.lineTo(bx + dx * 3 * k, by + dy * 3 * k); ctx.lineTo(bx + dy * w, by - dx * w); ctx.closePath();
+    ctx.beginPath();
+    for (const [tx, ty, a] of T) { const dx = Math.cos(a), dy = Math.sin(a), bx = tx - dx * l, by = ty - dy * l; ctx.moveTo(tx, ty); ctx.lineTo(bx - dy * w, by + dx * w); ctx.lineTo(bx + dx * 3 * k, by + dy * 3 * k); ctx.lineTo(bx + dy * w, by - dx * w); ctx.closePath(); }
     ctx.lineWidth = 2; ctx.strokeStyle = edge; ctx.stroke(); ctx.fillStyle = jolt > 0 ? VX.lerp(body, fireCol().o, jolt) : body; ctx.fill();
   }
 }
-function drawWdgHit(f, p) {   // 한 단 파고드는 순간: 꽂힌 자리의 섬광과 뒤로 튀는 불티. 끝까지 들어가면(n 0) 몸 반대쪽으로도 튄다
+function drawWdgHit(f, p) {   // 한 단 파고드는 순간: 꽂힌 자리의 섬광과 뒤로 튀는 불티 (쐐기가 많을수록 큼). 끝까지 들어간 것이 있으면(o) 몸 반대쪽으로도 튄다
   const u = VX.ui(f), F = fireCol(), x = f.x - Math.cos(f.a) * f.r * 0.8, y = f.y - Math.sin(f.a) * f.r * 0.8, q = 1 - p;
-  if (u.n) for (let i = 0, n = f.n ? 3 : 8; i < n; i++) { const o = i % 2 && !f.n, a = f.a + (o ? 0 : Math.PI) + (Math.random() - 0.5) * 1.3, v = 90 + 120 * Math.random(), z = o ? -1 : 1; VX.spark(f.x - z * Math.cos(f.a) * f.r * 0.8, f.y - z * Math.sin(f.a) * f.r * 0.8, Math.cos(a) * v, Math.sin(a) * v, 0.1 + 0.12 * Math.random(), 1.2, F.o, 40, 5, 1); }
-  VX.add(); hotSpot(x, y, (f.n ? 6 : 11) + 6 * q, F.o, 0.8 * p); VX.norm();
+  if (u.n) for (let i = 0, n = Math.min(10, f.n + 2 + f.o * 2); i < n; i++) { const o = i % 2 && f.o, a = f.a + (o ? 0 : Math.PI) + (Math.random() - 0.5) * 1.3, v = 90 + 120 * Math.random(), z = o ? -1 : 1; VX.spark(f.x - z * Math.cos(f.a) * f.r * 0.8, f.y - z * Math.sin(f.a) * f.r * 0.8, Math.cos(a) * v, Math.sin(a) * v, 0.1 + 0.12 * Math.random(), 1.2, F.o, 40, 5, 1); }
+  VX.add(); hotSpot(x, y, 5 + 1.5 * f.n + 6 * q, F.o, 0.8 * p); VX.norm();
 }
 /* 잠든 탄 (T82h): 못 잡은 적의 몸속에 비스듬히 남은 저격탄. 숨 쉬듯 천천히 밝아진다. 쓰러지면 그 자리에서 떨다(wake) 튀어나와 다음 적에게 날아간다(wakeb) */
 function slpPath(x, y, a, k) {   // 끝이 뾰족한 저격탄 (a: 앞쪽)
