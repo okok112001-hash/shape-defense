@@ -3282,7 +3282,7 @@ function shellBlast(s) {
   if (s.nuke) nukeBlast(s, R, n0);
   else if (s.tn) {                           // 전술핵 (T53c1b): 작은 버섯구름
     if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;
-    fx({ k: 'nuke', d: 2.4, x: s.tx, y: s.ty, r: R, s2: 0, c: st.color, tn: 1 }); snd('nuke');
+    fx({ k: 'nuke', d: 1.5, x: s.tx, y: s.ty, r: R, s2: 0, c: st.color, tn: 1 }); snd('nuke');
   }
   else fx({ k: 'crater', d: 1.0, x: s.tx, y: s.ty, r: R * 0.75, c: st.color });   // 잠깐 남는 탄흔
   bigFrom(null);

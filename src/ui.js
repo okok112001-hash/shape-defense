@@ -9624,9 +9624,10 @@ function drawNukeShell(s, x, y, col) {
 }
 // 핵탄두 폭발 (T33i-그림 3차: 3.2초로 길게): 하얀 섬광 → 불덩이가 부풀며 떠올라 식고, 부드러운 폭풍이 퍼진다. 충격파(s2)는 한 박자 늦게 두 배 거리까지 얇게 번진다.
 // 땅은 그을리고 잉걸불이 식으며, 먼지 자락이 땅을 쓸며 양옆으로 퍼진다. 버섯구름은 기둥 속 불빛·두 겹 갓(속이 불빛에 달았다 식음)으로, 다 솟은 뒤에도 떠오르며 흩어진다.
+// 전술핵(tn)은 핵탄두 뒤 잇달아 터지므로 1.6배 빨리 지나간다 (T82e).
 // 처음 볼 때 불티를 뿌린다. 버섯구름은 연기 기둥과 갓(가장자리가 흐린 번짐)이 피어올라 부풀며 옅어진다. 자리와 크기는 폭발마다 조금씩 다르다
 function drawNuke(f) {
-  const u = VX.ui(f), T = f.d - f.t, R = f.r, col = seenCol(f.c), L = VX.light, F = fireCol(), hot = VX.hot(col);
+  const tk = f.tn ? 1.6 : 1, u = VX.ui(f), T = (f.d - f.t) * tk, R = f.r, col = seenCol(f.c), L = VX.light, F = fireCol(), hot = VX.hot(col);
   if (u.n) {
     for (let i = 0; i < 18; i++) {          // 불티: 사방으로 튀었다가 떨어진다
       const a = Math.random() * TAU, sp = R * (1.4 + 2.2 * Math.random());
@@ -9641,7 +9642,7 @@ function drawNuke(f) {
       puff(f.x + Math.cos(a) * R, f.y + Math.sin(a) * R * 0.8, 2.5 + 2 * Math.random(), Math.cos(a) * sp, Math.sin(a) * sp * 0.8, 0.5 + 0.3 * Math.random(), 14);
     }
   }
-  const T1 = f.d, end = (x0) => 1 - VX.ease(Math.max(0, (T - x0) / (T1 - x0)), 2);   // end(x0): x0 초부터 끝까지 옅어진다
+  const T1 = f.d * tk, end = (x0) => 1 - VX.ease(Math.max(0, (T - x0) / (T1 - x0)), 2);   // end(x0): x0 초부터 끝까지 옅어진다
   const sd = u.sd * 17, v = Math.floor(u.sd * 3), smk = (w) => cloudSpr(w % 3, L, 1);
   // 그을린 땅: 가장자리가 흐린 짙은 자국 (조금 비뚤게 두 장) 과 속의 잉걸불. 오래 남아 식는다
   if (T > 0.04) {
