@@ -44,6 +44,7 @@ Z = {
   'l_charge': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.62;w.cd=1e9', "w.oc>.7", .05, 1),
   'l_over': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.95;w.cd=1e9', "w.odL>0", .5, 1),
   'l_tilt': ('laser', '{holdb:3,always:1,tilt:1,thickb:3}', [[350, .3], [340, .45], [365, .6], [450, .3], [60, .4]], 'w.cd=.6', "w.tl>.3", .3, 1),
+  'l_tilt2': ('laser', '{holdb:3,always:1,tilt:1}', [[250, .3], [350, .55], [375, .44], [395, .34]], 'w.cd=.6', "w.tl>.25", .25, 1),   # 자기 레인에 적이 있어도 옆이 더 많으면
   'l_hole': ('laser', '{holdb:3,always:1,lens:2}', [[250, .84], [240, .74], [262, .64], [246, .54], [256, .44, 'heavy'], [250, .34], [244, .24], [258, .14]], 'S.enemies.forEach((e,i)=>{e.hlN=C.LS.hlN-(i%2?1:9)});w.cd=1e9', "S.enemies.some(e=>e.hol)", .16, 1),
   'l_hot': ('laser', '{holdb:3,thickb:3,hotend:2}', [[250, .86], [240, .78], [262, .7], [246, .62], [256, .54], [250, .46], [244, .36], [262, .3], [180, .42], [330, .38]], 'w.cd=0', "S.fx.some(f=>f.k==='hotp')", .08, 0),
   'scatter': ('laser', '{prismb:3,scatter:3}', COL[:2] + SIDE + [[60, .4], [440, .36], [110, .42]], 'w.n=0;w.cd=0', "S.fx.some(f=>f.k==='scat')", .04, 0),
@@ -100,6 +101,9 @@ Z = {
   'd_hangar': ('drone', '{bigbody:3,tractor:2,hangar:1}', DF, 'w.mnT=C.DRN.hgC-.2;w.cd=.8', "w.mn&&!w.mn[0].in", .13, 1),
   'd_bomb': ('drone', '{bigbody:3,bombrun:3}', DF, 'w.bmT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dbm')", .075, 0),
   'd_supply': ('drone', '{bigbody:3,supply:3}', DF, 'for(const k of [1,3])for(let r=0;r<3;r++)S.m3.g[r*S.m3.C+k].s=S.slots[k].type;w.spT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dsp')", .1, 0),
+  'a_drop': ('acid', '{}', [[250, .52, 'heavy'], [205, .55], [300, .49], [270, .6], [120, .4], [400, .62]], 'w.cd=0', "S.shells.some(q=>q.acid)", .09, 0),   # 산성 방울 (T82j)
+  'a_corr': ('acid', '{}', [[70, .4], [160, .4], [250, .4], [340, .4], [430, .4, 'heavy'], [150, .6, 'giant'], [330, .6, 'runner']], "w.cd=1e9;S.enemies.forEach((e,i)=>{e.cor=i%5+1;e.corV=.13;e.corH=99})", 'true', .3, 0),   # 부식 겹 1~5
+  'a_dsv': ('acid', '{strongac:3,dsvb:2}', CL, "w.cd=0;S.enemies.forEach((e,i)=>{e.hp=e.maxHp*.2})", "S.shells.some(q=>q.acid)", .12, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
   # 펄스 (T82c): 받아치기(충격이 쌓임, 고리), 앞선 막, 되울림, 검은 구멍
   'p_charge': ('pulse', '{buffer:3,parry:3}', PF, 'w.pyN=4;w.cd=1e9', "w.pyN>=4", .1, 0),
