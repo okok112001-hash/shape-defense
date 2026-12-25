@@ -66,8 +66,8 @@ window.__game = {'''
           T.forEach((t, k) => { if (S.pipe) Core.test.give(t, k); else Core.equipWeapon(Core.test.give(t), k); });   // 연결 모드는 칸을 줘야 바뀐다 (T33h-그림 전에는 처음 무작위 무기 그대로 쟀음)
           Core.test.evolveAll();
           // 무기마다 다섯 조합 (칸 번호대로). 모르는 노드는 버려지므로 예전 html 과 견줄 때는 남은 노드만 비교된다. 실제 형태 그대로는 DRAW_SIDE=full
-          const PSK = [{fieldb: 3, well: 2, collapse: 1, novab: 3, echo: 2}, {buffer: 3, guard: 2, timewarp: 1, ripple: 3, rwmulti: 2}, {fieldb: 3, well: 2, antigrav: 1, novab: 3, echo: 2},
-            {fieldb: 3, well: 2, antigrav: 1, buffer: 3, guard: 2, timewarp: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2}];   // 펄스 (반중력은 액티브)
+          const PSK = [{fieldb: 3, well: 2, collapse: 1, bhole: 3, rback: 2}, {buffer: 3, guard: 2, timewarp: 1, parry: 3, fwall: 2}, {fieldb: 3, well: 2, antigrav: 1, bhole: 3, rback: 2},
+            {fieldb: 3, well: 2, antigrav: 1, buffer: 3, guard: 2, timewarp: 1}, {fieldb: 3, well: 2, collapse: 1, buffer: 3, parry: 3, fwall: 2}];   // 펄스 (반중력은 액티브)
           const MSK = [{nukeb: 3, shockw: 2, reactor: 1, crackb: 3, aftersh: 2, bigquake: 1}, {nukeb: 3, shockw: 2, fallout: 1, dud: 3, tacnuke: 3}, {crackb: 3, aftersh: 2, delayf: 1, softgr: 3, pillar: 3},
             {nukeb: 3, shockw: 2, fallout: 1, crackb: 3, aftersh: 2, delayf: 1}, {crackb: 3, aftersh: 2, bigquake: 1, softgr: 3, tacnuke: 3}];   // 박격포
           const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2}, {ballb: 3, spark: 2, twinball: 1, static: 3, rebound: 3}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},

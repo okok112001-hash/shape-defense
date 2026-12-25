@@ -139,7 +139,7 @@ const CAP_NONE = 1e9;   // 최대 타격 수 제한 없음 (능력치를 유한�
 //   연쇄, 관통처럼 개수가 정해진 공격과 폭발탄, 처치 폭발, 지뢰는 제한하지 않는다. capSk: 스킬에만 쓴다(샷건 크레모아, 스파크 전기장·전기 줄·구전)
 // 펄스 집중 (2026-12-08 사용자 결정): 파동 한 번에 맞은 적이 n 명이면 한 명당 피해 x (n0/n)^k, n0 명 이상이면 그대로.
 //   적이 드문 초반에 약하던 것을 메운다. n0 은 기본 최대 타격 수 8 로 고정(다중 타격기로 늘어난 cap 을 쓰면 배율이 끝없이 커진다).
-//   기본 파동·이중 파동·초신성에 쓴다. 역장 같은 지속 피해와 붕괴·반중력·물결(T33h)에는 쓰지 않는다
+//   기본 파동·되울림에 쓴다. 역장 같은 지속 피해와 붕괴·반중력·받아치기에는 쓰지 않는다
 const PULSE_FOC = { n0: 8, k: 0.5 };
 const pulseFoc = (n) => n > 0 && n < PULSE_FOC.n0 ? Math.pow(PULSE_FOC.n0 / n, PULSE_FOC.k) : 1;
 
@@ -419,17 +419,19 @@ const SG = { cs: 0.13, csN: 2, pb: 0.125, bt: 0.35, btR: 110, btP: 0.25, slug: 0
 const LS = { tk: 0.05, dz: 0.2, dzT: 1, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.74, odCd: 8, odT: 2.5, odM: 3.5,
   pr: 0.019, mir: 0.11, rbM: 1.7 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
-//   nv·nvR: 초신성 랭크당 피해 배수·범위 배수 (범위 x(1.4 + nvR r), NOVA_N 번째 파동). echo: 이중 파동 랭크당 확률.
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. wlX·wlN·wlV: 중력 우물 '가운데에 모인 적'(무기와 가로 거리 wlX 안)·랭크당 최대 타격 수에 더 드는 수·그 적이 받는 펄스 피해 + (사용자 2026-12-11)
 //   clCd·clG·clR·cl: 붕괴 간격·모으는 시간·터지는 반경·피해 (사용자 2026-12-10: 드물고 크게, 보스는 위로 안 끎)
 //   agCd·ag·agV·agFall·agJit·agFr·agStop·agE·agWall·agBot·agHitV·agHN·bk·bkMax: 반중력(액티브) 쿨타임·튀어 나갈 때 피해·처음 빠르기(px/초)·범위 끝에서 줄어드는 몫·흐트러짐(rad)·마찰(px/초², 처음 빠르기면 agV²/2agFr 만큼 감)·멈추는 빠르기·부딪힘 반발·벽 반발·바닥 쿠션(기지 위 px)·피해를 주는 부딪힘 빠르기·한 번에 부딪혀 주는 피해 수·부딪힘 피해(빠르기 agV 일 때)·그 상한 배 (당구, 사용자 2026-12-12)
 //   보루 (사용자 2026-12-11): bfR·bfS·bfI·bfT: 완충막 랭크당 기지 피해 감소·막을 뚫고 들어올 때 둔화·안에서의 둔화·들어온 둔화가 안쪽 값으로 풀리는 시간(초)
 //   gdN·gdT·gdD: 방호막 랭크당 막는 양 (보통 적 gdN 마리가 기지에 닿는 피해)·다 깨진 막이 다시 차는 시간(초)·깨질 때 파편 피해. twN·twD·twT·twA·twC·twS·twB: 시간 왜곡 n번째 파동마다·퍼지는 시간·효과 시간·무기 공속 +·액티브 쿨타임 빠르기 +·적 둔화·보스 능력 시계 느려짐
-//   rwN·rwV·rw·rwEnd·rwGap·rwM: 물결 n번째 파동마다·퍼지는 빠르기(px/초)·랭크당 피해·전장 끝에서의 피해 비·겹물결 사이 시간·뒤 고리 피해 배수
-const PL = { nv: 0.32, nvR: 0.27, echo: 0.16,
+//   T82c (사용자 2026-12-25): pyN·py·pyV·pyEnd: 받아치기 막에 몇 마리 들어오면 고리·랭크당 피해·퍼지는 빠르기(px/초)·전장 끝에서의 피해 비. fwY·fwT: 앞선 막 고리가 멈추는 높이 (전장 높이의 비)·랭크당 머무는 시간(초)
+//   bhN·bhT·bhR·bhK·bhD·bhY: 검은 구멍 몇 번째 파동마다·랭크당 시간(초)·끌어 모으는 반경·끌어당기는 빠르기 (초당 남은 거리의 배)·초당 피해·이 높이(전장 높이의 비)보다 위의 적만
+//   rb·rbW·rbT·rbP: 되울림 랭크당 되돌아오는 파동의 피해·파동이 끝까지 퍼지기를 기다림(초)·되돌아오는 시간(초)·랭크당 끌어당김(px/초)
+const PL = {
   fldP: 5, fldD: 0.095, wlX: 30, wlN: 3, wlV: 0.2, clCd: 12, clG: 1, clR: 140, cl: 5, agCd: 12, ag: 3, agV: 800, agFall: 0.45, agJit: 0.8, agFr: 650, agStop: 20, agE: 0.9, agWall: 0.8, agBot: 40, agHitV: 80, agHN: 60, bk: 1.5, bkMax: 1.5,
   bfR: 0.06, bfS: 0.12, bfI: 0.04, bfT: 1.5, gdN: 1, gdT: 12, gdD: 2, twN: 4, twD: 0.7, twT: 5, twA: 0.2, twC: 0.5, twS: 0.15, twB: 0.5,
-  rwN: 4, rwV: 380, rw: 0.13, rwEnd: 0.4, rwGap: 0.15, rwM: 0.45 };
+  pyN: 6, py: 0.3, pyV: 380, pyEnd: 0.4, fwY: 0.5, fwT: 2,
+  bhN: 5, bhT: 0.5, bhR: 95, bhK: 4, bhD: 0.6, bhY: 0.75, rb: 0.16, rbW: 0.24, rbT: 0.36, rbP: 40 };
 // 캐논 나무 (T33i, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/mortar_eff.js 로 노드마다 맞춤)
 //   nk·nkR: 핵탄두 랭크당 피해 배수·범위 (범위 x(NUKE_R0 + nkR r)). 핵탄두는 액티브 (사용자 2026-12-10): 웨이브 중 무기 칸을 두 번 누르면 (도구는 바로) 쏨, 쿨타임 nkCd 초.
 //     맞은 적은 화상 (랭크당 초당 공격력의 nkB, 3초)과 nkSt 초 기절 (보스 제외). sw·swKn: 충격파 랭크당 피해·밀어냄. rx: 원자로 쿨타임 배수
@@ -469,12 +471,10 @@ const RL = { tr: 0.03, okM: 0.2, ry: 0.6, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.
   bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.3, bcAll: 3, bcD: 0 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
 //   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 슬러그는 원래 제한이 없다
-//   초신성: NOVA_N 번째 파동마다 피해 x(1 + NOVA_K r)
 //   핵탄두 (액티브, MT.nkCd 초마다): 범위 x(NUKE_R0 + MT.nkR r), 피해 x(1 + MT.nk r)
 //   슬러그: SLUG_N 번째 발사마다 (피해 SG.slug), 밀어냄 SLUG_KN
 //   쌍구전: BALL_N2 번째 공격마다 구체 둘 (하나의 피해 x BALL_TW), 사라질 때 반경 BALL_BOOM_R 에 공격력 x BALL_BOOM, BALL_STUN 초 기절
 const BIG_CAP = 3;
-const NOVA_N = 15, NOVA_K = 0.36;
 const NUKE_R0 = 2.0;
 const SLUG_N = 9, SLUG_KN = 36;
 const BALL_N2 = 12, BALL_TW = 1.5, BALL_BOOM_R = 140, BALL_BOOM = 2.2, BALL_STUN = 1.2;
@@ -602,17 +602,17 @@ const NEWSK = {
   scatter:  { name: '산란', d: (k) => `갈라진 빔에 맞은 적에게서 둘레의 적 ${LS.scN}마리에게 빛이 튐 (공격력의 ${r1(LS.sc * k * 100)}%)`, ap: (s, k) => { s.sct = LS.sc * k; } },
   gather:   { name: '모인 빛', d: (k) => `${LS.gaN}번째 발사마다 갈래가 체력이 가장 많은 적에게 모여 터짐. 갈래마다 피해 x${r1(1 + LS.ga * k)}`, ap: (s, k) => { s.gth = 1 + LS.ga * k; } },
   // 펄스 (T33h, 사용자와 정함 2026-12-09): 특이점 / 보루. 수치는 PL 한곳
-  novab:    { name: '초신성', d: (k) => `${NOVA_N}번째 파동마다 거대 파동. 파동 범위 x${r1(1.4 + PL.nvR * k)}, 피해 x${r1(1 + PL.nv * k)}, 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.nova = 1 + PL.nv * k; s.novaR = 1.4 + PL.nvR * k; s.novaEvery = NOVA_N; } },
-  echo:     { name: '이중 파동', d: (k) => `파동이 ${pc(PL.echo * k)}% 확률로 한 번 더 나감`, ap: (s, k) => { s.echo = PL.echo * k; } },
   fieldb:   { name: '역장', d: (k) => `늘 켜진 넓은 역장이 안의 적을 천천히 끌어 모음. 초당 공격력의 ${pc(PL.fldD * k)}% 피해`, ap: (s, k) => { s.fld = PL.fldP * k; s.fldDps = PL.fldD * k; } },
   well:     { name: '중력 우물', d: (k) => `역장 가운데에 모인 적은 최대 마리 수와 따로 ${PL.wlN * k}마리 더 맞음${PL.wlV ? `. 그 적이 받는 피해 +${pc(PL.wlV * k)}%` : ''}`, ap: (s, k) => { s.wlN = PL.wlN * k; s.wlV = PL.wlV * k; } },
   collapse: { name: '붕괴', d: () => `${PL.clCd}초마다 역장 안의 적을 한 점에 모아 터뜨림 (공격력의 ${pc(PL.cl)}%), 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.cl = PL.cl; } },
   antigrav: { name: '반중력', d: () => `파동 범위 안의 적을 당구공처럼 날리고 공격력의 ${pc(PL.ag)}% 피해 (액티브, ${PL.agCd}초마다). 서로 부딪히면 둘 다 최대 공격력의 ${pc(PL.bk * PL.bkMax)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.agCd = PL.agCd; } },
+  bhole:    { name: '검은 구멍', d: (k) => `${PL.bhN}번째 파동마다 전장 위쪽의 적이 많은 곳에 검은 구멍을 엶. ${r1(PL.bhT * k)}초 동안 둘레의 적을 한 점으로 끌어 모으고 초당 공격력의 ${pc(PL.bhD)}% 피해`, ap: (s, k) => { s.bh = PL.bhT * k; } },
+  rback:    { name: '되울림', d: (k) => `파동이 가운데로 되돌아오며 공격력의 ${pc(PL.rb * k)}% 피해를 한 번 더 주고 적을 끌어당김`, ap: (s, k) => { s.rb = PL.rb * k; s.rbP = PL.rbP * k; } },
   buffer:   { name: '완충막', d: (k) => `파동 범위에 막을 침. 막 안의 적이 기지에 닿으면 피해 -${pc(PL.bfR * k)}%. 막에 들어온 적은 ${pc(PL.bfS * k)}% 둔화 (차츰 풀림)`, ap: (s, k) => { s.bf = PL.bfR * k; s.bfS = PL.bfS * k; s.bfI = PL.bfI * k; } },
   guard:    { name: '방호막', d: (k) => `막이 기지가 받을 피해를 보통 적 ${PL.gdN * k}마리만큼 막아 줌. 다 막으면 깨지며 막 안의 적에게 공격력의 ${pc(PL.gdD)}% 피해 (${PL.gdT}초에 걸쳐 다시 참)`, ap: (s, k) => { s.gd = PL.gdN * k; } },
   timewarp: { name: '시간 왜곡', d: () => `${PL.twN}번째 파동마다 시간 물결. 닿은 무기는 ${PL.twT}초 동안 공격 속도 +${pc(PL.twA)}%, 액티브가 ${pc(PL.twC)}% 빨리 참. 닿은 적은 ${pc(PL.twS)}% 둔화. 보스는 능력도 ${pc(PL.twB)}% 느리게 씀`, ap: (s) => { s.tw = 1; } },
-  ripple:   { name: '물결', d: (k) => `${PL.rwN}번째 파동마다 고리가 전장 위로 퍼져 나가며 공격력의 ${pc(PL.rw * k)}% 피해 (멀어질수록 약해짐), 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.rw = PL.rw * k; s.rwK = 1; } },
-  rwmulti:  { name: '겹물결', d: (k) => `물결이 ${1 + k}겹으로 퍼짐 (뒤 고리 피해 ${pc(PL.rwM)}%)`, ap: (s, k) => { s.rwK = 1 + k; } },
+  parry:    { name: '받아치기', d: (k) => `막에 적이 ${PL.pyN}마리 들어올 때마다 고리가 되어 위로 퍼지며 공격력의 ${pc(PL.py * k)}% 피해 (멀어질수록 약해짐), 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.py = PL.py * k; } },
+  fwall:    { name: '앞선 막', d: (k) => `고리가 전장 가운데에 ${PL.fwT * k}초 멈춰 둘째 막이 됨. 넘어온 적은 고리의 피해를 받고, 기지에 주는 피해 -${pc(PL.bfR * 3)}%`, ap: (s, k) => { s.fw = PL.fwT * k; } },
   // 캐논 (T33i): 초토화 / 땅울림
   nukeb:    { name: '핵탄두', d: (k) => `맨 앞의 적에게 핵탄두 (액티브, ${MT.nkCd}초마다). 맞은 적은 화상과 기절. 피해 x${r1(1 + MT.nk * k)}, 폭발 범위 x${r1(NUKE_R0 + MT.nkR * k)}, 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.nuke = 1 + MT.nk * k; s.nukeR = NUKE_R0 + MT.nkR * k; s.nkCd = MT.nkCd; s.nkB = MT.nkB * k; } },
   shockw:   { name: '충격파', d: (k) => `핵탄두가 터지면 더 바깥의 적까지 밀어내고 공격력의 ${pc(MT.sw * k)}% 피해`, ap: (s, k) => { s.nShock = MT.sw * k; s.nShockKn = MT.swKn; } },
@@ -697,8 +697,8 @@ const SKILLS0 = {
             LINE('함정', [SN('mineb', 3), SN('quickm', 2), SN('chainm', 3), SN('clay', 1, 3, { par: 'quickm' }), SN('bait', 3, 1, { par: 'mineb' })])],
   laser:   [LINE('끈질긴 빛', [SN('holdb', 3), SN('always', 1, 3), SN('overload', 1, 3), SN('lens', 2, 1, { par: 'holdb' }), SN('thickb', 3, 1, SIDE), SN('dazzle', 2)]),
             LINE('프리즘', [SN('prismb', 3), SN('mirror', 2), SN('rainbow', 1, 3), SN('scatter', 3, 1, { par: 'prismb' }), SN('gather', 3, 1, { par: 'prismb' })])],
-  pulse:   [LINE('특이점', [SN('fieldb', 3), SN('well', 2), SN('collapse', 1, 3, { alt: 'pG' }), SN('antigrav', 1, 3, { par: 'well', alt: 'pG' }), SN('novab', 3, 1, SIDE), SN('echo', 2)]),
-            LINE('보루', [SN('buffer', 3), SN('guard', 2), SN('timewarp', 1, 3), SN('ripple', 3, 1, SIDE), SN('rwmulti', 2)])],
+  pulse:   [LINE('특이점', [SN('fieldb', 3), SN('well', 2), SN('collapse', 1, 3, { alt: 'pG' }), SN('antigrav', 1, 3, { par: 'well', alt: 'pG' }), SN('bhole', 3, 1, { par: 'fieldb' }), SN('rback', 2, 1, { par: 'fieldb' })]),
+            LINE('보루', [SN('buffer', 3), SN('guard', 2), SN('timewarp', 1, 3), SN('parry', 3, 1, { par: 'buffer' }), SN('fwall', 2)])],
   mortar:  [LINE('초토화', [SN('nukeb', 3), SN('shockw', 2), SN('reactor', 1, 3, { alt: 'mA' }), SN('fallout', 1, 3, { par: 'shockw', alt: 'mA' }), SN('dud', 3, 1, { par: 'nukeb' }), SN('tacnuke', 3, 1, SIDE)]),
             LINE('땅울림', [SN('crackb', 3), SN('aftersh', 2), SN('bigquake', 1, 3, { alt: 'mB' }), SN('delayf', 1, 3, { par: 'aftersh', alt: 'mB' }), SN('softgr', 3, 1, { par: 'crackb' }), SN('pillar', 3, 1, { par: 'crackb' })])],
   tesla:   [LINE('갈래 번개', [SN('chainb', 3), SN('multid', 2), SN('stepup', 1, 3), SN('arcb', 3, 1, SIDE), SN('longarc', 2)]),
@@ -1149,9 +1149,9 @@ function blankStats(lanes, chain) {
     execPct: 0, firstPct: 0, heal: 0, luck: 0, save: 0, dbl: 0, frzAmp: 0, burnAmp: 0, ign: 0,   // T39: 냉각탄 얼림 시간 · 발화 장치 화상 피해·시간 (burnOn) · 발화 장치 화상
     pierce: 0, shots: 0, shotMul: 0, splash: 0, slow: 0, burn: 0, knock: 0, stun: 0, lanes,
     onSlow: 0, onStun: 0, onIce: 0,   // T17o: 그 상태이상에 걸린 적에게 추가 피해 (어느 무기가 건 것이든 종류만 같으면)
-    chain, chainF: 0.8, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0, echo: 0,
+    chain, chainF: 0.8, closePct: 0, third: 0, lens: 0, cluster: 0, clusterD: 0, pool: 0,
     farPct: 0, gamble: 0, shield: 0, ramp: 0, deathBoom: 0,
-    rico: 0, split: 0, splitD: 0, again: 0, slug: 0, freeze: 0, nova: 0,
+    rico: 0, split: 0, splitD: 0, again: 0, slug: 0, freeze: 0,
     shrap: 0, multi: 0, multiD: 0,
     vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0, poolAcid: 0,
     aVuln: 0, aRange: 0, aSlow: 0, aMulti: 0,   // 산성 웅덩이
@@ -1164,8 +1164,8 @@ function blankStats(lanes, chain) {
     slugKn: 0, slugEvery: 0, hr: 0, clay: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
     // 레이저 스킬: 지속 빔 / 프리즘
     holdT: 0, holdD: 0, focus: 0, always: 0, alwaysM: 0, od: 0, prism: 0, prismUp: 0, mir: 0, rainbow: 0,
-    // 펄스 스킬: 초신성 / 역장 / 물결
-    novaR: 0, novaEvery: 0, fld: 0, fldDps: 0, well: 0, cl: 0, ag: 0, rw: 0, rwK: 0,
+    // 펄스 스킬: 역장, 검은 구멍(시간), 되울림(피해, 끌어당김) / 받아치기, 앞선 막(머무는 시간)
+    fld: 0, fldDps: 0, well: 0, cl: 0, ag: 0, bh: 0, rb: 0, rbP: 0, py: 0, fw: 0,
     // 캐논 스킬 (T33i): 핵탄두 (액티브), 충격파, 원자로, 낙진 / 균열탄, 여진, 대지진, 지연 신관
     nuke: 0, nukeR: 0, nkCd: 0, nkB: 0, nShock: 0, nShockKn: 0, fo: 0, ck: 0, as: 0, eq: 0, dl: 0,
     // 스파크 스킬: 전류 사슬, 긴 방전 / 구전, 쌍구전
@@ -2193,7 +2193,7 @@ MC_NEW.smith = function (rg) {
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
 const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'pdT', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hwT', 'hwN', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'mt', 'bcW', 'ag', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC'];
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'ag', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -2908,7 +2908,7 @@ function appearBoss() {
 }
 
 /* ---------- 피해 처리 ---------- */
-// 큰 한 방 (T10c: 초신성, 핵탄두·충격파, 슬러그, 쌍구전 폭발, 산성비)이 때리는 동안 BIGK 에 그 자리(와 탄의 방향)를 둔다.
+// 큰 한 방 (T10c: 붕괴·반중력, 핵탄두·충격파, 슬러그, 쌍구전 폭발, 산성비)이 때리는 동안 BIGK 에 그 자리(와 탄의 방향)를 둔다.
 // 그동안 죽은 일반 적은 'pop' 대신 'fling' 으로 쓰러진다: 맞은 자리에서 바깥으로 (탄이면 탄이 가는 쪽으로) 날아가며 돌고 흩어진다 (화면용, 난수를 쓰지 않는다)
 const BIGO = { x: 0, y: 0, k: '', vx: 0, vy: 0 };
 let BIGK = null;
@@ -3582,16 +3582,11 @@ function fire(w, slot, st) {
       w.n++;
       capWell(list, st, wx);                   // 최대 타격 수 (기지에 가까운 적부터. 중력 우물: 가운데에 모인 적은 따로 더)
       if (st.tw && w.n % PL.twN === 0) twGo(w, slot, st);   // 시간 왜곡 (보루)
-      if (st.nova && w.n % st.novaEvery === 0) {      // 초신성
-        novaBlast(slot, st);
-        return true;
-      }
-      const times = st.echo && rnd() < st.echo ? 2 : 1, d = st.dmg * pulseFoc(list.length) * grpM(st, list.length);   // 집중: 맞은 적이 적으면 한 명당 더 세게. 이중 파동 (T33h)
-      for (let k = 0; k < times; k++) {
-        for (const e of list) hit(e, st.wlV && Math.abs(e.x - wx) < PL.wlX ? d * (1 + st.wlV) : d, st);
-        fx({ k: 'pulse', d: 0.34 + k * 0.16, x: wx, y: H, r: R, c: st.color, ec: k });   // 이중 물결과 번쩍임. ec: 이중 파동의 두 번째 (화면은 늦게 따라가는 물결)
-      }
-      if (st.rw && w.n % PL.rwN === 0) rippleGo(w, slot, st);   // 물결 (T33h)
+      const d = st.dmg * pulseFoc(list.length) * grpM(st, list.length);   // 집중: 맞은 적이 적으면 한 명당 더 세게
+      for (const e of list) hit(e, st.wlV && Math.abs(e.x - wx) < PL.wlX ? d * (1 + st.wlV) : d, st);
+      fx({ k: 'pulse', d: 0.34, x: wx, y: H, r: R, c: st.color });
+      if (st.rb) S.pools.push({ kind: 'bck', wk: w, x: wx, y: H, r: R, R, dl: PL.rbW, t: 99, st, c: st.color, sd: rnd() });   // 되울림 (T82c)
+      if (st.bh) { w.bhC = (w.bhC || 0) + 1; if (w.bhC >= PL.bhN && bholeGo(w, st, wx)) w.bhC = 0; }   // 검은 구멍: 열 곳이 없으면 다음 파동에 (T82c)
       return true;
     }
     case 'mortar': {
@@ -4383,42 +4378,96 @@ function beamOn(e, st) {
   if (e.dead || e.cr || ghW(st)) return;
   if (st.daz) { slowOn(e, st, SX.daz, st.daz * bcc(e), LS.dzT); e.dzT = S.t; }   // dzT: 화면용
 }
-// 초신성: 큰 범위에 큰 피해
-function novaBlast(slot, st) {
-  const wx = (slot + 0.5) * LW, R2 = st.radius * st.novaR, list = [];
-  for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - wx, e.y - H, R2 + e.r * 0.5)) list.push(e);
-  capPick(list, st.capBig);   // 큰 한 방: 최대 타격 수 x BIG_CAP (T10c)
-  bigFrom(wx, H, 'nova');
-  const f = pulseFoc(list.length) * grpM(st, list.length);   // 펄스 집중, 다중 타격기
-  for (const e of list) hit(e, st.dmg * st.nova * f, st);
-  bigFrom(null);
-  fx({ k: 'ring', d: 0.8, x: wx, y: H, r: R2, c: st.color, fat: 1, nova: 1 });   // nova: 화면이 따로 그린다
+// 받아치기 (T82c, 사용자 2026-12-25): 막에 적이 PL.pyN 마리 들어오면 (bulwarkTick) 막이 고리가 되어 파동 범위에서 전장 위로 퍼져 나간다.
+//   앞선 막: 고리가 전장 가운데 (p.rs) 에 st.fw 초 멈춰 둘째 막이 되었다가 마저 퍼져 나간다. 멈춘 고리는 무기마다 하나 (새 고리가 오면 앞의 것은 다시 떠남).
+//   고리 하나는 적 하나를 한 번만 때리고, 충격은 무기 둘레의 막에서만 쌓인다 (앞선 막을 넘는 것은 안 셈)
+function parryGo(w, slot, st) {
+  const p = { kind: 'rip', wk: w, x: (slot + 0.5) * LW, y: H, r: st.radius, r0: st.radius, R: H, rs: st.fw ? Math.max(H * PL.fwY, st.radius + 30) : 0, hd: 0, t: 99, dmg: st.dmg * st.py, st, c: st.color, n: 0, sd: rnd() };
+  hide(p, 'hs', new Set());
+  S.pools.push(p);
+  fx({ k: 'pygo', d: 0.4, x: p.x, y: H, r: st.radius, c: st.color });
+  snd('pulse');
 }
-// 물결 (T33h): 고리가 파동 범위에서 시작해 전장 위로 퍼져 나간다 (겹물결은 PL.rwGap 초 간격으로 여러 겹)
-function rippleGo(w, slot, st) {
-  const wx = (slot + 0.5) * LW;
-  for (let q = 0; q < st.rwK; q++) {
-    const p = { kind: 'rip', wk: w, key: 0, x: wx, y: H, r: st.radius, r0: st.radius, R: H, dl: q * PL.rwGap, t: 99, dmg: st.dmg * st.rw * (q ? PL.rwM : 1), st, c: st.color, n: 0, sd: rnd() };
-    hide(p, 'hs', new Set());
-    S.pools.push(p);
-  }
-}
-// 물결 고리가 이번 틱에 지난 띠 [r0, r1] 안의 적을 한 번씩 (고리 하나가 한 번 지날 때 최대 타격 수 x BIG_CAP, 기지에 가까운 적부터는 아님: 닿는 차례)
+// 고리가 이번 틱에 지난 띠 [a, p.r] 안의 적 (멈춰 있으면 막에 닿은 적)을 한 번씩. 고리 하나에 최대 타격 수 x BIG_CAP (닿는 차례)
 function ripTick(p, dt) {
-  if (p.dl > 0) { p.dl -= dt; p.t = 99; return; }
-  const st = p.st, a = p.r;
-  p.r += PL.rwV * dt;
-  const lo = a, hi = p.r, cap = st.capBig;
-  const u = Math.max(0, Math.min(1, (p.r - p.r0) / Math.max(1, p.R - p.r0))), m = 1 - (1 - PL.rwEnd) * u;   // 무기에서 멀수록 약함
-  for (let i = 0, n = S.enemies.length; i < n && p.n < cap; i++) {
+  const st = p.st, a = p.r, hold = p.hd > 0;
+  if (hold) p.hd -= dt;
+  else {
+    p.r += PL.pyV * dt;
+    if (p.rs && p.r >= p.rs) {               // 전장 가운데에 멈춤 (앞선 막)
+      p.r = p.rs; p.rs = 0; p.hd = p.hdT = st.fw;
+      for (const q of S.pools) if (q !== p && q.kind === 'rip' && q.wk === p.wk && q.hd > 0) q.hd = 0;
+    }
+  }
+  const m = 1 - (1 - PL.pyEnd) * Math.max(0, Math.min(1, (p.r - p.r0) / Math.max(1, p.R - p.r0)));   // 무기에서 멀수록 약함
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
     const e = S.enemies[i];
-    if (e.dead || e.y + e.r <= 0 || p.hs.has(e)) continue;
+    if (e.dead || e.y + e.r <= 0) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
-    if (d + e.r * 0.5 < lo || d - e.r * 0.5 > hi) continue;
+    if (d + e.r * 0.5 < a || d - e.r * 0.5 > p.r) continue;
+    if (hold && !e.cr && !ghW(st) && !(e.fwR >= st.bf)) hide(e, 'fwR', st.bf);   // 둘째 막을 넘은 적: 기지에 닿아도 피해가 준다 (guardLeak)
+    if (p.hs.has(e) || p.n >= st.capBig) continue;
     p.hs.add(e); p.n++;
+    if (hold) fx({ k: 'bfrip', d: 0.8, x: e.x, y: e.y, a: Math.atan2(e.y - p.y, e.x - p.x), cx: p.x, r: p.r, c: st.color, big: e.boss ? 1 : 0 });
     hit(e, p.dmg * m, st, true);
   }
-  p.t = p.r >= p.R ? 0 : 99;
+  p.t = p.r >= p.R || S.slots.indexOf(p.wk) < 0 ? 0 : 99;
+}
+// 되울림 (T82c): 끝까지 퍼진 파동이 PL.rbT 초 동안 가운데로 되돌아온다. 지나간 적은 한 번 더 맞고, 고리가 다 모일 때까지 무기 앞으로 끌려온다 (역장처럼 옆으로만, 보스 절반)
+function backTick(p, dt) {
+  const st = p.st;
+  if (S.slots.indexOf(p.wk) < 0) { p.t = 0; return; }
+  if (p.dl > 0) { p.dl -= dt; return; }
+  if (!p.L) {                                // 되돌아오기 시작: 때릴 적을 고른다 (최대 타격 수, 중력 우물, 집중은 파동과 같게)
+    const L = [];
+    for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - p.x, e.y - p.y, p.R + e.r * 0.5)) L.push(e);
+    capWell(L, st, p.x);
+    hide(p, 'L', L); hide(p, 'hs', new Set()); p.dmg = st.dmg * st.rb * pulseFoc(L.length) * grpM(st, L.length);
+  }
+  p.r = Math.max(0, p.r - p.R / PL.rbT * dt);
+  for (const e of p.L) {
+    if (e.dead) continue;
+    if (!p.hs.has(e)) {
+      if (p.r > 0 && Math.hypot(e.x - p.x, e.y - p.y) < p.r) continue;
+      p.hs.add(e);
+      hit(e, st.wlV && Math.abs(e.x - p.x) < PL.wlX ? p.dmg * (1 + st.wlV) : p.dmg, st);
+      if (e.dead) continue;
+    }
+    if (e.cr || ghW(st)) continue;
+    const dx = p.x - e.x, mv = Math.min(Math.abs(dx), st.rbP * dt * bcc(e));
+    if (mv > 0) { e.x += dx > 0 ? mv : -mv; e.pullT = S.t; e.pullD = dx > 0 ? 1 : -1; }
+  }
+  if (p.r <= 0) p.t = 0;
+}
+// 검은 구멍 (T82c): 역장 밖, 전장 위쪽 (PL.bhY 위)에서 둘레에 적이 가장 많은 곳에 연다 (둘 이상 모인 곳, 같으면 기지에 가까운 쪽). 열었으면 true
+function bholeGo(w, st, wx) {
+  const Rf = st.radius * FLD_R, R = PL.bhR * (1 + st.areaPct), L = S.enemies.filter((e) => !e.dead && !e.cr && e.y > 0 && e.y < H * PL.bhY && !within(e.x - wx, e.y - H, Rf));
+  let bn = 1, B = null;
+  for (const e of L) {
+    let n = 0; for (const o of L) if (within(o.x - e.x, o.y - e.y, R)) n++;
+    if (n > bn || n === bn && B && e.y > B.y) { bn = n; B = e; }
+  }
+  if (!B) return false;
+  let x = 0, y = 0, n = 0; for (const o of L) if (within(o.x - B.x, o.y - B.y, R)) { x += o.x; y += o.y; n++; }
+  S.pools.push({ kind: 'bhl', wk: w, x: Math.max(20, Math.min(W - 20, x / n)), y: y / n, r: R, t: st.bh, d: st.bh, st, c: st.color, sd: rnd() });
+  snd('pulse');
+  return true;
+}
+// 끌어 모으기는 붕괴와 같은 규칙: 남은 거리의 일정 비율씩, 보스는 절반, 보급 상자는 그대로, 위로 끄는 몫은 밀치기처럼 누적 제어 내성을 받는다
+function bholeTick(p, dt) {
+  const st = p.st, L = []; if (S.slots.indexOf(p.wk) < 0) { p.t = 0; return; }
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const e = S.enemies[i];
+    if (e.dead || e.y + e.r <= 0 || !within(e.x - p.x, e.y - p.y, p.r + e.r * 0.5)) continue;
+    L.push(e);
+    if (e.cr || ghW(st)) continue;
+    const f = Math.min(1, dt * PL.bhK * bcc(e)), dx = (p.x - e.x) * f, dy = (p.y - e.y) * f;
+    e.x += dx; e.pullT = S.t; e.pullD = dx > 0 ? 1 : -1;
+    if (dy < 0) knockE(e, -dy * chRes()); else e.y += dy;
+  }
+  capPick(L, st.cap);
+  const a = st.dmg * PL.bhD * dt * grpM(st, L.length);
+  for (const e of L) dot(e, a, st);
 }
 
 // 스나이퍼 조준: 표적과 시간은 무기에 저장한다 (표적은 저장 데이터에 들어가지 않게 숨김 속성으로)
@@ -5098,6 +5147,10 @@ function bulwarkTick(w, slot, st, dt, wx) {
       t0 = S.t; e.bfM.set(w, t0);
       const a = Math.atan2(e.y - H, e.x - wx);
       fx({ k: 'bfrip', d: 1.0, x: wx + Math.cos(a) * R, y: H + Math.sin(a) * R, a, cx: wx, r: R, c: st.color, big: e.boss ? 1 : 0 });
+      if (st.py && !idle) {                  // 받아치기: 충격이 하나 쌓임 (같은 적은 고리 하나에 한 번만: 밀려 났다 들어와도)
+        if (!w.pyS) hide(w, 'pyS', new Set());
+        if (!w.pyS.has(e)) { w.pyS.add(e); w.pyN = (w.pyN || 0) + 1; hide(w, 'pyT', S.t); if (w.pyN >= PL.pyN) { w.pyN = 0; w.pyS.clear(); parryGo(w, slot, st); } }
+      }
     }
     const u = Math.min(1, (S.t - t0) / PL.bfT), p = st.bfS + (st.bfI - st.bfS) * u;
     slowOn(e, st, SX.buf, p * bcc(e), 0.2, true);
@@ -5105,7 +5158,7 @@ function bulwarkTick(w, slot, st, dt, wx) {
 }
 // 기지에 닿는 적의 피해 dmg: 그 적이 들어 있는 완충막 중 가장 큰 감소 하나 (막은 겹쳐도 하나), 그다음 방호막이 대신 받음 (앞 칸부터). 남은 피해를 돌려준다
 function guardLeak(e, dmg) {
-  let red = 0; const G = [];
+  let red = e.fwR || 0; const G = [];   // fwR: 앞선 막을 넘은 적 (T82c)
   for (let k = 0; k < LANES; k++) {
     const w = S.slots[k]; if (!w || w.off || w.type !== 'pulse' || !w.evo) continue;
     const st = stats(w); if (!st.bf || ghW(st)) continue;
@@ -5772,7 +5825,9 @@ function step(dt) {
       case 'aft': aftTick(p); continue;         // 잔상
       case 'ren': renTick(p, dt); continue;     // 연참 (T77)
       case 'hack': hackTick(p, dt); continue;   // 난도질
-      case 'rip': ripTick(p, dt); continue;   // 물결 (T33h)
+      case 'rip': ripTick(p, dt); continue;     // 받아치기의 고리, 앞선 막 (T82c)
+      case 'bck': backTick(p, dt); continue;    // 되울림
+      case 'bhl': bholeTick(p, dt); continue;   // 검은 구멍
       case 'dud': dudTick(p, dt); continue;     // 불발탄 (T53c1b)
       case 'crk': crackTick(p, dt); continue;   // 균열 (T33i)
       case 'bcn': bcnTick(p, dt); continue;   // 표지기 (T33k)
@@ -6264,7 +6319,7 @@ function waveGo() {
     if (bstats().align) boardAlign(b);   // 정렬 장치 (기지 증강, T33m): 가장 잘 이어진 배치로
   }
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
-  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.prV = 0; w.prT = 0; w.rp = 0; w.gdF = 1; w.gdB = 0; if (S.agM) S.agM.length = 0; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
+  for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.prV = 0; w.prT = 0; w.rp = 0; w.gdF = 1; w.gdB = 0; w.pyN = 0; if (S.agM) S.agM.length = 0; if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
   return true;
 }
 function prepStep(dt) {
@@ -6667,7 +6722,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_N2, BALL_STUN, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,

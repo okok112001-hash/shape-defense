@@ -56,7 +56,7 @@ async def theme(b, th, errs):
         check(await ev("!!document.querySelector('.skask')&&!Core.S.slots[1].sk.collapse"), f'{th}: 택일은 한 번 더 물음'); await tap('[data-act=skAltNo]')
         check(await ev("!document.querySelector('.skask')&&!Core.S.slots[1].sk.collapse"), f'{th}: 취소하면 안 찍힘')
         await tap('[data-act=skUp]'); await tap('[data-act=skAltGo]', 700); check(await ev("Core.S.slots[1].sk.collapse===1&&document.querySelector('[data-sk=\"antigrav\"]').classList.contains('gone')"), f'{th}: 찍으면 다른 쪽이 옅어짐')
-        await ev("0"); await tap('[data-sk="novab"]')
+        await ev("0"); await tap('[data-sk="bhole"]')
         for _ in range(2): await tap('[data-act=skUp]', 250)
         await pg.wait_for_timeout(700); await shot('full'); check(await ev("Core.skillPoints(Core.S.slots[1]).left===0&&document.querySelector('.skfoot small').textContent==='10/13'"), f'{th}: 큰 줄기 8점 + 곁가지 2점, 남은 포인트 없음')
         await tap('[data-act=skClose]')

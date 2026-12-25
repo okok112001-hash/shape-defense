@@ -17,6 +17,7 @@ SIDE = [[150, .5], [165, .36], [350, .46], [342, .33], [140, .3], [360, .22]]
 KN = [[250, .84], [200, .86], [305, .85], [160, .93], [345, .92], [235, .77]]   # 칼 둘레
 NF = [[250, .7], [185, .62], [318, .6], [250, .5], [150, .5], [360, .46, 'heavy']]   # 난무: 가운데 적 하나가 잘 보이게
 DF = [[250, .62], [160, .52], [345, .5], [270, .4], [70, .36], [430, .34, 'heavy'], [225, .28]]   # 드론
+PF = [[250, .84], [205, .86], [300, .8], [180, .92], [330, .9], [250, .36], [205, .3], [300, .28], [170, .4], [340, .38], [255, .2], [120, .33], [430, .2]]   # 펄스: 무기 둘레와 위쪽 무리
 CW = 'w.cp=[250,C.H*.36,0,0];'   # 구름을 가운데 위에
 CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
 # 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
@@ -71,6 +72,12 @@ Z = {
   'd_bomb': ('drone', '{bigbody:3,bombrun:3}', DF, 'w.bmT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dbm')", .075, 0),
   'd_supply': ('drone', '{bigbody:3,supply:3}', DF, 'for(const k of [1,3])for(let r=0;r<3;r++)S.m3.g[r*S.m3.C+k].s=S.slots[k].type;w.spT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dsp')", .1, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
+  # 펄스 (T82c): 받아치기(충격이 쌓임, 고리), 앞선 막, 되울림, 검은 구멍
+  'p_charge': ('pulse', '{buffer:3,parry:3}', PF, 'w.pyN=4;w.cd=1e9', "w.pyN>=4", .1, 0),
+  'p_parry': ('pulse', '{buffer:3,parry:3}', PF, 'w.pyN=C.PL.pyN-1;w.cd=1e9;const e=S.enemies[0];e.y=C.H-120;w.pyS&&w.pyS.clear();e.bfM=null', "S.pools.some(p=>p.kind==='rip')", .1, 0),
+  'p_fwall': ('pulse', '{buffer:3,parry:3,fwall:2}', PF, "w.pyN=C.PL.pyN-1;w.cd=1e9;const e=S.enemies[0];e.y=C.H-120;w.pyS&&w.pyS.clear();e.bfM=null;S.enemies.slice(5).forEach(o=>o.speed=.1)", "S.pools.some(p=>p.hd>0)", .35, 0),
+  'p_back': ('pulse', '{fieldb:3,rback:2}', PF, 'w.cd=0', "S.pools.some(p=>p.kind==='bck'&&p.dl<=0)", .05, 0),
+  'p_bhole': ('pulse', '{fieldb:3,bhole:3}', PF, 'w.bhC=C.PL.bhN-1;w.cd=0', "S.pools.some(p=>p.kind==='bhl')", .2, 0),
   'c_rain': ('cloud', '{}', CL + SIDE, CW + 'w.cd=0', "S.fx.some(f=>f.k==='crn')", .05, 1),
   'c_bolt': ('cloud', '{thunderb:3}', CL + SIDE, CW + 'w.n=2;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .05, 0),
   'c_dark': ('cloud', '{thunderb:3,efield:2,darkcl:1}', CL + SIDE, CW + 'w.n=1;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .12, 1),

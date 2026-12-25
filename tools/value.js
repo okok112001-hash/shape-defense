@@ -248,13 +248,7 @@ function model(st, ref, c, lay, PP, vr) {
     }
     case 'pulse': {
       const R = st.radius, mu = nIn(lam, Math.PI * R * R / 2), n = capC(mu, N);
-      const ech = 1 + st.echo;
-      let hits = n * ech;
-      if (st.nova) {
-        const R2 = R * st.novaR, n2 = bigC(nIn(lam, Math.PI * R2 * R2 / 2)), e = st.novaEvery;   // 큰 한 방: 최대 타격 수 x BIG_CAP (T10c)
-        const nv = st.nova * n2;
-        hits = ((e - 1) * n * ech + nv) / e;
-      }
+      const hits = n * (1 + st.rb);              // 되울림: 되돌아오는 파동 (T82c)
       dir = rate * hits;
       burnN = rate * n;
       if (st.counter) dir += Math.min(2, cb.spawn * 0.45 * 0.6) * n;   // 반격: 적이 기지에 닿을 때마다 (0.5초에 한 번)
