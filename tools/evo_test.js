@@ -31,7 +31,7 @@ const OLD = {
   shotgun: [['slugb', 'twoshot', 'homer'], [], ['mineb', 'quickm', 'chainm', 'clay'], ['clash', 'pointbl', 'bait']],
   laser: [['holdb', 'lens', 'always', 'overload'], ['prismb', 'mirror', 'rainbow'], [], [], ['thickb', 'dazzle', 'scatter', 'gather']],
   pulse: [['novab', 'echo'], [], ['fieldb', 'well', 'collapse', 'antigrav'], ['ripple', 'rwmulti'], ['buffer', 'guard', 'timewarp']],
-  mortar: [['nukeb', 'shockw', 'reactor', 'fallout'], [], [], ['crackb', 'aftersh', 'bigquake', 'delayf'], ['tacnuke', 'dud', 'softgr', 'pillar']],
+  mortar: [['nukeb', 'shockw', 'critm', 'fallout'], [], [], ['crackb', 'aftersh', 'bigquake', 'delayf'], ['tacnuke', 'dud', 'linkck', 'pillar']],
   tesla: [[], ['chainb', 'multid', 'stepup'], ['arcb', 'longarc'], ['ballb', 'spark', 'twinball', 'devour'], ['static', 'rebound']],
   rail: [['overkill', 'relay', 'streak'], ['laserm', 'markv', 'crack'], ['burst', 'twinsn'], ['beacon'], ['trail']],
   acid: [['strongac', 'dsvb', 'wangsu'], [], ['stickac', 'expose', 'vital'], ['blob', 'breed', 'kingb'], ['blobpop']],
@@ -354,7 +354,7 @@ function scene(type, lines, secs, opt) {
       line.nodes.forEach((node, tier) => {
         for (let r = 1; r <= node.max; r++) {
           const mk = (rank) => { const o = {}; for (let p = node.par; p != null; p = SKILLS[t].by[p].par) o[p] = SKILLS[t].by[p].max; if (rank) o[node.id] = rank; return o; };   // 앞 노드(부모 사슬) 최대 + 이 노드
-          const secs = t === 'blaster' || t === 'drone' ? 15 : t === 'mortar' && node.id === 'reactor' ? 17 : t === 'mortar' || t === 'rail' || t === 'acid' || t === 'cloud' ? 12 : t === 'pulse' && l === 2 ? 13 : 8;   // 펄스 특이점: 붕괴가 12초마다 (2026-12-10)   // 저격포: 연속 사냥이 이어지게
+          const secs = t === 'blaster' || t === 'drone' ? 15 : t === 'mortar' && node.id === 'critm' ? Core.MT.nkCd + Core.MT.cmT + 6 : t === 'mortar' || t === 'rail' || t === 'acid' || t === 'cloud' ? 12 : t === 'pulse' && l === 2 ? 13 : 8;   // 펄스 특이점: 붕괴가 12초마다 (2026-12-10)   // 저격포: 연속 사냥이 이어지게
           const su = (w) => { w.n = 179; w.sfC = Core.BLD.sfN - 1; if (node.id === 'supply') put('laser', 1, 50); };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(초신성, 핵탄두, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
           const A = JSON.stringify(scene(t, mk(r - 1), secs, { speed: spd[t], line: l, setup: su }).o), B = JSON.stringify(scene(t, mk(r), secs, { speed: spd[t], line: l, setup: su }).o);
           let seen = A !== B;
@@ -576,7 +576,7 @@ function scene(type, lines, secs, opt) {
   ok('블래스터·산탄포·레이저·펄스 스킬의 핵심 모습: 탄, 지뢰, 빔, 파동, 역장이 실제로 만들어진다');
 }
 
-/* 7c. 박격포 나무 (T33i): 초토화 [핵탄두 3 (액티브) → 충격파 2 → 택일 원자로 3점 / 낙진 3점]
+/* 7c. 박격포 나무 (T33i): 초토화 [핵탄두 3 (액티브) → 충격파 2 → 택일 임계 질량 3점 / 낙진 3점] (T82e)
    / 땅울림 [균열탄 3 → 여진 2 → 택일 대지진 3점 / 지연 신관 3점] */
 {
   const MT = Core.MT;
@@ -603,15 +603,17 @@ function scene(type, lines, secs, opt) {
     near(took(bs), st.dmg * 2 * MT.sw, '보스도 충격파 피해'); assert.strictEqual(bs.x, 250 - R * 1.5); assert.strictEqual(took(far), 0, '2배 밖은 그대로');
     const nf = S.fx.find((f) => f.k === 'nuke'); assert(nf && Math.abs(nf.s2 - 2 * R) < 1e-9, '핵폭발 연출과 충격파 범위'); assert(S.fx.some((f) => f.k === 'boom' && f.nk), '보통 폭발 그림은 숨김');
     assert(S.fx.some((f) => f.k === 'quake'), '화면 흔들림'); assert(!S.pools.some((p) => p.kind === 'fall'), '낙진 전에는 구름 없음'); }
-  // 원자로: 쿨타임 x rx
-  { const { w, st } = mk({ nukeb: 3, shockw: 2, reactor: 1 }); foe2(250, 300); near(st.nkCd, MT.nkCd * MT.rx, '쿨타임 x rx'); nkGo(w); near(w.nkT, MT.nkCd * MT.rx, '쓰면 줄어든 쿨타임');
+  // 임계 질량 (T82e): 쿨타임이 찬 뒤 cmT 초에 걸쳐 피해 x(1 + cmD)·범위 x(1 + cmR) 까지. 상한 있음, 쏘면 처음부터. 쿨타임 동안은 안 쌓임
+  { const { w, S, st } = mk({ nukeb: 3, shockw: 2, critm: 1 }); foe2(250, 300); w.nkT = 1; fly(0.9); assert(!(w.nkM > 0), '쿨타임 동안은 안 쌓임'); fly(0.2 + MT.cmT / 2); const m = Core.nkMass(w, st); assert(m > 0.4 && m < 0.6, '절반 ' + m);
+    S.pipe = true; fly(MT.cmT * 3); near(w.nkM, MT.cmT, '상한'); assert(!S.shells.some((q) => q.nuke), '저절로 안 쏨'); S.pipe = false; Core.step(1 / 60); const sh = S.shells.find((q) => q.nuke);
+    near(sh.dmg, st.dmg * st.nuke * (1 + MT.cmD), '다 쌓인 피해'); near(sh.R, st.blast * st.nukeR * (1 + MT.cmR), '다 쌓인 범위'); assert(w.nkM === 0 && w.nkT > 0 && Core.nkMass(w, st) === 0, '쏘면 처음부터');
     assert.strictEqual(Core.skillInfo(w, 'fallout').reason, 'alt', '택일: 낙진 잠김'); }
-  // 낙진: 핵이 터진 자리에 구름 (foT 초, 초당 fo, 큰 한 방 최대 타격 수), 위로 흘러감. 택일로 원자로가 잠김
+  // 낙진: 핵이 터진 자리에 구름 (foT 초, 초당 fo, 큰 한 방 최대 타격 수), 위로 흘러감. 택일로 임계 질량이 잠김
   { const { w, S, st } = mk({ nukeb: 3, shockw: 2, fallout: 1 }); foe2(250, 300); nkGo(w); fly(0.6);
     const p = S.pools.find((q) => q.kind === 'fall'); assert(p && p.big === 1 && Math.abs(p.dps - st.dmg * MT.fo) < 1e-6 * st.dmg && p.t > MT.foT - 0.2, '낙진 구름');
     const y0 = p.y, e = foe2(p.x, p.y - 10), h = e.hp; fly(1); assert(y0 - p.y > MT.foV * 0.9, '위로 흘러감'); assert(h - e.hp > st.dmg * MT.fo * 0.5, '구름 안의 적 피해');
     fly(MT.foT); assert(!S.pools.some((q) => q.kind === 'fall'), '시간이 지나면 사라짐');
-    assert.strictEqual(Core.skillInfo(w, 'reactor').reason, 'alt', '택일: 원자로 잠김'); }
+    assert.strictEqual(Core.skillInfo(w, 'critm').reason, 'alt', '택일: 임계 질량 잠김'); }
   // 연결 모드: 핵탄두는 웨이브 중에 두 번 누르면 (actReady / act), 쓰면 쿨타임. 저절로는 안 쏨
   { Core.seed(2); Core.newGame(520, 'pipe'); const S = Core.S; S.gold = 1e9; const w = put('mortar', 2, 100, true); w.sk = { nukeb: 3 }; Core.dirty(w);
     assert(!Core.actReady(2), '정비 때는 못 씀'); Core.prepGo(); while (S.prep.rdy > 0) Core.step(1 / 60);
@@ -647,11 +649,24 @@ function scene(type, lines, secs, opt) {
     const near1 = L.slice().sort((a, b) => b.y - a.y)[0]; near(took(near1), st.dmg * MT.eq, '한 명 D x eq'); assert(S.fx.some((f) => f.k === 'eqk') && S.fx.some((f) => f.k === 'quake'), '흔들림과 금');
     let n = 1; const seen = new WeakSet(S.fx); for (let i = 0; i < 60 * (2 * MT.eqCd + 0.1); i++) { Core.step(1 / 60); for (const f of S.fx) if (f.k === 'eqk' && !seen.has(f)) { seen.add(f); n++; } } assert.strictEqual(n, 3, 'eqCd 초마다 ' + n);
     assert.strictEqual(Core.skillInfo(w, 'delayf').reason, 'alt', '택일: 지연 신관 잠김'); }
-  // 지연 신관: 포탄이 박혔다가 dlT 초 뒤 범위 x dlR, 피해 x dlM 으로 터짐 (균열도 그 피해로)
-  { const { w, S, st } = mk({ crackb: 3, aftersh: 2, delayf: 1 }); const t = foe2(250, 400), ring = foe2(250 + st.blast * 1.2, 400);
-    fireOnce(w); const s = S.shells[0]; fly(0.56); assert(s.dg > 0 && !s.dead && took(t) === 0, '박혀서 기다림'); near(s.R, st.blast * MT.dlR, '범위 x dlR');
-    fly(MT.dlT); assert(s.dead); near(took(ring), st.dmg * MT.dlM, '넓어진 범위의 적: 피해 x dlM'); const crk = S.pools.find((p) => p.kind === 'crk'); near(crk.dmg, st.dmg * MT.dlM * 3 * MT.ck, '균열도 그 피해로'); }
-  ok('박격포 나무: 핵탄두 액티브(화상·기절, 충격파, 택일 원자로/낙진), 균열탄(여진, 택일 대지진/지연 신관)');
+  // 지연 신관 (T82e): 떨어진 자리에서는 안 터지고 땅속으로 dlL 만큼 레인을 따라 올라가며 가르고(포탄 피해 x dlG, 한 번씩) 끝에서 범위 x dlR, 피해 x dlM 으로 터짐
+  { const { w, S, st } = mk({ crackb: 3, aftersh: 2, delayf: 1 }); const t = foe2(270, 420), mid = foe2(250, 330), side = foe2(250 + MT.dlW + 40, 330), end = foe2(250, 420 - MT.dlL - st.blast * 0.8);
+    fireOnce(w); fly(0.56); const p = S.pools.find((q) => q.bore); assert(p && !S.shells.length && p.br.length === 1 && !S.fx.some((f) => f.k === 'boom'), '땅속으로'); near(took(t), st.dmg * MT.dlG, '표적도 가르는 피해');
+    fly(p.D / MT.dlV - 0.1); assert(p.d < p.D && took(end) === 0); near(took(mid), st.dmg * MT.dlG, '길 위의 적: 한 번'); assert.strictEqual(took(side), 0, '옆은 그대로'); fly(0.15); assert(Math.abs(p.bore.tx - 250) < 8 && Math.abs(p.bore.ty - (420 - MT.dlL)) < 20, '레인 가운데로 올라감');
+    near(p.bore.dmg, st.dmg * MT.dlM, '끝의 피해'); near(p.bore.R, st.blast * MT.dlR, '끝의 범위'); assert(took(end) >= st.dmg * MT.dlM * 0.999, '끝에서 터짐'); assert(S.pools.some((q) => q.kind === 'crk' && !q.bore), '끝에서 균열');
+    const h = took(mid); fly(MT.asT + 0.1); assert(took(mid) > h, '가른 자리에도 여진'); }
+  { const { w, S } = mk({ crackb: 3, aftersh: 2, delayf: 1 }); foe2(250, 28); fireOnce(w); fly(0.6); assert(!S.pools.some((q) => q.bore) && S.fx.some((f) => f.k === 'boom'), '맨 위에서는 바로 터짐'); }
+  // 이어진 금 (T82e): 금이 lkT x 랭크 초 더 남고, 새 금이 닿으면 이어진 것이 모두 함께 (같은 적은 한 번만). 안 닿은 금은 그대로. 남는 수 상한
+  { const { w, S, st } = mk({ crackb: 3, linkck: 3 }); near(st.lkT, 3 * MT.lkT, '남는 시간'); const bar = (x, y, dx, dy) => { const o = [1]; for (let i = 0; i < 9; i++) o.push(x + dx * i * 13, y + dy * i * 13, i * 13); return [o]; };
+    const sh = (x, y) => ({ st, tx: x, ty: y, dmg: st.dmg, nuke: 0 }), C = st.dmg * st.ck;
+    Core.test.crackAdd(sh(100, 100), bar(100, 100, 1, 0)); Core.test.crackAdd(sh(200, 60), bar(200, 60, 0, 1)); Core.test.crackAdd(sh(100, 400), bar(100, 400, 1, 0)); fly(1.2); const P = S.pools.filter((q) => q.kind === 'crk'); assert(P.length === 3 && P.every((q) => q.lg > 0), '남아 있음');
+    const a = foe2(110, 100), b = foe2(200, 100), c = foe2(110, 400); P.forEach((q) => { q.leN = 0; }); Core.test.crackAdd(sh(200, 150), bar(200, 150, 0, 1)); fly(0.6);
+    near(took(a), C * st.lk, '이어진 금 위의 적'); near(took(b), C * st.lk, '두 금에 겹친 적도 한 번'); assert.strictEqual(took(c), 0, '안 닿은 금'); assert(P[0].leN === 1 && P[1].leN === 1 && !P[2].leN, '함께 솟구침');
+    for (let k = 0; k < 8; k++) Core.test.crackAdd(sh(300, 200), bar(300, 200 + k, 1, 0)); assert(S.pools.filter((q) => q.kind === 'crk' && !q.old).length === MT.lkMx, '남는 수 상한'); fly(1.5 + st.lkT); assert(!S.pools.some((q) => q.kind === 'crk'), '시간이 지나면 닫힘'); }
+  // 예전 저장 (T82e): 뺀 노드(원자로·갈라진 땅)와 앞 노드 없이 찍은 전술핵은 포인트로 돌아온다
+  { const go = (f, sk) => { const S = game(1), w = put('mortar', 2, 95, true); w.form = f; w.skp = 10; w.sk = sk; Core.setState(JSON.parse(JSON.stringify(S))); const q = Core.S.slots[2]; return [q.sk, Core.skillPoints(q).left]; };
+    assert.deepStrictEqual(go(0, { nukeb: 3, shockw: 2, reactor: 1, tacnuke: 2 }), [{ nukeb: 3, shockw: 2, tacnuke: 2 }, 3]); assert.deepStrictEqual(go(0, { nukeb: 1, tacnuke: 3 }), [{ nukeb: 1 }, 9]); assert.deepStrictEqual(go(1, { crackb: 3, aftersh: 2, delayf: 1, softgr: 2 }), [{ crackb: 3, aftersh: 2, delayf: 1 }, 2]); }
+  ok('박격포 나무: 핵탄두 액티브(화상·기절, 충격파, 택일 임계 질량/낙진), 균열탄(여진, 택일 대지진/지연 신관, 이어진 금), 예전 저장');
 }
 /* 7d. 전격기 나무 (T33j): 갈래 번개 [연쇄 증폭 3 → 다중 방전 2 → 승압 3점] / 전깃줄 [전류 사슬 3 → 긴 방전 2 → 고압 방전 3점]
    / 떠돌이 번개 [구전 3 → 스파크 2 → 택일 쌍구전 3점 / 탐식 구체 3점] */
@@ -2824,14 +2839,15 @@ Core.seed(null);
   // 산란: 갈래에 맞은 적 둘레로. 모인 빛: gaN 번째 발사는 갈래가 모두 체력이 가장 많은 적에게
   { const { w, st, D } = mk('laser', { prismb: 3, scatter: 3 }); foe2(250, 450); const a = foe2(350, 250), c = foe2(410, 250); w.n = 0; w.cd = 0; Core.step(DT); near(lost(a), D * st.prism, '갈래'); near(lost(c), D * 3 * LS.sc, '산란'); }
   { const { w, st, D } = mk('laser', { prismb: 3, gather: 2 }); foe2(250, 450); foe2(250, 400); const a = foe2(350, 200), top = foe2(50, 200, { hp: 5e12, maxHp: 5e12 }); w.n = LS.gaN - 1; w.cd = 0; Core.step(DT); assert(!lost(a)); near(lost(top), D * st.prism * 4 * (1 + 2 * LS.ga), '모인 빛: 뚫은 적 둘 x 갈래 둘'); }
-  // 전술핵: tnN 번째 포탄. 불발탄: 박혀 있다가 핵탄두가 터지면
-  { const { S, w, D } = mk('mortar', { tacnuke: 3 }); w.n = MT.tnN - 1; const e = foe2(250, 300); w.cd = 0; Core.step(DT); w.cd = 99; assert(S.shells[0].tn === 1 && Math.abs(S.shells[0].R - Core.stats(w).blast * MT.tnR) < 1e-9); run(0.6); near(lost(e), D * (1 + 3 * MT.tn), '전술핵'); }
+  // 전술핵: 핵탄두를 쏜 뒤 tnK x 랭크 발 (T82e). 불발탄: 박혀 있다가 핵탄두가 터지면
+  { const { S, w, D } = mk('mortar', { nukeb: 3, tacnuke: 2 }), shot = () => { S.shells.length = 0; w.cd = 0; Core.step(DT); w.cd = 99; return S.shells.find((q) => !q.nuke); }; const e = foe2(250, 300); w.nkT = 1e9; assert(!shot().tn, '핵탄두 앞에는 보통 포탄');
+    w.nkT = 0; run(DT); w.nkT = 1e9; run(1); let k = 0; for (let i = 0; i < 9; i++) { const q = shot(); if (q.tn) { k++; assert(i < k, '잇달아'); near(q.R, Core.stats(w).blast * MT.tnR, '전술핵 범위'); near(q.dmg, D * MT.tn, '전술핵 피해'); } } assert.strictEqual(k, 2 * MT.tnK, '전술핵 발 수'); }
   { const { S, w, D } = mk('mortar', { nukeb: 3, dud: 3 }); w.nkT = 1e9; w.n = MT.duN - 1; const e = foe2(250, 300); w.cd = 0; Core.step(DT); w.cd = 99; run(1); const P = () => S.pools.filter((p) => p.kind === 'dud'); assert(P().length === 1, '불발탄 박힘'); const h = lost(e); e.x = P()[0].x; e.y = P()[0].y; run(1); near(lost(e), h, '그냥은 안 터짐');
     for (let k = 0; k < MT.duMx + 3; k++) { w.n = MT.duN - 1; w.cd = 0; Core.step(DT); w.cd = 99; run(0.7); } assert(P().length === MT.duMx, '최대 개수 ' + P().length);
     w.nkT = 0; run(0.02); w.nkT = 1e9; w.cd = 99; const f0 = S.fx.length; run(2.2); assert(P().length === 0, '핵탄두와 함께 모두 폭발'); }
-  // 갈라진 땅: 금 위의 적 둔화, 금이 더 남음. 돌기둥: 끝에서 밀어 올림
+  // 돌기둥: 끝에서 밀어 올림
   { const life = (sk) => { const { S, w, D } = mk('mortar', sk); const E = []; for (let x = 60; x < 450; x += 26) for (let y = 120; y < 480; y += 30) E.push(foe2(x, y)); w.cd = 0; Core.step(DT); w.cd = 99; let t = 0, sl = 0, up = 0; run(6, () => { if (S.pools.some((p) => p.kind === 'crk')) t += DT; for (const e of E) { sl = Math.max(sl, e.slowPct); } }); up = E.filter((e, i) => e.y < 120 + 30 * (i % 12) - 1).length; return { t, sl, up }; };
-    const a = life({ crackb: 3 }), b = life({ crackb: 3, softgr: 3 }), c = life({ crackb: 3, pillar: 3 }); assert(!a.sl && !a.up); assert(b.t > a.t + MT.ckST - 0.1 && b.t < a.t + MT.ckST + 0.2, '금이 더 남음 ' + a.t + ' ' + b.t); near(b.sl, 3 * MT.ckS, '갈라진 땅 둔화'); assert(c.up > 0 && c.up < 60, '돌기둥 ' + c.up); }
+    const a = life({ crackb: 3 }), c = life({ crackb: 3, pillar: 3 }); assert(!a.sl && !a.up); assert(c.up > 0 && c.up < 60, '돌기둥 ' + c.up); }
   // 정전기: 구체에 닿은 적은 번개를 더. 번개 되받기: 번개가 구체를 지나면 둘레로 방전 (간격 있음)
   { const ball = (sk) => { const o = mk('tesla', sk); o.S.pools.push({ kind: 'ball', wk: o.w, x: 250, y: 400, vx: 0, vy: 0, r: 46, t: 9, d: 9, dps: 0, st: o.st, c: '#fff', boom: 0, sd: 0, zt: 9, add: 0 }); return o; };
     { const { w, D } = ball({ ballb: 3, static: 3 }); const e = foe2(250, 400); Core.step(DT); w.n = 0; w.cd = 0; Core.step(DT); near(lost(e), D * (1 + 3 * TS.st), '정전기'); }
@@ -2841,7 +2857,7 @@ Core.seed(null);
   // 터지는 점액: 시간이 다 된 덩이가 터지고 작은 웅덩이
   { const { S, w, D } = mk('acid', { blob: 3, blobpop: 3 }); const e = foe2(250, 300); S.blobs.push({ wk: w, x: 250, y: 290, t: 0.05, k: 0, sd: 0, ht: 0, hx: 250, hy: 290 }); run(0.1); assert(!S.blobs.length && lost(e) >= D * 3 * AC.pp - 1e-6 && S.pools.some((p) => p.acid && p.sm), '터지는 점액'); }
   Core.CC.C = cc0;
-  ok('곁가지 새 노드 18개 (T53c1b): 예광탄·마지막 탄띠·깊이 박힘·연쇄 충돌·영거리·미끼·굵어지는 빔·눈부심·산란·모인 빛·전술핵·불발탄·갈라진 땅·돌기둥·정전기·되받기·탄흔·터지는 점액');
+  ok('곁가지 새 노드 18개 (T53c1b): 예광탄·마지막 탄띠·깊이 박힘·연쇄 충돌·영거리·미끼·굵어지는 빔·눈부심·산란·모인 빛·전술핵·불발탄·돌기둥·정전기·되받기·탄흔·터지는 점액');
 }
 
 /* 칼 (T77): 선 하나, 발도, 난무. 사거리 모양을 켜고 돈다 */
