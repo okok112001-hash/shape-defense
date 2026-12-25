@@ -515,7 +515,7 @@ const CORR = { k: 0.12, max: 5, hold: 8, drop: 0.5, n: 3, sn: 2, sd: 0.3, fly: 0
 const BOSS_PCT = 0.1;   // 보스 규칙 ① 체력 비율로 정한 수치(최대 체력 비례 피해, 즉사 문턱, 남은 체력만큼의 즉사)와 드문 일(사령 나팔, 철벽 문장)의 확률은 보스에게 1/10 (사용자 2026-12-12)
 const BOSS_CC = 0.5;    // 보스 규칙 ② 이동 방해(기절·얼림 시간, 둔화율, 밀치기·끌기 거리)는 보스에게 절반. 피해를 늘리는 상태이상(화상·취약·부식·표식·치명타)은 그대로
 const bcc = (e) => e.cr ? 0 : e.boss ? BOSS_CC : 1;   // 보급 상자는 움직이지 않는다
-//   녹아내림 - sa: 강한 산 랭크당 더 쌓이는 겹. dsv: 용해 랭크당 문턱 (부식이 한도까지 찬 적만). dsR·dsN: 튄 산의 반경·부식 겹
+//   녹아내림 - sa: 강한 산 랭크당 더 쌓이는 겹, saN: 방울에 맞은 적에게 더 쌓이는 겹 (랭크와 상관없이). dsv: 용해 랭크당 문턱 (부식이 한도까지 찬 적만). dsR·dsN: 튄 산의 반경·부식 겹
 //     왕수 (액티브): 찍은 곳에 병을 던져 wsT 초 뒤 구덩이. wsCd: 쿨타임, wsR: 반경 (범위 증강으로 안 커짐), wsO: 새로 빠질 수 있는 시간, wsN: 한꺼번에 빠져 있는 수, wsH: 갇히는 시간 (보스 절반, 누적 제어 내성), wsC: 부식 한 겹이 쌓이는 간격(초)
 //     ho·hoL·hoW: 뚫린 갑옷 랭크당 뒤의 적이 받는 몫·뒤로 닿는 거리·옆으로 벗어나도 되는 거리(px). 부식 CORR.max 겹 이상인 적
 //     rx·rxI·rxR·rxO: 화학 반응 랭크당, 겹 하나마다 (상태이상을 건 무기의 공격력의 배)·같은 적에게 다시 일어나기까지(초)·반경·둘레의 적이 받는 몫
@@ -523,8 +523,8 @@ const bcc = (e) => e.cr ? 0 : e.boss ? BOSS_CC : 1;   // 보급 상자는 움직
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP). 끝나면 덩이 kS 개로 갈라짐 (갈라진 덩이는 다시 합쳐지지 않음: 대왕이 끝없이 이어지지 않게)
 //     pp·ppR·ppN: 터지는 점액 랭크당 피해·반경·부식 겹. th: 점액 실 랭크당 나눠 받는 몫
-const AC = { sa: 1, dsv: 0.06, dsR: 70, dsN: 3, wsCd: 21, wsT: 0.6, wsR: 62, wsO: 5, wsN: 8, wsH: 4, wsC: 0.2, ho: 0.1, hoL: 150, hoW: 40, rx: 0.12, rxI: 3, rxR: 60, rxO: 0.5,
-  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.5, kM: 3, kR: 90, kD: 1.3, kS: 3, pp: 0.6, ppR: 60, ppN: 2, th: 0.06, col: '#eaffb8' };
+const AC = { sa: 1, saN: 1, dsv: 0.06, dsR: 70, dsN: 3, wsCd: 14, wsT: 0.6, wsR: 62, wsO: 5, wsN: 8, wsH: 5, wsC: 0.2, ho: 0.14, hoL: 150, hoW: 40, rx: 0.08, rxI: 3, rxR: 60, rxO: 0.5,
+  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.45, kM: 3, kR: 90, kD: 1, kS: 3, pp: 0.7, ppR: 70, ppN: 3, th: 0.06, col: '#eaffb8' };
 // 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
 //   발도: iaCd·iaL·ia0·ia: 기 모으기 공격 간격 배수·선 길이 배수·피해 배수 (ia0 + ia r)·iaDl: 피해까지(초). sp: 일도양단 랭크당 남은 체력 (보스는 x BOSS_PCT)
@@ -686,7 +686,7 @@ const NEWSK = {
   twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%). 남은 피해도 넘어감`, ap: (s, k) => { s.twin = RL.tw * k; } },
   beacon:   { name: '표지기', d: (k) => `${RL.bcCd}초마다 저격 표적 앞에 표지기를 박음 (${RL.bcT}초). 둘레의 적은 모든 무기에게 ${k >= RL.bcAll ? '받는 공격이 모두 치명타' : `받는 치명타 확률 +${pc(RL.bcC * k)}%p`}${RL.bcD ? `, 치명타 피해 +${pc(RL.bcD * k)}%p` : ''}`, ap: (s, k) => { s.bcC = RL.bcC * k; s.bcD = RL.bcD * k; s.bcA = k >= RL.bcAll ? 1 : 0; } },
   // 애시드 (T82k): 녹아내림 / 살아 있는 산. 수치는 AC 한곳
-  strongac: { name: '강한 산', d: (k) => `부식이 ${CORR.max + AC.sa * k}겹까지 쌓임 (원래 ${CORR.max}겹, 겹마다 받는 피해 +${pc(CORR.k)}%)`, ap: (s, k) => { s.acN = AC.sa * k; } },
+  strongac: { name: '강한 산', d: (k) => `부식이 ${CORR.max + AC.sa * k}겹까지 쌓임 (원래 ${CORR.max}겹, 겹마다 받는 피해 +${pc(CORR.k)}%). 방울에 맞은 적은 부식 ${CORR.n + AC.saN}겹씩 (원래 ${CORR.n}겹)`, ap: (s, k) => { s.acN = AC.sa * k; } },
   dsvb:     { name: '용해', d: (k) => `부식이 가득 찬 적은 체력이 ${pc(AC.dsv * k)}% 이하가 되면 바로 녹음. 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
   wangsu:   { name: '왕수', d: () => `고른 곳에 구덩이를 팜 (액티브, ${AC.wsCd}초마다). 지나가던 적이 최대 ${AC.wsN}마리까지 빠져 ${AC.wsH}초 동안 못 나옴. 그동안 부식이 끝까지 쌓임`, ap: (s) => { s.ws = 1; } },
   holearm:  { name: '뚫린 갑옷', d: (k) => `부식이 ${CORR.max}겹 이상인 적을 때리면, 어느 무기든 피해의 ${pc(AC.ho * k)}%가 바로 뒤의 적까지`, ap: (s, k) => { s.hoA = AC.ho * k; } },
@@ -5011,6 +5011,7 @@ function carryOver(t, x, y, pool, used, st) {
 }
 // 부식 겹은 모두 여기서 쌓인다 (방울·튄 산·용해·왕수·점액). n: 더할 겹, cv: 겹당 받는 피해 증가 (큰 쪽), st: 건 무기 (한도와, 부식된 적에게 듣는 스킬을 적에 남긴다. 저장하지 않음)
 const corrCap = (st) => CORR.max + (st && st.acN || 0);   // 최대 겹 (강한 산이면 더. 한도가 다른 두 자루면 저마다 자기 한도까지만 쌓고 깎지는 않는다)
+const dropN = (st) => CORR.n + (st && st.acN ? AC.saN : 0);   // 방울에 맞은 적에게 쌓이는 겹
 function corrAdd(e, n, cv, st) {
   if (st) { if (st.dsv) hide(e, 'dsvS', st); if (st.hoA) hide(e, 'hoS', st); if (st.rx) hide(e, 'rxS', st); }
   if (!(e.cor > 0)) { e.cor = 0; e.corV = cv; }
@@ -5079,7 +5080,7 @@ function bcnTick(p, dt) {
 // 부식이 덜 찬 적(날아가는 방울이 채울 겹도 셈) 가운데 체력이 가장 많은 적. 모두 찼으면 부식이 가장 먼저 풀릴 적 (유지). had: 이번 공격에 이미 던진 적
 function acidAim(wx, st, had) {
   let a = null, b = null, bt = 0, fly = null; const M = corrCap(st);
-  for (const s of S.shells) if (s.acid && !s.dead && s.to) (fly || (fly = new Map())).set(s.to, (fly.get(s.to) || 0) + CORR.n);
+  for (const s of S.shells) if (s.acid && !s.dead && s.to) (fly || (fly = new Map())).set(s.to, (fly.get(s.to) || 0) + dropN(s.st));
   for (let i = 0, n = S.enemies.length; i < n; i++) {
     const e = S.enemies[i]; if (!inReach(e, wx, st) || had && had.indexOf(e) >= 0) continue;
     const f = fly && fly.get(e) || 0;
@@ -5099,7 +5100,7 @@ function acidLand(s) {
   capPick(L, st.cap - (t ? 1 : 0)); const g = grpM(st, L.length + (t ? 1 : 0));
   fx({ k: 'splat', d: 0.42, x, y, r: R, c: st.color, to: L.map((o) => [o.x, o.y]), hit: t ? t.r : 0 });
   snd('splat');
-  if (t) acidHit(t, st, g, CORR.n);
+  if (t) acidHit(t, st, g, dropN(st));
   for (const o of L) acidHit(o, st, g * CORR.sd, CORR.sn);
   const w = st.w;
   if (st.blob && w && (w.blc = (w.blc || 0) + 1) % AC.bN === 0) blobGo(w, x, y, t);   // 점액 덩이: 맞은 적에게 붙음
