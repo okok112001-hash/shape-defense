@@ -409,11 +409,11 @@ const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 //   slug: 슬러그탄 랭크당 피해 (공격력 배수). hr: 홈런 확률 (슬러그에 맞은 보스 아닌 적)
 //   mine: 산탄 지뢰 랭크당 피해. chain: 연쇄 지뢰 랭크당 작은 지뢰 피해 (지뢰 피해 배수)
 //   clay: 크레모아 피해 배수 (지뢰 피해에 곱함), clR·clA: 쇠구슬이 닿는 길이·반각, clT: 알아채는 길이, clArm: 깔리고 작동하기까지(초). slugSp: 슬러그탄 속도(보통 탄 900)
-//   T82 (리메이크, 사용자 2026-12-25): shTo: 밀고 나가기 랭크마다 밀고 올라가는 끝 (사거리의 몫), shR: 뭉친 덩어리의 반지름
+//   T82 (리메이크, 사용자 2026-12-25): shTo: 밀고 나가기 랭크마다 밀고 올라가는 끝 (사거리의 몫), shR: 뭉친 덩어리의 반지름, shT: 같은 적을 다시 밀 때 갈 거리 x (1 - e^(-지난 시간 / shT)) (초. 여러 자루나 빠른 공격 속도로 레인이 멈추지 않게)
 //     kkCd·kk: 걷어차기 랭크마다 간격(초)·부딪힐 때마다 둘 다 받는 피해, kkH: 걷어찰 높이 (기지에서의 거리), kkL·kkV: 날아가는 거리 (전장 높이의 몫)·처음 속도, kkA: 좌우로 기울 수 있는 각
 //     wrN: 잔해 매설 랭크마다 지뢰 하나에 드는 처치 수, wrX: 무기마다 남겨 둘 수 있는 수 (산탄 지뢰의 최대 개수와 따로), wrArm: 남고 나서 터질 수 있을 때까지(초)
 //   T53c1b: cs·csN: 연쇄 충돌 랭크당 피해·밀려난 적 하나가 부딪히는 적 수. bt·btR·btP: 미끼 끌어 모으는 시간(초)·반경·랭크당 끄는 몫
-const SG = { shTo: [0, 0.6, 1], shR: 15, kkCd: [0, 8, 6, 4.5], kk: 1, kkH: 40, kkL: 0.62, kkV: 760, kkA: 0.32, wrN: [0, 4, 3], wrX: 8, wrArm: 0.45,
+const SG = { shTo: [0, 0.6, 1], shR: 15, shT: 10, kkCd: [0, 10, 8, 6], kk: 0.8, kkH: 40, kkL: 0.62, kkV: 760, kkA: 0.32, wrN: [0, 3, 2], wrX: 8, wrArm: 0.45,
   cs: 0.13, csN: 2, bt: 0.35, btR: 110, btP: 0.25, slug: 0.34, hr: 0.035, mine: 0.56, chain: 0.2, clay: 1.7, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. lens·lensN·lensW: 집광 랭크당 한 번 맞을 때마다 쌓이는 피해·최대 횟수·이어지는 시간(초)
@@ -4829,7 +4829,8 @@ function shoveOn(b, e) {
   if (e.cr || (e.kkM && !e.kkM.done)) return false;
   const st = b.st, L = b.car || (b.car = []), n = L.length, a = n * 2.4, q = n ? SG.shR * Math.sqrt(Math.min(1, n / 7)) : 0, ox = Math.cos(a) * q, oy = Math.sin(a) * q;
   const d = e.y - (H - st.range * H * st.shv) - oy; if (d <= 0) return false;
-  L.push({ e, y0: e.y, left: d * bcc(e) * chRes() * ccMul(e), ox, oy });
+  const f = e.shvT == null ? 1 : 1 - Math.exp(-(S.t - e.shvT) / SG.shT);
+  e.shvT = S.t; L.push({ e, y0: e.y, left: Math.max(b.kn * bcc(e) * chRes() * ccMul(e), d * f * bcc(e) * chRes() * ccMul(e)), ox, oy });
   return true;
 }
 function shoveStep(b, dt) {
