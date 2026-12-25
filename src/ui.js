@@ -11357,22 +11357,25 @@ function drawArc(p) {
 /* 닫힌 회로 (T82b, 알아볼 수 있게만 그린 것. T82-그림 에서 다시) */
 function polyPath(pt) { ctx.beginPath(); for (let i = 0; i < pt.length; i += 2) if (i) ctx.lineTo(pt[i], pt[i + 1]); else ctx.moveTo(pt[0], pt[1]); ctx.closePath(); }
 function polyBolt(pt, sd, amp, ph) { ctx.beginPath(); const n = pt.length; for (let i = 0; i < n; i += 2) boltTo(pt[i], pt[i + 1], pt[(i + 2) % n], pt[(i + 3) % n], sd + i * 5, amp, ph); }
+function polyDots(pt, r, c, a) { ctx.beginPath(); for (let i = 0; i < pt.length; i += 2) { ctx.moveTo(pt[i] + r, pt[i + 1]); ctx.arc(pt[i], pt[i + 1], r, 0, TAU); } ctx.fillStyle = rgba(c, a); ctx.fill(); }
 // 도형이 닫힌 순간: 안이 번쩍 차오르고, 둘레의 번개와 꼭짓점의 빛이 잠깐 남는다
 function drawLoop(f, p) {
   const L = VX.light, col = f.c, sd = f.sd * 47, q = 1 - p, a = VX.fade(q);
   polyPath(f.pt); ctx.fillStyle = rgba(col, (L ? 0.42 : 0.34) * a * a); ctx.fill();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  polyBolt(f.pt, sd, 4, Math.floor(q * 5)); boltStroke(col, a, f.big ? 3 : 2.1);
-  VX.add(); for (let i = 0; i < f.pt.length; i += 2) hotSpot(f.pt[i], f.pt[i + 1], 9 + 5 * q, col, a); VX.norm();
+  polyBolt(f.pt, sd, 4, Math.floor(q * 5)); ctx.lineWidth = f.big ? 3 : 2.1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.4) : VX.mix(col, 0.45), a); ctx.stroke();   // 넓은 빛은 같은 때의 번개(bolt)가 이미 낸다
+  polyDots(f.pt, 3.5 + 2 * q, L ? VX.mix(col, -0.35) : '#ffffff', a);
   ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
-// 남은 도형: 전기 우리면 옅게 찬 바닥과 지직거리는 둘레, 끊긴 회로만 있으면 살아 있는 꼭짓점을 잇는 가는 점선
+// 남은 도형: 전기 우리면 옅게 찬 바닥과 지직거리는 둘레, 끊긴 회로만 있으면 살아 있는 꼭짓점을 잇는 가는 선
 function drawCir(p) {
   const L = VX.light, col = p.c, age = p.d - p.t, cg = p.st.cage ? C.TS.cgT - age : 0, dk = L ? VX.mix(col, -0.35) : col;
-  if (cg > 0) {
+  if (cg > 0 && p.old) {                      // 앞 도형: 가는 테두리만 (도형이 네댓 개씩 겹치므로 그리기 비용을 아낀다)
+    polyPath(p.pt); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(dk, 0.4 * Math.min(1, cg / 0.5)); ctx.stroke();
+  } else if (cg > 0) {
     const u = VX.ui(p), al = Math.min(1, age / 0.12, cg / 0.5), t = VX.t;
     polyPath(p.pt); ctx.fillStyle = rgba(col, (L ? 0.24 : 0.17) * al); ctx.fill();
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; polyBolt(p.pt, u.sd * 60, 3.5, t * 14);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; if (!p.st.arc) polyBolt(p.pt, u.sd * 60, 3.5, t * 14);   // 전류 사슬이 있으면 둘레는 그 줄이 그린다
     ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(dk, 0.85 * al); ctx.stroke();
     const n = p.pt.length / 2, c = Math.floor(t * 11 + u.sd * 9), i = Math.floor(hash(c * 1.9 + u.sd * 31) * n) * 2, j = (i + 2 * Math.max(2, Math.floor(n / 2))) % p.pt.length;   // 안을 가로지르는 방전
     ctx.beginPath(); boltTo(p.pt[i], p.pt[i + 1], j === i ? p.x : p.pt[j], j === i ? p.y : p.pt[j + 1], c, 7, 0); ctx.lineWidth = 1.1; ctx.strokeStyle = rgba(dk, 0.55 * al); ctx.stroke();
@@ -11381,7 +11384,7 @@ function drawCir(p) {
   if (p.es && p.es.length > 1 && p.t > 0) {
     const E = p.es, n = E.length; ctx.beginPath();
     for (let i = 0; i < (n > 2 ? n : 1); i++) { const a = E[i], b = E[(i + 1) % n]; ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
-    ctx.setLineDash([4, 5]); ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(dk, 0.6 * Math.min(1, p.t / 0.4)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(dk, 0.45 * Math.min(1, p.t / 0.4)); ctx.stroke();
   }
 }
 // 끊긴 회로: 쓰러진 자리에서 남은 꼭짓점마다 번개가 되튄다
@@ -11389,14 +11392,14 @@ function drawSnapc(f, p) {
   const col = f.c, a = VX.fade(1 - p); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
   for (let i = 0; i < f.pt.length; i++) boltTo(f.x, f.y, f.pt[i][0], f.pt[i][1], f.sd * 40 + i * 5, 8, p > 0.5 ? 0 : 1);
   boltStroke(col, a, 1.8);
-  VX.add(); hotSpot(f.x, f.y, f.r * 0.9, col, a); for (const q of f.pt) hotSpot(q[0], q[1], 9, col, a); VX.norm();
+  VX.add(); hotSpot(f.x, f.y, f.r * 0.9, col, a); VX.norm();
   ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
 // 이어진 구체: 두 구체 사이의 번개 줄
 function drawBallLink(p) {
   const b = p.ln, L = VX.light, col = p.c, sd = VX.ui(p).sd * 71, al = Math.min(1, (p.d - p.t) / 0.3, p.t / 0.3, (b.d - b.t) / 0.3, b.t / 0.3); if (!(al > 0)) return;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); boltTo(p.x, p.y, b.x, b.y, sd, 9, VX.t * 15);
-  VX.add(); ctx.lineWidth = 11; ctx.strokeStyle = rgba(col, 0.17 * al); ctx.stroke(); VX.norm();
+  ctx.lineWidth = 6; ctx.strokeStyle = rgba(col, 0.2 * al); ctx.stroke();
   ctx.lineWidth = 2; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : col, 0.95 * al); ctx.stroke();
   if (!L) { ctx.lineWidth = 0.8; ctx.strokeStyle = `rgba(255,255,255,${(0.8 * al).toFixed(3)})`; ctx.stroke(); }
   ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';

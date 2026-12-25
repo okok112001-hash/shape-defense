@@ -4270,7 +4270,7 @@ function loopClose(w, st, lp) {
   if (st.wid) { w.lpN = big ? 0 : Math.min(st.wid, (w.lpN || 0) + 1); w.lpT = S.t + TS.wdT; }
   fx({ k: 'loop', d: 0.45, pt, x: cx, y: cy, c: st.color, big: big ? 1 : 0, sd: rnd() });
   if (st.cage || st.snap) {
-    for (const q of S.pools) if (q.kind === 'cir' && q.wk === w) q.es = null;   // 끊긴 회로는 마지막 도형만
+    for (const q of S.pools) if (q.kind === 'cir' && q.wk === w) { q.es = null; q.old = 1; }   // 끊긴 회로는 마지막 도형만. old: 화면용 (앞 도형은 가볍게 그린다)
     const T = Math.max(st.cage ? TS.cgT : 0, st.snap ? TS.snT : 0), p = { kind: 'cir', wk: w, pt, x: cx, y: cy, t: T, d: T, dps: st.dmg * st.cage, st, c: st.color, sd: rnd() };
     hide(p, 'es', st.snap ? es : null); S.pools.push(p);
   }
