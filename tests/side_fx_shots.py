@@ -39,7 +39,12 @@ Z = {
   'wreckm': ('shotgun', '{mineb:3,wreckm:2}', [[250, .7], [165, .66], [340, .6], [430, .5]], 'S.enemies.forEach((e,i)=>{if(i<3)e.hp=1});w.wrK=1;w.mt=1e9;w.cd=0', "S.mines.some(m=>m.wr)", .1, 1),
   'bait': ('shotgun', '{mineb:3,bait:3}', [[250, .6], [180, .55], [320, .57], [240, .5], [300, .66]], 'w.mt=1e9;S.mines.push({x:250,y:C.H*.6+14,t:11,tr:16,R:60,dmg:1,st:C.stats(w),wk:w,mini:0,ph:0,cl:0})', "S.fx.some(f=>f.k==='bait')", .07, 0),
   'thickb': ('laser', '{holdb:3,thickb:3}', COL, 'w.cd=0', "S.beams.length>0", .06, 0),
-  'dazzle': ('laser', '{thickb:3,dazzle:2}', COL, 'w.cd=0', "S.fx.some(f=>f.k==='beam')", .12, 0),
+  # 레이저 끈질긴 빛 (T82i): 과부하가 차오름·켜짐, 기우는 빔, 집광의 구멍, 열점
+  'l_charge': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.62;w.cd=1e9', "w.oc>.7", .05, 1),
+  'l_over': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.95;w.cd=1e9', "w.odL>0", .5, 1),
+  'l_tilt': ('laser', '{holdb:3,always:1,tilt:1,thickb:3}', [[350, .3], [340, .45], [365, .6], [450, .3], [60, .4]], 'w.cd=.6', "w.tl>.3", .3, 1),
+  'l_hole': ('laser', '{holdb:3,always:1,lens:2}', [[250, .84], [240, .74], [262, .64], [246, .54], [256, .44, 'heavy'], [250, .34], [244, .24], [258, .14]], 'S.enemies.forEach((e,i)=>{e.hlN=C.LS.hlN-(i%2?1:9)});w.cd=1e9', "S.enemies.some(e=>e.hol)", .16, 1),
+  'l_hot': ('laser', '{holdb:3,thickb:3,hotend:2}', [[250, .86], [240, .78], [262, .7], [246, .62], [256, .54], [250, .46], [244, .36], [262, .3], [180, .42], [330, .38]], 'w.cd=0', "S.fx.some(f=>f.k==='hotp')", .08, 0),
   'scatter': ('laser', '{prismb:3,scatter:3}', COL[:2] + SIDE + [[60, .4], [440, .36], [110, .42]], 'w.n=0;w.cd=0', "S.fx.some(f=>f.k==='scat')", .04, 0),
   'gather': ('laser', '{prismb:3,gather:3}', COL[:3] + SIDE + [[400, .28, 'heavy']], 'w.n=3;w.cd=0;S.enemies[S.enemies.length-1].hp*=9', "S.fx.some(f=>f.k==='gath')", .04, 0),
   'tacnuke': ('mortar', '{nukeb:3,tacnuke:3}', CL, 'w.nkT=1e9;w.tnL=1;w.cd=0', "S.shells.some(s=>s.tn)", .24, 0),
@@ -50,10 +55,6 @@ Z = {
   'delayf': ('mortar', '{crackb:3,aftersh:2,delayf:1}', CL + [[250, .3], [225, .74]], 'w.cd=0', "S.pools.some(p=>p.bore)", .13, 0),
   'delayl': ('mortar', '{crackb:3,aftersh:2,delayf:1,linkck:2}', CL + [[250, .3], [225, .74]], 'w.cd=0', "S.pools.some(p=>p.bore)", .2, 0),
   'pillar': ('mortar', '{crackb:3,pillar:3}', CL + [[250, .3], [170, .4], [330, .4]], 'w.cd=0', "S.fx.some(f=>f.k==='pil')", .09, 0),
-  # 둔화가 겹친 적: 왼쪽부터 눈부심 / 눈부심+냉기 / 눈부심 / 냉기, 가운데 줄은 얼림+눈부심·냉기만·보스 둘, 아래는 몰린 적 (푸른 물듦은 냉기가 걸린 적에만)
-  'slowmix': ('laser', '{thickb:3,dazzle:2}', [[50, .14], [150, .14], [250, .14], [350, .14], [60, .3], [160, .3], [290, .33, 'giant'], [430, .33, 'charge']]
-      + [[90 + 40 * (i % 9) + 11 * (i // 9), .56 + .075 * (i // 9) + .012 * (i * 7 % 5), ['basic', 'runner', 'swarm', 'heavy'][i * 5 % 7 % 4]] for i in range(27)],
-      "w.cd=1e9;const D=22,Q=3,X=[[D],[D,Q],[D],[Q],[D],[Q],[Q],[D]];S.enemies.forEach((e,i)=>{const L=X[i]||[i%2?D:Q];e.sl=L.map(k=>({k:96+k,p:.3,t:99}));e.slowT=99;e.slowPct=.3;if(i===4){e.stunT=99;e.ice=1;e.sn=[{k:1,t:99,ice:true}];}if(L.includes(D))setInterval(()=>{e.dzT=S.t},100);});window.__mx=S.t", "window.__mx&&S.t>__mx+.4", .09, 0),
   # 스파크 (T82b): 갈래 번개 / 떠돌이 번개
   't_loop': ('tesla', '{loop:3}', TF, 'w.cd=0', "S.fx.some(f=>f.k==='loop')", .06, 0),
   't_widen': ('tesla', '{loop:3,widen:2}', TF, 'w.lpN=3;w.lpT=S.t+9;w.cd=0', "S.fx.some(f=>f.k==='loop')", .06, 0),

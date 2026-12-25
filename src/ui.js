@@ -9923,11 +9923,11 @@ function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세�
 function odLvl(w, st) { return C.odOn(w, st) ? Math.max(0, Math.min(1, (C.LS.odT - w.odL) / 0.12, w.odL / 0.3)) : 0; }
 // 과부하가 달아오른 정도 (T82i): 받침 둘레의 반원 눈금. 켜져 있는 동안에는 남은 시간만큼 줄어든다
 function drawOdGauge(x, v, on, col) {
-  const y = C.H - 12, r = 25, L = VX.light;
-  ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.55) : '#000000', L ? 0.22 : 0.4); ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+  const y = C.H - 14, r = 38, L = VX.light;   // '공속 +N%' 글자를 비켜 그 바깥으로
+  ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.55) : '#000000', L ? 0.22 : 0.4); ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.14, Math.PI * 1.86); ctx.stroke();
   if (v > 0.02) {
     if (on || v > 0.8) { VX.add(); VX.glow(x, y - r * 0.6, 34, col, on ? 0.6 : (v - 0.8) * 2.5); VX.norm(); }
-    ctx.lineWidth = 3.4; ctx.strokeStyle = on ? (L ? VX.mix(col, -0.35) : '#ffffff') : L ? VX.mix(col, -0.1) : col; ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.08, Math.PI * (1.08 + 0.84 * Math.min(1, v))); ctx.stroke();
+    ctx.lineWidth = 3.4; ctx.strokeStyle = on ? (L ? VX.mix(col, -0.35) : '#ffffff') : L ? VX.mix(col, -0.1) : col; ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.14, Math.PI * (1.14 + 0.72 * Math.min(1, v))); ctx.stroke();
   }
   ctx.lineCap = 'butt';
 }
