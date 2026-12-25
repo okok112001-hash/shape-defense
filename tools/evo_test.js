@@ -2817,7 +2817,7 @@ Core.seed(null);
     { Core.CC.C = cc0; const { E } = slug({ slugb: 3, shove: 2 }, () => { const e = foe2(250, 470, { boss: false }); e.cc = 2; e.ccT = Core.S.t; return [e]; }); run(1); assert(470 - E[0].y < 25, '누적 제어 내성 ' + (470 - E[0].y)); Core.CC.C = 1e9; }
     { const { E, w, S } = slug({ slugb: 3, shove: 2 }, () => [foe2(250, 470, { boss: false })]); run(2.98); E[0].y = 470; w.n = Core.SLUG_N - 1; w.cd = 0; Core.step(DT); w.cd = 99; S.bullets = S.bullets.filter((b) => b.slg); run(1); const u = (470 - E[0].y) / (470 - yT(2)); assert(Math.abs(u - (1 - Math.exp(-3 / SG.shT))) < 0.03, '곧바로 다시 밀면 덜 감 ' + u); }
     { const { E, S, D } = slug({ slugb: 3, shove: 2, clash: 3 }, () => [foe2(235, 470, { boss: false }), foe2(265, 330, { boss: false })]); let n0 = 0; run(0.2, () => { n0 += S.fx.filter((f) => f.k === 'clsh').length; }); assert(!n0, '밀리는 동안은 안 부딪힘'); run(0.8);
-      assert(lost(E[0]) > D * 3 * SG.slug + 3 * SG.cs * D * 0.99, '놓일 때 부딪힘 ' + lost(E[0]) / D); }
+      assert(lost(E[0]) > D * (3 * SG.slug + SG.shD[2] + 3 * SG.cs) * 0.99, '놓일 때 부딪힘 ' + lost(E[0]) / D); }
     { const m = mk('shotgun', { slugb: 3, shove: 2 }); m.w.gz = 1; const e = foe2(250, 450, { boss: false }); e.hp = 1e10; const b = { x: 250, y: 470, vx: 0, vy: -600, dmg: 1, st: Object.assign({}, m.st, { gz: 1 }), pierce: 99, hit: [], left: 400, c: '#fff', r: 13, rico: 0, split: 0, kn: Core.SLUG_KN, slg: 1, big: 1, pk: 1, d0: 400 }; Core.S.bullets.push(b); Core.step(DT); assert(!b.car || !Core.ghW, '망령 블록과 이어지면 안 붙음'); } }
   // 걷어차기 (T82): 기지에 닿기 직전의 적만, 간격마다 하나. 길의 적과 부딪혀 둘 다 피해. 보스는 절반, 상자는 안 참
   { const H = Core.H, low = (r) => H - r - SG.kkH + 5, mk1 = (sk, F) => { const m = mk('shotgun', sk); m.E = F(); return m; };

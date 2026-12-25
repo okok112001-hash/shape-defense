@@ -3390,12 +3390,12 @@ const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 //   slug: 슬러그탄 랭크당 피해 (공격력 배수). hr: 홈런 확률 (슬러그에 맞은 보스 아닌 적)
 //   mine: 산탄 지뢰 랭크당 피해. chain: 연쇄 지뢰 랭크당 작은 지뢰 피해 (지뢰 피해 배수)
 //   clay: 크레모아 피해 배수 (지뢰 피해에 곱함), clR·clA: 쇠구슬이 닿는 길이·반각, clT: 알아채는 길이, clArm: 깔리고 작동하기까지(초). slugSp: 슬러그탄 속도(보통 탄 900)
-//   T82 (리메이크, 사용자 2026-12-25): shTo: 밀고 나가기 랭크마다 밀고 올라가는 끝 (사거리의 몫), shR: 뭉친 덩어리의 반지름
+//   T82 (리메이크, 사용자 2026-12-25): shTo: 밀고 나가기 랭크마다 밀고 올라가는 끝 (사거리의 몫), shR: 뭉친 덩어리의 반지름, shT: 같은 적을 다시 밀 때 갈 거리 x (1 - e^(-지난 시간 / shT)) (초. 여러 자루나 빠른 공격 속도로 레인이 멈추지 않게), shD: 랭크마다 놓일 때 부딪히는 피해
 //     kkCd·kk: 걷어차기 랭크마다 간격(초)·부딪힐 때마다 둘 다 받는 피해, kkH: 걷어찰 높이 (기지에서의 거리), kkL·kkV: 날아가는 거리 (전장 높이의 몫)·처음 속도, kkA: 좌우로 기울 수 있는 각
 //     wrN: 잔해 매설 랭크마다 지뢰 하나에 드는 처치 수, wrX: 무기마다 남겨 둘 수 있는 수 (산탄 지뢰의 최대 개수와 따로), wrArm: 남고 나서 터질 수 있을 때까지(초)
 //   T53c1b: cs·csN: 연쇄 충돌 랭크당 피해·밀려난 적 하나가 부딪히는 적 수. bt·btR·btP: 미끼 끌어 모으는 시간(초)·반경·랭크당 끄는 몫
-const SG = { shTo: [0, 0.6, 1], shR: 15, kkCd: [0, 8, 6, 4.5], kk: 1, kkH: 40, kkL: 0.62, kkV: 760, kkA: 0.32, wrN: [0, 4, 3], wrX: 8, wrArm: 0.45,
-  cs: 0.13, csN: 2, bt: 0.35, btR: 110, btP: 0.25, slug: 0.34, hr: 0.035, mine: 0.56, chain: 0.2, clay: 1.7, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
+const SG = { shTo: [0, 0.6, 1], shR: 15, shT: 6, shD: [0, 0.4, 0.8], kkCd: [0, 10, 8, 6], kk: 0.8, kkH: 40, kkL: 0.62, kkV: 760, kkA: 0.32, wrN: [0, 3, 2], wrX: 8, wrArm: 0.45,
+  cs: 0.13, csN: 2, bt: 0.35, btR: 110, btP: 0.25, slug: 0.34, hr: 0.05, mine: 0.56, chain: 0.2, clay: 1.7, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. lens·lensN·lensW: 집광 랭크당 한 번 맞을 때마다 쌓이는 피해·최대 횟수·이어지는 시간(초)
 //   alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당). odCd·odT·odM: 과부하 간격·지속·피해 배수
@@ -3565,7 +3565,7 @@ const NEWSK = {
   deepst:   { name: '깊이 박힘', d: (k) => `치명타 확률 +${pc(BL.dpC * k)}%p. 치명타로 맞히면 파편이 하나 더 박힘`, ap: (s, k) => { s.deep = 1; s.crit += BL.dpC * k; } },
   // 샷건 (T33f, 사용자와 정함 2026-12-09): 강타 / 함정. 수치는 SG 한곳
   slugb:    { name: '슬러그탄', d: (k) => `${SLUG_N}번째 발사마다 정면의 적을 모두 꿰뚫고 밀어내는 대형 탄 (공격력의 ${pc(SG.slug * k)}%)`, ap: (s, k) => { s.slug = SG.slug * k; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
-  shove:    { name: '밀고 나가기', d: (k) => `슬러그탄이 맞은 적을 사거리의 ${pc(SG.shTo[k])}% 지점까지 밀고 올라가 한 덩어리로 뭉침`, ap: (s, k) => { s.shv = SG.shTo[k]; } },
+  shove:    { name: '밀고 나가기', d: (k) => `슬러그탄이 맞은 적을 사거리의 ${pc(SG.shTo[k])}% 지점까지 밀고 올라가 뭉쳐 놓음. 놓일 때 공격력의 ${pc(SG.shD[k])}% 피해`, ap: (s, k) => { s.shv = SG.shTo[k]; s.shvD = SG.shD[k]; } },
   clash:    { name: '연쇄 충돌', d: (k) => `밀려난 적이 다른 적과 부딪히면 둘 다 공격력의 ${pc(SG.cs * k)}% 피해`, ap: (s, k) => { s.clash = SG.cs * k; } },
   kickup:   { name: '걷어차기', d: (k) => `${SG.kkCd[k]}초마다 기지에 다 온 적 하나를 위로 걷어참. 부딪힌 적과 둘 다 공격력의 ${pc(SG.kk)}% 피해`, ap: (s, k) => { s.kkCd = SG.kkCd[k]; } },
   homer:    { name: '홈런', d: () => `슬러그탄에 맞은 적이 ${pc(SG.hr)}% 확률로 전장 밖으로 날아감`, ap: (s) => { s.hr = SG.hr; } },
@@ -4151,7 +4151,7 @@ function blankStats(lanes, chain) {
     gat: 0, spray: 0, beltM: 0, rlM: 0, hw: 0, hwB: 0, endT: 0, pk: 0.55, pf: 0, pfSp: 0, pfCh: 0, pfMv: 0,
     trc: 0, lbN: 0, deep: 0, clash: 0, bait: 0, thk: 0, daz: 0, sct: 0, gth: 0, tn: 0, dud: 0, ckS: 0, pil: 0, stc: 0, reb: 0, trl: 0, pop: 0,   // T53c1b 의 곁가지
     // 샷건 스킬: 슬러그 / 지뢰
-    shv: 0, kkCd: 0, wrN: 0, slugKn: 0, slugEvery: 0, hr: 0, clay: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
+    shv: 0, shvD: 0, kkCd: 0, wrN: 0, slugKn: 0, slugEvery: 0, hr: 0, clay: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
     // 레이저 스킬: 지속 빔 / 프리즘
     holdT: 0, holdD: 0, focus: 0, always: 0, alwaysM: 0, od: 0, prism: 0, prismUp: 0, mir: 0, rainbow: 0,
     // 펄스 스킬: 초신성 / 역장 / 물결
@@ -7810,7 +7810,8 @@ function shoveOn(b, e) {
   if (e.cr || (e.kkM && !e.kkM.done)) return false;
   const st = b.st, L = b.car || (b.car = []), n = L.length, a = n * 2.4, q = n ? SG.shR * Math.sqrt(Math.min(1, n / 7)) : 0, ox = Math.cos(a) * q, oy = Math.sin(a) * q;
   const d = e.y - (H - st.range * H * st.shv) - oy; if (d <= 0) return false;
-  L.push({ e, y0: e.y, left: d * bcc(e) * chRes() * ccMul(e), ox, oy });
+  const f = e.shvT == null ? 1 : 1 - Math.exp(-(S.t - e.shvT) / SG.shT);
+  e.shvT = S.t; L.push({ e, y0: e.y, left: Math.max(b.kn * bcc(e) * chRes() * ccMul(e), d * f * bcc(e) * chRes() * ccMul(e)), ox, oy });
   return true;
 }
 function shoveStep(b, dt) {
@@ -7827,6 +7828,7 @@ function shoveStep(b, dt) {
   b.car = b.car.filter((c) => !c.x);
   if (end) fx({ k: 'shvx', d: 0.4, x: b.x, y: yT, n: off.length, c: st.color, sd: rnd() });   // 덩어리로 놓이는 순간
   if (st.clash) for (const c of off) clashGo(c.e, c.y0, st);
+  for (const c of off) hit(c.e, st.dmg * st.shvD, st, true);   // 놓일 때 부딪히는 피해 (끝까지 못 가고 떨어진 적도)
 }
 // 걷어차기 (T82): st.kkCd 초마다, 이 무기의 사거리 안에서 기지에 닿기 직전의 적 하나를 위로 걷어찬다. 밀치기로 친다 (보스 절반, 누적 제어 내성. 내성이 커서 안 밀릴 적은 고르지 않음)
 //   날아가며 닿은 적마다 (최대 타격 수까지) 둘 다 공격력 x SG.kk. 처음 SG.csN 번은 연쇄 충돌의 피해도. S.kkL: 날아가는 적 (저장 안 함), e.kkM: 그 적의 것
