@@ -238,10 +238,10 @@ function model(st, ref, c, lay, PP, vr) {
       let hits = (n + st.lens) * m3;
       if (st.third) hsz = 1 + st.third / 3;
       if (st.prism) { const above = capE(lam * r * 0.5, N); hits += m3 * (st.prism + st.prismUp) * above * (sides + (st.rainbow ? 0.6 * lay.outer : 0)); }
-      if (st.holdT && !st.always) { const k = Math.round(st.holdT / 0.1); hits += k * st.holdD * (n + st.lens) * (1 + st.focus * (k - 1) / 2); }
+      if (st.holdT && !st.always) { const k = Math.round(st.holdT / 0.1); hits += k * st.holdD * (n + st.lens); }
       dir = rate * hits;
       burnN = rate * n;
-      if (st.always) dir += (1 / st.cd) * st.alwaysM * (muC + st.lens) * (1 + st.focus * 15);
+      if (st.always) dir += (1 / st.cd) * st.alwaysM * (muC + st.lens);   // 집광의 구멍·기우는 빔·열점 (T82i)은 이 식에 없다
       ccHit(tau, st.knock, covOf(mu));
       break;
     }

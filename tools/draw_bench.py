@@ -76,8 +76,8 @@ window.__game = {'''
             {hang: 3, spray: 3, endless: 1, lastbelt: 2, tracer: 3}, {stick: 3, uboom: 3, oldshard: 1, deepst: 3}];   // 블래스터
           const GSK = [{slugb: 3, shove: 2, homer: 1, mineb: 3, wreckm: 2, chainm: 3, clay: 1}, {slugb: 3, shove: 2, homer: 1, clash: 3, kickup: 3}, {mineb: 3, wreckm: 2, chainm: 3, clay: 1, bait: 3},
             {slugb: 3, shove: 2, homer: 1, mineb: 3, bait: 3}, {mineb: 3, wreckm: 2, chainm: 3, clay: 1, slugb: 3, shove: 2, homer: 1}];   // 산탄포
-          const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, thickb: 3, dazzle: 2}, {prismb: 3, mirror: 2, rainbow: 1, scatter: 3, gather: 3}, {holdb: 3, lens: 2, prismb: 3, mirror: 2, rainbow: 1},
-            {holdb: 3, lens: 2, always: 1, overload: 1, prismb: 3, mirror: 2}, {prismb: 3, mirror: 2, rainbow: 1, thickb: 3, dazzle: 2}];   // 레이저
+          const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, thickb: 3, hotend: 2, dazzle: 2}, {prismb: 3, mirror: 2, rainbow: 1, scatter: 3, gather: 3}, {holdb: 3, lens: 2, prismb: 3, mirror: 2, rainbow: 1},
+            {holdb: 3, lens: 2, always: 1, overload: 1, prismb: 3, mirror: 2}, {prismb: 3, mirror: 2, rainbow: 1, thickb: 3, hotend: 2, dazzle: 2}];   // 레이저
           const ASK = [{strongac: 3, dsvb: 2, wangsu: 1, blob: 3, breed: 2, kingb: 1}, {blob: 3, blobpop: 3, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, blobpop: 3},
             {strongac: 3, dsvb: 2, wangsu: 1, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, strongac: 3, dsvb: 2, wangsu: 1}];   // T33l 산성 분사기 나무 (DRAW_TEAM=acid, 가지 둘씩. 왕수는 쓸 수 있으면 바로)
           const RSK = [{laserm: 3, markv: 2, crack: 1, burst: 3, beacon: 3}, {burst: 3, twinsn: 3, beacon: 3, trail: 3}, {overkill: 3, relay: 2, streak: 1, twinsn: 3, trail: 3},
