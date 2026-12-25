@@ -511,7 +511,7 @@ function scene(type, lines, secs, opt) {
       const db0 = Math.hypot(bs.x - p.x, bs.y - p.y), d0 = Math.hypot(L[0].x - p.x, L[0].y - p.y); for (let i = 0; i < 20; i++) Core.step(1 / 60);
       const db1 = Math.hypot(bs.x - p.x, bs.y - p.y), d1 = Math.hypot(L[0].x - p.x, L[0].y - p.y); assert(db1 < db0 && db1 / db0 > d1 / d0 + 0.1, '보스는 덜 끌림 ' + (db1 / db0).toFixed(2) + ' / ' + (d1 / d0).toFixed(2));
       for (let i = 0; i < 60 * 1.6; i++) Core.step(1 / 60);
-      assert(!S.pools.some((q) => q.kind === 'bhl') && Math.max(...L.map((e) => Math.hypot(e.x - L[0].x, e.y - L[0].y))) < 45, '둘레의 적이 한 점으로 모임'); assert(L[3].cc > 0, '위로 끌린 몫은 누적 제어 내성');
+      assert(!S.pools.some((q) => q.kind === 'bhl') && Math.max(...L.map((e) => Math.abs(e.x - L[0].x))) < 12 && Math.max(...L.map((e) => Math.abs(e.y - L[0].y))) < 55, '둘레의 적이 한곳으로 모임 (처음 100 x 100)'); assert(L[3].cc > 0, '위로 끌린 몫은 누적 제어 내성');
       assert(far.x === 460 && far.y === 60 && far.hp === 1e12 && L.every((e) => 1e12 - e.hp > 0 && !(e.slowPct > 0)), '먼 적은 그대로, 끌린 적은 피해 (둔화 없음)'); }
     { const { w, S } = pz({ fieldb: 3, bhole: 3 }); foe2(250, 470); foe2(100, 150); w.bhC = 99; w.cd = 0; Core.step(1 / 60); assert(!S.pools.length && w.bhC === 100, '모인 적이 없으면 다음 파동으로 미룸');
       foe2(120, 160); w.cd = 0; Core.step(1 / 60); assert(S.pools.length === 1 && w.bhC === 0); }
