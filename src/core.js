@@ -183,7 +183,6 @@ const PARTS = {
   wire:    { base: true, name: '감속 철조망', min: 0, v: [8, 15.5, 28, 48],    ap: (s, v) => { s.nearSlow = 1 - (1 - s.nearSlow) * (1 - v / 100); },  d: v => `기지 가까이 온 적을 ${v}% 둔화` },
   barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 40, 100],      ap: mx('revive'),    d: v => `기지가 무너질 피해를 한 번 막고 체력 ${v}% 회복. 쓰고 나면 사라짐` },
   // T33m: 기지 증강에서 옮긴 기능 (수치는 파츠 예산으로)
-  bturret: { base: true, name: '방어 포탑',   min: 2, v: [0, 0, 9.3, 23.5],  ap: pct('turret'),   d: v => `기지의 포탑이 가장 가까운 적을 공격 (가장 강한 무기 화력의 ${v}%)` },
   bshock:  { base: true, name: '충격 방벽',   min: 2, v: [0, 0, 9.7, 24],  ap: add('shock'),   d: v => `적이 기지에 닿으면 주변 적을 밀어내고 피해 (가장 강한 무기 화력의 ${v}%)` },
   bfence:  { base: true, name: '전기 울타리', min: 2, v: [0, 0, 3.9, 13],   ap: pct('fence'),    d: v => `기지 바로 앞의 적에게 계속 피해 (가장 강한 무기 화력의 ${v}%)` },
   bfreeze: { base: true, name: '빙결 파동',   min: 2, v: [0, 0, 8.5, 5.2], ap: (s, v) => { s.wave = s.wave ? 1 / (1 / s.wave + 1 / v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초 얼림` },
@@ -369,13 +368,25 @@ const AUGS = {
   h_radar:  { name: '레이더',     min: 0, for: 'base', v: [3.5, 7.2, 15, 45],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 피해 범위 +${v}%` },
   h_rate:   { name: '급탄 장치',   min: 0, for: 'base', v: [1.7, 3.35, 6.7, 16.7], ap: pct('rateAll'),  d: v => `모든 무기의 공격 속도 +${v}%` },
   h_gen:    { name: '단골 장부',   min: 0, for: 'base', v: [3.7, 7.3, 13, 27], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `상점 가격 -${v}%` },   // T62: 예전 이름 설계 도면
-  h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [8.6, 8.6, 17, 17], w: [8.6, 8.6, 17, 17], x: [0, 0, 0, 19.5],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
-    ap: (s, v, w, x) => { s.meltUp += v / 100; s.craftX += w / 100; s.craftLg += (x || 0) / 100; },
-    d: (v, w, x) => `분해할 때 용해로 게이지 +${v}% · 제조할 때 ${w}% 확률로 같은 등급 파츠 하나 더` + (x ? ` · 제조할 때 전설 파츠 확률 +${x}%p` : '') },
-  h_draft:  { name: '설계 도면',   min: 2, for: 'base', v: [2, 2, 2, 4], ap: (s, v) => { s.draft = Math.max(s.draft, v); }, d: v => `제조할 때 같은 등급 파츠 ${v}개 중 하나를 고름` },   // T62 (사용자 2026-12-23): 값은 tools/draft_sim.js
-  h_align:  { name: '정렬 장치',   min: 2, for: 'base', board: 1, v: [1, 1, 1, 1], w: [0, 0, 0, 4], ap: (s, v, w) => { s.align = 1; s.pipeStep += (w || 0) / 100; },   // 영웅·전설만 (사용자)
-    d: (v, w) => '새 블록판이 가장 잘 이어진 배치로 나옴' + (w ? ` · 블록을 하나 더 이을 때마다 공격 속도 +${w}%p 더` : '') },
 };
+/* 기지 증축 (T84, 사용자 2026-12-25): 기지는 10강마다 증강(10·30·50·70·90강)과 증축(20·40·60·80·100강)을 번갈아 고른다.
+   건물은 수치가 아니라 판·상점·제조·거래의 규칙을 바꾸는 것. 등급은 없고 층(f 1·2)이 그 노릇을 한다: 1층은 영웅과 전설 증강 사이(예산 약 12), 2층은 전설 증강만큼(약 20).
+   ap(s, f): 기지 능력치에 더함(지은 층까지 한 번에), d: 층마다의 설명. 지은 것은 S.base.bld = { id: 층 }. 병기창의 파츠 칸은 고른 무기의 parts 가 한 칸 길어지는 것뿐이다 */
+const BELL = { t: 10, v: 0.01 };                 // 종탑 2층: t 초마다 이어진 블록 하나에 공격 속도 +v 씩 웨이브 끝까지 쌓임 (w.blN = 쌓인 블록 수)
+const BUILDS = {
+  bell:   { name: '조율의 종탑', board: 1, step: 2, ap: (s, f) => { s.align = 1; s.pipeStep += BUILDS.bell.step / 100; if (f > 1) s.bell = BELL.v; },
+    d: [() => `새 블록판이 가장 잘 이어진 배치로 나옴 · 블록을 하나 더 이을 때마다 공격 속도 +${BUILDS.bell.step}%p`, () => `웨이브 중 ${BELL.t}초마다 종이 울림 · 그때 이어진 블록 하나마다 공격 속도 +${Math.round(BELL.v * 100)}%, 웨이브 끝까지 쌓임`] },
+  smelt:  { name: '장인의 제련소', pick: 3, melt: 17, twin: 17, leg: 19.5, ap: (s, f) => { const B = BUILDS.smelt; s.draft = B.pick; if (f > 1) { s.meltUp += B.melt / 100; s.craftX += B.twin / 100; s.craftLg += B.leg / 100; } },   // 예전 설계 도면(T62)·재련 숙련(T33m) 증강
+    d: [() => `제조할 때 같은 등급 파츠 ${BUILDS.smelt.pick}개 중 하나를 고름`, () => { const B = BUILDS.smelt; return `분해할 때 용해로 게이지 +${B.melt}% · 제조할 때 ${B.twin}% 확률로 같은 등급 파츠 하나 더 · 제조할 때 전설 파츠 확률 +${B.leg}%p`; }] },
+  turret: { name: '파수 포대', v: [10, 13], ap: (s, f) => { s.turret = BUILDS.turret.v[f - 1] / 100; s.turN = f; },   // 예전 기지 파츠 방어 포탑. v: 포탑 하나의 화력
+    d: [() => `기지의 포탑이 가장 가까운 적을 공격 (가장 강한 무기 화력의 ${BUILDS.turret.v[0]}%)`, () => `포탑 하나 더 · 포탑마다 화력 ${BUILDS.turret.v[1]}%`] },
+  arms:   { name: '비밀 병기창', ap: () => {}, d: [() => '고른 무기의 파츠 칸 +1', () => '다른 무기 하나도 파츠 칸 +1'] },
+  trade:  { name: '황금 교역소', half: 0.5, ap: (s, f) => { s.shopC = 1; if (f > 1) s.half = 1; }, d: [() => '상점 상품 칸 +1', () => '웨이브를 막을 때마다 새 상품 중 하나가 반값'] },
+  shrine: { name: '천칭 신전', dmg: 6, ap: (s, f) => { s.pactN = 3; if (f > 1) s.pactD = BUILDS.shrine.dmg / 100; }, d: [() => '천칭의 거래를 3개 중에서 고름', () => `맺은 거래 하나마다 모든 무기의 공격력 +${BUILDS.shrine.dmg}%`] },
+};
+const BUILD_IDS = Object.keys(BUILDS), BUILD_F = 2;
+function bldDesc(id, f) { return BUILDS[id].d[f - 1](); }
+function bldF(id) { return (S && S.base.bld && S.base.bld[id]) || 0; }   // 지은 층 (0 = 안 지음)
 const AUG_POOL = {};
 // pool: false 는 증강으로는 나오지 않는 항목 (지금은 없음)
 for (const wid of WEAPON_IDS) AUG_POOL[wid] = Object.keys(AUGS).filter(id => AUGS[id].pool !== false && (AUGS[id].for === 'all' || AUGS[id].for === wid));
@@ -1034,7 +1045,7 @@ const PACT = {   // 수치는 한곳에
 /* ---------- 상태 ---------- */
 let S = null;
 
-function newBase() { return { lv: 0, parts: new Array(CFG.baseSlots).fill(null), augs: [null, null, null], kills: 0, dealt: 0, tt: 0, wv: 0, bc: 0, rg: 0 }; }
+function newBase() { return { lv: 0, parts: new Array(CFG.baseSlots).fill(null), augs: [null, null, null], bld: {}, kills: 0, dealt: 0, tt: 0, wv: 0, bc: 0, rg: 0 }; }
 function newWeapon(type) {
   return { kind: 'w', type, lv: 0, parts: [null, null, null], augs: [null, null, null], cd: 0.3, n: 0, kills: 0, dealt: 0 };
 }
@@ -1091,8 +1102,11 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   { const hi = (p) => p && p.id === 'filter' && p.g > PARTS.filter.max;   // 2026-12-20: 정화 필터는 일반·희귀. 예전 영웅·전설은 희귀로, 기지에 둘 이상이면 하나만 남김(나머지는 버림)
     for (const o of S.inv.concat(S.drops || [], S.base.parts)) if (hi(o)) o.g = PARTS.filter.max;
     let f = 0; S.base.parts = S.base.parts.map(p => p && p.id === 'filter' && f++ ? null : p); S.base._s = null; }
-  if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
-  { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다
+  if (!S.base.bld) { S.base.bld = {}; S.bBldN = Math.min(5, Math.floor(Math.max(S.base.lv, S.base.hi || 0) / BLD_EVERY)); }   // T84 앞의 저장: 이미 넘은 증축 단계 수만큼 증축을 고른다
+  for (const id in S.base.bld) if (!BUILDS[id]) delete S.base.bld[id];
+  if (S.pendingAug && S.pendingAug.bld) { S.pendingAug.options = S.pendingAug.options.filter(o => BUILDS[o.id]); if (!S.pendingAug.options.length) S.pendingAug = null; }
+  else if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
+  { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다. T84: 건물로 옮긴 증강도
     const n = S.base.augs.filter(bg).length; if (n) { S.base.augs = S.base.augs.map(a => bg(a) ? null : a); S.base._s = null; S.bAugN = (S.bAugN || 0) + n; } }
   if (S.crP && (!Array.isArray(S.crP.ids) || !S.crP.ids.every(id => PARTS[id]))) S.crP = null;   // 설계 도면 (T62)
   if (S.mc && (!S.pipe || !S.prep || (S.prep.phase !== 'rest') !== !!S.mc.away || MERCH.ids.indexOf(S.mc.id) < 0 || !Array.isArray(S.mc.id === 'smith' ? S.mc.jobs : S.mc.g) || (S.mc.id === 'barter' && !(S.mc.b && S.mc.b.item)))) { if (S.mc && S.mc.pend && S.mc.pend.old) { smithFlush(); } S.mc = null; }   // 찾아오는 상인 (T68): 정비가 아니거나(머무는 암시장은 웨이브 중 away) 모르는 상인은 떠남
@@ -1100,7 +1114,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   if (S.mc && S.mc.id === 'barter') { for (const o of S.mc.g) if (o.k === 'p' && !PARTS[o.id]) o.done = 1; if (S.mc.b.item.kind === 'p' && !PARTS[S.mc.b.item.id]) S.mc.b.done = 1; }   // 없어진 파츠는 바꿀 수 없게
   if (S.mcMet && !Array.isArray(S.mcMet)) S.mcMet = [];
   antFix();   // 골동품 (T68d)
-  if (S.bAugN && !S.pendingAug) augNext();
+  if (!S.pendingAug) augNext();
   if (S.pipe) for (let i = 0; i < S.inv.length; i++) {   // 예전 저장(연결 모드)의 인벤토리 무기: 빈 칸에 장착하고, 남는 것은 그 값만큼 게이지로 (한 번만 일어나는 정리)
     const it = S.inv[i]; if (!it || it.kind !== 'w') continue;
     const k = S.slots.findIndex((w, j) => !w && !isClosed(j));
@@ -1288,10 +1302,12 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, bell: 0, turN: 0, shopC: 0, half: 0, pactN: 2, pactD: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
+  for (const id in b.bld) if (b.bld[id] && boardOk(BUILDS[id])) BUILDS[id].ap(s, b.bld[id]);   // 건물 (T84)
+  if (s.pactD) s.dmgAll += s.pactD * S.pacts.length;                                  // 천칭 신전 2층: 맺은 거래 수
   if (s.rally && S.rlOn) s.dmgAll += s.rally;                                        // 결전의 북 (T33m): 보스가 나타난 뒤 (S.rlOn 은 step 이 바꾼다)
   if (s.fullDmg && S.hFull) s.dmgAll += s.fullDmg;                                   // 거인의 심장: 체력이 가득할 때 (S.hFull 은 step 이 바꾼다)
   if (s.clean) s.dmgAll += Math.min(s.cleanCap, s.clean * (S.wr && S.wr.d > 0 ? 0 : S.chS || 0));   // 무결점 훈장: 피해 없이 막은 웨이브가 이어진 수 (이번 웨이브에 맞으면 0)
@@ -1314,6 +1330,7 @@ function bdirty() {
   for (const it of S.inv) if (it && it.kind === 'w') dirty(it);
   syncMaxHp();
 }
+function turX(q) { return (q ? 3 : 2) * LW; }   // 포탑 자리: 레인 사이 (포구와 안 겹치게)
 function bestDps() { // 가장 강한 무기의 초당 화력 (기지 포탑 등의 기준)
   let d = 0;
   for (const w of S.slots) if (w) { const st = stats(w); d = Math.max(d, st.dmg / st.cd); }
@@ -1351,6 +1368,7 @@ function ownedTypes() {
 const SHOP = { cells: 5, parts: 3, price: [150, 300, 600, 1500], rr: 20, hiN: 15, box: 0.6,
   item: { pbox: 150, sbox: 450, stone: 150, pouch: 300, safe: 700, flare: 800, reaug: 1500, deal: 1400, wanted: 1800 },
   stock: { pbox: 3, sbox: 3, stone: 3 }, w: { stone: 3, pouch: 3, safe: 2, flare: 1.5, reaug: 1, deal: 1, wanted: 1 } };
+function shopN() { return SHOP.cells + (S && S.base ? bstats().shopC : 0); }   // 상품 칸 수 (황금 교역소 1층이면 하나 더, 아이템 쪽)
 function shopHi() { const n = Math.max(1, S.wn); return n / (n + SHOP.hiN); }
 function shopCell(i, rg, used) {   // i 번 칸의 새 상품. used: 이미 있는 것의 id (같은 것이 두 번 나오지 않게)
   const hi = rg() < shopHi();
@@ -1365,14 +1383,20 @@ function shopCell(i, rg, used) {   // i 번 칸의 새 상품. used: 이미 있�
   used[id] = 1; return { k: 'i', id, price: SHOP.item[id], n: SHOP.stock[id] || 1 };
 }
 function shopRoll(fresh) {   // 새 상품. fresh: 웨이브를 막은 뒤 (새로고침 비용이 처음으로)
-  const o = S.shop, rg = subG(), used = {}, hold = o && o.hold >= 0 && o.it[o.hold] && o.it[o.hold].n > 0 ? o.hold : -1, it = [];
+  const nC = shopN(), o = S.shop, rg = subG(), used = {}, hold = o && o.hold >= 0 && o.it[o.hold] && o.it[o.hold].n > 0 ? o.hold : -1, it = [];
   if (hold >= 0) used[o.it[hold].id] = 1;
   if (S.tut) used[TUT.part] = 1;
-  for (let i = 0; i < SHOP.cells; i++) it.push(i === hold ? o.it[i] : shopCell(i, rg, used));
-  const out = stockOut(SHOP.cells, rg);    // 밀수 (T69): 상품을 다 굴린 뒤 같은 rg 로 (밀수가 없으면 rg 를 안 써서 굴림 순서 그대로)
-  for (let i = 0; i < SHOP.cells; i++) if (out[i] && i !== hold && it[i]) it[i] = { out: 1, n: 0 };   // 찜한 칸·닫힌 칸은 그대로
+  for (let i = 0; i < nC; i++) it.push(i === hold ? o.it[i] : shopCell(i, rg, used));
+  const out = stockOut(nC, rg);    // 밀수 (T69): 상품을 다 굴린 뒤 같은 rg 로 (밀수가 없으면 rg 를 안 써서 굴림 순서 그대로)
+  for (let i = 0; i < nC; i++) if (out[i] && i !== hold && it[i]) it[i] = { out: 1, n: 0 };   // 찜한 칸·닫힌 칸은 그대로
   S.shop = { it, hold, rr: fresh || !o ? 0 : o.rr };
+  if (fresh && bstats().half) shopHalf(rg);
   if (S.tut) it[0] = { k: 'p', id: TUT.part, g: 0, price: SHOP.price[0], n: 1 };   // 튜토리얼 (T50): 첫 칸은 정해 둔 파츠
+}
+// 황금 교역소 2층 (T84): 살 수 있는 새 상품 하나를 반값으로 (o.hf, 묶음 상품이면 그 하나만). 웨이브를 막은 뒤에만 부르고 새로고침에는 안 부른다. 찜해 두면 반값도 남는다
+function shopHalf(rg) {
+  const B = S.shop, c = []; B.it.forEach((o, i) => { if (o && !o.out && o.n > 0 && !o.hf && i !== B.hold) c.push(o); });
+  if (c.length) { const o = c[Math.floor(rg() * c.length)]; o.hf = 1; o.n = 1; }
 }
 // 밀수의 입고 안 됨 (T69): 할인이 듣는 가게(상점·암시장)의 칸마다 PACT.smuggleOut 확률로 비운다. n 칸, keep: 적어도 들어오는 칸 수 (암시장 1)
 // 반환: 칸마다 비었나 (true = 입고 안 됨). 밀수가 없으면 rg 를 쓰지 않는다
@@ -1392,7 +1416,7 @@ function shopNo() {
   return shopBan() ? 'ban' : '';
 }
 function shopMul() { return (hasPact('smuggle') ? PACT.smuggleCost : 1) * (hasPact('supply') ? PACT.supplyCost : 1) * (1 - (S.base ? bstats().genCut : 0)); }   // 밀수·보급 독점·단골 장부 (새로고침 비용에는 안 듦)
-function shopPrice(i) { const o = S.shop && S.shop.it[i]; return o ? Math.max(1, Math.round(o.price * shopMul())) : 0; }
+function shopPrice(i) { const o = S.shop && S.shop.it[i]; return o ? Math.max(1, Math.round(o.price * shopMul() * (o.hf ? BUILDS.trade.half : 1))) : 0; }
 function shopRrCost() { return SHOP.rr * Math.pow(2, S.shop ? S.shop.rr : 0); }
 function shopItem(o) { return o.k === 'p' ? { kind: 'p', id: o.id, g: o.g } : Object.assign(mkItem(o.id, 0), o.id === 'pouch' ? {} : { n: 1 }); }   // 사면 받는 물건
 // 살 수 있나: '' 또는 이유 (busy·ban·out·sold·gold·full)
@@ -2394,7 +2418,7 @@ function meltAll() { // 인벤토리의 파츠와 무기를 전부 녹인다 (me
   for (let i = 0; i < S.inv.length; i++) { const it = S.inv[i]; if (meltable(it) && !meltSafe(it)) { pts += meltPart(i); n++; } }
   return { pts, n };
 }
-function meltValue(it) { const v = meltRaw(it), k = S && S.base ? bstats().meltUp : 0; return k ? Math.round(v * (1 + k)) : v; }   // 재련 숙련(기지 증강, T33m): 게이지 +%
+function meltValue(it) { const v = meltRaw(it), k = S && S.base ? bstats().meltUp : 0; return k ? Math.round(v * (1 + k)) : v; }   // 장인의 제련소 2층 (T84, 예전 재련 숙련): 게이지 +%
 function meltRaw(it) { // 녹였을 때 얻는 게이지: 파츠는 등급별, 무기는 강화 단계 + 달린 파츠
   if (!it) return 0;
   if (it.kind === 'p') return it.fl ? 0 : CFG.meltPts[it.g];   // 흠집 난 파츠 (T68b): 게이지 0
@@ -2431,10 +2455,10 @@ function craftPart() { // 용해로: 게이지를 써서 희귀 이상 파츠를
   const c = Math.pow(rg(), 1 / m);          // 연속 최고값: u^(1/m)을 누적 값으로 쓴다. 굴림은 한 번
   let g = F.findIndex(f => c < f); if (g < 0) g = F.length - 1;
   const bs = bstats();
-  if (bs.craftLg && g < 3 && rg() < bs.craftLg / Math.pow(F[2], m)) g = 3;   // 재련 숙련 전설 (T33m): 전설 확률 +x%p (전설이 아닐 때 x / P(전설 아님) 로 전설)
+  if (bs.craftLg && g < 3 && rg() < bs.craftLg / Math.pow(F[2], m)) g = 3;   // 장인의 제련소 2층: 전설 확률 +x%p (전설이 아닐 때 x / P(전설 아님) 로 전설)
   S.crafts = (S.crafts || 0) + 1;
   const ids = craftIds(g), n = Math.min(bs.draft, ids.length);
-  if (n > 1 && S.prep) {   // 설계 도면 (T62): 같은 등급의 서로 다른 후보 n개를 보여 주고 craftPick 으로 하나를 만든다 (연결 모드만, 저장됨)
+  if (n > 1 && S.prep) {   // 장인의 제련소 1층 (T84, 예전 설계 도면 T62): 같은 등급의 서로 다른 후보 n개를 보여 주고 craftPick 으로 하나를 만든다 (연결 모드만, 저장됨)
     const L = []; while (L.length < n) L.push(ids.splice(Math.floor(rg() * ids.length), 1)[0]);
     S.crP = { g, ids: L };
     return { ok: true, pick: true };
@@ -2452,7 +2476,7 @@ function craftOut(id, g) {   // 만든 파츠를 인벤토리에. 빈 칸이 없
   if (i >= 0) S.inv[i] = item; else S.drops.push(item);
   S.invDirty = true;
   let item2 = null, i2 = -1;
-  if (bs.craftX && rg() < bs.craftX && (i2 = freeSlot()) >= 0) {   // 재련 숙련 (T33m): 같은 등급의 다른 파츠 하나 더 (빈 칸이 없으면 없음)
+  if (bs.craftX && rg() < bs.craftX && (i2 = freeSlot()) >= 0) {   // 장인의 제련소 2층: 같은 등급의 다른 파츠 하나 더 (빈 칸이 없으면 없음)
     const ids = craftIds(g).filter(x => x !== id);
     if (ids.length) S.inv[i2] = item2 = { kind: 'p', id: pick(ids, rg), g }; else i2 = -1;
   } else i2 = -1;
@@ -2525,9 +2549,45 @@ function upgradeBase() {
   if (S.prep) S.prep.up = (S.prep.up || 0) + 1;
   if (r.success) {
     b.lv++; bdirty();
-    if (b.lv % CFG.augEvery === 0 && b.lv > (b.hi || 0)) S.pendingAug = { base: true, slot: -1, lv: b.lv, options: rollAugs(b.augs, AUG_POOL.base, b.lv) };
+    if (b.lv > (b.hi || 0)) {
+      if (b.lv % BLD_EVERY === 0) S.pendingAug = rollBuild(b.lv);   // 20·40·60·80·100강: 증축 (T84)
+      else if (b.lv % CFG.augEvery === 0) S.pendingAug = { base: true, slot: -1, lv: b.lv, options: rollAugs(b.augs, AUG_POOL.base, baseAugLv(b.lv)) };
+    }
   }
   r.lv = b.lv; return r;
+}
+// 기지 증강은 10·30·50·70·90강 (증축과 번갈아, T84): n 번째 증강의 등급 확률은 무기의 n 번째(10·20·30·40·50강)와 같다. 다섯 번째(90강)가 전설 확정 (사용자)
+const BLD_EVERY = 20;
+function baseAugLv(lv) { return Math.min(CFG.augTop, (lv + CFG.augEvery) / 2); }
+// 증축 카드: 아직 안 지은 건물의 1층과 지은 건물의 2층 가운데 3장. 고를 것이 없으면 null
+function rollBuild(lv) {
+  const r = subG(), out = [], pool = BUILD_IDS.filter(id => boardOk(BUILDS[id]) && bldF(id) < BUILD_F && (id !== 'arms' || armsAt().length));
+  while (out.length < 3 && pool.length) { const id = pool.splice(Math.floor(r() * pool.length), 1)[0]; out.push({ id, f: bldF(id) + 1 }); }
+  return out.length ? { base: true, bld: 1, slot: -1, lv, options: out } : null;
+}
+const armsOn = (w) => !!w && w.parts.length > 3;                                    // 병기창이 칸을 늘린 무기
+function armsAt() { const L = []; S.slots.forEach((w, k) => { if (w && !armsOn(w)) L.push(k); }); return L; }   // 병기창이 칸을 늘려 줄 수 있는 무기 칸
+// 짓기. k: 병기창이면 무기 칸. 반환 {ok} 또는 {ok:false, need:'slot'}
+function buildPick(i, k) {
+  const pa = S.pendingAug, o = pa && pa.bld && pa.options[i]; if (!o) return { ok: false };
+  if (o.id === 'arms') {
+    if (armsAt().indexOf(k) < 0) return { ok: false, need: 'slot' };
+    S.slots[k].parts.push(null); S.slotDirty = true;
+  }
+  if (!pa.mv) S.base.bld[o.id] = o.f;
+  S.pendingAug = null; bdirty();
+  if (o.id === 'trade' && S.shop && S.prep && S.prep.phase === 'rest') {   // 정비 중이면 지금 상점에도 바로
+    const rg = subG(), it = S.shop.it, used = {}; for (const q of it) if (q && q.id) used[q.id] = 1;
+    if (o.f === 1) while (it.length < shopN()) it.push(shopCell(it.length, rg, used)); else shopHalf(rg);
+    S.shop.seen = 0;
+  }
+  augNext();
+  return { ok: true, id: o.id, f: o.f, mv: pa.mv };
+}
+// 병기창이 칸을 늘린 무기가 사라졌으면(거래 집중) 그 칸을 줄 무기를 다시 고른다
+function armsFix() {
+  if (S.pendingAug || S.slots.concat(S.inv).filter((w) => w && w.kind === 'w' && armsOn(w)).length >= bldF('arms') || !armsAt().length) return false;
+  S.pendingAug = { base: true, bld: 1, mv: 1, slot: -1, lv: S.base.lv, options: [{ id: 'arms', f: 1 }] }; return true;
 }
 function rollAugs(have, pool, lv) {
   pool = pool.filter(id => boardOk(AUGS[id]));
@@ -2555,6 +2615,7 @@ function augTarget(pa) { return pa.base ? S.base : S.slots[pa.slot]; }
 // 반환: {ok} 또는 {ok:false, need:'replace'} (칸이 가득 차서 교체할 칸을 골라야 함)
 function chooseAug(i, replaceIdx) {
   const pa = S.pendingAug; if (!pa) return { ok: false };
+  if (pa.bld) return buildPick(i, replaceIdx);
   const t = augTarget(pa), opt = pa.options[i];
   if (!t || !opt) { S.pendingAug = null; return { ok: false }; }
   let k = t.augs.findIndex(a => a && a.id === opt.id);
@@ -2568,7 +2629,7 @@ function chooseAug(i, replaceIdx) {
   S.pendingAug = null; augNext();
   return { ok: true };
 }
-function skipAug(force) { if (!force && hasPact('sage')) return false; S.pendingAug = null; augNext(); return true; }   // 현자의 눈: 건너뛸 수 없다 (force는 대상이 사라진 경우 정리용)
+function skipAug(force) { if (!force && (hasPact('sage') || (S.pendingAug && S.pendingAug.bld))) return false; S.pendingAug = null; augNext(); return true; }   // 현자의 눈: 건너뛸 수 없다 (force는 대상이 사라진 경우 정리용)
 
 /* ---------- 무기 교체 (T13f, 연결 모드) ---------- */
 // 정비 때 진화하지 않은 lv 강 이상 무기를 재화를 내고 다른 종류로 바꾼다 (지금과 다른 종류 모두, 이미 장착한 종류도 된다).
@@ -2597,19 +2658,23 @@ function swapWeapon(slot, type) {
   magFix();   // 말굽자석 (T68f)
   return { ok: true, cost: c.cost, from: old.type, type, lv: w.lv };
 }
-// 예전 저장에서 비운 기지 증강 (T33m): 지금 기지 단계까지의 augEvery 단계 기준으로 하나씩 다시 고른다
+// 예전 저장에서 비운 기지 증강 (T33m)과 못 고른 증축 (T84): 하나씩 다시 고른다. 증강은 지금 기지 단계까지의 증강 단계 기준
 function augNext() {
-  if (S.pendingAug || !(S.bAugN > 0)) return;
-  S.bAugN--;
-  const lv = Math.max(CFG.augEvery, Math.floor(S.base.lv / CFG.augEvery) * CFG.augEvery);
-  S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, lv) };
+  if (S.pendingAug) return;
+  if (S.bAugN > 0) {
+    S.bAugN--;
+    const lv = Math.floor(Math.max(0, S.base.lv - CFG.augEvery) / BLD_EVERY) * BLD_EVERY + CFG.augEvery;
+    S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, baseAugLv(lv)) };
+  } else if (S.bBldN > 0) {
+    S.bBldN--; S.pendingAug = rollBuild(Math.max(BLD_EVERY, Math.floor(S.base.lv / BLD_EVERY) * BLD_EVERY));
+  } else armsFix();
 }
 
 /* ---------- 천칭의 거래 ---------- */
 // 천칭이 죽으면 아직 받지 않은 거래 중 둘을 rndG로 뽑아 제안한다 (남은 것이 하나면 하나, 없으면 제안 없음)
 function offerPact() {
   const pool = PACT_IDS.filter(id => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])), r = subG(), out = [];   // 판 거래는 연결 모드만
-  while (out.length < 2 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  while (out.length < bstats().pactN && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);   // 천칭 신전: 셋
   S.pendingPact = out.length ? out : null;
 }
 function pactDirty() { bdirty(); }   // 거래는 무기와 기지 능력치 모두에 닿는다
@@ -2674,6 +2739,7 @@ function focusPick(k) {
   for (const x of S.slots) if (x) dirty(x);
   S.slotDirty = true; S.invDirty = true;
   magFix();   // 말굽자석 (T68f)
+  armsFix();  // 병기창의 칸이 있던 무기면 다른 무기를 고른다 (T84)
   return { ok: true, type: w.type, lv: w.lv, np, pts, back };
 }
 
@@ -6074,7 +6140,7 @@ function step(dt) {
     if (sz || cold) continue;
     if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
     if (pl && !free && !(lr > 0)) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개. 물길 잔류 동안은 쏨)
-    const spd = (pl ? lr * rm : 1) * (w.twU > S.t ? 1 + PL.twA : 1) * (S.alT > S.t ? 1 + bstats().alarm : 1) * (w.sup ? supM(w) : 1);   // 시간 왜곡 (펄스 보루): 공격 속도 +. 반격 경보(T33m). 보급 투하(드론)
+    const spd = (pl ? lr * rm : 1) * (w.twU > S.t ? 1 + PL.twA : 1) * (S.alT > S.t ? 1 + bstats().alarm : 1) * (w.sup ? supM(w) : 1) * (w.blN ? 1 + BELL.v * w.blN : 1);   // 종탑의 종(T84). 시간 왜곡 (펄스 보루): 공격 속도 +. 반격 경보(T33m). 보급 투하(드론)
     if (w.spd !== spd) hide(w, 'spd', spd);
     if (w.type === 'blaster' && !idle) w.hgT = (w.hgT || 0) + dt * spd;
     if (!idle) w.cd -= dt * spd;             // 비전투 시간에는 쿨타임도 흐르지 않는다
@@ -6284,13 +6350,13 @@ function step(dt) {
   // 기지의 자동 효과
   const bs = bstats(), B = S.base;
   if (!idle && bs.regenPct && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.regenPct * dt * healMul());   // 1초마다 최대 체력의 일정 비율
-  if (bs.turret && !idle) {                  // 방어 포탑
+  if (bs.turret && !idle) {                  // 파수 포대 (T84, 예전 방어 포탑): 포탑 turN 개, 첫째는 가장 가까운 적, 둘째는 그다음 적 (하나뿐이면 같은 적)
     B.tt -= dt;
     if (B.tt <= 0) {
-      let t = null;
-      for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && (!t || e.y > t.y)) t = e;
-      if (t) {
-        bullet(W / 2, H - 6, Math.atan2(t.x - W / 2, H - 6 - t.y), bestDps() * bs.turret * 0.5, bs.st, H + 150, { pierce: 0, rico: 0, split: 0, r: 6 });
+      let a = null, c = null;
+      for (const e of S.enemies) if (!e.dead && e.y + e.r > 0) { if (!a || e.y > a.y) { c = a; a = e; } else if (!c || e.y > c.y) c = e; }
+      if (a) {
+        for (let q = 0; q < bs.turN; q++) { const t = q && c ? c : a, x = turX(q); bullet(x, H - 18, Math.atan2(t.x - x, H - 18 - t.y), bestDps() * bs.turret * 0.5, bs.st, H + 150, { pierce: 0, rico: 0, split: 0, r: 6 }); }
         snd('blaster'); B.tt = 0.5;
       } else B.tt = 0.1;
     }
@@ -6557,7 +6623,7 @@ function slabPut(b) {
   }
   for (const i of put) hammerPut(b, i, rndG);
 }
-// 정렬 장치 (기지 증강, T33m, 사용자 2026-12-13): 새 판의 옮길 수 있는 블록(돌은 빼고)을 다시 놓아 무기들의 연결이 가장 좋게 한다.
+// 조율의 종탑 1층 (T84. 예전 이름 정렬 장치, T33m, 사용자 2026-12-13): 새 판의 옮길 수 있는 블록(돌은 빼고)을 다시 놓아 무기들의 연결이 가장 좋게 한다.
 // 점수 = 무기마다 공격 속도 배수(pipeRate)의 합, 그다음 이음 수 합, 그다음 빠진 블록이 제 덩어리(이음이 없는 무기는 그 무기 바로 아래 칸)에 가까운 쪽.
 // 담금질 (2026-12-19): 두 칸 맞바꾸기를 iters 번, 처음에는 나빠지는 것도 받아(온도 t0 -> t1) 고개를 넘고 점점 좋아지는 것만 받는다. 섞어서 다시 하기를 rounds 번,
 // 넘을 수 없는 점수(무기마다 제 종류와 황금 블록을 모두 이음)에 닿으면 멈추고, 마지막에 더 오르지 않을 때까지 맞바꾸기. 난수는 rndG 로 한 번 심은 자기 난수.
@@ -6687,6 +6753,11 @@ function rapidStep(dt) {   // 급류: 웨이브 중(준비 시간 뒤) rapidEver
   S.rpT += PACT.rapidEvery;
   if (!b.jw) { b.jw = { rows: [Math.floor(rndS() * b.R)], t: AB_WARN, rp: 1 }; snd('alert'); }
 }
+function bellRing() {   // 종탑 2층 (T84): 무기마다 지금 이어진 블록 수만큼 쌓는다. 판과 안 이어진 무기(유격 동력기)는 0
+  const L = pipeLinks(), nd = pipeP().need;
+  S.slots.forEach((w, k) => { if (w && L[k][0] >= nd) w.blN = (w.blN || 0) + L[k][0]; });
+  fx({ k: 'bell', d: 1.1 }); snd('bell');
+}
 // 고집 불통: 준비 시간이 끝난 웨이브 중에는 판의 블록을 옮길 수 없다
 function gateLock() { const P = S && S.prep; return hasPact('gate') && !!P && P.phase === 'wave' && !(P.rdy > 0); }
 function readyGo() {   // 바로 시작: 준비 시간을 건너뛴다
@@ -6745,8 +6816,9 @@ function waveGo() {
     slabPut(b);
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
     if (S.mag) magFix(); if (S.mag) magPut(b);   // 말굽자석 (T68f)
-    if (bstats().align) boardAlign(b);   // 정렬 장치 (기지 증강, T33m): 가장 잘 이어진 배치로
+    if (bstats().align) boardAlign(b);   // 조율의 종탑 (T84, 예전 정렬 장치): 가장 잘 이어진 배치로
   }
+  S.blR = 0; for (const w of S.slots) if (w) w.blN = 0;   // 종탑의 종은 웨이브마다 처음부터
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
   for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.prV = 0; w.prT = 0; w.rp = 0; w.gdF = 1; w.gdB = 0; w.pyN = 0; if (S.agM) S.agM.length = 0; if (S.kkL) { for (const m of S.kkL) m.done = 1; S.kkL.length = 0; } if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
   return true;
@@ -6770,6 +6842,7 @@ function prepStep(dt) {
   const wv = S.wave;
   S.wt += dt;
   if (hasPact('rapid')) rapidStep(dt);
+  if (bstats().bell) { const n = Math.floor((S.wt - wv.t0) / BELL.t + 1e-9); if (n > (S.blR || 0)) { S.blR = n; bellRing(); } }   // 종탑 2층
   if (invAt('tmap') >= 0) tmapCheck('link', linkMax(), W / 2, H * 0.6);   // 보물 지도 (T68f)
   const sT = wv.sT || PREP.spawnT, el = S.wt - wv.t0;   // sT: 이 웨이브에서 적이 나오는 시간 (급습이면 짧다. 예전 저장은 sT 가 없다)
   if (el < sT) S.spawnAcc += (wv.tide && el >= wv.tide.at ? wv.tide.rate : wv.rate) * dt;   // 밀물: 마지막 몇 초는 따로 몰려 나온다
@@ -7036,10 +7109,15 @@ const test = { pfAdd,
     S.base.lv = CFG.maxLv; S.base.hi = CFG.maxLv; bdirty(); S.slotDirty = true;
     return true;
   },
-  // 기지 증강 뽑기: 기지에 100강 기준 선택지를 띄운다
+  // 기지 증축 뽑기 (T84)
+  baseBld() {
+    if (!testIdle()) return false;
+    S.pendingAug = rollBuild(CFG.maxLv); return !!S.pendingAug;
+  },
+  // 기지 증강 뽑기: 기지에 90강(전설 확정) 기준 선택지를 띄운다
   baseAug() {
     if (!testIdle()) return false;
-    S.pendingAug = { base: true, slot: -1, lv: CFG.maxLv, options: rollAugs(S.base.augs, AUG_POOL.base, CFG.maxLv) };
+    S.pendingAug = { base: true, slot: -1, lv: 90, options: rollAugs(S.base.augs, AUG_POOL.base, CFG.augTop) };
     return true;
   },
   // 증강 뽑기: 그 칸의 무기에 50강 기준 선택지를 띄운다 (진화한 무기도)
@@ -7154,7 +7232,7 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, BUILDS, BUILD_IDS, BLD_EVERY, BELL, bldDesc, bldF, rollBuild, armsAt, armsOn, armsFix, bellRing, turX, shopN, baseAugLv, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,

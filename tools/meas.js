@@ -22,7 +22,6 @@ const MEAS = [
   { id: 'h_command', k: 'ba', g: 2, v: 14, gain: 20.6, src: 'T8 짝 생존', date: '2026-11-17' },
   { id: 'wire', k: 'bp', g: 2, v: 29, gain: 20.4, src: 'T8 짝 생존', date: '2026-11-17' },
   { id: 'barrier', k: 'bp', g: 2, v: 30, gain: 13.5, src: 'T8 짝 생존', date: '2026-11-17' },
-  { id: 'bturret', k: 'bp', g: 2, v: 11, gain: 21.4, src: 'T8 짝 생존', date: '2026-11-17' },
   { id: 'bshock', k: 'bp', g: 2, v: 8, gain: 15.1, src: 'T8 짝 생존', date: '2026-11-17' },
   { id: 'bfence', k: 'bp', g: 2, v: 9, gain: 31.3, src: 'T8 짝 생존', date: '2026-11-17' },
   { id: 'bfence', k: 'bp', g: 2, v: 5, gain: 25.1, norm: 0.88, src: 'T8 짝 생존 (둘째)', date: '2026-11-17' },

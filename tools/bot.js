@@ -87,7 +87,11 @@ function makeBot(Core, seed, o) {
       const r = ws[0].base ? Core.upgradeBase() : Core.upgrade(ws[0].k);
       if (!r.ok) break;
       if (!r.saved) acct.goldSpent += cost;
-      if (S.pendingAug) {
+      while (S.pendingAug && S.pendingAug.bld) {   // 기지 증축 (T84): 아무 카드나. 병기창은 가장 강한 무기
+        const n = S.pendingAug.options.length, at = Core.armsAt().sort((a, b) => S.slots[b].lv - S.slots[a].lv)[0];
+        if (!Core.chooseAug(Math.floor(rr() * n), at).ok) break;
+      }
+      if (S.pendingAug && !S.pendingAug.bld) {
         const pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
         let bi = 0; pa.options.forEach((op, i) => { if (op.g > pa.options[bi].g) bi = i; });
         if (rr() < 0.3) bi = Math.floor(rr() * 3);
