@@ -124,8 +124,8 @@ const WEAPONS = {
     desc: '가까운 적을 때리고, 번개가 주변 2마리에게 이어집니다.' },
   rail: { name: '스나이퍼', dmg: 62, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2 }, color: '#f2f2ff',
     desc: '체력이 가장 많은 적을 골라 크게 한 방 쏩니다.' },
-  acid: { name: '애시드', dmg: 2.1, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
-    desc: '산성 웅덩이를 뿌립니다. 안에 오래 있는 적일수록 부식이 쌓여 받는 피해가 늘어납니다.' },
+  acid: { name: '애시드', dmg: 14, cd: 1.1, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, blast: 60, blP: 0.5, cap: 6, color: '#a6e84a',
+    desc: '튼튼한 적에게 산성 방울을 던집니다. 맞은 적과 튄 적은 부식이 쌓여 받는 피해가 늘어납니다.' },
   blade: { name: '블레이드', dmg: 6, cd: 0.7, range: 0.6, lanes: 5, zone: { hw: 1.5, rg: 1 }, cap: 8, color: '#86a2ff',
     desc: '적이 가장 많이 걸리는 쪽으로 선을 그어, 닿은 적을 모두 벱니다.' },
   drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#f08fb0',
@@ -135,7 +135,7 @@ const WEAPONS = {
 };
 const WEAPON_IDS = Object.keys(WEAPONS);
 const CAP_NONE = 1e9;   // 최대 타격 수 제한 없음 (능력치를 유한한 수로 두려고 Infinity 대신)
-// cap: 범위 공격(빔, 파동, 폭발, 웅덩이, 바닥 효과)이 한 번에 피해를 주는 최대 적 수. 기지에 가까운 적부터 고른다.
+// cap: 범위 공격(빔, 파동, 폭발, 튄 산, 바닥 효과)이 한 번에 피해를 주는 최대 적 수. 기지에 가까운 적부터 고른다.
 //   연쇄, 관통처럼 개수가 정해진 공격과 폭발탄, 처치 폭발, 지뢰는 제한하지 않는다. capSk: 스킬에만 쓴다(샷건 크레모아, 스파크 전기장·전기 줄·구전)
 // 펄스 집중 (2026-12-08 사용자 결정): 파동 한 번에 맞은 적이 n 명이면 한 명당 피해 x (n0/n)^k, n0 명 이상이면 그대로.
 //   적이 드문 초반에 약하던 것을 메운다. n0 은 기본 최대 타격 수 8 로 고정(다중 타격기로 늘어난 cap 을 쓰면 배율이 끝없이 커진다).
@@ -491,26 +491,28 @@ const BIG_CAP = 3;
 const NUKE_R0 = 2.0;
 const SLUG_N = 9, SLUG_KN = 36;
 const BALL_EV = 4;   // 구전: 몇 번째 공격마다
-// 부식 겹 (T10e, 사용자 결정): 산성 웅덩이(작은 웅덩이 포함) 안에 있으면 처음 닿을 때 1겹, 그 뒤 CORR_DT 초마다 1겹 (최대 CORR_MAX).
-//   겹당 받는 모든 피해 +(CORR_K + 증강 부식액). 나간 뒤 CORR_HOLD 초 유지하고, 그 뒤 CORR_DROP 초마다 1겹씩 빠진다.
-//   산성 무기가 여럿이어도 겹은 하나로 센다 (두 자루는 손해). 다른 취약(표식, 약화)과는 따로 곱한다
-const CORR_K = 0.13, CORR_MAX = 5, CORR_DT = 0.5, CORR_HOLD = 3, CORR_DROP = 0.5;
+// 산성 방울과 부식 겹 (T82j, 사용자 2026-12-25: 웅덩이 → 적 하나에게 방울). 수치 한곳. 기본 피해·간격·튀는 반경은 WEAPONS.acid (dmg·cd·blast)
+//   k: 겹당 받는 모든 피해 +(+ 강한 산), max: 최대 겹, hold: 마지막으로 쌓인 뒤 유지되는 시간(초), drop: 그 뒤 한 겹씩 빠지는 간격(초)
+//   n: 방울에 맞은 적에게 쌓이는 겹, sn: 튄 산에 맞은 적의 겹, sd: 튄 산의 피해 몫, fly: 방울이 날아가는 시간(초), step: 한 번에 여럿일 때 사이(초)
+//   산성 무기가 여럿이어도 겹은 하나로 센다. 다른 취약(표식, 약화)과는 따로 곱한다
+//   공격 속도 = 부식을 유지하는 적의 수, 피해 범위 = 튀는 넓이 (반경은 제곱근 blP: 범위 +N% 가 넓이 +N%)
+const CORR = { k: 0.13, max: 5, hold: 4, drop: 0.5, n: 2, sn: 1, sd: 0.4, fly: 0.45, step: 0.08 };
 // 애시드 나무 (T33l, 사용자와 정함 2026-12-09): 녹아내림 / 살아 있는 산. 서포트(부식·둔화·치명타) 중심
 //   강한 산: 부식 겹당 +sa r. 용해: 체력 dsv r 이하 일반 적을 녹이고 둘레 dsR 안의 적에게 부식 dsN 겹
 //   왕수 (액티브): 웨이브 중 무기 칸을 두 번 누르면 (도구는 바로) 부채꼴(반각 wsA, 길이 = 겨눈 적까지 + wsL)로 흩뿌려 wsT 초 뒤
 //     체력 50% 이상인 적 최대 wsN 명에게 최대 체력의 wsP (보스는 x wsB, 사용자 2026-12-09). 쿨타임 wsCd 초 (게임 시간)
-//   끈적한 산: 웅덩이 위 둔화 sl r (보스 절반). 약점 노출: 부식된 적은 모든 무기의 치명타 확률 +겹 x xp r. 급소: 5겹 적 치명타 피해 +vt r
+//   끈적한 산: 산에 맞은 적 둔화 sl r (slT 초, 보스 절반). 약점 노출: 부식된 적은 모든 무기의 치명타 확률 +겹 x xp r. 급소: 5겹 적 치명타 피해 +vt r
 // 최대 체력 비례 피해의 보스 배수 (사용자 2026-12-10: 1/5 -> 1/10). 균열(스나이퍼)·왕수(산성)가 같이 쓴다. 황금체·보급 상자·천칭도 보스
 const BOSS_PCT = 0.1;   // 보스 규칙 ① 체력 비율로 정한 수치(최대 체력 비례 피해, 즉사 문턱, 남은 체력만큼의 즉사)와 드문 일(사령 나팔, 철벽 문장)의 확률은 보스에게 1/10 (사용자 2026-12-12)
 const BOSS_CC = 0.5;    // 보스 규칙 ② 이동 방해(기절·얼림 시간, 둔화율, 밀치기·끌기 거리)는 보스에게 절반. 피해를 늘리는 상태이상(화상·취약·부식·표식·치명타)은 그대로
 const bcc = (e) => e.cr ? 0 : e.boss ? BOSS_CC : 1;   // 보급 상자는 움직이지 않는다
-//   pp·ppR·ppP·ppT: 터지는 점액 랭크당 피해·반경·남기는 웅덩이 크기(보통의)·시간(초) (T53c1b)
-const AC = { pp: 0.6, ppR: 60, ppP: 0.6, ppT: 3, sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, wsCd: 21, wsP: 0.5, wsB: BOSS_PCT, wsN: 10, wsA: 0.32, wsL: 110, wsT: 0.8,
-  sl: 0.155, xp: 0.015, vt: 0.45, col: '#eaffb8',
-//   점액 덩이: 산성 웅덩이 bN 개마다 덩이 (bT 초, 무기마다 bMax 개, 기어가는 빠르기 bSpd px/초, 크기 bR). 붙은 적은 부식 5겹 유지·둔화 bSl·초당 공격력의 bD r.
+//   pp·ppR·ppN: 터지는 점액 랭크당 피해·반경·쌓는 부식 겹 (T53c1b)
+const AC = { pp: 0.6, ppR: 60, ppN: 2, sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, wsCd: 21, wsP: 0.5, wsB: BOSS_PCT, wsN: 10, wsA: 0.32, wsL: 110, wsT: 0.8,
+  sl: 0.155, slT: 2, xp: 0.015, vt: 0.45, col: '#eaffb8',
+//   점액 덩이: 산성 방울 bN 개마다 덩이 (bT 초, 무기마다 bMax 개, 기어가는 빠르기 bSpd px/초, 크기 bR). 붙은 적은 부식 5겹 유지·둔화 bSl·초당 공격력의 bD r.
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP)
-  bN: 2, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
+  bN: 3, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
 // 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
 //   발도: iaCd·iaL·ia0·ia: 기 모으기 공격 간격 배수·선 길이 배수·피해 배수 (ia0 + ia r)·iaDl: 피해까지(초). sp: 일도양단 랭크당 남은 체력 (보스는 x BOSS_PCT)
@@ -671,14 +673,14 @@ const NEWSK = {
   twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%)`, ap: (s, k) => { s.twin = RL.tw * k; } },
   beacon:   { name: '표지기', d: (k) => `${RL.bcCd}초마다 저격 표적 앞에 표지기를 박음 (${RL.bcT}초). 둘레의 적은 모든 무기에게 ${k >= RL.bcAll ? '받는 공격이 모두 치명타' : `받는 치명타 확률 +${pc(RL.bcC * k)}%p`}${RL.bcD ? `, 치명타 피해 +${pc(RL.bcD * k)}%p` : ''}`, ap: (s, k) => { s.bcC = RL.bcC * k; s.bcD = RL.bcD * k; s.bcA = k >= RL.bcAll ? 1 : 0; } },
   // 애시드 (T33l): 녹아내림 / 살아 있는 산. 수치는 AC 한곳
-  strongac: { name: '강한 산', d: (k) => `부식 겹마다 받는 피해 +${pc(AC.sa * k)}%p (원래 ${pc(CORR_K)}%)`, ap: (s, k) => { s.aVuln += AC.sa * k; } },
-  dsvb:     { name: '용해', d: (k) => `웅덩이 안에서 체력이 ${pc(AC.dsv * k)}% 이하가 된 적은 바로 녹음. 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
+  strongac: { name: '강한 산', d: (k) => `부식 겹마다 받는 피해 +${pc(AC.sa * k)}%p (원래 ${pc(CORR.k)}%)`, ap: (s, k) => { s.aVuln += AC.sa * k; } },
+  dsvb:     { name: '용해', d: (k) => `부식된 적은 체력이 ${pc(AC.dsv * k)}% 이하가 되면 바로 녹음. 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
   wangsu:   { name: '왕수', d: () => `왕수를 흩뿌려 체력이 50% 이상인 적 최대 ${AC.wsN}마리에게 최대 체력의 ${pc(AC.wsP)}% 피해 (액티브, ${AC.wsCd}초마다)`, ap: (s) => { s.ws = 1; } },
-  stickac:  { name: '끈적한 산', d: (k) => `웅덩이 위의 적을 ${pc(AC.sl * k)}% 둔화`, ap: (s, k) => { s.aSlow = Math.max(s.aSlow, AC.sl * k); } },
+  stickac:  { name: '끈적한 산', d: (k) => `산에 맞은 적을 ${AC.slT}초 동안 ${pc(AC.sl * k)}% 둔화`, ap: (s, k) => { s.aSlow = Math.max(s.aSlow, AC.sl * k); } },
   expose:   { name: '약점 노출', d: (k) => `부식된 적에게 겹마다 모든 무기의 치명타 확률 +${pc(AC.xp * k)}%p`, ap: (s, k) => { s.xp = AC.xp * k; } },
-  blob:     { name: '점액 덩이', d: (k) => `웅덩이 ${AC.bN}개마다 점액 덩이가 나와 가까운 적에게 달라붙음 (${AC.bT}초, 최대 ${AC.bMax}개). 붙은 적은 부식이 최대로 유지되고 ${pc(AC.bSl)}% 둔화. 초당 공격력의 ${pc(AC.bD * k)}% 피해. 쓰러지면 가까운 적에게 옮겨 붙음`, ap: (s, k) => { s.blob = AC.bD * k; } },
+  blob:     { name: '점액 덩이', d: (k) => `방울 ${AC.bN}개마다 점액 덩이가 나와 가까운 적에게 달라붙음 (${AC.bT}초, 최대 ${AC.bMax}개). 붙은 적은 부식이 최대로 유지되고 ${pc(AC.bSl)}% 둔화. 초당 공격력의 ${pc(AC.bD * k)}% 피해. 쓰러지면 가까운 적에게 옮겨 붙음`, ap: (s, k) => { s.blob = AC.bD * k; } },
   breed:    { name: '번식', d: (k) => `덩이가 붙은 적이 쓰러지면 ${pc(AC.brP * k)}% 확률로 덩이가 하나 더 생김`, ap: (s, k) => { s.breed = AC.brP * k; } },
-  blobpop:  { name: '터지는 점액', d: (k) => `시간이 다 된 덩이가 터져 둘레에 공격력의 ${pc(AC.pp * k)}% 피해. 작은 웅덩이를 남김`, ap: (s, k) => { s.pop = AC.pp * k; } },
+  blobpop:  { name: '터지는 점액', d: (k) => `시간이 다 된 덩이가 터져 둘레에 공격력의 ${pc(AC.pp * k)}% 피해, 부식 ${AC.ppN}겹`, ap: (s, k) => { s.pop = AC.pp * k; } },
   kingb:    { name: '대왕 점액', d: () => `덩이 ${AC.kN}개가 모이면 대왕 점액이 되어 체력이 가장 많은 적을 덮침 (${AC.kT}초). 덮친 적은 받는 모든 피해 +${pc(AC.kV)}%, 붙은 피해 x${AC.kM}. 1초마다 둘레에 공격력의 ${pc(AC.kD)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.king = 1; } },
   vital:    { name: '급소', d: (k) => `부식이 최대인 적에게 모든 무기의 치명타 피해 +${pc(AC.vt * k)}%p`, ap: (s, k) => { s.vt = AC.vt * k; } },
 };
@@ -1077,6 +1079,8 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
     for (const a of [S.inv, S.drops || []]) for (let i = a.length - 1; i >= 0; i--) if (a[i] && a[i].kind === 's') { if (a === S.inv) a[i] = null; else a.splice(i, 1); }
     if (S.chRw) S.chRw = null;
   }
+  if (S.pools) S.pools = S.pools.filter((p) => !p.acid);   // T82j: 웅덩이는 없어짐 (화면의 저장은 웅덩이·포탄을 비우지만, 그대로 담긴 상태도 안전하게)
+  if (S.shells) S.shells = S.shells.filter((q) => !q.acid || q.st && q.st.blast > 0);
   // 예전 저장: 증강에서 빠진 항목(진화 스킬과 겹쳐 2026-11 정리)은 조용히 지운다
   const gone = (a) => a && (!AUGS[a.id] || AUGS[a.id].pool === false);
   for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.augs.some(gone)) { w.augs = w.augs.map(a => gone(a) ? null : a); dirty(w); }
@@ -1181,8 +1185,8 @@ function blankStats(lanes, chain) {
     farPct: 0, gamble: 0, shield: 0, ramp: 0, deathBoom: 0,
     rico: 0, split: 0, splitD: 0, slug: 0, freeze: 0,
     shrap: 0,
-    vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0, poolAcid: 0,
-    aVuln: 0, aRange: 0, aSlow: 0, aMulti: 0,   // 산성 웅덩이
+    vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0,
+    aVuln: 0, aSlow: 0, aMulti: 0,   // 산성 방울 (aVuln: 겹당 받는 피해 +, aSlow: 맞은 적 둔화, aMulti: 방울 더)
     spread: 0,                         // 범위 공격의 최대 타격 수 (다중 타격기)
     hunt: 0, linkD: 0, heat: 0, crowd: 0, lone: 0, grp: 0,   // T33c 새 파츠: 사냥 본능, 연결 증폭, 전투 열기, 난전, 각개 격파
     // 블래스터 스킬 (T82): 멈춘 탄, 난사, 탄우, 끝없는 탄띠, 마지막 탄띠, 예광탄 / 점착탄, 유폭, 묵은 파편, 파편 이동, 깊이 박힘, 후폭풍
@@ -2699,7 +2703,7 @@ function spawn(type, lane, x, y) {
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
     r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * (d.boss ? BAL.bossG : BAL.goldMul(tD())),
-    boss: !!d.boss, born: S.t, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
+    boss: !!d.boss, born: S.t, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corH: 0, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
     fcB: null, fcN: 0, fcT: 0,   // 스킬: 초점 누적
   };
   e.x = Math.max(e.r * 0.7, Math.min(W - e.r * 0.7, e.x));
@@ -3193,7 +3197,7 @@ function stunTick(e, dt) {   // 앞 기록부터 차례로 흐른다 (합 = 남�
 }
 // 밀치기 d (화면 좌표). 실제로 밀린 거리를 이동 속도로 나눠 내성에 쌓는다
 function knockE(e, d) { const m = ccMul(e), y0 = e.y; e.y = Math.max(-e.r, e.y - d * m); if (y0 > e.y) hide(e, 'cc', e.cc + (y0 - e.y) / Math.max(1, (e.speed || 0) * H)); }
-// 맞은 적의 상태·자리에 따른 피해 배수 (저격 조준·처형·선제·근접·전투 열기·난전·각개 격파·상태이상 걸린 적). 적중(hit)과 산성 웅덩이(acidTick)가 같이 쓴다 (T33c2)
+// 맞은 적의 상태·자리에 따른 피해 배수 (저격 조준·처형·선제·근접·전투 열기·난전·각개 격파·상태이상 걸린 적). 적중(hit)이 쓴다 (T33c2)
 function condMul(e, st) {
   let d = 1;
   if (st.farPct && e.y < H * 0.7) d *= 1 + st.farPct;
@@ -3749,14 +3753,11 @@ function fire(w, slot, st) {
       setAim(w, railTarget(w, pool, st), wx, wy, st);
       return true;
     }
-    case 'acid': {                             // 애시드: 사거리 안 무작위 적 위치에 산성 웅덩이를 던진다
-      const live = S.enemies.filter(e => inReach(e, wx, st));   // 사거리(정사각형) 안의 무작위 적 (T42)
-      if (!live.length) return false;
+    case 'acid': {                             // 애시드: 부식이 덜 찬 적 가운데 체력이 가장 많은 적에게 산성 방울 (T82j)
+      const had = [];
+      for (let k = 0; k <= st.aMulti; k++) { const t = acidAim(wx, st, had); if (!t) break; had.push(t); acidThrow(wx, wy, t, st, k * CORR.step); }
+      if (!had.length) return false;
       w.n++;
-      for (let k = 0, n = 1 + st.aMulti; k < n && live.length; k++) {
-        const e = live.splice(Math.floor(rnd() * live.length), 1)[0], dur = 0.5 + k * 0.08;
-        S.shells.push({ acid: 1, x0: wx, y0: wy, tx: Math.max(10, Math.min(W - 10, e.x)), ty: Math.max(20, Math.min(H - 30, e.y + e.speed * H * dur)), p: 0, dur, st });
-      }
       return true;
     }
     case 'blade': return bladeFire(w, slot, st);
@@ -4876,24 +4877,19 @@ function carryOver(t, x, y, pool, used, st) {
     over = Math.max(-o.hp, st.dmg * st.carryMin); x = o.x; y = o.y;
   }
 }
-// 부식 겹 (T10e): 웅덩이·비에 닿은 스텝마다 부른다 (같은 스텝에 여러 번 불려도 시간은 한 번만 센다). cv = 겹당 받는 피해 증가 (큰 쪽)
-// st: 건 무기 (약점 노출·급소 값을 적에 남긴다, 큰 쪽. T33l), f: 쌓이는 빠르기 배수
-function corrode(e, cv, dt, st, f) {
-  if (st && (st.xp || st.vt)) corX(e, st);
-  if (e.corS === S.t) { if (cv > e.corV) e.corV = cv; return; }
-  e.corS = S.t; e.corH = CORR_HOLD;
-  if (!(e.cor > 0)) { e.cor = 1; e.corA = 0; e.corV = cv; return; }
-  if (cv > e.corV) e.corV = cv;
-  if (e.cor >= CORR_MAX) return;
-  e.corA += dt * (f || 1);
-  if (e.corA >= CORR_DT - 1e-9) { e.corA -= CORR_DT; e.cor++; }
-}
 function corX(e, st) { if (!(e.cor > 0)) { e.xpV = 0; e.vtV = 0; } if (st.xp > (e.xpV || 0)) e.xpV = st.xp; if (st.vt > (e.vtV || 0)) e.vtV = st.vt; }
-// 겹을 한꺼번에 n 더한다 (용해의 튄 산, T33l)
+// 부식 겹은 모두 여기서 쌓인다 (방울·튄 산·용해·점액). n: 더할 겹, cv: 겹당 받는 피해 증가 (큰 쪽), st: 건 무기 (약점 노출·급소 값을 적에 남긴다, 큰 쪽. T33l)
 function corrAdd(e, n, cv, st) {
   if (st && (st.xp || st.vt)) corX(e, st);
-  if (!(e.cor > 0)) { e.cor = 0; e.corA = 0; e.corV = cv; }
-  e.cor = Math.min(CORR_MAX, e.cor + n); if (cv > e.corV) e.corV = cv; e.corH = CORR_HOLD;
+  if (st && st.dsv) hide(e, 'dsvS', st);     // 용해: 부식이 남아 있는 동안 corrStep 이 문턱을 본다 (저장하지 않음)
+  if (!(e.cor > 0)) { e.cor = 0; e.corV = cv; }
+  e.cor = Math.min(CORR.max, e.cor + n); if (cv > e.corV) e.corV = cv; e.corH = CORR.hold;
+}
+// 부식된 적마다 매 걸음: 체력이 용해 문턱 아래면 녹이고, CORR.hold 초가 지나면 CORR.drop 초마다 한 겹씩 뺀다
+function corrStep(e, dt) {
+  const d = e.dsvS; if (d && !ghW(d) && e.hp / e.maxHp <= d.dsv * (e.boss ? BOSS_PCT : 1) && e.dmgMul !== 0 && !shBlock(e, d)) { dissolve(e, d); return; }
+  if ((e.corH -= dt) > 0) return;
+  e.corH += CORR.drop; if (--e.cor <= 0) { e.corV = 0; e.xpV = 0; e.vtV = 0; e.dsvS = null; }
 }
 // 부식된 적이 받는 치명타 확률·피해 더함 (약점 노출·급소, T33l)
 // 적이 받는 치명타 확률·피해 + : 약점 노출·급소 (산성, T33l), 표지기 원 안 (스나이퍼, T33k)
@@ -4901,7 +4897,7 @@ function xpCrit(e) { return (e.cor > 0 && e.xpV ? e.cor * e.xpV : 0) + (e.bcE > 
 // 치명타 확률: 표지기 확정(bcA) 원 안이면 1, 아니면 무기 확률 + 적이 받는 확률
 function critP(st, e) { return e.bcE > S.t && e.bcA ? 1 : st.crit + xpCrit(e) + (e.pf > 0 ? pfCrit(e) : 0); }
 function pfCrit(e) { return e.pfS && e.pfS.pfC ? Math.min(e.pf, BL.pfCN) * e.pfS.pfC : 0; }   // 점착탄 (T82): 박힌 파편 하나마다. 묵은 파편으로 많이 박혀도 BL.pfCN 개까지만 센다
-function xpCdmg(e) { return (e.cor >= CORR_MAX && e.vtV ? e.vtV : 0) + (e.bcE > S.t ? e.bcD : 0); }
+function xpCdmg(e) { return (e.cor >= CORR.max && e.vtV ? e.vtV : 0) + (e.bcE > S.t ? e.bcD : 0); }
 // 표지기 (T33k): 저격 표적의 조금 앞(기지 쪽) 바닥에 박힌다. 원 안의 적은 치명타 디버프
 function beaconGo(w, slot, st, t) {
   const x = Math.max(24, Math.min(W - 24, t.x)), y = Math.max(40, Math.min(H * 0.85, t.y + RL.bcF));
@@ -4918,28 +4914,51 @@ function bcnTick(p, dt) {
     e.bcE = S.t + 0.15;
   }
 }
-// 산성 웅덩이
-// rk: 범위 배수, tt: 지속 시간 (작은 웅덩이). 작은 웅덩이는 무기마다 SMALL_MAX 개까지
-const SMALL_MAX = 14;
-// fl: 용해 폭발에서 흘러나온 웅덩이 (화면에서 번져 나가게 그린다. 터지는 그림과 소리는 폭발이 낸다)
-function acidPool(x, y, st, rk, tt, fl) {
-  if (rk) { let n = 0; for (const q of S.pools) if (q.acid && q.sm && q.st.w === st.w) n++; if (n >= SMALL_MAX) return; }
-  const r = 75 * (1 + st.aRange + st.areaPct) * (rk || 1);
-  S.pools.push({ acid: 1, x, y, r, dps: st.dmg, t: tt || 4, d: tt || 4, st, c: st.color, cv: CORR_K + st.aVuln, slow: st.aSlow, sd: rnd(), sm: rk ? 1 : 0, fl: fl ? 1 : 0, gm: st.gamble ? 0.5 + rnd() * (st.gamble - 0.5) : 1 });
-  if (fl) return;
-  if (st.blob && !rk && st.w && (st.w.blc = (st.w.blc || 0) + 1) % AC.bN === 0) blobGo(st.w, x, y);   // 점액 덩이 (T33l)
-  fx({ k: 'splat', d: 0.35, x, y, r, c: st.color });
+// 산성 방울 (T82j). 겨냥 acidAim → 던짐 acidThrow → 떨어짐 acidLand → 적 하나마다 acidHit (산이 닿은 적의 처리는 모두 여기)
+// 부식이 덜 찬 적(날아가는 방울이 채울 겹도 셈) 가운데 체력이 가장 많은 적. 모두 찼으면 부식이 가장 먼저 풀릴 적 (유지). had: 이번 공격에 이미 던진 적
+function acidAim(wx, st, had) {
+  let a = null, b = null, bt = 0, fly = null;
+  for (const s of S.shells) if (s.acid && !s.dead && s.to) (fly || (fly = new Map())).set(s.to, (fly.get(s.to) || 0) + CORR.n);
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const e = S.enemies[i]; if (!inReach(e, wx, st) || had && had.indexOf(e) >= 0) continue;
+    const f = fly && fly.get(e) || 0;
+    if ((e.cor || 0) + f < CORR.max) { if (!a || e.hp > a.hp) a = e; }
+    else { const t = f ? CORR.hold : e.corH; if (!b || t < bt) { b = e; bt = t; } }
+  }
+  return a || b;
+}
+function acidThrow(x0, y0, e, st, late) {   // 방울 하나. 날아가는 동안 맞을 적을 따라간다 (s.to 는 저장하지 않는 참조)
+  const s = { acid: 1, x0, y0, tx: e.x, ty: e.y, p: 0, dur: CORR.fly + (late || 0), st };
+  hide(s, 'to', e); S.shells.push(s); return s;
+}
+// 방울이 떨어짐: 맞은 적은 다 받고, 튀는 반경(st.blast) 안의 적은 조금 (맞은 적까지 최대 타격 수). 날아가는 사이 적이 쓰러졌으면 그 자리에서 튀기만 한다
+function acidLand(s) {
+  const st = s.st, t = s.to && !s.to.dead && s.to.y + s.to.r > 0 ? s.to : null, x = s.tx, y = s.ty, R = st.blast, L = [];
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (o !== t && !o.dead && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) L.push(o); }
+  capPick(L, st.cap - (t ? 1 : 0)); const g = grpM(st, L.length + (t ? 1 : 0));
+  fx({ k: 'splat', d: 0.42, x, y, r: R, c: st.color, to: L.map((o) => [o.x, o.y]), hit: t ? t.r : 0 });
   snd('splat');
+  if (t) acidHit(t, st, g, CORR.n);
+  for (const o of L) acidHit(o, st, g * CORR.sd, CORR.sn);
+  const w = st.w;
+  if (st.blob && w && (w.blc = (w.blc || 0) + 1) % AC.bN === 0) blobGo(w, x, y);   // 점액 덩이 (T33l)
+}
+// 산이 적 하나에 닿았을 때 (방울, 튄 산, 터지는 점액): 부식 n 겹 → 공격력 m 배 피해(치명타·파츠 효과는 보통 적중과 같음). 용해는 corrStep
+function acidHit(e, st, m, n) {
+  if (e.dead) return;
+  const gh = ghW(st);                        // 망령 블록과 이어진 무기: 부가 효과 없음
+  if (!gh) { corrAdd(e, n, CORR.k + st.aVuln, st); if (st.aSlow) slowOn(e, st, SX.pool, st.aSlow * bcc(e), AC.slT); }
+  hit(e, st.dmg * m, st, true);
 }
 // 용해 (T33l): 녹이고, 튄 산이 둘레 AC.dsR 안의 적에게 부식 AC.dsN 겹 (보스 포함, 최대 타격 수 없음)
 function dissolve(e, st) {
-  const x = e.x, y = e.y, R = AC.dsR * (1 + st.areaPct), cv = CORR_K + st.aVuln;
+  const x = e.x, y = e.y, R = AC.dsR * (1 + st.areaPct), cv = CORR.k + st.aVuln;
   fx({ k: 'dsv', d: 0.7, x, y, r: e.r, c: st.color, et: e.type });
   credit(st, e.hp, e); e.hp = 0; kill(e, st);
   for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) corrAdd(o, AC.dsN, cv, st); }
   fx({ k: 'dsvb', d: 1.7, x, y, r: R, c: st.color, lv: 0 });
 }
-// 점액 덩이 (T33l): 웅덩이에서 기어 나와 적에게 달라붙는다. 표적 b.e 는 저장하지 않는 참조
+// 점액 덩이 (T33l): 방울이 떨어진 자리에서 기어 나와 적에게 달라붙는다. 표적 b.e 는 저장하지 않는 참조
 function blobN(w, king) { let n = 0; for (const b of S.blobs) if (!b.dead && b.wk === w && !b.k === !king) n++; return n; }
 function blobGo(w, x, y) {
   if (blobN(w) >= AC.bMax) return null;
@@ -4960,15 +4979,15 @@ function blobSeek(b, x, y, R) {                  // 덩이: 가까운 적, 대�
   for (const e of S.enemies) { if (!blobOk(e)) continue; const d2 = (e.x - x) ** 2 + (e.y - y) ** 2; if (R && d2 > R * R) continue; const v = b.k ? -e.hp : d2; if (v < bv) { bv = v; best = e; } }
   return best;
 }
-// 터지는 점액 (T53c1b): 시간이 다 된 덩이가 터져 둘레에 피해를 주고 작은 웅덩이를 남긴다 (대왕은 반경 1.5배)
+// 터지는 점액 (T53c1b): 시간이 다 된 덩이가 터져 둘레에 피해를 주고 부식을 쌓는다 (대왕은 반경 1.5배)
 function blobPop(b, st) {
   if (!st.pop) return;
   const R = AC.ppR * (b.k ? 1.5 : 1) * (1 + st.areaPct), list = [];
   for (const o of S.enemies) if (blobOk(o) && within(o.x - b.x, o.y - b.y, R + o.r * 0.5)) list.push(o);
   capPick(list, st.cap); const g = grpM(st, list.length);
   fx({ k: 'bpop', d: 1.1, x: b.x, y: b.y, r: R, c: st.color, sd: b.sd });
-  for (const o of list) hit(o, st.dmg * st.pop * g, st, true);
-  acidPool(b.x, b.y, st, AC.ppP, AC.ppT, 1); snd('splat');
+  for (const o of list) acidHit(o, st, st.pop * g, AC.ppN);
+  snd('splat');
 }
 function blobStep(dt) {
   for (const b of S.blobs) {
@@ -4998,7 +5017,7 @@ function blobStep(dt) {
     }
     b.x = e.x; b.y = e.y - e.r * 0.3;            // 붙음: 부식 5겹 유지, 둔화, 지속 피해 (대왕: 받는 피해 증가와 둘레 피해)
     if (!gh) {
-      corrAdd(e, CORR_MAX, CORR_K + st.aVuln, st);
+      corrAdd(e, CORR.max, CORR.k + st.aVuln, st);
       slowOn(e, st, SX.blob, AC.bSl * bcc(e), 0.25);
       if (b.k) vulnOn(e, st, SX.blobV, AC.kV, 0.25);
     }
@@ -5086,34 +5105,6 @@ function actList(k) { return ACTS.filter((a) => a[2](k)).map((a) => a[0]); }
 function isAct(id) { return ACTS.some((a) => a[4] === id); }
 function actName(id) { const a = ACTS.find((x) => x[0] === id); return a ? a[1]() : ''; }
 function act(k, id) { let o = false; for (const a of ACTS) if ((id == null || a[0] === id) && a[2](k)) o = !!a[3](k) || o; return o; }
-function acidTick(p, dt, seen) {
-  const st = p.st, gh = ghW(st);   // gh: 망령 블록과 이어진 무기
-  let got = seen.get(st.w); if (!got) seen.set(st.w, got = new Set());
-  // 웅덩이 하나가 한 틱에 닿는 적은 최대 타격 수까지 (기지에 가까운 적부터). 같은 무기의 다른 웅덩이가 이번 스텝에 이미 닿은 적은 빼고 센다
-  const list = CAND, m = p.r + 40; list.length = 0;
-  for (let i = 0, n = S.enemies.length; i < n; i++) {
-    const e = S.enemies[i], dx = e.x - p.x, dy = e.y - p.y;
-    if (dx > m || dx < -m || dy > m || dy < -m) continue;
-    if (!e.dead && within(dx, dy, p.r + e.r * 0.5) && !got.has(e)) list.push(e);
-  }
-  capPick(list, st.cap); const g = grpM(st, list.length);
-  for (let i = 0, n = list.length; i < n; i++) {
-    const e = list[i]; if (e.dead) continue;
-    if (!gh) {                               // 망령 블록과 이어진 무기: 부가 효과 없음
-    corrode(e, p.cv, dt, st);                // 부식 겹
-    if (p.slow) slowOn(e, st, SX.pool, p.slow * bcc(e), 0.25);
-    if (st.freeze && rnd() < 1 - Math.pow(1 - st.freeze, dt / st.cd)) stunE(e, FRZ_T * (1 + st.frzAmp) * bcc(e) * chRes(), true, srcK(st, SX.fz));   // 냉각탄: 웅덩이는 공격 간격마다 한 번 굴린 만큼 (T39)
-    if (st.ign) burnOn(e, st, SX.ig, st.dmg * st.ign);   // 발화 장치: 웅덩이 위의 적
-    }
-    got.add(e);                            // 웅덩이가 겹쳐도 같은 무기의 지속 피해는 한 번만
-    const cm = 1 + Math.max(0, Math.min(1, critP(st, e))) * (1 + st.critDmg + xpCdmg(e));   // 지속 피해에는 치명타 기댓값을 반영 (약점 노출·급소 포함)
-    const dps = p.dps * g * cm * (p.gm || 1) * condMul(e, st) * (e.boss || e.type === 'heavy' ? (1 + st.bossPct) * (st.bossM || 1) : (1 + st.mobPct) * (st.mobM || 1));   // 웅덩이도 적중 보정을 받는다 (T33c2, 도박사의 주사위는 웅덩이마다 한 번 p.gm)
-    dot(e, dps * dt, st);
-    if (st.smag && !gh) smagHit(e, st);   // 분열 탄창: 웅덩이도 공격 한 번에 처음 맞은 적에서
-    if (!e.dead && !gh && st.dsv && e.hp / e.maxHp <= st.dsv * (e.boss ? BOSS_PCT : 1)) dissolve(e, st);   // 용해
-  }
-}
-
 // 점 (px,py)에서 선분 (ax,ay)-(bx,by)까지의 거리
 function within(dx, dy, R) { return dx * dx + dy * dy <= R * R; }
 function segDist(px, py, ax, ay, bx, by) {
@@ -6162,25 +6153,24 @@ function step(dt) {
     }
   }
 
-  // 포탄 (캐논 포탄, 산성 덩어리)
+  // 포탄 (캐논 포탄, 산성 방울)
   for (let q = 0; q < S.shells.length; q++) {
     const s = S.shells[q];
     if (s.dead) continue;
     s.p += dt / s.dur;
+    if (s.to && !s.to.dead) { s.tx = s.to.x; s.ty = s.to.y; }   // 산성 방울은 맞을 적을 따라간다 (T82j)
     if (s.p < 1) continue;
     if (s.ws) { if (s.p >= 1) { s.dead = true; wsLand(s); } continue; }   // 왕수 (T33l)
     if (s.st.dl && !s.acid && !s.nuke) { s.dead = true; boreGo(s); continue; }   // 지연 신관: 땅속으로 파고든다 (T82e)
     s.dead = true;
-    if (s.acid) { acidPool(s.tx, s.ty, s.st); continue; }
+    if (s.acid) { acidLand(s); continue; }
     shellBlast(s);
   }
 
   // 화염 지대
-  const aSeen = new Map();
   let eSeen = null, rSeen = null, bSeen = null, cSeen = null, lkL = null, dvN = 0;   // 전기장, 줄, 구체 (종류마다 따로)
   for (const p of S.pools) {
     p.t -= dt;
-    if (p.acid) { acidTick(p, dt, aSeen); continue; }
     switch (p.kind) {
       case 'efield': fieldTick(p, dt, eSeen || (eSeen = new Map())); continue;
       case 'arc': arcTick(p, dt, rSeen || (rSeen = new Map())); continue;
@@ -6277,7 +6267,7 @@ function step(dt) {
     if (e.hl > 0) e.hl -= dt;                 // 망령 회복 빛 (화면용)
     if (S.ch) { if (e.rg > 0) e.rg -= dt; if (!e.boss && !e.cr && S.ch.c.indexOf('regen') >= 0) chalRegen(e, dt); }   // 도전 웨이브 재생 (e.rg: 회복 중 표시, 화면용)
     if (e.vulnT > 0) { if (e.vl) { for (const o of e.vl) o.t -= dt; e.vl = e.vl.filter((o) => o.t > 0); vulnAgg(e); } else { e.vulnT = 0; e.vulnPct = 0; } }
-    if (e.cor > 0 && e.corS !== S.t && (e.corH -= dt) <= 0) { e.corH += CORR_DROP; e.corA = 0; if (--e.cor <= 0) { e.corV = 0; e.xpV = 0; e.vtV = 0; } }   // 부식: 나간 뒤 CORR_HOLD 초 유지, 그 뒤 한 겹씩
+    if (e.cor > 0) { corrStep(e, dt); if (e.dead) continue; }   // 부식: 용해, 유지와 빠짐
     if (e.bn && e.bn.length) {                 // 화상: 무기마다 따로, 피해 기록도 그 무기로 (T17q)
       for (const o of e.bn) { o.t -= dt; if (!e.dead && o.st) dot(e, o.dps * dt, o.st); }
       if (e.dead) continue;
@@ -7095,17 +7085,17 @@ const test = { pfAdd,
 };
 
 const Core = {
-  LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
+  LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, nkMass, BOSS_PG, intrNext, intrLog, INTR_N, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, chalUp, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, chalUp, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidAim, acidThrow, acidLand, acidHit, corrAdd, fightT, playT, tD: () => tD(),
   magPut, magOk, tmapNeed, tmapTx, tmapSee, TMAP_M, LAMP_W, lampWish, clubWhy, clubPool, clubMake, antMk,   // T68f
   faList, faOk, dollAt, dollBack, dollHit, scareY, laneMost,   // 웨이브 중에 쓰는 골동품 (T68e)
   test,

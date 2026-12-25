@@ -57,7 +57,7 @@ const KEY_KO = {
   pipeFree: '더 이은 것으로 치는 블록 수', blkCut: '보스 블록 지속 감소', shots: '추가 탄', shotMul: '추가 탄 피해', splash: '폭발', lanes: '레인', knock: '밀치기', closePct: '근접 피해', pierce: '관통', pk: '관통 뒤 피해',
   third: '3번째 발사', lens: '집광', areaPct: '피해 범위', cluster: '소형 폭발 수', clusterD: '소형 폭발 피해', pool: '화염 지대', chain: '연쇄', stun: '기절 확률', chainGrow: '연쇄 증가',
   deathBoom: '처치 폭발', split: '분열 탄 수', splitD: '분열 탄 피해', freeze: '얼림 확률', orbit: '궤도 포격', shrap: '파편 수', multi: '첫 표적 수', multiD: '추가 연쇄 피해',
-  vuln: '취약', vulnT: '취약 시간', through: '관통 저격', twin: '이중 저격', aVuln: '부식 겹 세기', aRange: '웅덩이 범위', aSlow: '웅덩이 둔화', aMulti: '웅덩이 수',
+  vuln: '취약', vulnT: '취약 시간', through: '관통 저격', twin: '이중 저격', aVuln: '부식 겹 세기', aSlow: '산에 맞은 적 둔화', aMulti: '산성 방울 수',
   dmgRed: '받는 피해 감소(장갑)', turret: '포탑', shock: '충격 방벽', fence: '울타리', wave: '빙결 간격', bomb: '폭격 문턱', bombCd: '폭격 간격', vein: '이음당 공격력',
 };
 const ITEMS = [];   // {kind: 'p'|'a', id, D, base, rules}
@@ -183,10 +183,10 @@ function capSec() {
     const over = m.sum > c.cap + 1e-9;
     h += `<tr><td><b>${esc(c.txt)}</b></td><td>${esc(c.how)}</td><td class="${over ? 'hi' : ''}"><b>${Math.round(m.sum * 100)}%</b>${over ? ` <span>(${Math.round((m.sum - c.cap) * 100)}%p 버려짐)</span>` : ''}<small>${esc([c.base ? '' : wn(m.t), parts, augs].filter(Boolean).join(' · '))}</small></td></tr>`;
   }
-  // 사거리: 무기 사거리 x (1 + 합) 이 전장 끝(1)을 넘으면 사거리는 더 안 늘고 범위(폭발·파동·웅덩이·연쇄 거리)만 늘어남
+  // 사거리: 무기 사거리 x (1 + 합) 이 전장 끝(1)을 넘으면 사거리는 더 안 늘고 범위(폭발·파동·튀는 산·연쇄 거리)만 늘어남
   const rw = WEAPON_IDS.filter((t) => WEAPONS[t].range > 0 && WEAPONS[t].range < 1).map((t) => `${wn(t)} +${Math.round((1 / WEAPONS[t].range - 1) * 100)}%`);
   const r1 = WEAPON_IDS.filter((t) => WEAPONS[t].range >= 1).map(wn);
-  h += `<tr><td><b>사거리</b></td><td>더함. 전장 끝까지만 닿음. 넘친 몫은 사거리에는 버려지고 피해 범위(폭발·파동·웅덩이·연쇄 거리)에만 듦</td><td>사거리가 끝에 닿는 합: ${esc(rw.join(', '))}<small>${esc(r1.join('·'))}는 처음부터 끝까지 닿아 사거리 몫은 0</small></td></tr>`;
+  h += `<tr><td><b>사거리</b></td><td>더함. 전장 끝까지만 닿음. 넘친 몫은 사거리에는 버려지고 피해 범위(폭발·파동·튀는 산·연쇄 거리)에만 듦</td><td>사거리가 끝에 닿는 합: ${esc(rw.join(', '))}<small>${esc(r1.join('·'))}는 처음부터 끝까지 닿아 사거리 몫은 0</small></td></tr>`;
   h += '<tr><td><b>레인</b></td><td>더함. 모든 레인이면 끝</td><td><small>유도탄·광각 산탄·광역 방전</small></td></tr>';
   h += '<tr><td><b>하한</b></td><td>공격력 합 −80%, 공격 속도 합 −60%, 사거리·피해 범위 합 −60% 아래로 안 내려감</td><td><small>천칭으로만 깎임. 거래형 파츠의 깎임은 이 합에 섞지 않고 따로 곱함</small></td></tr>';
   h += '</table>';
@@ -216,7 +216,7 @@ const STATUS = [
   ['기절·얼림', '같은 칸을 씀. 남은 시간 중 긴 것 하나(겹쳐서 늘지 않음). 보스는 안 걸림(냉동 광선·빙결 파동은 보스에게 40% 둔화)', '감전, 충격 마비, 냉동 광선, 빙결 파동, 묵직한 탄, 구전 폭발'],
   ['기절 확률', '맞을 때마다 따로 굴림. 한 무기에 둘이 모이지 않음', '감전, 충격 마비'],
   ['취약', '무기마다 따로 시간을 재고 더함(같은 무기는 센 값 하나)', '표식, 약화(역장)'],
-  ['부식 겹', '산성 웅덩이 안에서 쌓임(최대 5겹). 애시드가 여럿이어도 겹은 하나. 취약과는 곱함', '애시드, 부식액'],
+  ['부식 겹', '산성 방울에 맞으면 쌓임(최대 5겹). 애시드가 여럿이어도 겹은 하나. 취약과는 곱함', '애시드, 부식액'],
   ['밀치기', '맞을 때마다 세기만큼 밀림(합). 보스 제외', '충격탄, 파동 밀치기, 슬러그탄, 충격파'],
 ];
 function statusSec() {

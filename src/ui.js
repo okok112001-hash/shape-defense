@@ -278,7 +278,7 @@ const Snd = (function () {
     nick: [50, () => { const k = 0.9 + 0.2 * Math.random(), u = nickN++ % 2; slash(0.12, 0.25, (u ? 8800 : 3600) * k, (u ? 6900 : 8400) * k, (u ? 3300 : 5200) * k, 1.4, 0.014); if (nickN % 3 === 0) ring([4700 * k, 7100 * k], 0.11, 0.007, 0.01); }],   // 연참·난도질: 오르내리며 이어지는 "샤샤샥"
     shift: [300, () => { slash(0.2, 0.4, 9000, 6200, 2600, 0.9, 0.006); ring([2489, 3951, 5920], 0.6, 0.02, 0.01); tone('sine', 112, 44, 0.46, 0.2, 0.05); swell('noise', 0, 0, 0.12, 0.07, 300, 700); }],   // 어긋나기: 크게 가르고, 전장이 묵직하게 밀림 (T77-그림)
     hackend: [200, () => { slash(0.2, 0.52, 10000, 7000, 2400, 0.9, 0.006); slash(0.34, 0.2, 6000, 4200, 2000, 0.8, 0.05, 0.03); ring([2637, 4186, 6100, 8300], 0.7, 0.026, 0.01); }],   // 난도질의 끝: 길게 한 번 가르고 쇳소리가 남음
-    splat: [90, () => { hiss(0.13, 0.06, 900, 1, 'lowpass'); tone('sine', 260, 120, 0.1, 0.035); }],          // 웅덩이에 철퍽
+    splat: [90, () => { hiss(0.13, 0.06, 900, 1, 'lowpass'); tone('sine', 260, 120, 0.1, 0.035); }],          // 산성 방울이 철퍽
     boom: [90, () => { hiss(0.28, 0.2, 500, 0.6); tone('sine', 90, 40, 0.25, 0.17); }],
     nuke: [160, () => { tone('sine', 120, 26, 0.95, 0.26); hiss(0.8, 0.24, 360, 0.5); tone('triangle', 64, 30, 0.7, 0.1, 0.04); hiss(0.12, 0.08, 2600, 1, 'highpass'); }],   // 핵탄두: 낮고 긴 굉음
     rain: [600, () => { hiss(1.4, 0.06, 5200, 0.6, 'highpass'); hiss(1.2, 0.05, 900, 0.8, 'bandpass', 0.1); }],                              // 산성비: 쏴아 하는 빗소리
@@ -2694,8 +2694,8 @@ const SK_BRD = {
   'tesla:떠돌이 번개': '천천히 떠가는 번개 구체를 띄웁니다. 번개와 쓰러진 적을 받아먹으며 자랍니다.',
   'rail:표적': '한 적을 고정해 쓰러질 때까지 노립니다. 맞을수록 그 적은 모든 무기에게 약해집니다.',
   'rail:연쇄 처치': '처치하고 남은 피해가 다음 적에게 넘어갑니다. 잡을수록 다음 저격이 빨라집니다.',
-  'acid:녹아내림': '부식을 더 독하게 만듭니다. 약해진 적은 웅덩이에서 녹고, 튼튼한 적에게는 왕수를 뿌립니다.',
-  'acid:살아 있는 산': '웅덩이에서 점액 덩이가 나와 적에게 달라붙습니다. 불어난 덩이가 모이면 대왕 점액이 됩니다.',
+  'acid:녹아내림': '부식을 더 독하게 만듭니다. 부식된 적은 약해지면 녹고, 튼튼한 적에게는 왕수를 뿌립니다.',
+  'acid:살아 있는 산': '방울에서 점액 덩이가 나와 적에게 달라붙습니다. 불어난 덩이가 모이면 대왕 점액이 됩니다.',
   'blade:발도': '힘을 모아 길게 한 번 벱니다. 한 선에 무리를 꿰고, 약해진 적은 두 동강 냅니다.',
   'blade:난무': '한 적을 쉬지 않고 잘게 벱니다. 그림자 칼이 맞은편에서 함께 벱니다.',
   'drone:편대': '날쌘 드론 여럿이 저마다 적을 쫓습니다. 한 적을 둘러싸거나, 지원 드론을 불러 함께 쏩니다.',
@@ -3261,7 +3261,7 @@ function themeHtml() {                      // 화면 테마 창 (모서리의 �
 }
 /* ---------- 도움말 (그림 위주) ---------- */
 // 무기마다 6~10자 역할 한 줄
-const ROLE_LINE = { blaster: '정면 단일 연사', shotgun: '근거리 3레인 산탄', laser: '일직선 관통', pulse: '주변 범위 타격', mortar: '폭발탄 범위 공격', tesla: '적 사이 연쇄 번개', rail: '최강 적 저격', acid: '웅덩이 지속 약화', blade: '여럿을 꿰는 선 베기', drone: '쫓아가는 사격', cloud: '떠다니는 비구름' };
+const ROLE_LINE = { blaster: '정면 단일 연사', shotgun: '근거리 3레인 산탄', laser: '일직선 관통', pulse: '주변 범위 타격', mortar: '폭발탄 범위 공격', tesla: '적 사이 연쇄 번개', rail: '최강 적 저격', acid: '튼튼한 적 약화', blade: '여럿을 꿰는 선 베기', drone: '쫓아가는 사격', cloud: '떠다니는 비구름' };
 const HARR = `<svg class="harr" viewBox="0 0 24 24" width="18" height="18" ${SVG_ATTR}><path d="M4 12h15M14 7l5 5-5 5"/></svg>`;
 const HSWAP = `<svg class="harr" viewBox="0 0 24 24" width="20" height="20" ${SVG_ATTR}><path d="M3 9h17M16 5l4 4-4 4M21 16H4M8 12l-4 4 4 4"/></svg>`;
 const hbox = (inner, cls) => `<span class="hbox${cls ? ' ' + cls : ''}">${inner}</span>`;
@@ -3412,7 +3412,7 @@ function wRangeSvg(t, k = 2, ws = null) {
     case 'mortar': fx = ln(`M50 ${B}Q57 52 69 81`, 1.4, 0.75, '2.5 3') + `<circle cx="70" cy="84" r="${d.blast / 5}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"/>` + en(70, 84) + en(77, 91) + en(30, 52) + en(50, 28); break;
     case 'tesla': fx = ln(`M50 ${B}L47 95L53 90L50 82`, 1.5, 0.9) + (inF(32) ? ln('M50 82L44 78L40 70L32 66', 1.4, 0.8) : '') + ln('M50 82L58 74L61 66L68 60', 1.4, 0.8) + en(50, 82) + en(32, 66) + en(68, 60); break;
     case 'rail': fx = ln(`M50 ${B}L58 30`, 1.2, 0.95) + `<circle cx="58" cy="30" r="9.5" fill="none" stroke="${c}" stroke-width="1.1" stroke-opacity=".8"/>` + ln('M58 18v5M58 37v5M46 30h5M65 30h5', 1.1, 0.8) + en(30, 82) + en(72, 70) + en(28, 44) + en(58, 30, 12, 'heavy'); break;
-    case 'acid': fx = [[27, 62, 11, 5], [67, 36, 10, 4.5], [55, 84, 12, 5]].filter(([x]) => inF(x)).map(([x, y, rx, ry]) => ln(`M50 ${B}Q${(50 + x) / 2 - 8} ${(B + y) / 2 - 14} ${x} ${y - 2}`, 1, 0.45, '1.5 3') + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`).join('') + en(27, 61) + en(55, 83) + en(76, 66); break;
+    case 'acid': fx = ln(`M50 ${B}Q34 44 63 51`, 1.4, 0.75, '2.5 3') + `<circle cx="63" cy="54" r="${d.blast / 5}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"/>` + ln('M56 50Q53 44 50 47M69 60Q74 58 75 63', 1.2, 0.8) + en(63, 54, 12, 'heavy') + en(49, 50) + en(76, 67) + en(30, 78); break;
     case 'blade': fx = [2.6, 1].map((w, i) => `<path d="M22 88.500L${50.5 + w * 0.48} ${73 + w * 0.88}L79 57.500L${50.5 - w * 0.48} ${73 - w * 0.88}Z" fill="${c}" fill-opacity="${i ? 0.95 : 0.3}"/>`).join('') + en(33, 82) + en(50, 73) + en(68, 63) + en(32, 52); break;
     case 'drone': fx = ln(`M50 ${B}C50 84 58 80 70 77`, 1.3, 0.6, '2.5 3') + ln('M75 65L79 53', 1.5, 0.95) + `<g transform="translate(63 63)">${icon(t, 19)}</g>` + en(81, 47) + en(30, 40) + en(52, 33); break;
     case 'cloud': { const w = d.blast / 5, x = 62, y = 38, h = w * C.CLD.len; fx = `<path d="M${x - w} ${y}V${y + h - 4}Q${x} ${y + h + 4} ${x + w} ${y + h - 4}V${y}Z" fill="${c}" fill-opacity=".2"/>` + ln([-9, -4.5, 0, 4.5, 9].map((q, i) => `M${x + q + 1} ${y + 7 + i % 2 * 4}l-1.500 4M${x + q} ${y + 17 + i % 3 * 2}l-1.500 4`).join(''), 1.1, 0.85)
@@ -3424,7 +3424,7 @@ function wRangeSvg(t, k = 2, ws = null) {
   return `<svg class="hrng" viewBox="-1 -1 102 ${FH + 22}" width="102" height="${FH + 22}" aria-hidden="true">${s}</svg>`;
 }
 // 무기마다 다르게 듣는 것: 파츠 설명에는 적지 않고 여기에만 (사용자 2026-12-23)
-const HW_NOTE = { acid: '냉각탄은 웅덩이 안의 적을 얼립니다.', rail: '관통 탄심을 달면 표적 뒤의 적까지 일직선으로 뚫습니다.' };
+const HW_NOTE = { rail: '관통 탄심을 달면 표적 뒤의 적까지 일직선으로 뚫습니다.' };
 function helpWCard(t) {
   const d = C.WEAPONS[t], fit = Object.keys(C.PART_FIT).filter(id => C.partFits(id, t));
   const chip = (ic, n) => `<span class="hpc">${ic}<span>${n}</span></span>`;
@@ -3524,7 +3524,7 @@ function helpHtml() {
 // 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 사거리 그림, 설명, 다섯 가지 능력 막대
 const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '산탄을 흩뿌림', laser: '한 줄의 적을 꿰뚫음', pulse: '파동으로 여럿을 한꺼번에', mortar: '뭉친 적에게 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '선 하나로 여럿을 벰', drone: '드론이 적을 쫓아가 쏨', cloud: '적이 많은 쪽으로 떠가며 비를 뿌림' };
 // 이 창의 설명: 사거리는 그림과 막대가 맡으므로 글에 적지 않는다 (사용자 2026-12-23. 도움말은 core desc 그대로). 두 줄 안에 들어가게 짧게
-const PICK_DESC = { blaster: '가장 가까운 적 하나에게 탄환을 빠르게 연사', shotgun: '산탄을 세 갈래로 쏴 레인마다 하나씩 맞힘', laser: '한 줄로 오는 적들을 한 번에 관통', pulse: '파동으로 한꺼번에 타격. 적이 적으면 피해가 몰림', mortar: '기지에 가까운 적부터 폭발탄으로 둘레까지 타격', tesla: '가까운 적을 때리고 주변 2마리에게 연쇄', rail: '체력이 가장 많은 적을 골라 크게 한 방', acid: '웅덩이에 오래 있는 적일수록 받는 피해 증가', blade: '적이 가장 많이 걸리는 쪽으로 선을 그어 벰', drone: '떠오른 드론이 기지에 가까운 적을 쫓아가 쏨', cloud: '구름이 적이 많은 쪽으로 떠가며 비를 뿌림' };
+const PICK_DESC = { blaster: '가장 가까운 적 하나에게 탄환을 빠르게 연사', shotgun: '산탄을 세 갈래로 쏴 레인마다 하나씩 맞힘', laser: '한 줄로 오는 적들을 한 번에 관통', pulse: '파동으로 한꺼번에 타격. 적이 적으면 피해가 몰림', mortar: '기지에 가까운 적부터 폭발탄으로 둘레까지 타격', tesla: '가까운 적을 때리고 주변 2마리에게 연쇄', rail: '체력이 가장 많은 적을 골라 크게 한 방', acid: '튼튼한 적에게 산성 방울. 맞을수록 받는 피해 증가', blade: '적이 가장 많이 걸리는 쪽으로 선을 그어 벰', drone: '떠오른 드론이 기지에 가까운 적을 쫓아가 쏨', cloud: '구름이 적이 많은 쪽으로 떠가며 비를 뿌림' };
 /* 능력 막대 (0~5칸): 무기의 느낌만 대략. 손으로 적지 않고 core 의 기본 수치에서 계산해 밸런스를 바꾸면 따라간다 (지원만 표)
    공격력 = 한 번 맞을 때의 피해(로그, 펄스는 적 3명에게 몰린 값), 공격 속도 = 1/간격(로그), 사거리 = 가운데 칸에서 전장의 얼마를 노리나(넓이의 제곱근), 다수 공격 = 공격 한 번에 맞는 적 수(로그), 지원 = 다른 무기를 돕는 힘 */
 const PICK_SUP = { acid: 5 };
@@ -9016,24 +9016,49 @@ function drawPuffs() {
     }
   }
 }
+// 산성 방울 (T82j): 가는 쪽으로 볼록한 물방울과 뒤따르는 작은 방울 둘
+function drawAcidDrop(s, x, y) {
+  const col = seenCol(s.st.color), L = VX.light, k = s.st.evo ? 1.2 : 1, at = (p) => [s.x0 + (s.tx - s.x0) * p, s.y0 + (s.ty - s.y0) * p - Math.sin(p * Math.PI) * 52];
+  ctx.beginPath();
+  for (const [d, r] of [[0.1, 2.6], [0.18, 1.7]]) if (s.p > d) { const q = at(s.p - d); ctx.moveTo(q[0] + r * k, q[1]); ctx.arc(q[0], q[1], r * k, 0, TAU); }
+  ctx.fillStyle = rgba(col, 0.6); ctx.fill();
+  const q = at(Math.max(0, s.p - 0.03)), n = at(s.p + 0.01), a = Math.atan2(n[1] - q[1], n[0] - q[0]), r = 6.5 * k;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(-r * 2.1, 0); ctx.quadraticCurveTo(-r * 0.7, -r * 0.8, 0, -r); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-r * 0.7, r * 0.8, -r * 2.1, 0); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = VX.mix(col, L ? -0.35 : -0.45); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.35, r * 0.28, 0, TAU); ctx.fill();
+}
+// 산성 방울이 맞는 순간 (T82j): 맞은 적에서 산이 왕관처럼 튀고, 곁의 적 하나하나로 작은 방울이 날아가 터진다. 옅은 원 = 튀는 넓이
+function drawAcidHit(f, p) {
+  const col = seenCol(f.c), L = VX.light, q = 1 - p, dk = VX.mix(col, L ? -0.25 : -0.3), sd = VX.ui(f).sd * 31, e = VX.ease(q, 2), h = Math.max(9, Math.min(26, f.hit || 10));
+  ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.55 + 0.45 * e), 0, TAU); ctx.fillStyle = rgba(col, (L ? 0.2 : 0.16) * p); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, 0.5 * p); ctx.stroke();
+  ctx.beginPath(); ctx.arc(f.x, f.y, h * (0.7 + 0.75 * e), 0, TAU); ctx.lineWidth = 3.4 * p + 0.4; ctx.strokeStyle = rgba(col, 0.9 * p); ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) {               // 왕관: 위로 솟았다 떨어지는 방울
+    const a = -Math.PI * (0.08 + 0.84 * (i + 0.5 * hash(sd + i)) / 6.5), d = (h + 11 + 9 * hash(sd + i * 2.3)) * e, bx = f.x + Math.cos(a) * d, by = f.y + Math.sin(a) * d * 0.85 + 26 * q * q, br = (2.7 - 0.9 * hash(sd + i * 3.1)) * (0.35 + 0.65 * p);
+    ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU);
+  }
+  ctx.fillStyle = rgba(dk, 0.95 * Math.min(1, p * 2)); ctx.fill();
+  if (!f.to || !f.to.length) return;
+  const w = Math.min(1, q / 0.45), g = q > 0.45 ? (q - 0.45) / 0.55 : 0;   // 곁의 적으로: 앞의 절반은 날아가고 뒤의 절반은 터진 자국
+  ctx.beginPath();
+  for (const [x, y] of f.to) {
+    if (!g) { for (const b of [0, 0.22]) { const v = Math.max(0, w - b), bx = f.x + (x - f.x) * v, by = f.y + (y - f.y) * v - Math.sin(v * Math.PI) * 13, br = b ? 1.8 : 3; ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU); } }
+    else for (let i = 0; i < 4; i++) { const a = i * 1.571 + sd, d = 4 + 9 * VX.ease(g, 2), br = 2 * (1 - g) + 0.2; ctx.moveTo(x + Math.cos(a) * d + br, y + Math.sin(a) * d); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, br, 0, TAU); }
+  }
+  ctx.fillStyle = rgba(dk, 0.95); ctx.fill();
+}
 function drawShells() {
   const S = C.S, L = VX.light;
   stepPuffs(); drawPuffs();
   for (const s of S.shells) {
     if (s.dead || s.ws) continue;   // 왕수 (연출은 fx 'ws')
     const x = s.x0 + (s.tx - s.x0) * s.p, gy = s.y0 + (s.ty - s.y0) * s.p, hgt = Math.sin(s.p * Math.PI);
-    const y = gy - hgt * (s.acid ? 60 : 70), big = s.nuke || s.tn ? 1 : 0;
+    const y = gy - hgt * (s.acid ? 52 : 70), big = s.nuke || s.tn ? 1 : 0;
     ctx.beginPath(); ctx.ellipse(x, gy, (big ? 15 : 9) - 3 * hgt, ((big ? 15 : 9) - 3 * hgt) * 0.5, 0, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(30,30,40,${0.16 + 0.12 * (1 - hgt)})`; ctx.fill();   // 땅 위를 따라가는 그림자
-    if (s.acid) {                           // 산성 덩어리와 떨어질 자리
-      const pr = 75 * (1 + s.st.aRange + s.st.areaPct);
-      ctx.beginPath(); ctx.arc(s.tx, s.ty, pr * (0.5 + 0.5 * s.p), 0, Math.PI * 2); ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(s.st.color, 0.55); ctx.stroke(); ctx.setLineDash([]);
-      const sk = s.st.evo ? 1.2 : 1;
-      ctx.beginPath(); ctx.arc(x, y, 7 * sk, 0, Math.PI * 2); ctx.fillStyle = s.st.color; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(s.st.color, s.st.evo ? 0.8 : 0.5); ctx.beginPath(); ctx.arc(x, y, 10.5 * sk, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - 2.2, y - 2.4, 2, 0, Math.PI * 2); ctx.fill();
-      continue;
-    }
+    if (s.acid) { drawAcidDrop(s, x, y); continue; }
     const col = seenCol(s.st.color);
     if (big) { drawNukeShell(s, x, y, col); continue; }
     const sz = 7 * (s.st.evo ? 1.2 : 1);
@@ -10771,7 +10796,7 @@ function drawBlob(b, top) {
     ctx.restore();
   }
 }
-// 덩이가 솟음(blobup): 웅덩이에 납작한 물결이 번지고 방울 몇 개가 튄다. 대왕으로 합쳐짐(blobk): 세 갈래 점액이 가운데로 빨려 들어 출렁이고 위에서 작은 빛이 반짝인다
+// 덩이가 솟음(blobup): 바닥에 납작한 물결이 번지고 방울 몇 개가 튄다. 대왕으로 합쳐짐(blobk): 세 갈래 점액이 가운데로 빨려 들어 출렁이고 위에서 작은 빛이 반짝인다
 function drawBlobFx(f) {
   const u = VX.ui(f), q = 1 - f.t / f.d, L = VX.light, col = C.WEAPONS.acid.color, dc = L ? VX.mix(col, -0.42) : col, sd = u.sd * 29;
   if (f.k === 'blobup') {
@@ -10847,16 +10872,11 @@ function drawDsvBurst(f) {
   }
   if (st) { ctx.fillStyle = rgba(dc, 0.95); ctx.fill(); }
 }
-// 용해 직전: 용해 무기의 웅덩이 안에서 체력이 문턱의 2배 아래로 내려온 적은 녹기 시작한다 (문턱에 가까울수록 많이 녹는다. 문턱이 크면 일찍부터). 0~1
+// 용해 직전: 부식이 쌓인 적의 체력이 용해 문턱 d 의 2배 아래로 내려오면 녹기 시작한다 (문턱에 가까울수록 많이). 0~1
 let meltCol = '';
-function meltOf(e, list) {
-  const hp = e.hp / e.maxHp; let m = 0;
-  for (const p of list) {
-    const d = p.st.dsv; if (hp > 2 * d) continue;
-    const dx = e.x - p.x, dy = e.y - p.y, rr = p.r + e.r * 0.5; if (dx * dx + dy * dy > rr * rr) continue;
-    const v = Math.min(1, (2 * d - hp) / d); if (v > m) { m = v; meltCol = p.c; }
-  }
-  return m;
+function meltOf(e, d) {
+  const hp = e.hp / e.maxHp; if (!(e.cor > 0) || hp > 2 * d) return 0;
+  meltCol = C.WEAPONS.acid.color; return Math.min(1, (2 * d - hp) / d);
 }
 // 녹는 적: 몸이 바닥 쪽으로 처지고, 밑에서 산이 방울져 흘러내려 떨어지며, 몸에서 거품이 오른다
 function drawMelting(e, m) {
@@ -10881,39 +10901,6 @@ function drawMelting(e, m) {
     ctx.moveTo(bx + br, bY); ctx.arc(bx, bY, br, 0, TAU);
   }
   ctx.stroke();
-}
-// 산성 웅덩이: 일렁이는 웅덩이와 거품. 용해를 찍은 무기의 웅덩이는 끓어오른다 (용해 단계에 비례해 거품이 많고 빠르고, 터지며 작은 고리를 남긴다).
-// 연쇄 용해의 웅덩이(fl)는 폭발 자리에서 흘러나오듯 손가락처럼 뻗으며 번진다
-const PPX = new Float32Array(14), PPY = new Float32Array(14);
-function drawAcidPool(p, nowT) {
-  const al = Math.min(1, p.t / 0.6), wob = RM.matches ? 0 : 1, b = p.st.dsv ? Math.min(1, p.st.dsv / 0.15) : 0, L = VX.light;
-  let rs = 1, fl = 0;
-  if (p.fl && p.d) { const g = VX.ease(Math.min(1, (p.d - p.t) / 0.5), 2); rs = 0.22 + 0.78 * g; fl = 1 - g; }
-  const R = p.r * rs, ts = nowT / (320 - 140 * b), amp = 0.05 + 0.03 * b, n = 14;
-  for (let k = 0; k < n; k++) {               // 가장자리 점들 (번지는 중에는 손가락처럼 고르지 않게)
-    const a = k * TAU / n, rr = R * (1 + wob * amp * Math.sin(ts + k * 1.9 + p.sd * 9) + fl * 0.34 * (hash(p.sd * 40 + k * 1.7) - 0.4));
-    PPX[k] = p.x + Math.cos(a) * rr; PPY[k] = p.y + Math.sin(a) * rr;
-  }
-  ctx.beginPath(); ctx.moveTo((PPX[n - 1] + PPX[0]) / 2, (PPY[n - 1] + PPY[0]) / 2);   // 이웃 점의 가운데를 잇는 곡선 (각지지 않게)
-  for (let k = 0; k < n; k++) { const j = (k + 1) % n; ctx.quadraticCurveTo(PPX[k], PPY[k], (PPX[k] + PPX[j]) / 2, (PPY[k] + PPY[j]) / 2); }
-  ctx.closePath(); ctx.fillStyle = rgba(p.c, (0.26 + 0.06 * b) * al); ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = rgba(p.c, 0.75 * al); ctx.stroke();
-  ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.62, 0, TAU); ctx.fillStyle = rgba(L && b ? VX.mix(p.c, -0.15) : p.c, (0.14 + 0.12 * b) * al); ctx.fill();
-  const nb = 6 + Math.round(10 * b); ctx.beginPath();
-  let pop = null;
-  for (let k = 0; k < nb; k++) {
-    const boil = k >= 6, per = boil ? 480 + 260 * hash(p.sd * 20 + k) : 1100, ph = (nowT / per + k * 0.17 + p.sd) % 1;
-    const a = hash(p.sd * 50 + k * 7.3) * TAU, d = Math.sqrt(hash(p.sd * 30 + k * 2.9)) * R * 0.8;
-    const bx = p.x + Math.cos(a) * d, by = p.y + Math.sin(a) * d * 0.9 - ph * (boil ? 3 : 5), br = boil ? 1.2 + 3.6 * ph : 2 + 5 * ph;
-    if (boil && ph > 0.86) { (pop || (pop = [])).push(bx, by, br * (1 + (ph - 0.86) * 9)); continue; }   // 터지는 거품
-    ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU);
-  }
-  ctx.fillStyle = rgba(p.c, 0.3 * al); ctx.fill();
-  ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(p.c, 0.9 * al); ctx.stroke();
-  if (pop) {
-    ctx.beginPath(); for (let i = 0; i < pop.length; i += 3) { ctx.moveTo(pop[i] + pop[i + 2], pop[i + 1]); ctx.arc(pop[i], pop[i + 1], pop[i + 2], 0, TAU); }
-    ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(p.c, -0.25) : VX.hot(p.c), 0.6 * al); ctx.stroke();
-  }
 }
 /* ---------- 스나이퍼: 저격선, 넘어가는 피해, 점사, 연속 사냥, 조준 레이저 (고정, 표식 이전, 균열) ---------- */
 // 저격선: 굵고 밝은 선이 서서히 사라지고 가는 흔적이 잠깐 남는다. 포구에 반동 표시. ri: 넘어가는 피해 (가늘고, 넘어간 자리에 불티)
@@ -11828,17 +11815,7 @@ function drawFx(f, H) {
       ctx.beginPath(); ctx.arc(f.x, f.y, r * 0.55, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(f.c, 0.5 * p); ctx.stroke();
       break;
     }
-    case 'splat': {                         // 산성액이 터지는 순간
-      const q = 1 - p, r = f.r * (0.3 + 0.7 * Math.sqrt(q));
-      ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2); ctx.fillStyle = rgba(f.c, 0.28 * p); ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = rgba(f.c, 0.85 * p); ctx.stroke();
-      ctx.fillStyle = rgba(f.c, 0.9 * p);
-      for (let k = 0; k < 8; k++) {
-        const a = k * 0.785 + f.x, d = f.r * 0.9 * Math.sqrt(q) * (0.7 + 0.3 * ((k * 0.618) % 1));
-        ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d - Math.sin(q * Math.PI) * 14, 3.5 * p + 1, 0, Math.PI * 2); ctx.fill();
-      }
-      break;
-    }
+    case 'splat': drawAcidHit(f, p); break;   // 산성 방울이 맞는 순간 (T82j)
     case 'spray': {                         // 산성 분사: 부채꼴과 흩어지는 방울
       const q = 1 - p, ang = (f.a || 0) * 1.15, sx = f.x, sy = f.y;
       const ex = sx + Math.sin(ang) * f.len, ey = sy - Math.cos(ang) * f.len, hw = 14 + 22 * q;
@@ -12382,7 +12359,6 @@ function drawAll() {
   drawGoldAmb(S, H, performance.now());      // 황금체가 있는 동안 전장의 금빛 (웅덩이와 적 아래에)
   for (const p of S.pools) {
     if (p.kind) { drawKindPool(p, nowT, H); continue; }
-    if (p.acid) { drawAcidPool(p, nowT); continue; }   // 산성 웅덩이
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fillStyle = p.c ? rgba(p.c, 0.1 + 0.12 * Math.min(1, p.t)) : `rgba(255,140,60,${0.1 + 0.12 * Math.min(1, p.t)})`; ctx.fill();
     ctx.strokeStyle = p.c ? rgba(p.c, 0.55) : 'rgba(255,160,80,.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]);
@@ -12422,13 +12398,13 @@ function drawAll() {
   for (const e of S.enemies) if (e.type === 'charge' && !e.dead) drawCharge(e, H, nowW);   // 돌격체: 예고 레인과 돌진 잔상 (몸 아래에)
   for (let k = 0; k < C.LANES; k++) { const w = S.slots[k]; if (w && w.type === 'drone' && w.dr) drawTract(w, k); }   // 견인 광선 (적 아래에)
   if (S.crate) crateShadow(S.crate.x, S.crate.y, crateAlt(S.crate, nowW, crSd(S.crate.id))[0], 1);   // 날거나 떨어지는 보급 상자의 그림자 (떨어질 자리)
-  let dsvP = null;                           // 용해를 찍은 무기의 웅덩이 (녹기 시작하는 적)
-  for (const p of S.pools) if (p.acid && p.st.dsv && p.r >= 1) (dsvP || (dsvP = [])).push(p);
+  let dsvD = 0;                              // 용해 문턱 (녹기 시작하는 적)
+  for (const w of S.slots) if (w && w.type === 'acid' && w.evo) dsvD = Math.max(dsvD, C.stats(w).dsv);
   if (blCut.size) for (const [e, o] of blCut) if (e.dead || S.t > o.t + BLV.slip || o.t > S.t + 1) blCut.delete(e);
   for (const e of S.enemies) {
     const ct = blCut.size ? blCut.get(e) : null;   // 칼에 베인 몸 (T77-그림)
     const lg = S.fa && S.t - (e.hdT == null ? -9 : e.hdT) < 0.05 ? scareLunge(e) : 0; if (lg) ctx.translate(0, lg);   // 허수아비를 때리는 적 (T68e)
-    const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvP && !e.boss && !e.dead ? meltOf(e, dsvP) : 0;
+    const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvD && !e.boss && !e.dead ? meltOf(e, dsvD) : 0;
     if (age < 0.3) {                         // 보스 등장: 작게 시작해 살짝 넘쳤다가 제 크기로 (보이는 효과만)
       const u = age / 0.3, k = Math.max(0.05, 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2));
       ctx.save(); ctx.translate(e.x, e.y); ctx.scale(k, k); ctx.translate(-e.x, -e.y); drawEnemy(e); ctx.restore();
