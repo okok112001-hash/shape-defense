@@ -1157,7 +1157,6 @@ b { font-weight: 600; }
   box-shadow: 0 0 9px 1px color-mix(in srgb, var(--wc) 70%, transparent), inset 0 0 9px color-mix(in srgb, var(--wc) 42%, transparent);
   animation: evbreath 4.4s var(--eb, 0s) ease-in-out infinite alternate; }
 @keyframes evbreath { to { opacity: .55; } }
-.slot.heat { border-color: color-mix(in srgb, #ff5a2a calc(var(--heat) * 100%), var(--wc, var(--line))); box-shadow: 0 0 calc(4px + 14px * var(--heat)) calc(1px + 2px * var(--heat)) rgba(255, 80, 40, calc(.25 + .5 * var(--heat))); background: color-mix(in srgb, #ff5a2a calc(var(--heat) * 28%), transparent); }
 .slot.evo .lv { color: var(--wc); text-shadow: 0 0 5px color-mix(in srgb, var(--wc) 60%, transparent); }
 .evoic { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); }
 .cell.kw.evo { border-color: var(--g3); }

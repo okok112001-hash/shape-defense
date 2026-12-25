@@ -1175,7 +1175,6 @@ b { font-weight: 600; }
   box-shadow: 0 0 9px 1px color-mix(in srgb, var(--wc) 70%, transparent), inset 0 0 9px color-mix(in srgb, var(--wc) 42%, transparent);
   animation: evbreath 4.4s var(--eb, 0s) ease-in-out infinite alternate; }
 @keyframes evbreath { to { opacity: .55; } }
-.slot.heat { border-color: color-mix(in srgb, #ff5a2a calc(var(--heat) * 100%), var(--wc, var(--line))); box-shadow: 0 0 calc(4px + 14px * var(--heat)) calc(1px + 2px * var(--heat)) rgba(255, 80, 40, calc(.25 + .5 * var(--heat))); background: color-mix(in srgb, #ff5a2a calc(var(--heat) * 28%), transparent); }
 .slot.evo .lv { color: var(--wc); text-shadow: 0 0 5px color-mix(in srgb, var(--wc) 60%, transparent); }
 .evoic { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--wc) var(--evo-sh), transparent)); }
 .cell.kw.evo { border-color: var(--g3); }
@@ -3378,13 +3377,16 @@ const pc = (x) => r1(x * 100);   // 0.12 -> 12
 // 난사 (T33e 다시, 사용자 2026-12-10 안 B): 탄띠 SPRAY_ON 초어치를 공격 속도 x BL.spray 로 쏟아붓고 SPRAY_RL 초 동안 쉬며 재장전. 탄띠는 실제로 쏜 시간만큼 준다
 const SPRAY_ON = 1.25, SPRAY_RL = 3.6;
 // 블래스터 나무 (T33e) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
-//   gat: 개틀링 랭크당 공격 속도. spray: 난사 배수. hw·hwB: 열파 초당 피해·초당 화상 (공격력 배수, 재장전 내내 hwTk 초마다), hwR: 열파 길이 (사거리 비), hwA: 반각.
-//   endT·endB·endR: 끝없는 탄띠 처치당 탄띠(초)·탄띠 길이 배수·재장전 시간 배수
-//   pfD: 점착탄 랭크당 터지는 피해 (공격력 배수). pfSp: 파편 확산 랭크당 명. ubM: 유폭 랭크별 피해 배수. mvM: 파편 이동의 터지는 피해 배수
-//   PF_N: 터지는 개수, PF_SR: 확산 반경, PF_CR: 유폭 반경, PF_MR: 이동 반경
-//   T53c1b: sprK: 난사 랭크당 배수 (3랭크가 spray). trN: 예광탄 랭크마다 몇 발에 한 번 (피해는 보통 탄과 같음). lbN·lb: 마지막 탄띠 랭크당 발수·한 발 피해, lbT: 쏟아 내는 시간(초). dpC: 깊이 박힘 랭크당 치명타 확률
-const BL = { sprK: 0.4, trN: [24, 17, 12], lbN: 5, lb: 0.55, lbT: 0.3, dpC: 0.08, gat: 0.07, spray: 5, hw: 0.45, hwB: 0.25, hwTk: 0.15, hwR: 0.5, hwA: 0.55, endT: 0.3, endB: 1.2, endR: 1,
-  pfD: 1.05, pfSp: 2, ubM: [0.035, 0.06, 0.09], mvM: 1.7 };
+//   T82 리메이크 (사용자 2026-12-25). 탄막: 멈춘 탄 → 난사 → 탄우 / 끝없는 탄띠, 기폭: 점착탄 → 유폭 → 묵은 파편 / 파편 이동
+//   hgN: 멈춘 탄 랭크당 쌓이는 수, hgE: 적을 쏠 때 몇 발마다 덤으로 한 발이 걸리나, hgM: 멈춘 탄 한 발 피해 (공격력 배수), hgY·hgDy·hgF: 가장 아래 줄의 높이(기지 위 px)·줄 간격·날아가 걸리는 시간(초)
+//   rnN·rnM: 탄우가 재장전마다 날리는 최소 발 수·한 발 피해. sprK: 난사 랭크당 배수 (3랭크가 spray). endT·endB·endR: 끝없는 탄띠 처치당 탄띠(초)·탄띠 길이 배수·재장전 시간 배수
+//   trN: 예광탄 랭크마다 몇 발에 한 번 (피해는 보통 탄과 같음). lbN·lbX: 마지막 탄띠 랭크당 재장전마다 양옆 레인에 거는 수(레인마다)·레인마다 쌓이는 최대 수, lbT: 거는 시간(초)
+//   pfD: 점착탄 랭크당 터지는 피해 (공격력 배수). pfC·pfCN: 박힌 파편 하나마다 치명타를 맞을 확률 (랭크당, 모든 무기)·세는 파편 수의 상한. pfSp: 유폭 랭크별 파편을 퍼뜨리는 적 수, ubM: 함께 터지는 적의 피해 배수
+//   mvM: 파편 이동의 터지는 피해 배수. odN·odG·odB: 묵은 파편이 터지는 개수·가득 찼을 때 하나하나가 더 세지는 몫(하나일 때 0 부터 고르게)·쓰러져 터질 때 둘레가 받는 몫
+//   dpI·dpC: 깊이 박힘 랭크별 한 적에 다시 박히기까지(초)·랭크당 이 무기의 치명타 확률. bk·bkL·bkN: 후폭풍 랭크당 피해 몫·뻗는 길이·최대 마리 수
+//   PF_N: 터지는 개수, PF_SR: 퍼뜨리는 반경, PF_CR: 함께 터지는 반경, PF_MR: 이동 반경
+const BL = { hgN: 5, hgE: 4, hgM: 1, hgY: 62, hgDy: 19, hgF: 0.16, rnN: 6, rnM: 2, sprK: 0.4, trN: [18, 13, 9], lbN: 2, lbX: 4, lbT: 0.3, spray: 5, endT: 0.3, endB: 1.2, endR: 1,
+  pfD: 1.05, pfC: 0.01, pfCN: 10, pfSp: [1, 2, 3], ubM: [0.035, 0.06, 0.09], mvM: 1.4, odN: 15, odG: 2, odB: 1, dpI: [0.8, 0.5, 0.3], dpC: 0.08, bk: 0.13, bkL: 190, bkN: 6 };
 const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 // 샷건 나무 (T33f, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   slug: 슬러그탄 랭크당 피해 (공격력 배수). hr: 홈런 확률 (슬러그에 맞은 보스 아닌 적)
@@ -3420,11 +3422,15 @@ const PL = { nv: 0.32, nvR: 0.27, echo: 0.16,
 //     맞은 적은 화상 (랭크당 초당 공격력의 nkB, 3초)과 nkSt 초 기절 (보스 제외). sw·swKn: 충격파 랭크당 피해·밀어냄. rx: 원자로 쿨타임 배수
 //   fo·foT·foR·foV: 낙진 초당 피해·시간·반경 (핵 범위 비)·위로 흐르는 빠르기(px/초)
 //   ck·ckL·ckV·ckW: 균열탄 랭크당 피해 (그 포탄 피해 배수)·길이·뻗는 빠르기(px/초)·폭(반). as·asT: 여진 랭크당 피해 (균열 피해 배수)·균열이 다 뻗은 뒤 기다림(초)
-//   eqCd·eq·eqSt: 대지진 간격·피해·기절 (보스 제외, 전장의 모든 적). dlT·dlR·dlM: 지연 신관 늦음(초)·폭발 범위 배수·피해 배수
-//   T53c1b: tnN·tn·tnR: 전술핵 몇 발마다·랭크당 피해 +·폭발 범위 배수 (최대 타격 수 2배). duN·duMx·duT·du: 불발탄 몇 발마다·무기마다 최대 개수·박혀 있는 시간(초)·랭크당 피해
-//   ckS·ckST: 갈라진 땅 랭크당 둔화·금이 남는 시간(초). pl·plN·plR·plKn: 돌기둥 랭크당 피해·개수·반경·밀어 올림
-const MT = { tnN: 5, tn: 0.3, tnR: 1.4, duN: 3, duMx: 6, duT: 30, du: 0.68, ckS: 0.15, ckST: 2.5, pl: 0.06, plN: 3, plR: 38, plKn: 40, nk: 0.15, nkR: 0.1, nkCd: 23, nkB: 0.06, nkSt: 1, sw: 0.3, swKn: 16, rx: 0.48, fo: 1.05, foT: 6, foR: 0.8, foV: 14,
-  ck: 0.08, ckL: 240, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 15, eq: 0.4, eqSt: 1, dlT: 0.6, dlR: 1.35, dlM: 1.25 };
+//   eqCd·eq·eqSt: 대지진 간격·피해·기절 (보스 제외, 전장의 모든 적)
+//   T82e: cmT·cmD·cmR: 임계 질량 다 쌓이는 시간(초)·그때 피해 +·폭발 범위 +. tnK·tn·tnR: 전술핵 핵탄두 뒤 랭크당 발 수·피해 배수·폭발 범위 배수 (최대 타격 수 2배)
+//     lkT·lk·lkN·lkMx·lkR: 이어진 금 랭크당 남는 시간(초)·함께 솟구칠 때 피해 (균열 피해 배수)·그때 최대 타격 수 배수·무기마다 남는 금의 최대 수·닿은 것으로 보는 거리
+//     dlL·dlV·dlW·dlG: 지연 신관 땅속으로 가는 거리·빠르기(px/초)·가르는 폭(반)·가르는 피해 (포탄 피해 배수). dlR·dlM: 끝에서 터질 때 폭발 범위 배수·피해 배수
+//   T53c1b: duN·duMx·duT·du: 불발탄 몇 발마다·무기마다 최대 개수·박혀 있는 시간(초)·랭크당 피해
+//   pl·plN·plR·plKn: 돌기둥 랭크당 피해·개수·반경·밀어 올림
+const MT = { cmT: 6, cmD: 9, cmR: 0.5, tnK: 2, tn: 1.5, tnR: 1.4, duN: 3, duMx: 6, duT: 30, du: 0.68, pl: 0.06, plN: 3, plR: 38, plKn: 40, nk: 0.15, nkR: 0.1, nkCd: 23, nkB: 0.06, nkSt: 1, sw: 0.3, swKn: 16, fo: 1.05, foT: 6, foR: 0.8, foV: 14,
+  ck: 0.08, ckL: 240, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 15, eq: 0.4, eqSt: 1,
+  lkT: 2, lk: 1.5, lkN: 2, lkMx: 5, lkR: 14, dlL: 200, dlV: 320, dlW: 34, dlG: 0.6, dlR: 1.2, dlM: 1 };
 // 스파크 나무 (T33j, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   ch·cd: 연쇄 증폭 랭크당 연쇄 +·넘어갈 때마다 피해 배수 (원래 x0.8). md: 다중 방전 (랭크 = 처음 노리는 적 +, 더한 적의 연쇄 피해 배수). up: 승압 (넘어갈 때마다 피해 배수)
 //   arc: 전류 사슬 랭크당 줄 초당 피해. laT·laW·la: 긴 방전 랭크당 줄 유지(초)·닿는 폭·피해 +.
@@ -3551,18 +3557,19 @@ const NEWSK = {
   wound:    { name: '벌어지는 상처', d: () => `베인 적은 ${BLD.wdT}초 동안 움직인 만큼 피해. 한 레인 폭에 공격력의 ${pc(BLD.wd)}% (밀려난 거리도 포함)`, ap: (s) => { s.wnd = BLD.wd; } },
   bdance:   { name: '칼춤', d: (k) => `공격할 때마다 공격 속도 +${pc(BLD.bd * k)}% (최대 ${BLD.bdN}번 겹침). ${BLD.bdT}초 쉬면 풀림`, ap: (s, k) => { s.bdn = BLD.bd * k; } },
   longtip:  { name: '긴 칼끝', d: (k) => `선이 길어져 둘레의 적도 그 피해의 ${pc(BLD.tp * k)}%를 받음`, ap: (s, k) => { s.tip = BLD.tp * k; } },
-  // 블래스터 (T33e, 사용자와 정함 2026-12-09): 탄막 / 기폭. 수치는 BL 한곳
-  gatling:  { name: '개틀링 포신', d: (k) => `공격 속도 +${pc(BL.gat * k)}%`, ap: (s, k) => { s.gat = k; s.ratePct += BL.gat * k; } },
+  // 블래스터 (T82, 사용자 2026-12-25 리메이크): 탄막 / 기폭. 수치는 BL 한곳
+  hang:     { name: '멈춘 탄', d: (k) => `적이 없을 때 쏜 탄이 기지 앞에 멈춰 닿은 적을 맞힘 (최대 ${BL.hgN * k}발). 적을 쏠 때도 ${BL.hgE}발마다 하나씩 멈춤`, ap: (s, k) => { s.hang = BL.hgN * k; } },
   spray:    { name: '난사', d: (k) => `${SPRAY_ON}초 동안 공격 속도 x${r1(BL.spray - BL.sprK * (3 - k))}로 쏟아붓고, ${SPRAY_RL}초 동안 재장전`, ap: (s, k) => { s.spray = BL.spray - BL.sprK * (3 - k); } },
-  tracer:   { name: '예광탄', d: (k) => `${BL.trN[k - 1]}발마다 레인의 적을 모두 꿰뚫는 예광탄`, ap: (s, k) => { s.trc = BL.trN[k - 1]; } },
-  lastbelt: { name: '마지막 탄띠', d: (k) => `재장전 직전에 탄 ${BL.lbN * k}발을 옆 레인까지 흩뿌림 (한 발에 공격력의 ${pc(BL.lb)}%)`, ap: (s, k) => { s.lbN = BL.lbN * k; } },
-  heatw:    { name: '열파', d: () => `재장전하는 동안 앞쪽으로 열을 뿜음. 초당 공격력의 ${pc(BL.hw)}% 피해와 3초 화상`, ap: (s) => { s.hw = BL.hw; s.hwB = BL.hwB; } },
+  bltrain:  { name: '탄우', d: () => `재장전할 때마다 모든 멈춘 탄이 어느 레인이든 적에게 날아감 (기지에 가까운 적부터). 최소 ${BL.rnN}발, 한 발에 공격력의 ${pc(BL.hgM * BL.rnM)}%`, ap: (s) => { s.rain = BL.rnN; } },
   endless:  { name: '끝없는 탄띠', d: () => `탄띠 길이 x${r1(BL.endB)}` + (BL.endR < 1 ? `, 재장전 시간 -${pc(1 - BL.endR)}%` : '') + `. 난사 중에 처치하면 탄띠가 ${r1(BL.endT)}초어치 다시 참`, ap: (s) => { s.endT = BL.endT; s.beltM = BL.endB; s.rlM = BL.endR; } },
-  stick:    { name: '점착탄', d: (k) => `맞은 적에게 파편이 박힘. ${PF_N}개가 되면 터져 공격력의 ${pc(BL.pfD * k)}% 피해`, ap: (s, k) => { s.pf = BL.pfD * k; } },
-  pfspread: { name: '파편 확산', d: (k) => `파편이 터지면 주변 적 ${BL.pfSp * k}마리에게 파편이 하나씩 박힘`, ap: (s, k) => { s.pfSp = BL.pfSp * k; } },
-  uboom:    { name: '유폭', d: (k) => `파편이 터지면 근처의 파편 박힌 적도 함께 터지고 파편을 퍼뜨림 (박힌 개수만큼, 가득 찬 피해의 ${pc(BL.ubM[k - 1])}%까지)`, ap: (s, k) => { s.pfCh = BL.ubM[k - 1]; } },
+  lastbelt: { name: '마지막 탄띠', d: (k) => `재장전 직전의 탄이 양옆 레인의 기지 앞에 ${BL.lbN * k}발씩 멈춤 (레인마다 최대 ${BL.lbX * k}발)`, ap: (s, k) => { s.lbN = BL.lbN * k; s.lbX = BL.lbX * k; } },
+  tracer:   { name: '예광탄', d: (k) => `${BL.trN[k - 1]}발마다 레인의 적을 모두 꿰뚫는 예광탄. 지나간 자리의 멈춘 탄도 같이 날아감`, ap: (s, k) => { s.trc = BL.trN[k - 1]; } },
+  stick:    { name: '점착탄', d: (k) => `맞은 적에게 파편이 박히고, ${PF_N}개가 되면 터져 공격력의 ${pc(BL.pfD * k)}% 피해. 박힌 파편마다 치명타를 맞을 확률 +${pc(BL.pfC * k)}%p (모든 무기)`, ap: (s, k) => { s.pf = BL.pfD * k; s.pfC = BL.pfC * k; } },
+  uboom:    { name: '유폭', d: (k) => `파편이 터지면 주변 적 ${BL.pfSp[k - 1]}마리에게 하나씩 박힘. 이미 박힌 적도 함께 터짐 (그 피해의 최대 ${pc(BL.ubM[k - 1])}%)`, ap: (s, k) => { s.pfSp = BL.pfSp[k - 1]; s.pfCh = BL.ubM[k - 1]; } },
+  oldshard: { name: '묵은 파편', d: () => `파편이 ${BL.odN}개까지 박힌 뒤에 터짐. 많이 박힐수록 하나하나가 세짐 (최대 x${r1(1 + BL.odG)}). 쓰러져도 박힌 만큼 터져 주변 적에게 ${BL.odB === 1 ? '피해' : `그 피해의 ${pc(BL.odB)}%`}`, ap: (s) => { s.pfOld = 1; } },
   pfmove:   { name: '파편 이동', d: () => `파편 박힌 적이 쓰러지면 가까운 적에게 옮겨 박힘. 터지는 피해 x${r1(BL.mvM)}`, ap: (s) => { s.pfMv = 1; s.pf *= BL.mvM; } },
-  deepst:   { name: '깊이 박힘', d: (k) => `치명타 확률 +${pc(BL.dpC * k)}%p. 치명타로 맞히면 파편이 하나 더 박힘`, ap: (s, k) => { s.deep = 1; s.crit += BL.dpC * k; } },
+  deepst:   { name: '깊이 박힘', d: (k) => `치명타 확률 +${pc(BL.dpC * k)}%p. 파편 박힌 적을 어느 무기든 치명타로 맞히면 파편이 하나 더 박힘 (한 적에 ${BL.dpI[k - 1]}초마다)`, ap: (s, k) => { s.deep = BL.dpI[k - 1]; s.crit += BL.dpC * k; } },
+  backbl:   { name: '후폭풍', d: (k) => `파편이 가득 차 터지면 같은 레인의 뒤쪽 적도 그 피해의 ${pc(BL.bk * k)}%`, ap: (s, k) => { s.pfBk = BL.bk * k; } },
   // 샷건 (T33f, 사용자와 정함 2026-12-09): 강타 / 함정. 수치는 SG 한곳
   slugb:    { name: '슬러그탄', d: (k) => `${SLUG_N}번째 발사마다 정면의 적을 모두 꿰뚫고 밀어내는 대형 탄 (공격력의 ${pc(SG.slug * k)}%)`, ap: (s, k) => { s.slug = SG.slug * k; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
   shove:    { name: '밀고 나가기', d: (k) => `슬러그탄이 적을 사거리의 ${pc(SG.shTo[k])}%까지 밀고 감. 한 덩어리로 뭉쳐 놓으며 공격력의 ${pc(SG.shD[k])}% 피해`, ap: (s, k) => { s.shv = SG.shTo[k]; s.shvD = SG.shD[k]; } },
@@ -3601,16 +3608,16 @@ const NEWSK = {
   // 캐논 (T33i): 초토화 / 땅울림
   nukeb:    { name: '핵탄두', d: (k) => `맨 앞의 적에게 핵탄두 (액티브, ${MT.nkCd}초마다). 맞은 적은 화상과 기절. 피해 x${r1(1 + MT.nk * k)}, 폭발 범위 x${r1(NUKE_R0 + MT.nkR * k)}, 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.nuke = 1 + MT.nk * k; s.nukeR = NUKE_R0 + MT.nkR * k; s.nkCd = MT.nkCd; s.nkB = MT.nkB * k; } },
   shockw:   { name: '충격파', d: (k) => `핵탄두가 터지면 더 바깥의 적까지 밀어내고 공격력의 ${pc(MT.sw * k)}% 피해`, ap: (s, k) => { s.nShock = MT.sw * k; s.nShockKn = MT.swKn; } },
-  reactor:  { name: '원자로', d: () => `핵탄두를 ${Math.round(MT.nkCd * MT.rx)}초마다 쏠 수 있음 (원래 ${MT.nkCd}초)`, ap: (s) => { s.nkCd *= MT.rx; } },
+  critm:    { name: '임계 질량', d: () => `쿨타임이 찬 뒤 쏘지 않고 두면 핵탄두가 점점 커짐. ${MT.cmT}초 뒤 피해 x${r1(1 + MT.cmD)}, 폭발 범위 x${r1(1 + MT.cmR)}`, ap: (s) => { s.cm = MT.cmD; } },
   fallout:  { name: '낙진', d: () => `핵탄두가 터진 자리에 ${MT.foT}초 동안 낙진 구름. 안의 적에게 초당 공격력의 ${pc(MT.fo)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.fo = MT.fo; } },
-  tacnuke:  { name: '전술핵', d: (k) => `${MT.tnN}번째 포탄마다 작은 핵 포탄. 피해 x${r1(1 + MT.tn * k)}, 폭발 범위 x${r1(MT.tnR)}, 최대 마리 수 x2`, ap: (s, k) => { s.tn = 1 + MT.tn * k; } },
+  tacnuke:  { name: '전술핵', d: (k) => `핵탄두를 쏜 뒤 포탄 ${MT.tnK * k}발이 작은 핵 포탄. 피해 x${r1(MT.tn)}, 폭발 범위 x${r1(MT.tnR)}, 최대 마리 수 x2`, ap: (s, k) => { s.tn = MT.tn; s.tnN = MT.tnK * k; } },
   dud:      { name: '불발탄', d: (k) => `${MT.duN}번째 포탄마다 불발탄이 땅에 박힘 (최대 ${MT.duMx}개). 핵탄두가 터지면 함께 폭발해 공격력의 ${pc(MT.du * k)}% 피해`, ap: (s, k) => { s.dud = MT.du * k; } },
   crackb:   { name: '균열탄', d: (k) => `포탄이 터진 자리에서 땅이 갈라져 닿는 적에게 그 피해의 ${pc(MT.ck * k)}%`, ap: (s, k) => { s.ck = MT.ck * k; } },
   aftersh:  { name: '여진', d: (k) => `잠시 뒤 균열이 한 번 더 솟구침 (균열 피해의 ${pc(MT.as * k)}%)`, ap: (s, k) => { s.as = MT.as * k; } },
-  softgr:   { name: '갈라진 땅', d: (k) => `균열이 ${r1(MT.ckST)}초 더 남고, 그 위의 적을 ${pc(MT.ckS * k)}% 둔화`, ap: (s, k) => { s.ckS = MT.ckS * k; } },
+  linkck:   { name: '이어진 금', d: (k) => `균열이 ${r1(MT.lkT * k)}초 더 남음. 새 균열이 닿으면 이어진 균열이 함께 솟구침 (균열 피해의 ${pc(MT.lk)}%), 최대 마리 수 x${MT.lkN}`, ap: (s, k) => { s.lkT = MT.lkT * k; s.lk = MT.lk; } },
   pillar:   { name: '돌기둥', d: (k) => `균열 끝마다 바위가 솟아 적을 밀어 올림 (포탄 피해의 ${pc(MT.pl * k)}%)`, ap: (s, k) => { s.pil = MT.pl * k; } },
   bigquake: { name: '대지진', d: () => `${MT.eqCd}초마다 전장의 모든 적이 ${MT.eqSt}초 기절. 기지에 가까운 적부터 공격력의 ${pc(MT.eq)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.eq = MT.eq; } },
-  delayf:   { name: '지연 신관', d: () => `포탄이 땅에 박혔다가 ${MT.dlT}초 뒤 터짐. 피해 x${r1(MT.dlM)}, 폭발 범위 x${r1(MT.dlR)} (균열도 그만큼 셈)`, ap: (s) => { s.dl = 1; } },
+  delayf:   { name: '지연 신관', d: () => `포탄이 땅속에서 레인을 가르며 올라감 (포탄 피해의 ${pc(MT.dlG)}%). 끝에서 터짐${MT.dlM !== 1 ? `. 피해 x${r1(MT.dlM)}` : ''}. 폭발 범위 x${r1(MT.dlR)}`, ap: (s) => { s.dl = 1; } },
   // 스파크 (T33j): 갈래 번개 / 떠돌이 번개. 수치는 TS 한곳
   chainb:   { name: '연쇄 증폭', d: (k) => `연쇄 +${TS.ch * k}, 넘어갈 때마다 피해 x${TS.cd} (원래 x0.8)`, ap: (s, k) => { s.chain += TS.ch * k; s.chainF = TS.cd; } },
   multid:   { name: '다중 방전', d: (k) => `처음 노리는 적 +${k} (더한 번개의 피해 ${pc(TS.md)}%)`, ap: (s, k) => { s.multi += k; s.multiD = Math.max(s.multiD, TS.md); } },
@@ -3676,16 +3683,16 @@ function TREE(lines, hold) {
 //   10 이상이어야 한다: 큰 노드(2~3점)를 안 찍어도 늘 1점씩 쓸 데가 있다 (검사 evo_test.js 1b)
 const SIDE = { par: null };   // 곁가지의 첫 노드
 const SKILLS0 = {
-  blaster: [LINE('탄막', [SN('gatling', 3), SN('spray', 3), SN('heatw', 1, 3, { alt: 'bA' }), SN('endless', 1, 3, { par: 'spray', alt: 'bA' }), SN('lastbelt', 2, 1, { par: 'spray' }), SN('tracer', 3, 1, SIDE)]),
-            LINE('기폭', [SN('stick', 3), SN('pfspread', 2), SN('uboom', 3), SN('pfmove', 1, 3, { par: 'pfspread' }), SN('deepst', 3, 1, { par: 'stick' })])],
+  blaster: [LINE('탄막', [SN('hang', 3), SN('spray', 3), SN('bltrain', 1, 3, { alt: 'bA' }), SN('endless', 1, 3, { par: 'spray', alt: 'bA' }), SN('lastbelt', 2, 1, { par: 'spray' }), SN('tracer', 3, 1, { par: 'hang' })]),
+            LINE('기폭', [SN('stick', 3), SN('uboom', 3), SN('oldshard', 1, 3, { alt: 'bB' }), SN('pfmove', 1, 3, { par: 'uboom', alt: 'bB' }), SN('deepst', 3, 1, { par: 'stick' }), SN('backbl', 2, 1, { par: 'stick' })])],
   shotgun: [LINE('강타', [SN('slugb', 3), SN('shove', 2), SN('homer', 1, 3), SN('clash', 3, 1, { par: 'slugb' }), SN('kickup', 3, 1, SIDE)]),
             LINE('함정', [SN('mineb', 3), SN('wreckm', 2), SN('chainm', 3), SN('clay', 1, 3, { par: 'wreckm' }), SN('bait', 3, 1, { par: 'mineb' })])],
   laser:   [LINE('끈질긴 빛', [SN('holdb', 3), SN('always', 1, 3), SN('overload', 1, 3), SN('lens', 2, 1, { par: 'holdb' }), SN('thickb', 3, 1, SIDE), SN('dazzle', 2)]),
             LINE('프리즘', [SN('prismb', 3), SN('mirror', 2), SN('rainbow', 1, 3), SN('scatter', 3, 1, { par: 'prismb' }), SN('gather', 3, 1, { par: 'prismb' })])],
   pulse:   [LINE('특이점', [SN('fieldb', 3), SN('well', 2), SN('collapse', 1, 3, { alt: 'pG' }), SN('antigrav', 1, 3, { par: 'well', alt: 'pG' }), SN('novab', 3, 1, SIDE), SN('echo', 2)]),
             LINE('보루', [SN('buffer', 3), SN('guard', 2), SN('timewarp', 1, 3), SN('ripple', 3, 1, SIDE), SN('rwmulti', 2)])],
-  mortar:  [LINE('초토화', [SN('nukeb', 3), SN('shockw', 2), SN('reactor', 1, 3, { alt: 'mA' }), SN('fallout', 1, 3, { par: 'shockw', alt: 'mA' }), SN('dud', 3, 1, { par: 'nukeb' }), SN('tacnuke', 3, 1, SIDE)]),
-            LINE('땅울림', [SN('crackb', 3), SN('aftersh', 2), SN('bigquake', 1, 3, { alt: 'mB' }), SN('delayf', 1, 3, { par: 'aftersh', alt: 'mB' }), SN('softgr', 3, 1, { par: 'crackb' }), SN('pillar', 3, 1, { par: 'crackb' })])],
+  mortar:  [LINE('초토화', [SN('nukeb', 3), SN('shockw', 2), SN('critm', 1, 3, { alt: 'mA' }), SN('fallout', 1, 3, { par: 'shockw', alt: 'mA' }), SN('dud', 3, 1, { par: 'nukeb' }), SN('tacnuke', 3, 1, { par: 'nukeb' })]),
+            LINE('땅울림', [SN('crackb', 3), SN('aftersh', 2), SN('bigquake', 1, 3, { alt: 'mB' }), SN('delayf', 1, 3, { par: 'aftersh', alt: 'mB' }), SN('pillar', 3, 1, { par: 'crackb' }), SN('linkck', 3, 1, { par: 'crackb' })])],
   tesla:   [LINE('갈래 번개', [SN('chainb', 3), SN('multid', 2), SN('stepup', 1, 3), SN('arcb', 3, 1, SIDE), SN('longarc', 2)]),
             LINE('떠돌이 번개', [SN('ballb', 3), SN('spark', 2), SN('twinball', 1, 3, { alt: 'tA' }), SN('devour', 1, 3, { par: 'spark', alt: 'tA' }), SN('static', 3, 1, { par: 'ballb' }), SN('rebound', 3, 1, { par: 'ballb' })])],
   rail:    [LINE('표적', [SN('laserm', 3), SN('markv', 2), SN('crack', 1, 3), SN('burst', 3, 1, SIDE), SN('beacon', 3, 1, SIDE)]),
@@ -3772,8 +3779,8 @@ function formFix(w) {
   w.form = pt[1] > pt[0] ? 1 : 0; w.lv += CFG.maxLv; w.hi = w.lv; w.skp = SK_TOTAL; w.sk = {}; dirty(w);
 }
 // 리메이크로 빠진 노드 → 그 자리를 이은 노드 (T82). 찍은 랭크를 옮기고, 넘치는 랭크는 포인트로 돌아온다
-const SK_MOVE = { twoshot: 'shove', pointbl: 'kickup', quickm: 'wreckm' };
-// 못 읽는 스킬 저장(예전 줄 배열, 없는 노드 id, 다른 형태의 노드)은 버린다
+const SK_MOVE = { gatling: 'hang', heatw: 'bltrain', pfspread: 'uboom', twoshot: 'shove', pointbl: 'kickup', quickm: 'wreckm' };
+// 못 읽는 스킬 저장(예전 줄 배열, 없는 노드 id, 다른 형태의 노드, 앞 노드가 바뀌어 이제는 열리지 않은 노드 T82e)은 버린다 (포인트는 돌아온다)
 function skClean(w) {
   if (!w || w.kind !== 'w' || !w.sk) return;
   const by = SKILLS[w.type] && SKILLS[w.type].by;
@@ -3782,6 +3789,7 @@ function skClean(w) {
   for (const id in SK_MOVE) { const r = w.sk[id], t = SK_MOVE[id]; if (by[id] || !by[t] || !(r > 0)) continue; w.sk[t] = Math.min(by[t].max, (w.sk[t] || 0) + r); delete w.sk[id]; mv = true; dirty(w); }
   if (mv) for (const n of SKILLS[w.type].all) if (w.sk[n.id] && n.par != null && (w.sk[n.par] || 0) < by[n.par].max) delete w.sk[n.id];   // 나무가 바뀌어 앞 노드가 덜 찍힌 것은 포인트로 돌려준다 (부모가 먼저 나오는 순서)
   for (const id in w.sk) if (!by[id] || (w.form != null && by[id].br !== w.form) || !(w.sk[id] > 0)) { delete w.sk[id]; dirty(w); }
+  if (w.form != null) for (const n of SKILLS[w.type].all) if (w.sk[n.id] && n.par != null && !((w.sk[n.par] || 0) >= by[n.par].max)) { delete w.sk[n.id]; dirty(w); }   // 부모가 앞에 오는 차례라 한 번이면 된다
 }
 function canEvolve(slot) {
   const w = S && S.slots[slot], cost = CFG.evoCost, have = goldCount();
@@ -4147,17 +4155,17 @@ function blankStats(lanes, chain) {
     aVuln: 0, aRange: 0, aSlow: 0, aMulti: 0,   // 산성 웅덩이
     spread: 0,                         // 범위 공격의 최대 타격 수 (다중 타격기)
     hunt: 0, linkD: 0, heat: 0, crowd: 0, lone: 0, grp: 0,   // T33c 새 파츠: 사냥 본능, 연결 증폭, 전투 열기, 난전, 각개 격파
-    // 블래스터 스킬 (T33e): 개틀링, 난사, 열파, 끝없는 탄띠 / 점착탄, 파편 확산, 유폭, 파편 이동
-    gat: 0, spray: 0, beltM: 0, rlM: 0, hw: 0, hwB: 0, endT: 0, pk: 0.55, pf: 0, pfSp: 0, pfCh: 0, pfMv: 0,
-    trc: 0, lbN: 0, deep: 0, clash: 0, bait: 0, thk: 0, daz: 0, sct: 0, gth: 0, tn: 0, dud: 0, ckS: 0, pil: 0, stc: 0, reb: 0, trl: 0, pop: 0,   // T53c1b 의 곁가지
+    // 블래스터 스킬 (T82): 멈춘 탄, 난사, 탄우, 끝없는 탄띠, 마지막 탄띠, 예광탄 / 점착탄, 유폭, 묵은 파편, 파편 이동, 깊이 박힘, 후폭풍
+    hang: 0, spray: 0, rain: 0, beltM: 0, rlM: 0, endT: 0, pk: 0.55, pf: 0, pfC: 0, pfSp: 0, pfCh: 0, pfOld: 0, pfMv: 0, pfBk: 0,
+    trc: 0, lbN: 0, lbX: 0, deep: 0, clash: 0, bait: 0, thk: 0, daz: 0, sct: 0, gth: 0, tn: 0, tnN: 0, dud: 0, pil: 0, stc: 0, reb: 0, trl: 0, pop: 0,   // T53c1b 의 곁가지
     // 샷건 스킬: 슬러그 / 지뢰
     shv: 0, shvD: 0, kkCd: 0, wrN: 0, slugKn: 0, slugEvery: 0, hr: 0, clay: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
     // 레이저 스킬: 지속 빔 / 프리즘
     holdT: 0, holdD: 0, focus: 0, always: 0, alwaysM: 0, od: 0, prism: 0, prismUp: 0, mir: 0, rainbow: 0,
     // 펄스 스킬: 초신성 / 역장 / 물결
     novaR: 0, novaEvery: 0, fld: 0, fldDps: 0, well: 0, cl: 0, ag: 0, rw: 0, rwK: 0,
-    // 캐논 스킬 (T33i): 핵탄두 (액티브), 충격파, 원자로, 낙진 / 균열탄, 여진, 대지진, 지연 신관
-    nuke: 0, nukeR: 0, nkCd: 0, nkB: 0, nShock: 0, nShockKn: 0, fo: 0, ck: 0, as: 0, eq: 0, dl: 0,
+    // 캐논 스킬 (T33i, T82e): 핵탄두 (액티브), 충격파, 임계 질량, 낙진 / 균열탄, 여진, 대지진, 지연 신관, 이어진 금
+    nuke: 0, nukeR: 0, nkCd: 0, nkB: 0, nShock: 0, nShockKn: 0, cm: 0, fo: 0, ck: 0, as: 0, eq: 0, dl: 0, lk: 0, lkT: 0,
     // 스파크 스킬: 전류 사슬, 긴 방전 / 구전, 쌍구전
     arc: 0, arcT: 0, arcW: 1, ball: 0, ballR: 0, ballT: 0, ballTwin: 0, ballBoom: 0, spark: 0, devour: 0, stkF: 0,
     // 스나이퍼 스킬 (T33k): 과잉 살상(carry), 증폭 전달, 연속 사냥(stk) / 조준 레이저(mkD, 이어받기 mkXfer), 표식(mkV), 균열(crk, crkY) / 점사(bst 더 쏘는 발 수, bstD 뒤 발 피해), 이중 저격(twin) / 표지기(bcC, bcD)
@@ -5182,8 +5190,8 @@ MC_NEW.smith = function (rg) {
 };
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
-const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'pdT', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hwT', 'hwN', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC'];
+const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'pdT', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -5966,7 +5974,7 @@ function kill(e, st) {
   if (S.prep && invAt('tmap') >= 0) tmapKill(e);   // 보물 지도 (T68f)
   if (st && st.w) st.w.kills = (st.w.kills || 0) + 1;
   if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
-  if (e.pf > 0 && e.pfS && e.pfS.pfMv) pfMove(e);   // 파편 이동 (T33e)
+  if (e.pf > 0 && e.pfS && (e.pfS.pfMv || e.pfS.pfOld)) { if (e.pfS.pfMv) pfMove(e); else pfBoom(e, 1); }   // 파편 이동 (T33e), 묵은 파편: 쓰러지며 터짐 (T82)
   if (S.dvN > 0) devourOn(e);                 // 탐식 구체 (T33j): 탐식 구체가 떠 있을 때만
   if (st && st.hunt && st.w) { const w = st.w; w.hnN = Math.min(HUNT.n, (w.hnT > S.t ? w.hnN || 0 : 0) + 1); w.hnT = S.t + HUNT.t; }   // 사냥 본능 (T33c): 겹마다 시간은 함께 새로
   if (snipeW && st && st.w === snipeW) { snipeN++; if (st.stk) fx({ k: 'hkx', d: 0.9, x: e.x, y: e.y, r: e.r, c: st.color }); }   // 연속 사냥: 이 저격으로 처치 (✕ 자국)
@@ -6049,7 +6057,7 @@ function ghostHeal(e, amt) {
 //   같은 출처가 다시 맞히면 더하지 않고 시간만 새로 (세기는 센 값). 다른 출처끼리는 모두 겹친다: 둔화는 남는 몫끼리 곱함(100% 에 안 닿음),
 //   화상·취약은 더함, 기절·얼림은 남은 시간을 더함(앞 기록부터 차례로 흐름). 누적 제어 내성(CC)은 그대로.
 //   e.slowPct·slowT·burnT·burnDps·vulnPct·vulnT·stunT·ice 는 합친 값(화면·검사용)
-const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, ball: 10, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, hw: 20, wave: 21, daz: 22, ckS: 23, fog: 24, clap: 25, wd: 26 };
+const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, ball: 10, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, wave: 21, daz: 22, fog: 24, clap: 25, wd: 26 };
 const srcK = (st, s) => ((st && st.w ? S.slots.indexOf(st.w) : -1) + 1) * 32 + (s || 0);
 function slowOn(e, st, s, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (완충막: 풀려 가는 둔화)
   if (S.ch) p *= chRes();   // 저항 (도전 웨이브)
@@ -6175,7 +6183,6 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   let d = amt, crit = false;
   if (!fixed) {
   if (rnd() < critP(st, e)) { d *= 2.0 + st.critDmg + xpCdmg(e); crit = true; }   // 약점 노출·급소 (T33l)
-  if (st.deep) e.lc = crit ? 1 : 0;           // 깊이 박힘: 방금 맞은 것이 치명타였나
   if (st.gamble) d *= 0.5 + rnd() * (st.gamble - 0.5);
   if (e.boss || e.type === 'heavy') d *= (1 + st.bossPct) * (st.bossM || 1); else d *= (1 + st.mobPct) * (st.mobM || 1);   // 일반 적 추가 피해 (T15b), 거래 곱 (T15c)
   d *= condMul(e, st);
@@ -6210,6 +6217,7 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   const ex = e.x, ey = e.y;
   if (st.smag) smagHit(e, st);
   if (e.hp <= 0) kill(e, st);
+  if (crit && e.pf > 0 && !e.dead && e.pfS && e.pfS.deep && !(S.t - e.dpT < e.pfS.deep)) { e.dpT = S.t; pfAdd(e, e.pfS, 1); }   // 깊이 박힘 (T82): 어느 무기든 치명타면 파편이 하나 더. 간격이 있어 끝없이 돌지 않는다
   if (st.splash && !noSplash && !noFx) {
     const R = 62 * (1 + st.areaPct);
     fx({ k: 'boom', d: 0.22, x: ex, y: ey, r: R, c: st.color });
@@ -6260,7 +6268,7 @@ function shellBlast(s) {
   if (s.nuke) nukeBlast(s, R, n0);
   else if (s.tn) {                           // 전술핵 (T53c1b): 작은 버섯구름
     if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;
-    fx({ k: 'nuke', d: 2.4, x: s.tx, y: s.ty, r: R, s2: 0, c: st.color, tn: 1 }); snd('nuke');
+    fx({ k: 'nuke', d: 1.5, x: s.tx, y: s.ty, r: R, s2: 0, c: st.color, tn: 1 }); snd('nuke');
   }
   else fx({ k: 'crater', d: 1.0, x: s.tx, y: s.ty, r: R * 0.75, c: st.color });   // 잠깐 남는 탄흔
   bigFrom(null);
@@ -6352,14 +6360,47 @@ function crackShape(x0, y0, L) {
   return br;
 }
 function crackGo(s) {
-  const st = s.st, br = crackShape(s.tx, s.ty, MT.ckL * (s.nuke ? 1.3 : 1));
-  let D = 0; for (const o of br) D = Math.max(D, o[o.length - 1]);
-  const p = { kind: 'crk', x: s.tx, y0: s.ty, br, d: 0, D, dmg: s.dmg * st.ck, n: 0, t: 99, st, c: st.color, sd: rnd(), aw: st.as ? MT.asT : -1, er: 0, big: s.nuke ? 1 : 0 };
+  crackAdd(s, crackShape(s.tx, s.ty, MT.ckL * (s.nuke ? 1.3 : 1)));
+}
+function crackAdd(s, br, o) {
+  const st = s.st; let D = 0; for (const b of br) D = Math.max(D, b[b.length - 1]);
+  const p = Object.assign({ kind: 'crk', wk: st.w, x: s.tx, y0: s.ty, br, d: 0, D, v: MT.ckV, dmg: s.dmg * st.ck, n: 0, t: 99, st, c: st.color, sd: rnd(), aw: st.as ? MT.asT : -1, er: 0, le: 0, big: s.nuke ? 1 : 0 }, o);
   hide(p, 'hs', new Set());
+  if (st.lk) {                                // 이어진 금 (T82e): 무기마다 남는 금은 MT.lkMx 개까지, 넘치면 가장 오래된 것이 닫힌다
+    const L = S.pools.filter((q) => q.kind === 'crk' && q.wk === st.w && q.t > 0 && !q.old);
+    for (let i = 0; i <= L.length - MT.lkMx; i++) { L[i].old = 1; if (L[i].lg > 0) L[i].lg = Math.min(L[i].lg, 0.3); }
+  }
   S.pools.push(p);
 }
+// 지연 신관 (T82e, 이름은 사용자): 포탄이 땅속으로 파고들어 레인을 따라 올라가며 땅을 가르고(폭 MT.dlW 안의 적을 한 번씩, 최대 타격 수까지) 끝에서 터진다.
+//   가른 자리는 균열과 같은 것(여진·이어진 금이 듣는다). p.bore: 끝에서 터질 포탄
+function boreGo(s) {
+  const st = s.st, cx = (Math.max(0, Math.min(LANES - 1, Math.floor(s.tx / LW))) + 0.5) * LW, n = Math.floor((s.ty - Math.max(24, s.ty - MT.dlL)) / CK_SEG), o = [1, s.tx, s.ty, 0];
+  const end = Object.assign({}, s, { dmg: s.dmg * MT.dlM, R: st.blast * MT.dlR });
+  if (n < 1) { shellBlast(end); return; }     // 전장 맨 위: 갈 곳이 없으면 바로 터진다
+  for (let i = 1; i <= n; i++) o.push(s.tx + (cx - s.tx) * Math.min(1, i * CK_SEG / 90) + (rnd() - 0.5) * 6, s.ty - i * CK_SEG, i * CK_SEG);
+  end.tx = o[o.length - 3]; end.ty = o[o.length - 2];
+  crackAdd(s, [o], { v: MT.dlV, hw: MT.dlW, hd: s.dmg * MT.dlG, bore: end });
+}
+// 두 금이 닿았는가 (꼭짓점 사이가 CK_SEG 라 꼭짓점끼리만 재도 엇갈린 금을 놓치지 않는다)
+function crackMeet(a, b) {
+  const r2 = MT.lkR * MT.lkR;
+  for (const o of a.br) for (const q of b.br) for (let i = 1; i < o.length; i += 3) for (let k = 1; k < q.length; k += 3) { const dx = o[i] - q[k], dy = o[i + 1] - q[k + 1]; if (dx * dx + dy * dy <= r2) return true; }
+  return false;
+}
+// 이어진 금 (T82e): 새 금 p 가 다 뻗었을 때 닿은 금, 그 금에 닿은 금…이 모두 함께 솟구친다. 한 번에 같은 적은 한 번만. p.le·p.leT: 함께 솟구치는 그림 시간, p.leN: 몇 번째
+function crackLink(p) {
+  const st = p.st, L = S.pools.filter((q) => q.kind === 'crk' && q !== p && q.wk === p.wk && q.t > 0 && !q.old && q.d >= q.D), G = [p];
+  for (let i = 0; i < G.length; i++) for (const q of L) if (G.indexOf(q) < 0 && crackMeet(G[i], q)) G.push(q);
+  if (G.length < 2) return;
+  const list = CAND; list.length = 0;
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && G.some((q) => crackIn(q, e, q.D + 1))) list.push(e); }
+  for (const q of G) { q.le = q.leT = 0.55; q.leN = (q.leN || 0) + 1; }
+  if (list.length) { if (st.cap < CAP_NONE) capPick(list, st.cap * MT.lkN); const g = grpM(st, list.length); for (const e of list.slice()) hit(e, p.dmg * st.lk * g, st, true); }
+  snd('boom');
+}
 function crackIn(p, e, dm) {                       // 적이 지금까지 뻗은 금(거리 dm 까지)에 닿는가
-  const r = MT.ckW + e.r * 0.5, r2 = r * r;
+  const r = (p.hw || MT.ckW) + e.r * 0.5, r2 = r * r;
   for (const o of p.br) {
     if (o[3] >= dm) continue;
     for (let k = 1; k + 5 < o.length; k += 3) {
@@ -6374,20 +6415,18 @@ function crackIn(p, e, dm) {                       // 적이 지금까지 뻗은
 }
 function crackTick(p, dt) {
   const st = p.st;
-  if (st.ckS && !ghW(st) && (p.sw = (p.sw || 0) - dt) <= 0) {   // 갈라진 땅 (T53c1b): 지금까지 뻗은 금 위의 적이 느려진다 (0.1초마다 봄)
-    p.sw = 0.1;
-    for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && !e.cr && e.y + e.r > 0 && crackIn(p, e, p.d)) slowOn(e, st, SX.ckS, st.ckS * bcc(e), 0.25); }
-  }
-  if (p.lg > 0) { p.lg -= dt; p.t = p.lg > 0 ? 99 : 0; return; }   // 갈라진 땅: 더 남아 있는 금
-  if (p.er > 0) { p.er -= dt; p.t = 99; if (p.er <= 0) { if (st.ckS) p.lg = p.lgT = MT.ckST; else p.t = 0; } return; }
+  if (p.le > 0) p.le -= dt;                    // 이어진 금: 함께 솟구치는 그림
+  if (p.lg > 0) { p.lg = Math.max(p.lg - dt, p.le > 0 ? 1e-6 : 0); p.t = p.lg > 0 ? 99 : 0; return; }   // 이어진 금: 남아 있는 금
+  if (p.er > 0) { p.er -= dt; p.t = 99; if (p.er <= 0) { if (st.lk && !p.old) p.lg = p.lgT = st.lkT; else p.t = 0; } return; }
   if (p.d < p.D) {                             // 뻗는 중
-    p.d = Math.min(p.D, p.d + MT.ckV * dt);
-    if (p.d >= p.D && st.pil) pillarGo(p);
+    p.d = Math.min(p.D, p.d + p.v * dt);
+    if (p.d >= p.D && st.pil && !p.bore) pillarGo(p);
     for (let i = 0, n = S.enemies.length; i < n && p.n < st.cap; i++) {
       const e = S.enemies[i];
       if (e.dead || e.y + e.r <= 0 || p.hs.has(e) || !crackIn(p, e, p.d)) continue;
-      p.hs.add(e); p.n++; hit(e, p.dmg, st, true);
+      p.hs.add(e); p.n++; hit(e, p.bore ? p.hd : p.dmg, st, true);
     }
+    if (p.d >= p.D) { if (p.bore) shellBlast(p.bore); else if (st.lk) crackLink(p); }   // 지연 신관: 끝에서 터짐 (거기서 뻗는 균열이 가른 자리에 닿는다)
     p.t = 99; return;
   }
   if (p.aw < 0) { p.er = 0.5; p.t = 99; return; }   // 여진 없음: 잠깐 남았다 사라짐
@@ -6462,27 +6501,68 @@ function bullet(x, y, ang, dmg, st, dist, o) {
   S.bullets.push(b);
   return b;
 }
-// 열파 (T33e): 난사 중 탄띠를 쓴 만큼 포신이 달아오른다 (0~10, 화면용. 재장전 때 열파로 풀림)
-const HEAT_MAX = 10;
-function heatOf(w, st) { return st.hw && st.spray && !w.rl && w.bl != null ? Math.round((1 - Math.max(0, w.bl) / beltOf(st)) * HEAT_MAX) : 0; }
-// 마지막 탄띠 (T53c1b): 재장전이 시작되면 BL.lbT 초 동안 남은 탄을 왼쪽 레인에서 오른쪽 레인으로 훑으며 흩뿌린다 (그 레인의 가장 가까운 적 쪽으로, 조금씩 흐트러짐)
+// 멈춘 탄 (T82) --------------------------------------------------------------------
+// w.hg = [{ l 레인, i 자리(아래부터), x, d 기지 위 높이, t 걸린 때, s 마지막 탄띠로 옆 레인에 건 것 }]. 능력치는 맞을 때의 것을 쓴다. 웨이브가 끝나면 사라진다
+// 자리는 셋과 둘을 번갈아 벽돌처럼 쌓는다: 기지 바로 앞부터 차오른다
+function hangPut(w, slot, l, st, side) {
+  const a = w.hg || (w.hg = []); let n = 0, o = -1; const used = new Set();
+  for (let j = 0; j < a.length; j++) { const q = a[j]; if (q.l === l) used.add(q.i); if (side ? q.s && q.l === l : !q.s) { n++; if (o < 0 && q.l !== l) o = j; } }
+  if (n >= (side ? st.lbX : st.hang)) { if (o < 0) return false; a.splice(o, 1); }   // 가득 참. 무기를 옮긴 뒤면 예전 레인의 것을 하나 거두고 새 레인에 건다
+  let i = 0; while (used.has(i)) i++;
+  const r = i % 5, row = Math.floor(i / 5) * 2 + (r < 3 ? 0 : 1), dx = r < 3 ? [0, -30, 30][r] : r === 3 ? -15 : 15;
+  a.push({ l, i, x: (l + 0.5) * LW + dx, d: BL.hgY + row * BL.hgDy, t: S.t, f: slot, s: side ? 1 : 0 });
+  return true;
+}
+// 멈춰 있던 탄이 보통 탄이 되어 날아간다 (파츠 효과도 보통 탄과 같다)
+function hangFire(q, ang, st, dist, o) { return bullet(q.x, H - q.d, ang, st.dmg * BL.hgM, st, dist, Object.assign({ hgb: 1 }, o)); }
+// 적이 닿으면 맞힌다. 꺼진 무기의 것도 맞히지만, 망령 블록과 이어져 있는 동안에는 가만히 있는다 (적을 회복시키지 않게)
+function hangStep(w) {
+  const a = w.hg; let top = 0; for (const q of a) if (q.d > top) top = q.d;
+  let st = null;
+  for (let j = 0, n = S.enemies.length; j < n && a.length; j++) {
+    const e = S.enemies[j]; if (e.dead || e.cr || e.y + e.r < H - top - 8) continue;
+    for (let i = a.length - 1; i >= 0; i--) {
+      const q = a[i], y = H - q.d;
+      if (S.t - q.t < BL.hgF || !within(e.x - q.x, e.y - y, e.r + 6)) continue;
+      a.splice(i, 1); hangFire(q, Math.atan2(e.x - q.x, y - e.y), st || (st = stats(w)), 90, { sp: 700 });
+    }
+  }
+}
+// 적이 없을 때: 보통 공격 간격으로 하나씩 건다 (탄띠·발사 수·과열은 그대로라 다음 전투에서 손해가 없다)
+function hangIdle(w, slot, st) {   // w.hgT: 마지막 공격이나 마지막으로 건 뒤 지난 시간 (공격 속도에 맞춰 흐름)
+  if (!(w.hgT >= st.cd)) return;
+  w.hgT = 0;
+  if (hangPut(w, slot, slot, st)) { fx({ k: 'muz', d: 0.1, x: (slot + 0.5) * LW, y: H - 10, a: 0, c: st.color, g: 0, sp: 0 }); snd('blaster'); }
+}
+// 예광탄이 지나간 자리의 멈춘 탄이 같이 날아간다
+function hangWake(b, y0) {
+  const w = b.st.w, a = w.hg, l = Math.floor(b.x / LW), t = nearest((l + 0.5) * LW, oneLane(b.st));   // 저마다 레인의 가장 가까운 적 쪽으로
+  for (let i = a.length - 1; i >= 0; i--) { const q = a[i], y = H - q.d; if (q.l === l && y >= b.y && y <= y0 && S.t - q.t >= BL.hgF) { a.splice(i, 1); hangFire(q, t && t.y < y ? Math.atan2(t.x - q.x, y - t.y) : Math.atan2(b.vx, -b.vy), b.st, b.left, { sp: 1250, th: 1 }); } }
+}
+// 탄우: 재장전할 때 멈춘 탄이 모두 날아간다. 기지에 가까운 적부터, 그 적을 쓰러뜨릴 만큼씩 나눠 노린다. 모자라면 총구에서 st.rain 발까지
+function rainGo(w, slot, st) {
+  if (ghW(st)) return;
+  const E = S.enemies.filter((e) => !e.dead && !e.cr && e.y + e.r > 0).sort(byNear); if (!E.length) return;
+  const a = (w.hg || []).slice().sort((p, q) => q.d - p.d), n = Math.max(a.length, st.rain), D = st.dmg * BL.hgM * BL.rnM; w.hg = [];
+  let j = 0, need = E[0].hp;
+  for (let i = 0; i < n; i++) {
+    if (need <= 0) { j = (j + 1) % E.length; need = E[j].hp; }
+    const q = a[i], x = q ? q.x : (slot + 0.5) * LW + (rnd() - 0.5) * 16, y = q ? H - q.d : H - 12, e = E[j]; need -= D;
+    bullet(x, y, Math.atan2(e.x - x, y - e.y), D, st, 2 * H, { hgb: 1, hm: e, wt: i * 0.018, sp: 950, rn: 1 });
+  }
+  snd('spray');
+}
+// 노린 적이 쓰러진 탄우의 탄: 기지에 가장 가까운 다음 적
+function rainNext(b) { let t = null; for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && (!t || e.y > t.y) && b.hit.indexOf(e) < 0) t = e; return t; }
+// 마지막 탄띠 (T82): 재장전이 시작되면 BL.lbT 초 동안 양옆 레인의 기지 앞에 번갈아 건다
 function lastBelt(w, slot, st, dt) {
-  const n = st.lbN; w.lbT = (w.lbT || 0) + dt;
-  const wx = (slot + 0.5) * LW, wy = H - 2, one = oneLane(st);
+  const L = [slot - 1, slot + 1].filter((l) => l >= 0 && l < LANES), n = st.lbN * L.length; w.lbT = (w.lbT || 0) + dt;
   while (w.lb > 0 && w.lbT >= (n - w.lb) * BL.lbT / n) {
-    const i = n - w.lb--, u = n > 1 ? i / (n - 1) * 2 - 1 : 0, j = slot + Math.round(u * 1.45), cx = (Math.max(0, Math.min(LANES - 1, j)) + 0.5) * LW;
-    const t = nearest(cx, one), tx = t ? t.x : cx, ty = t ? t.y : H - st.range * H * 0.7, a = Math.atan2(tx - wx, wy - ty) + (rnd() - 0.5) * 0.1;
-    fx({ k: 'muz', d: 0.08, x: wx, y: wy - 8, a, c: st.color, g: 0, hl: 0, sp: 1 });
-    bullet(wx, wy, a, st.dmg * BL.lb, st, st.range * H + 60, { pf: st.pf ? 1 : 0, sp: 1100 + rnd() * 250, r: 4.5, lb: 1 });
+    const l = L[(n - w.lb--) % L.length], wx = (slot + 0.5) * LW;
+    if (!ghW(st) && hangPut(w, slot, l, st, 1)) fx({ k: 'muz', d: 0.08, x: wx, y: H - 10, a: Math.atan2((l + 0.5) * LW - wx, BL.hgY), c: st.color, g: 1, sp: 1 });
   }
 }
 const beltOf = (st) => SPRAY_ON * (st.beltM || 1);   // 탄띠 길이(초). 끝없는 탄띠는 BL.endB 배
-const HC = {};
-function heatCol(c, n) {   // 달아오른 탄 색: 무기 색에서 하얀색으로
-  const key = c + n; let v = HC[key]; if (v) return v;
-  const u = Math.min(1, n / HEAT_MAX) * 0.92, ch = (i) => Math.round(parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) * (1 - u) + 255 * u).toString(16).padStart(2, '0');
-  return (HC[key] = '#' + ch(0) + ch(1) + ch(2));
-}
 function oneLane(st) { return st.one || (st.one = { lanes: 0, range: st.range }); }   // 한 레인만 보는 조준 범위 (캐시)
 // 레이저의 측면 포신 (사용자 2026-12-16): 넓어진 레인을 한꺼번에 때리지 않고, 노린 적이 있는 레인 하나만 빔으로 때린다.
 // 기본 레인에 적이 있으면 기본 레인, 없을 때만 옆 레인 (가장 기지에 가까운 적의 레인)
@@ -6516,18 +6596,18 @@ function fire(w, slot, st) {
       const ang = Math.atan2(t.x - wx, wy - t.y) + (st.spray ? (rnd() - 0.5) * 0.08 : 0);   // 난사: 레인 안에서 살짝 흩뿌려진다 (±0.04 rad)
       const n = 1 + st.shots, dist = st.range * H + 50;
       w.n++;
-      const hl = heatOf(w, st);
-      const o = { c: hl ? heatCol(st.color, hl) : st.color };
-      if (st.gat) { o.sp = 1250; o.th = 1; }      // 개틀링: 가늘고 빠른 탄
+      const o = { c: st.color };
+      if (st.spray) { o.sp = 1250; o.th = 1; }     // 난사: 가늘고 빠른 탄
       if (st.pf) o.pf = 1;                         // 점착탄: 맞은 적에 파편
-      if (hl) o.hl = hl;
       const bo = st.spray ? (w.n % 3 - 1) * 2.6 : 0;   // 난사: 돌아가는 포신 셋의 자리 (화면용)
-      fx({ k: 'muz', d: st.gat ? 0.07 : 0.1, x: wx + Math.cos(ang) * bo, y: wy - 8 + Math.sin(ang) * bo, a: ang, c: o.c, g: st.gat ? 1 : 0, hl, sp: st.spray ? 1 : 0 });   // 총구 섬광 (개틀링은 짧게 깜빡임. 난사는 탄피가 튄다)
+      fx({ k: 'muz', d: st.spray ? 0.07 : 0.1, x: wx + Math.cos(ang) * bo, y: wy - 8 + Math.sin(ang) * bo, a: ang, c: o.c, g: st.spray ? 1 : 0, sp: st.spray ? 1 : 0 });   // 총구 섬광 (난사는 짧게 깜빡이고 탄피가 튄다)
       for (let i = 0; i < n; i++) {
         const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.09;
         if (i === 0 && st.trc && w.n % st.trc === 0) bullet(wx, wy, ang, st.dmg, st, dist, Object.assign({}, o, { trc: 1, pierce: 99, pk: 1, rico: 0, split: 0, r: 7, sp: 1500, th: 0 }));   // 예광탄 (T53c1b): 레인을 꿰뚫음
         else bullet(wx, wy, ang + off, st.dmg * (i === 0 ? 1 : st.shotMul || CFG.extraShotMul), st, dist, o);
       }
+      w.hgT = 0;
+      if (st.hang && !ghW(st) && (w.hgC = (w.hgC || 0) + 1) >= BL.hgE) { w.hgC = 0; hangPut(w, slot, slot, st); }   // 멈춘 탄 (T82): 적을 쏠 때도 덤으로 하나씩
       return true;
     }
     case 'shotgun': {
@@ -6591,9 +6671,9 @@ function fire(w, slot, st) {
       if (!t) return false;
       w.n++;
       fx({ k: 'smoke', d: 0.7, x: wx, y: wy - 14, r: 20 });   // 발사 연기. 핵탄두는 액티브라 따로 (nukeCast, 사용자 2026-12-10)
-      const dur = 0.55;   // 지연 신관이면 터질 때의 자리를 앞질러 본다
-      S.shells.push({ x0: wx, y0: wy, tx: Math.max(10, Math.min(W - 10, t.x)), ty: Math.min(H - 6, t.y + t.speed * H * (dur + (st.dl ? MT.dlT : 0))), p: 0, dur, st,
-        dmg: st.dmg * (st.tn && w.n % MT.tnN === 0 ? st.tn : 1), R: st.tn && w.n % MT.tnN === 0 ? st.blast * MT.tnR : 0, tn: st.tn && w.n % MT.tnN === 0 ? 1 : 0, dud: st.dud && w.n % MT.duN === 0 ? 1 : 0 });   // tn: 전술핵, dud: 불발탄도 함께 (T53c1b)
+      const dur = 0.55, tn = st.tn && w.tnL > 0 ? 1 : 0; if (tn) w.tnL--;   // tn: 전술핵 (핵탄두를 쏜 뒤 st.tnN 발, T82e)
+      S.shells.push({ x0: wx, y0: wy, tx: Math.max(10, Math.min(W - 10, t.x)), ty: Math.min(H - 6, t.y + t.speed * H * dur), p: 0, dur, st,
+        dmg: st.dmg * (tn ? st.tn : 1), R: tn ? st.blast * MT.tnR : 0, tn, dud: st.dud && w.n % MT.duN === 0 ? 1 : 0 });   // dud: 불발탄도 함께 (T53c1b)
       return true;
     }
     case 'tesla': {
@@ -7555,7 +7635,8 @@ function corrAdd(e, n, cv, st) {
 // 적이 받는 치명타 확률·피해 + : 약점 노출·급소 (산성, T33l), 표지기 원 안 (스나이퍼, T33k)
 function xpCrit(e) { return (e.cor > 0 && e.xpV ? e.cor * e.xpV : 0) + (e.bcE > S.t ? e.bcC : 0); }
 // 치명타 확률: 표지기 확정(bcA) 원 안이면 1, 아니면 무기 확률 + 적이 받는 확률
-function critP(st, e) { return e.bcE > S.t && e.bcA ? 1 : st.crit + xpCrit(e); }
+function critP(st, e) { return e.bcE > S.t && e.bcA ? 1 : st.crit + xpCrit(e) + (e.pf > 0 ? pfCrit(e) : 0); }
+function pfCrit(e) { return e.pfS && e.pfS.pfC ? Math.min(e.pf, BL.pfCN) * e.pfS.pfC : 0; }   // 점착탄 (T82): 박힌 파편 하나마다. 묵은 파편으로 많이 박혀도 BL.pfCN 개까지만 센다
 function xpCdmg(e) { return (e.cor >= CORR_MAX && e.vtV ? e.vtV : 0) + (e.bcE > S.t ? e.bcD : 0); }
 // 표지기 (T33k): 저격 표적의 조금 앞(기지 쪽) 바닥에 박힌다. 원 안의 적은 치명타 디버프
 function beaconGo(w, slot, st, t) {
@@ -7718,12 +7799,14 @@ function nukeAim(st) {
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && !e.cr && (!t || e.y > t.y)) t = e; }
   return t;
 }
+// 임계 질량 (T82e): 쿨타임이 찬 뒤 쌓인 정도 0~1 (웨이브 중에만 쌓이고, 쏘면 처음부터). w.nkM 쌓인 시간(초)
+function nkMass(w, st) { return st.cm ? Math.min(1, (w.nkM || 0) / MT.cmT) : 0; }
 function nukeCast(w, i, st) {
   const t = nukeAim(st); if (!t) return false;
-  const wx = (i + 0.5) * LW, wy = H - 2, dur = 0.55;
-  w.nkT = st.nkCd;
+  const wx = (i + 0.5) * LW, wy = H - 2, dur = 0.55, m = nkMass(w, st);
+  w.nkT = st.nkCd; w.nkM = 0; if (st.tn) w.tnL = st.tnN;
   fx({ k: 'smoke', d: 0.7, x: wx, y: wy - 14, r: 26 });
-  S.shells.push({ x0: wx, y0: wy, tx: Math.max(10, Math.min(W - 10, t.x)), ty: Math.min(H - 6, t.y + t.speed * H * (dur + (st.dl ? MT.dlT : 0))), p: 0, dur, st, dmg: st.dmg * st.nuke, R: st.blast * st.nukeR, nuke: 1 });
+  S.shells.push({ x0: wx, y0: wy, tx: Math.max(10, Math.min(W - 10, t.x)), ty: Math.min(H - 6, t.y + t.speed * H * dur), p: 0, dur, st, dmg: st.dmg * st.nuke * (1 + st.cm * m), R: st.blast * st.nukeR * (1 + MT.cmR * m), nuke: 1, cm: m });
   return true;
 }
 function nkReady(k) { const w = S && S.slots[k], P = S && S.prep; return !!w && !w.off && !!P && P.phase === 'wave' && !(P.rdy > 0) && !S.over && !!stats(w).nkCd && !(w.nkT > 0) && !!nukeAim(stats(w)); }
@@ -7773,21 +7856,6 @@ function segDist(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
   let u = l2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; u = u < 0 ? 0 : u > 1 ? 1 : u;
   return Math.hypot(px - (ax + dx * u), py - (ay + dy * u));
-}
-// 블래스터 나무 (T33e) ---------------------------------------------------------------
-// 열파: 재장전하는 동안 tk 초마다 무기 앞 부채꼴(길이 사거리 x BL.hwR, 반각 BL.hwA) 안의 적 (기지에 가까운 6명까지)에게 초당 피해 x tk
-function heatWave(w, slot, st, tk) {
-  const wx = (slot + 0.5) * LW, wy = H - 2, R = st.range * H * BL.hwR, list = [];
-  w.hwN = (w.hwN || 0) + 1;
-  const f = w.hwN % 2 ? fx({ k: 'hwave', d: 0.6, x: wx, y: wy - 12, r: R, sp: BL.hwA, c: st.color }) : null;   // 화면: 아지랑이 물결이 부채꼴로 밀려 나감 (두 틱에 하나)
-  for (let i = 0, n = S.enemies.length; i < n; i++) {
-    const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0) continue;
-    const dx = e.x - wx, dy = wy - e.y;
-    if (dx * dx + dy * dy <= (R + e.r) * (R + e.r) && Math.abs(Math.atan2(dx, dy)) <= BL.hwA) list.push(e);
-  }
-  capPick(list, 6);
-  if (f) f.pt = list.map((e) => [e.x, e.y, e.r]);   // 맞은 적마다 불티 (화면)
-  for (const e of list) { hit(e, st.dmg * st.hw * tk, st, true, false, true); if (!e.dead && !ghW(st)) burnOn(e, st, SX.hw, st.dmg * st.hwB); }
 }
 // 연쇄 충돌 (T53c1b): y0 에서 위로 밀려난 적 e 가 길에서 닿은 적 (가까운 순 SG.csN 명)과 부딪혀 둘 다 피해
 function clashGo(e, y0, st) {
@@ -7884,36 +7952,51 @@ function wreckGo(e, st) {
   w.wrK = 0;
   S.mines.push({ x: Math.max(12, Math.min(W - 12, e.x)), y: Math.max(20, Math.min(H - 12, e.y)), t: 12, tr: 16, R: 60 * (1 + st.areaPct), dmg: st.dmg * st.mine, st, wk: w, mini: 0, ph: rnd() * 6, cl: st.clay ? 1 : 0, wr: 1, ox: e.x, oy: e.y });
 }
-// 점착탄: 적에 파편 n 개. PF_N 개가 되면 터진다 (파편의 주인 능력치는 마지막으로 박은 무기)
+// 점착탄: 적에 파편 n 개. PF_N 개(묵은 파편은 BL.odN 개)가 되면 터진다 (파편의 주인 능력치는 마지막으로 박은 무기). 망령 블록과 이어진 무기의 파편은 늘지도 터지지도 않는다
 let pfDep = 0, pfDl = 0;   // pfDl: 화면의 터짐 늦춤 (파편이 날아가는 동안)
+const pfMax = (st) => (st.pfOld ? BL.odN : PF_N);
+const pfPow = (st, n) => n / PF_N * (st.pfOld ? 1 + BL.odG * (n - 1) / (BL.odN - 1) : 1);   // 터지는 힘: 5개면 1. 묵은 파편은 많이 박힐수록 하나하나가 세진다
 function pfAdd(e, st, n) {
-  if (e.dead || e.cr) return;
-  e.pf = (e.pf || 0) + n; e.pfS = st;
-  if (e.pf >= PF_N) pfBoom(e, 1);
+  if (e.dead || e.cr || ghW(st)) return;
+  e.pf = Math.min(pfMax(st), (e.pf || 0) + n); e.pfS = st;
+  if (e.pf >= pfMax(st)) pfBoom(e, 1);
 }
-// 터짐: 박힌 개수 / PF_N 만큼의 피해 x m. 유폭(근처의 파편 박힌 적도 터짐) 다음에 확산(주변 적에게 하나씩)
-function pfBoom(e, m) {
-  const st = e.pfS, n = Math.min(e.pf, PF_N); e.pf = 0;
-  if (!st || !(n > 0)) return;
-  const x = e.x, y = e.y;
-  fx({ k: 'pfb', d: 0.24 + pfDl + pfDep * 0.07, dl: pfDl + pfDep * 0.07, x, y, r: 18 + 4 * n, n, c: st.color, lt: 1 });   // 유폭은 차례로 조금씩 늦게 (화면)
-  hit(e, st.dmg * st.pf * (n / PF_N) * m, st, true);
-  if (pfDep >= 4) return;
+// 터짐: 박힌 개수만큼의 피해 x m. 그다음 후폭풍(같은 레인의 뒤쪽), 유폭(파편 박힌 둘레의 적도 함께 터지고, 가까운 적에게 하나씩 퍼뜨림)
+// ch: 유폭으로 함께 터짐. 묵은 파편이면 이때 박힌 것이 없어지지 않는다 (모으는 것이 뜻이라). 쓰러진 적(묵은 파편)이면 그 피해의 BL.odB 를 둘레가 받는다
+function pfBoom(e, m, ch) {
+  const st = e.pfS; if (!st || !(e.pf > 0)) return;
+  const n = Math.min(e.pf, pfMax(st)), keep = ch && st.pfOld, dead = e.dead, A = st.dmg * st.pf * pfPow(st, n) * m, x = e.x, y = e.y;
+  if (!keep) e.pf = 0;
+  if (ghW(st)) return;
+  fx({ k: 'pfb', d: 0.24 + pfDl + pfDep * 0.07, dl: pfDl + pfDep * 0.07, x, y, r: dead ? PF_SR : 18 + 4 * Math.min(n, 9), n, c: st.color, lt: 1, od: dead ? 1 : 0 });   // 유폭은 차례로 조금씩 늦게 (화면)
+  if (!dead) hit(e, A, st, true);
+  if (keep || pfDep >= 4) return;
   pfDep++;
-  if (st.pfCh) {
-    const list = [];
-    for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && o.pf > 0 && Math.hypot(o.x - x, o.y - y) <= PF_CR + o.r * 0.5) list.push(o); }
-    for (const o of list) if (o.pf > 0) pfBoom(o, st.pfCh);
-  }
+  if (dead) for (const o of pfNear(e, x, y, PF_SR, BL.bkN)) hit(o, A * BL.odB, st, true);
+  if (st.pfBk && !ch) backBlast(e, x, y, A * st.pfBk, st);
+  if (st.pfCh) for (const o of pfNear(e, x, y, PF_CR).filter((o) => o.pf > 0)) if (o.pf > 0 && !o.dead) pfBoom(o, st.pfCh, 1);
   if (st.pfSp) {
-    const list = [];
-    for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && Math.hypot(o.x - x, o.y - y) <= PF_SR + o.r * 0.5) list.push(o); }
-    list.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
     const d0 = pfDl; pfDl += 0.16;
-    for (let i = 0; i < Math.min(st.pfSp, list.length); i++) { const o = list[i]; fx({ k: 'pfsp', d: 0.3, x, y, x1: o.x, y1: o.y, c: st.color }); pfAdd(o, st, 1); }   // 화면: 파편이 짧은 호를 그리며 날아가 박힘
+    for (const o of pfNear(e, x, y, PF_SR, st.pfSp)) { if (o.dead || o.cr) continue; fx({ k: 'pfsp', d: 0.3, x, y, x1: o.x, y1: o.y, c: st.color }); pfAdd(o, st, 1); }   // 화면: 파편이 짧은 호를 그리며 날아가 박힘
     pfDl = d0;
   }
   pfDep--;
+}
+// (x, y) 둘레 R 안의 적 (e 는 빼고), 가까운 순서로 최대 n 마리
+function pfNear(e, x, y, R, n) {
+  const list = [];
+  for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && within(o.x - x, o.y - y, R + o.r * 0.5)) list.push(o); }
+  list.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+  if (list.length > n) list.length = n;
+  return list;
+}
+// 후폭풍 (T82): 가득 차 터진 힘이 같은 레인의 뒤쪽(위쪽)으로 뻗는다. 가까운 적부터 BL.bkN 마리
+function backBlast(e, x, y, d, st) {
+  const cx = (Math.max(0, Math.min(LANES - 1, Math.floor(x / LW))) + 0.5) * LW, L = [];
+  for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && o.y + o.r > 0 && o.y < y && y - o.y <= BL.bkL + o.r && Math.abs(o.x - cx) <= LW * 0.5) L.push(o); }
+  fx({ k: 'pfbk', d: 0.32 + pfDl, dl: pfDl, x, y, l: BL.bkL, c: st.color });
+  capPick(L, BL.bkN);
+  for (const o of L) hit(o, d, st, true);
 }
 // 파편 이동: 파편이 박힌 적이 죽으면 가장 가까운 적(반경 PF_MR)으로 모두 옮겨 박힌다
 function pfMove(e) {
@@ -7926,8 +8009,6 @@ function pfMove(e) {
 }
 // 난사: 재장전 진행(0~1, 재장전 중이 아니면 -1), 남은 탄띠(0~1), 재장전이 끝난 뒤 지난 시간. 화면 표시용
 function sprayState(w) { return { rl: w && w.rl ? Math.max(0, Math.min(1, 1 - w.cd / (SPRAY_RL * (stats(w).rlM || 1)))) : -1, b: w && w.bl != null ? Math.max(0, w.bl / beltOf(stats(w))) : 1, end: w && w.rlE != null ? S.t - w.rlE : 9 }; }
-// 예열: 지금 단계(0~1). 화면 표시용
-function heatLevel(w) { const st = w && stats(w); return st && st.hw ? heatOf(w, st) / HEAT_MAX : 0; }
 // 집광: 같은 적이 이 무기의 빔에 맞은 횟수 (최대 LS.lensN). owner = 무기
 function focusN(e, owner) {
   if (e.fcB !== owner || !(S.t - e.fcT <= LS.lensW)) { e.fcB = owner; e.fcN = 0; }
@@ -7984,7 +8065,10 @@ function skillStep(w, i, st, dt) {
     }
     case 'cloud': cloudTick(w, st, dt); break;   // 짙은 안개, 산성비, 폭우와 홍수 (T53c5)
     case 'mortar': {                         // 핵탄두 쿨타임. 대지진: MT.eqCd 초마다 (T33i)
-      if (st.nkCd) { if (w.nkT > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) w.nkT = Math.max(0, w.nkT - dt * twM(w)); if (!S.pipe && !(w.nkT > 0)) { if (!nukeCast(w, i, st)) w.nkT = 0.25; } }   // 핵탄두 쿨타임 (도구는 차면 바로 씀)
+      if (st.nkCd) {                         // 핵탄두 쿨타임, 다 차면 임계 질량이 쌓임 (도구는 차면 바로, 임계 질량이면 다 쌓인 뒤 씀)
+        if (!(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) { if (w.nkT > 0) w.nkT = Math.max(0, w.nkT - dt * twM(w)); else if (st.cm) w.nkM = Math.min(MT.cmT, (w.nkM || 0) + dt * twM(w)); }
+        if (!S.pipe && !(w.nkT > 0) && (!st.cm || w.nkM >= MT.cmT) && !nukeCast(w, i, st) && !st.cm) w.nkT = 0.25;
+      }
       if (st.eq) { w.eqt = (w.eqt == null ? 2 : w.eqt) - dt; if (w.eqt <= 0) w.eqt = bigQuake(st) ? MT.eqCd : 0.25; }
       break;
     }
@@ -8655,6 +8739,7 @@ function step(dt) {
     }
     const lk = S.locks[i], lr = pl && !free ? linkRate(w, pl[i][0], idle || S.prep.rdy ? 0 : dt) : 1;   // 연결 공격 속도 (물길 잔류 포함)
     w.off = sz || cold || (lk && lk.l > 0) || (pl && !free && !(lr > 0)) ? 1 : 0;   // 꺼진 무기: 상시 연출(상시 빔·역장·먹구름)도 그리지 않는다 (화면용)
+    if (w.hg && w.hg.length && !idle && !w.gz) hangStep(w);   // 멈춘 탄 (T82): 꺼진 무기의 것도 남아서 맞힌다
     if (w.type === 'drone') droneStep(w, i, dt, idle);   // 드론은 꺼져 있어도 칸으로 돌아와 내려앉는다 (T53c4)
     if (w.type === 'cloud') cloudMove(w, i, dt, idle);   // 구름은 꺼져 있어도 제자리에 떠 있다 (T53c5)
     if (sz || cold) continue;
@@ -8662,8 +8747,8 @@ function step(dt) {
     if (pl && !free && !(lr > 0)) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개. 물길 잔류 동안은 쏨)
     const spd = (pl ? lr * rm : 1) * (w.twU > S.t ? 1 + PL.twA : 1) * (S.alT > S.t ? 1 + bstats().alarm : 1) * (w.sup ? supM(w) : 1);   // 시간 왜곡 (펄스 보루): 공격 속도 +. 반격 경보(T33m). 보급 투하(드론)
     if (w.spd !== spd) hide(w, 'spd', spd);
+    if (w.type === 'blaster' && !idle) w.hgT = (w.hgT || 0) + dt * spd;
     if (!idle) w.cd -= dt * spd;             // 비전투 시간에는 쿨타임도 흐르지 않는다
-    if (w.rl && !idle && w.cd > 0) { const hs = stats(w); if (hs.hw) { w.hwT = (w.hwT || 0) - dt; if (w.hwT <= 1e-9) { w.hwT += BL.hwTk; heatWave(w, i, hs, BL.hwTk); } } }   // 열파: 재장전 내내
     if (w.lb > 0 && !idle) { const ls = stats(w); if (ls.lbN) lastBelt(w, i, ls, dt); else w.lb = 0; }
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
     if (w.bq > 0) {                          // 점사: 같은 표적에게 BURST_GAP 초 간격으로 더 쏜다
@@ -8699,11 +8784,11 @@ function step(dt) {
           cd /= st.spray;
           if (w.bl == null) w.bl = beltOf(st);
           w.bl -= cd;
-          if (w.bl <= 1e-9) { w.bl = beltOf(st); w.rl = 1; w.cd = SPRAY_RL * (st.rlM || 1); w.hwT = 0; if (st.lbN) { w.lb = st.lbN; w.lbT = 0; } }
+          if (w.bl <= 1e-9) { w.bl = beltOf(st); w.rl = 1; w.cd = SPRAY_RL * (st.rlM || 1); if (st.rain) rainGo(w, i, st); if (st.lbN) { w.lb = st.lbN * (i > 0 && i < LANES - 1 ? 2 : 1); w.lbT = 0; } }
           else w.cd = Math.max(0, cd + Math.max(w.cd, -cd));
         } else w.cd = st.dbl && rnd() < st.dbl ? Math.min(0.1, cd) : cd;
         if (hasPact('overheat') && rnd() < PACT.heatMiss / (1 - PACT.heatMiss)) w.dud = 1;   // 과열: 다음 공격 차례는 헛방 (공격 차례의 heatMiss 몫이 헛방이 되게)
-      } else { w.cd = 0.05; if (w.rp) w.rp = Math.max(0, w.rp - 0.02); }
+      } else { w.cd = 0.05; if (w.rp) w.rp = Math.max(0, w.rp - 0.02); if (st.hang && !w.gz) hangIdle(w, i, st); }   // 멈춘 탄: 적이 없는 동안
       }
     }
     { const st = stats(w); if (st.evo && !idle) skillStep(w, i, st, dt); }
@@ -8728,10 +8813,15 @@ function step(dt) {
   // 탄환
   for (const b of S.bullets) {
     if (b.wt > 0) { b.wt -= dt; continue; }   // 사령 나팔의 아군: 넋이 닿을 때까지 기다림
-    const mvx = b.vx * dt, mvy = b.vy * dt;
+    if (b.hm) {                              // 탄우 (T82): 노린 적을 쫓는다. 쓰러졌으면 다음 적, 이미 맞힌 적이면(관통·도탄) 그대로 날아간다
+      if (b.hm.dead) b.hm = rainNext(b); else if (b.hit.indexOf(b.hm) >= 0) b.hm = null;
+      if (b.hm) { const o = b.hm, sp = Math.hypot(b.vx, b.vy), a = Math.atan2(o.x - b.x, b.y - o.y); b.vx = Math.sin(a) * sp; b.vy = -Math.cos(a) * sp; }
+    }
+    const y0 = b.y, mvx = b.vx * dt, mvy = b.vy * dt;
     b.x += mvx; b.y += mvy; b.left -= Math.hypot(mvx, mvy);
     if (b.car) shoveStep(b, dt);              // 밀고 나가기 (T82)
     if (b.left <= 0 || b.y < -20 - (b.al ? b.r : 0) || b.y > H + 20 || b.x < -20 || b.x > W + 20) { b.dead = true; continue; }
+    if (b.trc && b.st.hang && b.st.w && b.st.w.hg && !b.st.w.gz) hangWake(b, y0);   // 예광탄이 멈춘 탄을 깨운다
     if (b.smT) {                             // 분열 탄창의 탄: 노린 적만 따라가 맞힌다 (그 적이 쓰러지면 사라짐)
       const o = b.smT; if (o.dead) { b.dead = true; continue; }
       const dx = o.x - b.x, dy = o.y - b.y, l = Math.hypot(dx, dy) || 1;
@@ -8773,7 +8863,7 @@ function step(dt) {
           }
         }
         if (b.slg && b.st.hr && !e.dead && !e.cr && rnd() < b.st.hr) homeRun(e, b);   // 홈런 (T33f). 보스는 남은 체력의 BOSS_PCT
-        if (b.pf && !e.dead) pfAdd(e, b.st, b.st.deep && e.lc ? 2 : 1);   // 점착탄 (T33e)
+        if (b.pf && !e.dead) pfAdd(e, b.st, 1);   // 점착탄 (T33e)
         if (b.split) {                       // 분열탄
           const base = Math.atan2(b.vx, -b.vy), m = b.split;
           for (let k = 0; k < m; k++) {
@@ -8808,15 +8898,10 @@ function step(dt) {
   for (let q = 0; q < S.shells.length; q++) {
     const s = S.shells[q];
     if (s.dead) continue;
-    if (s.dg > 0) { s.dg -= dt; if (s.dg > 0) continue; s.dead = true; shellBlast(s); continue; }   // 지연 신관: 박힌 포탄이 터진다 (T33i)
     s.p += dt / s.dur;
     if (s.p < 1) continue;
     if (s.ws) { if (s.p >= 1) { s.dead = true; wsLand(s); } continue; }   // 왕수 (T33l)
-    if (s.st.dl && !s.acid && !s.dgd) {   // 지연 신관: 땅에 박혔다가 늦게 더 크게 터진다
-      s.dgd = 1; s.dg = MT.dlT; s.p = 1;
-      s.R = (s.R || s.st.blast) * MT.dlR; s.dmg *= MT.dlM;
-      continue;
-    }
+    if (s.st.dl && !s.acid && !s.nuke) { s.dead = true; boreGo(s); continue; }   // 지연 신관: 땅속으로 파고든다 (T82e)
     s.dead = true;
     if (s.acid) { acidPool(s.tx, s.ty, s.st); continue; }
     shellBlast(s);
@@ -9368,6 +9453,7 @@ function prepStep(dt) {
   }
   if (el >= sT && !wv.bq.length && !S.pendingBoss && !S.enemies.some(e => !e.dead && !e.cr)) {   // 웨이브를 막았다: 정비 시간
     P.phase = 'rest'; P.up = 0; S.invDirty = true; S.slotDirty = true; snd('clear');
+    for (const w of S.slots) if (w && w.hg) { for (const q of w.hg) fx({ k: 'hgx', d: 0.35, x: q.x, y: H - q.d, c: WEAPONS.blaster.color }); w.hg = null; w.hgT = 0; }   // 멈춘 탄은 웨이브가 끝나면 사라진다 (T82)
     if (S.m3 && S.m3.jw && S.m3.jw.rp) S.m3.jw = null;   // 급류 예고는 웨이브와 함께 끝난다
     if (S.wr && !S.wr.done) { const r = S.wr; r.done = true; r.t = playT() - r.t; r.k = S.kills - r.k; r.g = Math.max(0, S.gold - r.g); }   // 기록 마감 (이자는 빼고)
     // 도전 웨이브였으면 웨이브가 넘어간다 (S.wn 이 CHAL.skip - 1 만큼 오른다. 번호 표시는 막은 웨이브 n = S.wr.n). 장기전은 넘어간 웨이브 몫까지 센다 (이자는 한 번, T47g). 난이도 수치는 넘기기 전과 같다(tD 는 n + up 것)
@@ -9554,7 +9640,8 @@ function testIdle() { return testOn() && !S.pendingAug && !S.pendingPact && !S.f
 function testWeapons() { const a = []; if (testOn()) for (let k = 0; k < S.slots.length; k++) if (S.slots[k]) a.push(k); return a; }
 function nextBossTest() { if (!S.prep) S.nextBoss = (CFG.waves ? S.wt : S.t) + bossInterval(); }   // 부른 보스 다음 정기 보스는 한 주기 뒤
 function testTop(w) { w.lv = w.hi = w.evo ? CFG.maxLv : CFG.evoLv; dirty(w); if (w.lv > S.maxLv) S.maxLv = w.lv; }   // hi 를 맞춰 건너뛴 증강은 다시 받지 못한다
-const test = {
+const test = { pfAdd,
+  crackAdd,                                  // 균열 하나를 정한 모양으로 (T82e)
   KEYS: CHEAT_KEYS,
   // 테스트 게임 시작. flags: { gold, succ, god, melt }
   newGame(flags, h, mode, picks) {
@@ -9738,12 +9825,12 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, heatLevel, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, FLD_R, ARC_MAX, BALL_BOOM_R, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, NOVA_N, SLUG_N, SG, BALL_N2, BALL_STUN, NOVA_K, MT, NUKE_R0, SLUG_KN, BALL_TW, BALL_BOOM, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
-  crackShape, BOSS_PG, intrNext, intrLog, INTR_N, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
+  crackShape, nkMass, BOSS_PG, intrNext, intrLog, INTR_N, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
   m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, chalUp, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
   magPut, magOk, tmapNeed, tmapTx, tmapSee, TMAP_M, LAMP_W, lampWish, clubWhy, clubPool, clubMake, antMk,   // T68f
@@ -11635,9 +11722,6 @@ function lightUpdate() {
     const w = S.slots[k], cell = elW.children[k]; if (!cell) continue;
     const off = !!w && prepWave() && ((!!S.pipe && !!S.m3 && !pl[k][3] && pl[k][0] < C.pipeP().need) || !!S.warmOn);   // 연결이 모자란 무기, 예열 중: 꺼짐
     if (cell.classList.contains('dormant') !== off) cell.classList.toggle('dormant', off);
-    const h = w && w.evo ? C.heatLevel(w) : 0;
-    if (h > 0) { cell.classList.add('heat'); cell.style.setProperty('--heat', h.toFixed(2)); }
-    else if (cell.classList.contains('heat')) { cell.classList.remove('heat'); cell.style.removeProperty('--heat'); }
   }
   if (bannerEl.classList.contains('show') && performance.now() > bannerUntil) bannerEl.classList.remove('show');
   for (const d of rewLayer.children) if (performance.now() > +d.dataset.until) { incoming.delete(d._item); d.remove(); }
@@ -12160,15 +12244,16 @@ function swHtml() {
 // 파츠 그림과 같은 화풍(24x24, 선 굵기 1.8). 같은 줄의 세 노드는 같은 소재가 발전한다. 색은 CSS 가 정한다(currentColor)
 const SOFT = 'fill="currentColor" fill-opacity=".22"';
 const SKICON = {
-  // 블래스터 (T33e, 그림 T33e-그림): 포신 / 포탑 / 파편
-  gatling: `<path d="M7 3v12M12 3v12M17 3v12M5 8.5h14"/><path d="M5 15h14v5.5H5z" ${SOFT}/>`,
+  // 블래스터 (T33e-그림, 새 노드는 T82 의 간단한 그림): 탄 / 파편
+  hang: `<path d="M4 20.500h16" stroke-opacity=".5"/><path d="M12 4v7M6.500 9v7M17.500 9v7" stroke-width="3.200"/><path d="M12 14.200v2.300M9.500 4.500h-1M15.500 4.500h-1M4 7.500H3M21 7.500h-1" stroke-opacity=".6"/>`,   // 멈춘 탄: 허공에 멈춘 세 발 (T82)
+  bltrain: `<circle cx="17.500" cy="5" r="3" ${SOFT}/><path d="M4 21c.5-6 3-10.500 8.500-13M9.500 21.500c.8-4.500 2.500-8 6-10.500M15.500 21.500c.3-3.300 1.200-5.800 3-8"/><path d="M10.300 7l3.200.6-1.700 2.700M13.700 10.300l3.200.2-1.400 2.900"/>`,   // 탄우: 휘어 날아가 한 적에게 모이는 탄들
   spray: `<path d="M5 17h14v4.5H5z" ${SOFT}/><path d="M7 14v3M12 14v3M17 14v3"/><path d="M6.9 11.4l-.5-2.6M12 11.4V8.7M17.1 11.4l.5-2.6M5.9 6.1l-.5-2.7M12 6V3.2M18.1 6.1l.5-2.7"/>`,
-  heatw: `<path d="M10 22v-4h4V22z" ${SOFT}/><path d="M7.7 16.2Q7.9 15.5 8.1 15.2Q8.3 15 8.6 14.9Q9 14.8 9.3 14.9Q9.7 14.9 10 15Q10.3 15.1 10.6 15.1Q10.9 15.1 11.2 15Q11.4 14.9 11.7 14.7Q12 14.5 12.3 14.3Q12.6 14.1 13 14.1Q13.3 14.1 13.6 14.2Q13.9 14.4 14.1 14.7Q14.3 14.9 14.5 15.2Q14.7 15.5 14.9 15.7Q15.1 15.9 15.4 16Q15.7 16.1 16 16.1M5.3 13Q5.6 11.9 6 11.6Q6.4 11.3 7 11.4Q7.5 11.4 8 11.5Q8.6 11.6 9 11.6Q9.5 11.5 9.8 11.2Q10.2 10.9 10.6 10.5Q11.1 10.2 11.5 10Q12 9.8 12.5 10Q12.9 10.2 13.4 10.5Q13.8 10.9 14.2 11.2Q14.5 11.5 15 11.6Q15.4 11.6 16 11.5Q16.5 11.4 17 11.4Q17.6 11.3 18 11.6Q18.4 11.9 18.6 12.4M2.9 9.3Q3.5 8 4.1 7.8Q4.7 7.5 5.4 7.6Q6.2 7.7 6.8 7.7Q7.4 7.8 7.9 7.4Q8.4 7 8.9 6.4Q9.5 5.8 10.1 5.7Q10.7 5.5 11.4 5.9Q12 6.2 12.6 6.6Q13.2 7 13.8 7Q14.3 7 15 6.7Q15.7 6.4 16.4 6.3Q17.1 6.2 17.6 6.7Q18.1 7.2 18.4 7.8Q18.8 8.5 19.3 8.9Q19.7 9.2 20.4 9.3"/>`,
   endless: `<path d="M7 8h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8z" ${SOFT}/><path d="M8.5 8V4.5M12 8V4.5M15.5 8V4.5M8.5 16v3.5M12 16v3.5"/><path d="M15.6 16.6l2.6 2.8M18.6 16.1l-.4 3.3-3.3-.2"/>`,
   tracer: `<path d="M12 1.5l2.4 5.2L12 13 9.6 6.7z" ${FILL}/><path d="M12 13v9.5" stroke-width="2.6" stroke-opacity=".45"/><path d="M5.5 5.8l2 1M18.5 5.8l-2 1M4 11h2.6M20 11h-2.6"/><circle cx="12" cy="17.5" r="3.4" ${SOFT}/>`,   // 예광탄: 적을 꿰뚫고 나가는 밝은 탄 (T53c1b)
   lastbelt: `<path d="M8.5 22v-3.6h7V22z" ${SOFT}/><path d="M11 15.5L7.6 9.2M12 15V8M13 15.5l3.4-6.3"/><path d="M6.3 6.4L4.6 2.9M12 5V1.6M17.7 6.4l1.7-3.5M8.6 13.8l-5-4.2M15.4 13.8l5-4.2"/>`,   // 마지막 탄띠: 부채꼴로 흩뿌리는 탄
   stick: `<circle cx="12" cy="9.5" r="7" ${SOFT}/><path d="M12 21.8l-1.5-5.3L12 13l1.5 3.5z" ${FILL}/><path d="M12 21.8l-1.5-5.3L12 13l1.5 3.5z" ${FILL} transform="rotate(-42 12 9.5)"/><path d="M12 21.8l-1.5-5.3L12 13l1.5 3.5z" ${FILL} transform="rotate(38 12 9.5)"/>`,
-  pfspread: `<circle cx="7.5" cy="15.5" r="4.6" ${SOFT}/><circle cx="18.5" cy="5.5" r="2.9" ${SOFT}/><circle cx="19" cy="16.5" r="2.9" ${SOFT}/><path d="M10.5 12c1.6-3.4 3.4-5.2 5.4-5.6M12.2 15.2c1.2-.8 2.4-1 3.8-.4"/><path d="M2 21.5l1.4-1.4M7.5 22.5v-1.6M12.6 21l-1.2-1.1"/>`,
+  oldshard: `<circle cx="12" cy="12" r="5.500" ${SOFT}/><path d="M12 6.500L10.800 1.500h2.400zM12 17.500l-1.200 5h2.400zM6.500 12l-5-1.200v2.400zM17.500 12l5-1.200v2.400zM8.100 8.100L3.700 5.400l1.700-1.700zM15.900 8.100l4.400-2.700-1.700-1.700zM8.100 15.900l-4.400 2.700 1.700 1.700zM15.900 15.900l4.400 2.700-1.700 1.700z" ${FILL}/>`,   // 묵은 파편: 온몸에 빽빽이 박힌 파편 (T82)
+  backbl: `<circle cx="12" cy="19" r="3" ${FILL}/><circle cx="12" cy="4.500" r="3" ${SOFT}/><path d="M7 15.500C7.500 11 9 9 9.500 6.500M17 15.500C16.500 11 15 9 14.500 6.500M12 14.500V9"/>`,   // 후폭풍: 터진 힘이 뒤쪽 적까지
   uboom: `<circle cx="8.5" cy="14.5" r="4.3" ${SOFT}/><circle cx="16.5" cy="8" r="3.4" ${SOFT}/><path d="M8.5 7.6v1.8M8.5 19.6v1.8M1.6 14.5h1.8M2.9 9.6l1.3 1.3M2.9 19.4l1.3-1.3M13.4 18.4l1.3 1.3"/><path d="M16.5 2.2v1.6M21.8 8h-1.6M20.4 4.1l-1.1 1.1M20.4 11.9l-1.1-1.1"/>`,
   pfmove: `<circle cx="5.5" cy="17.5" r="3.5" stroke-dasharray="2.2 2"/><circle cx="18.5" cy="7.5" r="3.6" ${SOFT}/><path d="M8.2 15.2c1.6-4.6 4.4-7.4 7.2-8.1"/><path d="M12.6 5.6l2.9 1.4-1.7 2.6"/>`,
   deepst: `<circle cx="12" cy="10" r="7.6" ${SOFT}/><path d="M10 22.5l-1.6-7L12 7.5l1 8.4z" ${FILL}/><path d="M17.6 20.8l-3-4.6-.4-5 3.2 4z" ${FILL}/><path d="M12 7.5l-2.6-1.6M12 7.5l1.6-2.6M12 7.5l2.8.4"/>`,   // 깊이 박힘: 속까지 파고든 두 파편과 금 (T53c1b)
@@ -12210,16 +12295,16 @@ const SKICON = {
   // 캐논: 탄두와 버섯구름 / 땅울림 (T33i)
   nukeb: `<path d="M12 1.8c3 2.3 4.4 5.6 4.4 9.6v5.3H7.6v-5.3c0-4 1.4-7.3 4.4-9.6z" ${SOFT}/><path d="M7.6 16.7L5 21.5h14l-2.6-4.8M12 7.5v4.5"/>`,
   shockw: `<path d="M5.5 10.5a6.5 5.2 0 0 1 13 0c0 1.7-1.3 2.7-3.1 2.7H8.6c-1.8 0-3.1-1-3.1-2.7z" ${SOFT}/><path d="M10.3 13.2v5M13.7 13.2v5M1.5 21.5c2.7-2 6-3.1 10.5-3.1s7.8 1.1 10.5 3.1"/>`,
-  reactor: `<path d="M10.6 9.6L8.5 5.9A7 7 0 0 1 15.5 5.9L13.4 9.6A2.8 2.8 0 0 0 10.6 9.6zM14.8 12.0L19.0 12.0A7 7 0 0 1 15.5 18.0L13.4 14.4A2.8 2.8 0 0 0 14.8 12.0zM10.6 14.4L8.5 18.0A7 7 0 0 1 5.0 12.0L9.2 12.0A2.8 2.8 0 0 0 10.6 14.4z" ${SOFT}/><circle cx="12" cy="12" r="1.3" ${FILL}/><path d="M21.6 12a9.6 9.6 0 1 1-2.8-6.8M19.6 2.4l-.8 2.8 2.8.8"/>`,   // 원자로 (2026-12-10 임시)
+  critm: `<path d="M12 5.400c2 1.500 2.900 3.700 2.900 6.300v3.500H9.100v-3.500c0-2.600.9-4.800 2.900-6.300z" ${SOFT}/><path d="M9.100 15.200l-1.700 3.200h9.200l-1.700-3.200"/><path d="M4.600 17.500A9 9 0 0 1 7 4.600M19.400 17.500A9 9 0 0 0 17 4.600"/><path d="M1.900 19.500A12.400 12.400 0 0 1 4.600 2.400M22.100 19.500A12.400 12.400 0 0 0 19.400 2.400" stroke-opacity=".55"/><path d="M12 9.200v3.400"/>`,   // 임계 질량: 둘레로 겹겹이 부푸는 탄두 (T82e 임시)
   fallout: `<path d="M6 13a3.2 3.2 0 0 1-.4-6.4 4.3 4.3 0 0 1 7.9-2.3 3.8 3.8 0 0 1 5.9 3.4A3 3 0 0 1 18.6 13z" ${SOFT}/><path d="M7.5 16v1.8M12 16.5v1.8M16.5 16v1.8M9.8 20.5v1.6M14.2 20.5v1.6"/>`,   // 낙진: 위로 흘러가는 구름과 떨어지는 재
-  tacnuke: `<path d="M7.600 8.600a4.600 3.700 0 0 1 8.800 0c0 1.300-1 2-2.300 2H9.900c-1.300 0-2.300-.700-2.300-2z" ${SOFT}/><path d="M10.800 10.600v3.200M13.200 10.600v3.200M7.500 16.200c1.300-1 2.700-1.500 4.500-1.500s3.200.500 4.500 1.500"/><circle cx="5" cy="20.800" r="1.300" ${FILL}/><circle cx="9.700" cy="20.800" r="1.300" ${FILL}/><circle cx="14.300" cy="20.800" r="1.300" ${FILL}/><path d="M18.900 18.900l.7 1.500 1.500.4-1.500.6-.7 1.500-.6-1.500-1.500-.6 1.500-.4z" ${FILL}/>`,   // 전술핵: 몇 발마다의 작은 버섯구름 (T53c1b)
+  tacnuke: `<path d="M7.600 8.600a4.600 3.700 0 0 1 8.800 0c0 1.300-1 2-2.300 2H9.900c-1.300 0-2.300-.700-2.300-2z" ${SOFT}/><path d="M10.800 10.600v3.200M13.200 10.600v3.200M7.500 16.200c1.300-1 2.700-1.500 4.500-1.500s3.200.500 4.500 1.500"/><circle cx="5" cy="20.800" r="1.300" ${FILL}/><circle cx="9.700" cy="20.800" r="1.300" ${FILL}/><circle cx="14.300" cy="20.800" r="1.300" ${FILL}/><path d="M18.900 18.900l.7 1.500 1.500.4-1.500.6-.7 1.500-.6-1.500-1.500-.6 1.500-.4z" ${FILL}/>`,   // 전술핵: 핵탄두 뒤 몇 발의 작은 버섯구름 (T53c1b, T82e)
   dud: `<path d="M8.300 16.500L6.500 9.600a4.600 4.600 0 0 1 8.900-2.300l1.900 7.200" ${SOFT}/><path d="M9.300 4.900L8.500 2l3-.8.8 2.900M7.300 12.600l9.200-2.400"/><path d="M2 18.500c2-1.800 4-2.300 6.300-2 3 .4 6-2 9-2 2 0 3.500 1.200 4.700 4M5.500 22h13"/>`,   // 불발탄: 비스듬히 박힌 포탄
   crackb: `<path d="M8.5 21.5a3.5 2.6 0 0 1 7 0z" ${SOFT}/><path d="M12 19l-2.2-3.6 3-3-2.4-3.6 2.6-3L11.6 2" stroke-width="4.2" stroke-opacity=".22"/><path d="M12 19l-2.2-3.6 3-3-2.4-3.6 2.6-3L11.6 2M1.5 21.5h21"/>`,   // 균열탄: 터진 자리에서 위로 갈라져 나가는 땅
   aftersh: `<path d="M12 21.5l-1.8-3.4 2.4-3-2-3.6 2.2-3L12 4.5"/><path d="M3 21.5l2.8-8 1.4 3.6 1.4 4.4zM15.6 21.5l3.4-10.5 1.2 5 1.3 5.5z" ${SOFT}/><path d="M1.5 21.5h21"/>`,   // 여진: 균열을 따라 바위 송곳이 솟는다
-  softgr: `<path d="M2 9.500l4 2.500 3-3 3.500 3.500 3.500-3 2.500 2.500L22 9.500" /><path d="M2 14.500l4 2.500 3-3 3.500 3.500 3.500-3 2.500 2.500 3.500-2.500v8H2z" ${SOFT}/><path d="M12 1.500v4.200M10 3.800l2 2 2-2"/>`,   // 갈라진 땅: 벌어진 틈에 발이 빠짐 (T53c1b)
+  linkck: `<path d="M1.500 14.500l4-2.500 3 2.500 3.500-3.500 3.500 3 3-3.500 4 2"/><path d="M8.500 14.500l-1.500 4 2 3.500M15.500 14l1.500 4-1.500 4"/><path d="M4.500 9l1-6.500 1.500 6.500zM10.700 7.500L12 1l1.500 6.500zM17.200 8l1.300-6 1.200 6z" ${SOFT}/>`,   // 이어진 금: 이어진 금에서 함께 솟구침 (T82e 임시)
   pillar: `<path d="M8.300 20.500L10 7.500l2.700-5.700 2.300 6.200 1 12.500z" ${SOFT}/><path d="M12.700 1.800l-.6 8.700 1 10M4 20.500l1.700-6 2.600 3.500M20.300 20.500L18.700 13l-2.900 4M1.500 20.500h21"/>`,   // 돌기둥: 땅에서 솟은 바위
   bigquake: `<path d="M1.5 14.5h21v7h-21z" ${SOFT}/><path d="M6 14.5l1.2 2.6-1.6 2.4M12.6 14.5l-1.3 2.4 1.7 2.6M18.2 14.5l1.4 3"/><path d="M1.5 8.5c1.6-3 3.2-3 4.8 0s3.2 3 4.8 0 3.2-3 4.8 0 3.2 3 4.8 0" /><path d="M3.5 3l-1 1.6M20.5 3l1 1.6"/>`,   // 대지진: 전장 전체를 훑는 땅울림
-  delayf: `<path d="M5.5 17.5a6.5 6.5 0 0 1 13 0z" ${SOFT}/><path d="M10.4 11.2V9h3.2v2.2M7 15.2q5-2.6 10 0M2 17.5h20M5.5 21h13"/><path d="M12 6.3V3.8M9.6 7 8.3 5.6M14.4 7l1.3-1.4"/>`,   // 지연 신관: 반쯤 박힌 포탄의 깜빡이는 신관
+  delayf: `<path d="M1.500 8.500h5l2 1.500 3-2.500 2.500 2.500 2.500-1.500h6"/><path d="M9 14.500a3.600 3.600 0 0 1 6.200-2.500l3 1.200-1.200 3a3.600 3.600 0 0 1-6.300 1.300z" ${SOFT}/><path d="M8.300 17.300c-1.900 1.500-3.900 2.300-6.300 2.500M7 14.200c-1.300 1-2.700 1.500-4.500 1.700"/><path d="M20 19l1.700 1.700M20.800 16.200h2M17.200 19.800v2"/>`,   // 지연 신관: 땅속을 파고드는 포탄 (T82e 임시)
   // 스파크: 내려꽂히는 번개 / 적 사이의 줄 / 번개 구체
   thunderb: `<path d="M13.5 1.5L8 11h4.2l-2.7 8.5 7.5-10.7h-4.4l2.4-7.3z" ${SOFT}/><path d="M3 22h18M6 19.5l-1.8-1.6M18 19.5l1.8-1.6"/>`,
   efield: `<ellipse cx="12" cy="18.5" rx="9.5" ry="3.6" ${SOFT}/><path d="M7.5 17l1.7-3.5 1.6 2 1.7-4M13.5 17l1.6-3 1.4 1.6 1.6-3.2"/><path d="M12 1.5L9 7h3l-1.5 4"/>`,
@@ -12437,8 +12522,8 @@ function skFoot(w) {
 }
 // 형태 소개 (T37 의 가지 소개에서. 진화 창). 키는 '무기:형태 이름'
 const SK_BRD = {
-  'blaster:탄막': '쉬지 않고 쏟아붓습니다. 탄띠를 늘려 더 오래 쏘거나, 재장전하는 동안 열을 뿜습니다.',
-  'blaster:기폭': '맞을 때마다 파편이 박히고, 가득 차면 터집니다. 이웃 적에게 옮겨 가 연달아 터집니다.',
+  'blaster:탄막': '쏜 탄이 기지 앞 허공에 멈춰 벽처럼 쌓입니다. 쌓은 탄을 한꺼번에 날리거나, 탄띠를 늘려 더 오래 쏟아붓습니다.',
+  'blaster:기폭': '맞을 때마다 파편이 박히고, 가득 차면 터집니다. 파편이 박힌 적은 모든 무기에 치명타를 더 자주 맞습니다.',
   'shotgun:강타': '무거운 슬러그탄이 적을 밀어붙여 서로 부딪히게 합니다. 기지에 다 온 적은 위로 걷어찹니다.',
   'shotgun:함정': '다가오는 길에 지뢰를 깝니다. 산탄에 쓰러진 적의 자리에도 지뢰가 남습니다.',
   'laser:끈질긴 빛': '빔이 오래 남아 한 적을 지집니다. 지질수록 세지고, 끝에는 꺼지지 않습니다.',
@@ -16830,12 +16915,12 @@ function enemyPath(e) {
   }
 }
 // 상태 이상을 눈에 띄게: 빙결은 얼음 덩어리, 둔화는 푸른 물듦, 화상은 주황 테두리, 그리고 머리 위 표식
-// 눈부심·갈라진 땅의 둔화는 저마다의 그림(drawDazz·drawStuck)이 있어 푸르게 물들이지 않는다. 다른 둔화가 하나라도 같이 걸리면 푸르다 (출처 번호 = core srcK 의 아래 5비트)
-const SL_DAZ = 22, SL_CKS = 23;   // core SX.daz·SX.ckS
+// 눈부심의 둔화는 제 그림(drawDazz)이 있어 푸르게 물들이지 않는다. 다른 둔화가 하나라도 같이 걸리면 푸르다 (출처 번호 = core srcK 의 아래 5비트)
+const SL_DAZ = 22;   // core SX.daz
 function coldSlow(e) {
   if (!(e.slowT > 0)) return false;
   if (!e.sl) return true;
-  for (const o of e.sl) if (o.t > 0 && o.p > 0 && (o.k & 31) !== SL_DAZ && (o.k & 31) !== SL_CKS) return true;
+  for (const o of e.sl) if (o.t > 0 && o.p > 0 && (o.k & 31) !== SL_DAZ) return true;
   return false;
 }
 function drawStatus(e, iced) {
@@ -17598,25 +17683,26 @@ function corrBot(e, dx) {   // 몸 아래쪽 가장자리의 높이 (방울이 �
     default: return e.y + r * 0.9 * Math.sqrt(Math.max(0, 1 - (a / r) * (a / r)));
   }
 }
-// 점착탄 파편 (T33e 임시): 몸 가장자리에 박힌 작은 마름모, 개수만큼. 다 차 갈수록 밝게
-// 점착탄 파편 (T33e-그림): 맞은 쪽(대개 아래)에서 적 몸 테두리에 가시 조각이 비스듬히 꽂힌다. 새 조각은 바깥에서 박혀 들어오고,
-// 3개부터 깜박이며 다 찰수록 빨라진다. 자리·기울기는 화면 기록(VX.ui)에 둔다
+// 점착탄 파편 (T33e-그림, T82 에서 크게): 맞은 쪽(아래)부터 좌우로 번갈아 몸 테두리에 굵은 쇳조각이 꽂힌다. 탄과 다른 쇠 색이고 자리가 고르게 벌어져 개수가 보인다.
+// 새 조각은 바깥에서 박혀 들어오고, 터질 때가 가까울수록 끝이 달아오른다 (묵은 파편은 온몸을 한 바퀴). 기울기·박힌 때는 화면 기록(VX.ui)에 둔다
 function drawShards(e) {
-  const n = Math.min(e.pf, C.PF_N), u = VX.ui(e), col = e.pfS.color || '#6ee7ff', L = VX.light, t = VX.t;
+  const mx = C.pfMax(e.pfS), n = Math.min(e.pf, mx), u = VX.ui(e), L = VX.light, t = VX.t, F = fireCol();
   let A = u.pfa; if (!A) A = u.pfa = [];
   if (A.length > n) A.length = 0;               // 터지고 다시 박히기 시작
-  while (A.length < n) A.push([Math.PI / 2 + (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 0.8, RM.matches ? -9 : t]);   // [자리 각도(아래 중심), 기울기, 박힌 때]
-  const fr = n >= 3 ? 1.6 * (n - 2) : 0, bl = fr ? 0.5 + 0.5 * Math.cos(t * TAU * fr + u.sd * 6) : 0;
-  const fill = VX.lerp(L ? VX.mix(col, -0.2) : col, L ? VX.mix(col, -0.55) : '#ffffff', 0.75 * bl), edge = L ? VX.mix(col, -0.6) : VX.mix(col, 0.75), er = e.r * 0.92;
-  ctx.lineWidth = 1; ctx.lineJoin = 'round';
-  for (let i = 0; i < n; i++) {
-    const s0 = A[i], pop = Math.min(1, (t - s0[2]) / 0.12), off = (1 - pop) * (1 - pop) * 8, ca = Math.cos(s0[0]), sa = Math.sin(s0[0]);
-    const cx = e.x + ca * (er + off), cy = e.y + sa * (er + off), dx = Math.cos(s0[0] + s0[1]), dy = Math.sin(s0[0] + s0[1]), w = 2;
-    ctx.beginPath(); ctx.moveTo(cx - dx * 4.2, cy - dy * 4.2);
-    ctx.lineTo(cx + dx * 1.2 - dy * w, cy + dy * 1.2 + dx * w); ctx.lineTo(cx + dx * 6, cy + dy * 6); ctx.lineTo(cx + dx * 1.2 + dy * w, cy + dy * 1.2 - dx * w); ctx.closePath();
-    ctx.fillStyle = fill; ctx.globalAlpha = 0.55 + 0.45 * pop; ctx.fill(); ctx.strokeStyle = edge; ctx.stroke();
+  while (A.length < n) A.push([(Math.random() - 0.5) * 0.36, RM.matches ? -9 : t]);   // [기울기, 박힌 때]
+  const near = Math.max(0, (n / mx - 0.5) * 2), hot = near > 0 ? near * (0.65 + 0.35 * Math.cos(t * TAU * (1 + 2 * near) + u.sd * 6)) : 0;
+  const body = L ? '#39435a' : '#e6edf8', edge = L ? '#ffffff' : '#1a2233', tip = VX.lerp(body, F.o, hot), k = Math.max(0.85, Math.min(1.5, e.r / 17)) * (mx > 9 ? 0.86 : 1), er = e.r * 0.9, st = mx > 9 ? TAU / mx : 0.5;
+  ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.strokeStyle = edge;
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const s0 = A[i], pop = Math.min(1, (t - s0[1]) / 0.12), off = (1 - pop) * (1 - pop) * 12, a = Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * st, ca = Math.cos(a), sa = Math.sin(a);
+      const cx = e.x + ca * (er + off), cy = e.y + sa * (er + off), dx = Math.cos(a + s0[0]) * k, dy = Math.sin(a + s0[0]) * k;
+      if (!pass) { ctx.moveTo(cx - dx * 6, cy - dy * 6); ctx.lineTo(cx + dx * 5 - dy * 3.4, cy + dy * 5 + dx * 3.4); ctx.lineTo(cx + dx * 10, cy + dy * 10); ctx.lineTo(cx + dx * 5 + dy * 3.4, cy + dy * 5 - dx * 3.4); ctx.closePath(); }
+      else { ctx.moveTo(cx + dx * 5 - dy * 3.4, cy + dy * 5 + dx * 3.4); ctx.lineTo(cx + dx * 10, cy + dy * 10); ctx.lineTo(cx + dx * 5 + dy * 3.4, cy + dy * 5 - dx * 3.4); ctx.closePath(); }
+    }
+    if (!pass) { ctx.stroke(); ctx.fillStyle = body; ctx.fill(); } else if (hot > 0.05) { ctx.fillStyle = tip; ctx.fill(); }
   }
-  ctx.globalAlpha = 1;
 }
 function drawCorr(e) {
   if (!(e.cor > 0) && !(e.cvis > 0)) return false;   // 부식이 없는 적 (대부분): 바로 끝
@@ -18642,6 +18728,35 @@ function drawPfb(f, p) {
   }
   drawBoom(f, pp);
 }
+// 후폭풍 (T82, 간단한 그림): 터진 자리에서 레인을 따라 뒤쪽(위)으로 밀려 올라가며 옅어지는 바람 결
+function drawPfbk(f, p) {
+  const T = (1 - p) * f.d, dl = f.dl || 0; if (T < dl) return;
+  const q = (T - dl) / (f.d - dl), u = VX.ui(f), L = VX.light, F = fireCol(), v = VX.ease(q, 2.2), a = Math.pow(1 - q, 1.2);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const h = hash(u.sd * 40 + i), x = f.x + (i - 2.5) * 12 + (h - 0.5) * 8, l = f.l * (0.65 + 0.35 * h), y1 = f.y - l * v, y0 = f.y - l * Math.max(0, v - 0.42) * 0.95;
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.quadraticCurveTo(x + (h - 0.5) * 14, (y0 + y1) / 2, x + (h - 0.5) * 6, y1);
+    ctx.lineWidth = (i % 2 ? 2.4 : 4) * a + 0.4; ctx.strokeStyle = rgba(i % 2 ? (L ? VX.mix(F.o, -0.1) : F.y) : F.o, 0.75 * a); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+// 멈춘 탄 (T82, 간단한 그림): 허공에 멈춘 짧은 빛줄기가 저마다 살짝 떠 흔들린다. 걸릴 때는 총구에서 날아온다. 망령 블록과 이어져 있으면 옅게
+function hangShot(x, y, al, ang) {
+  const L = VX.light, base = C.WEAPONS.blaster.color, c = L ? VX.mix(base, -0.3) : base, ux = Math.sin(ang || 0), uy = -Math.cos(ang || 0);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - ux * 6, y - uy * 6); ctx.lineTo(x + ux * 5, y + uy * 5); ctx.lineWidth = 9; ctx.strokeStyle = rgba(base, (L ? 0.3 : 0.26) * al); ctx.stroke();
+  ctx.lineWidth = 4.4; ctx.strokeStyle = rgba(c, al); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + ux, y + uy); ctx.lineTo(x + ux * 5, y + uy * 5); ctx.lineWidth = 2; ctx.strokeStyle = rgba('#ffffff', 0.95 * al); ctx.stroke();
+}
+function drawHang(w, H) {
+  const t = VX.t, S = C.S;
+  for (const q of w.hg) {
+    const v = RM.matches ? 1 : Math.max(0, Math.min(1, (S.t - q.t) / C.BL.hgF)), y = H - q.d;
+    if (v < 1) { const x0 = (q.f + 0.5) * C.LW, y0 = H - 12; hangShot(x0 + (q.x - x0) * v, y0 + (y - y0) * v, 1, Math.atan2(q.x - x0, y0 - y)); }
+    else hangShot(q.x, y + (RM.matches ? 0 : Math.sin(t * 2.6 + q.i * 1.7) * 1.6), w.gz ? 0.35 : 1);
+  }
+  ctx.lineCap = 'butt';
+}
 // 날아가는 파편 (확산·이동): 휘어진 길(2차 곡선)을 따라 가시 조각이 날아가고 옅은 궤적이 뒤따른다. 닿은 뒤 궤적이 끝 쪽으로 줄며 사라진다
 function pfFly(x0, y0, x1, y1, bend, T, FT, D, c, L) {
   const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, cx = (x0 + x1) / 2 - dy / len * bend, cy = (y0 + y1) / 2 + dx / len * bend - len * 0.12;
@@ -18660,7 +18775,7 @@ function pfFly(x0, y0, x1, y1, bend, T, FT, D, c, L) {
   }
 }
 const FLYP = [0, 0], FLYQ = [0, 0];
-function drawPfsp(f, p) {   // 파편 확산: 조각 하나
+function drawPfsp(f, p) {   // 유폭이 퍼뜨리는 조각 하나
   const u = VX.ui(f), D = Math.hypot(f.x1 - f.x, f.y1 - f.y);
   pfFly(f.x, f.y, f.x1, f.y1, (u.sd < 0.5 ? -1 : 1) * D * (0.25 + 0.2 * u.sd), (1 - p) * f.d, f.d * 0.55, f.d, f.c, VX.light);
 }
@@ -18671,61 +18786,6 @@ function drawPfmv(f, p) {   // 파편 이동: 박혀 있던 조각 n 개가 조�
     const b = (hash(u.sd * 31 + i) - 0.5) * 1.1 + (u.sd < 0.5 ? -0.25 : 0.25);
     pfFly(f.x, f.y, f.x1, f.y1, b * D * 0.5, ti, f.d * 0.55, f.d - i * 0.025, f.c, L);
   }
-}
-// 열파 (T33e-그림2, 2026-12-12 사용자: 한꺼번에 켜지고 꺼지면 어색함): 재장전하는 동안 포신 끝에서 아지랑이 물결을 하나씩 뿜는다(u.hp).
-// 물결은 저마다 밀려 나가며 옅어지고, 옅은 열기는 가장 안쪽 물결과 가장 바깥 물결 사이만 채운다. 그래서 켜질 때는 부채꼴이 차오르고,
-// 다시 쏠 때는 먼저 나간 물결부터 차례로 사라진다. 바깥으로 흩날리는 불티. 맞은 적의 불티는 drawHwave (core fx)
-const HW_LT = 2.7, HW_N = 6;   // 물결 하나의 수명(초), 동시에 보이는 물결 수
-function drawHeatCone(w, x, H, st, on) {
-  const u = VX.ui(w), dt = VX.dt || 0, P = u.hp || (u.hp = []);
-  u.hc = (u.hc || 0) + ((on ? 1 : 0) - (u.hc || 0)) * Math.min(1, dt * (on ? 8 : 3.5));
-  for (let i = P.length - 1; i >= 0; i--) if ((P[i].a += dt) >= HW_LT) P.splice(i, 1);
-  if (on) { u.he = (u.he || 0) - dt; if (u.he <= 1e-9) { P.push({ a: 0, sd: Math.random() * 40 }); u.he += HW_LT / HW_N; } } else u.he = 0;
-  const A = u.hc; if (!P.length && A < 0.02) return;
-  const F = fireCol(), L = VX.light, t = VX.t, R = st.range * H * C.BL.hwR, sp = C.BL.hwA * 1.04, y0 = H - 14, M = 16, lc = L ? VX.mix(F.o, -0.12) : F.y;
-  const rad = (v) => 8 + (R - 8) * VX.ease(v, 1.25);
-  if (P.length) {                               // 옅은 열기: 가장 안쪽 물결(뿜는 중이면 포신)부터 가장 바깥 물결까지만
-    const rOut = rad(P[0].a / HW_LT) + R * 0.06, rIn = on ? 0 : rad(P[P.length - 1].a / HW_LT), fi = R * 0.22, Rm = R * 1.12, a0 = L ? 0.1 : 0.08;
-    const g = ctx.createRadialGradient(x, y0, 0, x, y0, Rm), sm = (e0, e1, r) => { const q = Math.max(0, Math.min(1, (r - e0) / (e1 - e0))); return q * q * (3 - 2 * q); };
-    for (let j = 0; j <= 16; j++) {
-      const r = Rm * j / 16, q = r / R, base = q < 0.5 ? a0 * (1 - 1.3 * q) : Math.max(0, a0 * 0.35 * (2 - 2 * q));
-      g.addColorStop(j / 16, rgba(F.o, base * (on ? Math.min(1, r / 4) : sm(rIn - fi, rIn, r)) * (1 - sm(rOut - R * 0.1, rOut, r))));
-    }
-    for (let pass = 0; pass < 3; pass++) {      // 넓이가 다른 부채꼴 셋을 겹침 (옆 가장자리가 옅어 보이게). 바깥 끝은 일렁임
-      const s = sp * (1 - pass * 0.28);
-      ctx.beginPath(); ctx.moveTo(x, y0);
-      for (let j = 0; j <= M; j++) { const a = (-1 + 2 * j / M) * s, r = R * (0.9 + 0.1 * Math.sin(a * 7 + t * 1.6 + pass)); ctx.lineTo(x + Math.sin(a) * r, y0 - Math.cos(a) * r); }
-      ctx.closePath(); ctx.fillStyle = g; ctx.fill();
-    }
-  }
-  if (A > 0.02) { VX.add(); VX.glow(x, y0 + 2, 16 + 4 * Math.sin(t * 4.5 + x), F.o, (L ? 0.5 : 0.42) * A); VX.norm(); }   // 포신 끝의 열기
-  ctx.lineCap = 'round';
-  for (const p of P) {                          // 아지랑이 물결: 저마다 천천히 밀려 나가며 옅어진다 (흔들림은 물결마다 다름)
-    const v = p.a / HW_LT, sd = p.sd, rr = rad(v), amp = 1 + 4.5 * v, al = Math.pow(1 - v, 1.3) * Math.min(1, v * 6) * (L ? 0.75 : 0.65), s1 = sp * (0.82 + 0.18 * hash(sd));
-    if (al < 0.02) continue;
-    for (let pass = 0; pass < 3; pass++) {     // 넓고 옅은 열기 띠, 가는 선, 가운데만 한 번 더
-      const s0 = pass === 2 ? 0.22 : 0;
-      ctx.beginPath();
-      for (let j = 0; j <= 14; j++) {
-        const q = s0 + (1 - 2 * s0) * j / 14, a = (-1 + 2 * q) * s1, r = rr + Math.sin(a * 9 + sd + t * 3.2) * amp + Math.sin(a * 23 + sd * 2) * amp * 0.2;
-        const px = x + Math.sin(a) * r, py = y0 - Math.cos(a) * r;
-        if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-      }
-      if (pass) { ctx.lineWidth = 2 - 0.9 * v; ctx.strokeStyle = rgba(lc, al * 0.55); } else { ctx.lineWidth = 6 + 5 * v; ctx.strokeStyle = rgba(F.o, al * (L ? 0.15 : 0.12)); }
-      ctx.stroke();
-    }
-  }
-  ctx.lineCap = 'butt';
-  if (on && VX.rate(6 * A)) {                   // 불티: 뿜는 동안만, 부채꼴 안으로 느리게 흩날리며 살짝 떠오른다
-    const a = (Math.random() * 2 - 1) * sp * 0.9, s = 35 + 45 * Math.random();
-    VX.spark(x + Math.sin(a) * 8, y0 - Math.cos(a) * 8, Math.sin(a) * s, -Math.cos(a) * s, 0.8 + 0.6 * Math.random(), 0.9 + 0.8 * Math.random(), Math.random() < 0.5 ? F.e : F.y, -40, 1.6, 2);
-  }
-}
-// 열파가 닿은 적: 몸에서 작은 불티가 오른다 (core fx hwave, 두 틱에 하나. 물결 그림은 drawHeatCone)
-function drawHwave(f) {
-  const u = VX.ui(f); if (!u.n || !f.pt) return;
-  const F = fireCol();
-  for (const q of f.pt) for (let j = 0; j < 2; j++) VX.spark(q[0] + (Math.random() - 0.5) * q[2], q[1] + (Math.random() - 0.2) * q[2] * 0.7, (Math.random() - 0.5) * 60, -40 - 60 * Math.random(), 0.3 + 0.3 * Math.random(), 1 + 0.8 * Math.random(), j ? F.e : F.y, -30, 1.5, 2);
 }
 // 일제 포화의 탄: 굵은 빛 창과 긴 빛 꼬리, 꼬리에서 불티가 떨어진다
 function drawVolShot(b) {
@@ -18810,7 +18870,6 @@ function drawShells() {
   stepPuffs(); drawPuffs();
   for (const s of S.shells) {
     if (s.dead || s.ws) continue;   // 왕수 (연출은 fx 'ws')
-    if (s.dg > 0) { drawEmbed(s); continue; }   // 지연 신관: 박힌 포탄 (T33i)
     const x = s.x0 + (s.tx - s.x0) * s.p, gy = s.y0 + (s.ty - s.y0) * s.p, hgt = Math.sin(s.p * Math.PI);
     const y = gy - hgt * (s.acid ? 60 : 70), big = s.nuke || s.tn ? 1 : 0;
     ctx.beginPath(); ctx.ellipse(x, gy, (big ? 15 : 9) - 3 * hgt, ((big ? 15 : 9) - 3 * hgt) * 0.5, 0, 0, Math.PI * 2);
@@ -18894,7 +18953,7 @@ function fisDraw(L, open, al, col, heat, halo) {
 // 균열탄의 금 (core crackShape 의 가지들). 한 번 만들어 둔다
 function crackGeo(p) {
   const u = VX.ui(p); if (u.g) return u.g;
-  const sd = (p.sd || 0) * 97, w0 = p.big ? 3.8 : 2.9, B = [];
+  const sd = (p.sd || 0) * 97, w0 = p.bore ? 5 : p.big ? 3.8 : 2.9, B = [];
   p.br.forEach((o, j) => {
     const pts = []; for (let k = 1; k < o.length; k += 3) pts.push(o[k], o[k + 1], o[k + 2]);
     B.push(fisGeo(pts, w0 * o[0], sd + j * 13));
@@ -18909,16 +18968,19 @@ function clodAt(x, y, dx, hgt, e, r) {
 }
 function drawCrack(p) {
   const col = seenCol(p.c), G = crackGeo(p), MT = C.MT, sd = G.sd;
-  const grow = p.d < p.D, wait = !grow && !p.er && p.aw > 0, as = p.er > 0 && p.erT, q = p.er > 0 ? 1 - p.er / (p.erT || 0.5) : 0;
+  const lk = p.le > 0;                          // 이어진 금: 이어진 것이 모두 함께 솟구치는 중 (T82e)
+  const grow = p.d < p.D, wait = !grow && !lk && !p.er && p.aw > 0, as = lk || (p.er > 0 && p.erT), q = lk ? 1 - p.le / p.leT : p.er > 0 ? 1 - p.er / (p.erT || 0.5) : 0;
   let al = 1, open = 1;
   if (as) { al = 1 - VX.ease(Math.max(0, (q - 0.55) / 0.45), 2); open = (1 + 0.7 * Math.sin(Math.min(1, q / 0.5) * Math.PI)) * (q > 0.55 ? 1 - VX.ease((q - 0.55) / 0.45, 2) : 1); }
   else if (p.er > 0) { al = 1 - q; open = 1 - 0.8 * VX.ease(q, 2); }
-  if (p.st.ckS) { if (p.er > 0) { al = Math.max(al, 0.85); open = Math.max(open, 0.6); } else if (p.lg > 0) { const k = Math.min(1, p.lg / 0.8); al = 0.85 * k; open = 0.25 + 0.35 * k; } }   // 갈라진 땅: 벌어진 채 더 남는다 (T53c1b)
+  if (p.st.lk && !(p.old && p.er > 0)) {        // 이어진 금: 벌어진 채 더 남고, 닫힐 때(시간이 다 되거나 수가 넘침) 오므라든다
+    if (p.er > 0 || lk) { al = Math.max(al, 0.85); open = Math.max(open, 0.6); } else if (p.lg > 0) { const k = Math.min(1, p.lg / (p.old ? 0.3 : 0.8)); al = 0.85 * k; open = 0.25 + 0.35 * k; }
+  }
   const wk = wait ? 1 - p.aw / MT.asT : 0, R = grow ? p.d : p.D + 1, L = [];
   for (const v of G.B) { const c = fisCut(v, R); if (c) L.push([v, c]); }
   if (!L.length) return;
-  const heat = grow ? 0.95 : wait ? 0.5 + 0.5 * wk : as ? 1.1 * (1 - q) : p.lg > 0 ? (VX.light ? 0.16 : 0.5) : 0.55 * (1 - q);
-  fisDraw(L, open, al, col, heat, (p.lg > 0 ? 0 : 0.05) + 0.08 * wk + (as ? 0.22 * VX.fade(q) : 0));
+  const heat = grow ? 0.95 : wait ? 0.5 + 0.5 * wk : as ? 1.1 * (1 - q) : p.lg > 0 ? (VX.light ? 0.5 : 1) : 0.55 * (1 - q);
+  fisDraw(L, open, al, col, heat, (p.lg > 0 ? 0.07 : 0.05) + 0.08 * wk + (as ? (lk ? 0.34 : 0.22) * VX.fade(q) : 0));
   VX.add();
   for (const [v, c] of L) {
     if (grow && !c[3]) { VX.heat(c[1], c[2], p.big ? 10 : 7.5, col, 0.9); }   // 뻗는 끝마다 뜨거운 점
@@ -18931,7 +18993,7 @@ function drawCrack(p) {
   VX.norm();
   ctx.beginPath();
   if (grow) for (const [v, c] of L) for (let i = 1; i <= c[0]; i++) {   // 뻗는 끝에서 튀는 흙 (꼭짓점을 지난 뒤 흐른 시간 = 거리 / 빠르기)
-    const e = (p.d - v[i][2]) / MT.ckV / 0.32; if (e >= 1) continue;
+    const e = (p.d - v[i][2]) / p.v / 0.32; if (e >= 1) continue;
     for (let j = 0; j < 2; j++) { const s = j ? 1 : -1; clodAt(v[i][0], v[i][1], s * (5 + 8 * hash(sd + i * 3 + j + v.length)), 6 + 8 * hash(sd + i * 7 + j), e, 1 + 0.8 * hash(sd + i + j * 4)); }
   }
   if (wait && wk > 0.15) for (const [v] of L) for (let i = 1; i < v.length - 1; i += 2) {   // 기다리는 동안 틈가의 흙이 들썩인다
@@ -18940,20 +19002,40 @@ function drawCrack(p) {
     ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
   }
   ctx.fillStyle = pebC(); ctx.globalAlpha = al; ctx.fill(); ctx.globalAlpha = 1;
-  if (as) drawAftershock(p, G, q, col);
+  if (as) drawAftershock(p, G, q, col, lk);
+}
+// 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다. 끝에는 터질 자리
+//   (적에 가려지지 않게 drawAll 에서 적 위에 그린다)
+function drawBore(p) {
+  const G = crackGeo(p), c = fisCut(G.B[0], p.d), col = seenCol(p.c), sd = G.sd; if (!c) return;
+  const x = c[1], y = c[2], b = p.bore, k = p.d / p.D, K = rockCol(), L = VX.light, u = VX.ui(p), g = Math.min(1, p.d / 40), rm = RM.matches;
+  VX.add(); VX.glow(b.tx, b.ty, b.R * (0.35 + 0.5 * k), col, (L ? 0.24 : 0.18) * k * k, b.R * (0.24 + 0.36 * k)); VX.norm();   // 터질 자리가 달아오른다
+  if (u.by != null && !rm && Math.random() < 0.6) puff(x + (Math.random() - 0.5) * 20, y + 10, 3 + 2 * Math.random(), (Math.random() - 0.5) * 50, -8, 0.45, 12);
+  u.by = y;
+  const wb = rm ? 0 : Math.sin(VX.t * 60) * 0.8, W = 15 * g;
+  ctx.beginPath(); ctx.ellipse(x, y + 3, W * 1.25, W * 0.8, 0, 0, TAU); ctx.fillStyle = dirtC(0.45); ctx.fill();   // 들린 땅의 그늘
+  ctx.lineJoin = 'round'; ctx.beginPath();     // 앞과 양옆으로 들린 땅 조각
+  for (let i = 0; i < 6; i++) { const a = -Math.PI * (0.06 + 0.88 * i / 5), h = hash(sd + i * 3.7 + Math.floor(p.d / 26)); slabTo(x + Math.cos(a) * W * 1.15, y + Math.sin(a) * W * 0.75 + 3, W * (0.62 + 0.3 * h), W * (0.5 + 0.4 * h), Math.cos(a) * 1.1); }
+  ctx.fillStyle = K.a; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = K.ln; ctx.stroke();
+  VX.add(); VX.heat(x, y, W * 1.5, col, 0.75); VX.norm();
+  ctx.beginPath(); ctx.arc(x + wb, y, W * 0.58, 0, TAU); ctx.fillStyle = L ? VX.mix(col, 0.35) : VX.mix(col, 0.6); ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = L ? VX.mix(col, -0.4) : '#ffffff'; ctx.stroke();   // 포탄의 등
+  if (!rm) for (let n = VX.rate(34); n > 0; n--) { const s = Math.random() < 0.5 ? -1 : 1; VX.spark(x + s * W * 0.7, y + 2, s * (40 + 80 * Math.random()), -(50 + 90 * Math.random()), 0.28 + 0.2 * Math.random(), 1.2 + 1.1 * Math.random(), Math.random() < 0.7 ? pebC() : VX.hot(col), 420, 0, 0); }
+  ctx.lineJoin = 'miter';
 }
 // 여진 (T33i-그림 3차): 터진 자리부터 금을 따라 차례로 빛 줄기가 위로 뿜어 올랐다가 끊겨 흩어지고, 모난 돌 조각이 돌며 튀어 오른다
-function drawAftershock(p, G, q, col) {
+//   lk: 이어진 금이 함께 솟구침 (여럿이 한꺼번에라 솟는 자리를 줄인다)
+function drawAftershock(p, G, q, col, lk) {
   const sd = G.sd, u = VX.ui(p), big = p.big ? 1.3 : 1, D = p.D || 1, L = VX.light;
-  if (!u.ad) {                                  // 솟는 자리마다 흙먼지 한 번
-    u.ad = 1;
-    for (const v of G.B) for (let i = 0; i < v.length; i += 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
+  const id = lk ? p.leN : -1;
+  if (u.ad !== id) {                            // 솟는 자리마다 흙먼지 한 번
+    u.ad = id;
+    for (const v of G.B) for (let i = 0; i < v.length; i += lk ? 7 : 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
   }
   const jc = L ? VX.mix(col, -0.08) : col, core = L ? VX.mix(col, 0.55) : '#ffffff';
   VX.add();
   G.B.forEach((v, j) => {
     for (let i = 0; i < v.length - 1; i++) {
-      if (hash(sd + i * 2.3 + j * 7) < 0.45 && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
+      if (hash(sd + i * 2.3 + j * 7) < (lk ? 0.72 : 0.45) && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
       const k = (q - 0.22 * v[i][2] / D) / 0.62; if (k <= 0 || k >= 1) continue;
       const f = hash(sd + i * 9.1 + j * 3), H = (24 + 22 * f) * big * (1 - 0.3 * v[i][2] / D);
       const x = (v[i][0] + v[i + 1][0]) / 2 + (hash(sd + i * 5.7 + j) - 0.5) * 3, y = (v[i][1] + v[i + 1][1]) / 2;
@@ -18961,7 +19043,7 @@ function drawAftershock(p, G, q, col) {
       const a = (k < 0.12 ? k / 0.12 : 1) * (1 - VX.ease(Math.max(0, (k - 0.35) / 0.65), 2)), hw = (3.4 + 2.4 * hash(sd + i * 3.3 + j)) * big * (1 - 0.35 * k);
       VX.pillar(x, top, bot, hw * 2.2, jc, (L ? 0.75 : 0.65) * a);
       VX.pillar(x, top + (bot - top) * 0.15, bot, hw * 0.7, core, 0.9 * a * (1 - k));
-      if (k < 0.3) VX.heat(x, y, 7 * big, col, 0.8 * (1 - k / 0.3), 3.5 * big);   // 뿜는 자리
+      if (k < 0.3 && !lk) VX.heat(x, y, 7 * big, col, 0.8 * (1 - k / 0.3), 3.5 * big);   // 뿜는 자리
       if (k < 0.35) for (let n = VX.rate(9); n > 0; n--) VX.spark(x + (Math.random() - 0.5) * hw, y - 2, (Math.random() - 0.5) * 20, -(70 + 70 * Math.random()) * big, 0.25 + 0.2 * Math.random(), 1 + 0.6 * Math.random(), L ? VX.mix(col, -0.2) : VX.hot(col), 120, 3, 1);   // 함께 튀는 불티
     }
   });
@@ -18969,7 +19051,7 @@ function drawAftershock(p, G, q, col) {
   ctx.lineJoin = 'round';                       // 모난 돌 조각: 돌면서 튀어 올랐다 떨어진다 (밝은 윗면 + 짙은 테)
   const pc = L ? '#a39d95' : '#8f8a84', edge = L ? '#5d5750' : '#4f4a46';
   G.B.forEach((v, j) => {
-    for (let i = 0; i < v.length; i += 2) {
+    for (let i = 0; i < v.length; i += lk ? 5 : 2) {
       const e = (q - 0.22 * v[i][2] / D) / 0.55; if (e <= 0 || e >= 1) continue;
       for (let m = 0; m < 2; m++) {
         const h1 = hash(sd + i * 2.1 + j * 7 + m * 3.7), dx = (m ? 1 : -1) * (5 + 12 * h1) * big, hgt = (14 + 16 * hash(sd + i * 5 + j + m)) * big, r = (1.6 + 1.5 * hash(sd + i * 3 + j + m * 5)) * big;
@@ -19019,9 +19101,10 @@ function drawFallout(p) {
   }
   VX.norm();
 }
-// 지연 신관: 꼬리 날개만 땅 위로 나온 채 비스듬히 박힌 포탄. 둘레 땅이 갈라지며 달아오르고 불빛이 점점 빨리 깜빡이다 마지막에 하얗게 달아오른다
+// 박힌 포탄 (불발탄이 씀. 예전 지연 신관의 그림): 꼬리 날개만 땅 위로 나온 채 비스듬히 박힌 포탄. 둘레 땅이 갈라지며 달아오르고 불빛이 점점 빨리 깜빡이다 마지막에 하얗게 달아오른다
+const EMB_T = 0.6;                             // 불이 붙어 터지기까지 (초)
 function drawEmbed(s) {
-  const col = seenCol(s.st.color), L = VX.light, q = Math.max(0, Math.min(1, 1 - s.dg / C.MT.dlT)), R = s.R || s.st.blast, u = VX.ui(s), sd = u.sd * 61;
+  const col = seenCol(s.st.color), L = VX.light, q = Math.max(0, Math.min(1, 1 - s.dg / EMB_T)), R = s.R || s.st.blast, u = VX.ui(s), sd = u.sd * 61;
   const big = s.nuke ? 1.4 : 1, x = s.tx + (q > 0.8 ? Math.sin(VX.t * 95) * 0.9 * (q - 0.8) * 5 : 0), y = s.ty;
   if (u.n) puff(s.tx, s.ty - 2, 5 * big, 0, -10, 0.6, 14);   // 박힐 때 흙먼지
   VX.add();
@@ -19265,7 +19348,7 @@ function drawGath(f, p) {
   }
   ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
-// 불발탄: 터진 자리에서 튀어나와 비스듬히 박힌 포탄 (그림은 지연 신관의 박힌 포탄과 같은 말투, 작게). 핵탄두가 터지면 달아오르다 폭발
+// 불발탄: 터진 자리에서 튀어나와 비스듬히 박힌 포탄 (박힌 포탄 drawEmbed 를 작게). 핵탄두가 터지면 달아오르다 폭발
 function drawDud(p) {
   const u = VX.ui(p), T = p.d - p.t; if (u.t0 == null) u.t0 = u.n && T < 0.2 ? VX.t : -9;
   const a = (VX.t - u.t0) / 0.3, col = seenCol(p.c);
@@ -19275,10 +19358,10 @@ function drawDud(p) {
     ctx.beginPath(); ctx.arc(x, y, 4.6, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = VX.light ? VX.mix(col, -0.4) : 'rgba(255,255,255,.8)'; ctx.stroke(); return;
   }
   const em = u.em || (u.em = { st: p.st, tx: 0, ty: 0, R: p.st.blast, dg: 0 }), k = p.fz > 0 ? Math.max(0, 1 - p.fz / 0.7) : 0;
-  em.dg = C.MT.dlT * (1 - (p.fz > 0 ? 0.55 + 0.45 * k : 0.04));
+  em.dg = EMB_T * (1 - (p.fz > 0 ? 0.55 + 0.45 * k : 0.04));
   ctx.save(); ctx.translate(p.x, p.y); ctx.scale(0.82, 0.82); ctx.globalAlpha = Math.min(1, p.t / 0.5); drawEmbed(em); ctx.restore(); ctx.globalAlpha = 1;
 }
-// 캐논 색의 돌 (돌기둥·갈라진 땅 공용): 또렷한 선 ln, 윗면 t, 밝은 면 a, 그늘 면 b
+// 캐논 색의 돌 (돌기둥·지연 신관 공용): 또렷한 선 ln, 윗면 t, 밝은 면 a, 그늘 면 b
 function rockCol() {
   const c = seenCol(C.WEAPONS.mortar.color);
   return VX.light ? { ln: VX.mix(c, -0.12), t: VX.mix(c, 0.92), a: VX.mix(c, 0.76), b: VX.mix(c, 0.54) } : { ln: c, t: VX.mix(c, -0.22), a: VX.mix(c, -0.52), b: VX.mix(c, -0.7) };
@@ -19318,32 +19401,6 @@ function drawPil(f, p) {
   const g = Math.min(1, T / 0.08) * (1 - 0.75 * dn);
   for (const [dx, w, hh] of [[-0.66, 0.26, 0.2], [-0.14, 0.3, 0.13], [0.3, 0.22, 0.17], [0.68, 0.24, 0.24]]) { const q = hash(sd + dx * 9 + 20); slabTo(f.x + dx * R * sg, f.y + 5 + (1 - Math.abs(dx)) * 5, R * w * (0.8 + 0.4 * q), R * hh * (0.7 + 0.6 * q) * g + 0.5, dx * sg); }
   ctx.fillStyle = K.a; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = K.ln; ctx.stroke();
-  ctx.globalAlpha = 1; ctx.lineJoin = 'miter';
-}
-// 갈라진 땅: 적의 발밑이 벌어진 틈에 걸린다. 낮게 들린 땅 조각이 발을 물고, 빼내려 할 때마다 흙이 튄다
-function drawStuck(e) {
-  let q = null; for (const o of e.sl) if ((o.k & 31) === SL_CKS && o.t > 0 && (!q || o.t > q.t)) q = o;
-  if (!q) return;
-  const S = C.S, u = VX.ui(e), sd = u.sd * 53, K = rockCol(), W = 8 + Math.min(34, e.r * 0.62), x = e.x, y = e.y + e.r * 0.94;
-  if (!(S.t - u.ckL < 0.3)) { u.ck0 = S.t; for (let i = 0; i < 5; i++) VX.spark(x + (Math.random() - 0.5) * W * 1.6, y, (Math.random() - 0.5) * 90, -(60 + 80 * Math.random()), 0.3 + 0.15 * Math.random(), 1.1 + 0.8 * Math.random(), pebC(), 420, 0, 0); }
-  u.ckL = S.t;
-  const g = VX.ease((S.t - u.ck0) / 0.14, 2), al = Math.min(1, q.t / 0.14), tug = RM.matches ? 0 : Math.max(0, Math.sin(VX.t * 5.5 + sd)) ** 4;   // tug: 발을 당기는 순간
-  const X = (f) => x + f * W * 1.35, Y = (f) => y + (hash(sd + Math.round(f * 4) * 3.3) - 0.5) * 5 * (1 - Math.abs(f)) + f * 3 * (hash(sd) - 0.5), N = 8;
-  ctx.globalAlpha = al; ctx.lineJoin = 'round'; ctx.beginPath();   // 발밑을 가로지르는 들쭉날쭉한 틈 (양 끝은 가늘다)
-  for (let i = 0; i <= N; i++) { const f = i / N * 2 - 1, h = (1 - Math.abs(f)) * (3 + 3 * hash(sd + i)) * g; if (i) ctx.lineTo(X(f), Y(f) - h); else ctx.moveTo(X(f), Y(f)); }
-  for (let i = N - 1; i > 0; i--) { const f = i / N * 2 - 1; ctx.lineTo(X(f), Y(f) + (1 - Math.abs(f)) * (4 + 4 * hash(sd + i + 9)) * g); }
-  ctx.closePath(); ctx.fillStyle = dirtC(0.78); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = rgba(K.ln, 0.7); ctx.stroke();
-  ctx.beginPath();                              // 발 앞에 비스듬히 들린 넓적한 땅 조각 셋 (폭·높이·기울기가 저마다 다름)
-  for (let i = 0; i < 3; i++) {
-    const h1 = hash(sd + i * 4.1 + 1), h2 = hash(sd + i * 6.7 + 2), f = [-0.58, 0.02, 0.6][i] + (h1 - 0.5) * 0.2, w = W * (0.62 + 0.3 * h2) * (i === 1 ? 0.75 : 1), h = (3 + W * (0.12 + 0.12 * h1)) * g + tug * (i === 1 ? 1 : 2);
-    const px = X(f), py = Y(f) + 3 + (1 - Math.abs(f)) * 4, d = (i === 1 ? h2 > 0.5 : f < 0) ? 1 : -1, l = 0.35 + 0.3 * h2;   // 발 쪽 모서리가 높다
-    ctx.moveTo(px - d * w * 0.55, py - h * 0.12); ctx.lineTo(px - d * w * 0.3, py - h * l); ctx.lineTo(px + d * w * 0.36, py - h); ctx.lineTo(px + d * w * 0.5, py + 0.5); ctx.lineTo(px - d * w * 0.1, py + 2.5); ctx.closePath();
-  }
-  ctx.fillStyle = K.a; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = K.ln; ctx.stroke();
-  if (!RM.matches) {                            // 튀는 흙: 당길 때마다 자리와 높이가 다르다
-    const ph = (VX.t * 5.5 + sd) / TAU, c = Math.floor(ph), v = (ph - c - 0.12) / 0.6;
-    for (let i = 0; i < 6; i++) { const hs = hash(c * 3.1 + i * 7 + sd), s = i % 2 ? 1 : -1; ctx.beginPath(); clodAt(x + s * W * (0.2 + 0.8 * hs), y + 1, s * (6 + 12 * hs), 9 + 13 * hash(c + i * 5 + sd), v - i * 0.04, 1.5 + 1.2 * hs); ctx.fillStyle = i % 3 ? pebC() : K.ln; ctx.fill(); }
-  }
   ctx.globalAlpha = 1; ctx.lineJoin = 'miter';
 }
 // 정전기: 구체에 닿았던 적의 가장자리를 짧은 잔번개가 기어 다닌다
@@ -19390,7 +19447,7 @@ function drawTrl(f, p) {
   for (let k = VX.rate(26 * p); k > 0; k--) { const m = Math.random(); VX.spark(f.x0 + dx * m, f.y0 + dy * m, (Math.random() - 0.5) * 26, -14 - 26 * Math.random(), 0.3 + 0.3 * Math.random(), 1, F.e, -10, 1, 2); }
 }
 function drawNukeShell(s, x, y, col) {
-  const u = VX.ui(s), L = VX.light, R = s.R || s.st.blast, k = s.p, tn = s.tn ? 0.68 : 1;   // tn: 전술핵 (작게, T53c1b)
+  const u = VX.ui(s), L = VX.light, R = s.R || s.st.blast, k = s.p, tn = s.tn ? 0.68 : 1 + 0.75 * (s.cm || 0);   // tn: 전술핵 (작게, T53c1b), 임계 질량이 쌓인 만큼 크게 (T82e)
   VX.add();
   VX.glow(s.tx, s.ty, R * (0.35 + 0.55 * k), col, (L ? 0.22 : 0.16) * k * k, R * (0.2 + 0.32 * k));   // 떨어질 자리 (납작하게)
   VX.glow(x, y, 26 * tn, col, L ? 0.55 : 0.7);
@@ -19404,9 +19461,10 @@ function drawNukeShell(s, x, y, col) {
 }
 // 핵탄두 폭발 (T33i-그림 3차: 3.2초로 길게): 하얀 섬광 → 불덩이가 부풀며 떠올라 식고, 부드러운 폭풍이 퍼진다. 충격파(s2)는 한 박자 늦게 두 배 거리까지 얇게 번진다.
 // 땅은 그을리고 잉걸불이 식으며, 먼지 자락이 땅을 쓸며 양옆으로 퍼진다. 버섯구름은 기둥 속 불빛·두 겹 갓(속이 불빛에 달았다 식음)으로, 다 솟은 뒤에도 떠오르며 흩어진다.
+// 전술핵(tn)은 핵탄두 뒤 잇달아 터지므로 1.6배 빨리 지나간다 (T82e).
 // 처음 볼 때 불티를 뿌린다. 버섯구름은 연기 기둥과 갓(가장자리가 흐린 번짐)이 피어올라 부풀며 옅어진다. 자리와 크기는 폭발마다 조금씩 다르다
 function drawNuke(f) {
-  const u = VX.ui(f), T = f.d - f.t, R = f.r, col = seenCol(f.c), L = VX.light, F = fireCol(), hot = VX.hot(col);
+  const tk = f.tn ? 1.6 : 1, u = VX.ui(f), T = (f.d - f.t) * tk, R = f.r, col = seenCol(f.c), L = VX.light, F = fireCol(), hot = VX.hot(col);
   if (u.n) {
     for (let i = 0; i < 18; i++) {          // 불티: 사방으로 튀었다가 떨어진다
       const a = Math.random() * TAU, sp = R * (1.4 + 2.2 * Math.random());
@@ -19421,7 +19479,7 @@ function drawNuke(f) {
       puff(f.x + Math.cos(a) * R, f.y + Math.sin(a) * R * 0.8, 2.5 + 2 * Math.random(), Math.cos(a) * sp, Math.sin(a) * sp * 0.8, 0.5 + 0.3 * Math.random(), 14);
     }
   }
-  const T1 = f.d, end = (x0) => 1 - VX.ease(Math.max(0, (T - x0) / (T1 - x0)), 2);   // end(x0): x0 초부터 끝까지 옅어진다
+  const T1 = f.d * tk, end = (x0) => 1 - VX.ease(Math.max(0, (T - x0) / (T1 - x0)), 2);   // end(x0): x0 초부터 끝까지 옅어진다
   const sd = u.sd * 17, v = Math.floor(u.sd * 3), smk = (w) => cloudSpr(w % 3, L, 1);
   // 그을린 땅: 가장자리가 흐린 짙은 자국 (조금 비뚤게 두 장) 과 속의 잉걸불. 오래 남아 식는다
   if (T > 0.04) {
@@ -19478,27 +19536,21 @@ function drawRing(f, p) {
   VX.norm();
   ctx.beginPath(); ctx.arc(f.x, f.y, rr, half ? Math.PI : 0, TAU); ctx.lineWidth = (f.fat ? 2.2 : 1.3) * p + 0.3; ctx.strokeStyle = rgba(col, (f.fat ? 0.8 : 0.55) * fd); ctx.stroke();
 }
-// 달아오른 탄의 색 (예열 n = 0~10): 어두운 테마는 흰 쪽으로, 밝은 테마는 붉은 주황 쪽으로
-function heatHex(col, n) {
-  const u = Math.min(1, n / 10);
-  return VX.light ? VX.lerp(VX.mix(col, -0.3), '#d93a08', u) : VX.lerp(col, '#fff4dc', u * 0.9);
-}
-// 블래스터 총구 섬광: 길이와 방향이 쏠 때마다 다른 불꽃 혀 몇 가닥. 개틀링(f.g)은 가늘고 짧게. 난사(f.sp)는 조금 더 크게 터지고 탄피가 튄다 (돌아가는 포신 자리는 core 가 정한다)
+// 블래스터 총구 섬광: 길이와 방향이 쏠 때마다 다른 불꽃 혀 몇 가닥. 난사(f.sp·f.g)는 가늘고 짧게 자주 터지고 탄피가 튄다 (돌아가는 포신 자리는 core 가 정한다)
 function drawMuz(f, p) {
-  const u = VX.ui(f), q = 1 - p, sd = u.sd * 71, hl = f.hl || 0, h = hl / 10, F = fireCol(), L = VX.light;
-  const base = C.WEAPONS.blaster.color, cb = L ? VX.mix(base, -0.3) : base, col = hl ? VX.lerp(cb, F.o, 0.35 + 0.65 * h) : cb, core = L ? VX.mix(base, 0.55) : '#ffffff';
+  const u = VX.ui(f), q = 1 - p, sd = u.sd * 71, L = VX.light;
+  const base = C.WEAPONS.blaster.color, cb = L ? VX.mix(base, -0.3) : base, col = cb, core = L ? VX.mix(base, 0.55) : '#ffffff';
   const big = f.vl ? 1.7 : f.sp ? 1.22 : 1;
   if (u.n) {
     const sx = Math.sin(f.a), sy = -Math.cos(f.a);
     if (f.sp) casingAdd(f.x, f.y + 3, f.a);
     for (let i = f.g ? 1 : 2; i > 0; i--) {     // 옆으로 튀는 짧은 빛줄기
       const sgn = Math.random() < 0.5 ? -1 : 1, s = 120 + 160 * Math.random(), fw = 0.2 + 0.5 * Math.random();
-      VX.spark(f.x, f.y, (-sy * sgn + sx * fw) * s, (sx * sgn + sy * fw) * s, 0.08 + 0.08 * Math.random(), 1.3, hl ? F.e : VX.hot(base), 0, 6, 1);
+      VX.spark(f.x, f.y, (-sy * sgn + sx * fw) * s, (sx * sgn + sy * fw) * s, 0.08 + 0.08 * Math.random(), 1.3, VX.hot(base), 0, 6, 1);
     }
-    if (h > 0.25 && Math.random() < h) VX.spark(f.x + (Math.random() - 0.5) * 8, f.y - 2, (Math.random() - 0.5) * 70, -50 - 70 * Math.random(), 0.35 + 0.4 * Math.random(), 0.9 + 0.9 * Math.random(), Math.random() < 0.5 ? F.e : F.y, -30, 1.6, 2);   // 달아오르면 불티
   }
   const grow = (0.55 + 0.45 * VX.ease(q, 2)) * (0.4 + 0.6 * p), al = Math.min(1, p * 2.4);
-  VX.add(); hotSpot(f.x, f.y, ((f.g ? 8 : 11) + 4 * q + 3 * h) * big, hl ? F.o : base, 0.9 * p); VX.norm();
+  VX.add(); hotSpot(f.x, f.y, ((f.g ? 8 : 11) + 4 * q) * big, base, 0.9 * p); VX.norm();
   for (let pass = 0; pass < 2; pass++) {
     const ks = pass ? 0.55 : 1;
     ctx.beginPath();
@@ -19523,17 +19575,16 @@ function lanceTo(x, y, ux, uy, front, hw, tail) {
   ctx.lineTo(bx - nx * hw, by - ny * hw);
   ctx.quadraticCurveTo(x + ux * front * 0.3 - nx * hw, y + uy * front * 0.3 - ny * hw, x + ux * front, y + uy * front);
 }
-// 개틀링 탄: 가늘고 빠른 빛줄기와 짧은 잔상. 길이가 탄마다 조금씩 다르고, 달아오르면 불빛이 번지고 불티가 떨어진다
+// 난사의 탄: 가늘고 빠른 빛줄기와 짧은 잔상. 길이가 탄마다 조금씩 다르다. 멈췄다 날아가는 탄(hgb)은 조금 굵게
 function drawGatShot(b) {
-  const u = VX.ui(b), hl = b.hl || 0, h = hl / 10, L = VX.light, base = b.st.color, F = fireCol(), k = 0.8 + 0.5 * u.sd;
-  const c = hl ? heatHex(base, hl) : (L ? VX.mix(base, -0.3) : base), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, tl = Math.min(1, (b.d0 - b.left) / 60);
-  if (h > 0.3 && VX.rate(2.5 * h)) VX.spark(b.x, b.y, (Math.random() - 0.5) * 50, 40 * Math.random(), 0.25 + 0.25 * Math.random(), 0.9 + 0.7 * Math.random(), F.e, 0, 2, 2);
+  const u = VX.ui(b), L = VX.light, base = b.st.color, k = (0.8 + 0.5 * u.sd) * (b.hgb ? 1.15 : 1), z = b.hgb ? 1.7 : 1;
+  const c = L ? VX.mix(base, -0.3) : base, sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, tl = Math.min(1, (b.d0 - b.left) / 60);
   VX.add();
-  ctx.beginPath(); lanceTo(b.x, b.y, ux, uy, 3, 2 + 0.9 * h, 62 * k * tl + 4);   // 뒤로 가늘어지는 잔상
-  ctx.fillStyle = rgba(hl ? F.o : base, (L ? 0.45 : 0.36) + 0.16 * h); ctx.fill();
-  VX.glow(b.x, b.y, 6 + 4 * h, hl ? F.o : base, 0.6 + 0.25 * h);
+  ctx.beginPath(); lanceTo(b.x, b.y, ux, uy, 3, 2 * z, 62 * k * tl + 4);   // 뒤로 가늘어지는 잔상
+  ctx.fillStyle = rgba(base, L ? 0.45 : 0.36); ctx.fill();
+  VX.glow(b.x, b.y, 6 * z, base, 0.6);
   VX.norm();
-  ctx.beginPath(); lanceTo(b.x, b.y, ux, uy, 4, 1.15, 26 * k * tl + 3); ctx.fillStyle = c; ctx.fill();
+  ctx.beginPath(); lanceTo(b.x, b.y, ux, uy, 4 * z, 1.15 * z, 26 * k * tl + 3); ctx.fillStyle = c; ctx.fill();
 }
 // 보조 포탑의 작은 탄
 // 사령 나팔의 아군 (T32b): 쓰러진 적과 같은 모양을 위아래로 뒤집어(위로 간다) 무기 색 선 + 옅은 면으로. 지나간 자리에 옅은 잔상 하나, 체력이 줄면 옅어진다.
@@ -20074,31 +20125,6 @@ function drawField(x, H, R, st, w, k) {
     }
   }
   ctx.lineCap = 'butt';
-}
-// 예열: 총구 둘레의 붉은 열기, 위로 피어오르는 아지랑이, 가끔 튀는 불티
-// 열파를 고른 난사 (T33e-그림): 탄띠를 쓸수록 포신 끝이 달아올라 끝 무렵에는 하얗게 빛나고, 그 위로 옅은 아지랑이가 오른다.
-// 재장전 때 열파를 뿜고 식는 모습은 drawSpray. drawHeat 는 무기 아래(뒤), heatTip 은 무기 위에 그린다
-const heatV = (hl) => Math.max(0, (hl - 0.3) / 0.7);
-function drawHeat(x, H, hl, k) {
-  const v = heatV(hl); if (v <= 0) return;
-  const F = fireCol(), t = VX.t, L = VX.light, fl = 0.9 + 0.1 * Math.sin(t * 29 + k * 2);
-  VX.add(); VX.glow(x, H - 12, 8 + 10 * v, F.o, (L ? 0.6 : 0.5) * v * fl); VX.norm();
-  if (v > 0.5 && VX.rate(6 * v)) VX.spark(x + (Math.random() - 0.5) * 6, H - 14, (Math.random() - 0.5) * 30, -40 - 40 * Math.random(), 0.3 + 0.3 * Math.random(), 0.9 + 0.6 * Math.random(), Math.random() < 0.5 ? F.e : F.y, -20, 1.5, 2);
-  ctx.lineWidth = 1; ctx.lineCap = 'round';
-  for (let i = 0; i < 2; i++) {                 // 아지랑이: 일렁이며 오르다 사라지는 가는 곡선
-    const tt = t * 1.6 + i * 0.5 + k * 0.21, cyc = Math.floor(tt), ph = tt - cyc, a = Math.sin(Math.PI * ph) * (L ? 0.55 : 0.45) * v;
-    if (a < 0.03) continue;
-    const xx = x + (hash(cyc * 3.3 + i * 7.1 + k) - 0.5) * 10, yy = H - 17 - ph * 22, w = 1.5 + 2 * ph;
-    ctx.beginPath(); ctx.moveTo(xx, yy); ctx.quadraticCurveTo(xx + w, yy - 3.5, xx, yy - 7); ctx.quadraticCurveTo(xx - w, yy - 10.5, xx, yy - 14);
-    ctx.strokeStyle = rgba(L ? F.o : F.y, a); ctx.stroke();
-  }
-  ctx.lineCap = 'butt';
-}
-function heatTip(x, H, hl) {
-  const v = heatV(hl); if (v <= 0) return;
-  const F = fireCol(), L = VX.light, c = L ? VX.lerp(F.o, F.y, v) : VX.lerp(F.o, '#ffffff', v * v);
-  ctx.fillStyle = rgba(c, 0.35 + 0.6 * v); ctx.beginPath(); ctx.moveTo(x, H - 13); ctx.lineTo(x + 4.5, H - 8); ctx.lineTo(x - 4.5, H - 8); ctx.closePath(); ctx.fill();
-  VX.add(); hotSpot(x, H - 12, 3 + 4 * v, c, 0.85 * v); VX.norm();
 }
 // 난사의 탄피: 총구 오른쪽으로 튀어 돌며 떨어지고, 기지 선에 한 번 튄 뒤 잠깐 누워 있다 사라진다 (화면 전용)
 const CAS = [];
@@ -21631,7 +21657,7 @@ function drawFx(f, H) {
     case 'zap': drawZap(f, p); break;       // 잔가지 번개 (T33j-그림)
     case 'dvr': drawDvr(f, p); break;       // 탐식 구체가 삼킴
     case 'pfmv': drawPfmv(f, p); break;     // 파편 이동 (T33e-그림)
-    case 'pfsp': drawPfsp(f, p); break;     // 파편 확산
+    case 'pfsp': drawPfsp(f, p); break;     // 유폭이 퍼뜨린 파편
     case 'shvx': drawShoveEnd(f, p); break;   // 밀고 나가기 (T82)
     case 'kick': drawKick(f, p); break;     // 걷어차기 (T82)
     case 'clsh': drawClash(f, p); break;    // 연쇄 충돌
@@ -21643,7 +21669,8 @@ function drawFx(f, H) {
     case 'trl': drawTrl(f, p); break;       // 탄흔
     case 'bpop': drawDsvBurst(f); break;    // 터지는 점액
     case 'pfb': drawPfb(f, p); break;       // 파편 터짐 (유폭은 차례로)
-    case 'hwave': drawHwave(f); break;   // 열파
+    case 'pfbk': drawPfbk(f, p); break;     // 후폭풍 (T82)
+    case 'hgx': hangShot(f.x, f.y - 8 * (1 - p), p); ctx.lineCap = 'butt'; break;   // 멈춘 탄이 웨이브 끝에 사라짐
     case 'boom':
       if (!f.mset && !f.nk) drawBoom(f, p);   // mset: 지뢰 설치 (지뢰가 내려앉는 모습은 drawMine 이 그린다), nk: 핵탄두 ('nuke' 가 그린다)
       break;
@@ -22194,7 +22221,6 @@ function drawAll() {
     } else if (mt > 0) drawMelting(e, mt);
     else if (ct && S.t >= ct.t && S.t < ct.t + BLV.slip) drawSlip(e, ct);
     else drawEnemy(e);
-    if (e.sl && !e.dead) drawStuck(e);           // 갈라진 땅에 걸린 발 (T53-fx4)
     if (e.dzT != null && !e.dead) drawDazz(e);   // 눈부심 (T53c1b)
     if (e.scT > S.t && !e.dead) drawStatic(e);   // 정전기 (T53c1b)
     if (e.rdT > S.t && !e.dead) drawRod(e);      // 피뢰침 (T53c5)
@@ -22211,7 +22237,6 @@ function drawAll() {
   for (let k = 0; k < C.LANES; k++) {       // 진화 무기의 스킬 표시 (항상 켜진 것들)
     const w = S.slots[k]; if (!w || !w.evo) continue;
     const st = C.stats(w), x = (k + 0.5) * C.LW;
-    if (w.type === 'blaster' && st.hw) drawHeatCone(w, x, H, st, !w.off && w.rl && w.cd > 0 && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0)));   // 열파: 재장전 내내 (T33e-그림2)
     if (w.off && S.prep && S.prep.phase === 'wave' && w.type !== 'rail') continue;   // 꺼진 무기(봉쇄·연결 모자람·예열)는 상시 공격이 실제로 멈추므로 그리지 않는다
     if (w.type === 'laser' && st.always) { drawHoldBeam(w.lj != null ? w.lj : k, st, w, 1, k * 7.3 + 1, odLvl(w, st)); const ch = odCharge(w, st); if (ch > 0) drawOdCharge(x, ch, st.color, k * 7.3); }   // 상시 빔: 꺼지지 않는 빔. 과부하 중에는 굵게, 직전에는 빛이 모여듦 (T33g-그림)
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
@@ -22224,6 +22249,7 @@ function drawAll() {
     if (st.tw) drawTwBoss(st);                       // 시간 왜곡이 걸린 보스
   }
   drawStones(S);                             // 화석 알의 돌 아군 (T68e)
+  for (const w of S.slots) if (w && w.hg && w.hg.length) drawHang(w, H);   // 멈춘 탄 (T82)
   ctx.lineCap = 'round';
   for (const b of S.bullets) {
     const ev = b.st && b.st.evo, k = ev ? 1.2 : 1;   // 진화한 무기의 탄은 20% 크고 더 밝다
@@ -22240,7 +22266,8 @@ function drawAll() {
     const ty = b.st && b.st.type;
     if (ty === 'blaster') {
       if (b.trc) { drawTracer(b); ctx.lineCap = 'round'; continue; }   // 예광탄 (T53c1b)
-      if (b.th) { drawGatShot(b); continue; }   // 개틀링: 가늘고 빠른 빛줄기
+      if (b.wt > 0) { hangShot(b.x, b.y, 1); continue; }   // 탄우: 제 차례를 기다리는 탄
+      if (b.th || b.hgb) { drawGatShot(b); continue; }   // 난사: 가늘고 빠른 빛줄기. 멈췄다 날아가는 탄
       ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.092 * k, b.y - b.vy * 0.092 * k);   // 아주 짧은 잔상
       ctx.lineWidth = 2.6 * k; ctx.strokeStyle = rgba(b.c, 0.16); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.05 * k, b.y - b.vy * 0.05 * k);   // 날카로운 탄과 짧게 빛나는 꼬리
@@ -22263,6 +22290,7 @@ function drawAll() {
     if (ev) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.008, b.y - b.vy * 0.008); ctx.stroke(); }
   }
   ctx.lineCap = 'butt';
+  for (const p of S.pools) if (p.bore && p.d > 0 && p.d < p.D) drawBore(p);   // 땅속의 포탄 (T82e)
   for (const f of S.fx) if (f.k === 'pil') drawPil(f, Math.max(0, f.t / f.d));   // 돌기둥 (피해 숫자 아래)
   drawShells();                              // 포탄, 산성 덩어리 (연기는 그 아래)
   VX.draw();                                 // 잔상과 입자 (피해 숫자보다 아래)
@@ -22306,9 +22334,6 @@ function drawAll() {
       }
     }
     const bst = w.evo && w.type === 'blaster' ? C.stats(w) : null, ss = bst && bst.spray ? C.sprayState(w) : null;
-    let hl = w.evo ? C.heatLevel(w) : 0;
-    if (ss && ss.rl >= 0) hl *= 0.2 + 0.8 * sprayCool(ss.rl);   // 난사 재장전: 포신이 식는 모습 (예열 단계는 그대로 남는다)
-    if (hl > 0) drawHeat(x, H, hl, k);      // 열파를 고른 난사: 포신 끝 둘레가 달아오른다
     if (ss) drawSpray(x, H, ss, k, bst.color);   // 난사: 재장전과 탄띠
     const rst = w.evo && w.type === 'rail' ? C.stats(w) : null, ka = rst && rst.bst && w.sT != null ? S.t - w.sT : 9;
     const kick = ka >= 0 && ka < 0.14 && !RM.matches;   // 점사: 쏠 때마다 무기가 살짝 뒤로 튀었다 돌아온다
@@ -22316,7 +22341,6 @@ function drawAll() {
     if (w.type === 'drone') { drawDrPad(w, x, H); continue; }   // 드론: 칸의 발판. 드론은 모든 무기 위에 (drawDrones)
     ctx.fillStyle = C.WEAPONS[w.type].color; ctx.beginPath();
     ctx.moveTo(x, H - 13); ctx.lineTo(x + 9, H - 3); ctx.lineTo(x - 9, H - 3); ctx.closePath(); ctx.fill();
-    if (hl > 0) heatTip(x, H, hl);
     if (kick) ctx.restore();
     if (rst && rst.stk) drawStreak(x, H, w, seenCol(rst.color));   // 연속 사냥: 연속 처치 눈금
   }
@@ -22488,7 +22512,7 @@ function spSync(dt) {
     if (st.roam) spRoam(g, x, y, q.width, q.height, w, v, col, now, dt, k);
     if (st.clutchOn) spClutch(g, x, y, q.width, q.height, w, v, col, now, dt, k);
     if (st.ws) spWs(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0);
-    if (st.nkCd) spNk(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0, st.nkCd);   // 핵탄두 (캐논 액티브)
+    if (st.nkCd) spNk(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0, st.nkCd, st.cm ? C.nkMass(w, st) : 0);   // 핵탄두 (캐논 액티브)
     if (st.agCd) spAg(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0, st.agCd);   // 반중력 (펄스 액티브)
     if (st.br || st.hck) spBr(g, x, y, q.width, w, v, now, dt, k, st.clutchOn ? 1 : 0, st.hck ? 1 : 0);   // 한붓 베기·난도질 (칼 액티브)
     if (w.twU > C.S.t) spTw(g, x, y, q.width, q.height, w, now, k);   // 시간 왜곡을 받은 무기
@@ -22641,11 +22665,18 @@ function spWs(g, x, y, w, o, v, now, dt, k, i) {
   }
 }
 // 핵탄두 (캐논 액티브, 2026-12-10): 칸 오른쪽 위 방사능 표식. 쓸 수 있으면 번지는 고리, 쿨타임이면 옅은 표식에 둘레 고리가 찬다 (웨이브 중만)
-function spNk(g, x, y, w, o, v, now, dt, k, i, T) {
+//   m: 임계 질량이 쌓인 정도 0~1 (T82e). 표식이 부풀고 바깥 고리가 차오른다. 다 차면 고리가 떨리며 빛난다
+function spNk(g, x, y, w, o, v, now, dt, k, i, T, m) {
   const P = C.S.prep; if (!P || P.phase !== 'wave') return;
   const rdy = C.nkReady(k), cd = o.nkT > 0 ? o.nkT / T : 0, col = theme.scheme === 'light' ? '#d9651c' : '#ffb27a';
   v.nr = (v.nr || 0) + ((rdy ? 1 : 0.45) - (v.nr || 0)) * Math.min(1, dt * 5);
   g.save(); g.globalAlpha *= v.nr; spBadge(g, x, y, w, i, k, col, rdy && sel && sel.from === 'slot' && sel.k === k, rdy ? now : 2000 - k * 370, spNkPic); g.restore();
+  if (m > 0) {
+    const cx = x + w - 11 - i * 19, cy = y + 11, full = m >= 1, z = RM.matches ? 0.5 : 0.5 + 0.5 * Math.sin(now / (full ? 70 : 260 - 150 * m)), hot = theme.scheme === 'light' ? '#c92a10' : '#fff0c8', R = 11.5 + (full ? z : 0);
+    const gr = g.createRadialGradient(cx, cy, 4, cx, cy, 14 + 12 * m); gr.addColorStop(0, rgba(col, (0.35 + 0.3 * z) * m)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 14 + 12 * m, 0, 6.3); g.fill();
+    g.beginPath(); g.arc(cx, cy, R, 0, 6.3); g.lineWidth = 3; g.strokeStyle = rgba(col, 0.25); g.stroke();
+    g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + TAU * m); g.lineWidth = 3; g.strokeStyle = full ? hot : col; g.stroke();
+  }
   if (cd > 0) { const cx = x + w - 11 - i * 19, cy = y + 11; g.beginPath(); g.arc(cx, cy, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd)); g.lineWidth = 1.8; g.strokeStyle = col; g.stroke(); }
 }
 // 반중력 (펄스 액티브, 2026-12-11): 칸 오른쪽 위 수구 표식. 쓸 수 있으면 번지는 고리, 쿨타임이면 옅은 표식에 둘레 고리가 찬다 (웨이브 중만)
