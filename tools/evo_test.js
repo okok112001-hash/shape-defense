@@ -897,6 +897,12 @@ function scene(type, lines, secs, opt) {
   // 예전 저장 (T82h): 점사 → 쐐기탄, 탄흔 → 잠든 탄. 과잉 살상이 덜 찍힌 이중 저격·잠든 탄은 포인트로
   { const go = (f, sk) => { const S = game(1), w = put('rail', 2, 95, true); w.form = f; w.skp = 10; w.sk = sk; w.bq = 1; Core.setState(JSON.parse(JSON.stringify(S))); const q = Core.S.slots[2]; Core.stats(q); for (let i = 0; i < 60; i++) Core.step(1 / 60); return [q.sk, Core.skillPoints(q).left]; };
     assert.deepStrictEqual(go(0, { laserm: 3, markv: 2, burst: 3, beacon: 2 }), [{ laserm: 3, markv: 2, wedgeb: 3, beacon: 2 }, 0]); assert.deepStrictEqual(go(1, { overkill: 3, trail: 3, twinsn: 3 }), [{ overkill: 3, sleepb: 3, twinsn: 3 }, 1]); assert.deepStrictEqual(go(1, { overkill: 1, trail: 3, twinsn: 3 }), [{ overkill: 1 }, 9]); }
+  // 겹 이어받기는 쏠 수 있는 적에게만 (T82h2): 사거리 모양을 켜고. 밖의 적이 체력이 더 많아도 안의 적에게, 안에 없으면 풀림, 사거리 확장으로 닿게 되면 그 적에게
+  { const z0 = WEAPONS.rail.zone; WEAPONS.rail.zone = ZONE0.rail;
+    const go = (aug, inner) => { const S = game(1), w = put('rail', 0, 100, true); w.sk = { laserm: 3, markv: 2, crack: 1 }; if (aug) w.augs = [{ id: 'a_range', g: 3 }]; Core.dirty(w); S.spawnAcc = -1e9; S.nextBoss = 1e9; S.hp = S.maxHp = 1e9; w.cd = 99; Core.stats(w).crit = 0;
+      const A = foeH(50, 300, 1e11), rs = Core.stats(w).zone.hw; for (let k = 0; k < 6; k++) shoot(w); assert(w.mk === A && w.mkN === 5);
+      const O = foeH(275, 300, 9e11), B = inner ? foeH(150, 300, 1e10) : null; assert(aug ? rs > 225 : rs < 215, '사거리 ' + rs); A.hp = 1; shoot(w); assert(A.dead); const r = [w.mk === O ? 'O' : w.mk === B && B ? 'B' : w.mk, w.mkN]; if (w.mk) { const t = w.mk; shoot(w); assert(w.mk === t && w.mkN === 5, '다음 저격에서도 겹 그대로'); } return r; };
+    assert.deepStrictEqual(go(0, 1), ['B', 5], '사거리 안의 적에게'); assert.deepStrictEqual(go(0, 0), [null, 0], '안에 없으면 풀림'); assert.deepStrictEqual(go(1, 1), ['O', 5], '사거리가 늘면 닿는 적에게'); WEAPONS.rail.zone = z0; }
   ok('저격포 나무: 과잉 살상(넘어가는 피해, 증폭 전달, 연속 사냥), 조준 레이저(고정과 겹, 이어받기, 표식, 균열), 쐐기탄, 이중 저격, 잠든 탄(이어짐과 끝), 표지기(치명타 디버프), 예전 저장');
 }
 /* 7f. 산성 분사기 나무 (T33l): 녹아내림(강한 산, 용해, 왕수), 궂은 날씨(산성비, 폭우), 침식(끈적한 산, 약점 노출, 급소) */
