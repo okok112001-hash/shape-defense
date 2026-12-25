@@ -25,8 +25,9 @@ Z = {
   'lastbelt': ('blaster', '{gatling:3,spray:3,lastbelt:2}', COL + SIDE, 'w.bl=.01;w.cd=0', 'w.lb>0', .05, 1),
   'deepst': ('blaster', '{stick:3,deepst:3}', COL, 'w.parts=[];w.cd=0', 'S.enemies.some(e=>e.pf>=2)', .1, 1),
   'clash': ('shotgun', '{slugb:3,clash:3}', [[250, .74], [250, .66], [250, .58], [250, .5]], 'w.n=8;w.cd=0', "S.fx.some(f=>f.k==='clsh')", .045, 0),
-  'pointbl': ('shotgun', '{pointbl:3}', [[250, .86], [150, .84], [350, .6]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),
-  'pblfar': ('shotgun', '{pointbl:3}', [[250, .7], [150, .8], [350, .9]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),   # 거리마다 이어지는 세기
+  'shove': ('shotgun', '{slugb:3,shove:2,clash:3}', [[240, .88], [268, .8], [232, .72], [262, .64], [150, .7], [350, .62]], 'w.n=8;w.cd=0', "S.bullets.some(b=>b.car)", .06, 0),
+  'kickup': ('shotgun', '{kickup:3,slugb:3,clash:3}', [[250, .93], [262, .72], [240, .6], [300, .5], [150, .7]], 'w.kkT=0;w.cd=1e9', "S.fx.some(f=>f.k==='kick')", .06, 0),
+  'wreckm': ('shotgun', '{mineb:3,wreckm:2}', [[250, .7], [165, .66], [340, .6], [430, .5]], 'S.enemies.forEach((e,i)=>{if(i<3)e.hp=1});w.wrK=1;w.mt=1e9;w.cd=0', "S.mines.some(m=>m.wr)", .1, 1),
   'bait': ('shotgun', '{mineb:3,bait:3}', [[250, .6], [180, .55], [320, .57], [240, .5], [300, .66]], 'w.mt=1e9;S.mines.push({x:250,y:C.H*.6+14,t:11,tr:16,R:60,dmg:1,st:C.stats(w),wk:w,mini:0,ph:0,cl:0})', "S.fx.some(f=>f.k==='bait')", .07, 0),
   'thickb': ('laser', '{holdb:3,thickb:3}', COL, 'w.cd=0', "S.beams.length>0", .06, 0),
   'dazzle': ('laser', '{thickb:3,dazzle:2}', COL, 'w.cd=0', "S.fx.some(f=>f.k==='beam')", .12, 0),
