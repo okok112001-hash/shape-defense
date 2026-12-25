@@ -828,10 +828,10 @@ function scene(type, lines, secs, opt) {
   // 쐐기탄 (T82h): 저격에 맞은 적에게 다른 무기가 때릴 때마다 D x wg x 랭크, 간격 wgI, 한 발에 wgN 번까지. 피해 기록은 박은 스나이퍼
   { const { w, S, D } = mk({ wedgeb: 3 }); const o = put('laser', 1, 50), o2 = put('rail', 3, 50); o.cd = o2.cd = 1e9; const ls = Core.stats(o); ls.crit = -1; const A = foeH(250, 300, 1e11), B = foeH(150, 300, 1e10); shoot(w); assert(A.wdg.length === 1 && !B.wdg);
     const go = (e, st) => { const h = e.hp, d0 = w.dealt || 0; Core.hit(e, 0, st, true, true, true); const v = h - e.hp; assert(Math.abs((w.dealt || 0) - d0 - v) < 1e-3, '기록은 스나이퍼에'); return v / D; };
-    near(go(A, ls), 3 * RL.wg, '파고듦'); assert.strictEqual(go(A, ls), 0, '간격 안'); wait(7); assert.strictEqual(go(B, ls), 0, '안 박힌 적'); assert.strictEqual(go(A, Core.stats(w)), 0, '자기 공격으로는 안 파고듦');
-    let n = 1; for (let k = 0; k < 20; k++) { if (go(A, ls) > 0) n++; wait(7); } assert.strictEqual(n, RL.wgN, '한 발에 최대'); shoot(w); assert(go(A, ls) > 0, '다시 맞히면 새 쐐기');
+    near(go(A, ls), 3 * RL.wg, '파고듦'); assert.strictEqual(go(A, ls), 0, '간격 안'); wait(13); assert.strictEqual(go(B, ls), 0, '안 박힌 적'); assert.strictEqual(go(A, Core.stats(w)), 0, '자기 공격으로는 안 파고듦');
+    let n = 1; for (let k = 0; k < 20; k++) { if (go(A, ls) > 0) n++; wait(13); } assert.strictEqual(n, RL.wgN, '한 발에 최대'); shoot(w); assert(go(A, ls) > 0, '다시 맞히면 새 쐐기');
     // 두 스나이퍼의 쐐기가 서로를 밀지 않는다
-    o2.evo = true; o2.sk = { wedgeb: 3 }; Core.dirty(o2); wait(7); shoot(o2); assert(A.wdg.length === 2); wait(7); const h = A.hp; Core.hit(A, 0, ls, true, true, true); near(h - A.hp, 3 * RL.wg * (D + Core.stats(o2).dmg), '저마다 한 번'); }
+    o2.evo = true; o2.sk = { wedgeb: 3 }; Core.dirty(o2); wait(13); shoot(o2); assert(A.wdg.length === 2); wait(13); const h = A.hp; Core.hit(A, 0, ls, true, true, true); near(h - A.hp, 3 * RL.wg * (D + Core.stats(o2).dmg), '저마다 한 번'); }
   // 잠든 탄 (T82h): 저격에 버틴 적이 어느 무기에게든 쓰러지면 sbT 뒤 체력이 가장 많은 적에게 D x sb x 랭크. 다시 잠들지 않고, 적 하나에 하나
   { const { w, S, D } = mk({ overkill: 3, sleepb: 3 }); const o = put('laser', 1, 50); o.cd = 1e9; const A = foeH(250, 300, 3 * D), B = foeH(150, 300, 1.8 * D), C = foeH(350, 300, 1.5 * D); shoot(w); shoot(w); assert.deepStrictEqual([A.slp && A.slp.length, B.slp], [1, undefined], '적 하나에 하나');
     const x = foeH(50, 300, 1); Core.hit(x, 9, Core.stats(o), true, true); wait(20); assert(B.hp === 1.8 * D, '안 박힌 적');

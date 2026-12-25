@@ -1,4 +1,4 @@
-"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)·드론(T53c4, d_…)·구름(T53c5, c_…)·스파크(T82b, t_…)의 연출 캡처. 먼저 python build.py
+"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)·드론(T53c4, d_…)·구름(T53c5, c_…)·스파크(T82b, t_…)·스나이퍼(T82h, r_…)의 연출 캡처. 먼저 python build.py
    전장에 움직이지 않는 적을 놓고 무기 하나(가운데 칸)만 쏘게 한 뒤, 시간을 늦춰 차례로 찍어 노드마다 한 줄로 모은다.
    python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL
    환경변수 SIDE_CROP=왼,위,오른,아래 (원래 크기 780x1520 화면의 자리): 그 부분을 줄이지 않고 _big.png 로도 남긴다. RM=1: 움직임 줄이기"""
@@ -65,7 +65,10 @@ Z = {
   't_dive': ('tesla', '{ballb:3,eat:3,dive:1}', TF, "S.enemies[S.enemies.length-1].hp*=9;S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.62,vx:0,vy:-20,r:73,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:6});setTimeout(()=>{const p=S.pools.find(p=>p.kind==='ball');p.dv=1},500)", "S.pools.some(p=>p.dv)", .09, 0),
   't_twin': ('tesla', '{ballb:3,eat:3,twinball:1}', TF, 'w.n=3;w.cd=0', "S.pools.some(p=>p.kind==='ball')", .5, 1),
   't_link': ('tesla', '{ballb:3,linkb:3}', TF, "S.pools.push({kind:'ball',wk:w,x:130,y:C.H*.6,vx:0,vy:-20,r:46,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:0},{kind:'ball',wk:w,x:370,y:C.H*.45,vx:0,vy:-20,r:46,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:0})", "S.pools.some(p=>p.ln)", .2, 0),
-  'trail': ('rail', '{overkill:3,trail:3}', [[250, .8], [270, .62], [285, .45], [310, .2, 'heavy']], 'S.enemies[3].hp*=9;w.cd=0', "S.fx.some(f=>f.k==='trl')", .08, 0),
+  # 스나이퍼 (T82h): 균열(세 번째 모서리), 쐐기탄(옆 무기가 때리는 척), 잠든 탄(남았다가 옆 무기가 쓰러뜨림)
+  'r_crack': ('rail', '{laserm:3,markv:2,crack:1}', [[250, .45, 'heavy'], [140, .6], [360, .55]], "const e=S.enemies[0];e.hp=2e12;w.mk=e;w.mkN=5;w.ckC=C.RL.ckN-1;e.ckB=2;w.cd=0", "S.fx.some(f=>f.k==='chip')", .05, 0),
+  'r_wedge': ('rail', '{wedgeb:3}', [[250, .45, 'heavy'], [140, .6], [360, .55]], "const e=S.enemies[0];e.hp=2e12;w.cd=0;setInterval(()=>{if(e.wdg&&e.wdg.length)C.hit(e,1,C.stats(S.slots[1]),true,true,true)},5)", "S.enemies[0].wdg", .1, 0),
+  'r_sleep': ('rail', '{overkill:3,relay:2,sleepb:3}', [[250, .6, 'heavy'], [120, .35, 'heavy'], [360, .5]], "const e=S.enemies[0];e.hp=2e12;w.cd=0;let t0=0;setInterval(()=>{if(e.slp&&!t0)t0=S.t;if(t0&&S.t>t0+.2&&!e.dead){e.hp=1;C.hit(e,9,C.stats(S.slots[1]),true,true)}},5)", "S.enemies[0].slp", .06, 0),
   # 칼 (T77): 기본 선 하나와 두 형태
   'k_base': ('blade', '{}', KN + COL, 'w.cd=0', "S.fx.some(f=>f.k==='cutln')", .035, 0),
   'k_iai': ('blade', '{iai:3}', KN + COL, 'w.cd=.35', "S.fx.some(f=>f.k==='cutln')||w.cd<.3", .1, 1),
