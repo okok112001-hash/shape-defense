@@ -3425,11 +3425,11 @@ const SG = { shTo: [0, 0.6, 1], shR: 15, shT: 6, shD: [0, 0.4, 0.8], kkCd: [0, 1
   cs: 0.13, csN: 2, bt: 0.35, btR: 110, btP: 0.25, slug: 0.34, hr: 0.05, mine: 0.56, chain: 0.2, clay: 1.7, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당)
-//   T82i (사용자 2026-12-25). odE·odT·odM: 과부하가 다 차는 데 드는 '적 x 초'(적 하나를 지지면 odE 초, 여섯이면 그 1/6)·지속·피해 배수
+//   T82i3 넘치는 빛 (사용자 2026-12-26, 2판). odN: 빔이 늘 내는 빛 (적 몇 마리 몫, 고정). odK: 적이 적을 때 맞은 적에게 더 세지는 정도 ((odN / n)^odK 배). odS: 남는 빛이 양옆 무기에 닿는 몫. odC: 안 쓴 빛이 쌓이는 한도(초). odE: 적 하나가 받을 수 있는 나눠 준 빛 (적 몇 마리 몫). odR: 빛이 옮겨 가는 빠르기 (초당 몇 마리 몫)
 //   tiA·tiS·tiW: 기우는 빔이 기울 수 있는 각(라디안)·도는 빠르기(라디안/초)·기운 빔의 반폭. tiH·tiK·tiN·tiD: 견주는 앞날(초)·옮길 만한 차이(배)·머무는 시간(초)·두고 갈 수 없는 자리(기지까지 남은 초). hlN·hl: 집광 구멍이 뚫릴 때까지 빔에 맞는 횟수·랭크당 피해. ht·htR: 열점 랭크당 피해·반경
 //   pr: 굴절 랭크당, 뚫은 적이 낸 갈래 하나 (T53c: 첫 적만 갈라지던 0.065 와 세기가 같게). mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
 //   T53c1b: tk: 굵어지는 빔 랭크당, 앞에서 뚫은 적 하나마다. sc·scN·scR: 산란 랭크당 피해·조각 수·반경. gaN·ga·gaR: 모인 빛 몇 번째 발사마다·랭크당 갈래 피해 배수·모인 자리에서 터지는 반경
-const LS = { tk: 0.05, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, alw: 0.74, odE: 24, odT: 2.5, odM: 3.5,
+const LS = { tk: 0.05, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, alw: 0.74, odN: 6, odK: 0.15, odS: 1, odC: 4, odE: 1, odR: 12,
   tiA: 0.95, tiS: 3.2, tiW: 40, tiH: 1.5, tiK: 1.3, tiN: 1, tiD: 3, hlN: 15, hl: 1, ht: 0.32, htR: 90,
   pr: 0.019, mir: 0.11, rbM: 1.7 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
@@ -3618,7 +3618,7 @@ const NEWSK = {
   holdb:    { name: '지속 빔', d: (k) => `빔이 ${r1(LS.holdT * k)}초 남아 0.1초마다 공격력의 ${pc(LS.holdD)}% 피해`, ap: (s, k) => { s.holdT = LS.holdT * k; s.holdD = LS.holdD; } },
   lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞으면 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
   always:   { name: '상시 빔', d: () => `빔이 꺼지지 않음. 초당 피해는 보통 빔의 ${pc(LS.alw)}% (적중 효과는 0.5초에 한 번)`, ap: (s) => { s.always = 1; s.alwaysM = LS.alw; } },
-  overload: { name: '과부하', d: () => `적이 많을수록 빨리 달아올라 ${r1(LS.odT)}초 동안 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
+  overload: { name: '넘치는 빛', d: () => `모든 적을 꿰뚫음. ${LS.odN}마리 미만이면 남는 빛이 양옆 무기에 실림`, ap: (s) => { s.od = 1; } },
   tilt:     { name: '기우는 빔', d: () => `옆 레인을 때리는 편이 나으면 빔이 그쪽으로 기욺`, ap: (s) => { s.tilt = 1; } },
   thickb:   { name: '굵어지는 빔', d: (k) => `빔이 뚫은 적 하나마다 뒤의 적에게 피해 +${r1(LS.tk * k * 100)}%`, ap: (s, k) => { s.thk = LS.tk * k; } },
   hotend:   { name: '열점', d: (k) => `쏠 때마다 빔 끝이 터져 빔에 안 맞은 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
@@ -4091,7 +4091,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.augs.some(gone)) { w.augs = w.augs.map(a => gone(a) ? null : a); dirty(w); }
   if (!S.ev) { S.ev = 1; for (const w of S.slots.concat(S.inv)) formFix(w); }   // T53c 앞의 저장
   for (const w of S.slots.concat(S.inv)) skClean(w);   // T33a: 스킬 저장이 노드 id 로 바뀜
-  for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.oc > 1) w.oc = Math.min(0.99, w.oc / 8);   // T82i 앞의 저장: 과부하의 8초 주기 → 달아오른 정도 0~1
+  for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w') { delete w.oc; delete w.odL; }   // T82i3 앞의 저장: 과부하의 달아오른 정도와 남은 시간. 찍은 노드는 그대로 넘치는 빛이 된다
   { const pg = (p) => p && !PARTS[p.id];   // T33c: 없어진 파츠(증강으로 옮긴 단순 수치 파츠)는 버린다
     for (const w of S.slots.concat(S.inv, [S.base])) if (w && w.parts && w.parts.some(pg)) { w.parts = w.parts.map(p => pg(p) ? null : p); if (w === S.base) w._s = null; else dirty(w); }
     for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 'p' && pg(S.inv[i])) S.inv[i] = null; }
@@ -5245,7 +5245,7 @@ MC_NEW.smith = function (rg) {
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
 const FORM_RT = ['dr', 'mk', 'mkN', 'ckC', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'dkc', 'dkQ', 'dkT', 'rods', 'rdW', 'sc', 'gaT', 'evA', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'tlE', 'tlA', 'tlN', 'tlJ', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT', 'dvT', 'dvS', 'trT', 'trS', 'mnX', 'mnB'];
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'lx', 'ltT', 'tl', 'tlE', 'tlA', 'tlN', 'tlJ', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT', 'dvT', 'dvS', 'trT', 'trS', 'mnX', 'mnB'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -6321,6 +6321,7 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   if (st.smag) smagHit(e, st);
   if (e.hp <= 0) kill(e, st);
   else if (e.wdg && e.wdg.length) wedgeHit(e, st);   // 쐐기탄 (T82h)
+  if (!noFx && !ltIn && !e.dead && st.w && st.w.ltT > S.t) lightHit(e, st.w);   // 넘치는 빛 (T82i3)
   if (crit && e.pf > 0 && !e.dead && e.pfS && e.pfS.deep && !(S.t - e.dpT < e.pfS.deep)) { e.dpT = S.t; pfAdd(e, e.pfS, 1); }   // 깊이 박힘 (T82): 어느 무기든 치명타면 파편이 하나 더. 간격이 있어 끝없이 돌지 않는다
   if (!acIn && (e.hoS && e.cor >= CORR.max || e.thE >= S.t) && e.dmgMul !== 0 && st.type !== 'acid') acidShare(e, d0, st);   // 뚫린 갑옷, 점액 실 (T82k)
   if (st.splash && !noSplash && !noFx) {
@@ -6813,9 +6814,9 @@ function fire(w, slot, st) {
       const lj = laserLane(slot, st), lx = (lj + 0.5) * LW, a = tiltOf(w, st), list = beamList(lx, a, st);   // 측면 포신: 노린 레인 하나만. a: 기우는 빔
       if (!list.length) return false;
       w.n++;
-      const cut = beamCap(list, st.cap, st), g = grpM(st, list.length);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
+      const hm = lightM(w, st), cut = beamCap(list, beamMax(st), st), g = grpM(st, list.length);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
       const ty = st.thk ? thickY(list) : null, top = cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H;
-      list.forEach((e, i) => { hit(e, st.dmg * g * (1 + st.thk * i), st); holeOn(e, st); });
+      list.forEach((e, i) => { hit(e, st.dmg * hm * g * (1 + st.thk * i), st); holeOn(e, st); });
       fx({ k: 'beam', tk: ty, d: 0.16, x: lx, y0: top, y1: H, a, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0 });   // h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
       if (st.hotE) hotGo(lx + Math.tan(a) * (H - top), top, list, st);
       if (st.sct) scSeen.clear();
@@ -7877,8 +7878,39 @@ function mirrorBeam(slot, st) {
   for (const e of ol) hit(e, st.dmg * st.mir * g, st);
   fx({ k: 'beam', d: 0.24, x: cx, y0: 20, y1: Math.min(H, ol[ol.length - 1].y + 6), w: 12, c: st.color, sky: 1, rb: st.rainbow ? 1 : 0, xs: (slot + 0.5) * LW });   // sky: 위에서 내리꽂는 거울 빔 (화면은 위의 거울판, xs 는 빛이 건너오는 쏜 레인)
 }
-// 과부하: 상시 빔이 굵고 강한 동안. w.oc = 달아오른 정도 0~1, w.odL = 남은 시간 (화면도 이것을 씀)
-function odOn(w, st) { return !!(st && st.od && st.always && w.odL > 0); }
+// 넘치는 빛 (T82i3, 사용자 2026-12-26, 2판): 레이저는 늘어선 여러 적에게 강하고 보스·정예·대형에게 약하다. 그래서 체력·거리·적의 종류는 보지 않고 빔에 맞은 적의 수 n 만 센다. 노드 id 는 예전 과부하의 overload 그대로
+//   빔은 늘 적 odN 마리 몫의 빛을 낸다. n 마리에게 쓰는 빛 = odN x (n / odN)^(1 - odK), 곧 한 마리에게 (odN / n)^odK 배. 나머지는 양옆 무기에. n 이 odN 이상이면 보통 세기로 모두 꿰뚫는다 (최대 타격 수 없음)
+//   odN 은 펄스 집중(PULSE_FOC)처럼 6 으로 고정: 최대 타격 수 파츠를 따라 커지면 남는 빛이 끝없이 불어난다. 집광으로 뚫린 적은 여기서도 안 센다 (그만큼 빛이 남는다)
+const lightN = (w, st) => (st && st.od && st.always && w.lx ? w.lx.n : 0);              // 부드럽게 옮겨 가는 n (화면도)
+const lightUse = (n) => (n >= LS.odN ? 1 : Math.pow(n / LS.odN, 1 - LS.odK));           // 빔이 쓰는 빛의 몫 0~1
+const lightM = (w, st) => (st.od ? Math.pow(LS.odN / Math.max(1, Math.min(LS.odN, lightN(w, st))), LS.odK) : 1);   // 빔 피해 배수
+const beamMax = (st) => (st.od && st.always ? CAP_NONE : st.cap);                       // 빔의 최대 타격 수
+const lightTo = (j) => { const o = j >= 0 && j < LANES ? S.slots[j] : null; return o && !o.off && !o.gz ? o : null; };   // 빛을 받는 옆 무기: 있고 켜져 있고 망령 블록과 안 이어진 것
+// 0.1초마다: n 을 따라가고 (한 마리 차이로 덜컥거리지 않게 초당 odR 마리씩), 남는 빛을 양옆에 쌓는다. 한쪽만 있으면 그쪽이 다 받는다. 받을 무기가 없으면 흩어진다 (빔에 도로 주면 강한 적 하나를 잡는 무기가 된다)
+function lightStep(w, slot, st, L, dt) {
+  let c = 0; for (const e of L) if (!e.hol) c++;
+  if (!w.lx) hide(w, 'lx', { n: Math.min(c, LS.odN), q: [0, 0], us: 0 });
+  const X = w.lx, to = Math.min(c, LS.odN), m = LS.odR * dt; X.n = Math.abs(to - X.n) <= m ? to : X.n + Math.sign(to - X.n) * m;
+  const a = lightTo(slot - 1), b = lightTo(slot + 1), k = (a ? 1 : 0) + (b ? 1 : 0); if (!k || ghW(st)) return;
+  const P = st.dmg * (1 + st.alwaysM) / st.cd * LS.odN * LS.odS / k;
+  [a, b].forEach((o, i) => { if (!o) return; X.q[i] = Math.max(X.q[i], Math.min(P * LS.odC, X.q[i] + P * (1 - lightUse(X.n)) * dt)); if (o.ltT == null) hide(o, 'ltT', 0); o.ltT = S.t + 0.15; });
+}
+// 옆 무기 w 의 적중 (hit): 쌓인 빛을 쏟는다. 한 적이 받는 빛은 빔을 맞는 것과 같게 시간마다 odE 마리 몫까지라, 강한 적 하나에 몰리지 않고 공격이 빠르든 느리든 (odC 초 안이면) 받는 양이 같다
+//   피해와 처치는 빛을 준 레이저의 것 (치명타·보스 피해도 레이저의 것). 이 피해는 공격으로 안 쳐서 다른 빛·쐐기탄·분열 탄창·적중 효과를 부르지 않는다. 빛의 양은 준 레이저의 능력치로만 정해져 레이저 둘이 나란히 있어도 불어나지 않는다
+let ltIn = false;
+function lightHit(e, w) {
+  const k = S.slots.indexOf(w); if (k < 0 || e.dmgMul === 0) return;
+  for (let i = 0; i < 2 && !e.dead; i++) {
+    const g = S.slots[i ? k - 1 : k + 1], X = g && g.lx; if (!X || g.off || !(X.q[i] > 0)) continue;   // 왼쪽 무기는 오른쪽 레이저의 q[0]
+    const st = stats(g); if (!st.od || !st.always || ghW(st)) continue;
+    if (!e.ltE) hide(e, 'ltE', [-99, -99, -99, -99, -99]);   // 레이저 칸마다: 이 적이 어느 때까지의 몫을 받았나
+    const gi = i ? k - 1 : k + 1, P = st.dmg * (1 + st.alwaysM) / st.cd * LS.odE, t0 = Math.max(e.ltE[gi], S.t - LS.odC), d = Math.min(X.q[i], P * (S.t - t0)), wd = wdIn, sm = smIn;
+    if (!(d > 0)) continue; e.ltE[gi] = t0 + d / P;
+    X.q[i] -= d; X.us += d; ltIn = wdIn = smIn = true;
+    if (!(S.t - X.fT < 0.12)) { X.fT = S.t; fx({ k: 'lgt', d: 0.25, x: e.x, y: e.y, r: e.r, c: st.color }); }
+    hit(e, d, st, true, false, true); ltIn = false; wdIn = wd; smIn = sm;
+  }
+}
 // 받아치기 (T82c, 사용자 2026-12-25): 막에 적이 PL.pyN 마리 들어오면 (bulwarkTick) 막이 고리가 되어 파동 범위에서 전장 위로 퍼져 나간다.
 //   앞선 막: 고리가 전장 가운데 (p.rs) 에 st.fw 초 멈춰 둘째 막이 되었다가 마저 퍼져 나간다. 멈춘 고리는 무기마다 하나 (새 고리가 오면 앞의 것은 다시 떠남).
 //   고리 하나는 적 하나를 한 번만 때리고, 충격은 무기 둘레의 막에서만 쌓인다 (앞선 막을 넘는 것은 안 셈)
@@ -8592,18 +8624,14 @@ function skillStep(w, i, st, dt) {
     case 'laser': {                          // 상시 빔: 0.1초마다 피해, 5번에 한 번만 적중 효과
       if (!st.always) break;
       if (st.tilt) tiltStep(w, i, st, dt);
-      if (w.odL > 0) w.odL = Math.max(0, w.odL - dt);
       w.bt = (w.bt == null ? 0.1 : w.bt) - dt;
       if (w.bt > 1e-9) break;
       w.bt += 0.1; w.bk = (w.bk || 0) + 1;
-      const on = odOn(w, st), full = w.bk % 5 === 0, mul = st.dmg * st.alwaysM * 0.1 / st.cd * (on ? st.od : 1);
-      w.lj = laserLane(i, st); const list = beamList((w.lj + 0.5) * LW, tiltOf(w, st), st);   // 측면 포신: 노린 레인 하나만 (화면도 w.lj)
-      beamCap(list, on ? st.capBig : st.cap, st); const g = grpM(st, list.length);
+      w.lj = laserLane(i, st);       const list = beamList((w.lj + 0.5) * LW, tiltOf(w, st), st);   // 측면 포신: 노린 레인 하나만 (화면도 w.lj)
+      if (st.od) lightStep(w, i, st, list, 0.1);
+      const full = w.bk % 5 === 0, mul = st.dmg * st.alwaysM * 0.1 / st.cd * lightM(w, st);
+      beamCap(list, beamMax(st), st); const g = grpM(st, list.length);
       if (st.thk) thickY(list);
-      if (st.od && !on && list.length && !ghW(st)) {   // 과부하 (T82i): 지진 적이 많을수록 빨리 찬다. 켜져 있는 동안에는 안 찬다
-        w.oc = (w.oc || 0) + list.length * 0.1 / LS.odE;
-        if (w.oc >= 1 - 1e-9) { w.oc = 0; w.odL = LS.odT; fx({ k: 'odup', d: 0.5, x: wx, c: st.color, y0: H - st.range * H }); snd('laser'); }
-      }
       list.forEach((e, q) => { hit(e, mul * g * (1 + st.thk * q), st, !full, false, !full); holeOn(e, st); });
       break;
     }
@@ -10397,7 +10425,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, lifted, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, AC, corrCap, wsReady, wsAt, wsPick, pitOk, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, lifted, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, lightN, lightUse, lightTo, beamMax, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, AC, corrCap, wsReady, wsAt, wsPick, pitOk, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, BUILDS, BUILD_IDS, GRAND_IDS, giantWake, BLD_EVERY, BELL, bldDesc, bldF, rollBuild, armsAt, armsOn, armsFix, bellRing, turX, shopN, baseAugLv, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
@@ -12863,7 +12891,7 @@ const SKICON = {
   prismb: `<path d="M12 9l6 9H6z" ${SOFT}/><path d="M12 22.5V18M9 13.5L3 4M15 13.5L21 4"/>`,
   rainbow: `<path d="M12 16l3.5 6h-7z" ${FILL}/><path d="M12 16V2M12 16L5.5 3.5M12 16l6.5-12.5M12 16L1.5 9M12 16l10.5-7"/>`,
   lens: `<circle cx="12" cy="11" r="8" ${SOFT}/><ellipse cx="12" cy="11" rx="3.400" ry="3.400" ${FILL}/><path d="M12 23V14.500M12 7.500V.8"/>`,   // 집광: 빔이 구멍을 뚫고 지나감 (T82i 임시)
-  overload: `<path d="M10.6 22.5v-5.3C8.3 15.8 7 13.5 7 10.6V1.5h10v9.1c0 2.9-1.3 5.2-3.6 6.6v5.3z" ${SOFT}/><path d="M12 22.5V1.5M3.2 4.2l2 1.1M2.8 9.6h2.3M20.8 4.2l-2 1.1M21.2 9.6h-2.3"/>`,   // 과부하: 아래는 가늘고 위로 부푼 빔, 옆으로 튀는 빛
+  overload: `<path d="M9.6 22.5V1.5h4.8v21z" ${SOFT}/><path d="M12 22.5V1.5M9.6 19C6.8 13.6 4.6 13.6 3 17.6M14.4 19c2.8-5.4 5-5.4 6.6-1.4M1.4 15.2 3 17.8l2.7-1.3M22.6 15.2 21 17.8l-2.7-1.3"/>`,   // 넘치는 빛: 곧은 빔과 양옆으로 넘쳐흐르는 빛
   mirror: `<rect x="7.6" y="4.6" width="9.8" height="3.2" rx="1" transform="rotate(45 12.5 6.2)" ${SOFT}/><path d="M1.5 6.2h8.3M12.5 9.6V22M10 19.5l2.5 2.5 2.5-2.5"/><path d="M5.5 2.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" ${FILL}/>`,   // 궤도 거울: 옆에서 온 빛을 아래로 꺾는 비스듬한 거울판
   // 펄스: 역장, 막
   bhole: `<ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" ${SOFT}/><circle cx="12" cy="12" r="4.2" ${FILL}/><path d="M4.600 4.200l2.600 2.600M19.400 19.800l-2.600-2.600M12 1.500v3.200M12 22.500v-3.200"/>`,   // 검은 구멍: 검은 원과 둘레의 고리, 빨려 드는 줄 (T82c 임시)
@@ -20352,9 +20380,9 @@ function boltTo(ax, ay, bx, by, sd, amp, ph) {
   ctx.lineTo(bx, by);
 }
 // 유지되는 빔 (지속 빔, 상시 빔): 부드러운 빛기둥, 위로 흐르며 일렁이는 심지, 적에 닿는 자리의 불꽃. 초점이 쌓인 적일수록 닿는 자리가 밝고 커진다
-function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세기 0~1 (odLvl). ch: 과부하가 달아오른 정도 0~1. tl: 기우는 빔이 기운 각 (T82i)
-  od = od || 0; tl = tl || 0; const wd = 1 + 1.3 * od + 0.4 * (ch || 0);
-  const S = C.S, H = C.H, x = (k + 0.5) * C.LW, stop = C.beamStop(k, st, od > 0 ? st.capBig : 0, tl), top = stop != null ? Math.max(H - st.range * H, stop) : H - st.range * H, len = (H - top) / Math.cos(tl), y0 = H - len, col = st.color, t = VX.t, L = VX.light, hot = VX.hot(col);
+function drawHoldBeam(k, st, owner, a, sd, od, tl) {   // od: 넘치는 빛에서 빔이 쓰는 빛의 몫 0~1 (맞은 적이 많을수록 굵고 뜨거움, T82i3). tl: 기우는 빔이 기운 각 (T82i)
+  od = od || 0; tl = tl || 0; const wd = st.od ? 0.8 + 1.2 * od : 1;
+  const S = C.S, H = C.H, x = (k + 0.5) * C.LW, stop = C.beamStop(k, st, C.beamMax(st), tl), top = stop != null ? Math.max(H - st.range * H, stop) : H - st.range * H, len = (H - top) / Math.cos(tl), y0 = H - len, col = st.color, t = VX.t, L = VX.light, hot = VX.hot(col);
   const br = 1 + 0.1 * Math.sin(t * 37 + sd) + 0.06 * Math.sin(t * 61 + sd * 3), hw = 7.5 * br * (0.35 + 0.65 * a) * wd;
   if (tl) { ctx.save(); ctx.translate(x, H); ctx.rotate(tl); ctx.translate(-x, -H); }   // 기운 빔: 아래 그림은 모두 곧은 빔으로 그린다 (불티와 닿는 자리는 돌리지 않은 자리로)
   VX.add();
@@ -20378,7 +20406,7 @@ function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세�
     if (i) ctx.lineTo(x + off, y); else ctx.moveTo(x + off, y);
   }
   ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.12) : VX.mix(col, 0.5), 0.6 * a); ctx.stroke();
-  if (od > 0) {                                // 과부하: 심지를 감아 오르는 두 가닥(굵기가 조금씩 달라짐), 빠르게 치솟는 빛 덩이, 옆으로 튀는 불티
+  if (od > 0.02) {                             // 넘치는 빛: 심지를 감아 오르는 두 가닥(굵기가 조금씩 달라짐), 빠르게 치솟는 빛 덩이, 옆으로 튀는 불티
     const m2 = Math.max(10, Math.round(len / 9));
     for (let s2 = 0; s2 < 2; s2++) {
       ctx.beginPath();
@@ -20402,7 +20430,7 @@ function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세�
   let cnt = 0;
   for (const e of S.enemies) {                  // 닿는 자리
     if (e.dead || (stop != null ? e.y < top : e.y + e.r < top) || e.y - e.r > H || !onBeam(e, x, tl)) continue;   // 멈춘 빔은 멈춘 자리 아래의 적만
-    if (++cnt > (od > 0 ? st.capBig : 9)) break;
+    if (++cnt > (st.od ? 18 : 9)) break;
     const fc = st.hole && !e.hol ? Math.min(1, (e.hlN || 0) / C.LS.hlN) : 0, bx = x + Math.tan(tl) * (H - e.y), d = e.x - bx;   // fc: 집광의 구멍이 뚫리기까지
     const cx = bx + (d < -5 ? -5 : d > 5 ? 5 : d), cy = e.y + Math.min(e.r * 0.55, 16), fl = 0.8 + 0.2 * Math.sin(t * 53 + e.x);
     for (let m = VX.rate((7 + 12 * fc) * a); m > 0; m--) {
@@ -20423,46 +20451,26 @@ function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세�
   ctx.lineCap = 'butt';
 }
 // 레이저 나무 연출 (T33g-그림) ----------------------------------------------------
-// 과부하 세기 0~1: 켜지면 0.12초에 부풀고 끝 0.3초에 가라앉는다 (피해는 core odOn 그대로)
-function odLvl(w, st) { return C.odOn(w, st) ? Math.max(0, Math.min(1, (C.LS.odT - w.odL) / 0.12, w.odL / 0.3)) : 0; }
-// 과부하가 달아오른 정도 (T82i): 받침 둘레의 반원 눈금. 켜져 있는 동안에는 남은 시간만큼 줄어든다
-function drawOdGauge(x, v, on, col) {
-  const y = C.H - 14, r = 38, L = VX.light;   // '공속 +N%' 글자를 비켜 그 바깥으로
-  ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.55) : '#000000', L ? 0.22 : 0.4); ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.14, Math.PI * 1.86); ctx.stroke();
-  if (v > 0.02) {
-    if (on || v > 0.8) { VX.add(); VX.glow(x, y - r * 0.6, 34, col, on ? 0.6 : (v - 0.8) * 2.5); VX.norm(); }
-    ctx.lineWidth = 3.4; ctx.strokeStyle = on ? (L ? VX.mix(col, -0.35) : '#ffffff') : L ? VX.mix(col, -0.1) : col; ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.14, Math.PI * (1.14 + 0.72 * Math.min(1, v))); ctx.stroke();
-  }
-  ctx.lineCap = 'butt';
-}
-function drawOdCharge(x, ch, col, sd) {
-  const H = C.H, y = H - 12, L = VX.light;
-  VX.add(); VX.glow(x, y, 10 + 18 * ch, col, (L ? 0.35 : 0.5) * ch); VX.norm();
-  ctx.lineCap = 'round'; ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : VX.hot(col), 0.85); ctx.beginPath();
-  for (let j = 0; j < 8; j++) {                 // 저마다 늦게 출발해 휘어 들어오는 알갱이와 짧은 꼬리
-    const h1 = hash(sd + j * 3.3), u = (ch - 0.45 * h1) / 0.55; if (u <= 0 || u >= 1) continue;
-    const a0 = -Math.PI * (0.08 + 0.84 * hash(sd + j * 1.7)), d0 = 34 + 26 * hash(sd + j * 5.9), e = VX.ease(u, 2), a = a0 + 0.6 * e * (h1 < 0.5 ? -1 : 1), d = d0 * (1 - e);
-    const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.8, tl = 3 + 7 * e, ux = Math.cos(a), uy = Math.sin(a) * 0.8;
-    ctx.moveTo(px, py); ctx.lineTo(px + ux * tl, py + uy * tl);
-  }
-  ctx.stroke(); ctx.lineCap = 'butt';
-}
-// 과부하가 켜지는 순간: 받침에서 짧은 빛살이 흩어지고, 빛 머리가 빔을 타고 끝까지 치솟는다
-function drawOdUp(f, p) {
-  const H = C.H, q = 1 - p, T = q * f.d, L = VX.light, col = f.c, top = f.y0 == null ? 0 : f.y0, sd = f.x * 0.53;
-  const u = Math.min(1, T / 0.22), fy = H - (H - top) * VX.ease(u, 2);
-  if (VX.ui(f).n) for (let i = 0; i < 10; i++) { const a = -Math.PI * (0.1 + 0.8 * Math.random()), v = 90 + 120 * Math.random(); VX.spark(f.x, H - 12, Math.cos(a) * v, Math.sin(a) * v, 0.25 + 0.25 * Math.random(), 1 + Math.random(), Math.random() < 0.5 ? VX.hot(col) : col, 120, 2.4, 1); }
+// 넘치는 빛 (T82i3): 남는 빛 v (0~1) 이 레이저 받침에서 옆 무기 칸으로 낮은 활 모양으로 흘러간다. 받는 무기의 발치가 은은히 빛난다
+function drawLightFlow(x, x1, v, col, sd) {
+  if (v < 0.03) return;
+  const y = C.H - 12, L = VX.light, dir = Math.sign(x1 - x), xa = x + dir * 12, xb = x1 - dir * 10, cx = (xa + xb) / 2, cy = y - 92, t = VX.t;   // 칸 위의 공속 글자를 넘어간다
+  const at = (u) => [(1 - u) * (1 - u) * xa + 2 * u * (1 - u) * cx + u * u * xb, (1 - u) * (1 - u) * y + 2 * u * (1 - u) * cy + u * u * y];
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xa, y); ctx.quadraticCurveTo(cx, cy, xb, y);
+  ctx.lineWidth = 1.5 + 5 * v; ctx.strokeStyle = rgba(col, (L ? 0.3 : 0.26) * (0.4 + 0.6 * v)); ctx.stroke();
+  ctx.lineWidth = 0.8 + 1.4 * v; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.15) : VX.hot(col), 0.75 * v); ctx.stroke(); ctx.lineCap = 'butt';
   VX.add();
-  VX.column2(f.x, fy, H, 20 * p + 8, col, (L ? 0.5 : 0.42) * p);
-  if (u < 1) { VX.glow(f.x, fy, 28, col, 0.75 * (1 - u * 0.5)); hotSpot(f.x, fy, 9, col, 0.9 * (1 - u * 0.4)); }
-  VX.glow(f.x, H - 12, 30 + 24 * q, col, 0.65 * p);
+  for (let j = 0; j < 3; j++) { const u = (t * 1.5 + j / 3 + sd) % 1, q = at(u); VX.glow(q[0], q[1], 7 + 6 * v, col, 0.85 * v * Math.sin(Math.PI * u)); }
+  VX.glow(x1, y, 24, col, (0.3 + 0.08 * Math.sin(t * 9 + sd)) * v);
   VX.norm();
+}
+// 옆 무기의 공격에 실린 빛이 적에게 터지는 순간: 짧은 빛살 넷
+function drawLightHit(f, p) {
+  const L = VX.light, r = Math.min(16, f.r * 0.7) * (0.7 + 0.6 * (1 - p));
+  VX.add(); hotSpot(f.x, f.y, 4 + 5 * p, f.c, 0.8 * p); VX.norm();
   ctx.lineCap = 'round'; ctx.beginPath();
-  for (let i = 0; i < 9; i++) {
-    const a = -Math.PI * (0.05 + 0.9 * (i + 0.7 * hash(sd + i * 3.7)) / 9), r0 = 12 + 22 * VX.ease(q), r1 = r0 + (8 + 16 * hash(sd + i * 1.3)) * p;
-    ctx.moveTo(f.x + Math.cos(a) * r0, H - 12 + Math.sin(a) * r0); ctx.lineTo(f.x + Math.cos(a) * r1, H - 12 + Math.sin(a) * r1);
-  }
-  ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : '#ffffff', 0.8 * p); ctx.stroke(); ctx.lineCap = 'butt';
+  for (let i = 0; i < 4; i++) { const a = Math.PI * (0.25 + i / 2), c = Math.cos(a), s = Math.sin(a); ctx.moveTo(f.x + c * r * 0.45, f.y + s * r * 0.45); ctx.lineTo(f.x + c * r, f.y + s * r); }
+  ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(L ? VX.mix(f.c, -0.2) : VX.hot(f.c), 0.9 * p); ctx.stroke(); ctx.lineCap = 'butt';
 }
 // 궤도 거울: 쏜 레인 꼭대기에서 건너온 빛을 비스듬한 거울판이 받아 아래로 꺾는다. 판은 뒤집히듯 펼쳐지고 조금 흘러가며, 받는 순간 면을 스치는 빛과 반짝임
 function drawMirror(f, p) {
@@ -22296,7 +22304,7 @@ function drawFx(f, H) {
     }
     case 'lhol': drawHolePop(f, p); break;  // 집광: 구멍이 뚫림 (T82i)
     case 'hotp': drawHotEnd(f, p); break;   // 열점 (T82i)
-    case 'odup': drawOdUp(f, p); break;     // 과부하가 켜지는 순간
+    case 'lgt': drawLightHit(f, p); break;  // 넘치는 빛: 옆 무기의 공격에 실린 빛
     case 'cone': {                          // 산탄 폭발: 부채꼴
       const q = 1 - p, len = 30 + 34 * q, sp = f.sp, sx = Math.sin(sp) * len, cy = Math.cos(sp) * len, pk = p;
       for (const [k, al] of [[1, 0.42], [0.62, 0.55]]) {
@@ -22958,10 +22966,10 @@ function drawAll() {
     const w = S.slots[k]; if (!w || !w.evo) continue;
     const st = C.stats(w), x = (k + 0.5) * C.LW;
     if (w.off && S.prep && S.prep.phase === 'wave' && w.type !== 'rail') continue;   // 꺼진 무기(봉쇄·연결 모자람·예열)는 상시 공격이 실제로 멈추므로 그리지 않는다
-    if (w.type === 'laser' && st.always) {   // 상시 빔: 꺼지지 않는 빔. 과부하는 달아오를수록 굵어지다 켜지면 크게 (T33g-그림, T82i)
-      const on = C.odOn(w, st), oc = st.od ? w.oc || 0 : 0;
-      drawHoldBeam(w.lj != null ? w.lj : k, st, w, 1, k * 7.3 + 1, odLvl(w, st), oc, C.tiltOf(w, st));
-      if (st.od) { const ch = on ? 0 : (oc - 0.8) / 0.2; if (ch > 0) drawOdCharge(x, ch, st.color, k * 7.3); drawOdGauge(x, on ? w.odL / C.LS.odT : oc, on, st.color); }
+    if (w.type === 'laser' && st.always) {   // 상시 빔: 꺼지지 않는 빔 (T33g-그림). 넘치는 빛은 맞은 적이 많을수록 굵고, 남는 빛이 양옆으로 흐른다 (T82i3)
+      const od = st.od ? C.lightUse(C.lightN(w, st)) : 0;
+      drawHoldBeam(w.lj != null ? w.lj : k, st, w, 1, k * 7.3 + 1, od, C.tiltOf(w, st));
+      if (st.od && !w.gz && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) { const L = [k - 1, k + 1].filter((j) => C.lightTo(j)); for (const j of L) drawLightFlow(x, (j + 0.5) * C.LW, (1 - od) * (L.length > 1 ? 0.8 : 1), st.color, k * 0.37 + j * 0.21); }
     }
     if (w.type === 'rail' && st.mkD) drawMark(k, w, st);     // 조준 레이저: 고정 레이저, 표식, 균열
     if (st.iai && !(S.prep && (S.prep.phase !== 'wave' || S.prep.rdy > 0))) drawIaiCharge(w, x, H, st);   // 기 모으기 (T53c3)

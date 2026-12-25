@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 3,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "holdb",
+   "name": "지속 빔",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.276,
+   "T": 1.275,
+   "ratio": 1.001,
+   "own": 1.276,
+   "ownT": 1.275,
+   "perPt": 1
+  },
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "always",
+   "name": "상시 빔",
+   "dp": 2,
+   "pts": 3,
+   "path": 6,
+   "R": 1.789,
+   "T": 1.718,
+   "ratio": 1.041,
+   "own": 1.402,
+   "ownT": 1.347,
+   "perPt": 1.13
+  },
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "overload",
+   "name": "넘치는 빛",
+   "dp": 3,
+   "pts": 3,
+   "path": 9,
+   "R": 2.869,
+   "T": 2.475,
+   "ratio": 1.159,
+   "own": 1.604,
+   "ownT": 1.44,
+   "perPt": 1.29
+  }
+ ]
+}
