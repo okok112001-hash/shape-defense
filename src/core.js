@@ -384,8 +384,12 @@ const BUILDS = {
   arms:   { name: '비밀 병기창', ap: () => {}, d: [() => '고른 무기의 파츠 칸 +1', () => '다른 무기 하나도 파츠 칸 +1'] },
   trade:  { name: '황금 교역소', half: 0.5, ap: (s, f) => { s.shopC = 1; if (f > 1) s.half = 1; }, d: [() => '상점 상품 칸 +1', () => '웨이브를 막을 때마다 새 상품 중 하나가 반값'] },
   shrine: { name: '천칭 신전', dmg: 6, ap: (s, f) => { s.pactN = 3; if (f > 1) s.pactD = BUILDS.shrine.dmg / 100; }, d: [() => '천칭의 거래를 3개 중에서 고름', () => `맺은 거래 하나마다 모든 무기의 공격력 +${BUILDS.shrine.dmg}%`] },
+  // 100강 전용 큰 건물 (T84b, 사용자 2026-12-25): 운 없이 늘 이 셋 중 하나. 층은 하나, 세기는 전설 증강의 두 배쯤. k: 보스 하나의 공격력 %, pts: 스킬 포인트, at: 기지 체력 비율, v: 미는 빠르기(px/초)
+  arch:   { name: '승리의 개선문', top: 1, k: 1.5, ap: (s) => { s.dmgAll += BUILDS.arch.k / 100 * (S.bossKills || 0); }, d: [() => `지금까지 잡은 보스 하나마다 모든 무기의 공격력 +${BUILDS.arch.k}%${S ? ` (지금 +${Math.round(BUILDS.arch.k * (S.bossKills || 0) * 10) / 10}%)` : ''}`] },
+  archive: { name: '지혜의 대서고', top: 1, pts: 2, ap: () => {}, d: [() => `진화한 모든 무기에 스킬 포인트 +${BUILDS.archive.pts}`] },
+  giant:  { name: '수호 거상', top: 1, at: 0.5, v: 1500, ap: (s) => { s.colo = 1; }, d: [() => `기지가 맞아 체력이 ${BUILDS.giant.at * 100}% 아래가 되면 모든 적을 맨 위로 밀어 올림 · 보스는 절반만 · 웨이브마다 한 번`] },
 };
-const BUILD_IDS = Object.keys(BUILDS), BUILD_F = 2;
+const GRAND_IDS = Object.keys(BUILDS).filter((id) => BUILDS[id].top), BUILD_IDS = Object.keys(BUILDS).filter((id) => !BUILDS[id].top), BUILD_F = 2;
 function bldDesc(id, f) { return BUILDS[id].d[f - 1](); }
 function bldF(id) { return (S && S.base.bld && S.base.bld[id]) || 0; }   // 지은 층 (0 = 안 지음)
 const AUG_POOL = {};
@@ -493,7 +497,7 @@ const MARK_MAX = 5;
 //   tw: 이중 저격 랭크당 둘째 적 피해. sb·sbT: 잠든 탄 랭크당 튀어나오는 피해, 쓰러진 뒤 튀어나오기까지(초)
 //   bcCd·bcT·bcR·bcF·bcC·bcD: 표지기 간격·유지·반경·표적보다 기지 쪽으로 박는 거리·랭크당 치명타 확률 +·랭크당 치명타 피해 +
 //     bcAll: 이 랭크부터는 확률을 더하지 않고 확정 치명타 (사용자 2026-12-10: 기본 치명타 확률이 깎이는 기구가 생겨도 100%). 그것만으로 몫이 차서 치명타 피해 + 는 0
-const RL = { okM: 0.2, ry: 0.18, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.3, ckY: 3,
+const RL = { okM: 0.2, ry: 0.18, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.25, ckY: 2,
   wg: 0.07, wgN: 3, wgM: 6, wgI: 0.2, tw: 0.15, sb: 0.45, sbT: 0.16,
   bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.3, bcAll: 3, bcD: 0 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
@@ -771,7 +775,7 @@ function formOf(w) { return w && w.evo && w.form != null && SKILLS[w.type] ? SKI
 function skillPoints(w) {
   let spent = 0; const tree = SKILLS[w.type];
   if (w.sk && tree) for (const n of tree.all) spent += (w.sk[n.id] || 0) * n.cost;
-  const total = w.evo ? (w.skp || 0) : 0;
+  const total = w.evo ? (w.skp || 0) + (bldF('archive') ? BUILDS.archive.pts : 0) : 0;   // 지혜의 대서고 (T84b): 나중에 진화한 무기도
   return { total, spent, left: total - spent };
 }
 function skillRank(w, id) { return w.evo && w.sk ? w.sk[id] || 0 : 0; }
@@ -1108,6 +1112,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
     for (const o of S.inv.concat(S.drops || [], S.base.parts)) if (hi(o)) o.g = PARTS.filter.max;
     let f = 0; S.base.parts = S.base.parts.map(p => p && p.id === 'filter' && f++ ? null : p); S.base._s = null; }
   if (!S.base.bld) { S.base.bld = {}; S.bBldN = Math.min(5, Math.floor(Math.max(S.base.lv, S.base.hi || 0) / BLD_EVERY)); }   // T84 앞의 저장: 이미 넘은 증축 단계 수만큼 증축을 고른다
+  else if (!S.cheat && Math.max(S.base.lv, S.base.hi || 0) >= CFG.maxLv && !grandOn() && !S.bBldN && !(S.pendingAug && S.pendingAug.bld)) S.bBldN = 1;   // T84b 앞에 100강을 넘은 저장: 큰 건물
   for (const id in S.base.bld) if (!BUILDS[id]) delete S.base.bld[id];
   if (S.pendingAug && S.pendingAug.bld) { S.pendingAug.options = S.pendingAug.options.filter(o => BUILDS[o.id]); if (!S.pendingAug.options.length) S.pendingAug = null; }
   else if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
@@ -1307,7 +1312,7 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, bell: 0, turN: 0, shopC: 0, half: 0, pactN: 2, pactD: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, bell: 0, turN: 0, shopC: 0, half: 0, colo: 0, pactN: 2, pactD: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
@@ -2565,7 +2570,9 @@ function upgradeBase() {
 const BLD_EVERY = 20;
 function baseAugLv(lv) { return Math.min(CFG.augTop, (lv + CFG.augEvery) / 2); }
 // 증축 카드: 아직 안 지은 건물의 1층과 지은 건물의 2층 가운데 3장. 고를 것이 없으면 null
+function grandOn() { return GRAND_IDS.some((id) => bldF(id)); }
 function rollBuild(lv) {
+  if (lv >= CFG.maxLv) return grandOn() ? null : { base: true, bld: 1, top: 1, slot: -1, lv, options: GRAND_IDS.map((id) => ({ id, f: 1 })) };   // 100강: 큰 건물 셋 (T84b)
   const r = subG(), out = [], pool = BUILD_IDS.filter(id => boardOk(BUILDS[id]) && bldF(id) < BUILD_F && (id !== 'arms' || armsAt().length));
   while (out.length < 3 && pool.length) { const id = pool.splice(Math.floor(r() * pool.length), 1)[0]; out.push({ id, f: bldF(id) + 1 }); }
   return out.length ? { base: true, bld: 1, slot: -1, lv, options: out } : null;
@@ -2580,7 +2587,7 @@ function buildPick(i, k) {
     S.slots[k].parts.push(null); S.slotDirty = true;
   }
   if (!pa.mv) S.base.bld[o.id] = o.f;
-  S.pendingAug = null; bdirty();
+  S.pendingAug = null; bdirty(); S.slotDirty = true;
   if (o.id === 'trade' && S.shop && S.prep && S.prep.phase === 'rest') {   // 정비 중이면 지금 상점에도 바로
     const rg = subG(), it = S.shop.it, used = {}; for (const q of it) if (q && q.id) used[q.id] = 1;
     if (o.f === 1) while (it.length < shopN()) it.push(shopCell(it.length, rg, used)); else shopHalf(rg);
@@ -2671,7 +2678,7 @@ function augNext() {
     const lv = Math.floor(Math.max(0, S.base.lv - CFG.augEvery) / BLD_EVERY) * BLD_EVERY + CFG.augEvery;
     S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, baseAugLv(lv)) };
   } else if (S.bBldN > 0) {
-    S.bBldN--; S.pendingAug = rollBuild(Math.max(BLD_EVERY, Math.floor(S.base.lv / BLD_EVERY) * BLD_EVERY));
+    S.bBldN--; S.pendingAug = rollBuild(Math.max(BLD_EVERY, Math.floor(Math.max(S.base.lv, S.base.hi || 0) / BLD_EVERY) * BLD_EVERY - S.bBldN * BLD_EVERY));   // 낮은 단계부터 (마지막이 100강이면 큰 건물)
   } else armsFix();
 }
 
@@ -3099,7 +3106,7 @@ function kill(e, st) {
   for (let i = 0; i < LANES; i++) {           // 조준 레이저: 고정한 적이 죽으면 고정이 풀린다. 표식 이전: 다음 표적 (체력이 가장 많은 적)으로 옮겨 가며 겹 일부를 이어받는다
     const w = S.slots[i]; if (!w || w.mk !== e) continue;
     const ms = stats(w); let nx = null;
-    if (ms.mkXfer) for (let j = 0, n = S.enemies.length; j < n; j++) { const o = S.enemies[j]; if (!o.dead && o.y + o.r > 0 && (!nx || o.hp > nx.hp)) nx = o; }
+    if (ms.mkXfer) for (let j = 0, n = S.enemies.length; j < n; j++) { const o = S.enemies[j]; if (inReach(o, (i + 0.5) * LW, ms) && (!nx || o.hp > nx.hp)) nx = o; }   // 실제로 쏠 수 있는 적만 (T82h2). 밖의 적이면 다음 저격 때 다른 적을 새로 고정해 겹이 풀렸다. 사거리 안에 없으면 겹은 풀린다
     hide(w, 'mk', nx); w.mkN = nx ? Math.min(MARK_MAX, (w.mkN || 0) * ms.mkXfer) : 0;   // 균열이 있으면 mkXfer 1 (겹을 모두)
     if (nx) { hide(w, 'mkX', { x: e.x, y: e.y, t: S.t }); snd('mkslide'); }   // 화면: 레이저가 죽은 자리에서 새 표적으로 미끄러진다
   }
@@ -3115,6 +3122,7 @@ function kill(e, st) {
   }
   if (e.boss) {
     S.bossKills++;
+    if (bldF('arch')) bdirty();                    // 승리의 개선문 (T84b)
     if (S.prep && S.wave) S.wave.bK = S.wt;        // 배속 알려 주기: 마지막으로 보스가 쓰러진 때
     if (bs.bossHeal) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.bossHeal * healMul());   // 보스를 처치하면 체력 회복
     // 사냥철 (T47g, 사용자 2026-12-17): 앞의 두 보스는 보상 없음, 마지막 보스는 이 웨이브에 나온 보스 중 하나의 보스 파츠. 황금체·수배·천칭은 원래 보상 그대로
@@ -4485,6 +4493,12 @@ function floodTick(p, dt) {
     pushE(e, CLD.flK, CLD.flV);
   }
   p.t = p.y < -30 ? 0 : 99;
+}
+// 수호 거상 (T84b): 전장의 모든 적을 맨 위로 (보스는 절반, 저항 도전이면 다시 절반). 누적 제어 내성은 안 보고 안 쌓는다. 웨이브마다 한 번 (S.giN 은 waveGo 가 지운다)
+function giantWake() {
+  S.giN = 1;
+  for (const e of S.enemies) if (!e.dead && !e.cr && e.y > 0) { e.pyD = Math.max(0, e.y + e.r * 0.5) * bcc(e) * chRes(); e.pyV = BUILDS.giant.v; }
+  fx({ k: 'giant', d: 0.9 }); snd('giant');
 }
 // 되돌려 보내기 (어긋나기·홍수): 순간 이동이 아니라 step 의 적 이동에서 e.pyD 만큼 빠르기 v 로. 내성은 밀치기와 같게
 function pushE(e, k, v) { const d = k * bcc(e) * chRes() * ccMul(e); hide(e, 'cc', e.cc + d / Math.max(1, e.speed * H)); e.pyD = d; e.pyV = v; }
@@ -6382,6 +6396,7 @@ function step(dt) {
   }
 
   if (S.fa) faStep(dt);                      // 허수아비·돌 아군 (T68e)
+  let colo = false;                          // 수호 거상 (T84b): 이번 걸음에 깨어나나
   // 적 이동
   for (let i = 0, n = S.enemies.length; i < n; i++) {
     const e = S.enemies[i]; if (e.dead) continue;
@@ -6417,6 +6432,7 @@ function step(dt) {
       const dmg = Math.round(guardLeak(e, e.leak * BAL.leakMul(tD()) * (1 - bs.shield) * (1 - bs.dmgRed) * (hasPact('blood') ? PACT.bloodDmg : 1)) * 10) / 10;   // guardLeak: 펄스 완충막·방호막
       if (!(dmg > 0)) continue;              // 방호막이 다 받음
       if (!(S.cheat && S.cheat.god)) S.hp = S.tut ? Math.max(1, S.hp - dmg) : S.hp - dmg;   // 테스트: 기지 무적. 튜토리얼: 1 아래로 안 내려감
+      if (bs.colo && !S.giN && S.hp > 0 && S.hp < S.maxHp * BUILDS.giant.at) colo = true;
       if (bs.alarm) S.alT = S.t + ALARM.t;   // 반격 경보 (T33m)
       if (S.prep) S.lkW = S.wt;               // 배속 알려 주기: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
       const d0 = S.wr ? S.wr.d : 0;
@@ -6438,6 +6454,8 @@ function step(dt) {
       }
     }
   }
+
+  if (colo) giantWake();
 
   // 정리
   if (S.enemies.some(e => e.dead)) S.enemies = S.enemies.filter(e => !e.dead);
@@ -6809,6 +6827,7 @@ function waveGo() {
     if (S.mag) magFix(); if (S.mag) magPut(b);   // 말굽자석 (T68f)
     if (bstats().align) boardAlign(b);   // 조율의 종탑 (T84, 예전 정렬 장치): 가장 잘 이어진 배치로
   }
+  S.giN = 0;   // 수호 거상: 웨이브마다 한 번
   S.blR = 0; for (const w of S.slots) if (w) w.blN = 0;   // 종탑의 종은 웨이브마다 처음부터
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
   for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.prV = 0; w.prT = 0; w.rp = 0; w.gdF = 1; w.gdB = 0; w.pyN = 0; if (S.agM) S.agM.length = 0; if (S.kkL) { for (const m of S.kkL) m.done = 1; S.kkL.length = 0; } if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
@@ -7101,9 +7120,11 @@ const test = { pfAdd,
     return true;
   },
   // 기지 증축 뽑기 (T84)
-  baseBld() {
+  // top: 100강 큰 건물 (이미 있으면 헐고 다시 고른다)
+  baseBld(top) {
     if (!testIdle()) return false;
-    S.pendingAug = rollBuild(CFG.maxLv); return !!S.pendingAug;
+    if (top) { for (const id of GRAND_IDS) delete S.base.bld[id]; bdirty(); }
+    S.pendingAug = rollBuild(top ? CFG.maxLv : CFG.maxLv - BLD_EVERY); return !!S.pendingAug;
   },
   // 기지 증강 뽑기: 기지에 90강(전설 확정) 기준 선택지를 띄운다
   baseAug() {
@@ -7223,7 +7244,7 @@ const Core = {
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
   attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, BUILDS, BUILD_IDS, BLD_EVERY, BELL, bldDesc, bldF, rollBuild, armsAt, armsOn, armsFix, bellRing, turX, shopN, baseAugLv, goldCount, meltCount, freeSlot,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, BUILDS, BUILD_IDS, GRAND_IDS, giantWake, BLD_EVERY, BELL, bldDesc, bldF, rollBuild, armsAt, armsOn, armsFix, bellRing, turX, shopN, baseAugLv, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,

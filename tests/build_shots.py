@@ -68,6 +68,13 @@ async def run(b, TH):
     await do("S.base.bld={bell:2,turret:2};Core.bdirty();S.shop.seen=1;S.prep.up=1;S.chOff=null;"); await ev("Core.prepGo();Core.S.prep.rdy=0"); await pg.wait_for_timeout(9700)
     for q in range(4): await shot(f'bell{q}', 160)
     check(await ev("Core.S.slots.some(w=>w.blN>0)"), '종이 울려 쌓임')
+    # 9. 100강 큰 건물 (T84b): 거상의 물결, 고르기, 대서고의 포인트
+    await ev("(()=>{const S=Core.S;S.base.bld={giant:1};Core.bdirty();S.slots.forEach(w=>{w.cd=99});S.spawnAcc=-1e9;S.enemies.filter(e=>!e.boss).forEach((e,i)=>{e.y=Core.H*(.5+.12*(i%4));e.hp=e.maxHp=1e9});Core.giantWake()})()")
+    for q in range(4): await shot(f'giant{q}', 60)
+    await ev("Core.test.endWave()"); await pg.wait_for_timeout(2800); await do("S.chOff=null;S.mc=null;S.bossKills=37;S.base.lv=100;S.base.bld={bell:2,smelt:1,arms:1};Core.test.evolveAll();Core.bdirty();", 1500)
+    await do("Core.test.baseBld(true);"); await shot('grand'); await fit('큰 건물', '.agp'); check(await ev("document.querySelectorAll('.aug.top').length") == 3, '큰 건물 셋')
+    for i in range(3): await tap(f'[data-aug="{i}"]'); await shot(f'grandset{i}'); await fit(f'큰 건물 {i}', '.agw'); await tap('[data-act=augBack]')
+    await tap('[data-aug="1"]'); await tap('[data-act=augOk]'); check(await ev("Core.skillPoints(Core.S.slots[0]).total") == 12, '대서고: 12점'); await tap('#band'); await tap('[data-act=bldView]'); await shot('grandlist')
     check(not errs, f'{TH}: 페이지 오류 없음 {errs[:3]}')
     await c.close()
 
