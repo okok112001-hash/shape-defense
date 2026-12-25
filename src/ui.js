@@ -2845,7 +2845,7 @@ function ptClose() { ptw = null; msg = ''; renderAll(); }
 function ptRows(h) {                          // 고를 파츠: 잘 맞는 것 먼저, 그다음 등급 높은 순
   const b = ptw.k === 'base';
   return C.S.inv.map((it, i) => ({ it, i })).filter(({ it }) => it && it.kind === 'p' && isBasePart(it) === b && (b || C.partOn(it.id, h.type)))
-    .map((o) => Object.assign(o, { fit: !b && !!opts.partTip && C.partPicks(o.it.id, h.type) })).sort((x, y) => y.fit - x.fit || y.it.g - x.it.g || x.i - y.i);
+    .map((o) => Object.assign(o, { fit: !b && !!opts.partTip && C.partPicks(o.it.id, h.type, o.it.g) })).sort((x, y) => y.fit - x.fit || y.it.g - x.it.g || x.i - y.i);
 }
 function ptDelta(h, np) {                     // 고른 칸을 np 로 바꿨을 때 달라지는 수치
   const put = (t) => { t.parts[ptw.p] = np; };
@@ -2993,7 +2993,7 @@ function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
 function augPickHtml(pa, t, full) {
   const nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
   const card = (o, i) => {
-    const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type);
+    const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type, o.g);
     return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 46)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
   };
   return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:${col}">

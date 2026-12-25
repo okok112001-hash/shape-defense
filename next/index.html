@@ -3269,16 +3269,16 @@ const PART_FIT = {
 const AUG_FIT = {
   a_dmg: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
   a_rate: ['mortar'],
-  a_crit: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade', 'cloud'],
-  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'blade', 'cloud'],
-  a_mob: ['pulse', 'tesla', 'acid', 'blade', 'cloud'],
-  a_boss: ['rail'],
+  a_crit: ['shotgun', 'laser', 'pulse', 'mortar:0', 'tesla', 'blade', 'cloud'],
+  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'acid:123', 'blade', 'cloud'],
+  a_mob: ['blaster:01', 'pulse', 'tesla', 'acid', 'blade', 'drone:01', 'cloud'],
+  a_boss: ['laser:0', 'rail'],
   a_close: ['shotgun', 'pulse', 'mortar', 'tesla', 'drone'],
-  a_exec: ['shotgun', 'laser'],
-  a_first: ['mortar'],
+  a_exec: ['shotgun', 'laser', 'mortar:2'],
+  a_first: ['mortar', 'rail:23', 'drone:0', 'cloud:01'],
   a_far: ['laser', 'rail', 'acid', 'blade', 'cloud'],
-  a_range: ['mortar', 'cloud'],
-  a_third: ['shotgun', 'laser', 'pulse', 'mortar', 'acid', 'blade', 'cloud'],
+  a_range: ['mortar:3', 'cloud:012'],
+  a_third: ['shotgun', 'laser', 'pulse', 'mortar', 'rail:3', 'acid', 'blade', 'cloud'],
   a_dbl: ['acid'],
   a_bal: ['mortar', 'cloud'],
 };
@@ -3286,16 +3286,16 @@ const AUG_FIT = {
 // PART_PICK 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_PICK = {
   core: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
-  heavy: ['blaster', 'laser', 'tesla', 'acid', 'blade', 'drone', 'cloud'],
+  heavy: ['blaster', 'laser', 'tesla', 'rail:3', 'acid', 'blade', 'drone', 'cloud'],
   light: ['acid'],
-  glass: ['rail'],
+  glass: ['rail', 'acid:3'],
   big: ['cloud'],
   ember: ['rail'],
   gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla', 'blade', 'drone', 'cloud'],
-  ramp: ['blaster', 'mortar'],
+  ramp: ['blaster', 'mortar', 'acid:3'],
   multi: ['blaster', 'shotgun', 'drone'],
   pierce: ['blaster', 'rail'],
-  boom: ['rail'],
+  boom: ['rail', 'drone:3'],
   lanes: ['shotgun'],
   frost: ['pulse', 'cloud'],
   stun: ['pulse'],
@@ -3310,8 +3310,10 @@ const PART_PICK = {
   area: ['acid'],
 };
 // PART_PICK 끝
-const partPicks = (id, type) => !!PART_PICK[id] && PART_PICK[id].includes(type);   // 무기를 정해 두고 파츠를 고를 때(대장간)의 따봉 (T71)
-const augFits = (id, type) => !!AUG_FIT[id] && AUG_FIT[id].includes(type);   // 증강 추천 (2026-12-13)
+// 표의 'mortar' = 모든 등급, 'mortar:3' = 그 등급들에서만 (0 일반 ~ 3 전설). g 를 안 주면 어느 등급이든
+const fitG = (T, id, type, g) => !!T[id] && T[id].some((x) => x === type || (x.startsWith(type + ':') && (g == null || x.slice(type.length + 1).includes(g))));
+const partPicks = (id, type, g) => fitG(PART_PICK, id, type, g);   // 무기를 정해 두고 파츠를 고를 때(대장간)의 따봉 (T71)
+const augFits = (id, type, g) => fitG(AUG_FIT, id, type, g);   // 증강 추천 (2026-12-13)
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);
 function partFitW(id, w) { return partFits(id, w.type); }
 
@@ -12928,7 +12930,7 @@ function ptClose() { ptw = null; msg = ''; renderAll(); }
 function ptRows(h) {                          // 고를 파츠: 잘 맞는 것 먼저, 그다음 등급 높은 순
   const b = ptw.k === 'base';
   return C.S.inv.map((it, i) => ({ it, i })).filter(({ it }) => it && it.kind === 'p' && isBasePart(it) === b && (b || C.partOn(it.id, h.type)))
-    .map((o) => Object.assign(o, { fit: !b && !!opts.partTip && C.partPicks(o.it.id, h.type) })).sort((x, y) => y.fit - x.fit || y.it.g - x.it.g || x.i - y.i);
+    .map((o) => Object.assign(o, { fit: !b && !!opts.partTip && C.partPicks(o.it.id, h.type, o.it.g) })).sort((x, y) => y.fit - x.fit || y.it.g - x.it.g || x.i - y.i);
 }
 function ptDelta(h, np) {                     // 고른 칸을 np 로 바꿨을 때 달라지는 수치
   const put = (t) => { t.parts[ptw.p] = np; };
@@ -13076,7 +13078,7 @@ function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
 function augPickHtml(pa, t, full) {
   const nm = pa.base ? '기지' : C.WEAPONS[t.type].name, col = pa.base ? '#7af0c1' : WC0[t.type];
   const card = (o, i) => {
-    const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type);
+    const same = t.augs.find((a) => a && a.id === o.id), fit = !pa.base && !!opts.partTip && C.augFits(o.id, t.type, o.g);
     return `<button type="button" class="aug g${o.g}${fit ? ' fit' : ''}" data-aug="${i}" style="--i:${i}"${fit ? ` aria-label="${augName(o)} 잘 맞음"` : ''}><span class="agt">${augGem(o, 46)}</span><span class="nm">${augName(o)}</span><span class="chip g${o.g}">${GR[o.g]}</span><span class="ds">${fxHtml(C.augDesc(o))}</span>${same ? `<span class="tag">장착 중인 [${GR[same.g]}] 대체</span>` : ''}${fit ? `<span class="fitic">${FIT_SVG(15)}</span>` : ''}</button>`;
   };
   return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:${col}">

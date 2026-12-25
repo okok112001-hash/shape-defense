@@ -1709,9 +1709,10 @@ function scene(type, lines, secs, opt) {
   for (const [nm, T, TB] of [['AUG_FIT', Core.AUG_FIT, Core.AUGS], ['PART_PICK', Core.PART_PICK, Core.PARTS]]) {
     assert(Object.keys(T).length > 0, nm + ' 이 비었다');
     for (const id in T) { const D = TB[id]; assert(D && !D.base && !D.sp && D.for !== 'base', nm + ': ' + id);
-      for (const t of T[id]) assert(WEAPONS[t] && (nm === 'AUG_FIT' || Core.partOn(id, t)), nm + ': ' + id + ' ' + t); } }
+      for (const x of T[id]) { const [t, gs] = x.split(':'); assert(gs == null || /^[0-3]{1,3}$/.test(gs), nm + ': 등급 ' + x); assert(WEAPONS[t] && (nm === 'AUG_FIT' || Core.partOn(id, t)), nm + ': ' + id + ' ' + t); } } }
   for (const t of WEAPON_IDS) assert(Core.augFits('a_dmg', t) && Core.partPicks('link', t), '어디나 좋은 것은 모든 무기에서 따봉 ' + t);
   assert(Core.augFits('a_boss', 'rail') && !Core.augFits('a_far', 'pulse') && !Core.partPicks('lone', 'acid'));
+  assert(Core.augFits('a_range', 'mortar', 3) && !Core.augFits('a_range', 'mortar', 1), '캐논의 사거리 확장은 전설에서만 (사용자 2026-12-25)');
   ok(`파츠 추천 표: 파츠 ${Object.keys(F).length}종, 무기 파츠만, 아는 무기만, 범위 전용은 범위 무기만`);
 }
 

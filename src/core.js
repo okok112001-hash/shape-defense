@@ -289,16 +289,16 @@ const PART_FIT = {
 const AUG_FIT = {
   a_dmg: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
   a_rate: ['mortar'],
-  a_crit: ['shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade', 'cloud'],
-  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'blade', 'cloud'],
-  a_mob: ['pulse', 'tesla', 'acid', 'blade', 'cloud'],
-  a_boss: ['rail'],
+  a_crit: ['shotgun', 'laser', 'pulse', 'mortar:0', 'tesla', 'blade', 'cloud'],
+  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'acid:123', 'blade', 'cloud'],
+  a_mob: ['blaster:01', 'pulse', 'tesla', 'acid', 'blade', 'drone:01', 'cloud'],
+  a_boss: ['laser:0', 'rail'],
   a_close: ['shotgun', 'pulse', 'mortar', 'tesla', 'drone'],
-  a_exec: ['shotgun', 'laser'],
-  a_first: ['mortar'],
+  a_exec: ['shotgun', 'laser', 'mortar:2'],
+  a_first: ['mortar', 'rail:23', 'drone:0', 'cloud:01'],
   a_far: ['laser', 'rail', 'acid', 'blade', 'cloud'],
-  a_range: ['mortar', 'cloud'],
-  a_third: ['shotgun', 'laser', 'pulse', 'mortar', 'acid', 'blade', 'cloud'],
+  a_range: ['mortar:3', 'cloud:012'],
+  a_third: ['shotgun', 'laser', 'pulse', 'mortar', 'rail:3', 'acid', 'blade', 'cloud'],
   a_dbl: ['acid'],
   a_bal: ['mortar', 'cloud'],
 };
@@ -306,16 +306,16 @@ const AUG_FIT = {
 // PART_PICK 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_PICK = {
   core: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
-  heavy: ['blaster', 'laser', 'tesla', 'acid', 'blade', 'drone', 'cloud'],
+  heavy: ['blaster', 'laser', 'tesla', 'rail:3', 'acid', 'blade', 'drone', 'cloud'],
   light: ['acid'],
-  glass: ['rail'],
+  glass: ['rail', 'acid:3'],
   big: ['cloud'],
   ember: ['rail'],
   gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla', 'blade', 'drone', 'cloud'],
-  ramp: ['blaster', 'mortar'],
+  ramp: ['blaster', 'mortar', 'acid:3'],
   multi: ['blaster', 'shotgun', 'drone'],
   pierce: ['blaster', 'rail'],
-  boom: ['rail'],
+  boom: ['rail', 'drone:3'],
   lanes: ['shotgun'],
   frost: ['pulse', 'cloud'],
   stun: ['pulse'],
@@ -330,8 +330,10 @@ const PART_PICK = {
   area: ['acid'],
 };
 // PART_PICK 끝
-const partPicks = (id, type) => !!PART_PICK[id] && PART_PICK[id].includes(type);   // 무기를 정해 두고 파츠를 고를 때(대장간)의 따봉 (T71)
-const augFits = (id, type) => !!AUG_FIT[id] && AUG_FIT[id].includes(type);   // 증강 추천 (2026-12-13)
+// 표의 'mortar' = 모든 등급, 'mortar:3' = 그 등급들에서만 (0 일반 ~ 3 전설). g 를 안 주면 어느 등급이든
+const fitG = (T, id, type, g) => !!T[id] && T[id].some((x) => x === type || (x.startsWith(type + ':') && (g == null || x.slice(type.length + 1).includes(g))));
+const partPicks = (id, type, g) => fitG(PART_PICK, id, type, g);   // 무기를 정해 두고 파츠를 고를 때(대장간)의 따봉 (T71)
+const augFits = (id, type, g) => fitG(AUG_FIT, id, type, g);   // 증강 추천 (2026-12-13)
 const partFits = (id, type) => !!PART_FIT[id] && PART_FIT[id].includes(type);
 function partFitW(id, w) { return partFits(id, w.type); }
 

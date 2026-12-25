@@ -23,15 +23,30 @@ const A = '// PART_FIT 시작', Z = '// PART_FIT 끝';
 const AA = '// AUG_FIT 시작', AZ = '// AUG_FIT 끝';
 const KA = '// PART_PICK 시작', KZ = '// PART_PICK 끝';
 // 무기를 정해 두고 고르는 창 (증강 고르기 AUG_FIT, 대장간 파츠 고르기 PART_PICK. T71, 사용자 2026-12-23: 같은 등급이면 따봉이 뜬 쪽이 더 세야 한다)
-//   값 / 그 등급의 기본 예산(웃돈·운용 난이도 없이)을 등급마다 내어 평균이 PICK 이상이면 추천. 등급과 상관없이 같은 표시. 뒤집힘 검사는 tools/fit_check.js
-const PICK = 0.9;
+//   값 / 그 등급의 기본 예산(웃돈·운용 난이도 없이)을 등급마다 내어 PICK 이상이면 추천. 측정 오차로 들쭉날쭉하지 않게 등급 사이에서 한 번만 바뀔 수 있고(예: 전설에서만),
+//   바뀌는 데 벌점 SW 가 있어 뚜렷할 때만 갈린다 (사용자 2026-12-25: 캐논의 사거리 확장은 전설에서만 셈). 뒤집힘 검사는 tools/fit_check.js
+const PICK = 0.9, SW = 0.08;
+// n = [[등급, 예산 비]…] → 켜는 등급들. 어긋나는 등급마다 |비 - PICK|, 등급에 따라 갈리면 SW 를 더해 가장 작은 모양
+function onGrades(n) {
+  const c = [[() => true, 0], [() => false, 0]];
+  for (let i = 1; i < n.length; i++) c.push([(j) => j >= i, SW], [(j) => j < i, SW]);
+  let best = null;
+  for (const [f, w] of c) { const e = n.reduce((a, [, x], j) => a + (f(j) !== (x >= PICK) ? Math.abs(x - PICK) : 0), w); if (!best || e < best[0] - 1e-9) best = [e, f]; }
+  return n.filter((_, j) => best[1](j)).map(([g]) => g);
+}
 const FC = require('./fit_check.js');
 function pick(kind) {
   const TB = kind === 'aug' ? AUGS : PARTS, Vt = FC.table(kind), fit = {}, rows = [];
   const ids = [...new Set(Object.values(Vt).flatMap((o) => Object.keys(o)))];
   for (const id of ids) {
-    const val = {}; for (const t of WEAPON_IDS) { const a = Vt[t][id]; if (!a) continue; const b = a.map((x, g) => (x == null ? null : x / FC.GRADE_RATIO[g] / FC.HERO[kind])).filter((x) => x != null); val[t] = b.reduce((x, y) => x + y, 0) / b.length; }
-    const p = WEAPON_IDS.filter((t) => val[t] >= PICK); if (p.length) fit[id] = p;
+    const val = {}, on = {}, p = [];
+    for (const t of WEAPON_IDS) {
+      const a = Vt[t][id]; if (!a) continue;
+      const b = a.map((x, g) => [g, x == null ? null : x / FC.GRADE_RATIO[g] / FC.HERO[kind]]).filter((q) => q[1] != null);
+      val[t] = b.reduce((x, y) => x + y[1], 0) / b.length; on[t] = onGrades(b);
+      if (on[t].length) p.push(on[t].length === b.length ? t : t + ':' + on[t].join(''));
+    }
+    if (p.length) fit[id] = p;
     rows.push({ id, val, pick: p, name: TB[id].name });
   }
   return { rows, fit };
@@ -80,10 +95,10 @@ for (const [nm, B, TB] of [['파츠', PB, PARTS]]) {
     o.push(pad(`${r.id} ${TB[r.id].name}`, 26) + pad(GRADES[r.g], 5) + cells + '   ' + (r.pick.length ? r.pick.map((t) => WEAPONS[t].name).join(', ') : `- (${r.why})`));
   }
 }
-o.push('', `이 무기에 무엇을 달까 (증강 AUG_FIT, 파츠 PART_PICK). 칸 = 그 등급 기본 예산의 몇 % (등급 평균), * = ${PICK * 100}% 이상 추천`);
+o.push('', `이 무기에 무엇을 달까 (증강 AUG_FIT, 파츠 PART_PICK). 칸 = 그 등급 기본 예산의 몇 % (등급 평균), * = 추천, *3 = 그 등급에서만 (0 일반 ~ 3 전설)`);
 for (const [nm, B] of [['증강', AB], ['파츠', KB]]) {
   o.push('', pad(nm, 26) + WEAPON_IDS.map((t) => lpad(t.slice(0, 6), 8)).join(''));
-  for (const r of B.rows) o.push(pad(`${r.id} ${r.name}`, 26) + WEAPON_IDS.map((t) => lpad(r.val[t] == null ? '' : Math.round(r.val[t] * 100) + (r.pick.includes(t) ? '*' : ' '), 8)).join(''));
+  for (const r of B.rows) o.push(pad(`${r.id} ${r.name}`, 26) + WEAPON_IDS.map((t) => lpad(r.val[t] == null ? '' : Math.round(r.val[t] * 100) + (r.pick.includes(t) ? '*' : (r.pick.find((x) => x.startsWith(t + ':')) || ': ').replace(/^.*:/, (m) => (r.pick.some((x) => x.startsWith(t + ':')) ? '*' : ''))), 8)).join(''));
 }
 const txt = o.join('\n') + '\n';
 
