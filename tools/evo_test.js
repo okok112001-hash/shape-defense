@@ -2798,10 +2798,15 @@ Core.seed(null);
     const used = k0 - w.hg.length; assert(used > 3, '내려오며 닿은 탄 ' + used); near(lost(e), D * BL.hgM * used, '한 발에 공격력의 hgM');
     S.enemies.length = 0; w.hg = []; foe2(250, 200); w.cd = 0; const n0 = w.n; run(st.cd * 8.5); assert.strictEqual(w.hg.length, Math.floor((w.n - n0) / BL.hgE), '쏠 때 덤'); }
   // 멈춘 탄: 망령 블록과 이어진 동안은 걸리지도 맞히지도 않음, 꺼진 무기의 것은 맞힘, 웨이브가 끝나면 사라짐
-  { const { S, w } = mk('blaster', { hang: 3 }); w.cd = 0; run(3); const k = w.hg.length; assert(k > 0); w.gz = 1; Core.dirty(w); w.cd = 99;
-    const e = foe2(250, Core.H - BL.hgY, { hp: 5e11 }); const keep = () => { w.gz = 1; w.cd = 99; };
-    for (let i = 0; i < 30; i++) { keep(); Core.step(DT); } if (w.gz) { assert.strictEqual(w.hg.length, k, '망령: 가만히'); assert.strictEqual(e.hp, 5e11, '망령: 회복시키지 않음'); }
-    w.gz = 0; Core.dirty(w); w.cd = 99; S.warmOn = true; Core.step(DT); S.warmOn = false; }
+  { const { S, w, st, D } = mk('blaster', { hang: 3, spray: 3, bltrain: 1 }); w.cd = 0; run(3); const k = w.hg.length; assert(k > 0);
+    Object.defineProperty(w, 'gz', { get: () => 1, set() {}, configurable: true }); Core.dirty(w); w.cd = 0; w.hgT = 9; run(2); assert.strictEqual(w.hg.length, k, '망령: 새로 걸리지 않음');
+    const e = foe2(250, Core.H - BL.hgY, { hp: 5e11 }); w.cd = 99; run(0.5); assert.strictEqual(w.hg.length, k, '망령: 가만히'); assert.strictEqual(e.hp, 5e11, '망령: 회복시키지 않음');
+    w.bl = 0.001; w.cd = 0; Core.step(DT); assert(w.rl && w.hg.length === k && !S.bullets.some((b) => b.rn), '망령: 탄우도 쉼'); S.bullets.length = 0; w.cd = 99;
+    e.pf = 4; e.pfS = Core.stats(w); const h = e.hp; Core.test.pfAdd(e, e.pfS, 1); assert(e.pf === 4 && e.hp === h, '망령: 파편은 늘지도 터지지도 않음');
+    delete w.gz; w.gz = 0; Core.dirty(w); S.locks = { 2: { w: 0, l: 9 } }; Core.step(DT); w.cd = 99; run(0.3); assert(w.hg.length < k && e.hp < h, '봉쇄로 꺼진 무기의 멈춘 탄은 맞힘'); S.locks = {}; }
+  // 웨이브가 끝나면 사라진다 (연결 모드)
+  { const S = game(5); if (!S.prep) { Core.newGame(520, 'pipe'); } const T = Core.S; if (T.prep) { const w = Core.newWeapon('blaster'); w.lv = 60; w.evo = true; w.form = 0; w.skp = 3; w.sk = { hang: 3 }; T.slots[2] = w; T.prep.rdy = 0; for (let i = 0; i < 5 && !T.wave; i++) Core.step(DT); T.prep.rdy = 0; w.hg = [{ l: 2, i: 0, x: 250, d: BL.hgY, t: T.t, f: 2, s: 0 }];
+      T.wave.bq = []; T.wave.sT = -1; T.enemies.length = 0; T.spawnAcc = 0; T.pendingBoss = null; Core.step(DT); assert.strictEqual(T.prep.phase, 'rest'); assert(!w.hg, '웨이브 끝'); } else assert(false, '연결 모드가 아님'); }
   // 충전 코일은 물길이 끊긴 시간만 세므로 멈춘 탄을 쏘아도 그대로, 과열 엔진은 적이 없는 동안 식는다
   { const { w } = mk('blaster', { hang: 3 }); w.rp = 0.3; w.cd = 0; run(3); assert(w.hg.length > 0 && w.rp < 0.05, '과열 엔진 식음 ' + w.rp); }
   // 탄우: 재장전할 때마다 멈춘 탄이 어느 레인이든 기지에 가까운 적부터, 없어도 최소 rnN 발
