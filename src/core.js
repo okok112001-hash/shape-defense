@@ -403,10 +403,10 @@ const SPRAY_ON = 1.25, SPRAY_RL = 3.6;
 //   trN: 예광탄 랭크마다 몇 발에 한 번 (피해는 보통 탄과 같음). lbN·lbX: 마지막 탄띠 랭크당 재장전마다 양옆 레인에 거는 수(레인마다)·레인마다 쌓이는 최대 수, lbT: 거는 시간(초)
 //   pfD: 점착탄 랭크당 터지는 피해 (공격력 배수). pfC·pfCN: 박힌 파편 하나마다 치명타를 맞을 확률 (랭크당, 모든 무기)·세는 파편 수의 상한. pfSp: 유폭 랭크별 파편을 퍼뜨리는 적 수, ubM: 함께 터지는 적의 피해 배수
 //   mvM: 파편 이동의 터지는 피해 배수. odN·odG·odB: 묵은 파편이 터지는 개수·가득 찼을 때 하나하나가 더 세지는 몫(하나일 때 0 부터 고르게)·쓰러져 터질 때 둘레가 받는 몫
-//   dpI: 깊이 박힘 랭크별 한 적에 다시 박히기까지(초). bk·bkL·bkN: 후폭풍 랭크당 피해 몫·뻗는 길이·최대 마리 수
+//   dpI·dpC: 깊이 박힘 랭크별 한 적에 다시 박히기까지(초)·랭크당 이 무기의 치명타 확률. bk·bkL·bkN: 후폭풍 랭크당 피해 몫·뻗는 길이·최대 마리 수
 //   PF_N: 터지는 개수, PF_SR: 퍼뜨리는 반경, PF_CR: 함께 터지는 반경, PF_MR: 이동 반경
-const BL = { hgN: 5, hgE: 4, hgM: 1, hgY: 62, hgDy: 19, hgF: 0.16, rnN: 6, rnM: 1, sprK: 0.4, trN: [24, 17, 12], lbN: 1, lbX: 2, lbT: 0.3, spray: 5, endT: 0.3, endB: 1.2, endR: 1,
-  pfD: 1.05, pfC: 0.01, pfCN: 10, pfSp: [2, 3, 4], ubM: [0.035, 0.06, 0.09], mvM: 1.7, odN: 15, odG: 1, odB: 0.5, dpI: [1.2, 0.8, 0.5], bk: 0.3, bkL: 190, bkN: 6 };
+const BL = { hgN: 5, hgE: 4, hgM: 1, hgY: 62, hgDy: 19, hgF: 0.16, rnN: 6, rnM: 2, sprK: 0.4, trN: [18, 13, 9], lbN: 2, lbX: 4, lbT: 0.3, spray: 5, endT: 0.3, endB: 1.2, endR: 1,
+  pfD: 1.05, pfC: 0.01, pfCN: 10, pfSp: [1, 2, 3], ubM: [0.035, 0.06, 0.09], mvM: 1.4, odN: 15, odG: 2, odB: 1, dpI: [0.8, 0.5, 0.3], dpC: 0.08, bk: 0.13, bkL: 190, bkN: 6 };
 const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 // 샷건 나무 (T33f, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   slug: 슬러그탄 랭크당 피해 (공격력 배수). ag: 2연발 두 번째 발사 피해 배수 (슬러그탄도 다시 나감). hr: 홈런 확률 (슬러그에 맞은 보스 아닌 적)
@@ -572,15 +572,15 @@ const NEWSK = {
   // 블래스터 (T82, 사용자 2026-12-25 리메이크): 탄막 / 기폭. 수치는 BL 한곳
   hang:     { name: '멈춘 탄', d: (k) => `적이 없어도 쏨. 탄이 기지 앞 허공에 멈춰 최대 ${BL.hgN * k}발까지 쌓이고, 닿은 적을 맞힘 (한 발에 공격력의 ${pc(BL.hgM)}%). 적을 쏠 때도 ${BL.hgE}발마다 하나씩 걸림`, ap: (s, k) => { s.hang = BL.hgN * k; } },
   spray:    { name: '난사', d: (k) => `${SPRAY_ON}초 동안 공격 속도 x${r1(BL.spray - BL.sprK * (3 - k))}로 쏟아붓고, ${SPRAY_RL}초 동안 재장전`, ap: (s, k) => { s.spray = BL.spray - BL.sprK * (3 - k); } },
-  bltrain:  { name: '탄우', d: () => `재장전할 때마다 멈춘 탄이 모두 기지에 가까운 적부터 날아가 맞힘 (어느 레인이든, 최소 ${BL.rnN}발)`, ap: (s) => { s.rain = BL.rnN; } },
+  bltrain:  { name: '탄우', d: () => `재장전할 때마다 멈춘 탄이 모두 기지에 가까운 적부터 날아가 맞힘 (어느 레인이든, 최소 ${BL.rnN}발, 한 발에 공격력의 ${pc(BL.hgM * BL.rnM)}%)`, ap: (s) => { s.rain = BL.rnN; } },
   endless:  { name: '끝없는 탄띠', d: () => `탄띠 길이 x${r1(BL.endB)}` + (BL.endR < 1 ? `, 재장전 시간 -${pc(1 - BL.endR)}%` : '') + `. 난사 중에 처치하면 탄띠가 ${r1(BL.endT)}초어치 다시 참`, ap: (s) => { s.endT = BL.endT; s.beltM = BL.endB; s.rlM = BL.endR; } },
   lastbelt: { name: '마지막 탄띠', d: (k) => `재장전 직전의 탄이 양옆 레인의 기지 앞에 ${BL.lbN * k}발씩 멈춤 (레인마다 최대 ${BL.lbX * k}발)`, ap: (s, k) => { s.lbN = BL.lbN * k; s.lbX = BL.lbX * k; } },
   tracer:   { name: '예광탄', d: (k) => `${BL.trN[k - 1]}발마다 레인의 적을 모두 꿰뚫는 예광탄. 지나간 자리의 멈춘 탄도 같이 날아감`, ap: (s, k) => { s.trc = BL.trN[k - 1]; } },
   stick:    { name: '점착탄', d: (k) => `맞은 적에게 파편이 박힘. ${PF_N}개가 되면 터져 공격력의 ${pc(BL.pfD * k)}% 피해. 박힌 파편 하나마다 모든 무기에게 치명타를 맞을 확률 +${pc(BL.pfC * k)}%p`, ap: (s, k) => { s.pf = BL.pfD * k; s.pfC = BL.pfC * k; } },
   uboom:    { name: '유폭', d: (k) => `파편이 터지면 주변 적 ${BL.pfSp[k - 1]}마리에게 파편이 하나씩 박힘. 이미 박힌 적은 함께 터짐 (박힌 개수만큼, 가득 찬 피해의 ${pc(BL.ubM[k - 1])}%까지)`, ap: (s, k) => { s.pfSp = BL.pfSp[k - 1]; s.pfCh = BL.ubM[k - 1]; } },
-  oldshard: { name: '묵은 파편', d: () => `파편이 ${BL.odN}개까지 박힌 뒤에 터짐. 많이 박힐수록 하나하나가 세짐 (최대 x${r1(1 + BL.odG)}). 쓰러지면 박힌 만큼 터져 주변 적에게 그 피해의 ${pc(BL.odB)}%`, ap: (s) => { s.pfOld = 1; } },
+  oldshard: { name: '묵은 파편', d: () => `파편이 ${BL.odN}개까지 박힌 뒤에 터짐. 많이 박힐수록 하나하나가 세짐 (최대 x${r1(1 + BL.odG)}). 쓰러지면 박힌 만큼 터져 주변 적에게 ${BL.odB === 1 ? '피해' : `그 피해의 ${pc(BL.odB)}%`}`, ap: (s) => { s.pfOld = 1; } },
   pfmove:   { name: '파편 이동', d: () => `파편 박힌 적이 쓰러지면 가까운 적에게 옮겨 박힘. 터지는 피해 x${r1(BL.mvM)}`, ap: (s) => { s.pfMv = 1; s.pf *= BL.mvM; } },
-  deepst:   { name: '깊이 박힘', d: (k) => `파편 박힌 적을 어느 무기든 치명타로 맞히면 파편이 하나 더 박힘 (한 적에 ${BL.dpI[k - 1]}초마다)`, ap: (s, k) => { s.deep = BL.dpI[k - 1]; } },
+  deepst:   { name: '깊이 박힘', d: (k) => `치명타 확률 +${pc(BL.dpC * k)}%p. 파편 박힌 적을 어느 무기든 치명타로 맞히면 파편이 하나 더 박힘 (한 적에 ${BL.dpI[k - 1]}초마다)`, ap: (s, k) => { s.deep = BL.dpI[k - 1]; s.crit += BL.dpC * k; } },
   backbl:   { name: '후폭풍', d: (k) => `파편이 가득 차 터지면 같은 레인의 뒤쪽 적도 그 피해의 ${pc(BL.bk * k)}%`, ap: (s, k) => { s.pfBk = BL.bk * k; } },
   // 샷건 (T33f, 사용자와 정함 2026-12-09): 강타 / 함정. 수치는 SG 한곳
   slugb:    { name: '슬러그탄', d: (k) => `${SLUG_N}번째 발사마다 정면의 적을 모두 꿰뚫고 밀어내는 대형 탄 (공격력의 ${pc(SG.slug * k)}%)`, ap: (s, k) => { s.slug = SG.slug * k; s.slugKn += SLUG_KN; s.slugEvery = SLUG_N; } },
