@@ -9835,7 +9835,7 @@ function boltTo(ax, ay, bx, by, sd, amp, ph) {
 // 유지되는 빔 (지속 빔, 상시 빔): 부드러운 빛기둥, 위로 흐르며 일렁이는 심지, 적에 닿는 자리의 불꽃. 초점이 쌓인 적일수록 닿는 자리가 밝고 커진다
 function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세기 0~1 (odLvl). ch: 과부하가 달아오른 정도 0~1. tl: 기우는 빔이 기운 각 (T82i)
   od = od || 0; tl = tl || 0; const wd = 1 + 1.3 * od + 0.4 * (ch || 0);
-  const S = C.S, H = C.H, x = (k + 0.5) * C.LW, stop = C.beamStop(k, st, od > 0 ? st.capBig : 0, tl), top = stop != null ? Math.max(H - st.range * H, stop) : H - st.range * H, len = (H - top) / Math.cos(tl), y0 = H - len, col = st.color, t = VX.t, L = VX.light, hot = VX.hot(col);
+  const S = C.S, H = C.H, x = (k + 0.5) * C.LW, stop = C.beamStop(k, st, od > 0 ? st.capBig : 0, tl, od > 0), top = stop != null ? Math.max(H - st.range * H, stop) : H - st.range * H, len = (H - top) / Math.cos(tl), y0 = H - len, col = st.color, t = VX.t, L = VX.light, hot = VX.hot(col);
   const br = 1 + 0.1 * Math.sin(t * 37 + sd) + 0.06 * Math.sin(t * 61 + sd * 3), hw = 7.5 * br * (0.35 + 0.65 * a) * wd;
   if (tl) { ctx.save(); ctx.translate(x, H); ctx.rotate(tl); ctx.translate(-x, -H); }   // 기운 빔: 아래 그림은 모두 곧은 빔으로 그린다 (불티와 닿는 자리는 돌리지 않은 자리로)
   VX.add();
@@ -9859,6 +9859,7 @@ function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세�
     if (i) ctx.lineTo(x + off, y); else ctx.moveTo(x + off, y);
   }
   ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.12) : VX.mix(col, 0.5), 0.6 * a); ctx.stroke();
+  if (od > 0) drawWideBeam(x, y0, od * a, col, sd);
   if (od > 0) {                                // 과부하: 심지를 감아 오르는 두 가닥(굵기가 조금씩 달라짐), 빠르게 치솟는 빛 덩이, 옆으로 튀는 불티
     const m2 = Math.max(10, Math.round(len / 9));
     for (let s2 = 0; s2 < 2; s2++) {
@@ -9882,10 +9883,10 @@ function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세�
   VX.norm(); if (tl) ctx.restore();
   let cnt = 0;
   for (const e of S.enemies) {                  // 닿는 자리
-    if (e.dead || (stop != null ? e.y < top : e.y + e.r < top) || e.y - e.r > H || !onBeam(e, x, tl)) continue;   // 멈춘 빔은 멈춘 자리 아래의 적만
+    if (e.dead || (stop != null ? e.y < top : e.y + e.r < top) || e.y - e.r > H || !(od > 0 ? Math.abs(e.x - x) <= C.LS.odW + e.r * 0.4 : onBeam(e, x, tl))) continue;   // 멈춘 빔은 멈춘 자리 아래의 적만
     if (++cnt > (od > 0 ? st.capBig : 9)) break;
     const fc = st.hole && !e.hol ? Math.min(1, (e.hlN || 0) / C.LS.hlN) : 0, bx = x + Math.tan(tl) * (H - e.y), d = e.x - bx;   // fc: 집광의 구멍이 뚫리기까지
-    const cx = bx + (d < -5 ? -5 : d > 5 ? 5 : d), cy = e.y + Math.min(e.r * 0.55, 16), fl = 0.8 + 0.2 * Math.sin(t * 53 + e.x);
+    const lim = od > 0 ? C.LS.odW * od : 5, cx = bx + (d < -lim ? -lim : d > lim ? lim : d), cy = e.y + Math.min(e.r * 0.55, 16), fl = 0.8 + 0.2 * Math.sin(t * 53 + e.x);
     for (let m = VX.rate((7 + 12 * fc) * a); m > 0; m--) {
       const an = Math.PI * (0.05 + 0.9 * Math.random()), s = 70 + 130 * Math.random() + 80 * fc;
       VX.spark(cx, cy, Math.cos(an) * s, Math.sin(an) * s * 0.8 - 20, 0.16 + 0.22 * Math.random(), 1 + 0.9 * Math.random() + 0.5 * fc, Math.random() < 0.5 ? hot : col, 160, 2.5, Math.random() < 0.4 ? 1 : 2);
@@ -9904,6 +9905,16 @@ function drawHoldBeam(k, st, owner, a, sd, od, ch, tl) {   // od: 과부하 세�
   ctx.lineCap = 'butt';
 }
 // 레이저 나무 연출 (T33g-그림) ----------------------------------------------------
+// 켜진 과부하 (T82i2): 바로 옆 레인까지 덮는 굵은 빛기둥. 옅은 몸통, 밝은 가장자리, 치솟는 빛줄기
+function drawWideBeam(x, y0, v, col, sd) {
+  const H = C.H, L = VX.light, w = C.LS.odW * VX.ease(v, 2), t = VX.t, len = H - y0, g = ctx.createLinearGradient(x - w, 0, x + w, 0), m = L ? VX.mix(col, 0.15) : col;
+  g.addColorStop(0, rgba(m, (L ? 0.42 : 0.4) * v)); g.addColorStop(0.16, rgba(m, (L ? 0.2 : 0.17) * v)); g.addColorStop(0.5, rgba(m, (L ? 0.36 : 0.34) * v)); g.addColorStop(0.84, rgba(m, (L ? 0.2 : 0.17) * v)); g.addColorStop(1, rgba(m, (L ? 0.42 : 0.4) * v));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 14, H); ctx.quadraticCurveTo(x - w, H - 14, x - w, H - 70); ctx.lineTo(x - w, y0); ctx.lineTo(x + w, y0); ctx.lineTo(x + w, H - 70); ctx.quadraticCurveTo(x + w, H - 14, x + 14, H); ctx.closePath(); ctx.fill();   // 받침에서 벌어져 올라간다
+  ctx.lineWidth = 2.4; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.1) : VX.hot(col), 0.8 * v); ctx.beginPath(); ctx.moveTo(x - 14, H); ctx.quadraticCurveTo(x - w, H - 14, x - w, H - 70); ctx.lineTo(x - w, y0); ctx.moveTo(x + 14, H); ctx.quadraticCurveTo(x + w, H - 14, x + w, H - 70); ctx.lineTo(x + w, y0); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = rgba(L ? '#ffffff' : VX.hot(col), 0.75 * v); ctx.beginPath();
+  for (let i = 0; i < 12; i++) { const q = (t * (1.3 + 0.7 * hash(sd + i * 2.3)) + hash(sd + i * 5.1)) % 1, px = x + (hash(sd + i * 3.7) * 1.8 - 0.9) * w, y = H - 40 - (len - 40) * q, l = 16 + 26 * hash(sd + i * 7.9); ctx.moveTo(px, y); ctx.lineTo(px, Math.max(y0, y - l)); }
+  ctx.stroke(); ctx.lineCap = 'butt';
+}
 // 과부하 세기 0~1: 켜지면 0.12초에 부풀고 끝 0.3초에 가라앉는다 (피해는 core odOn 그대로)
 function odLvl(w, st) { return C.odOn(w, st) ? Math.max(0, Math.min(1, (C.LS.odT - w.odL) / 0.12, w.odL / 0.3)) : 0; }
 // 과부하가 달아오른 정도 (T82i): 받침 둘레의 반원 눈금. 켜져 있는 동안에는 남은 시간만큼 줄어든다

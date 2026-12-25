@@ -474,14 +474,17 @@ function scene(type, lines, secs, opt) {
     { const go = (n) => { const { w, S, st } = lz({ holdb: 3, always: 1, overload: 1 }); assert(st.od === LS.odM); w.cd = 1e9; const L = []; for (let i = 0; i < n; i++) L.push(foe2(250, 480 - i * 20)); let t0 = -1, on = 0, maxN = 0, up = 0; const sn = new WeakSet();
         for (let i = 0; i < 60 * (LS.odE / Math.max(1, Math.min(n, 6)) + LS.odT + 0.5); i++) { const h = L.map((e) => e.hp); Core.step(1 / 60); const was = Core.odOn(w, st); if (was) { on++; if (t0 < 0) t0 = i / 60; maxN = Math.max(maxN, L.filter((e, j) => e.hp < h[j]).length); } for (const f of S.fx) if (f.k === 'odup' && !sn.has(f)) { sn.add(f); up++; } }
         return { t0, on: on / 60, maxN, up, w, st }; };
+      { const { w } = lz({ holdb: 3, always: 1, overload: 1 }); w.cd = 1e9; foe2(250, 300); const a = foe2(150, 300), b = foe2(350, 200), c = foe2(450, 300); for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(a.hp === 1e12 && b.hp === 1e12); w.odL = 1; for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(a.hp < 1e12 && b.hp < 1e12 && c.hp === 1e12, '과부하: 켜진 동안 바로 옆 레인까지'); }
       const a = go(1), b = go(3), c = go(20), z = go(0); assert(Math.abs(a.t0 - LS.odE) < 0.3 && Math.abs(b.t0 - LS.odE / 3) < 0.3 && Math.abs(c.t0 - LS.odE / 6) < 0.3, '과부하: 지진 적이 많을수록 빨리 ' + [a.t0, b.t0, c.t0]);
       assert(Math.abs(a.on - LS.odT) < 0.1 && a.up === 1 && c.maxN === c.st.cap * Core.BIG_CAP, '과부하 ' + a.on + ' ' + c.maxN); assert(z.t0 < 0 && !z.w.oc, '적이 없으면 안 참'); }
-    // 기우는 빔: 자기 레인이 비었을 때만, 바로 옆 레인의 기지에 가까운 적에게. 적이 오면 곧게 돌아옴
-    { const { w, S, st } = lz({ holdb: 3, always: 1, tilt: 1 }); const far = foe2(50, 300), nb = foe2(350, 300), up = foe2(150, 150), run = (t) => { for (let i = 0; i < t * 60; i++) Core.step(1 / 60); }; w.cd = 0; run(1.5);
-      assert(Math.abs(w.tl - Math.atan2(100, Core.H - 300)) < 1e-6 && nb.hp < 1e12 - st.dmg * 0.9 && up.hp === 1e12 && far.hp === 1e12, '옆 레인의 기지에 가까운 적에게 기욺'); assert(S.fx.some((f) => f.k === 'beam' && f.a > 0.1) || w.n > 0);
-      const own = foe2(250, 200); run(0.6); assert(w.tl === 0 && own.hp < 1e12, '적이 오면 돌아옴'); const h = nb.hp; run(1); assert.strictEqual(nb.hp, h, '돌아온 뒤에는 자기 레인만');
-      own.dead = true; nb.dead = true; up.dead = true; run(1); assert(w.tl === 0 && far.hp === 1e12, '바로 옆 레인까지만');
-      const bs = foe2(350, Core.H - 39, { boss: true, type: 'giant', r: 40 }); run(1); assert(Math.abs(w.tl - LS.tiA) < 1e-6 && bs.hp < 1e12, '기지에 다 온 옆 레인의 적도 닿음'); }
+    // 기우는 빔 (T82i2): 기울면 체력을 더 깎을 때 바로 옆 레인으로. 곧 기지에 닿을 자기 레인의 적은 두고 가지 않는다
+    { const mkT = () => { const o = lz({ holdb: 3, always: 1, tilt: 1 }); o.w.cd = 0; return o; }, run = (t) => { for (let i = 0; i < t * 60; i++) Core.step(1 / 60); };
+      { const { w } = mkT(); const far = foe2(50, 300), nb = foe2(350, 300); run(1.5); assert(Math.abs(w.tl - Math.atan2(100, Core.H - 300)) < 1e-6 && nb.hp < 1e12 && far.hp === 1e12, '자기 레인이 비면 옆 레인으로'); assert(!Object.keys(w).includes('tlE'), '겨눈 적은 저장하지 않음');
+        nb.dead = true; run(1); assert(w.tl === 0 && far.hp === 1e12, '바로 옆 레인까지만'); const bs = foe2(350, Core.H - 39, { boss: true, type: 'giant', r: 40 }); run(1); assert(Math.abs(w.tl - LS.tiA) < 1e-6 && bs.hp < 1e12, '기지에 다 온 옆 레인의 적도 닿음'); }
+      { const { w } = mkT(); foe2(250, 200); foe2(350, 300); run(1.5); assert.strictEqual(w.tl, 0, '비슷하면 곧게'); }
+      { const { w } = mkT(); foe2(250, 200); const L = [[350, 300], [370, 260], [390, 220]].map(([x, y]) => foe2(x, y)); run(1.5); assert(w.tl > 0.3 && L.every((e) => e.hp < 1e12), '옆이 더 많으면 자기 레인에 적이 있어도 기욺');
+        const own = foe2(250, 340, { speed: 0.12 }); run(0.7); assert(w.tl === 0 && own.hp < 1e12, '곧 닿을 자기 레인의 적에게 돌아옴'); }
+      { const { w } = mkT(); foe2(250, 200); [[350, 300], [370, 260], [390, 220]].forEach(([x, y]) => foe2(x, y, { hp: 1 })); w.bt = 99; w.cd = 99; run(0.5); assert.strictEqual(w.tl, 0, '겉 피해가 아니라 남은 체력으로 견줌'); } }
     // 열점: 빔이 멈춘 끝의 뒤쪽 적, 안 멈췄으면 사거리 끝. 빔에 맞은 적은 다시 안 맞음
     { const { w, S, st } = lz({ thickb: 3, hotend: 2 }); const L = []; for (let y = 460; y >= 60; y -= 40) L.push(foe2(250, y)); const sd = foe2(330, 260), fr = foe2(450, 260); w.cd = 0; Core.step(1 / 60); const d = L.map((e) => 1e12 - e.hp), X = st.dmg * 2 * LS.ht;
       assert(Math.abs(d[6] - X) < 1e-3 * X && d[9] === 0 && Math.abs(1e12 - sd.hp - X) < 1e-3 * X && fr.hp === 1e12, '열점: 못 닿던 뒤쪽과 옆 ' + d.map((x) => (x / X).toFixed(2))); assert(Math.abs(d[5] - st.dmg * (1 + 15 * LS.tk)) < 1e-3 * d[5], '빔에 맞은 적은 빔 피해만');

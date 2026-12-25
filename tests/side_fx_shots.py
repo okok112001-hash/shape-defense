@@ -41,8 +41,9 @@ Z = {
   'thickb': ('laser', '{holdb:3,thickb:3}', COL, 'w.cd=0', "S.beams.length>0", .06, 0),
   # 레이저 끈질긴 빛 (T82i): 과부하가 차오름·켜짐, 기우는 빔, 집광의 구멍, 열점
   'l_charge': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.62;w.cd=1e9', "w.oc>.7", .05, 1),
-  'l_over': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.95;w.cd=1e9', "w.odL>0", .5, 1),
+  'l_over': ('laser', '{holdb:3,always:1,overload:1}', COL + SIDE + [[50, .4]], 'w.oc=.95;w.cd=1e9', "w.odL>0", .5, 1),
   'l_tilt': ('laser', '{holdb:3,always:1,tilt:1,thickb:3}', [[350, .3], [340, .45], [365, .6], [450, .3], [60, .4]], 'w.cd=.6', "w.tl>.3", .3, 1),
+  'l_tilt2': ('laser', '{holdb:3,always:1,tilt:1}', [[250, .3], [350, .55], [375, .44], [395, .34]], 'w.cd=.6', "w.tl>.25", .25, 1),   # 자기 레인에 적이 있어도 옆이 더 많으면
   'l_hole': ('laser', '{holdb:3,always:1,lens:2}', [[250, .84], [240, .74], [262, .64], [246, .54], [256, .44, 'heavy'], [250, .34], [244, .24], [258, .14]], 'S.enemies.forEach((e,i)=>{e.hlN=C.LS.hlN-(i%2?1:9)});w.cd=1e9', "S.enemies.some(e=>e.hol)", .16, 1),
   'l_hot': ('laser', '{holdb:3,thickb:3,hotend:2}', [[250, .86], [240, .78], [262, .7], [246, .62], [256, .54], [250, .46], [244, .36], [262, .3], [180, .42], [330, .38]], 'w.cd=0', "S.fx.some(f=>f.k==='hotp')", .08, 0),
   'scatter': ('laser', '{prismb:3,scatter:3}', COL[:2] + SIDE + [[60, .4], [440, .36], [110, .42]], 'w.n=0;w.cd=0', "S.fx.some(f=>f.k==='scat')", .04, 0),
