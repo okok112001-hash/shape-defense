@@ -58,7 +58,7 @@ node tools/table.js         # 수치를 바꾼 뒤: 전체 수치 표 next/table
 - **세션을 동시에 돌릴 때**(사용자 2026-12-23): 한 폴더에서는 한 세션만 고친다. 다른 세션이 돌고 있으면(`git worktree list`, 원래 폴더의 `git status`) 새 작업 폴더에서: `git worktree add -b 이름 ../shape-defense-이름 origin/main`.
   - 배포: 자기 가지에 커밋(파일 이름을 적어 `git add`, `commit -a` 금지) → `git fetch` → `git merge origin/main` → 부딪친 `src/`·문서는 양쪽 내용을 다 살리고 `next/` 는 `python build.py` 로 다시 → 스모크와 `evo_test.js` 다시 → `git push origin HEAD:main`(거절되면 fetch 부터, 강제 푸시 금지) → 끝나면 `git worktree remove`.
   - 원래 폴더의 `main` 은 다음에 그 폴더를 쓰는 세션이 `git pull` 로 맞춘다.
-- **사용량 한도**: 걸린 요청은 설정(`~/.claude/settings.json` 의 `CLAUDE_CODE_RETRY_WATCHDOG`, 지우지 않는다)이 풀릴 때까지 기다렸다가 스스로 잇는다. 한도가 걱정돼도 하던 작업을 멈추지 않는다. 새 태스크를 언제 시작할지는 `docs/command_session.md` '사용량 한도'.
+- **사용량 한도**: 걸린 요청은 설정(`~/.claude/settings.json` 의 `CLAUDE_CODE_RETRY_WATCHDOG`, 지우지 않는다)이 풀릴 때까지 기다렸다가 스스로 잇는다. 남은 양이 적다고 하던 작업을 멈추거나 새 태스크를 미루지 않는다(사용자 2026-12-26). 걸린 뒤 잇는 법은 `docs/command_session.md` '사용량 한도'.
 
 ## 코드를 고칠 때
 - 난수는 세 갈래다: `rnd`(전투), `rndS`(적 등장), `rndG`(전리품·성장). 성격에 맞는 갈래를 써야 벤치가 결정론을 유지한다. `Core.seed(n)` 이 셋을 모두 심는다.
