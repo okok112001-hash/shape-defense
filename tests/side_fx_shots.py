@@ -98,6 +98,9 @@ Z = {
   'd_hangar': ('drone', '{bigbody:3,tractor:2,hangar:1}', DF, 'w.mnT=C.DRN.hgC-.2;w.cd=.8', "w.mn&&!w.mn[0].in", .13, 1),
   'd_bomb': ('drone', '{bigbody:3,bombrun:3}', DF, 'w.bmT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dbm')", .075, 0),
   'd_supply': ('drone', '{bigbody:3,supply:3}', DF, 'for(const k of [1,3])for(let r=0;r<3;r++)S.m3.g[r*S.m3.C+k].s=S.slots[k].type;w.spT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dsp')", .1, 0),
+  'a_drop': ('acid', '{}', [[250, .52, 'heavy'], [205, .55], [300, .49], [270, .6], [120, .4], [400, .62]], 'w.cd=0', "S.shells.some(q=>q.acid)", .09, 0),   # 산성 방울 (T82j)
+  'a_corr': ('acid', '{}', [[70, .4], [160, .4], [250, .4], [340, .4], [430, .4, 'heavy'], [150, .6, 'giant'], [330, .6, 'runner']], "w.cd=1e9;S.enemies.forEach((e,i)=>{e.cor=i%5+1;e.corV=.13;e.corH=99})", 'true', .3, 0),   # 부식 겹 1~5
+  'a_dsv': ('acid', '{strongac:3,dsvb:2}', CL, "w.cd=0;S.enemies.forEach((e,i)=>{e.hp=e.maxHp*.2})", "S.shells.some(q=>q.acid)", .12, 0),
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
   # 펄스 (T82c): 받아치기(충격이 쌓임, 고리), 앞선 막, 되울림, 검은 구멍
   'p_charge': ('pulse', '{buffer:3,parry:3}', PF, 'w.pyN=4;w.cd=1e9', "w.pyN>=4", .1, 0),

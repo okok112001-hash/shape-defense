@@ -54,7 +54,7 @@ async def main():
             await tap('[data-aug="1"]'); await tap('[data-rep="1"]'); await shot('aug_rep'); check(await ev("!!document.querySelector('.sdelta .augpv')"), f'{th}: 교체 칸을 고르면 바뀐 값')
             await tap('[data-act=augBack]'); await ev("Core.S.pendingAug=null"); await pg.wait_for_timeout(300)
             # 2. 기지 증강
-            await aug("Core.S.pendingAug={base:true,slot:-1,lv:20,options:[{id:'h_shield',g:3},{id:'h_command',g:2},{id:'h_melt',g:3}]}"); await pg.wait_for_timeout(700); await shot('base_aug')
+            await aug("Core.S.pendingAug={base:true,slot:-1,lv:20,options:[{id:'h_shield',g:3},{id:'h_command',g:2},{id:'h_radar',g:3}]}"); await pg.wait_for_timeout(700); await shot('base_aug')
             await tap('[data-aug="0"]'); await shot('base_ok'); check(await ev("!!document.querySelector('.sdelta .augpv')"), f'{th}: 기지 증강 적용 창에 바뀐 값'); await tap('[data-act=augBack]')
             hp0 = await ev("Core.S.hp"); await aug("0")
             check(await ev(f"Core.S.hp==={hp0}&&Core.S.base.augs.every(a=>!a)"), f'{th}: 미리 보기가 기지 상태를 안 바꿈')

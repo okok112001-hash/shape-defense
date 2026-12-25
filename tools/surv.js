@@ -81,7 +81,8 @@ function play0(spec, seed) {
       acc = 0; bot.tick();
       if (S.pendingAug) {   // 현자의 눈(건너뛰기 불가)에서 봇이 칸 교체를 못 하면 게임이 멈춘다: 사람처럼 첫 선택지를 고르고, 칸이 차면 가장 낮은 증강 칸을 교체한다
         const pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
-        if (!t) Core.skipAug(true);
+        if (pa.bld) Core.chooseAug(0, Core.armsAt()[0]);
+        else if (!t) Core.skipAug(true);
         else { const r = Core.chooseAug(0); if (r.need) { let lo = 0; t.augs.forEach((a, i) => { if (a && (!t.augs[lo] || a.g < t.augs[lo].g)) lo = i; }); Core.chooseAug(0, lo); } }
       }
     }

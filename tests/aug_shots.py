@@ -58,7 +58,7 @@ async def run(b, TH):
     await open_(0, three, [A('a_dmg', 3), A('a_bal', 3), A('a_close', 1)])
     await tap('[data-aug="0"]'); await shot('same'); check(not await has('[data-rep]') and await has('.agy.out'), '같은 증강: 뺄 것을 묻지 않고 대체'); await tap('[data-act=augOk]'); check((await augs(0))[0] == 'a_dmg3', '같은 증강 대체')
     # 4. 기지
-    await open_(-1, [A('h_shield', 3), A('h_melt', 3), A('h_radar', 1)], [A('h_melt', 2), A('h_align', 3), A('h_gen', 1)])
+    await open_(-1, [A('h_shield', 3), A('h_save', 3), A('h_radar', 1)], [A('h_save', 2), A('h_drill', 3), A('h_gen', 1)])
     await shot('basefull'); await fit('기지 고르기', '.agp'); await tap('[data-aug="1"]'); await tap('[data-rep="1"]'); await shot('baserep'); await fit('기지 교체', '.agw')
     await tap('[data-act=augBack]'); check(await has('.agp'), '뒤로: 카드로 돌아감')
     await tap('[data-act=skipAug]'); await tap('[data-act=skipOk]'); check(not await ev('!!Core.S.pendingAug'), '건너뛰기')
