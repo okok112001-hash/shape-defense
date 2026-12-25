@@ -13,7 +13,7 @@ def check(ok, msg):
     global bad; bad += not ok; print('ok  ' if ok else 'FAIL', msg)
 TEAM = "['blaster','shotgun','cloud','tesla','pulse']"
 BOARD = "for(let k=0;k<5;k++)for(let r=0;r<4;r++)S.m3.g[r*S.m3.C+k].s=t[k];"
-SET = """(f)=>{const C=Core,S=C.S,o=S.slots[2],w=S.slots[2]=C.newWeapon('cloud');w.lv=w.hi=f<0?12:95;w.cp=o&&o.cp;if(f>=0){w.evo=true;w.form=f;w.skp=10;w.sk=f?{rainb:3,downpour:3,flood:1,fog:1}:{thunderb:3,efield:2,darkcl:1,lrod:2};}C.dirty(w);S.slotDirty=true;
+SET = """(f)=>{const C=Core,S=C.S,o=S.slots[2],w=S.slots[2]=C.newWeapon('cloud');w.lv=w.hi=f<0?12:95;w.cp=o&&o.cp;if(f>=0){w.evo=true;w.form=f;w.skp=10;w.sk=f?{scud:3,downpour:3,flood:1,dump:1}:{thunderb:3,efield:2,darkcl:1,lrod:2};}C.dirty(w);S.slotDirty=true;
   const t=%s;if(S.m3){%s}}""" % (TEAM, BOARD)
 async def main():
     async with async_playwright() as p:

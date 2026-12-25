@@ -18,7 +18,7 @@
      DRAW_T32=1 python tools/draw_bench.py paper index.html none none none     # 사령 나팔 아군·분열 탄창 탄과 갈라짐·처치 조각 (T32b. 기준 html 이 모르는 연출은 빠진다)
      DRAW_REGEN=1 python tools/draw_bench.py paper index.html none none none    # 일반 적이 모두 재생 중 (도전 웨이브, T11④. 기준 html 은 그리지 않아 그 비용이 빠진다)
      DRAW_RALLY=1 python tools/draw_bench.py paper index.html none none none    # 결전의 북 발동(북과 붉은 물결 띠, T33n): 끝나자마자 다시 울린다(1.7초마다) (기준 html 은 그리지 않아 그 비용이 빠진다)
-     DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것
+     DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것. DRAW_ALT=1 은 택일의 뒤엣것 (T82e)
      DRAW_TEAM=rail DRAW_SIDE=full DRAW_HOP=1 python tools/draw_bench.py paper next/index.html none none none   # 저격포: 꺾이는 탄, 부러진 모서리 (T53c-그림)
      DRAW_WVA=1 python tools/draw_bench.py paper next/index.html none none none   # 웨이브 중 골동품 (T68e): 짚 인형, 허수아비 둘, 돌 아군 여덟, 빛줄기와 부서지는 돌. DRAW_FLUTE=1 은 준비 시간의 피리 레인 (T68d), DRAW_TMAP=1 은 보물 지도 임무 표시 셋 (T68f. 같은 html 을 이 변수 없이 잰 것과 비교)
      DRAW_HATCH=1 python tools/draw_bench.py paper next/index.html none none none   # 알 부화와 항아리 깨짐 (T68-그림3): 쉬지 않고 되풀이
@@ -72,10 +72,10 @@ window.__game = {'''
             {nukeb: 3, shockw: 2, fallout: 1, crackb: 3, aftersh: 2, delayf: 1}, {crackb: 3, aftersh: 2, bigquake: 1, softgr: 3, tacnuke: 3}];   // 박격포
           const TSK = [{loop: 3, widen: 2, cage: 1, snapc: 3, arcb: 3}, {ballb: 3, eat: 3, twinball: 1, spark: 2, linkb: 3}, {loop: 3, widen: 2, shortc: 1, ballb: 3, eat: 3, dive: 1},
             {arcb: 3, loop: 3, ballb: 3, spark: 2, linkb: 3}, {ballb: 3, eat: 3, dive: 1, loop: 3, widen: 2, cage: 1}];   // 스파크 (T82b)
-          const BSK = [{gatling: 3, spray: 3, heatw: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, gatling: 3, spray: 3, heatw: 1},
-            {gatling: 3, spray: 3, endless: 1, lastbelt: 2, tracer: 3}, {stick: 3, pfspread: 2, uboom: 3, pfmove: 1, deepst: 3}];   // 블래스터
-          const GSK = [{slugb: 3, twoshot: 2, homer: 1, mineb: 3, quickm: 2, chainm: 3, clay: 1}, {slugb: 3, twoshot: 2, homer: 1, clash: 3, pointbl: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, bait: 3},
-            {slugb: 3, twoshot: 2, homer: 1, mineb: 3, bait: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, slugb: 3, twoshot: 2, homer: 1}];   // 산탄포
+          const BSK = [{hang: 3, spray: 3, bltrain: 1, lastbelt: 2, tracer: 3}, {stick: 3, uboom: 3, pfmove: 1, deepst: 3, backbl: 2}, {stick: 3, uboom: 3, oldshard: 1, deepst: 3, backbl: 2},
+            {hang: 3, spray: 3, endless: 1, lastbelt: 2, tracer: 3}, {stick: 3, uboom: 3, oldshard: 1, deepst: 3}];   // 블래스터
+          const GSK = [{slugb: 3, shove: 2, homer: 1, mineb: 3, wreckm: 2, chainm: 3, clay: 1}, {slugb: 3, shove: 2, homer: 1, clash: 3, kickup: 3}, {mineb: 3, wreckm: 2, chainm: 3, clay: 1, bait: 3},
+            {slugb: 3, shove: 2, homer: 1, mineb: 3, bait: 3}, {mineb: 3, wreckm: 2, chainm: 3, clay: 1, slugb: 3, shove: 2, homer: 1}];   // 산탄포
           const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, thickb: 3, dazzle: 2}, {prismb: 3, mirror: 2, rainbow: 1, scatter: 3, gather: 3}, {holdb: 3, lens: 2, prismb: 3, mirror: 2, rainbow: 1},
             {holdb: 3, lens: 2, always: 1, overload: 1, prismb: 3, mirror: 2}, {prismb: 3, mirror: 2, rainbow: 1, thickb: 3, dazzle: 2}];   // 레이저
           const ASK = [{strongac: 3, dsvb: 2, wangsu: 1, blob: 3, breed: 2, kingb: 1}, {blob: 3, blobpop: 3, stickac: 3, expose: 3, vital: 2}, {blob: 3, breed: 2, kingb: 1, blobpop: 3},
@@ -86,8 +86,8 @@ window.__game = {'''
             {flurry: 3, shade: 2, wound: 1, longtip: 3}, {flurry: 3, shade: 2, wound: 1, bdance: 3, longtip: 3}];   // 칼 (T77. 한붓 베기는 쿨타임마다 저절로)
           const DSK = [{addfl: 3, encirc: 2, volley: 1, kamikaze: 3, swoop: 3}, {bigbody: 3, tractor: 2, hangar: 1, bombrun: 3, supply: 3}, {addfl: 3, kamikaze: 3, swoop: 3},
             {bigbody: 3, tractor: 2, hangar: 1}, {addfl: 3, encirc: 2, volley: 1}];   // 드론 (T53c4)
-          const CSK = [{thunderb: 3, efield: 2, darkcl: 1, lrod: 3, clap: 3}, {rainb: 3, downpour: 3, flood: 1, fog: 3, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, clap: 3},
-            {rainb: 3, downpour: 3, flood: 1, puddle: 2}, {thunderb: 3, efield: 2, darkcl: 1, lrod: 3}];   // 구름 (T53c5)
+          const CSK = [{thunderb: 3, efield: 2, darkcl: 1, lrod: 3, clap: 3}, {scud: 3, downpour: 3, flood: 1, dump: 3, evap: 2}, {thunderb: 3, efield: 2, darkcl: 1, clap: 3},
+            {scud: 3, downpour: 3, murk: 1, dump: 3}, {thunderb: 3, efield: 2, darkcl: 1, lrod: 3}];   // 구름 (T53c5)
           const NSK = { drone: DSK, cloud: CSK, blade: KSK, acid: ASK, rail: RSK, laser: LSK, blaster: BSK, shotgun: GSK, pulse: PSK, mortar: MSK, tesla: TSK };
           if (team === 'acid' && Core.actReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.wsReady(k)) Core.act(k); }, 300);
           if (team === 'blade' && Core.brReady) setInterval(() => { for (let k = 0; k < 5; k++) if (Core.brReady(k) || (Core.hackReady && Core.hackReady(k))) (Core.brushTool ? Core.brushTool(k) : Core.brushCut(Core.brushAuto(), k)); }, 300);
@@ -95,9 +95,9 @@ window.__game = {'''
           S.slots.forEach((w, k) => { w.skp = 20; w.sk = Object.assign({}, NSK[w.type][k]); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         if os.environ.get('DRAW_SIDE'):         # T53c1b: 실제 형태 하나씩 (칸마다 번갈아). full = 형태의 노드 모두, base = 새 노드 18개를 뺀 것
-            await pg.evaluate('''(full) => { const N = ['tracer','lastbelt','deepst','clash','pointbl','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','pillar','trail','blobpop'];
-              Core.S.slots.forEach((w, k) => { w.skp = 20; w.form = k % 2; w.sk = {}; const g = {}; for (const n of Core.SKILLS[w.type].br[k % 2].nodes) { if ((n.alt && g[n.alt]) || (!full && N.includes(n.id))) continue; if (n.alt) g[n.alt] = 1; w.sk[n.id] = n.max; } Core.dirty(w); });
-              setInterval(() => { for (let k = 0; k < 5; k++) if (Core.nkReady(k)) Core.act(k); }, 300); }''', os.environ['DRAW_SIDE'] == 'full')
+            await pg.evaluate('''([full, alt]) => { const N = ['tracer','lastbelt','deepst','clash','kickup','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','linkck','pillar','trail','blobpop'];
+              Core.S.slots.forEach((w, k) => { w.skp = 20; w.form = k % 2; w.sk = {}; const g = {}; for (const n of (alt ? Core.SKILLS[w.type].br[k % 2].nodes.slice().reverse() : Core.SKILLS[w.type].br[k % 2].nodes)) { if ((n.alt && g[n.alt]) || (!full && N.includes(n.id))) continue; if (n.alt) g[n.alt] = 1; w.sk[n.id] = n.max; } Core.dirty(w); });
+              setInterval(() => { for (let k = 0; k < 5; k++) if (Core.nkReady(k)) Core.act(k); }, 300); }''', [os.environ['DRAW_SIDE'] == 'full', bool(os.environ.get('DRAW_ALT'))])
         await pg.evaluate(FOE)
         await pg.evaluate('() => { const P = Core.S.prep; if (P) P.rdy = 0; }')   # 웨이브 앞 준비 시간(T17e)을 건너뜀: 그동안은 무기가 쏘지 않아 연출이 빠진 채 재었다 (T53c1b 에서 고침)
         if os.environ.get('DRAW_FLING'):
