@@ -90,11 +90,11 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
   const T = { blaster: ['탄막 14', '기폭 14'], shotgun: ['강타 14', '함정 14'], laser: ['끈질긴 빛 16', '프리즘 14'], pulse: ['특이점 13', '보루 13'], mortar: ['초토화 14', '땅울림 14'], tesla: ['갈래 번개 14', '떠돌이 번개 14'], rail: ['표적 14', '연쇄 처치 14'], acid: ['녹아내림 13', '살아 있는 산 14'], blade: ['발도 14', '난무 14'], drone: ['편대 14', '모함 14'], cloud: ['폭풍 14', '궂은 날씨 14'] };
   assert.strictEqual(Core.SK_TOTAL, 10); assert.deepStrictEqual([50, 54, 55, 75, 95, 100, 130].map(Core.skEarn), [1, 1, 2, 6, 10, 10, 10]);
   // 남는 포인트 없음 (사용자 2026-12-22): 10점을 어떤 순서로 찍어도 쓸 데 없이 남지 않는다. 모든 찍기 상태를 훑는다.
-  const waste = (N) => { const seen = new Set(), ix = {}; N.forEach((n, i) => { ix[n.id] = i; }); let w = 0;
+  const waste = (N, P) => { const seen = new Set(), ix = {}; N.forEach((n, i) => { ix[n.id] = i; }); let w = 0;
     const go = (r, left) => { const k = r.join(); if (seen.has(k)) return; seen.add(k); let any = false;
       N.forEach((n, i) => { if (r[i] >= n.max || n.cost > left || (n.par != null && r[ix[n.par]] < N[ix[n.par]].max) || (n.alt && N.some((m, q) => m !== n && m.alt === n.alt && r[q]))) return; any = true; const q = r.slice(); q[i]++; go(q, left - n.cost); });
-      if (!any) w = Math.max(w, left); }; go(N.map(() => 0), Core.SK_TOTAL); return w; };
-  for (const t of WEAPON_IDS) for (const b of SKILLS[t].br) assert.strictEqual(waste(b.nodes), 0, b.name + ' 남는 포인트 ' + waste(b.nodes));
+      if (!any) w = Math.max(w, left); }; go(N.map(() => 0), P); return w; };
+  for (const t of WEAPON_IDS) for (const b of SKILLS[t].br) { assert.strictEqual(waste(b.nodes, Core.SK_TOTAL), 0, b.name + ' 남는 포인트'); assert(waste(b.nodes, Core.SK_TOTAL + Core.BUILDS.archive.pts) <= Core.BUILDS.archive.pts, b.name + ' 대서고'); }   // 지혜의 대서고(T84b)의 12점은 3점짜리 큰 스킬만 남긴 무기에서 1~2점이 남을 수 있다
   for (const t of WEAPON_IDS) {
     const pts = SKILLS[t].br.map((b) => { const g = {}; let s = 0; for (const n of b.nodes) { const v = n.max * n.cost; if (n.alt) g[n.alt] = v; else s += v; } return b.name + ' ' + (s + Object.values(g).reduce((a, x) => a + x, 0)); });
     assert.deepStrictEqual(pts, T[t], t + ' 형태와 점수');
@@ -2796,11 +2796,11 @@ Core.seed(null);
     for (let sd = 1; sd <= 60; sd++) { const S = pipe(sd); rest(S); const seq = [];
       while (S.base.lv < 100) { const r = Core.upgradeBase(); assert(r.ok && r.success); const pa = S.pendingAug; if (!pa) continue;
         seq.push((pa.bld ? 'b' : 'a') + pa.lv);
-        if (pa.bld) { assert(pa.options.length === 3 && new Set(pa.options.map((o) => o.id)).size === 3 && pa.options.every((o) => o.f === Core.bldF(o.id) + 1 && o.f <= 2), '카드 셋'); assert(!Core.skipAug() && !Core.upgradeBase().ok);
+        if (pa.bld) { assert(pa.options.every((o) => !!B[o.id].top === (pa.lv === 100))); assert(pa.options.length === 3 && new Set(pa.options.map((o) => o.id)).size === 3 && pa.options.every((o) => o.f === Core.bldF(o.id) + 1 && o.f <= 2), '카드 셋'); assert(!Core.skipAug() && !Core.upgradeBase().ok);
           const i = sd % 3, o = pa.options[i], at = Core.armsAt()[0]; if (o.id === 'arms') assert(Core.chooseAug(i).need === 'slot' && S.pendingAug === pa, '무기를 골라야 함'); assert(Core.chooseAug(i, at).ok && Core.bldF(o.id) === o.f); }
         else { if (pa.lv === 90) { assert(pa.options[0].g === 3 && pa.options.every((o) => o.g >= 2)); top++; } else if (pa.lv === 50) low += pa.options.some((o) => o.g === 3) ? 0 : 1; Core.chooseAug(0, 0); } }
       assert.strictEqual(seq.join(), 'a10,b20,a30,b40,a50,b60,a70,b80,a90,b100');
-      assert.strictEqual(ids.reduce((n, id) => n + Core.bldF(id), 0), 5, '다섯 번 지음'); assert.strictEqual(S.slots.filter(Core.armsOn).length, Core.bldF('arms')); }
+      assert(ids.reduce((n, id) => n + Core.bldF(id), 0) === 4 && Core.GRAND_IDS.filter((id) => Core.bldF(id)).length === 1, '네 번 + 큰 건물 하나'); assert.strictEqual(S.slots.filter(Core.armsOn).length, Core.bldF('arms')); }
     assert(top === 60 && low > 20, '50강은 전설 확정이 아님 ' + low); }
   assert.deepStrictEqual([10, 30, 50, 70, 90, 110].map(Core.baseAugLv), [10, 20, 30, 40, 50, 50]);
   // 조율의 종탑: 1층 이음마다 +step%p, 2층은 BELL.t 초마다 이은 블록 수만큼 쌓이고 웨이브마다 처음부터
@@ -2836,7 +2836,24 @@ Core.seed(null);
     for (let i = 0; T.pendingAug && i < 20; i++) { if (T.pendingAug.bld) { b++; assert(Core.chooseAug(0, Core.armsAt()[0]).ok); } else { a++; assert.strictEqual(T.pendingAug.lv, 50); assert(Core.chooseAug(0, 0).ok); } }
     assert(a === 2 && b === 3, `증강 ${a} 증축 ${b}`); Core.setState(JSON.parse(JSON.stringify(T))); assert(!Core.S.pendingAug, '한 번만'); }
   for (const id of ids) for (const f of [1, 2]) assert(Core.bldDesc(id, f).length > 5);
-  ok('T84 기지 증축: 증강과 번갈아(90강 전설 확정), 종탑·제련소·포대·병기창·교역소·신전, 예전 저장');
+  // T84b 100강 큰 건물. 개선문: 이미 잡은 보스까지, 잡을 때마다 바로
+  { const S = pipe(17); S.bossKills = 37; S.pendingAug = { base: true, bld: 1, top: 1, slot: -1, lv: 100, options: [{ id: 'arch', f: 1 }] }; const w = S.slots[0], d0 = Core.stats(w).dmg; assert(Core.chooseAug(0).ok); near(Core.stats(w).dmg / d0, 1 + 37 * B.arch.k / 100, '개선문'); assert(/55\.5%/.test(Core.bldDesc('arch', 1)));
+    S.pendingBoss = null; assert(Core.test.boss('giant')); S.pendingBoss.t = 0; S.prep.rdy = 0; Core.step(1 / 60); Core.kill(S.enemies.find((e) => e.boss), Core.stats(w)); assert.strictEqual(S.bossKills, 38); near(Core.stats(w).dmg / d0, 1 + 38 * B.arch.k / 100, '하나 더'); }
+  // 대서고: 진화한 무기마다 +2, 나중에 진화한 무기도, 이어하기에도 한 번만
+  { const S = pipe(18), w = S.slots[0], v = S.slots[1]; w.lv = v.lv = 95; assert(Core.evolve(0, 0).ok && Core.skillPoints(w).left === 10); S.base.bld.archive = 1; Core.bdirty(); assert(Core.skillPoints(w).left === 12 && Core.skillPoints(v).left === 0); S.pendingAug = null; assert(Core.evolve(1, 1).ok && Core.skillPoints(v).left === 12);
+    Core.setState(JSON.parse(JSON.stringify(S))); assert.strictEqual(Core.skillPoints(Core.S.slots[0]).left, 12);
+    let n = 0; for (let any = true; any;) { any = false; for (const id of Core.formOf(Core.S.slots[0]).ids) if (Core.skillUp(0, id).ok) { any = true; n++; } } assert(Core.skillPoints(Core.S.slots[0]).spent > 10, '10점 넘게 찍음'); }
+  // 수호 거상: 맞아서 절반 아래면 모든 적이 맨 위로(보스 절반), 웨이브마다 한 번, 절반 위에서는 안 깨어남
+  { const S = pipe(19, { giant: 1 }); S.cheat.god = false; S.prep.rdy = 0; S.spawnAcc = -1e9; S.wave.bq = []; S.nextBoss = 1e9; S.slots.forEach((w) => { w.cd = 1e9; }); const H = Core.H;
+    const foe = (y, boss) => { const e = Core.spawn(boss ? 'giant' : 'basic', 200); e.x = 60; e.y = y; e.speed = 1e-9; e.hp = e.maxHp = 1e12; e.abT = 1e9; return e; }, leak = () => { const e = foe(H, false); e.leak = 1; Core.step(1 / 60); }, run = () => { for (let i = 0; i < 90; i++) { S.slots.forEach((w) => { w.cd = 1e9; }); Core.step(1 / 60); } };
+    S.enemies = []; const a = foe(400), b = foe(400, true); S.enemies = [a, b]; S.hp = S.maxHp; leak(); run(); assert(!S.giN && a.y === 400 || Math.abs(a.y - 400) < 1, '절반 위에서는 그대로');
+    S.hp = S.maxHp * 0.4; run(); assert(!S.giN, '맞아야 깨어남'); leak(); assert.strictEqual(S.giN, 1); run(); assert(a.y < 20, '맨 위로 ' + a.y); near(b.y, 400 - (400 + b.r * 0.5) / 2, '보스는 절반', 0.02);
+    a.y = 300; leak(); run(); assert(Math.abs(a.y - 300) < 1, '웨이브마다 한 번'); S.enemies = []; rest(S); assert(Core.prepGo() && !S.giN, '새 웨이브'); }
+  // 예전 저장: 100강이면 네 번은 보통, 마지막이 큰 건물. T84a 때 100강을 넘은 저장은 큰 건물만
+  { for (const old of [1, 0]) { const S = pipe(21); S.cheat = null; S.base.lv = 100; if (old) delete S.base.bld; else S.base.bld = { bell: 2, trade: 2, smelt: 1 }; S.pendingAug = null; Core.setState(JSON.parse(JSON.stringify(S))); const T = Core.S, L = [];
+      while (T.pendingAug) { L.push((T.pendingAug.top ? 't' : 'b') + T.pendingAug.lv); assert(Core.chooseAug(0, Core.armsAt()[0]).ok); }
+      assert.strictEqual(L.join(), old ? 'b20,b40,b60,b80,t100' : 't100'); Core.setState(JSON.parse(JSON.stringify(T))); assert(!Core.S.pendingAug); } }
+  ok('T84 기지 증축: 증강과 번갈아(90강 전설 확정), 종탑·제련소·포대·병기창·교역소·신전, 100강 개선문·대서고·거상, 예전 저장');
 }
 
 /* 템포 (T53b1): 웨이브 60초, 적 2/3, 웨이브당 재화 그대로 · 증강 10강마다, 등급 확률 */
