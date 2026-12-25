@@ -73,14 +73,15 @@ Z = {
   'blobpop': ('acid', '{blob:3,blobpop:3}', CL, "S.blobs.push({wk:w,x:240,y:C.H*.6,t:.12,k:0,sd:.4,ht:0,hx:240,hy:C.H*.6})", "S.fx.some(f=>f.k==='bpop')", .12, 0),
   'c_rain': ('cloud', '{}', CL + SIDE, CW + 'w.cd=0', "S.fx.some(f=>f.k==='crn')", .05, 1),
   'c_bolt': ('cloud', '{thunderb:3}', CL + SIDE, CW + 'w.n=2;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .05, 0),
-  'c_dark': ('cloud', '{thunderb:3,efield:2,darkcl:1}', CL + SIDE, CW + 'w.n=1;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .12, 1),
-  'c_rod': ('cloud', '{thunderb:3,lrod:3}', CL, CW + 'S.enemies.forEach(e=>e.rdT=S.t+9);w.n=2;w.cd=0', "S.fx.some(f=>f.k==='thunder')", .05, 0),
+  'c_dark': ('cloud', '{thunderb:3,efield:2,darkcl:1}', CL + SIDE, CW + 'w.dkc=C.CLD.dkN-2;w.cd=0', "w.dkc>=C.CLD.dkN-1", .14, 1),   # 다 자란 먹구름이 쏟음 (T82f)
+  'c_rod': ('cloud', '{thunderb:3,lrod:3}', [(90, .74), (260, .8), (410, .68), (250, .3), (225, .26), (280, .27)], CW + 'w.n=1;w.cd=0', "w.rods&&w.rods.length>2&&w.n>1", .12, 1),
   'c_clap': ('cloud', '{thunderb:1,clap:3}', CL + SIDE, CW + 'w.n=2;w.cd=0', "S.fx.some(f=>f.k==='clap')", .055, 0),
-  'c_acid': ('cloud', '{rainb:3}', CL + SIDE, CW + 'w.cd=0', "S.enemies.some(e=>e.cor>1)", .2, 1),
-  'c_pour': ('cloud', '{rainb:3,downpour:3}', CL + SIDE, CW + 'w.dpc=0;w.cd=0', "w.dpT>0", .16, 1),
-  'c_flood': ('cloud', '{rainb:3,downpour:3,flood:1}', CL + SIDE, CW + 'w.dpT=.02;w.cd=0', "S.pools.some(p=>p.kind==='flood')", .14, 0),
-  'c_fog': ('cloud', '{fog:3}', CL + SIDE, CW + 'w.cd=0', "S.enemies.some(e=>e.slowT>0)", .2, 1),
-  'c_puddle': ('cloud', '{puddle:2}', CL + SIDE, CW + 'w.cd=0', "S.pools.some(p=>p.kind==='pud')", .3, 1),
+  'c_scud': ('cloud', '{scud:3}', CL + SIDE, CW + 'w.dpc=99;w.cd=0', "w.sc&&w.sc.length>2", .35, 1),
+  'c_pour': ('cloud', '{scud:3,downpour:3}', CL + SIDE, CW + 'w.dpc=1.2;w.cd=0', "w.gaT>0", .16, 1),
+  'c_dump': ('cloud', '{scud:3,dump:3}', CL + SIDE, CW + 'w.dpc=1.2;w.cd=0', "S.fx.some(f=>f.k==='dump')", .06, 1),
+  'c_flood': ('cloud', '{scud:3,downpour:3,flood:1}', CL + SIDE, CW + 'w.dpT=.02;w.cd=0', "S.pools.some(p=>p.kind==='flood')", .14, 0),
+  'c_murk': ('cloud', '{scud:3,downpour:3,murk:1}', CL + SIDE, CW + 'S.enemies.forEach(e=>e.speed=.08);w.dpT=.3;w.cd=0', "S.pools.some(p=>p.kind==='fog')", .3, 1),
+  'c_evap': ('cloud', '{scud:3,downpour:3,evap:2}', CL + SIDE, CW + 'w.dpc=5;S.enemies.slice(0,3).forEach(e=>{e.hp=1});w.cd=0', "S.fx.some(f=>f.k==='steam')", .09, 0),
 }
 ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else list(Z)
 fails = 0

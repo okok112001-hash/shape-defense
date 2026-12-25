@@ -526,14 +526,14 @@ const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
 //     v·a: 가장 빠를 때(px/초)·가속, re: 갈 곳을 다시 고르는 간격(초), bw: 고를 때 보스를 적 몇 명으로 치나, near: 기지에 가까운 적에게 더하는 몫, oth: 다른 구름이 맡은 적의 몫
 //   폭풍: thN: 낙뢰는 몇 번째 비마다, th: 한 줄기 피해 (랭크 = 줄기 수), thR: 비 기둥 가운데에서 닿는 거리. ef·efR·efT: 전기장 랭크당 초당 피해·반경·시간. cp·cpR: 천둥 랭크당 기절(초)·반경
 //     먹구름 (T82f): dkN: 비를 이만큼 뿌리면 다 자람, dkR: 다 자랐을 때 비 기둥이 넓어진 몫, dkB: 한꺼번에 쏟는 벼락 수(정해져 있음), dkD: 한 줄기 피해, dkT: 줄기 사이(초)
-//     피뢰침 (T82f, 랭크 = 개수): rd·rdR: 침에 떨어진 벼락의 피해·둘레 반경, rdF: 적의 몸 앞(기지 쪽) 이만큼에 박힘(px), rdS: 침끼리의 가장 가까운 거리, rdW: 새 침을 박기까지(초)
+//     피뢰침 (T82f, 랭크 = 개수): rd·rdR·rdC: 침에 떨어진 벼락의 피해·둘레 반경·최대 마리 수의 몫, rdF: 적의 몸 앞(기지 쪽) 이만큼에 박힘(px), rdS: 침끼리의 가장 가까운 거리, rdW: 새 침을 박기까지(초)
 //   궂은 날씨 (T82f): 흩어짐(w.dpc 를 셈) → 모임(w.gaT) → 폭우(w.dpT) → 다시 흩어짐. 폭우가 없으면 모였다가 바로 흩어짐
 //     조각구름 (랭크 = 개수): scR·scD·scC: 비 기둥 크기·피해·최대 마리 수의 몫(큰 구름의 배), scV·scA: 빠르기·가속, scG·scGA: 모일 때의 것, gaT: 모이는 데 가장 오래 걸리는 시간
 //     dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수. fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리
 //     dm·dmR: 물벼락 랭크당 피해·조각구름 비 기둥의 배. ev·evM: 증발 랭크당 하나에 앞당기는 시간·폭우 한 번에 앞당길 수 있는 가장 긴 시간(초). fgT·fgR·fgB: 짙은 안개가 남는 시간·크기(폭우 비 기둥의 배)·거꾸로 걷는 시간
 const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, cp: 0.2, cpR: 62,
-  dkN: 12, dkR: 0.2, dkB: 12, dkD: 1.12, dkT: 0.06, rd: 0.7, rdR: 58, rdF: 34, rdS: 84, rdW: 0.3,
-  scR: 0.56, scD: 0.4, scC: 0.5, scV: 150, scA: 380, scG: 420, scGA: 1300, gaT: 1.3, dpCd: 9, dpT: 4, dp: 0.23, dpR: 1.25, fl: 2.7, flV: 270, flK: 70,
+  dkN: 12, dkR: 0.2, dkB: 10, dkD: 1.12, dkT: 0.06, rd: 1.5, rdC: 0.25, rdR: 58, rdF: 34, rdS: 84, rdW: 0.3,
+  scR: 0.56, scD: 0.45, scC: 0.5, scV: 240, scA: 700, scG: 420, scGA: 1300, gaT: 1.3, dpCd: 9, dpT: 4, dp: 0.26, dpR: 1.25, fl: 2.7, flV: 270, flK: 70,
   dm: 0.6, dmR: 1.15, ev: 0.35, evM: 4, fgT: 5, fgR: 1, fgB: 2 };
 const NEWSK = {
   // 드론 (T53c4): 편대 / 모함
@@ -550,14 +550,14 @@ const NEWSK = {
   // 구름 (T53c5): 폭풍 / 궂은 날씨
   thunderb: { name: '낙뢰', d: (k) => `${CLD.thN}번째 비마다 둘레의 적 ${k}마리에게 벼락 (공격력의 ${pc(CLD.th)}%)`, ap: (s, k) => { s.th = k; } },
   efield:   { name: '전기장', d: (k) => `벼락이 떨어진 자리에 ${CLD.efT}초 동안 전기장. 안의 적에게 초당 공격력의 ${pc(CLD.ef * k)}% 피해`, ap: (s, k) => { s.efD = CLD.ef * k; } },
-  darkcl:   { name: '먹구름', d: () => `비를 뿌릴수록 구름이 커짐. ${CLD.dkN}번째 비에 벼락 ${CLD.dkB}개를 한꺼번에 쏟고 처음 크기로 (하나에 공격력의 ${pc(CLD.dkD)}%)`, ap: (s) => { s.dk = 1; } },
-  lrod:     { name: '피뢰침', d: (k) => `기지에 가까운 적 앞에 피뢰침 ${k}개. 벼락이 칠 때마다 피뢰침에도 떨어져 둘레에 공격력의 ${pc(CLD.rd)}% 피해`, ap: (s, k) => { s.rod = k; } },
+  darkcl:   { name: '먹구름', d: () => `구름이 점점 커지다 ${CLD.dkN}번째 비마다 벼락 ${CLD.dkB}개를 한꺼번에 쏟음 (하나에 공격력의 ${pc(CLD.dkD)}%)`, ap: (s) => { s.dk = 1; } },
+  lrod:     { name: '피뢰침', d: (k) => `벼락이 칠 때마다 기지에 가까운 적 앞의 피뢰침 ${k}개에도 떨어짐 (둘레에 공격력의 ${pc(CLD.rd)}%)`, ap: (s, k) => { s.rod = k; } },
   clap:     { name: '천둥', d: (k) => `벼락이 떨어진 자리 둘레의 적이 ${r1(CLD.cp * k)}초 기절`, ap: (s, k) => { s.clp = CLD.cp * k; } },
-  scud:     { name: '조각구름', d: (k) => `작은 구름 ${k}개가 떨어져 나와 따로 비를 뿌림 (비 피해의 ${pc(CLD.scD)}%). 첫 구름은 기지에 가장 가까운 적을 따라감`, ap: (s, k) => { s.scn = k; } },
+  scud:     { name: '조각구름', d: (k) => `작은 구름 ${k}개가 따로 비를 뿌림 (비 피해의 ${pc(CLD.scD)}%). 하나는 기지에 가장 가까운 적을 따라감`, ap: (s, k) => { s.scn = k; } },
   downpour: { name: '폭우', d: (k) => `${CLD.dpCd}초마다 구름이 한데 모여 ${CLD.dpT}초 동안 쏟아부음. 비 피해 +${pc(CLD.dp * k)}%, 피해 범위 +${pc(CLD.dpR - 1)}%`, ap: (s, k) => { s.dpo = CLD.dp * k; } },
   flood:    { name: '홍수', d: () => `폭우가 그치면 물이 위로 밀려 올라가 닿은 적을 밀어내고 공격력의 ${pc(CLD.fl)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.fld2 = CLD.fl; } },
-  murk:     { name: '짙은 안개', d: () => `폭우가 그친 자리에 ${CLD.fgT}초 동안 안개. 처음 들어온 적은 길을 잃고 ${r1(CLD.fgB)}초 동안 거꾸로 걸음`, ap: (s) => { s.fog = CLD.fgB; } },
-  dump:     { name: '물벼락', d: (k) => `조각구름이 모이러 떠나기 직전 물을 통째로 쏟음. 아래의 적에게 공격력의 ${pc(CLD.dm * k)}% 피해`, ap: (s, k) => { s.dmp = CLD.dm * k; } },
+  murk:     { name: '짙은 안개', d: () => `폭우가 그친 자리에 ${CLD.fgT}초 동안 안개. 처음 들어온 적은 ${r1(CLD.fgB)}초 동안 거꾸로 걸음`, ap: (s) => { s.fog = CLD.fgB; } },
+  dump:     { name: '물벼락', d: (k) => `조각구름이 모이기 직전 물을 통째로 쏟아 공격력의 ${pc(CLD.dm * k)}% 피해`, ap: (s, k) => { s.dmp = CLD.dm * k; } },
   evap:     { name: '증발', d: (k) => `비에 쓰러진 적 하나마다 다음 폭우가 ${r1(CLD.ev * k)}초 빨리 옴 (최대 ${CLD.evM}초)`, ap: (s, k) => { s.evp = CLD.ev * k; } },
   // 칼 (T77): 발도 / 난무
   iai:      { name: '기 모으기', d: (k) => `힘을 모아 길게 한 번 벰. 공격 간격 x${BLD.iaCd}, 피해 x${r1(BLD.ia0 + BLD.ia * k)}, 선 길이 x${BLD.iaL}`, ap: (s, k) => { s.iai = BLD.ia0 + BLD.ia * k; } },
@@ -4208,7 +4208,7 @@ function rodHit(w, st) {
   const R = CLD.rdR * (1 + st.areaPct), M = []; w.rods = []; w.rdW = CLD.rdW;
   for (const q of L) {
     M.length = 0; for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - q.x, e.y - q.y, R + e.r * 0.5)) M.push(e); }
-    capPick(M, st.cap); const g = grpM(st, M.length); for (const e of M.slice()) hit(e, st.dmg * CLD.rd * g, st);
+    capPick(M, Math.max(1, Math.ceil(st.cap * CLD.rdC))); const g = grpM(st, M.length); for (const e of M.slice()) hit(e, st.dmg * CLD.rd * g, st);
     boltAt(w, q.x, q.y, st, w.cp, 1);
   }
 }
