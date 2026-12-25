@@ -474,7 +474,6 @@ function scene(type, lines, secs, opt) {
     { const go = (n) => { const { w, S, st } = lz({ holdb: 3, always: 1, overload: 1 }); assert(st.od === LS.odM); w.cd = 1e9; const L = []; for (let i = 0; i < n; i++) L.push(foe2(250, 480 - i * 20)); let t0 = -1, on = 0, maxN = 0, up = 0; const sn = new WeakSet();
         for (let i = 0; i < 60 * (LS.odE / Math.max(1, Math.min(n, 6)) + LS.odT + 0.5); i++) { const h = L.map((e) => e.hp); Core.step(1 / 60); const was = Core.odOn(w, st); if (was) { on++; if (t0 < 0) t0 = i / 60; maxN = Math.max(maxN, L.filter((e, j) => e.hp < h[j]).length); } for (const f of S.fx) if (f.k === 'odup' && !sn.has(f)) { sn.add(f); up++; } }
         return { t0, on: on / 60, maxN, up, w, st }; };
-      { const { w } = lz({ holdb: 3, always: 1, overload: 1 }); w.cd = 1e9; foe2(250, 300); const a = foe2(150, 300), b = foe2(350, 200), c = foe2(450, 300); for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(a.hp === 1e12 && b.hp === 1e12); w.odL = 1; for (let i = 0; i < 30; i++) Core.step(1 / 60); assert(a.hp < 1e12 && b.hp < 1e12 && c.hp === 1e12, '과부하: 켜진 동안 바로 옆 레인까지'); }
       const a = go(1), b = go(3), c = go(20), z = go(0); assert(Math.abs(a.t0 - LS.odE) < 0.3 && Math.abs(b.t0 - LS.odE / 3) < 0.3 && Math.abs(c.t0 - LS.odE / 6) < 0.3, '과부하: 지진 적이 많을수록 빨리 ' + [a.t0, b.t0, c.t0]);
       assert(Math.abs(a.on - LS.odT) < 0.1 && a.up === 1 && c.maxN === c.st.cap * Core.BIG_CAP, '과부하 ' + a.on + ' ' + c.maxN); assert(z.t0 < 0 && !z.w.oc, '적이 없으면 안 참'); }
     // 기우는 빔 (T82i2): 기울면 체력을 더 깎을 때 바로 옆 레인으로. 곧 기지에 닿을 자기 레인의 적은 두고 가지 않는다

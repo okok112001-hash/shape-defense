@@ -423,11 +423,11 @@ const SG = { shTo: [0, 0.6, 1], shR: 15, shT: 6, shD: [0, 0.4, 0.8], kkCd: [0, 1
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당)
 //   T82i (사용자 2026-12-25). odE·odT·odM: 과부하가 다 차는 데 드는 '적 x 초'(적 하나를 지지면 odE 초, 여섯이면 그 1/6)·지속·피해 배수
-//   tiA·tiS·tiW: 기우는 빔이 기울 수 있는 각(라디안)·도는 빠르기(라디안/초)·기운 빔의 반폭. hlN·hl: 집광 구멍이 뚫릴 때까지 빔에 맞는 횟수·랭크당 피해. ht·htR: 열점 랭크당 피해·반경
+//   tiA·tiS·tiW: 기우는 빔이 기울 수 있는 각(라디안)·도는 빠르기(라디안/초)·기운 빔의 반폭. tiH·tiK·tiN·tiD: 견주는 앞날(초)·옮길 만한 차이(배)·머무는 시간(초)·두고 갈 수 없는 자리(기지까지 남은 초). hlN·hl: 집광 구멍이 뚫릴 때까지 빔에 맞는 횟수·랭크당 피해. ht·htR: 열점 랭크당 피해·반경
 //   pr: 굴절 랭크당, 뚫은 적이 낸 갈래 하나 (T53c: 첫 적만 갈라지던 0.065 와 세기가 같게). mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
 //   T53c1b: tk: 굵어지는 빔 랭크당, 앞에서 뚫은 적 하나마다. sc·scN·scR: 산란 랭크당 피해·조각 수·반경. gaN·ga·gaR: 모인 빛 몇 번째 발사마다·랭크당 갈래 피해 배수·모인 자리에서 터지는 반경
 const LS = { tk: 0.05, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, alw: 0.74, odE: 24, odT: 2.5, odM: 3.5,
-  tiA: 0.95, tiS: 3.2, tiW: 40, tiH: 1.5, tiK: 1.25, tiN: 0.6, tiD: 3, odW: 150, hlN: 15, hl: 1, ht: 0.32, htR: 90,
+  tiA: 0.95, tiS: 3.2, tiW: 40, tiH: 1.5, tiK: 1.3, tiN: 1, tiD: 3, hlN: 15, hl: 1, ht: 0.32, htR: 90,
   pr: 0.019, mir: 0.11, rbM: 1.7 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. wlX·wlN·wlV: 중력 우물 '가운데에 모인 적'(무기와 가로 거리 wlX 안)·랭크당 최대 타격 수에 더 드는 수·그 적이 받는 펄스 피해 + (사용자 2026-12-11)
@@ -615,7 +615,7 @@ const NEWSK = {
   lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞으면 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
   always:   { name: '상시 빔', d: () => `빔이 꺼지지 않음. 초당 피해는 보통 빔의 ${pc(LS.alw)}% (적중 효과는 0.5초에 한 번)`, ap: (s) => { s.always = 1; s.alwaysM = LS.alw; } },
   overload: { name: '과부하', d: () => `적이 많을수록 빨리 달아올라 ${r1(LS.odT)}초 동안 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
-  tilt:     { name: '기우는 빔', d: () => `자기 레인이 비면 빔이 옆 레인의 적에게 기욺`, ap: (s) => { s.tilt = 1; } },
+  tilt:     { name: '기우는 빔', d: () => `옆 레인을 때리는 편이 나으면 빔이 그쪽으로 기욺`, ap: (s) => { s.tilt = 1; } },
   thickb:   { name: '굵어지는 빔', d: (k) => `빔이 뚫은 적 하나마다 뒤의 적에게 피해 +${r1(LS.tk * k * 100)}%`, ap: (s, k) => { s.thk = LS.tk * k; } },
   hotend:   { name: '열점', d: (k) => `쏠 때마다 빔 끝이 터져 빔에 안 맞은 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
   prismb:   { name: '굴절', d: (k) => `빔이 뚫은 적마다 양옆으로 갈라져 옆 레인의 적을 때림 (갈래마다 공격력의 ${pc(LS.pr * k)}%)`, ap: (s, k) => { s.prism = LS.pr * k; } },
@@ -2224,7 +2224,7 @@ MC_NEW.smith = function (rg) {
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
 const FORM_RT = ['dr', 'mk', 'mkN', 'ckC', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'dkc', 'dkQ', 'dkT', 'rods', 'rdW', 'sc', 'gaT', 'evA', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'tlE', 'tlN', 'tlJ', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT'];
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'tlE', 'tlA', 'tlN', 'tlJ', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -3272,9 +3272,8 @@ function grpM(st, n) { return st && st.grp ? 1 + st.grp * Math.min(n, GRP.n) : 1
 // 빔이 멈춰 보이는 높이: 잘라 냈으면 마지막(가장 위) 적의 몸 안쪽, 아니면 null
 const capTop = (list) => { const e = list[list.length - 1]; return e.y - e.r * 0.3; };
 // 레이저 빔이 닿는 적 (T82i): 받침 x 에서 a 라디안 기운 빔 (0 = 곧은 빔, 레인 하나를 다 덮음)
-function beamList(x, a, st, wide) {
+function beamList(x, a, st) {
   const L = [], rc = oneLane(st);
-  if (wide) { for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && H - e.y <= st.range * H + e.r && Math.abs(e.x - x) <= LS.odW + e.r * 0.4) L.push(e); } return L; }   // 과부하: 굵어진 빔
   if (!a) { for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (inReach(e, x, rc)) L.push(e); } return L; }
   const c = Math.cos(a), s = Math.sin(a);
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && H - e.y <= st.range * H + e.r && Math.abs((e.x - x) * c - (H - e.y) * s) <= LS.tiW + e.r * 0.4) L.push(e); }
@@ -3314,29 +3313,32 @@ function beamWorth(x, a, st) {
 function tiltTo(e, x) { return Math.max(-LS.tiA, Math.min(LS.tiA, Math.atan2(e.x - x, H - e.y))); }   // 기지에 다 온 적은 끝까지 기울면 빔의 폭에 든다
 function tiltStep(w, slot, st, dt) {
   const lj = laserLane(slot, st), x = (lj + 0.5) * LW;
-  if (w.tlJ !== lj) { w.tlJ = lj; w.tl = 0; hide(w, 'tlE', null); w.tlN = 0; }   // 측면 포신: 빔이 나가는 레인이 바뀜
-  let g = w.tlE && !w.tlE.dead ? w.tlE : null, to = g ? tiltTo(g, x) : 0;
-  const near = []; for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (inReach(e, x, oneLane(st)) && H - e.y - e.r < e.speed * H * LS.tiD) near.push(e); }
-  const miss = (a) => { if (!a || !near.length) return false; const c = Math.cos(a), s = Math.sin(a); return near.some((e) => Math.abs((e.x - x) * c - (H - e.y) * s) > LS.tiW + e.r * 0.4); };
-  if (to && miss(to)) { g = null; to = 0; w.tlN = LS.tiN; }
+  if (w.tlJ !== lj) { w.tlJ = lj; w.tl = 0; w.tlA = 0; hide(w, 'tlE', null); w.tlN = 0; }   // 측면 포신: 빔이 나가는 레인이 바뀜
+  let g = w.tlE || null, to = g && !g.dead ? tiltTo(g, x) : w.tlA || 0;   // 겨눈 적이 쓰러지면 잠깐 그 각에 머문다 (바로 다음 적을 고르면 빔이 자꾸 흔들린다)
+  if (g && g.dead) { g = null; w.tlN = Math.min(w.tlN || 0, LS.tiN / 2); }
+  const near = []; for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (inReach(e, x, oneLane(st)) && H - e.y - e.r < e.speed * H * (LS.tiD + LS.tiN)) near.push(e); }
+  const miss = (a, t) => { if (!a || !near.length) return false; const c = Math.cos(a), s = Math.sin(a); return near.some((e) => H - e.y - e.r < e.speed * H * t && Math.abs((e.x - x) * c - (H - e.y) * s) > LS.tiW + e.r * 0.4); };
+  if (to && miss(to, LS.tiD)) { g = null; to = 0; w.tlN = LS.tiN; }
   w.tlN = (w.tlN || 0) - dt;
-  if (w.tlN <= 0 || (w.tlE && w.tlE.dead)) {
-    w.tlN = 0.2; let b = g, bv = beamWorth(x, to, st) * LS.tiK + 1e-9; if (to && beamWorth(x, 0, st) > bv) { b = null; bv = beamWorth(x, 0, st); }
+  if (w.tlN <= 0) {
+    w.tlN = 0.2; let b, bv = beamWorth(x, to, st) * LS.tiK + 1e-9;   // b: 옮길 곳 (null 은 곧게, undefined 는 그대로)
+    if (to) { const v = beamWorth(x, 0, st); if (v > bv || !(bv > 1e-8)) { b = null; bv = Math.max(bv, v); } }
     for (let i = 0, n = S.enemies.length; i < n; i++) {
       const e = S.enemies[i]; if (e === g || e.dead || e.y + e.r <= 0 || H - e.y > st.range * H + e.r || Math.abs(Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW))) - lj) !== 1) continue;
-      const a = tiltTo(e, x), v = beamWorth(x, a, st); if (v > bv && !miss(a)) { b = e; bv = v; }
+      const a = tiltTo(e, x), v = beamWorth(x, a, st); if (v > bv && !miss(a, LS.tiD + LS.tiN)) {   // 새로 기울 때는 머물 동안 위험해질 적까지 본다
+        b = e; bv = v; }
     }
-    if (b !== g) { g = b; to = g ? tiltTo(g, x) : 0; w.tlN = LS.tiN; }
+    if (b !== undefined) { g = b; to = g ? tiltTo(g, x) : 0; w.tlN = LS.tiN; }
   }
-  hide(w, 'tlE', g);
+  hide(w, 'tlE', g); w.tlA = to;
   const a = w.tl || 0, m = LS.tiS * dt; w.tl = Math.abs(to - a) <= m ? to : a + Math.sign(to - a) * m;
 }
 const tiltOf = (w, st) => (st.tilt && w.tl) || 0;
 // 레인 k 의 빔(지속 빔, 상시 빔)이 지금 멈추는 높이 (화면용). 제한에 걸리지 않으면 null. a: 기운 각
-function beamStop(k, st, cap, a, wide) {
+function beamStop(k, st, cap, a) {
   cap = cap || st.cap;
   if (!(cap < CAP_NONE)) return null;
-  const list = beamList((k + 0.5) * LW, a || 0, st, wide);   // k: 빔이 나가는 레인 (측면 포신이면 노린 레인)
+  const list = beamList((k + 0.5) * LW, a || 0, st);   // k: 빔이 나가는 레인 (측면 포신이면 노린 레인)
   return beamCap(list, cap, st) ? capTop(list) : null;
 }
 // n: 최대 타격 수 (캐논 폭발. 지뢰는 제한 없음)
@@ -5391,7 +5393,7 @@ function skillStep(w, i, st, dt) {
       if (w.bt > 1e-9) break;
       w.bt += 0.1; w.bk = (w.bk || 0) + 1;
       const on = odOn(w, st), full = w.bk % 5 === 0, mul = st.dmg * st.alwaysM * 0.1 / st.cd * (on ? st.od : 1);
-      w.lj = laserLane(i, st); const list = beamList((w.lj + 0.5) * LW, tiltOf(w, st), st, on);   // 켜진 과부하는 굵어진 빔이 바로 옆 레인까지. 측면 포신: 노린 레인 하나만 (화면도 w.lj)
+      w.lj = laserLane(i, st); const list = beamList((w.lj + 0.5) * LW, tiltOf(w, st), st);   // 측면 포신: 노린 레인 하나만 (화면도 w.lj)
       beamCap(list, on ? st.capBig : st.cap, st); const g = grpM(st, list.length);
       if (st.thk) thickY(list);
       if (st.od && !on && list.length && !ghW(st)) {   // 과부하 (T82i): 지진 적이 많을수록 빨리 찬다. 켜져 있는 동안에는 안 찬다
