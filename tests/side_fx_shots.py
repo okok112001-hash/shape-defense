@@ -22,6 +22,7 @@ PF = [[250, .84], [205, .86], [300, .8], [180, .92], [330, .9], [250, .36], [205
 CW = 'w.cp=[250,C.H*.36,0,0];'   # 구름을 가운데 위에
 TF = [[250, .72], [170, .6], [330, .62], [215, .5], [300, .49], [255, .6], [250, .4], [130, .45], [380, .4, 'heavy']]   # 스파크: 도형이 보이게 벌려 놓음
 CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
+NB = "for(const [j,t] of [[1,'blaster'],[3,'tesla']]){const v=C.newWeapon(t);v.lv=v.hi=95;S.slots[j]=v;for(let r=0;r<4;r++){const o=S.m3.g[r*S.m3.C+j];if(o){o.s=t;o.st=0;}}}S.slotDirty=true;w.cd=0"   # 양옆 무기 (넘치는 빛)
 # 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
 Z = {
   'tracer': ('blaster', '{tracer:3}', COL, 'w.n=11;w.cd=0', 'S.bullets.some(b=>b.trc)', .035, 0),
@@ -40,9 +41,10 @@ Z = {
   'wreckm': ('shotgun', '{mineb:3,wreckm:2}', [[250, .7], [165, .66], [340, .6], [430, .5]], 'S.enemies.forEach((e,i)=>{if(i<3)e.hp=1});w.wrK=1;w.mt=1e9;w.cd=0', "S.mines.some(m=>m.wr)", .1, 1),
   'bait': ('shotgun', '{mineb:3,bait:3}', [[250, .6], [180, .55], [320, .57], [240, .5], [300, .66]], 'w.mt=1e9;S.mines.push({x:250,y:C.H*.6+14,t:11,tr:16,R:60,dmg:1,st:C.stats(w),wk:w,mini:0,ph:0,cl:0})', "S.fx.some(f=>f.k==='bait')", .07, 0),
   'thickb': ('laser', '{holdb:3,thickb:3}', COL, 'w.cd=0', "S.beams.length>0", .06, 0),
-  # 레이저 끈질긴 빛 (T82i): 과부하가 차오름·켜짐, 기우는 빔, 집광의 구멍, 열점
-  'l_charge': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.62;w.cd=1e9', "w.oc>.7", .05, 1),
-  'l_over': ('laser', '{holdb:3,always:1,overload:1}', COL, 'w.oc=.95;w.cd=1e9', "w.odL>0", .5, 1),
+  # 레이저 끈질긴 빛 (T82i): 넘치는 빛이 안 맞을 때·둘·여섯 넘게 맞을 때 (T82i3), 기우는 빔, 집광의 구멍, 열점
+  'l_none': ('laser', '{holdb:3,always:1,overload:1}', [[150, .5], [165, .36], [350, .46], [342, .33]], NB, "w.lx&&w.lx.us>0", .06, 1),
+  'l_few': ('laser', '{holdb:3,always:1,overload:1}', [[250, .62], [262, .42], [150, .5], [350, .46]], NB, "w.lx&&w.lx.us>0", .06, 1),
+  'l_many': ('laser', '{holdb:3,always:1,overload:1}', [[240 + i % 3 * 10, .84 - i * .08] for i in range(9)] + [[150, .5], [350, .46]], NB, "w.lx&&w.lx.n>=6", .06, 1),
   'l_tilt': ('laser', '{holdb:3,always:1,tilt:1,thickb:3}', [[350, .3], [340, .45], [365, .6], [450, .3], [60, .4]], 'w.cd=.6', "w.tl>.3", .3, 1),
   'l_tilt2': ('laser', '{holdb:3,always:1,tilt:1}', [[250, .3], [350, .55], [375, .44], [395, .34]], 'w.cd=.6', "w.tl>.25", .25, 1),   # 자기 레인에 적이 있어도 옆이 더 많으면
   'l_hole': ('laser', '{holdb:3,always:1,lens:2}', [[250, .84], [240, .74], [262, .64], [246, .54], [256, .44, 'heavy'], [250, .34], [244, .24], [258, .14]], 'S.enemies.forEach((e,i)=>{e.hlN=C.LS.hlN-(i%2?1:9)});w.cd=1e9', "S.enemies.some(e=>e.hol)", .16, 1),
