@@ -110,7 +110,7 @@ const BAL = {
 
 /* ---------- 무기 ---------- */
 const WEAPONS = {
-  blaster: { name: '블래스터', dmg: 18, cd: 0.45, range: 0.75, lanes: 0, color: '#6ee7ff',
+  blaster: { name: '블래스터', dmg: 23, cd: 0.45, range: 0.75, lanes: 0, color: '#6ee7ff',
     desc: '가장 가까운 적에게 탄을 빠르게 쏩니다.' },
   shotgun: { name: '샷건', dmg: 13, cd: 0.8, range: 0.5, lanes: 1, cap: 6, capSk: 1, color: '#ffc857',
     desc: '산탄을 세 갈래로 쏴 레인마다 하나씩 맞힙니다. 멀리는 닿지 않습니다.' },
@@ -588,7 +588,7 @@ const NEWSK = {
   bdance:   { name: '칼춤', d: (k) => `공격할 때마다 공격 속도 +${pc(BLD.bd * k)}% (최대 ${BLD.bdN}번 겹침). ${BLD.bdT}초 쉬면 풀림`, ap: (s, k) => { s.bdn = BLD.bd * k; } },
   longtip:  { name: '긴 칼끝', d: (k) => `선이 길어져 둘레의 적도 그 피해의 ${pc(BLD.tp * k)}%를 받음`, ap: (s, k) => { s.tip = BLD.tp * k; } },
   // 블래스터 (T82, 사용자 2026-12-25 리메이크): 탄막 / 기폭. 수치는 BL 한곳
-  hang:     { name: '멈춘 탄', d: (k) => `적이 없을 때 쏜 탄이 기지 앞에 멈춰 닿은 적을 맞힘 (최대 ${BL.hgN * k}발). 적을 쏠 때도 ${BL.hgE}발마다 하나씩 멈춤`, ap: (s, k) => { s.hang = BL.hgN * k; } },
+  hang:     { name: '멈춘 탄', d: (k) => `적이 없을 때 쏜 탄이 기지 앞에 멈춰 닿은 적에게 공격력의 ${pc(BL.hgM)}% (최대 ${BL.hgN * k}발). 적을 쏠 때도 ${BL.hgE}발마다 하나씩 멈춤`, ap: (s, k) => { s.hang = BL.hgN * k; } },
   spray:    { name: '난사', d: (k) => `${SPRAY_ON}초 동안 공격 속도 x${r1(BL.spray - BL.sprK * (3 - k))}로 쏟아붓고, ${SPRAY_RL}초 동안 재장전`, ap: (s, k) => { s.spray = BL.spray - BL.sprK * (3 - k); } },
   bltrain:  { name: '탄우', d: () => `재장전할 때마다 모든 멈춘 탄이 어느 레인이든 적에게 날아감 (기지에 가까운 적부터). 최소 ${BL.rnN}발, 한 발에 공격력의 ${pc(BL.hgM * BL.rnM)}%`, ap: (s) => { s.rain = BL.rnN; } },
   endless:  { name: '끝없는 탄띠', d: () => `탄띠 길이 x${r1(BL.endB)}` + (BL.endR < 1 ? `, 재장전 시간 -${pc(1 - BL.endR)}%` : '') + `. 난사 중에 처치하면 탄띠가 ${r1(BL.endT)}초어치 다시 참`, ap: (s) => { s.endT = BL.endT; s.beltM = BL.endB; s.rlM = BL.endR; } },
@@ -615,7 +615,7 @@ const NEWSK = {
   holdb:    { name: '지속 빔', d: (k) => `빔이 ${r1(LS.holdT * k)}초 남아 0.1초마다 공격력의 ${pc(LS.holdD)}% 피해`, ap: (s, k) => { s.holdT = LS.holdT * k; s.holdD = LS.holdD; } },
   lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞으면 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
   always:   { name: '상시 빔', d: () => `빔이 꺼지지 않음. 초당 피해는 보통 빔의 ${pc(LS.alw)}% (적중 효과는 0.5초에 한 번)`, ap: (s) => { s.always = 1; s.alwaysM = LS.alw; } },
-  overload: { name: '과부하', d: () => `지지는 적이 많을수록 빨리 달아올라 ${r1(LS.odT)}초 동안 빔이 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
+  overload: { name: '과부하', d: () => `적이 많을수록 빨리 달아올라 ${r1(LS.odT)}초 동안 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
   tilt:     { name: '기우는 빔', d: () => `자기 레인이 비면 빔이 옆 레인의 적에게 기욺`, ap: (s) => { s.tilt = 1; } },
   thickb:   { name: '굵어지는 빔', d: (k) => `빔이 뚫은 적 하나마다 뒤의 적에게 피해 +${r1(LS.tk * k * 100)}%`, ap: (s, k) => { s.thk = LS.tk * k; } },
   hotend:   { name: '열점', d: (k) => `쏠 때마다 빔 끝이 터져 빔에 안 맞은 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
