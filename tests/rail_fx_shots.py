@@ -1,4 +1,4 @@
-"""저격포 진화 연출 캡처: twin 이중 저격의 때(주 저격 → 이중 저격 → 점사, 2026-12-11), hop 과잉 살상의 꺾이는 탄, corner 조준 레이저의 부러지는 모서리 (T53c-그림).
+"""저격포 진화 연출 캡처: twin 이중 저격의 때(주 저격 → 이중 저격, 2026-12-11), hop 과잉 살상의 꺾이는 탄, corner 조준 레이저의 부러지는 모서리 (T53c-그림).
    시간을 늦춰(requestAnimationFrame·performance.now 배율) 찍고 한 장에 모은다.
    python tests/rail_fx_shots.py [테마,…] [twin,hop,corner] [rm] -> dist/railfx/<테마>_<이름>.png"""
 import asyncio, os, sys, pathlib
@@ -46,8 +46,8 @@ async def shoot(pg, name, n, gap):
     return fs
 CLR = "S.prep.rdy=0;S.wave.bq=[];S.wave.sT=-1;S.spawnAcc=0;S.crQ=0;S.pendingBoss=null;S.enemies=[];S.fx=[];"
 async def run(b, TH):
-    if 'twin' in WHAT:   # 이중 저격 + 점사: 주 저격 → 이중 저격 → 점사 (0.06배)
-        c, pg, errs = await setup(b, TH, "{burst:3,twinsn:3}")
+    if 'twin' in WHAT:   # 이중 저격: 주 저격 → 이중 저격 (0.06배)
+        c, pg, errs = await setup(b, TH, "{overkill:3,twinsn:3}")
         await pg.wait_for_timeout(4000)
         await wait(pg, "(()=>{const w=Core.S.slots[2];return w.aimT>0;})()")
         await pg.evaluate("__slow(0.06)")

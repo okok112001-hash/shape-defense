@@ -110,7 +110,7 @@ const BAL = {
 
 /* ---------- 무기 ---------- */
 const WEAPONS = {
-  blaster: { name: '블래스터', dmg: 18, cd: 0.45, range: 0.75, lanes: 0, color: '#6ee7ff',
+  blaster: { name: '블래스터', dmg: 23, cd: 0.45, range: 0.75, lanes: 0, color: '#6ee7ff',
     desc: '가장 가까운 적에게 탄을 빠르게 쏩니다.' },
   shotgun: { name: '샷건', dmg: 13, cd: 0.8, range: 0.5, lanes: 1, cap: 6, capSk: 1, color: '#ffc857',
     desc: '산탄을 세 갈래로 쏴 레인마다 하나씩 맞힙니다. 멀리는 닿지 않습니다.' },
@@ -421,11 +421,13 @@ const PF_N = 5, PF_SR = 90, PF_CR = 75, PF_MR = 140;
 const SG = { shTo: [0, 0.6, 1], shR: 15, shT: 6, shD: [0, 0.4, 0.8], kkCd: [0, 10, 8, 6], kk: 0.8, kkH: 40, kkL: 0.62, kkV: 760, kkA: 0.32, wrN: [0, 3, 2], wrX: 8, wrArm: 0.45,
   cs: 0.13, csN: 2, bt: 0.35, btR: 110, btP: 0.25, slug: 0.34, hr: 0.05, mine: 0.56, chain: 0.2, clay: 1.7, clR: 170, clA: 0.5, clT: 120, clArm: 0.5, slugSp: 640 };
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
-//   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. lens·lensN·lensW: 집광 랭크당 한 번 맞을 때마다 쌓이는 피해·최대 횟수·이어지는 시간(초)
-//   alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당). odCd·odT·odM: 과부하 간격·지속·피해 배수
+//   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당)
+//   T82i (사용자 2026-12-25). odE·odT·odM: 과부하가 다 차는 데 드는 '적 x 초'(적 하나를 지지면 odE 초, 여섯이면 그 1/6)·지속·피해 배수
+//   tiA·tiS·tiW: 기우는 빔이 기울 수 있는 각(라디안)·도는 빠르기(라디안/초)·기운 빔의 반폭. hlN·hl: 집광 구멍이 뚫릴 때까지 빔에 맞는 횟수·랭크당 피해. ht·htR: 열점 랭크당 피해·반경
 //   pr: 굴절 랭크당, 뚫은 적이 낸 갈래 하나 (T53c: 첫 적만 갈라지던 0.065 와 세기가 같게). mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
-//   T53c1b: tk: 굵어지는 빔 랭크당, 앞에서 뚫은 적 하나마다. dz·dzT: 눈부심 랭크당 둔화·시간(초). sc·scN·scR: 산란 랭크당 피해·조각 수·반경. gaN·ga·gaR: 모인 빛 몇 번째 발사마다·랭크당 갈래 피해 배수·모인 자리에서 터지는 반경
-const LS = { tk: 0.05, dz: 0.2, dzT: 1, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, lens: 0.007, lensN: 20, lensW: 1.5, alw: 0.74, odCd: 8, odT: 2.5, odM: 3.5,
+//   T53c1b: tk: 굵어지는 빔 랭크당, 앞에서 뚫은 적 하나마다. sc·scN·scR: 산란 랭크당 피해·조각 수·반경. gaN·ga·gaR: 모인 빛 몇 번째 발사마다·랭크당 갈래 피해 배수·모인 자리에서 터지는 반경
+const LS = { tk: 0.05, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, alw: 0.74, odE: 24, odT: 2.5, odM: 3.5,
+  tiA: 0.95, tiS: 3.2, tiW: 40, hlN: 15, hl: 1, ht: 0.32, htR: 90,
   pr: 0.019, mir: 0.11, rbM: 1.7 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. wlX·wlN·wlV: 중력 우물 '가운데에 모인 적'(무기와 가로 거리 wlX 안)·랭크당 최대 타격 수에 더 드는 수·그 적이 받는 펄스 피해 + (사용자 2026-12-11)
@@ -466,22 +468,21 @@ const TS = { lp: 0.04, wd: [2, 3], wdM: 0.15, wdT: 3, cg: 0.2, cgT: 2.5, sh: 0.8
 const LOOP_N = 6;   // 합선이 터지는 꼭짓점 수 (육각형)
 // 연속 사냥 (T9d, T10b): 한 발에 잡을 수 있는 적부터 노리고, 저격으로 처치하면 다음 대기 시간 -RL.stk x RL.stkF^(연속 처치 수). 처치하지 못하면 처음부터.
 //   다른 무기가 깎아 주는 팀이나 물량에서는 처치가 끝없이 이어져 줄어드는 폭을 이어질수록 작게 했다
-// 점사 (T9d): BURST_GAP 초 간격으로 같은 표적에게 더 쏜다
-const BURST_GAP = 0.18;
-// 이중 저격 (사용자 2026-12-11): 주 저격 TWIN_GAP 초 뒤에 따로 나간다 (점사가 있으면 주 저격 -> 이중 저격 -> 점사)
+// 이중 저격 (사용자 2026-12-11): 주 저격 TWIN_GAP 초 뒤에 따로 나간다
 const TWIN_GAP = 0.09;
 // 조준 레이저 (T9e): 표적을 고정해 죽을 때까지 노리고, 저격할 때마다 겹 +1 (최대 MARK_MAX). 고정한 적이 죽으면 다음 표적으로 옮겨 가며 겹 일부를 이어받는다 (T33k 에서 표식 이전을 합침)
-// 균열: 겹이 다 찬 고정 표적은 저격이 맞을 때마다 최대 체력의 RL.ckP (보스는 x BOSS_PCT)를 더 깎는다. 한 발에 공격력의 RL.ckY 배까지
+// 균열 (T82h): 겹이 다 찬 고정 표적은 저격 RL.ckN 발마다 모서리가 하나 부러지며 최대 체력의 RL.ckP (보스는 x BOSS_PCT)를 잃는다. 한 번에 공격력의 RL.ckY 배까지
 const MARK_MAX = 5;
-// 스나이퍼 나무 (T33k, 사용자와 정함 2026-12-10): 연쇄 처치 / 표적 / 겹쳐 쏘기 / 탐지. 수치는 여기 한곳 (측정은 tools/balance_log.md T33k)
-//   ok·okM: 과잉 살상 랭크당 넘어가는 횟수 1, 넘어가는 피해의 최소 (공격력 x okM x 랭크). ry: 증폭 전달 랭크당. stk·stkF: 연속 사냥 대기 감소와 이어질 때 배수
-//   mk: 조준 레이저 랭크당 겹당 저격 피해, mx: 고정한 적이 죽으면 다음 표적이 이어받는 겹 비율. mv·mvT: 표식 랭크당 겹당 받는 피해 +, 유지 시간. ckP·ckY: 균열
-//   bs0·bs: 점사 뒤 발 피해 (bs0 + bs x 랭크). tw: 이중 저격 랭크당 둘째 적 피해.
+// 스나이퍼 나무 (T33k, T82h 다시 짬 2026-12-25): 표적 = 강한 적 하나를 붙잡아 부순다 / 연쇄 처치 = 쓰러뜨린 힘을 다음 강한 적에게. 수치는 여기 한곳 (측정은 tools/balance_log.md T82h)
+//   ok·okM: 과잉 살상 랭크당 넘어가는 횟수 1, 넘어가는 피해의 최소 (공격력 x okM x 랭크). stk·stkF: 연속 사냥 대기 감소와 이어질 때 배수
+//   ry: 증폭 전달 랭크당, 쓰러진 적의 최대 체력 가운데 실려 넘어가는 몫 (보스는 x BOSS_PCT)
+//   mk: 조준 레이저 랭크당 겹당 저격 피해, mx: 고정한 적이 죽으면 다음 표적이 이어받는 겹 비율. mv·mvT: 표식 랭크당 겹당 받는 피해 +, 유지 시간. ckN·ckP·ckY: 균열 (위)
+//   wg·wgN·wgM·wgI: 쐐기탄 랭크당 한 단 파고들 때 피해, 다 파고들 때까지의 단, 한 적에 무기마다 쌓이는 쐐기 수, 파고드는 간격(초. 자주 때리는 무기 하나가 한순간에 다 밀어 넣지 않게)
+//   tw: 이중 저격 랭크당 둘째 적 피해. sb·sbT: 잠든 탄 랭크당 튀어나오는 피해, 쓰러진 뒤 튀어나오기까지(초)
 //   bcCd·bcT·bcR·bcF·bcC·bcD: 표지기 간격·유지·반경·표적보다 기지 쪽으로 박는 거리·랭크당 치명타 확률 +·랭크당 치명타 피해 +
 //     bcAll: 이 랭크부터는 확률을 더하지 않고 확정 치명타 (사용자 2026-12-10: 기본 치명타 확률이 깎이는 기구가 생겨도 100%). 그것만으로 몫이 차서 치명타 피해 + 는 0
-//   tr: 탄흔 랭크당 피해 (T53c1b)
-const RL = { tr: 0.03, okM: 0.2, ry: 0.6, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckP: 0.2, ckY: 0.5,
-  bs0: 0.1, bs: 0.05, tw: 0.15,
+const RL = { okM: 0.2, ry: 0.18, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.3, ckY: 3,
+  wg: 0.07, wgN: 3, wgM: 6, wgI: 0.2, tw: 0.15, sb: 0.45, sbT: 0.16,
   bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.3, bcAll: 3, bcD: 0 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
 //   큰 한 방의 최대 타격 수는 무기 최대 타격 수의 BIG_CAP 배 (st.capBig). 슬러그는 원래 제한이 없다
@@ -588,7 +589,7 @@ const NEWSK = {
   bdance:   { name: '칼춤', d: (k) => `공격할 때마다 공격 속도 +${pc(BLD.bd * k)}% (최대 ${BLD.bdN}번 겹침). ${BLD.bdT}초 쉬면 풀림`, ap: (s, k) => { s.bdn = BLD.bd * k; } },
   longtip:  { name: '긴 칼끝', d: (k) => `선이 길어져 둘레의 적도 그 피해의 ${pc(BLD.tp * k)}%를 받음`, ap: (s, k) => { s.tip = BLD.tp * k; } },
   // 블래스터 (T82, 사용자 2026-12-25 리메이크): 탄막 / 기폭. 수치는 BL 한곳
-  hang:     { name: '멈춘 탄', d: (k) => `적이 없을 때 쏜 탄이 기지 앞에 멈춰 닿은 적을 맞힘 (최대 ${BL.hgN * k}발). 적을 쏠 때도 ${BL.hgE}발마다 하나씩 멈춤`, ap: (s, k) => { s.hang = BL.hgN * k; } },
+  hang:     { name: '멈춘 탄', d: (k) => `적이 없을 때 쏜 탄이 기지 앞에 멈춰 닿은 적에게 공격력의 ${pc(BL.hgM)}% (최대 ${BL.hgN * k}발). 적을 쏠 때도 ${BL.hgE}발마다 하나씩 멈춤`, ap: (s, k) => { s.hang = BL.hgN * k; } },
   spray:    { name: '난사', d: (k) => `${SPRAY_ON}초 동안 공격 속도 x${r1(BL.spray - BL.sprK * (3 - k))}로 쏟아붓고, ${SPRAY_RL}초 동안 재장전`, ap: (s, k) => { s.spray = BL.spray - BL.sprK * (3 - k); } },
   bltrain:  { name: '탄우', d: () => `재장전할 때마다 모든 멈춘 탄이 어느 레인이든 적에게 날아감 (기지에 가까운 적부터). 최소 ${BL.rnN}발, 한 발에 공격력의 ${pc(BL.hgM * BL.rnM)}%`, ap: (s) => { s.rain = BL.rnN; } },
   endless:  { name: '끝없는 탄띠', d: () => `탄띠 길이 x${r1(BL.endB)}` + (BL.endR < 1 ? `, 재장전 시간 -${pc(1 - BL.endR)}%` : '') + `. 난사 중에 처치하면 탄띠가 ${r1(BL.endT)}초어치 다시 참`, ap: (s) => { s.endT = BL.endT; s.beltM = BL.endB; s.rlM = BL.endR; } },
@@ -613,11 +614,12 @@ const NEWSK = {
   bait:     { name: '미끼', d: (k) => `지뢰가 터지기 직전 둘레의 적을 끌어 모음. 남은 거리의 ${pc(SG.btP * k)}%만큼 당김`, ap: (s, k) => { s.bait = SG.btP * k; } },
   // 레이저 (T33g, 사용자와 정함 2026-12-09): 끈질긴 빛 / 프리즘. 수치는 LS 한곳
   holdb:    { name: '지속 빔', d: (k) => `빔이 ${r1(LS.holdT * k)}초 남아 0.1초마다 공격력의 ${pc(LS.holdD)}% 피해`, ap: (s, k) => { s.holdT = LS.holdT * k; s.holdD = LS.holdD; } },
-  lens:     { name: '집광', d: (k) => `같은 적을 계속 지지면 맞을 때마다 빔 피해 +${r1(LS.lens * k * 100)}% (최대 ${LS.lensN}번). 잠시 안 맞으면 처음부터`, ap: (s, k) => { s.focus = LS.lens * k; } },
+  lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞으면 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
   always:   { name: '상시 빔', d: () => `빔이 꺼지지 않음. 초당 피해는 보통 빔의 ${pc(LS.alw)}% (적중 효과는 0.5초에 한 번)`, ap: (s) => { s.always = 1; s.alwaysM = LS.alw; } },
-  overload: { name: '과부하', d: () => `${LS.odCd}초마다 ${r1(LS.odT)}초 동안 빔이 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
+  overload: { name: '과부하', d: () => `적이 많을수록 빨리 달아올라 ${r1(LS.odT)}초 동안 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
+  tilt:     { name: '기우는 빔', d: () => `자기 레인이 비면 빔이 옆 레인의 적에게 기욺`, ap: (s) => { s.tilt = 1; } },
   thickb:   { name: '굵어지는 빔', d: (k) => `빔이 뚫은 적 하나마다 뒤의 적에게 피해 +${r1(LS.tk * k * 100)}%`, ap: (s, k) => { s.thk = LS.tk * k; } },
-  dazzle:   { name: '눈부심', d: (k) => `빔에 맞은 적을 ${LS.dzT}초 동안 ${r1(LS.dz * k * 100)}% 둔화`, ap: (s, k) => { s.daz = LS.dz * k; } },
+  hotend:   { name: '열점', d: (k) => `쏠 때마다 빔 끝이 터져 빔에 안 맞은 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
   prismb:   { name: '굴절', d: (k) => `빔이 뚫은 적마다 양옆으로 갈라져 옆 레인의 적을 때림 (갈래마다 공격력의 ${pc(LS.pr * k)}%)`, ap: (s, k) => { s.prism = LS.pr * k; } },
   mirror:   { name: '궤도 거울', d: (k) => `쏠 때마다 거울이 적이 가장 많은 다른 레인에 빔을 내리꽂음 (공격력의 ${pc(LS.mir * k)}%)`, ap: (s, k) => { s.mir = LS.mir * k; } },
   rainbow:  { name: '무지개', d: () => `갈라진 빔이 또 갈라져 모든 레인을 덮음 (바깥 레인은 60%). 갈라진 빔과 거울 빔의 피해 x${r1(LS.rbM)}`, ap: (s) => { s.rainbow = 1; s.prism *= LS.rbM; s.mir *= LS.rbM; } },
@@ -663,14 +665,14 @@ const NEWSK = {
   linkb:    { name: '이어진 구체', d: (k) => `떠 있는 구체끼리 번개로 이어짐. 사이의 적에게 초당 공격력의 ${pc(TS.lk * k)}% 피해. 구체 유지 시간 +${TS.lkT}초`, ap: (s, k) => { s.lnk = TS.lk * k; s.ballT += TS.lkT; } },
   // 스나이퍼 (T33k): 연쇄 처치 / 표적. 수치는 RL 한곳
   overkill: { name: '과잉 살상', d: (k) => `처치하고 남은 피해가 다음으로 체력이 많은 적에게 넘어감 (최대 ${k}번, 적어도 공격력의 ${pc(RL.okM * k)}%)`, ap: (s, k) => { s.carry = k; s.carryMin = RL.okM * k; } },
-  relay:    { name: '증폭 전달', d: (k) => `넘어갈 때마다 넘어가는 피해 +${pc(RL.ry * k)}%`, ap: (s, k) => { s.carryAmp = RL.ry * k; } },
+  relay:    { name: '증폭 전달', d: (k) => `쓰러진 적의 최대 체력 ${pc(RL.ry * k)}%도 함께 넘어감 (보스 ${pc(RL.ry * k * BOSS_PCT)}%)`, ap: (s, k) => { s.carryAmp = RL.ry * k; } },
   streak:   { name: '연속 사냥', d: () => `한 발에 잡을 수 있는 적부터 노림. 처치하면 다음 저격 대기 -${pc(RL.stk)}% (이어서 처치할수록 덜 줄어듦)`, ap: (s) => { s.stk = RL.stk; s.stkF = RL.stkF; } },
-  trail:    { name: '탄흔', d: (k) => `탄이 지나간 길의 적도 저격 피해의 ${pc(RL.tr * k)}%를 받음`, ap: (s, k) => { s.trl = RL.tr * k; } },
+  sleepb:   { name: '잠든 탄', d: (k) => `저격에 버틴 적의 몸에 탄이 남음. 누가 쓰러뜨리든 튀어나와 체력이 가장 많은 적에게 공격력의 ${pc(RL.sb * k)}% 피해`, ap: (s, k) => { s.slb = RL.sb * k; } },
   laserm:   { name: '조준 레이저', d: (k) => `한 적을 고정해 쓰러질 때까지 노림. 저격할 때마다 겹이 쌓임. 겹마다 저격 피해 +${pc(RL.mk * k)}% (최대 ${MARK_MAX}겹). 쓰러지면 다음 적이 겹의 ${pc(RL.mx)}%를 이어받음`, ap: (s, k) => { s.mkD = RL.mk * k; s.mkXfer = RL.mx; } },
   markv:    { name: '표식', d: (k) => `고정한 적이 모든 무기에게 겹마다 받는 피해 +${pc(RL.mv * k)}%`, ap: (s, k) => { s.mkV = RL.mv * k; } },
-  crack:    { name: '균열', d: () => `겹이 다 찬 적은 저격에 맞을 때마다 최대 체력의 ${pc(RL.ckP)}%를 더 잃음 (한 발에 공격력의 ${pc(RL.ckY)}%까지). 쓰러지면 다음 적이 겹을 모두 이어받음`, ap: (s) => { s.crk = RL.ckP; s.crkY = RL.ckY; s.mkXfer = 1; } },
-  burst:    { name: '점사', d: (k) => `같은 적에게 한 발 더 (피해 ${pc(RL.bs0 + RL.bs * k)}%). 이미 쓰러졌으면 체력이 가장 많은 적에게`, ap: (s, k) => { s.bst = 1; s.bstD = RL.bs0 + RL.bs * k; } },
-  twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%)`, ap: (s, k) => { s.twin = RL.tw * k; } },
+  crack:    { name: '균열', d: () => `겹이 다 차면 저격 ${RL.ckN}발마다 모서리가 부러져 최대 체력의 ${pc(RL.ckP)}%를 잃음 (보스 ${pc(RL.ckP * BOSS_PCT)}%, 공격력의 ${pc(RL.ckY)}%까지). 쓰러지면 다음 적이 겹을 모두 이어받음`, ap: (s) => { s.crk = RL.ckP; s.crkY = RL.ckY; s.mkXfer = 1; } },
+  wedgeb:   { name: '쐐기탄', d: (k) => `저격탄이 박혀 쌓임 (최대 ${RL.wgM}개). 다른 무기가 때릴 때마다 파고들어 하나에 공격력의 ${pc(RL.wg * k)}% 피해 (${RL.wgN}번까지)`, ap: (s, k) => { s.wdg = RL.wg * k; } },
+  twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%). 남은 피해도 넘어감`, ap: (s, k) => { s.twin = RL.tw * k; } },
   beacon:   { name: '표지기', d: (k) => `${RL.bcCd}초마다 저격 표적 앞에 표지기를 박음 (${RL.bcT}초). 둘레의 적은 모든 무기에게 ${k >= RL.bcAll ? '받는 공격이 모두 치명타' : `받는 치명타 확률 +${pc(RL.bcC * k)}%p`}${RL.bcD ? `, 치명타 피해 +${pc(RL.bcD * k)}%p` : ''}`, ap: (s, k) => { s.bcC = RL.bcC * k; s.bcD = RL.bcD * k; s.bcA = k >= RL.bcAll ? 1 : 0; } },
   // 애시드 (T33l): 녹아내림 / 살아 있는 산. 수치는 AC 한곳
   strongac: { name: '강한 산', d: (k) => `부식 겹마다 받는 피해 +${pc(AC.sa * k)}%p (원래 ${pc(CORR.k)}%)`, ap: (s, k) => { s.aVuln += AC.sa * k; } },
@@ -718,7 +720,7 @@ const SKILLS0 = {
             LINE('기폭', [SN('stick', 3), SN('uboom', 3), SN('oldshard', 1, 3, { alt: 'bB' }), SN('pfmove', 1, 3, { par: 'uboom', alt: 'bB' }), SN('deepst', 3, 1, { par: 'stick' }), SN('backbl', 2, 1, { par: 'stick' })])],
   shotgun: [LINE('강타', [SN('slugb', 3), SN('shove', 2), SN('homer', 1, 3), SN('clash', 3, 1, { par: 'slugb' }), SN('kickup', 3, 1, SIDE)]),
             LINE('함정', [SN('mineb', 3), SN('wreckm', 2), SN('chainm', 3), SN('clay', 1, 3, { par: 'wreckm' }), SN('bait', 3, 1, { par: 'mineb' })])],
-  laser:   [LINE('끈질긴 빛', [SN('holdb', 3), SN('always', 1, 3), SN('overload', 1, 3), SN('lens', 2, 1, { par: 'holdb' }), SN('thickb', 3, 1, SIDE), SN('dazzle', 2)]),
+  laser:   [LINE('끈질긴 빛', [SN('holdb', 3), SN('always', 1, 3), SN('overload', 1, 3, { alt: 'lA' }), SN('tilt', 1, 3, { par: 'always', alt: 'lA' }), SN('lens', 2, 1, { par: 'holdb' }), SN('thickb', 3, 1, SIDE), SN('hotend', 2)]),
             LINE('프리즘', [SN('prismb', 3), SN('mirror', 2), SN('rainbow', 1, 3), SN('scatter', 3, 1, { par: 'prismb' }), SN('gather', 3, 1, { par: 'prismb' })])],
   pulse:   [LINE('특이점', [SN('fieldb', 3), SN('well', 2), SN('collapse', 1, 3, { alt: 'pG' }), SN('antigrav', 1, 3, { par: 'well', alt: 'pG' }), SN('bhole', 3, 1, { par: 'fieldb' }), SN('rback', 2, 1, { par: 'fieldb' })]),
             LINE('보루', [SN('buffer', 3), SN('guard', 2), SN('timewarp', 1, 3), SN('parry', 3, 1, { par: 'buffer' }), SN('fwall', 2)])],
@@ -726,8 +728,8 @@ const SKILLS0 = {
             LINE('땅울림', [SN('crackb', 3), SN('aftersh', 2), SN('bigquake', 1, 3, { alt: 'mB' }), SN('delayf', 1, 3, { par: 'aftersh', alt: 'mB' }), SN('pillar', 3, 1, { par: 'crackb' }), SN('linkck', 3, 1, { par: 'crackb' })])],
   tesla:   [LINE('갈래 번개', [SN('loop', 3), SN('widen', 2), SN('cage', 1, 3, { alt: 'tB' }), SN('shortc', 1, 3, { par: 'widen', alt: 'tB' }), SN('snapc', 3, 1, { par: 'loop' }), SN('arcb', 3, 1, SIDE)]),
             LINE('떠돌이 번개', [SN('ballb', 3), SN('eat', 3), SN('dive', 1, 3, { alt: 'tA' }), SN('twinball', 1, 3, { par: 'eat', alt: 'tA' }), SN('spark', 2, 1, { par: 'ballb' }), SN('linkb', 3, 1, { par: 'ballb' })])],
-  rail:    [LINE('표적', [SN('laserm', 3), SN('markv', 2), SN('crack', 1, 3), SN('burst', 3, 1, SIDE), SN('beacon', 3, 1, SIDE)]),
-            LINE('연쇄 처치', [SN('overkill', 3), SN('relay', 2), SN('streak', 1, 3), SN('twinsn', 3, 1, SIDE), SN('trail', 3, 1, SIDE)])],
+  rail:    [LINE('표적', [SN('laserm', 3), SN('markv', 2), SN('crack', 1, 3), SN('wedgeb', 3, 1, SIDE), SN('beacon', 3, 1, SIDE)]),
+            LINE('연쇄 처치', [SN('overkill', 3), SN('relay', 2), SN('streak', 1, 3), SN('twinsn', 3, 1, { par: 'overkill' }), SN('sleepb', 3, 1, { par: 'overkill' })])],
   acid:    [LINE('녹아내림', [SN('strongac', 3), SN('dsvb', 2), SN('wangsu', 1, 3), SN('expose', 3, 1, SIDE), SN('vital', 2)]),
             LINE('살아 있는 산', [SN('blob', 3), SN('breed', 2), SN('kingb', 1, 3), SN('blobpop', 3, 1, { par: 'blob' }), SN('stickac', 3, 1, SIDE)])],
   blade:   [LINE('발도', [SN('iai', 3), SN('halve', 2), SN('onestroke', 1, 3, { alt: 'kB' }), SN('shift', 1, 3, { par: 'halve', alt: 'kB' }), SN('recut', 3, 1, { par: 'iai' }), SN('afterim', 3, 1, SIDE)]),
@@ -810,7 +812,7 @@ function formFix(w) {
   w.form = pt[1] > pt[0] ? 1 : 0; w.lv += CFG.maxLv; w.hi = w.lv; w.skp = SK_TOTAL; w.sk = {}; dirty(w);
 }
 // 리메이크로 빠진 노드 → 그 자리를 이은 노드 (T82). 찍은 랭크를 옮기고, 넘치는 랭크는 포인트로 돌아온다
-const SK_MOVE = { gatling: 'hang', heatw: 'bltrain', pfspread: 'uboom', twoshot: 'shove', pointbl: 'kickup', quickm: 'wreckm', rainb: 'scud', puddle: 'dump', novab: 'bhole', echo: 'rback', ripple: 'parry', rwmulti: 'fwall' };
+const SK_MOVE = { gatling: 'hang', heatw: 'bltrain', pfspread: 'uboom', twoshot: 'shove', pointbl: 'kickup', quickm: 'wreckm', rainb: 'scud', puddle: 'dump', novab: 'bhole', echo: 'rback', ripple: 'parry', rwmulti: 'fwall', burst: 'wedgeb', trail: 'sleepb', dazzle: 'hotend' };
 // 못 읽는 스킬 저장(예전 줄 배열, 없는 노드 id, 다른 형태의 노드, 앞 노드가 바뀌어 이제는 열리지 않은 노드 T82e)은 버린다 (포인트는 돌아온다)
 function skClean(w) {
   if (!w || w.kind !== 'w' || !w.sk) return;
@@ -1086,6 +1088,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.augs.some(gone)) { w.augs = w.augs.map(a => gone(a) ? null : a); dirty(w); }
   if (!S.ev) { S.ev = 1; for (const w of S.slots.concat(S.inv)) formFix(w); }   // T53c 앞의 저장
   for (const w of S.slots.concat(S.inv)) skClean(w);   // T33a: 스킬 저장이 노드 id 로 바뀜
+  for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.oc > 1) w.oc = Math.min(0.99, w.oc / 8);   // T82i 앞의 저장: 과부하의 8초 주기 → 달아오른 정도 0~1
   { const pg = (p) => p && !PARTS[p.id];   // T33c: 없어진 파츠(증강으로 옮긴 단순 수치 파츠)는 버린다
     for (const w of S.slots.concat(S.inv, [S.base])) if (w && w.parts && w.parts.some(pg)) { w.parts = w.parts.map(p => pg(p) ? null : p); if (w === S.base) w._s = null; else dirty(w); }
     for (let i = 0; i < S.inv.length; i++) if (S.inv[i] && S.inv[i].kind === 'p' && pg(S.inv[i])) S.inv[i] = null; }
@@ -1191,19 +1194,19 @@ function blankStats(lanes, chain) {
     hunt: 0, linkD: 0, heat: 0, crowd: 0, lone: 0, grp: 0,   // T33c 새 파츠: 사냥 본능, 연결 증폭, 전투 열기, 난전, 각개 격파
     // 블래스터 스킬 (T82): 멈춘 탄, 난사, 탄우, 끝없는 탄띠, 마지막 탄띠, 예광탄 / 점착탄, 유폭, 묵은 파편, 파편 이동, 깊이 박힘, 후폭풍
     hang: 0, spray: 0, rain: 0, beltM: 0, rlM: 0, endT: 0, pk: 0.55, pf: 0, pfC: 0, pfSp: 0, pfCh: 0, pfOld: 0, pfMv: 0, pfBk: 0,
-    trc: 0, lbN: 0, lbX: 0, deep: 0, clash: 0, bait: 0, thk: 0, daz: 0, sct: 0, gth: 0, tn: 0, tnN: 0, dud: 0, pil: 0, trl: 0, pop: 0,   // T53c1b 의 곁가지
+    trc: 0, lbN: 0, lbX: 0, deep: 0, clash: 0, bait: 0, thk: 0, hotE: 0, sct: 0, gth: 0, tn: 0, tnN: 0, dud: 0, pil: 0, trl: 0, pop: 0,   // T53c1b 의 곁가지
     // 샷건 스킬: 슬러그 / 지뢰
     shv: 0, shvD: 0, kkCd: 0, wrN: 0, slugKn: 0, slugEvery: 0, hr: 0, clay: 0, mine: 0, mineMax: 0, mineCd: 0, mineChain: 0,
     // 레이저 스킬: 지속 빔 / 프리즘
-    holdT: 0, holdD: 0, focus: 0, always: 0, alwaysM: 0, od: 0, prism: 0, prismUp: 0, mir: 0, rainbow: 0,
+    holdT: 0, holdD: 0, hole: 0, always: 0, alwaysM: 0, od: 0, tilt: 0, prism: 0, prismUp: 0, mir: 0, rainbow: 0,
     // 펄스 스킬: 역장, 검은 구멍(시간), 되울림(피해, 끌어당김) / 받아치기, 앞선 막(머무는 시간)
     fld: 0, fldDps: 0, well: 0, cl: 0, ag: 0, bh: 0, rb: 0, rbP: 0, py: 0, fw: 0,
     // 캐논 스킬 (T33i, T82e): 핵탄두 (액티브), 충격파, 임계 질량, 낙진 / 균열탄, 여진, 대지진, 지연 신관, 이어진 금
     nuke: 0, nukeR: 0, nkCd: 0, nkB: 0, nShock: 0, nShockKn: 0, cm: 0, fo: 0, ck: 0, as: 0, eq: 0, dl: 0, lk: 0, lkT: 0,
     // 스파크 스킬 (T82b): 닫힌 회로, 번지는 회로(더 잇는 적), 전기 우리, 합선, 끊긴 회로, 전류 사슬 / 구전, 받아먹기, 내리꽂기, 쌍구전, 잔가지 번개, 이어진 구체
     loop: 0, wid: 0, cage: 0, sho: 0, snap: 0, arc: 0, arcT: 0, ball: 0, ballR: 0, ballT: 0, eat: 0, dvB: 0, ballTwin: 0, spark: 0, lnk: 0, stkF: 0,
-    // 스나이퍼 스킬 (T33k): 과잉 살상(carry), 증폭 전달, 연속 사냥(stk) / 조준 레이저(mkD, 이어받기 mkXfer), 표식(mkV), 균열(crk, crkY) / 점사(bst 더 쏘는 발 수, bstD 뒤 발 피해), 이중 저격(twin) / 표지기(bcC, bcD)
-    carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, mkV: 0, crk: 0, crkY: 0, bst: 0, bstD: 0, bcC: 0, bcD: 0, bcA: 0,
+    // 스나이퍼 스킬 (T33k): 과잉 살상(carry), 증폭 전달, 연속 사냥(stk) / 조준 레이저(mkD, 이어받기 mkXfer), 표식(mkV), 균열(crk, crkY), 쐐기탄(wdg) / 이중 저격(twin), 잠든 탄(slb) / 표지기(bcC, bcD)
+    carryMin: 0, carryAmp: 0, stk: 0, mkD: 0, mkXfer: 0, mkV: 0, crk: 0, crkY: 0, wdg: 0, slb: 0, bcC: 0, bcD: 0, bcA: 0,
     // 애시드 스킬 (T33l): 용해, 왕수 / 약점 노출, 급소
     dsv: 0, ws: 0, xp: 0, vt: 0, blob: 0, breed: 0, king: 0,
     // 칼 스킬 (T77): 기 모으기(피해 배수), 일도양단, 한붓 베기, 어긋나기, 되베기, 잔상 / 연참(베는 수), 그림자 칼, 난도질, 벌어지는 상처, 칼춤, 긴 칼끝
@@ -2224,8 +2227,8 @@ MC_NEW.smith = function (rg) {
 };
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
-const FORM_RT = ['dr', 'mk', 'mkN', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'dkc', 'dkQ', 'dkT', 'rods', 'rdW', 'sc', 'gaT', 'evA', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT'];
+const FORM_RT = ['dr', 'mk', 'mkN', 'ckC', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'dkc', 'dkQ', 'dkT', 'rods', 'rdW', 'sc', 'gaT', 'evA', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -2704,7 +2707,7 @@ function spawn(type, lane, x, y) {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
     r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * (d.boss ? BAL.bossG : BAL.goldMul(tD())),
     boss: !!d.boss, born: S.t, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corH: 0, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
-    fcB: null, fcN: 0, fcT: 0,   // 스킬: 초점 누적
+    hlN: 0, hol: 0,   // 집광 (T82i): 빔에 맞은 횟수, 구멍이 뚫림
   };
   e.x = Math.max(e.r * 0.7, Math.min(W - e.r * 0.7, e.x));
   S.enemies.push(e);
@@ -3009,6 +3012,7 @@ function kill(e, st) {
   if (st && st.w) st.w.kills = (st.w.kills || 0) + 1;
   if (st && st.endT && st.w && st.w.bl != null && !st.w.rl) st.w.bl = Math.min(beltOf(st), st.w.bl + st.endT);   // 끝없는 탄띠 (T33e)
   if (e.pf > 0 && e.pfS && (e.pfS.pfMv || e.pfS.pfOld)) { if (e.pfS.pfMv) pfMove(e); else pfBoom(e, 1); }   // 파편 이동 (T33e), 묵은 파편: 쓰러지며 터짐 (T82)
+  if (e.slp && e.slp.length) wakeOn(e);      // 잠든 탄 (T82h)
   if (S.dvN > 0) eatKill(e);                  // 받아먹기 (T82b): 먹는 구체가 떠 있을 때만
   if (st && st.evp && st.w && !ghW(st)) evapOn(e, st);   // 증발 (스콜, T82f)
   if (st && st.hunt && st.w) { const w = st.w; w.hnN = Math.min(HUNT.n, (w.hnT > S.t ? w.hnN || 0 : 0) + 1); w.hnT = S.t + HUNT.t; }   // 사냥 본능 (T33c): 겹마다 시간은 함께 새로
@@ -3092,7 +3096,7 @@ function ghostHeal(e, amt) {
 //   같은 출처가 다시 맞히면 더하지 않고 시간만 새로 (세기는 센 값). 다른 출처끼리는 모두 겹친다: 둔화는 남는 몫끼리 곱함(100% 에 안 닿음),
 //   화상·취약은 더함, 기절·얼림은 남은 시간을 더함(앞 기록부터 차례로 흐름). 누적 제어 내성(CC)은 그대로.
 //   e.slowPct·slowT·burnT·burnDps·vulnPct·vulnT·stunT·ice 는 합친 값(화면·검사용)
-const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, wave: 21, daz: 22, clap: 25, wd: 26 };
+const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, wave: 21, clap: 25, wd: 26 };
 const srcK = (st, s) => ((st && st.w ? S.slots.indexOf(st.w) : -1) + 1) * 32 + (s || 0);
 function slowOn(e, st, s, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (완충막: 풀려 가는 둔화)
   if (S.ch) p *= chRes();   // 저항 (도전 웨이브)
@@ -3252,6 +3256,7 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   const ex = e.x, ey = e.y;
   if (st.smag) smagHit(e, st);
   if (e.hp <= 0) kill(e, st);
+  else if (e.wdg && e.wdg.length) wedgeHit(e, st);   // 쐐기탄 (T82h)
   if (crit && e.pf > 0 && !e.dead && e.pfS && e.pfS.deep && !(S.t - e.dpT < e.pfS.deep)) { e.dpT = S.t; pfAdd(e, e.pfS, 1); }   // 깊이 박힘 (T82): 어느 무기든 치명타면 파편이 하나 더. 간격이 있어 끝없이 돌지 않는다
   if (st.splash && !noSplash && !noFx) {
     const R = 62 * (1 + st.areaPct);
@@ -3270,13 +3275,56 @@ function capPick(list, n) { if (!(list.length > n)) return false; list.sort(byNe
 function grpM(st, n) { return st && st.grp ? 1 + st.grp * Math.min(n, GRP.n) : 1; }
 // 빔이 멈춰 보이는 높이: 잘라 냈으면 마지막(가장 위) 적의 몸 안쪽, 아니면 null
 const capTop = (list) => { const e = list[list.length - 1]; return e.y - e.r * 0.3; };
-// 레인 k 의 빔(지속 빔, 상시 빔)이 지금 멈추는 높이 (화면용). 제한에 걸리지 않으면 null
-function beamStop(k, st, cap) {
+// 레이저 빔이 닿는 적 (T82i): 받침 x 에서 a 라디안 기운 빔 (0 = 곧은 빔, 레인 하나를 다 덮음)
+function beamList(x, a, st) {
+  const L = [], rc = oneLane(st);
+  if (!a) { for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (inReach(e, x, rc)) L.push(e); } return L; }
+  const c = Math.cos(a), s = Math.sin(a);
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && H - e.y <= st.range * H + e.r && Math.abs((e.x - x) * c - (H - e.y) * s) <= LS.tiW + e.r * 0.4) L.push(e); }
+  return L;
+}
+// 빔의 최대 타격 수: capPick 과 같되 구멍이 뚫린 적 (집광)은 세지 않고 지나간다
+function beamCap(L, n, st) {
+  if (!st.hole) return capPick(L, n);
+  let c = 0; for (const e of L) if (!e.hol) c++;
+  if (!(c > n)) return false;
+  L.sort(byNear); let i = 0; for (c = 0; c < n; i++) if (!L[i].hol) c++;
+  L.length = i; return true;
+}
+// 집광: 빔에 LS.hlN 번 맞은 적에게 구멍이 뚫린다 (적마다 한 번, 보급 상자와 망령 블록과 이어진 레이저는 빼고)
+function holeOn(e, st) {
+  if (!st.hole || e.hol || e.dead || e.cr || ghW(st) || (e.hlN = (e.hlN || 0) + 1) < LS.hlN) return;
+  e.hol = 1; fx({ k: 'lhol', d: 0.35, x: e.x, y: e.y, r: e.r, c: st.color, sd: rnd() }); snd('boom');
+  hit(e, st.dmg * st.hole, st, true);
+}
+// 열점: 쏠 때 빔이 멈춘 끝 (안 멈췄으면 사거리 끝)이 터져, 빔이 못 닿은 둘레의 적에게
+function hotGo(x, y, L, st) {
+  fx({ k: 'hotp', d: 0.32, x, y, r: LS.htR, c: st.color, sd: rnd() });
+  const Q = [];
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - x, e.y - y, LS.htR + e.r * 0.5) && L.indexOf(e) < 0) Q.push(e); }
+  capPick(Q, st.cap); const g = grpM(st, Q.length);
+  for (const e of Q) hit(e, st.dmg * st.hotE * g, st, true);
+}
+// 기우는 빔: 쏠 수 있는 레인이 비면 바로 옆 레인의 기지에 가장 가까운 적 쪽으로 돌고, 적이 오면 곧게 돌아온다. w.tl = 지금 기운 각
+function tiltStep(w, slot, st, dt) {
+  let to = 0;
+  if (!nearest((slot + 0.5) * LW, st)) {
+    const x = (slot + 0.5) * LW; let b = null;
+    for (let i = 0, n = S.enemies.length; i < n; i++) {
+      const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0 || H - e.y > st.range * H + e.r || (b && b.y >= e.y)) continue;
+      const j = Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW))); if (Math.abs(j - slot) === st.lanes + 1) b = e;
+    }
+    if (b) to = Math.max(-LS.tiA, Math.min(LS.tiA, Math.atan2(b.x - x, H - b.y)));   // 기지에 다 온 적은 끝까지 기울면 빔의 폭에 든다
+  }
+  const a = w.tl || 0, m = LS.tiS * dt; w.tl = Math.abs(to - a) <= m ? to : a + Math.sign(to - a) * m;
+}
+const tiltOf = (w, st) => (st.tilt && w.tl) || 0;
+// 레인 k 의 빔(지속 빔, 상시 빔)이 지금 멈추는 높이 (화면용). 제한에 걸리지 않으면 null. a: 기운 각
+function beamStop(k, st, cap, a) {
   cap = cap || st.cap;
   if (!(cap < CAP_NONE)) return null;
-  const wx = (k + 0.5) * LW, list = [], rc = oneLane(st);   // k: 빔이 나가는 레인 (측면 포신이면 노린 레인)
-  for (const e of S.enemies) if (inReach(e, wx, rc)) list.push(e);
-  return capPick(list, cap) ? capTop(list) : null;
+  const list = beamList((k + 0.5) * LW, a || 0, st);   // k: 빔이 나가는 레인 (측면 포신이면 노린 레인)
+  return beamCap(list, cap, st) ? capTop(list) : null;
 }
 // n: 최대 타격 수 (캐논 폭발. 지뢰는 제한 없음)
 function explode(x, y, R, dmg, st, n) {
@@ -3624,9 +3672,8 @@ function laserLane(slot, st) {
 // 레이저가 지금 쏠 적이 있는지 (화면용: 적이 없으면 충전 빛을 모으지 않는다)
 function laserAim(slot) {
   const w = S.slots[slot]; if (!w) return false;
-  const st = stats(w), lx = (laserLane(slot, st) + 0.5) * LW, rc = oneLane(st);
-  for (const e of S.enemies) if (inReach(e, lx, rc)) return true;
-  return false;
+  const st = stats(w);
+  return beamList((laserLane(slot, st) + 0.5) * LW, tiltOf(w, st), st).length > 0;
 }
 // 작은 폭발: 쌍포탑 (맞은 적은 이미 맞았으므로 빼고)
 function miniBoom(x, y, R, dmg, st, skip) {
@@ -3679,15 +3726,14 @@ function fire(w, slot, st) {
       return true;
     }
     case 'laser': {
-      const lj = laserLane(slot, st), lx = (lj + 0.5) * LW, rc = oneLane(st);   // 측면 포신: 노린 레인 하나만
-      const list = [];
-      for (const e of S.enemies) if (inReach(e, lx, rc)) list.push(e);
+      const lj = laserLane(slot, st), lx = (lj + 0.5) * LW, a = tiltOf(w, st), list = beamList(lx, a, st);   // 측면 포신: 노린 레인 하나만. a: 기우는 빔
       if (!list.length) return false;
       w.n++;
-      const cut = capPick(list, st.cap), g = grpM(st, list.length);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
-      const ty = st.thk ? thickY(list) : null;
-      list.forEach((e, i) => { hit(e, st.dmg * g * lensM(e, st) * (1 + st.thk * i), st); beamOn(e, st); });
-      fx({ k: 'beam', tk: ty, d: 0.16, x: lx, y0: cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H, y1: H, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0 });   // h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
+      const cut = beamCap(list, st.cap, st), g = grpM(st, list.length);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
+      const ty = st.thk ? thickY(list) : null, top = cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H;
+      list.forEach((e, i) => { hit(e, st.dmg * g * (1 + st.thk * i), st); holeOn(e, st); });
+      fx({ k: 'beam', tk: ty, d: 0.16, x: lx, y0: top, y1: H, a, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0 });   // h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
+      if (st.hotE) hotGo(lx + Math.tan(a) * (H - top), top, list, st);
       if (st.sct) scSeen.clear();
       if (st.prism && st.gth && w.n % LS.gaN === 0) prismGather(lj, st, list);   // 모인 빛 (T53c1b): 이번 갈래는 모두 한 적에게
       else if (st.prism) for (const e of list) prismSplit(w, lj, st, e, 1);   // 뚫은 적마다 갈라진다 (T53c, 사용자 2026-12-22: 자기 레인에 적이 쌓일수록 옆 레인으로 많이 퍼짐)
@@ -4609,7 +4655,7 @@ function prismSplit(w, slot, st, first, m) {
       const pl = [];
       for (const e of S.enemies) if (!e.dead && e.y < first.y && e.y < bend + 20 && inReach(e, cx, one)) pl.push(e);
       const cut = capPick(pl, st.cap), g = grpM(st, pl.length);       // 갈라진 빔 하나도 최대 타격 수까지
-      for (const e of pl) { hit(e, base * mul * g, st); beamOn(e, st); if (st.sct) scatterAt(e, st); }
+      for (const e of pl) { hit(e, base * mul * g, st); if (st.sct) scatterAt(e, st); }
       fx({ k: 'dbeam', d: 0.2, x0: px, y0: py, xb: cx, yb: bend, x1: cx, y1: cut ? Math.min(bend - 4, Math.max(top, capTop(pl))) : top, ab: cut ? 1 : 0, c: st.color, rb: st.rainbow ? (side < 0 ? d : d + 4) : 0 });
       px = cx; py = bend - (step - rise);    // 다음 가지는 이 레인 줄기에서 조금 위로 올라간 자리에서 갈라진다
     }
@@ -4636,8 +4682,8 @@ function prismGather(slot, st, list) {
   const x = t.x, y = t.y, d = st.dmg * (st.prism + st.prismUp) * m * list.length * st.gth, L = [];
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (e !== t && !e.dead && e.y + e.r > 0 && within(e.x - x, e.y - y, LS.gaR + e.r * 0.5)) L.push(e); }
   capPick(L, st.capBig - 1); const g = grpM(st, L.length + 1);
-  hit(t, d * g, st); beamOn(t, st);
-  for (const e of L) { hit(e, d * g, st, true); beamOn(e, st); }
+  hit(t, d * g, st);
+  for (const e of L) hit(e, d * g, st, true);
   if (st.sct) scatterAt(t, st);
 }
 // 굵어지는 빔 (T53c1b): 맞는 적을 기지에 가까운 순서로 놓고 (i 번째 뒤의 적일수록 더 아픔) 굵어지는 높이들을 돌려준다 (화면용)
@@ -4653,18 +4699,11 @@ function mirrorBeam(slot, st) {
   ol.sort((a, b) => a.y - b.y);
   if (ol.length > st.cap) ol.length = st.cap;
   const g = grpM(st, ol.length);
-  for (const e of ol) { hit(e, st.dmg * st.mir * g, st); beamOn(e, st); }
+  for (const e of ol) hit(e, st.dmg * st.mir * g, st);
   fx({ k: 'beam', d: 0.24, x: cx, y0: 20, y1: Math.min(H, ol[ol.length - 1].y + 6), w: 12, c: st.color, sky: 1, rb: st.rainbow ? 1 : 0, xs: (slot + 0.5) * LW });   // sky: 위에서 내리꽂는 거울 빔 (화면은 위의 거울판, xs 는 빛이 건너오는 쏜 레인)
 }
-// 과부하 (T33g): 상시 빔이 굵고 강한 동안 (주기 LS.odCd 초 중 마지막 LS.odT 초. 화면도 이것을 씀)
-function odOn(w, st) { return !!(st && st.od && st.always && w.oc != null && w.oc >= LS.odCd - LS.odT); }
-// 집광 (T33g): 이 무기의 빔(본 빔, 지속 빔, 상시 빔)에 맞을 때마다 그 적이 받는 빔 피해가 쌓인다 (LS.lensW 초 안 맞으면 처음부터)
-function lensM(e, st) { return st.focus ? 1 + st.focus * focusN(e, st.w) : 1; }
-// 빔이 맞힌 적: 눈부심 (T53c1b). 본 빔, 갈라진 빔, 거울 빔, 상시 빔의 적중 효과 때
-function beamOn(e, st) {
-  if (e.dead || e.cr || ghW(st)) return;
-  if (st.daz) { slowOn(e, st, SX.daz, st.daz * bcc(e), LS.dzT); e.dzT = S.t; }   // dzT: 화면용
-}
+// 과부하: 상시 빔이 굵고 강한 동안. w.oc = 달아오른 정도 0~1, w.odL = 남은 시간 (화면도 이것을 씀)
+function odOn(w, st) { return !!(st && st.od && st.always && w.odL > 0); }
 // 받아치기 (T82c, 사용자 2026-12-25): 막에 적이 PL.pyN 마리 들어오면 (bulwarkTick) 막이 고리가 되어 파동 범위에서 전장 위로 퍼져 나간다.
 //   앞선 막: 고리가 전장 가운데 (p.rs) 에 st.fw 초 멈춰 둘째 막이 되었다가 마저 퍼져 나간다. 멈춘 고리는 무기마다 하나 (새 고리가 오면 앞의 것은 다시 떠남).
 //   고리 하나는 적 하나를 한 번만 때리고, 충격은 무기 둘레의 막에서만 쌓인다 (앞선 막을 넘는 것은 안 셈)
@@ -4760,27 +4799,18 @@ function bholeTick(p, dt) {
 
 // 스나이퍼 조준: 표적과 시간은 무기에 저장한다 (표적은 저장 데이터에 들어가지 않게 숨김 속성으로)
 const RAIL_AIM = 0.25;
-// 저격 하나(조준 + 점사)에 드는 시간의 배수: 발사 간격이 그보다 짧아지면(사신의 서약 등) 간격 안에 다 쏘도록 함께 짧아진다. w.spd = 지금 대기 시간이 줄어드는 속도(이음 등)
-const aimK = (w, st) => Math.min(1, 0.9 * st.cd / (w.spd || 1) / (RAIL_AIM + Math.max((st.bst || 0) * BURST_GAP, st.twin ? TWIN_GAP : 0)));
+// 저격 하나(조준 + 이중 저격)에 드는 시간의 배수: 발사 간격이 그보다 짧아지면(사신의 서약 등) 간격 안에 다 쏘도록 함께 짧아진다. w.spd = 지금 대기 시간이 줄어드는 속도(이음 등)
+const aimK = (w, st) => Math.min(1, 0.9 * st.cd / (w.spd || 1) / (RAIL_AIM + (st.twin ? TWIN_GAP : 0)));
 function setAim(w, t, wx, wy, st) {
   const d = w.aimT = RAIL_AIM * aimK(w, st);
   Object.defineProperty(w, 'aim', { value: t, writable: true, configurable: true, enumerable: false });
   const f = fx({ k: 'aim', d, x0: wx, y0: wy, x1: t.x, y1: t.y, c: st.color });
   Object.defineProperty(w, 'aimFx', { value: f, writable: true, configurable: true, enumerable: false });
 }
-// 저격 한 발 (주 표적, 이중 저격, 점사의 뒤 발): 관통 저격, 저격선, 피해, 과잉 살상. bu: 점사 무기의 발 (화면: 총구 불꽃, 탄피)
-function snipe(w, wx, wy, t, mul, main, st, pool, used, bu, tw) {
+// 저격 한 발 (주 표적, 이중 저격): 관통 저격, 저격선, 피해, 균열·쐐기탄, 과잉 살상, 잠든 탄. tw: 이중 저격의 발
+function snipe(w, wx, wy, t, mul, st, pool, used, tw) {
   const tx = t.x, ty = t.y, dx = tx - wx, dy = ty - wy, len = Math.hypot(dx, dy) || 1;
   let ex = tx, ey = ty;
-  if (st.trl) {                          // 탄흔 (T53c1b): 총구에서 표적까지 탄이 지나간 길의 적
-    const ux = dx / len, uy = dy / len;
-    for (let i = 0, n = S.enemies.length; i < n; i++) {
-      const o = S.enemies[i]; if (o === t || o.dead || o.y + o.r <= 0) continue;
-      const ox = o.x - wx, oy = o.y - wy, pr = ox * ux + oy * uy;
-      if (pr > 0 && pr < len && Math.abs(ox * uy - oy * ux) <= o.r + 5) hit(o, st.dmg * mul * st.trl, st, true);
-    }
-    fx({ k: 'trl', d: 0.7, x0: wx, y0: wy, x1: tx, y1: ty, c: st.color, sd: rnd() });
-  }
   if (st.pierce > 0) {                   // 관통 탄심 (T33c): 표적 뒤 일직선상의 가까운 적부터 pierce 명, 관통할 때마다 x pk
     const ux = dx / len, uy = dy / len, bh = [];
     for (const o of S.enemies) {
@@ -4793,13 +4823,59 @@ function snipe(w, wx, wy, t, mul, main, st, pool, used, bu, tw) {
     for (let k = 0; k < bh.length && k < st.pierce; k++) { hit(bh[k][1], st.dmg * mul * pm, st); pm *= st.pk; }
     ex = wx + ux * 1200; ey = wy + uy * 1200;
   }
-  fx({ k: 'rail', d: 0.22, x0: wx, y0: wy, x1: ex, y1: ey, rc: main || tw ? 1 : 0, bu: bu || 0, tw: tw ? 1 : 0, c: st.color });   // tw: 이중 저격 (화면: 조금 가는 저격선)
+  fx({ k: 'rail', d: 0.22, x0: wx, y0: wy, x1: ex, y1: ey, rc: 1, tw: tw ? 1 : 0, c: st.color });   // tw: 이중 저격 (화면: 조금 가는 저격선)
   hit(t, st.dmg * mul, st);
-  if (st.crk && w.mk === t && w.mkN >= MARK_MAX && !t.dead) {   // 균열: 최대 체력의 일부를 더 깎고 조각이 떨어져 나간다 (치명타 등 공격 쪽 배율 없음)
+  if (st.crk && w.mk === t && w.mkN >= MARK_MAX && !t.dead && (w.ckC = (w.ckC || 0) + 1) >= RL.ckN) {   // 균열 (T82h): 다 찬 뒤 ckN 발마다 모서리가 부러진다 (센 발 수는 겹처럼 다음 적으로 이어짐. 치명타 등 공격 쪽 배율 없음)
+    w.ckC = 0; hide(t, 'ckB', (t.ckB || 0) + 1);   // ckB: 지금까지 부러진 모서리 (화면)
     fx({ k: 'chip', d: 0.8, x: t.x, y: t.y, r: t.r, et: t.type, boss: t.boss ? 1 : 0 }); snd('crack');
-    hit(t, Math.min(st.crk * t.maxHp * (t.boss ? BOSS_PCT : 1), st.crkY * st.dmg), st, true, true, true);   // 보스는 BOSS_PCT 배 (최대 체력 비례 피해의 보스 규칙)
+    hit(t, Math.min(st.crk * t.maxHp * hpShare(t), st.crkY * st.dmg), st, true, true, true);
   }
-  if (main && st.carry && t.dead) carryOver(t, tx, ty, pool, used, st);
+  if (t.dead) { if (st.carry) carryOver(t, tx, ty, pool, used, st); return; }
+  if (ghW(st)) return;
+  if (st.wdg) wedgePut(t, w, st, Math.atan2(dy, dx));
+  if (st.slb && !t.cr && !(t.slp && t.slp.indexOf(w) >= 0)) { if (!t.slp) hide(t, 'slp', []); t.slp.push(w); }   // 잠든 탄: 한 적에 무기마다 하나
+}
+const hpShare = (e) => (e.boss || e.cr ? BOSS_PCT : 1);   // 최대 체력 비례의 보스 규칙 (균열, 증폭 전달)
+// 쐐기탄 (T82h): 저격탄이 박혀 쌓였다가(무기마다 wgM 개, 넘치면 가장 깊이 든 것을 새것으로) 다른 무기의 적중(hit)마다 모두 한 단씩 파고든다. wgN 단이면 다 들어가 사라진다.
+//   처음에는 한 적에 하나만 두었는데, 저격 표적은 다른 무기가 아직 못 닿는 먼 적이 많아 저격 한 발에 1번쯤만 파고들고 버려졌다 (balance_log T82h)
+//   피해는 박은 스나이퍼의 공격이고 기록도 그 스나이퍼에. 쐐기의 피해로는 다른 쐐기가 파고들지 않는다 (wdIn: 두 스나이퍼의 쐐기가 서로를 밀어 끝없이 돌지 않게). 지속 피해(dot)·기지의 공격은 때리는 것으로 안 침
+let wdIn = false;
+function wedgePut(e, w, st, a) {
+  if (e.cr) return; if (!e.wdg) hide(e, 'wdg', []);
+  let g = e.wdg.find((x) => x.w === w); if (!g) e.wdg.push(g = { w, T: -9, q: [] });   // q: 쐐기마다 { n 남은 단, a 날아온 방향 }
+  g.st = st; if (g.q.length >= RL.wgM) g.q.shift(); g.q.push({ n: RL.wgN, a });   // 먼저 박힌 것이 가장 깊다
+}
+function wedgeHit(e, st) {
+  if (wdIn || !st.w) return;
+  wdIn = true;
+  for (let i = e.wdg.length - 1; i >= 0 && !e.dead; i--) {
+    const g = e.wdg[i]; if (g.w === st.w || S.t - g.T < RL.wgI - 1e-9 || S.slots.indexOf(g.w) < 0 || ghW(g.st)) continue;
+    const n = g.q.length, a = g.q[n - 1].a; let out = 0;
+    g.T = S.t; for (const q of g.q) if (!(--q.n > 0)) out++; if (out) g.q = g.q.filter((q) => q.n > 0); if (!g.q.length) e.wdg.splice(i, 1);
+    fx({ k: 'wdg', d: 0.22, x: e.x, y: e.y, r: e.r, a, n, o: out, c: g.st.color });
+    hit(e, g.st.dmg * g.st.wdg * n, g.st, true, true, true);
+  }
+  wdIn = false;
+}
+// 잠든 탄 (T82h): 품고 있던 적이 어느 무기에게든 쓰러지면(kill) RL.sbT 초 뒤 튀어나와 사거리 안에서 체력이 가장 많은 적에게. 처치하면 과잉 살상으로 이어진다.
+//   튀어나온 탄은 다시 잠들지 않는다: 잠든 탄은 저격(주 저격·이중 저격) 한 발에 하나만 생기므로 과잉 살상·증폭 전달과 이어져도 끝이 있다.
+//   증폭 전달의 최대 체력 몫은 쓰러진 적 하나에 한 번만 (과잉 살상이 이미 실어 갔으면 e.rlS, 잠든 탄에는 안 실림)
+function wakeOn(e) {
+  if (!S.wakes) hide(S, 'wakes', []);
+  for (const w of e.slp) if (S.slots.indexOf(w) >= 0 && !w.gz) { S.wakes.push({ w, e, x: e.x, y: e.y, t: RL.sbT }); fx({ k: 'wake', d: RL.sbT + 0.1, x: e.x, y: e.y, c: stats(w).color }); }
+  e.slp = null;
+}
+function wakeTick(dt) {
+  const L = S.wakes; if (!L || !L.length) return;
+  for (const o of L.splice(0)) {
+    if ((o.t -= dt) > 0) { L.push(o); continue; }
+    const k = S.slots.indexOf(o.w), st = k < 0 ? null : stats(o.w); if (!st || !st.slb || ghW(st)) continue;
+    const pool = S.enemies.filter((e) => inReach(e, (k + 0.5) * LW, st)).sort((a, b) => b.hp - a.hp), t = pool[0]; if (!t) continue;
+    const add = st.carryAmp && !o.e.rlS ? st.carryAmp * o.e.maxHp * hpShare(o.e) : 0; if (add) hide(o.e, 'rlS', 1);
+    fx({ k: 'wakeb', d: 0.3, x0: o.x, y0: o.y, x1: t.x, y1: t.y, c: st.color }); snd('railtw');
+    const tx = t.x, ty = t.y; hit(t, st.dmg * st.slb + add, st, true, true);
+    if (t.dead && st.carry) carryOver(t, tx, ty, pool, [t], st);
+  }
 }
 // 저격 표적: 체력이 가장 많은 적 (pool 은 체력 내림차순). 조준 레이저: 고정한 적. 연속 사냥: 한 발(치명타 빼고)에 잡을 수 있는 적이 있으면 그중 체력이 가장 많은 적
 function railTarget(w, pool, st) {
@@ -4810,7 +4886,7 @@ function railTarget(w, pool, st) {
 const markMul = (w, t, st) => (st.mkD && w.mk === t ? 1 + w.mkN * st.mkD : 1);   // 조준 레이저: 표식 대상이면 겹수만큼
 // 연속 사냥: 지금 저격하는 무기와 그 저격(넘어간 피해, 관통, 그로 인한 폭발 포함)으로 처치한 수. kill() 이 센다
 let snipeW = null, snipeN = 0;
-// 저격(또는 점사의 한 발)이 끝났을 때: 처치했으면 다음 대기 시간을 줄이고 (저격 하나에 한 번, 연속 처치 수만큼 STREAK_F 배씩 작게) 연속 처치 +1. last: 점사까지 다 쏨 -> 이번 저격에 처치가 없으면 연속이 끊긴다
+// 저격 한 발이 끝났을 때: 처치했으면 다음 대기 시간을 줄이고 (저격 하나에 한 번, 연속 처치 수만큼 STREAK_F 배씩 작게) 연속 처치 +1. last: 이중 저격까지 다 쏨 -> 이번 저격에 처치가 없으면 연속이 끊긴다
 function snipeEnd(w, st, last) {
   const killed = snipeN > 0; snipeW = null; snipeN = 0;
   if (!st.stk) return;
@@ -4831,13 +4907,12 @@ function railShoot(w, slot, st) {
   if (st.mkV && w.mk === first) vulnOn(first, st, SX.mk, w.mkN * st.mkV, RL.mvT, true);   // 표식 (T33k): 고정한 적은 모든 무기에게 받는 피해 + 겹수 x mkV
   const used = [first];
   snipeW = w; snipeN = 0;
-  snipe(w, wx, wy, first, markMul(w, first, st), true, st, pool, used, st.bst ? 1 : 0);
+  snipe(w, wx, wy, first, markMul(w, first, st), st, pool, used);
   const tw = st.twin ? pool.find(e => used.indexOf(e) < 0 && !e.dead) : null;   // 이중 저격: 그다음으로 체력이 많은 적에게 TWIN_GAP 초 뒤 (사용자 2026-12-11: 같은 때에 한 발만 더 나가 어색함)
   if (tw) { w.tq = 1; w.tT = TWIN_GAP * aimK(w, st); hide(w, 'twT', [tw, first]); }
-  snipeEnd(w, st, !st.bst && !tw);
-  hide(w, 'sT', S.t);                        // 화면용: 마지막으로 쏜 때 (점사의 총구 튐)
+  snipeEnd(w, st, !tw);
+  hide(w, 'sT', S.t);                        // 마지막으로 쏜 때 (검사용)
   snd('railfire');
-  if (st.bst) { w.bq = st.bst; w.bT = BURST_GAP * aimK(w, st); hide(w, 'bTg', first); }   // 점사: 같은 표적에게 더 쏜다
 }
 // 이중 저격의 한 발 (주 저격 TWIN_GAP 초 뒤): 고른 적 (죽었으면 주 표적이 아닌 체력이 가장 많은 적)
 function twinShot(w, slot, st) {
@@ -4847,34 +4922,21 @@ function twinShot(w, slot, st) {
   if (!st.twin) return;
   if (!t || !pool.includes(t)) t = pool.find(e => e !== m0);
   snipeW = w; snipeN = 0;
-  if (t) snipe(w, (slot + 0.5) * LW, H - 2, t, st.twin, false, st, pool, [t], st.bst ? 1 : 0, 1);
-  snipeEnd(w, st, !(w.bq > 0));
-  if (t) { hide(w, 'sT', S.t); snd('railtw'); }
+  if (t) snipe(w, (slot + 0.5) * LW, H - 2, t, st.twin, st, pool, [t], 1);   // 처치하면 과잉 살상으로 이어진다 (T82h)
+  snipeEnd(w, st, true);
+  if (t) snd('railtw');
 }
-// 점사의 뒤 발: 같은 표적 (죽었으면 고정한 적, 없으면 체력이 가장 많은 적). 피해 bstD, 표식 대상이면 겹수 보너스도 받는다
-function burstShot(w, slot, st) {
-  if (!st.bst) { w.bq = 0; return; }
-  const wx = (slot + 0.5) * LW, pool = S.enemies.filter(e => inReach(e, wx, st)).sort((a, b) => b.hp - a.hp);   // 사거리 안 (T42)
-  let t = w.bTg;
-  if (!t || t.dead || t.y + t.r <= 0) t = w.mk && inReach(w.mk, wx, st) ? w.mk : pool[0];   // 조준 레이저: 고정한 적 (표식 이전으로 옮겨 간 적)
-  snipeW = w; snipeN = 0;
-  if (!t) { w.bq = 0; snipeEnd(w, st, true); return; }
-  hide(w, 'bTg', t);
-  snipe(w, (slot + 0.5) * LW, H - 2, t, st.bstD * markMul(w, t, st), true, st, pool, [t], 1 + st.bst - w.bq);
-  snipeEnd(w, st, !(w.bq > 0) && !(w.tq > 0));
-  hide(w, 'sT', S.t);
-  snd('railfire');
-}
-// 과잉 살상: 처치하고 남은 피해(적어도 carryMin)가 다음으로 체력이 많은 적에게 넘어간다. 증폭 전달: 넘어갈 때마다 커진다. 처치하지 못하면 멈춘다
+// 과잉 살상: 처치하고 남은 피해(적어도 carryMin)가 다음으로 체력이 많은 적에게 넘어간다. 처치하지 못하면 멈춘다. 증폭 전달 (T82h): 쓰러진 적의 최대 체력 일부가 함께 실린다 (적 하나에 한 번)
 function carryOver(t, x, y, pool, used, st) {
-  let over = Math.max(-t.hp, st.dmg * st.carryMin);
+  const left = (e) => { let v = Math.max(-e.hp, st.dmg * st.carryMin); if (st.carryAmp && !e.rlS) { v += st.carryAmp * e.maxHp * hpShare(e); hide(e, 'rlS', 1); } return v; };
+  let over = left(t);
   for (let i = 0, k = 0; i < pool.length && k < st.carry; i++) {
     const o = pool[i]; if (o.dead || used.indexOf(o) >= 0) continue;
-    over *= 1 + st.carryAmp; k++;
+    k++;
     fx({ k: 'rail', d: 0.22, x0: x, y0: y, x1: o.x, y1: o.y, ri: 1, c: st.color });
     hit(o, over, st, true, true);
     if (!o.dead) break;
-    over = Math.max(-o.hp, st.dmg * st.carryMin); x = o.x; y = o.y;
+    over = left(o); x = o.x; y = o.y;
   }
 }
 function corX(e, st) { if (!(e.cor > 0)) { e.xpV = 0; e.vtV = 0; } if (st.xp > (e.xpV || 0)) e.xpV = st.xp; if (st.vt > (e.vtV || 0)) e.vtV = st.vt; }
@@ -5264,11 +5326,6 @@ function pfMove(e) {
 }
 // 난사: 재장전 진행(0~1, 재장전 중이 아니면 -1), 남은 탄띠(0~1), 재장전이 끝난 뒤 지난 시간. 화면 표시용
 function sprayState(w) { return { rl: w && w.rl ? Math.max(0, Math.min(1, 1 - w.cd / (SPRAY_RL * (stats(w).rlM || 1)))) : -1, b: w && w.bl != null ? Math.max(0, w.bl / beltOf(stats(w))) : 1, end: w && w.rlE != null ? S.t - w.rlE : 9 }; }
-// 집광: 같은 적이 이 무기의 빔에 맞은 횟수 (최대 LS.lensN). owner = 무기
-function focusN(e, owner) {
-  if (e.fcB !== owner || !(S.t - e.fcT <= LS.lensW)) { e.fcB = owner; e.fcN = 0; }
-  e.fcT = S.t; const n = e.fcN; if (n < LS.lensN) e.fcN = n + 1; return n;
-}
 // 스킬이 있는 진화 무기가 매 스텝 하는 일
 function skillStep(w, i, st, dt) {
   const wx = (i + 0.5) * LW;
@@ -5300,18 +5357,22 @@ function skillStep(w, i, st, dt) {
       fx({ k: 'boom', d: 0.15, x, y, r: 16, c: st.color, mset: 1 });   // mset: 설치 순간 (화면은 지뢰가 날아와 내려앉는 모습으로 그린다)
       break;
     }
-    case 'laser': {                          // 상시 빔: 0.1초마다 피해, 5번에 한 번만 적중 효과. 과부하: LS.odCd 초마다 LS.odT 초 동안 굵고 강하게 (T33g)
+    case 'laser': {                          // 상시 빔: 0.1초마다 피해, 5번에 한 번만 적중 효과
       if (!st.always) break;
-      if (st.od) { const o0 = w.oc || 0; w.oc = o0 + dt; if (o0 < LS.odCd - LS.odT && w.oc >= LS.odCd - LS.odT) { fx({ k: 'odup', d: 0.5, x: wx, c: st.color, y0: H - st.range * H }); snd('laser'); } if (w.oc >= LS.odCd) w.oc -= LS.odCd; }   // 켜지는 순간 연출
+      if (st.tilt) tiltStep(w, i, st, dt);
+      if (w.odL > 0) w.odL = Math.max(0, w.odL - dt);
       w.bt = (w.bt == null ? 0.1 : w.bt) - dt;
       if (w.bt > 1e-9) break;
       w.bt += 0.1; w.bk = (w.bk || 0) + 1;
-      const on = odOn(w, st), full = w.bk % 5 === 0, mul = st.dmg * st.alwaysM * 0.1 / st.cd * (on ? st.od : 1), list = [];
-      w.lj = laserLane(i, st); const lx = (w.lj + 0.5) * LW, rc = oneLane(st);   // 측면 포신: 노린 레인 하나만 (화면도 w.lj)
-      for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (inReach(e, lx, rc)) list.push(e); }
-      capPick(list, on ? st.capBig : st.cap); const g = grpM(st, list.length);
+      const on = odOn(w, st), full = w.bk % 5 === 0, mul = st.dmg * st.alwaysM * 0.1 / st.cd * (on ? st.od : 1);
+      w.lj = laserLane(i, st); const list = beamList((w.lj + 0.5) * LW, tiltOf(w, st), st);   // 측면 포신: 노린 레인 하나만 (화면도 w.lj)
+      beamCap(list, on ? st.capBig : st.cap, st); const g = grpM(st, list.length);
       if (st.thk) thickY(list);
-      list.forEach((e, q) => { hit(e, mul * g * lensM(e, st) * (1 + st.thk * q), st, !full, false, !full); if (full) beamOn(e, st); });
+      if (st.od && !on && list.length && !ghW(st)) {   // 과부하 (T82i): 지진 적이 많을수록 빨리 찬다. 켜져 있는 동안에는 안 찬다
+        w.oc = (w.oc || 0) + list.length * 0.1 / LS.odE;
+        if (w.oc >= 1 - 1e-9) { w.oc = 0; w.odL = LS.odT; fx({ k: 'odup', d: 0.5, x: wx, c: st.color, y0: H - st.range * H }); snd('laser'); }
+      }
+      list.forEach((e, q) => { hit(e, mul * g * (1 + st.thk * q), st, !full, false, !full); holeOn(e, st); });
       break;
     }
     case 'acid': {                           // 왕수 쿨타임 (도구의 예전 방식은 차면 바로 씀)
@@ -6010,10 +6071,6 @@ function step(dt) {
     if (!idle) w.cd -= dt * spd;             // 비전투 시간에는 쿨타임도 흐르지 않는다
     if (w.lb > 0 && !idle) { const ls = stats(w); if (ls.lbN) lastBelt(w, i, ls, dt); else w.lb = 0; }
     if (w.rl && w.cd <= 0) { w.rl = 0; w.rlE = S.t; snd('rack'); }   // 난사: 재장전 끝 (철컥)
-    if (w.bq > 0) {                          // 점사: 같은 표적에게 BURST_GAP 초 간격으로 더 쏜다
-      w.bT -= dt;
-      if (w.bT <= 1e-9) { const st = stats(w); w.bT += BURST_GAP * aimK(w, st); w.bq--; burstShot(w, i, st); }
-    }
     if (w.tq > 0) {                          // 이중 저격: 주 저격 TWIN_GAP 초 뒤
       w.tT -= dt;
       if (w.tT <= 1e-9) twinShot(w, i, stats(w));
@@ -6024,7 +6081,7 @@ function step(dt) {
       if (f && a && !a.dead) { f.x1 = a.x; f.y1 = a.y; }
       if (w.aimT <= 0) { w.aimT = 0; const rs = stats(w); railShoot(w, i, w.a3 ? th3St(rs) : rs); w.a3 = 0; }   // a3: 과충전 차례에 조준한 한 발
     }
-    if (!idle && w.cd <= 0 && !(w.bq > 0) && !(w.tq > 0) && !(w.aimT > 0)) {   // 조준과 점사·이중 저격이 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
+    if (!idle && w.cd <= 0 && !(w.tq > 0) && !(w.aimT > 0)) {   // 조준과 이중 저격이 끝나기 전에는 다음 조준을 시작하지 않는다 (다시 조준하면 앞의 한 발이 사라진다)
       const st = stats(w);
       if (st.crowd || st.lone) w.crN = crowdN(i, st);   // 난전·각개 격파 (T33c, T42)
       if (w.dud) {                           // 과열 헛방 (T47g): 공격 차례를 연기만 내고 넘긴다
@@ -6059,13 +6116,10 @@ function step(dt) {
     b.t -= dt; b.tick -= dt;
     if (b.tick <= 1e-9) {                    // 0.1초마다 (부동소수 오차로 마지막 틱이 빠지지 않게 아주 작은 여유를 둔다)
       b.tick += 0.1;
-      const wx = (b.k + 0.5) * LW;
-      const bs_ = b.st, list = [];
-      const rc = oneLane(bs_);   // 지속 빔: 쏜 레인 하나만 (측면 포신이면 노린 레인)
-      for (let j = 0, n = S.enemies.length; j < n; j++) { const e = S.enemies[j]; if (inReach(e, wx, rc)) list.push(e); }
-      capPick(list, bs_.cap); const g = grpM(bs_, list.length);
+      const bs_ = b.st, list = beamList((b.k + 0.5) * LW, 0, bs_);   // 쏜 레인 하나만 (측면 포신이면 노린 레인)
+      beamCap(list, bs_.cap, bs_); const g = grpM(bs_, list.length);
       if (bs_.thk) thickY(list);
-      list.forEach((e, q) => { hit(e, bs_.dmg * bs_.holdD * g * lensM(e, bs_) * (1 + bs_.thk * q), bs_); if (bs_.daz && !e.dead && !e.cr && !ghW(bs_)) { slowOn(e, bs_, SX.daz, bs_.daz * bcc(e), LS.dzT); e.dzT = S.t; } });
+      list.forEach((e, q) => { hit(e, bs_.dmg * bs_.holdD * g * (1 + bs_.thk * q), bs_); holeOn(e, bs_); });
     }
   }
 
@@ -6197,6 +6251,7 @@ function step(dt) {
   if (lkL) ballLinks(lkL, dt);               // 이어진 구체 (T82b)
   S.dvN = dvN;                               // 먹는 구체가 떠 있는 수 (처치 때 eatKill 을 부를지)
 
+  if (S.wakes && S.wakes.length) wakeTick(dt);   // 잠든 탄 (T82h)
   if (S.blobs.length) blobStep(dt);          // 점액 덩이 (T33l)
   if (S.agM && S.agM.length) agStep(dt);     // 반중력 당구
   if (S.kkL && S.kkL.length) kickStep(dt);   // 걷어차기 (T82)
@@ -7088,7 +7143,7 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, BURST_GAP, TWIN_GAP, MARK_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
   bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
