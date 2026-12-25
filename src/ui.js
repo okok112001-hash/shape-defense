@@ -8252,14 +8252,16 @@ function cloudRain(x, y, R, L, c, sd, b, a, mn) {
     ctx.moveTo(xx, yy); ctx.lineTo(xx - e * sl, yy + e);
   }
   ctx.lineWidth = 1.7 + 0.7 * b; ctx.strokeStyle = rgba(Lt ? VX.mix(c, -0.12) : VX.mix(c, 0.25), (Lt ? 0.72 : 0.62) * a); ctx.stroke();
+  ctx.lineCap = 'butt'; if (mn) return;       // 조각구름은 여기까지 (그리기 비용)
   ctx.beginPath();                            // 바닥에 떨어져 번지는 물결
   for (let i = 0; i < 4 + Math.round(3 * b); i++) { const tt = t * (2 + 0.6 * hash(sd + i)) + i * 0.41, cy = Math.floor(tt), ph = tt - cy, r = 2 + 6 * VX.ease(ph, 2), xx = x + (hash(cy * 1.3 + i + sd) * 2 - 1) * R * 0.8, yy = y + L * (0.4 + 0.55 * hash(cy * 2.9 + i * 5 + sd)); if (ph > 0.85) continue; ctx.moveTo(xx + r, yy); ctx.ellipse(xx, yy, r, r * 0.38, 0, 0, TAU); }
-  ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, 0.5 * a); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, 0.5 * a); ctx.stroke();
 }
 // 구름 몸: 옅은 면 + 아래쪽 그늘 + 윤곽. 아래의 적이 비쳐 보이게 반투명. dk 검은 정도 0~1, inn 속에 그릴 것
 function cloudBody(x, y, W0, H0, sd, col, dk, a, lw, inn) {
   const Lt = VX.light, base = Lt ? VX.mix(col, 0.62 - 1.3 * dk) : VX.mix(col, -0.12 - 0.6 * dk), sh = Lt ? VX.mix(col, 0.12 - 0.85 * dk) : VX.mix(col, -0.45 - 0.35 * dk), ln = Lt ? VX.mix(col, -0.35 * dk) : VX.mix(col, 0.2 - 0.25 * dk);
   cloudPath(x, y, W0, H0, sd); ctx.fillStyle = rgba(base, ((Lt ? 0.5 : 0.46) + 0.3 * dk) * a); ctx.fill();
+  if (inn === false) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = rgba(ln, 0.9 * a); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y + H0 * 0.12, W0 * 0.72, H0 * 0.16, 0, 0, TAU); ctx.fillStyle = rgba(sh, 0.3 * a); ctx.fill(); return; }   // 조각구름: 가볍게
   ctx.save(); ctx.clip();
   ctx.beginPath(); ctx.moveTo(x - W0 * 1.3, y + H0); ctx.lineTo(x - W0 * 1.3, y - H0 * 0.02); ctx.quadraticCurveTo(x - W0 * 0.5, y + H0 * 0.2, x, y); ctx.quadraticCurveTo(x + W0 * 0.5, y - H0 * 0.22, x + W0 * 1.3, y - H0 * 0.12); ctx.lineTo(x + W0 * 1.3, y + H0); ctx.closePath(); ctx.fillStyle = rgba(sh, (0.32 + 0.25 * dk) * a); ctx.fill();
   if (inn) inn();
@@ -8271,8 +8273,8 @@ function drawCloudW(k, w) {
   const st = C.stats(w), u = cloudUi(w, st), t = VX.t, Lt = VX.light, col = seenCol(st.color), sd = u.sd * 40, R = cloudRu(st, u), L = R * C.CLD.len, bob = (i) => (RM.matches ? 0 : Math.sin(t * 1.3 + sd + i * 2.1) * 2.5), x = w.cp[0], y = w.cp[1] + bob(0), a = 1 - 0.45 * u.o, lw = st.evo ? 2.4 : 2;
   const dk = Math.max(st.dk ? 0.15 + 0.85 * u.g : st.th ? 0.18 : 0, 0.22 * u.b);
   if (w.sc) for (let i = 0; i < w.sc.length; i++) {   // 조각구름 (T82f): 작은 구름. 모이러 갈 때는 비를 그치고 큰 구름으로 빨려 간다
-    const q = w.sc[i], r = C.scudR(st), yy = q[1] + bob(i + 1); if (!(w.gaT > 0) && u.r > 0.03) cloudRain(q[0], yy, r, r * C.CLD.len, col, sd + 7 + i * 11, 0, 0.9 * u.r, 0.7);
-    cloudBody(q[0], yy, r * 1.05, r * 0.6, sd + 5 + i * 3.3, col, 0, a, lw * 0.85);
+    const q = w.sc[i], r = C.scudR(st), yy = q[1] + bob(i + 1); if (!(w.gaT > 0) && u.r > 0.03) cloudRain(q[0], yy, r, r * C.CLD.len, col, sd + 7 + i * 11, 0, 0.9 * u.r, 0.5);
+    cloudBody(q[0], yy, r * 1.05, r * 0.6, sd + 5 + i * 3.3, col, 0, a, lw * 0.85, false);
   }
   if (u.r > 0.03) cloudRain(x, y, R, L, col, sd, Math.max(u.b, 0.5 * u.g), u.r);
   const W0 = R * 1.02, H0 = R * (0.52 + 0.16 * u.g);

@@ -529,13 +529,13 @@ const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
 //     v·a: 가장 빠를 때(px/초)·가속, re: 갈 곳을 다시 고르는 간격(초), bw: 고를 때 보스를 적 몇 명으로 치나, near: 기지에 가까운 적에게 더하는 몫, oth: 다른 구름이 맡은 적의 몫
 //   폭풍: thN: 낙뢰는 몇 번째 비마다, th: 한 줄기 피해 (랭크 = 줄기 수), thR: 비 기둥 가운데에서 닿는 거리. ef·efR·efT: 전기장 랭크당 초당 피해·반경·시간. cp·cpR: 천둥 랭크당 기절(초)·반경
 //     먹구름 (T82f): dkN: 비를 이만큼 뿌리면 다 자람, dkR: 다 자랐을 때 비 기둥이 넓어진 몫, dkB: 한꺼번에 쏟는 벼락 수(정해져 있음), dkD: 한 줄기 피해, dkT: 줄기 사이(초)
-//     피뢰침 (T82f, 랭크 = 개수): rd·rdR·rdC: 침에 떨어진 벼락의 피해·둘레 반경·최대 마리 수의 몫, rdF: 적의 몸 앞(기지 쪽) 이만큼에 박힘(px), rdS: 침끼리의 가장 가까운 거리, rdW: 새 침을 박기까지(초)
+//     피뢰침 (T82f, 랭크 = 개수): rd·rdR·rdC: 침에 떨어진 벼락의 피해·둘레 반경·최대 마리 수의 몫, rdF: 적의 몸 앞(기지 쪽) 이만큼에 박힘(px), rdS: 침끼리의 가장 가까운 거리, rdW: 새 침을 박기까지(초), rdCp: 침에서 난 천둥의 기절 시간 배수 (기지 앞을 내내 묶지 않게)
 //   궂은 날씨 (T82f): 흩어짐(w.dpc 를 셈) → 모임(w.gaT) → 폭우(w.dpT) → 다시 흩어짐. 폭우가 없으면 모였다가 바로 흩어짐
 //     조각구름 (랭크 = 개수): scR·scD·scC: 비 기둥 크기·피해·최대 마리 수의 몫(큰 구름의 배), scV·scA: 빠르기·가속, scG·scGA: 모일 때의 것, gaT: 모이는 데 가장 오래 걸리는 시간
 //     dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수. fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리
 //     dm·dmR: 물벼락 랭크당 피해·조각구름 비 기둥의 배. ev·evM: 증발 랭크당 하나에 앞당기는 시간·폭우 한 번에 앞당길 수 있는 가장 긴 시간(초). fgT·fgR·fgB: 짙은 안개가 남는 시간·크기(폭우 비 기둥의 배)·거꾸로 걷는 시간
 const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, cp: 0.2, cpR: 62,
-  dkN: 12, dkR: 0.2, dkB: 10, dkD: 1.12, dkT: 0.06, rd: 1.35, rdC: 0.25, rdR: 58, rdF: 34, rdS: 84, rdW: 0.3,
+  dkN: 12, dkR: 0.2, dkB: 12, dkD: 1.25, dkT: 0.06, rd: 0.9, rdC: 0.25, rdCp: 0.5, rdR: 58, rdF: 34, rdS: 84, rdW: 0.3,
   scR: 0.56, scD: 0.45, scC: 0.5, scV: 240, scA: 700, scG: 420, scGA: 1300, gaT: 1.3, dpCd: 9, dpT: 4, dp: 0.26, dpR: 1.25, fl: 2.7, flV: 270, flK: 70,
   dm: 0.6, dmR: 1.15, ev: 0.35, evM: 4, fgT: 6, fgR: 1, fgB: 2.6 };
 const NEWSK = {
@@ -555,7 +555,7 @@ const NEWSK = {
   efield:   { name: '전기장', d: (k) => `벼락이 떨어진 자리에 ${CLD.efT}초 동안 전기장. 안의 적에게 초당 공격력의 ${pc(CLD.ef * k)}% 피해`, ap: (s, k) => { s.efD = CLD.ef * k; } },
   darkcl:   { name: '먹구름', d: () => `구름이 점점 커지다 ${CLD.dkN}번째 비마다 벼락 ${CLD.dkB}개를 한꺼번에 쏟음 (하나에 공격력의 ${pc(CLD.dkD)}%)`, ap: (s) => { s.dk = 1; } },
   lrod:     { name: '피뢰침', d: (k) => `벼락이 칠 때마다 기지에 가까운 적 앞의 피뢰침 ${k}개에도 떨어짐 (둘레에 공격력의 ${pc(CLD.rd)}%)`, ap: (s, k) => { s.rod = k; } },
-  clap:     { name: '천둥', d: (k) => `벼락이 떨어진 자리 둘레의 적이 ${r1(CLD.cp * k)}초 기절`, ap: (s, k) => { s.clp = CLD.cp * k; } },
+  clap:     { name: '천둥', d: (k) => `벼락이 떨어진 자리 둘레의 적이 ${r1(CLD.cp * k)}초 기절 (피뢰침에서는 절반)`, ap: (s, k) => { s.clp = CLD.cp * k; } },
   scud:     { name: '조각구름', d: (k) => `작은 구름 ${k}개가 따로 비를 뿌림 (비 피해의 ${pc(CLD.scD)}%). 하나는 기지에 가장 가까운 적을 따라감`, ap: (s, k) => { s.scn = k; } },
   downpour: { name: '폭우', d: (k) => `${CLD.dpCd}초마다 구름이 한데 모여 ${CLD.dpT}초 동안 쏟아부음. 비 피해 +${pc(CLD.dp * k)}%, 피해 범위 +${pc(CLD.dpR - 1)}%`, ap: (s, k) => { s.dpo = CLD.dp * k; } },
   flood:    { name: '홍수', d: () => `폭우가 그치면 물이 위로 밀려 올라가 닿은 적을 밀어내고 공격력의 ${pc(CLD.fl)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.fld2 = CLD.fl; } },
@@ -4341,10 +4341,12 @@ function strike(w, e, st, from, m) {
 function boltAt(w, x, y, st, from, rd) {
   fx({ k: 'thunder', d: 0.36, x, y, x0: from[0] + (rnd() - 0.5) * st.blast * 0.7, y0: from[1] + 8, c: st.color, cl: 1, rd, w: st.dk ? 1 : 0 });
   snd('thunder');
-  if (st.efD) S.pools.push({ kind: 'efield', wk: w, x, y, r: CLD.efR * (1 + st.areaPct), t: CLD.efT, d: CLD.efT, dps: st.dmg * st.efD, st, c: st.color, sd: rnd() });
+  if (st.efD) {                              // 거의 같은 자리에 이미 있으면 그것을 옮기고 시간만 새로 (같은 무기의 것은 어차피 한 번만 때린다. 먹구름이 쏟을 때 수십 개가 쌓이지 않게)
+    const o = S.pools.find((q) => q.kind === 'efield' && q.wk === w && within(q.x - x, q.y - y, 16)); if (o) { o.x = x; o.y = y; o.t = CLD.efT; o.dps = st.dmg * st.efD; o.st = st; }
+    else S.pools.push({ kind: 'efield', wk: w, x, y, r: CLD.efR * (1 + st.areaPct), t: CLD.efT, d: CLD.efT, dps: st.dmg * st.efD, st, c: st.color, sd: rnd() }); }
   if (st.clp && !ghW(st)) {                  // 천둥: 떨어진 자리 둘레의 적이 잠깐 기절
     const R = CLD.cpR * (1 + st.areaPct); fx({ k: 'clap', d: 0.42, x, y, r: R, c: st.color, sd: rnd() });
-    for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.cr && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) stunE(o, st.clp * bcc(o) * chRes(), false, srcK(st, SX.clap)); }
+    for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && !o.cr && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) stunE(o, st.clp * (rd ? CLD.rdCp : 1) * bcc(o) * chRes(), false, srcK(st, SX.clap)); }
   }
 }
 // 같은 무기의 전기장, 줄, 구체는 (종류마다) 겹쳐도 적 하나에게 한 스텝에 한 번만 피해를 준다. 한 틱에 때리는 적은 최대 타격 수까지
