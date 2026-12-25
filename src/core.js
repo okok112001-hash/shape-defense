@@ -424,14 +424,14 @@ const LS = { tk: 0.05, dz: 0.2, dzT: 1, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 
 //   agCd·ag·agV·agFall·agJit·agFr·agStop·agE·agWall·agBot·agHitV·agHN·bk·bkMax: 반중력(액티브) 쿨타임·튀어 나갈 때 피해·처음 빠르기(px/초)·범위 끝에서 줄어드는 몫·흐트러짐(rad)·마찰(px/초², 처음 빠르기면 agV²/2agFr 만큼 감)·멈추는 빠르기·부딪힘 반발·벽 반발·바닥 쿠션(기지 위 px)·피해를 주는 부딪힘 빠르기·한 번에 부딪혀 주는 피해 수·부딪힘 피해(빠르기 agV 일 때)·그 상한 배 (당구, 사용자 2026-12-12)
 //   보루 (사용자 2026-12-11): bfR·bfS·bfI·bfT: 완충막 랭크당 기지 피해 감소·막을 뚫고 들어올 때 둔화·안에서의 둔화·들어온 둔화가 안쪽 값으로 풀리는 시간(초)
 //   gdN·gdT·gdD: 방호막 랭크당 막는 양 (보통 적 gdN 마리가 기지에 닿는 피해)·다 깨진 막이 다시 차는 시간(초)·깨질 때 파편 피해. twN·twD·twT·twA·twC·twS·twB: 시간 왜곡 n번째 파동마다·퍼지는 시간·효과 시간·무기 공속 +·액티브 쿨타임 빠르기 +·적 둔화·보스 능력 시계 느려짐
-//   T82c (사용자 2026-12-25): pyN·py·pyV·pyEnd: 받아치기 막에 몇 마리 들어오면 고리·랭크당 피해·퍼지는 빠르기(px/초)·전장 끝에서의 피해 비. fwY·fwT: 앞선 막 고리가 멈추는 높이 (전장 높이의 비)·랭크당 머무는 시간(초)
+//   T82c (사용자 2026-12-25): pyN·py·pyV·pyEnd: 받아치기 막에 몇 마리 들어오면 고리·랭크당 피해·퍼지는 빠르기(px/초)·전장 끝에서의 피해 비. fwY·fwT: 앞선 막 고리가 멈추는 높이 (전장 높이의 비)·랭크당 머무는 시간(초)·넘어온 적이 받는 피해 (받아치기의 배, 거리로 약해지지 않음)
 //   bhN·bhT·bhR·bhK·bhD·bhY: 검은 구멍 몇 번째 파동마다·랭크당 시간(초)·끌어 모으는 반경·끌어당기는 빠르기 (초당 남은 거리의 배)·무리의 가운데보다 위에 여는 거리·초당 피해·이 높이(전장 높이의 비)보다 위의 적만
 //   rb·rbW·rbT·rbP: 되울림 랭크당 되돌아오는 파동의 피해·파동이 끝까지 퍼지기를 기다림(초)·되돌아오는 시간(초)·랭크당 끌어당김(px/초)
 const PL = {
   fldP: 5, fldD: 0.095, wlX: 30, wlN: 3, wlV: 0.2, clCd: 12, clG: 1, clR: 140, cl: 5, agCd: 12, ag: 3, agV: 800, agFall: 0.45, agJit: 0.8, agFr: 650, agStop: 20, agE: 0.9, agWall: 0.8, agBot: 40, agHitV: 80, agHN: 60, bk: 1.5, bkMax: 1.5,
   bfR: 0.06, bfS: 0.12, bfI: 0.04, bfT: 1.5, gdN: 1, gdT: 12, gdD: 2, twN: 4, twD: 0.7, twT: 5, twA: 0.2, twC: 0.5, twS: 0.15, twB: 0.5,
-  pyN: 6, py: 0.3, pyV: 380, pyEnd: 0.4, fwY: 0.5, fwT: 2,
-  bhN: 5, bhT: 0.5, bhR: 95, bhK: 4, bhU: 20, bhD: 1, bhY: 0.75, rb: 0.16, rbW: 0.24, rbT: 0.36, rbP: 40 };
+  pyN: 6, py: 0.27, pyV: 380, pyEnd: 0.4, fwY: 0.5, fwT: 2, fwM: 2.5,
+  bhN: 5, bhT: 0.5, bhR: 95, bhK: 4, bhU: 20, bhD: 1.6, bhY: 0.75, rb: 0.16, rbW: 0.24, rbT: 0.36, rbP: 40 };
 // 캐논 나무 (T33i, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/mortar_eff.js 로 노드마다 맞춤)
 //   nk·nkR: 핵탄두 랭크당 피해 배수·범위 (범위 x(NUKE_R0 + nkR r)). 핵탄두는 액티브 (사용자 2026-12-10): 웨이브 중 무기 칸을 두 번 누르면 (도구는 바로) 쏨, 쿨타임 nkCd 초.
 //     맞은 적은 화상 (랭크당 초당 공격력의 nkB, 3초)과 nkSt 초 기절 (보스 제외). sw·swKn: 충격파 랭크당 피해·밀어냄. rx: 원자로 쿨타임 배수
@@ -606,13 +606,13 @@ const NEWSK = {
   well:     { name: '중력 우물', d: (k) => `역장 가운데에 모인 적은 최대 마리 수와 따로 ${PL.wlN * k}마리 더 맞음${PL.wlV ? `. 그 적이 받는 피해 +${pc(PL.wlV * k)}%` : ''}`, ap: (s, k) => { s.wlN = PL.wlN * k; s.wlV = PL.wlV * k; } },
   collapse: { name: '붕괴', d: () => `${PL.clCd}초마다 역장 안의 적을 한 점에 모아 터뜨림 (공격력의 ${pc(PL.cl)}%), 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.cl = PL.cl; } },
   antigrav: { name: '반중력', d: () => `파동 범위 안의 적을 당구공처럼 날리고 공격력의 ${pc(PL.ag)}% 피해 (액티브, ${PL.agCd}초마다). 서로 부딪히면 둘 다 최대 공격력의 ${pc(PL.bk * PL.bkMax)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.agCd = PL.agCd; } },
-  bhole:    { name: '검은 구멍', d: (k) => `${PL.bhN}번째 파동마다 위쪽의 적이 많은 곳에 검은 구멍이 열려 ${r1(PL.bhT * k)}초 동안 적을 한 점으로 끌어 모음. 초당 공격력의 ${pc(PL.bhD)}% 피해`, ap: (s, k) => { s.bh = PL.bhT * k; } },
+  bhole:    { name: '검은 구멍', d: (k) => `${PL.bhN}번째 파동마다 위쪽의 적이 많은 곳에 검은 구멍이 열려 ${r1(PL.bhT * k)}초 동안 적을 한 점으로 끌어 모음. 초당 공격력의 ${pc(PL.bhD)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.bh = PL.bhT * k; } },
   rback:    { name: '되울림', d: (k) => `파동이 되돌아오며 공격력의 ${pc(PL.rb * k)}% 피해를 한 번 더 주고 적을 끌어당김`, ap: (s, k) => { s.rb = PL.rb * k; s.rbP = PL.rbP * k; } },
   buffer:   { name: '완충막', d: (k) => `파동 범위에 막을 침. 막 안의 적이 기지에 닿으면 피해 -${pc(PL.bfR * k)}%. 막에 들어온 적은 ${pc(PL.bfS * k)}% 둔화 (차츰 풀림)`, ap: (s, k) => { s.bf = PL.bfR * k; s.bfS = PL.bfS * k; s.bfI = PL.bfI * k; } },
   guard:    { name: '방호막', d: (k) => `막이 기지가 받을 피해를 보통 적 ${PL.gdN * k}마리만큼 막아 줌. 다 막으면 깨지며 막 안의 적에게 공격력의 ${pc(PL.gdD)}% 피해 (${PL.gdT}초에 걸쳐 다시 참)`, ap: (s, k) => { s.gd = PL.gdN * k; } },
   timewarp: { name: '시간 왜곡', d: () => `${PL.twN}번째 파동마다 시간 물결. 닿은 무기는 ${PL.twT}초 동안 공격 속도 +${pc(PL.twA)}%, 액티브가 ${pc(PL.twC)}% 빨리 참. 닿은 적은 ${pc(PL.twS)}% 둔화. 보스는 능력도 ${pc(PL.twB)}% 느리게 씀`, ap: (s) => { s.tw = 1; } },
   parry:    { name: '받아치기', d: (k) => `막에 적이 ${PL.pyN}마리 들어올 때마다 고리가 되어 위로 퍼짐. 공격력의 ${pc(PL.py * k)}% 피해 (멀수록 약함), 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.py = PL.py * k; } },
-  fwall:    { name: '앞선 막', d: (k) => `고리가 전장 가운데에 ${PL.fwT * k}초 멈춰 둘째 막이 됨. 넘어온 적은 고리의 피해를 받고, 기지에 주는 피해 -${pc(PL.bfR * 3)}%`, ap: (s, k) => { s.fw = PL.fwT * k; } },
+  fwall:    { name: '앞선 막', d: (k) => `고리가 전장 가운데에 ${PL.fwT * k}초 멈춰 둘째 막이 됨. 넘어온 적은 받아치기의 ${r1(PL.fwM)}배 피해를 받고, 기지에 주는 피해 -${pc(PL.bfR * 3)}%`, ap: (s, k) => { s.fw = PL.fwT * k; } },
   // 캐논 (T33i): 초토화 / 땅울림
   nukeb:    { name: '핵탄두', d: (k) => `맨 앞의 적에게 핵탄두 (액티브, ${MT.nkCd}초마다). 맞은 적은 화상과 기절. 피해 x${r1(1 + MT.nk * k)}, 폭발 범위 x${r1(NUKE_R0 + MT.nkR * k)}, 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.nuke = 1 + MT.nk * k; s.nukeR = NUKE_R0 + MT.nkR * k; s.nkCd = MT.nkCd; s.nkB = MT.nkB * k; } },
   shockw:   { name: '충격파', d: (k) => `핵탄두가 터지면 더 바깥의 적까지 밀어내고 공격력의 ${pc(MT.sw * k)}% 피해`, ap: (s, k) => { s.nShock = MT.sw * k; s.nShockKn = MT.swKn; } },
@@ -4409,7 +4409,7 @@ function ripTick(p, dt) {
     if (p.hs.has(e) || p.n >= st.capBig) continue;
     p.hs.add(e); p.n++;
     if (hold) fx({ k: 'bfrip', d: 0.8, x: e.x, y: e.y, a: Math.atan2(e.y - p.y, e.x - p.x), cx: p.x, r: p.r, c: st.color, big: e.boss ? 1 : 0 });
-    hit(e, p.dmg * m, st, true);
+    hit(e, p.dmg * (hold ? PL.fwM : m), st, true);
   }
   p.t = p.r >= p.R || S.slots.indexOf(p.wk) < 0 ? 0 : 99;
 }
@@ -4466,7 +4466,7 @@ function bholeTick(p, dt) {
     e.x += dx; e.pullT = S.t; e.pullD = dx > 0 ? 1 : -1;
     if (dy < 0) knockE(e, -dy * chRes()); else e.y += dy;
   }
-  capPick(L, st.cap);
+  capPick(L, st.capBig);
   const a = st.dmg * PL.bhD * dt * grpM(st, L.length);
   for (const e of L) dot(e, a, st);
 }
