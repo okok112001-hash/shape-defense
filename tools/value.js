@@ -212,9 +212,8 @@ function model(st, ref, c, lay, PP, vr) {
       const pel = 1 + pierceHits(st.pierce, st.pk, muB);
       let hits = lanesN * bs * (pel + st.shots * CFG.extraShotMul * 0.9 * pel);
       if (st.splash) hits += lanesN * bs * st.splash * splashN(62 * (1 + st.areaPct));
-      const ag = 1 + st.again;
-      dir = rate * hits * ag * tf;
-      burnN = rate * lanesN * bs * pel * ag * tf;
+      dir = rate * hits * tf;
+      burnN = rate * lanesN * bs * pel * tf;
       if (st.slug) {   // 슬러그: slugEvery 번째마다 정면(쌍열: 3레인) 관통 대형 탄
         const sl = st.slugTwin ? Math.min(3, lanesN) : 1;
         let g = 0, f = 1; for (let i = 0; i < 40; i++) { g += f * atLeast(lam * 1.1, i + 1); f *= 0.85; }

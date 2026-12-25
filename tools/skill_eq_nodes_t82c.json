@@ -1,0 +1,86 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 3,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "pulse",
+   "br": "pulse.0",
+   "node": "fieldb",
+   "name": "역장",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.272,
+   "T": 1.275,
+   "ratio": 0.998,
+   "own": 1.272,
+   "ownT": 1.275,
+   "perPt": 0.99
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.0",
+   "node": "bhole",
+   "name": "검은 구멍",
+   "dp": 2,
+   "pts": 3,
+   "path": 6,
+   "R": 1.871,
+   "T": 1.718,
+   "ratio": 1.089,
+   "own": 1.47,
+   "ownT": 1.347,
+   "perPt": 1.29
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.1",
+   "node": "buffer",
+   "name": "완충막",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.481,
+   "T": 1.275,
+   "ratio": 1.161,
+   "own": 1.481,
+   "ownT": 1.275,
+   "perPt": 1.61
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.1",
+   "node": "parry",
+   "name": "받아치기",
+   "dp": 2,
+   "pts": 3,
+   "path": 6,
+   "R": 2.082,
+   "T": 1.718,
+   "ratio": 1.212,
+   "own": 1.405,
+   "ownT": 1.347,
+   "perPt": 1.14
+  },
+  {
+   "W": "pulse",
+   "br": "pulse.1",
+   "node": "fwall",
+   "name": "앞선 막",
+   "dp": 3,
+   "pts": 2,
+   "path": 8,
+   "R": 2.583,
+   "T": 2.191,
+   "ratio": 1.179,
+   "own": 1.241,
+   "ownT": 1.275,
+   "perPt": 0.89
+  }
+ ]
+}
