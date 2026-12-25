@@ -1733,7 +1733,7 @@ function scene(type, lines, secs, opt) {
     for (const t of F[id]) { assert(WEAPONS[t], id + ': 모르는 무기 ' + t); if (D.area) assert(AREA.includes(t), id + ': 범위 무기가 아닌 ' + t); }
     assert(F[id].length < (D.area ? AREA : WEAPON_IDS).length, id + ': 모든 무기를 추천');
   }
-  assert(Core.partFits('stun', 'pulse') && !Core.partFits('stun', 'rail') && !Core.partFits('heavy', 'blaster') && !Core.partFits('wire', 'blaster'));
+  assert(Core.partFits('stun', 'pulse') && !Core.partFits('stun', 'rail') && !Core.partFits('gamble', 'blaster') && !Core.partFits('wire', 'blaster'));
   for (const id in F) if (Core.PARTS[id].ws) for (const t of F[id]) assert(Core.PARTS[id].ws.includes(t), id + ': 듣지 않는 무기를 추천 ' + t);
   // T71: 무기를 정해 두고 고르는 창의 따봉 (증강 AUG_FIT, 대장간 파츠 PART_PICK)
   for (const [nm, T, TB] of [['AUG_FIT', Core.AUG_FIT, Core.AUGS], ['PART_PICK', Core.PART_PICK, Core.PARTS]]) {
