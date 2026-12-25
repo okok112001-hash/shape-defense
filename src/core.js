@@ -530,11 +530,11 @@ const BLD = { len: 210, lw: 9, dl: 0.14, pick: 14,
 //   편대: fv·fa: 날쌘 드론의 속도·가속. fl: 증편 랭크당 모두 합친 피해 +. sr·srR: 포위 랭크당 같은 적을 함께 쏘는 드론 한 대마다 피해 +·둘러싸는 거리
 //     volCd·volD·volN·volIn·volCh·volOut: 일제 포화 간격·한 발 피해·불러오는 지원 드론 수·내려옴·모음·떠남(초)
 //     kmN·km·kmR·kmV: 자폭 몇 발마다·랭크당 피해·반경·돌진 빠르기. dvC·dvR·dv: 급강하 간격(초, dvC - dvR r)·한 발 피해, dvV·dvU: 내리꽂는·훑고 오르는 빠르기(px/초), dvG: 적이 이만큼 앞에 오면 쏨, dvT: 나란히 선 뒤 숨 고르기(초)
-//   모함: hvV·hvA: 무거운 드론의 속도·가속. hvCd·hv0·hv: 대형 기체 공격 간격 배수·피해 배수 (hv0 + hv r). tbCd·tbN·tb: 견인 광선 간격·랭크당 마리 수·떨어질 때 피해, tbL: 끌고 올라가는 거리, tbR: 광선에 드는 반경, tbH: 무리 위로 떠 있는 높이, tbT·tbF: 끌어 올리는·떨어지는 시간, tbM: 누적 제어 내성으로 이 몫보다 덜 끌릴 적은 고르지 않음
+//   모함: hvV·hvA: 무거운 드론의 속도·가속. hvCd·hv0·hv: 대형 기체 공격 간격 배수·피해 배수 (hv0 + hv r). tbCd·tbN·tb: 견인 광선 간격·랭크당 마리 수·떨어질 때 피해, tbL: 끌고 올라가는 거리, tbR: 광선에 드는 반경, tbH: 무리 위로 떠 있는 높이, tbY: 이보다 위로는 안 끌고 감(px), tbT·tbF: 끌어 올리는·떨어지는 시간, tbM: 누적 제어 내성으로 이 몫보다 덜 끌릴 적은 고르지 않음
 //     hgN·hgT·hgC·hgR·hg: 격납고 작은 드론 수·나와 싸우는 시간·들어가 쉬는 시간·쏘는 간격(본체 기본 간격의 배)·한 발 피해. hgA·hgX·hgS: 납치 한 번에 몇 마리·다음 출격에 더 나오는 작은 드론의 한도·모함으로 빨려 드는 시간(초). bmCd·bm·bmR: 폭탄 간격·랭크당 피해·반경. spCd·spT·spK: 보급 간격·이어지는 시간·랭크당 공격 속도 +
 const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
-  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dvC: 12, dvR: 2, dv: 1, dvV: 820, dvU: 640, dvG: 110, dvT: 0.1,
-  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tbCd: 8, tbN: 3, tb: 1.5, tbL: 150, tbR: 80, tbH: 84, tbT: 1.3, tbF: 0.22, tbM: 0.3, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, hgA: 2, hgX: 4, hgS: 0.32, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
+  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dvC: 12, dvR: 2, dv: 0.3, dvV: 820, dvU: 640, dvG: 110, dvT: 0.1,
+  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tbCd: 8, tbN: 3, tb: 1.5, tbL: 150, tbR: 80, tbH: 106, tbY: 100, tbT: 1.3, tbF: 0.22, tbM: 0.3, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, hgA: 2, hgX: 4, hgS: 0.32, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
 // 구름 (T53c5, 설계서 docs/overhaul.md 1절) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 구름 w.cp = [x, y, vx, vy] (y = 구름 몸의 높이)가 떠가며 공격 간격마다 바로 아래 비 기둥 (가로 반폭 = 피해 범위 st.blast, 길이 그 len 배, 구름 몸 높이 위로 up 까지) 안의 적을 때린다
 //     v·a: 가장 빠를 때(px/초)·가속, re: 갈 곳을 다시 고르는 간격(초), bw: 고를 때 보스를 적 몇 명으로 치나, near: 기지에 가까운 적에게 더하는 몫, oth: 다른 구름이 맡은 적의 몫
@@ -2224,7 +2224,7 @@ MC_NEW.smith = function (rg) {
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
 const FORM_RT = ['dr', 'mk', 'mkN', 'ckC', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'dkc', 'dkQ', 'dkT', 'rods', 'rdW', 'sc', 'gaT', 'evA', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT'];
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT', 'dvT', 'dvS', 'trT', 'trS', 'mnX', 'mnB'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -4185,7 +4185,7 @@ function tractAim(wx, st) {   // 많이 모인 곳, 기지에 가까울수록 �
 function tractStep(w, wx, st, dt) {
   const d = w.dr[0]; let s = w.trS; w.trT = (w.trT == null ? 2 : w.trT) - dt;
   if (ghW(st)) { if (s) hide(w, 'trS', null); return null; }
-  const top = (y) => Math.max(DRY, y - DRN.tbH);
+  const top = (y) => Math.max(DRW, y - DRN.tbH);
   if (!s || !s.ph) {
     if (w.trT > 0) return null;
     if (st.spl && w.spT <= 0) return null;   // 보급을 나르는 중
@@ -4193,7 +4193,7 @@ function tractStep(w, wx, st, dt) {
     if (!s) hide(w, 'trS', s = { ph: 0, t: 0, L: [] });
     capPick(L, st.trac); s.x = 0; s.y = 0; for (const e of L) { s.x += e.x / L.length; s.y += e.y / L.length; }
     if (!within(s.x - d.x, top(s.y) - d.y, 30)) return [s.x, s.y - DRN.tbH, 2];
-    s.ph = 1; s.t = 0; s.y0 = s.y; s.y1 = Math.min(s.y, Math.max(34, s.y - DRN.tbL)); w.trT = DRN.tbCd;
+    s.ph = 1; s.t = 0; s.y0 = s.y; s.y1 = Math.min(s.y, Math.max(DRN.tbY, s.y - DRN.tbL)); w.trT = DRN.tbCd;
     s.L = L.map((e, i) => {
       const a = i * 2.4, q = i ? 24 * Math.sqrt(Math.min(1, i / 5)) : 0, m = { e, ox: Math.cos(a) * q, oy: Math.sin(a) * q, z: 0, f: -1, ab: 0, t: S.t };
       m.left = Math.max(0, e.y - s.y1 - m.oy) * bcc(e) * chRes() * ccMul(e); hide(e, 'lf', m); return m;

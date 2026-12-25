@@ -10413,7 +10413,7 @@ function drawDroneAt(d, kd, z, k, st, now) {
   const u = VX.ui(d), t = VX.t, col = C.WEAPONS.drone.color, dt = VX.dt || 0, up = d.up == null ? 1 : d.up, ph = u.sd * 40;
   const bx = Math.sin(t * (kd === 2 ? 1.1 : 2.3) + ph) * (kd === 2 ? 0.8 : 1.4) * up, by = Math.sin(t * (kd === 2 ? 1.5 : 3.1) + ph * 2) * (kd === 2 ? 1.2 : 1.8) * up, x = d.x + bx, y = d.y + by - 3 * up;
   if (u.ga == null) { u.ga = 0; u.vx = 0; }
-  const live = d.tg && !d.tg.dead && up > 0.3, ga = live ? Math.atan2(d.tg.x - d.x, d.y - d.tg.y) : 0;
+  const live = d.tg && !d.tg.dead && up > 0.3, ga = d.dv != null ? Math.atan2(d.vx, -d.vy) : live ? Math.atan2(d.tg.x - d.x, d.y - d.tg.y) : 0;   // 급강하 중에는 가는 쪽을 봄
   u.ga = angTo(u.ga, ga, Math.min(1, dt * 12)); u.vx += ((d.vx || 0) - u.vx) * Math.min(1, dt * 8);
   droneTrail(d, u, x, y, col, kd, z, d.km ? 2 : d.dv != null ? 1 : 0);
   const age = now - d.f, rt = kd === 2 ? 0.26 : 0.12, rc = age >= 0 && age < rt ? Math.pow(1 - age / rt, 2) : 0;
@@ -10487,7 +10487,7 @@ function drawTract(w) {
   ctx.restore();
 }
 // 광선에 들린 적: 바닥에 그림자가 남고 몸이 떠올라 조금 커진다. 납치되는 적은 모함에 가까울수록 작아진다. true 면 그렸음
-const LIFT_H = 24;
+const LIFT_H = 18;
 function drawLifted(e) {
   const m = e.lf; if (!m || C.S.t - m.t > 0.1 || !(m.z > 0.01)) return false;
   let k = 1 + 0.12 * m.z, y = -LIFT_H * m.z; const r = e.r * (1 - 0.25 * m.z);

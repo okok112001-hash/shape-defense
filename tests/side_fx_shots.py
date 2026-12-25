@@ -16,6 +16,7 @@ COL = [[250, .82], [262, .68], [240, .55], [255, .42]]
 SIDE = [[150, .5], [165, .36], [350, .46], [342, .33], [140, .3], [360, .22]]
 KN = [[250, .84], [200, .86], [305, .85], [160, .93], [345, .92], [235, .77]]   # 칼 둘레
 NF = [[250, .7], [185, .62], [318, .6], [250, .5], [150, .5], [360, .46, 'heavy']]   # 난무: 가운데 적 하나가 잘 보이게
+TB = [[238, .6], [272, .62], [255, .53], [222, .5], [290, .5, 'heavy'], [262, .44], [120, .45], [400, .36]]   # 드론: 가까운 무리
 DF = [[250, .62], [160, .52], [345, .5], [270, .4], [70, .36], [430, .34, 'heavy'], [225, .28]]   # 드론
 PF = [[250, .84], [205, .86], [300, .8], [180, .92], [330, .9], [250, .36], [205, .3], [300, .28], [170, .4], [340, .38], [255, .2], [120, .33], [430, .2]]   # 펄스: 무기 둘레와 위쪽 무리
 CW = 'w.cp=[250,C.H*.36,0,0];'   # 구름을 가운데 위에
@@ -91,9 +92,11 @@ Z = {
   'd_encirc': ('drone', '{addfl:3,encirc:2}', DF, 'w.cd=.9', "w.dr&&w.dr.every(d=>d.tg&&Math.hypot(d.x-d.tg.x,d.y-d.tg.y)<115)", .08, 1),
   'd_volley': ('drone', '{addfl:3,encirc:2,volley:1}', DF, 'w.vt=.1;w.cd=1e9', "w.vs&&w.vs.ph===1&&w.vs.t>.5", .14, 0),
   'd_kami': ('drone', '{addfl:3,kamikaze:3}', DF, '(w.dr||[]).forEach(d=>d.n=7);w.cd=.6', "w.dr&&w.dr.some(d=>d.km)", .05, 1),
-  'd_swoop': ('drone', '{addfl:3,swoop:3}', DF, 'w.cd=.25', "S.fx.some(f=>f.k==='dvs')", .04, 1),
+  'd_swoop': ('drone', '{addfl:3,swoop:3}', DF, 'w.dvT=0;w.cd=1e9', "w.dvS&&w.dvS.D[0].y>C.H*.6", .13, 1),   # 급강하 (T82l): 내리꽂아 나란히 섰다가 훑고 올라감
   'd_big': ('drone', '{bigbody:3}', DF, 'w.cd=.4', "S.bullets.some(b=>b.dn)", .06, 1),
-  'd_tract': ('drone', '{bigbody:3,tractor:2}', DF, 'w.cd=.8', "w.dr&&w.dr[0].tb", .12, 1),
+  'd_tract': ('drone', '{bigbody:3,tractor:2}', TB, 'w.trT=0;w.cd=1e9', "w.trS&&w.trS.ph", .23, 1),   # 견인 광선 (T82l)
+  'd_abd': ('drone', '{bigbody:3,tractor:2,hangar:1}', TB, 'w.trT=0;w.mnT=0;w.cd=1e9', "w.trS&&w.trS.t>.9", .11, 1),   # 납치
+  'd_more': ('drone', '{bigbody:3,tractor:2,hangar:1}', DF, 'w.mnX=2;w.trT=9;w.mnT=C.DRN.hgC-.1;w.cd=1e9', "w.mn&&!w.mn[0].in", .16, 1),   # 납치한 만큼 더 나온 작은 드론
   'd_hangar': ('drone', '{bigbody:3,tractor:2,hangar:1}', DF, 'w.mnT=C.DRN.hgC-.2;w.cd=.8', "w.mn&&!w.mn[0].in", .13, 1),
   'd_bomb': ('drone', '{bigbody:3,bombrun:3}', DF, 'w.bmT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dbm')", .075, 0),
   'd_supply': ('drone', '{bigbody:3,supply:3}', DF, 'for(const k of [1,3])for(let r=0;r<3;r++)S.m3.g[r*S.m3.C+k].s=S.slots[k].type;w.spT=0;w.cd=1e9', "S.pools.some(p=>p.kind==='dsp')", .1, 0),
