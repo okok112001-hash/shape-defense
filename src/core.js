@@ -124,7 +124,7 @@ const WEAPONS = {
     desc: '가까운 적을 때리고, 번개가 주변 2마리에게 이어집니다.' },
   rail: { name: '스나이퍼', dmg: 62, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2 }, color: '#f2f2ff',
     desc: '체력이 가장 많은 적을 골라 크게 한 방 쏩니다.' },
-  acid: { name: '애시드', dmg: 3, cd: 0.8, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, blast: 85, blP: 0.5, cap: 6, color: '#a6e84a',
+  acid: { name: '애시드', dmg: 2.6, cd: 0.8, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, blast: 85, blP: 0.5, cap: 6, color: '#a6e84a',
     desc: '튼튼한 적에게 산성 방울을 던집니다. 맞은 적과 튄 적은 부식이 쌓여 받는 피해가 늘어납니다.' },
   blade: { name: '블레이드', dmg: 6, cd: 0.7, range: 0.6, lanes: 5, zone: { hw: 1.5, rg: 1 }, cap: 8, color: '#86a2ff',
     desc: '적이 가장 많이 걸리는 쪽으로 선을 그어, 닿은 적을 모두 벱니다.' },
