@@ -1,0 +1,101 @@
+{
+ "meta": {
+  "mode": "same",
+  "runs": 3,
+  "from": 1,
+  "V0": 0.08109302162163287,
+  "r": 1.224744871391589
+ },
+ "nodes": [
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "holdb",
+   "name": "지속 빔",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.276,
+   "T": 1.275,
+   "ratio": 1.001,
+   "own": 1.276,
+   "ownT": 1.275,
+   "perPt": 1
+  },
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "always",
+   "name": "상시 빔",
+   "dp": 2,
+   "pts": 3,
+   "path": 6,
+   "R": 1.789,
+   "T": 1.718,
+   "ratio": 1.041,
+   "own": 1.402,
+   "ownT": 1.347,
+   "perPt": 1.13
+  },
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "overload",
+   "name": "과부하",
+   "dp": 3,
+   "pts": 3,
+   "path": 9,
+   "R": 2.684,
+   "T": 2.475,
+   "ratio": 1.084,
+   "own": 1.5,
+   "ownT": 1.44,
+   "perPt": 1.11
+  },
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "lens",
+   "name": "집광",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.591,
+   "T": 1.556,
+   "ratio": 1.022,
+   "own": 1.246,
+   "ownT": 1.22,
+   "perPt": 1.11
+  },
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "thickb",
+   "name": "굵어지는 빔",
+   "dp": 1,
+   "pts": 3,
+   "path": 3,
+   "R": 1.307,
+   "T": 1.275,
+   "ratio": 1.025,
+   "own": 1.307,
+   "ownT": 1.275,
+   "perPt": 1.1
+  },
+  {
+   "W": "laser",
+   "br": "laser.0",
+   "node": "hotend",
+   "name": "열점",
+   "dp": 2,
+   "pts": 2,
+   "path": 5,
+   "R": 1.598,
+   "T": 1.556,
+   "ratio": 1.027,
+   "own": 1.222,
+   "ownT": 1.22,
+   "perPt": 1.01
+  }
+ ]
+}
