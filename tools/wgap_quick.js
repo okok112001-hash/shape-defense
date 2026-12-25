@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const A = require('./arena.js'), G = require('./wgap.js');
 const FILE = path.join(__dirname, 'wgap.json');
 const WN = [3, 10], TYPES = ['mix', 'focus', 'fast'], NTEAM = 15;
-const XT = { blade: 'BLD', drone: 'DRN', cloud: 'CLD', pulse: 'PULSE_FOC' };   // 딸린 수치(정의 사본의 x)가 든 표. 산성의 부식(CORR)은 상수라 못 되돌림 (바뀌면 기준 확인에서 걸림)
+const XT = { blade: 'BLD', drone: 'DRN', cloud: 'CLD', pulse: 'PULSE_FOC', acid: 'CORR' };   // 딸린 수치(정의 사본의 x)가 든 표
 
 const sigOf = (J) => { let h = 7; for (const r of J.res) { const s = r.key + r.team + r.lnM; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; } return h.toString(36); };
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
