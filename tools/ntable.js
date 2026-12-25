@@ -68,11 +68,11 @@ SRC.drone = { team: 'X2:drone', files: ['item_eq_t53d3_drone.json'] };   // 드�
 SRC.cloud = { team: 'X2:cloud', files: ['item_eq_t53d3_cloud.json', 'item_eq_t53d3_cloud2.json'] };   // 구름 (T53d3: 기본 세기가 바뀐 뒤. 예전 t53c5 는 안 씀): 칼과 같은 방법, 다중 타격기는 part_arena_t53c5
 SRC.mortar = { team: MORTAR_TEAM, files: ['item_eq_t53d3_mortar.json', 'item_eq_t53d3_mortar2.json'] };   // 박격포 (T53d3: 폭발 반경 62 → 72, 피해 41 → 46 뒤 모든 항목·등급, 시드 8. 예전 wm·t33·t39·t42·t47j 측정은 안 씀)
 SRC.rail = { team: 'X2:rail', files: ['item_eq_t53d3_rail.json', 'item_eq_t53d3_rail2.json'] };   // 저격포 (T53d3: 피해 108 → 62(사용자 확정 2026-12-23) 뒤 모든 항목·등급. 예전 것은 안 씀)
-SRC.acid = { team: 'X2:acid', files: ['item_eq_t53d3_acid.json', 'item_eq_t53d3_acid2.json'] };   // 산성 (T53d3: 사거리 모양(T42)과 간격 1.6 → 1.9 뒤 모든 항목·등급. 사거리 확장 2 → 24 처럼 크게 달라져 예전 것은 안 씀)
+SRC.acid = { team: 'X2:acid', files: ['item_eq_t82j_acid.json'] };   // 애시드 (T82j: 웅덩이 → 산성 방울 뒤 모든 항목·등급. 예전 것은 안 씀)
 for (const t of ['shotgun', 'pulse']) SRC[t].files.push('item_eq_t53d3_h.json');   // T53d3 영웅 확인: 예전과 같아(평균 차 -0.5 ~ +0.9) 합쳐 평균한다
 for (const t of ['blaster', 'laser']) SRC[t].files.push('item_eq_t53d1_new.json');   // T53d1 영웅 확인: 예전과 같음
 
-for (const t of WEAPON_IDS) if (t !== 'blade') SRC[t].files.push(...D3BF, ...T71F);   // T53d3 마무리: 제압 사격·경량 프레임
+for (const t of WEAPON_IDS) if (t !== 'blade' && t !== 'acid') SRC[t].files.push(...D3BF, ...T71F);   // T53d3 마무리: 제압 사격·경량 프레임
 const areaW = (t) => !!(WEAPONS[t].cap && !WEAPONS[t].capSk);
 const defOf = (id) => PARTS[id] || AUGS[id];
 const kindOf = (id) => (PARTS[id] ? 'part' : 'aug');
@@ -143,11 +143,11 @@ for (const t of WEAPON_IDS) {
       if (t === 'rail' && r.id === 'dbl' && !/rail_dbl|t53d3/.test(f)) continue;
       if (D3OLD[f] && D3OLD[f].includes(r.id)) continue;
       if (gone(r.id, f)) continue;   // 기구가 바뀐 항목의 예전 측정은 안 쓴다
-      if (r.id === 'frost' && r.g === 3 && !/t39d|t53|t77/.test(f)) continue;   // 냉각탄 전설 셋째 옵션이 공격력 → 얼린 적 추가 피해(t39d*)로 바뀜
+      if (r.id === 'frost' && r.g === 3 && !/t39d|t53|t77|t82j/.test(f)) continue;   // 냉각탄 전설 셋째 옵션이 공격력 → 얼린 적 추가 피해(t39d*)로 바뀜
       for (const id0 of [r.id, ...(ALIAS_OF[t][r.id] || [])]) {
         const [id, af] = id0.split(':'); if (af === 'w0' && r.w && r.w[r.g]) continue;
-        if (gone(id, f) || !T71F.includes(f) && !f.includes('t77') && D3B.includes(id) !== D3BF.includes(f)) continue;   // 옮겨 온 예전 측정도 같은 규칙
-        if (t === 'acid' && ACID_HIT.includes(id) && !f.includes('t33_ca') && !f.includes('t42') && !f.includes('t53d3') && !f.includes('t71')) continue;   // T33c2: 산성 웅덩이가 적중 보정을 받게 된 뒤 측정만
+        if (gone(id, f) || !T71F.includes(f) && !/t77|t82j/.test(f) && D3B.includes(id) !== D3BF.includes(f)) continue;   // 옮겨 온 예전 측정도 같은 규칙
+        if (t === 'acid' && ACID_HIT.includes(id) && !f.includes('t33_ca') && !f.includes('t42') && !f.includes('t53d3') && !f.includes('t71') && !f.includes('t82j')) continue;   // T33c2: 산성 웅덩이가 적중 보정을 받게 된 뒤 측정만
       const s = r.sc.wave; if (!s || s.R == null) continue;
       const lnR = Math.log(s.R), eq = fairEq(pts, lnR); if (eq == null) continue;
       // 잡음: ln M* 의 표준오차(항목, 기준)를 환산한 폭. 값의 NOISY 배를 넘으면 그 칸 대신 같은 무기의 다른 등급 측정을 옮겨 쓴다

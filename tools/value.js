@@ -134,15 +134,6 @@ function killHits(X, st, bb, thrX) {     // 흔들기(×0.7, ×1, ×1.43) 평균
   return s / 3;
 }
 
-// 부식 겹 (T10e): 웅덩이 안에 tIn 초 있다가 나간 적. aIn = 안에 있는 동안 평균 겹, ss = 안의 겹-초, sOut = 나갈 때 겹,
-//   post = 나간 뒤의 겹-초 (CORR_HOLD 초 유지, 그 뒤 CORR_DROP 초마다 한 겹), tp = 나간 뒤 겹이 남는 시간, aPost = 그동안 평균 겹
-function corrRun(tIn) {
-  const K = Core.CORR_MAX, dt = Core.CORR_DT; let ss = 0;
-  for (let k = 1; k <= K; k++) { const a = (k - 1) * dt, b = k === K ? tIn : Math.min(tIn, k * dt); if (b > a) ss += k * (b - a); }
-  const sOut = Math.min(K, 1 + Math.floor(tIn / dt)), post = sOut * Core.CORR_HOLD + Core.CORR_DROP * sOut * (sOut - 1) / 2, tp = Core.CORR_HOLD + Core.CORR_DROP * (sOut - 1);
-  return { aIn: ss / Math.max(1e-6, tIn), ss, sOut, post, tp, aPost: post / tp };
-}
-
 /* ---------- 처치 속도 모형 ---------- */
 // E = (직접 피해 x 낭비 보정 + 지속 피해) x 군중 제어 x 취약. 단위는 상대값이라 같은 무기끼리 비율만 의미가 있다.
 // ref: 같은 무기의 맨 능력치 (처치 타수의 기준), lay: 배치
@@ -328,37 +319,16 @@ function model(st, ref, c, lay, PP, vr) {
       ccHit(tau, st.knock);
       break;
     }
-    case 'acid': {
-      const rr = 75 * (1 + st.aRange + st.areaPct), np = capC(nIn(lam, Math.PI * rr * rr), N) * 0.8;
-      let pools = (1 + st.aMulti) * rate * 4;                 // 살아 있는 웅덩이 수 (웅덩이-초 / 초)
+    case 'acid': {   // 산성 방울 (T82j): 적 하나에게, 곁의 적에게 조금. 부식을 유지하는 적의 수 = 방울 빈도 x 유지 시간
+      const C0 = Core.CORR, shots = (1 + st.aMulti) * rate, ar = capE(splashN(st.blast) * 0.7, N - 1);
       const cm = 1 + st.crit * (1 + st.critDmg), bm = beta * (1 + st.bossPct) * (st.bossM || 1) + (1 - beta) * (1 + st.mobPct) * (st.mobM || 1);
-      // 부식 겹 (T10e): 웅덩이를 지나는 시간 tIn (지름 x 0.85 / 속도, 끈적한 산 둔화 반영, 웅덩이 수명 4초의 0.6 까지) 동안의 평균 겹 x 겹당 값
-      const cv = Core.CORR_K + st.aVuln, sl0 = Math.max(st.aSlow, st.slow) * (1 - 0.5 * bb);
-      const tIn = Math.min(2.4, 1.7 * rr / Math.max(1, Rv0 * (1 - sl0))), cP = corrRun(tIn);
-      const vu = cP.aIn * cv, per = np * cm * bm * (1 + vu);   // 웅덩이 하나의 초당 피해 (D 단위)
-      const kr = 0.3 / Math.max(1, pK * pw.kw);              // 피해 1 당 처치 수 (처치 폭발과 같은 근사)
-      let dd = pools * per;
-      // 점액 흔적: 웅덩이를 밟은 적이 3초 동안 22px 마다 자국 (뒤따르는 같은 레인의 적이 밟는다). 모든 무기 합쳐 80개
-      if (st.slime) {
-        const enter = pools * np * Rv0 / (2 * rr), marks = Math.min(80 / LANES, enter * 3 * Rv0 / 22 * st.slimeT);
-        dd += marks * st.slime * capE(nIn(lam, Math.PI * 31.5 * 31.5) * 1.5, N) * (1 + cP.aPost * cv) * pm.slime;   // 자국을 밟는 적은 웅덩이에서 나와 부식이 남아 있다
-      }
-      // 용해: 문턱 아래는 녹인다 (처형과 같은 몫), 녹은 적은 폭발, 연쇄 용해는 그 자리에 2초 웅덩이. 부패: 취약이 걸린 채 죽은 적 자리에 작은 웅덩이
-      if (st.dsv) {
-        dd /= 1 - st.dsv * (1 - bb);
-        const ks = dd * kr * 0.7 * (1 - bb);
-        dd += ks * st.dsvD * splashN(70 * st.dsvR * (1 + st.areaPct)) * pm.dsv;
-        if (st.dsvPool) dd += ks * 2 * per * pm.dsv;
-      }
-      if (st.rot) dd += dd * kr * 0.6 * 2 * capC(nIn(lam, Math.PI * rr * rr * 0.36), N) * 0.8 * cm * (1 + vu) * pm.rot;
-      // 부식의 팀 몫 (T10e): 웅덩이·비에 닿은 적이 부식을 지니는 시간 비율 (겹친 몫은 1 - e^-x) x 그동안의 평균 겹 x 겹당 값
-      { const enterP = pools * np / tIn;
-        const tt = enterP * (tIn + cP.tp), ss = enterP * (cP.ss + cP.post);
-        corrTeam = tt > 0 ? (1 - Math.exp(-tt / Math.max(1, LANES * lam))) * (ss / tt) * cv : 0; }
-      dot = dd; q = 1;
-      const cov = Math.min(0.9, (pools * np) / Math.max(1, LANES * lam));
-      const sl = Math.max(st.aSlow, st.slow); if (sl) sig.push(sl * cov * (1 - 0.5 * bb));
-      if (st.deathBoom) dot += dd * st.deathBoom * splashN(70 * (1 + st.areaPct)) * kr;
+      const cv = C0.k + st.aVuln, on = C0.hold + C0.drop * (C0.max - 1) / 2, lay = Math.min(C0.max, (C0.n + C0.sn * ar) / (1 + ar) * 2);   // on: 겹이 남는 시간, lay: 부식된 적의 평균 겹 (어림: 두 번쯤 맞음)
+      let dd = shots * (1 + C0.sd * ar) * cm * bm * (1 + lay * cv * 0.7);
+      if (st.dsv) dd /= 1 - st.dsv * (1 - bb);   // 용해: 문턱 아래는 녹인다 (처형과 같은 몫)
+      const tt = shots * (1 + ar) * on, cov = 1 - Math.exp(-tt / Math.max(1, LANES * lam));
+      corrTeam = cov * lay * cv; dot = dd; q = 1;
+      const sl = Math.max(st.aSlow, st.slow); if (sl) sig.push(sl * Math.min(0.9, cov) * (1 - 0.5 * bb));
+      if (st.deathBoom) dot += dd * st.deathBoom * splashN(70 * (1 + st.areaPct)) * 0.3 / Math.max(1, pK * pw.kw);
       break;
     }
   }
@@ -658,7 +628,6 @@ const PAIR = [
   // 맞춤에는 쓰지 않고 비교만 (기구가 독특해 식이 대략값)
   { k: 'part', id: 'wire', v: 29, gain: [20.4], chk: 1 },
   { k: 'part', id: 'barrier', v: 30, gain: [13.5], chk: 1 },
-  { k: 'part', id: 'bturret', v: 11, gain: [21.4], chk: 1 },
   { k: 'part', id: 'bshock', v: 8, gain: [15.1], chk: 1 },
   { k: 'part', id: 'bfence', v: 9, gain: [31.3], chk: 1 },
   { k: 'part', id: 'bfreeze', v: 30, gain: [6.2], chk: 1 },

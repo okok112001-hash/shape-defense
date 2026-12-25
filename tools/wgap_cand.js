@@ -9,7 +9,7 @@ const { Worker, isMainThread, parentPort } = require('worker_threads');
 const path = require('path'), fs = require('fs'), os = require('os');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const A = require('./arena.js'), G = require('./wgap.js');
-const KEEP = ['WEAPONS', 'BLD', 'DRN', 'CLD', 'PULSE_FOC'];   // 후보가 바꿔도 되는 표
+const KEEP = ['WEAPONS', 'BLD', 'DRN', 'CLD', 'PULSE_FOC', 'CORR'];   // 후보가 바꿔도 되는 표
 
 if (!isMainThread && require.main === module) {
   const Core = A.init(), C0 = {}; for (const k of KEEP) if (Core[k]) C0[k] = JSON.stringify(Core[k]);

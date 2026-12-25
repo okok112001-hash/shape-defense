@@ -114,7 +114,7 @@ async def run(b, TH):
     await tap('[data-inv="2"]'); await tap('[data-slot="0"]', 600); check('복제품' in await txt('.agy'), f'{TH}: 복제품'); await tap('[data-wpart="0"]'); await tap('[data-act=ptOk]')
     check(await ev("(()=>{const p=Core.S.slots[0].parts[0];return p.id==='ember'&&!!p.cp&&!!p.fl})()"), f'{TH}: 복제품 표시가 장착 뒤에도 남음')
     # 8. 기지: 띠의 찬 칸(누르기, 빈 칸도 줄에), 가득 찬 띠에 놓기, 대장간 기지 탭
-    await parts('base', [P('wire', 1), P('heal', 1)]); await inv([P('wire', 3), P('filter', 1), P('alarm', 2), P('mold', 2), P('bturret', 3)])
+    await parts('base', [P('wire', 1), P('heal', 1)]); await inv([P('wire', 3), P('filter', 1), P('alarm', 2), P('mold', 2), P('bshock', 3)])
     await tap('[data-inv="0"]'); await tap('#band [data-bp="0"]', 700); s = await seen(); check(s['on'] == 0 and s['go'] and s['top'] == 'out', f'{TH}: 띠의 찬 칸: 그 칸이 골라짐 {s}'); check(await fits(), f'{TH}: 화면 안'); await shot('band_cmp'); a = await ev(POS)
     await tap('[data-wpart="2"]'); check(eq(await ev(POS), a) and '장착' in await txt('[data-act=ptOk]'), f'{TH}: 빈 칸을 고르면 장착, 자리 그대로'); await shot('band_empty'); await tap('[data-act=ptNo]')
     await drag('[data-inv="0"]', '#band [data-bp="1"]'); check((await seen())['on'] == 1, f'{TH}: 띠의 찬 칸에 끌어 놓기'); await tap('[data-act=ptOk]'); check((await ids('base'))[1] == 'wire3', f'{TH}: 기지 파츠 교체')

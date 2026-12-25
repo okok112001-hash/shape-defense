@@ -2562,6 +2562,19 @@ button.ags:active { transform: scale(.98); }
 @media (max-height: 699px) { .agp { gap: 10px; } .agp-c { gap: 8px; } .agp .aug { min-height: 74px; padding: 8px 12px 9px 0; } .agp .agt { margin: -8px 0 -9px; } .modal.agw { gap: 7px; padding-bottom: 10px; } .agw > .scn { height: 104px; } .ags { min-height: 52px; padding: 4px 10px 4px 8px; } .agy { padding: 5px 10px 5px 8px; } }
 @media (max-height: 660px) { .modal.agw { gap: 5px; padding-bottom: 8px; } .agw > .scn { height: 98px; } .agw .agx .ds { line-height: 1.25; } .agl { gap: 4px; } .agw .btn { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .agw.sw .gem { animation: none !important; } }
+/* 기지 증축 (T84): 등급이 없어 초록(기지 색) 하나로. 틀은 증강 고르기·적용과 같다 */
+.agp .aug.bld { border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); } .agp .aug.bld .agt { color: var(--ok); } .agp .aug.bld .chip { color: var(--dim); } .agp .aug.bld.f2 { border-color: var(--ok); } .agp .aug.bld.f2 .chip { color: var(--ok); }
+.blw .agh { color: var(--ok); width: 40px; } .blw .ags:not(.new) .agh { opacity: .6; } .bli { flex: none; }
+.bl-q { margin: 2px 0 0; font-size: 13px; text-align: center; } .bl-ws { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.bl-w { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 76px; padding: 8px 0 6px; border: 2px solid transparent; border-radius: 10px; background: var(--shade); color: var(--ink); } .bl-w b { font: 14px/1 var(--font-display); } .bl-w small { font-size: 11px; line-height: 1.1; white-space: nowrap; }
+.bl-w.on { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--panel)); } .bl-w:disabled { opacity: .45; } .bl-w.no { opacity: .4; }
+.scn .fw-augb.bl { bottom: 52px; } .modal.fg .fw-pop.bl { max-height: calc(100% + 78px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; } .fw-pop.bl > :last-child:not(.empty) { margin-bottom: 12px; } .fw-pop.bl::after { content: ''; position: sticky; bottom: -7px; flex: none; height: 20px; margin: -20px -7px 0; background: linear-gradient(transparent, var(--panel)); pointer-events: none; }
+@media (max-height: 699px) { .bm .scn .fw-augb { height: 32px; bottom: 9px; } .bm .scn .fw-augb.bl { bottom: 45px; } .modal.fg .fw-pop.bl { max-height: calc(100% + 62px); } }
+ .fw-pr.bl { border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); } .fw-pr.bl .chip { color: var(--ok); }
+.sh-hf { flex: none; padding: 1px 7px 2px; border-radius: 999px; background: var(--ok); color: var(--panel); font: 600 11.5px/1.3 var(--font-body); white-space: nowrap; }
+/* 거래 카드 셋 (천칭 신전): 가로로 긴 카드를 세로로 쌓고 얻는 것과 치르는 것을 나란히 */
+.pv-cards.n3 { grid-template-columns: 1fr; gap: 8px; } .n3 .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; min-height: 0; padding: 11px 12px 12px; } .n3 .pc-nm, .n3 .pc-hr { grid-column: 1 / -1; } .n3 .pc-nm { font-size: 18px; } .n3 .pc-tag { position: absolute; right: 10px; top: 12px; } .n3 .pc-hr { margin: 0 14px 2px; } .n3 .pc-row.cost { margin-top: 0; } .n3 .pc.sel { transform: none; } .pv.t3 { justify-content: safe center; }
+@media (max-height: 700px) { .pv.t3 .pv-quote { display: none; } .pv.t3 .pv-emb { height: 58px; } .pv.t3 h2.pv-title { font-size: 23px; } .n3 .pc { gap: 4px 8px; padding: 7px 10px 8px; } .n3 .pc-hr { display: none; } .n3 .pc-row { font-size: 12px; line-height: 1.32; } .pv-cards.n3 { gap: 6px; } }
 /* ---------- 파츠 창 (T73c, 2026-12-25): 증강 교체 창(.agw)과 같은 짜임. 위의 칸 = 정해진 쪽, 줄 = 고를 것. 줄의 높이가 고른 것에 따라 바뀌지 않아 자리가 그대로 ---------- */
 .modal.ptw { overflow: hidden; padding-bottom: 12px; }
 .ptw > .scn { height: 104px; } .ptw .sc-bg { height: auto; } .ptw .wm-head .x { margin-left: auto; }   /* 낮아도 무기와 모루 윗면이 보이게 위쪽부터 */
@@ -2603,6 +2616,7 @@ button.ags:active { transform: scale(.98); }
 .cr-l { display: grid; grid-template-columns: 1fr 1fr; }
 .cr-c { display: flex; flex-direction: column; align-items: center; min-width: 0; margin: 0; padding: 7px 6px 6px; border: 0 solid var(--ln); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: center; transition: background-color .2s; -webkit-tap-highlight-color: transparent; }
 .cr-c:nth-child(even) { border-left-width: 1.500px; } .cr-c:nth-child(n + 3) { border-top-width: 1.500px; }
+.cr-c:last-child:nth-child(odd) { grid-column: 1 / -1; padding-left: 24%; padding-right: 24%; }   /* 후보 셋 (장인의 제련소): 셋째는 아래 가운데 */
 .cr-c.sel { background: #ffffff1f; }
 /* 이름표: 희귀는 파란 종이에 파란색이라 등급 색 글자만으로는 묻힌다. 흰 바탕에 짙은 글 (T65) */
 .cr-c .nm { align-self: stretch; margin: 3px 0 0; padding: 6px 4px 5px; border-radius: 4px 4px 0 0; background: var(--gc); color: #10233f; font: 18px/1.1 var(--font-display); }
@@ -3096,8 +3110,8 @@ const WEAPONS = {
     desc: '가까운 적을 때리고, 번개가 주변 2마리에게 이어집니다.' },
   rail: { name: '스나이퍼', dmg: 62, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2 }, color: '#f2f2ff',
     desc: '체력이 가장 많은 적을 골라 크게 한 방 쏩니다.' },
-  acid: { name: '애시드', dmg: 2.1, cd: 1.9, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, cap: 6, color: '#a6e84a',
-    desc: '산성 웅덩이를 뿌립니다. 안에 오래 있는 적일수록 부식이 쌓여 받는 피해가 늘어납니다.' },
+  acid: { name: '애시드', dmg: 2.7, cd: 0.6, range: 1, lanes: 5, zone: { hw: 2.5, h: 5 }, blast: 80, cap: 6, color: '#a6e84a',
+    desc: '튼튼한 적에게 산성 방울을 던집니다. 맞은 적과 튄 적은 부식이 쌓여 받는 피해가 늘어납니다.' },
   blade: { name: '블레이드', dmg: 6, cd: 0.7, range: 0.6, lanes: 5, zone: { hw: 1.5, rg: 1 }, cap: 8, color: '#86a2ff',
     desc: '적이 가장 많이 걸리는 쪽으로 선을 그어, 닿은 적을 모두 벱니다.' },
   drone: { name: '드론', dmg: 17.5, cd: 0.62, range: 0.75, lanes: 5, zone: { hw: 2.5, rg: 1 }, cap: 6, capSk: 1, color: '#f08fb0',
@@ -3107,7 +3121,7 @@ const WEAPONS = {
 };
 const WEAPON_IDS = Object.keys(WEAPONS);
 const CAP_NONE = 1e9;   // 최대 타격 수 제한 없음 (능력치를 유한한 수로 두려고 Infinity 대신)
-// cap: 범위 공격(빔, 파동, 폭발, 웅덩이, 바닥 효과)이 한 번에 피해를 주는 최대 적 수. 기지에 가까운 적부터 고른다.
+// cap: 범위 공격(빔, 파동, 폭발, 튄 산, 바닥 효과)이 한 번에 피해를 주는 최대 적 수. 기지에 가까운 적부터 고른다.
 //   연쇄, 관통처럼 개수가 정해진 공격과 폭발탄, 처치 폭발, 지뢰는 제한하지 않는다. capSk: 스킬에만 쓴다(샷건 크레모아, 스파크 전기장·전기 줄·구전)
 // 펄스 집중 (2026-12-08 사용자 결정): 파동 한 번에 맞은 적이 n 명이면 한 명당 피해 x (n0/n)^k, n0 명 이상이면 그대로.
 //   적이 드문 초반에 약하던 것을 메운다. n0 은 기본 최대 타격 수 8 로 고정(다중 타격기로 늘어난 cap 을 쓰면 배율이 끝없이 커진다).
@@ -3155,7 +3169,6 @@ const PARTS = {
   wire:    { base: true, name: '감속 철조망', min: 0, v: [8, 15.5, 28, 48],    ap: (s, v) => { s.nearSlow = 1 - (1 - s.nearSlow) * (1 - v / 100); },  d: v => `기지 가까이 온 적을 ${v}% 둔화` },
   barrier: { base: true, name: '비상 방벽',   min: 2, v: [0, 0, 40, 100],      ap: mx('revive'),    d: v => `기지가 무너질 피해를 한 번 막고 체력 ${v}% 회복. 쓰고 나면 사라짐` },
   // T33m: 기지 증강에서 옮긴 기능 (수치는 파츠 예산으로)
-  bturret: { base: true, name: '방어 포탑',   min: 2, v: [0, 0, 9.3, 23.5],  ap: pct('turret'),   d: v => `기지의 포탑이 가장 가까운 적을 공격 (가장 강한 무기 화력의 ${v}%)` },
   bshock:  { base: true, name: '충격 방벽',   min: 2, v: [0, 0, 9.7, 24],  ap: add('shock'),   d: v => `적이 기지에 닿으면 주변 적을 밀어내고 피해 (가장 강한 무기 화력의 ${v}%)` },
   bfence:  { base: true, name: '전기 울타리', min: 2, v: [0, 0, 3.9, 13],   ap: pct('fence'),    d: v => `기지 바로 앞의 적에게 계속 피해 (가장 강한 무기 화력의 ${v}%)` },
   bfreeze: { base: true, name: '빙결 파동',   min: 2, v: [0, 0, 8.5, 5.2], ap: (s, v) => { s.wave = s.wave ? 1 / (1 / s.wave + 1 / v) : v; }, d: v => `${v}초마다 전장의 모든 적을 1.5초 얼림` },
@@ -3241,10 +3254,12 @@ const SP_IDS = Object.keys(PARTS).filter(id => PARTS[id].sp);   // 특별 파츠
 // (수치를 바꾸면 node tools/part_fit.js --write). 표에 없는 파츠는 어디에 달아도 비슷하다
 // PART_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_FIT = {
-  light: ['pulse', 'acid'],
-  glass: ['blaster', 'tesla', 'rail', 'drone'],
-  big: ['mortar', 'cloud'],
-  ember: ['rail', 'acid'],
+  heavy: ['blaster', 'laser', 'pulse', 'tesla', 'rail', 'blade', 'drone', 'cloud'],
+  light: ['acid'],
+  glass: ['blaster', 'tesla', 'rail', 'acid', 'drone'],
+  big: ['mortar', 'acid', 'cloud'],
+  ember: ['rail'],
+  ramp: ['mortar', 'acid'],
   spread: ['laser'],
   boom: ['rail'],
   lanes: ['shotgun'],
@@ -3253,38 +3268,38 @@ const PART_FIT = {
   stun: ['pulse'],
   kboom: ['mortar'],
   hunt: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'blade'],
-  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
+  crowd: ['shotgun', 'mortar', 'tesla', 'rail', 'blade', 'drone', 'cloud'],
   lone: ['pulse'],
 };
 // PART_FIT 끝
 // AUG_FIT 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const AUG_FIT = {
   a_dmg: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
-  a_rate: ['mortar'],
+  a_rate: ['mortar', 'acid'],
   a_crit: ['shotgun', 'laser', 'pulse', 'mortar:0', 'tesla', 'blade', 'cloud'],
-  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'acid:123', 'blade', 'cloud'],
-  a_mob: ['blaster:01', 'pulse', 'tesla', 'acid', 'blade', 'drone:01', 'cloud'],
+  a_critd: ['shotgun', 'laser', 'pulse', 'mortar', 'rail', 'acid:3', 'blade', 'cloud'],
+  a_mob: ['blaster:01', 'pulse', 'tesla', 'acid:3', 'blade', 'drone:01', 'cloud'],
   a_boss: ['laser:0', 'rail'],
   a_close: ['shotgun', 'pulse', 'mortar', 'tesla', 'drone'],
   a_exec: ['shotgun', 'laser', 'mortar:2'],
-  a_first: ['mortar', 'rail:23', 'drone:0', 'cloud:01'],
+  a_first: ['mortar', 'rail:23', 'acid', 'drone:0', 'cloud:01'],
   a_far: ['laser', 'rail', 'acid', 'blade', 'cloud'],
   a_range: ['mortar:3', 'cloud:012'],
   a_third: ['shotgun', 'laser', 'pulse', 'mortar', 'rail:3', 'acid', 'blade', 'cloud'],
-  a_dbl: ['acid'],
-  a_bal: ['mortar', 'cloud'],
+  a_dbl: ['acid:2'],
+  a_bal: ['mortar', 'acid', 'cloud'],
 };
 // AUG_FIT 끝
 // PART_PICK 시작 (tools/part_fit.js 가 쓴다. 손으로 고치지 않는다)
 const PART_PICK = {
   core: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
-  heavy: ['blaster', 'laser', 'tesla', 'rail:3', 'acid', 'blade', 'drone', 'cloud'],
+  heavy: ['blaster', 'laser', 'tesla', 'rail:3', 'blade', 'drone', 'cloud'],
   light: ['acid'],
-  glass: ['rail', 'acid:3'],
-  big: ['cloud'],
+  glass: ['rail', 'acid'],
+  big: ['acid', 'cloud'],
   ember: ['rail'],
-  gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla', 'blade', 'drone', 'cloud'],
-  ramp: ['blaster', 'mortar', 'acid:3'],
+  gamble: ['blaster', 'shotgun', 'laser', 'pulse', 'tesla', 'acid', 'blade', 'drone', 'cloud'],
+  ramp: ['blaster', 'mortar', 'acid'],
   multi: ['blaster', 'shotgun', 'drone'],
   pierce: ['blaster', 'rail'],
   boom: ['rail', 'drone:3'],
@@ -3295,11 +3310,10 @@ const PART_PICK = {
   hunt: ['mortar'],
   link: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'acid', 'blade', 'drone', 'cloud'],
   heat: ['blaster', 'shotgun', 'laser', 'pulse', 'mortar', 'tesla', 'rail', 'blade', 'drone'],
-  crowd: ['shotgun', 'mortar', 'acid', 'blade', 'drone', 'cloud'],
+  crowd: ['shotgun', 'mortar', 'blade', 'drone', 'cloud'],
   lone: ['pulse'],
   knock: ['pulse'],
   spread: ['laser'],
-  area: ['acid'],
 };
 // PART_PICK 끝
 // 표의 'mortar' = 모든 등급, 'mortar:3' = 그 등급들에서만 (0 일반 ~ 3 전설). g 를 안 주면 어느 등급이든
@@ -3341,13 +3355,25 @@ const AUGS = {
   h_radar:  { name: '레이더',     min: 0, for: 'base', v: [3.5, 7.2, 15, 45],   ap: pct('rangeAll'), d: v => `모든 무기의 사거리와 피해 범위 +${v}%` },
   h_rate:   { name: '급탄 장치',   min: 0, for: 'base', v: [1.7, 3.35, 6.7, 16.7], ap: pct('rateAll'),  d: v => `모든 무기의 공격 속도 +${v}%` },
   h_gen:    { name: '단골 장부',   min: 0, for: 'base', v: [3.7, 7.3, 13, 27], ap: (s, v) => { s.genCut = 1 - (1 - s.genCut) * (1 - v / 100); }, d: v => `상점 가격 -${v}%` },   // T62: 예전 이름 설계 도면
-  h_melt:   { name: '재련 숙련',   min: 1, for: 'base', v: [8.6, 8.6, 17, 17], w: [8.6, 8.6, 17, 17], x: [0, 0, 0, 19.5],   // 전설은 앞 둘을 영웅 값 그대로 두고 셋째 옵션 (사용자)
-    ap: (s, v, w, x) => { s.meltUp += v / 100; s.craftX += w / 100; s.craftLg += (x || 0) / 100; },
-    d: (v, w, x) => `분해할 때 용해로 게이지 +${v}% · 제조할 때 ${w}% 확률로 같은 등급 파츠 하나 더` + (x ? ` · 제조할 때 전설 파츠 확률 +${x}%p` : '') },
-  h_draft:  { name: '설계 도면',   min: 2, for: 'base', v: [2, 2, 2, 4], ap: (s, v) => { s.draft = Math.max(s.draft, v); }, d: v => `제조할 때 같은 등급 파츠 ${v}개 중 하나를 고름` },   // T62 (사용자 2026-12-23): 값은 tools/draft_sim.js
-  h_align:  { name: '정렬 장치',   min: 2, for: 'base', board: 1, v: [1, 1, 1, 1], w: [0, 0, 0, 4], ap: (s, v, w) => { s.align = 1; s.pipeStep += (w || 0) / 100; },   // 영웅·전설만 (사용자)
-    d: (v, w) => '새 블록판이 가장 잘 이어진 배치로 나옴' + (w ? ` · 블록을 하나 더 이을 때마다 공격 속도 +${w}%p 더` : '') },
 };
+/* 기지 증축 (T84, 사용자 2026-12-25): 기지는 10강마다 증강(10·30·50·70·90강)과 증축(20·40·60·80·100강)을 번갈아 고른다.
+   건물은 수치가 아니라 판·상점·제조·거래의 규칙을 바꾸는 것. 등급은 없고 층(f 1·2)이 그 노릇을 한다: 1층은 영웅과 전설 증강 사이(예산 약 12), 2층은 전설 증강만큼(약 20).
+   ap(s, f): 기지 능력치에 더함(지은 층까지 한 번에), d: 층마다의 설명. 지은 것은 S.base.bld = { id: 층 }. 병기창의 파츠 칸은 고른 무기의 parts 가 한 칸 길어지는 것뿐이다 */
+const BELL = { t: 10, v: 0.01 };                 // 종탑 2층: t 초마다 이어진 블록 하나에 공격 속도 +v 씩 웨이브 끝까지 쌓임 (w.blN = 쌓인 블록 수)
+const BUILDS = {
+  bell:   { name: '조율의 종탑', board: 1, step: 2, ap: (s, f) => { s.align = 1; s.pipeStep += BUILDS.bell.step / 100; if (f > 1) s.bell = BELL.v; },
+    d: [() => `새 블록판이 가장 잘 이어진 배치로 나옴 · 블록을 하나 더 이을 때마다 공격 속도 +${BUILDS.bell.step}%p`, () => `웨이브 중 ${BELL.t}초마다 종이 울림 · 그때 이어진 블록 하나마다 공격 속도 +${Math.round(BELL.v * 100)}%, 웨이브 끝까지 쌓임`] },
+  smelt:  { name: '장인의 제련소', pick: 3, melt: 17, twin: 17, leg: 19.5, ap: (s, f) => { const B = BUILDS.smelt; s.draft = B.pick; if (f > 1) { s.meltUp += B.melt / 100; s.craftX += B.twin / 100; s.craftLg += B.leg / 100; } },   // 예전 설계 도면(T62)·재련 숙련(T33m) 증강
+    d: [() => `제조할 때 같은 등급 파츠 ${BUILDS.smelt.pick}개 중 하나를 고름`, () => { const B = BUILDS.smelt; return `분해할 때 용해로 게이지 +${B.melt}% · 제조할 때 ${B.twin}% 확률로 같은 등급 파츠 하나 더 · 제조할 때 전설 파츠 확률 +${B.leg}%p`; }] },
+  turret: { name: '파수 포대', v: [10, 13], ap: (s, f) => { s.turret = BUILDS.turret.v[f - 1] / 100; s.turN = f; },   // 예전 기지 파츠 방어 포탑. v: 포탑 하나의 화력
+    d: [() => `기지의 포탑이 가장 가까운 적을 공격 (가장 강한 무기 화력의 ${BUILDS.turret.v[0]}%)`, () => `포탑 하나 더 · 포탑마다 화력 ${BUILDS.turret.v[1]}%`] },
+  arms:   { name: '비밀 병기창', ap: () => {}, d: [() => '고른 무기의 파츠 칸 +1', () => '다른 무기 하나도 파츠 칸 +1'] },
+  trade:  { name: '황금 교역소', half: 0.5, ap: (s, f) => { s.shopC = 1; if (f > 1) s.half = 1; }, d: [() => '상점 상품 칸 +1', () => '웨이브를 막을 때마다 새 상품 중 하나가 반값'] },
+  shrine: { name: '천칭 신전', dmg: 6, ap: (s, f) => { s.pactN = 3; if (f > 1) s.pactD = BUILDS.shrine.dmg / 100; }, d: [() => '천칭의 거래를 3개 중에서 고름', () => `맺은 거래 하나마다 모든 무기의 공격력 +${BUILDS.shrine.dmg}%`] },
+};
+const BUILD_IDS = Object.keys(BUILDS), BUILD_F = 2;
+function bldDesc(id, f) { return BUILDS[id].d[f - 1](); }
+function bldF(id) { return (S && S.base.bld && S.base.bld[id]) || 0; }   // 지은 층 (0 = 안 지음)
 const AUG_POOL = {};
 // pool: false 는 증강으로는 나오지 않는 항목 (지금은 없음)
 for (const wid of WEAPON_IDS) AUG_POOL[wid] = Object.keys(AUGS).filter(id => AUGS[id].pool !== false && (AUGS[id].for === 'all' || AUGS[id].for === wid));
@@ -3453,7 +3479,7 @@ const MARK_MAX = 5;
 //   tw: 이중 저격 랭크당 둘째 적 피해. sb·sbT: 잠든 탄 랭크당 튀어나오는 피해, 쓰러진 뒤 튀어나오기까지(초)
 //   bcCd·bcT·bcR·bcF·bcC·bcD: 표지기 간격·유지·반경·표적보다 기지 쪽으로 박는 거리·랭크당 치명타 확률 +·랭크당 치명타 피해 +
 //     bcAll: 이 랭크부터는 확률을 더하지 않고 확정 치명타 (사용자 2026-12-10: 기본 치명타 확률이 깎이는 기구가 생겨도 100%). 그것만으로 몫이 차서 치명타 피해 + 는 0
-const RL = { okM: 0.2, ry: 0.18, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.3, ckY: 3,
+const RL = { okM: 0.2, ry: 0.18, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.25, ckY: 2,
   wg: 0.07, wgN: 3, wgM: 6, wgI: 0.2, tw: 0.15, sb: 0.45, sbT: 0.16,
   bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.3, bcAll: 3, bcD: 0 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
@@ -3464,26 +3490,28 @@ const BIG_CAP = 3;
 const NUKE_R0 = 2.0;
 const SLUG_N = 9, SLUG_KN = 36;
 const BALL_EV = 4;   // 구전: 몇 번째 공격마다
-// 부식 겹 (T10e, 사용자 결정): 산성 웅덩이(작은 웅덩이 포함) 안에 있으면 처음 닿을 때 1겹, 그 뒤 CORR_DT 초마다 1겹 (최대 CORR_MAX).
-//   겹당 받는 모든 피해 +(CORR_K + 증강 부식액). 나간 뒤 CORR_HOLD 초 유지하고, 그 뒤 CORR_DROP 초마다 1겹씩 빠진다.
-//   산성 무기가 여럿이어도 겹은 하나로 센다 (두 자루는 손해). 다른 취약(표식, 약화)과는 따로 곱한다
-const CORR_K = 0.13, CORR_MAX = 5, CORR_DT = 0.5, CORR_HOLD = 3, CORR_DROP = 0.5;
+// 산성 방울과 부식 겹 (T82j, 사용자 2026-12-25: 웅덩이 → 적 하나에게 방울). 수치 한곳. 기본 피해·간격·튀는 반경은 WEAPONS.acid (dmg·cd·blast)
+//   k: 겹당 받는 모든 피해 +(+ 강한 산), max: 최대 겹, hold: 마지막으로 쌓인 뒤 유지되는 시간(초), drop: 그 뒤 한 겹씩 빠지는 간격(초)
+//   n: 방울에 맞은 적에게 쌓이는 겹, sn: 튄 산에 맞은 적의 겹, sd: 튄 산의 피해 몫, fly: 방울이 날아가는 시간(초), step: 한 번에 여럿일 때 사이(초)
+//   산성 무기가 여럿이어도 겹은 하나로 센다. 다른 취약(표식, 약화)과는 따로 곱한다
+//   공격 속도 = 부식을 유지하는 적의 수, 피해 범위 = 튀는 넓이 (한 번에 최대 cap 마리라 끝없이 커지지 않는다)
+const CORR = { k: 0.12, max: 5, hold: 8, drop: 0.5, n: 3, sn: 2, sd: 0.3, fly: 0.45, step: 0.08 };
 // 애시드 나무 (T33l, 사용자와 정함 2026-12-09): 녹아내림 / 살아 있는 산. 서포트(부식·둔화·치명타) 중심
 //   강한 산: 부식 겹당 +sa r. 용해: 체력 dsv r 이하 일반 적을 녹이고 둘레 dsR 안의 적에게 부식 dsN 겹
 //   왕수 (액티브): 웨이브 중 무기 칸을 두 번 누르면 (도구는 바로) 부채꼴(반각 wsA, 길이 = 겨눈 적까지 + wsL)로 흩뿌려 wsT 초 뒤
 //     체력 50% 이상인 적 최대 wsN 명에게 최대 체력의 wsP (보스는 x wsB, 사용자 2026-12-09). 쿨타임 wsCd 초 (게임 시간)
-//   끈적한 산: 웅덩이 위 둔화 sl r (보스 절반). 약점 노출: 부식된 적은 모든 무기의 치명타 확률 +겹 x xp r. 급소: 5겹 적 치명타 피해 +vt r
+//   끈적한 산: 산에 맞은 적 둔화 sl r (slT 초, 보스 절반). 약점 노출: 부식된 적은 모든 무기의 치명타 확률 +겹 x xp r. 급소: 5겹 적 치명타 피해 +vt r
 // 최대 체력 비례 피해의 보스 배수 (사용자 2026-12-10: 1/5 -> 1/10). 균열(스나이퍼)·왕수(산성)가 같이 쓴다. 황금체·보급 상자·천칭도 보스
 const BOSS_PCT = 0.1;   // 보스 규칙 ① 체력 비율로 정한 수치(최대 체력 비례 피해, 즉사 문턱, 남은 체력만큼의 즉사)와 드문 일(사령 나팔, 철벽 문장)의 확률은 보스에게 1/10 (사용자 2026-12-12)
 const BOSS_CC = 0.5;    // 보스 규칙 ② 이동 방해(기절·얼림 시간, 둔화율, 밀치기·끌기 거리)는 보스에게 절반. 피해를 늘리는 상태이상(화상·취약·부식·표식·치명타)은 그대로
 const bcc = (e) => e.cr ? 0 : e.boss ? BOSS_CC : 1;   // 보급 상자는 움직이지 않는다
-//   pp·ppR·ppP·ppT: 터지는 점액 랭크당 피해·반경·남기는 웅덩이 크기(보통의)·시간(초) (T53c1b)
-const AC = { pp: 0.6, ppR: 60, ppP: 0.6, ppT: 3, sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, wsCd: 21, wsP: 0.5, wsB: BOSS_PCT, wsN: 10, wsA: 0.32, wsL: 110, wsT: 0.8,
-  sl: 0.155, xp: 0.015, vt: 0.45, col: '#eaffb8',
-//   점액 덩이: 산성 웅덩이 bN 개마다 덩이 (bT 초, 무기마다 bMax 개, 기어가는 빠르기 bSpd px/초, 크기 bR). 붙은 적은 부식 5겹 유지·둔화 bSl·초당 공격력의 bD r.
+//   pp·ppR·ppN: 터지는 점액 랭크당 피해·반경·쌓는 부식 겹 (T53c1b)
+const AC = { pp: 0.6, ppR: 60, ppN: 2, sa: 0.018, dsv: 0.09, dsR: 70, dsN: 3, wsCd: 21, wsP: 0.5, wsB: BOSS_PCT, wsN: 10, wsA: 0.32, wsL: 110, wsT: 0.8,
+  sl: 0.155, slT: 2, xp: 0.015, vt: 0.45, col: '#eaffb8',
+//   점액 덩이: 산성 방울 bN 개마다 덩이 (bT 초, 무기마다 bMax 개, 기어가는 빠르기 bSpd px/초, 크기 bR). 붙은 적은 부식 5겹 유지·둔화 bSl·초당 공격력의 bD r.
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP)
-  bN: 2, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
+  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.4, kM: 4, kR: 90, kD: 2 };
 // 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
 //   발도: iaCd·iaL·ia0·ia: 기 모으기 공격 간격 배수·선 길이 배수·피해 배수 (ia0 + ia r)·iaDl: 피해까지(초). sp: 일도양단 랭크당 남은 체력 (보스는 x BOSS_PCT)
@@ -3645,14 +3673,14 @@ const NEWSK = {
   twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%). 남은 피해도 넘어감`, ap: (s, k) => { s.twin = RL.tw * k; } },
   beacon:   { name: '표지기', d: (k) => `${RL.bcCd}초마다 저격 표적 앞에 표지기를 박음 (${RL.bcT}초). 둘레의 적은 모든 무기에게 ${k >= RL.bcAll ? '받는 공격이 모두 치명타' : `받는 치명타 확률 +${pc(RL.bcC * k)}%p`}${RL.bcD ? `, 치명타 피해 +${pc(RL.bcD * k)}%p` : ''}`, ap: (s, k) => { s.bcC = RL.bcC * k; s.bcD = RL.bcD * k; s.bcA = k >= RL.bcAll ? 1 : 0; } },
   // 애시드 (T33l): 녹아내림 / 살아 있는 산. 수치는 AC 한곳
-  strongac: { name: '강한 산', d: (k) => `부식 겹마다 받는 피해 +${pc(AC.sa * k)}%p (원래 ${pc(CORR_K)}%)`, ap: (s, k) => { s.aVuln += AC.sa * k; } },
-  dsvb:     { name: '용해', d: (k) => `웅덩이 안에서 체력이 ${pc(AC.dsv * k)}% 이하가 된 적은 바로 녹음. 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
+  strongac: { name: '강한 산', d: (k) => `부식 겹마다 받는 피해 +${pc(AC.sa * k)}%p (원래 ${pc(CORR.k)}%)`, ap: (s, k) => { s.aVuln += AC.sa * k; } },
+  dsvb:     { name: '용해', d: (k) => `부식된 적은 체력이 ${pc(AC.dsv * k)}% 이하가 되면 바로 녹음. 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
   wangsu:   { name: '왕수', d: () => `왕수를 흩뿌려 체력이 50% 이상인 적 최대 ${AC.wsN}마리에게 최대 체력의 ${pc(AC.wsP)}% 피해 (액티브, ${AC.wsCd}초마다)`, ap: (s) => { s.ws = 1; } },
-  stickac:  { name: '끈적한 산', d: (k) => `웅덩이 위의 적을 ${pc(AC.sl * k)}% 둔화`, ap: (s, k) => { s.aSlow = Math.max(s.aSlow, AC.sl * k); } },
+  stickac:  { name: '끈적한 산', d: (k) => `산에 맞은 적을 ${AC.slT}초 동안 ${pc(AC.sl * k)}% 둔화`, ap: (s, k) => { s.aSlow = Math.max(s.aSlow, AC.sl * k); } },
   expose:   { name: '약점 노출', d: (k) => `부식된 적에게 겹마다 모든 무기의 치명타 확률 +${pc(AC.xp * k)}%p`, ap: (s, k) => { s.xp = AC.xp * k; } },
-  blob:     { name: '점액 덩이', d: (k) => `웅덩이 ${AC.bN}개마다 점액 덩이가 나와 가까운 적에게 달라붙음 (${AC.bT}초, 최대 ${AC.bMax}개). 붙은 적은 부식이 최대로 유지되고 ${pc(AC.bSl)}% 둔화. 초당 공격력의 ${pc(AC.bD * k)}% 피해. 쓰러지면 가까운 적에게 옮겨 붙음`, ap: (s, k) => { s.blob = AC.bD * k; } },
+  blob:     { name: '점액 덩이', d: (k) => `방울 ${AC.bN}개마다 점액 덩이가 나와 가까운 적에게 달라붙음 (${AC.bT}초, 최대 ${AC.bMax}개). 붙은 적은 부식이 최대로 유지되고 ${pc(AC.bSl)}% 둔화. 초당 공격력의 ${pc(AC.bD * k)}% 피해. 쓰러지면 가까운 적에게 옮겨 붙음`, ap: (s, k) => { s.blob = AC.bD * k; } },
   breed:    { name: '번식', d: (k) => `덩이가 붙은 적이 쓰러지면 ${pc(AC.brP * k)}% 확률로 덩이가 하나 더 생김`, ap: (s, k) => { s.breed = AC.brP * k; } },
-  blobpop:  { name: '터지는 점액', d: (k) => `시간이 다 된 덩이가 터져 둘레에 공격력의 ${pc(AC.pp * k)}% 피해. 작은 웅덩이를 남김`, ap: (s, k) => { s.pop = AC.pp * k; } },
+  blobpop:  { name: '터지는 점액', d: (k) => `시간이 다 된 덩이가 터져 둘레에 공격력의 ${pc(AC.pp * k)}% 피해, 부식 ${AC.ppN}겹`, ap: (s, k) => { s.pop = AC.pp * k; } },
   kingb:    { name: '대왕 점액', d: () => `덩이 ${AC.kN}개가 모이면 대왕 점액이 되어 체력이 가장 많은 적을 덮침 (${AC.kT}초). 덮친 적은 받는 모든 피해 +${pc(AC.kV)}%, 붙은 피해 x${AC.kM}. 1초마다 둘레에 공격력의 ${pc(AC.kD)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.king = 1; } },
   vital:    { name: '급소', d: (k) => `부식이 최대인 적에게 모든 무기의 치명타 피해 +${pc(AC.vt * k)}%p`, ap: (s, k) => { s.vt = AC.vt * k; } },
 };
@@ -4006,7 +4034,7 @@ const PACT = {   // 수치는 한곳에
 /* ---------- 상태 ---------- */
 let S = null;
 
-function newBase() { return { lv: 0, parts: new Array(CFG.baseSlots).fill(null), augs: [null, null, null], kills: 0, dealt: 0, tt: 0, wv: 0, bc: 0, rg: 0 }; }
+function newBase() { return { lv: 0, parts: new Array(CFG.baseSlots).fill(null), augs: [null, null, null], bld: {}, kills: 0, dealt: 0, tt: 0, wv: 0, bc: 0, rg: 0 }; }
 function newWeapon(type) {
   return { kind: 'w', type, lv: 0, parts: [null, null, null], augs: [null, null, null], cd: 0.3, n: 0, kills: 0, dealt: 0 };
 }
@@ -4051,6 +4079,8 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
     for (const a of [S.inv, S.drops || []]) for (let i = a.length - 1; i >= 0; i--) if (a[i] && a[i].kind === 's') { if (a === S.inv) a[i] = null; else a.splice(i, 1); }
     if (S.chRw) S.chRw = null;
   }
+  if (S.pools) S.pools = S.pools.filter((p) => !p.acid);   // T82j: 웅덩이는 없어짐 (화면의 저장은 웅덩이·포탄을 비우지만, 그대로 담긴 상태도 안전하게)
+  if (S.shells) S.shells = S.shells.filter((q) => !q.acid || q.st && q.st.blast > 0);
   // 예전 저장: 증강에서 빠진 항목(진화 스킬과 겹쳐 2026-11 정리)은 조용히 지운다
   const gone = (a) => a && (!AUGS[a.id] || AUGS[a.id].pool === false);
   for (const w of S.slots.concat(S.inv)) if (w && w.kind === 'w' && w.augs.some(gone)) { w.augs = w.augs.map(a => gone(a) ? null : a); dirty(w); }
@@ -4063,8 +4093,11 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   { const hi = (p) => p && p.id === 'filter' && p.g > PARTS.filter.max;   // 2026-12-20: 정화 필터는 일반·희귀. 예전 영웅·전설은 희귀로, 기지에 둘 이상이면 하나만 남김(나머지는 버림)
     for (const o of S.inv.concat(S.drops || [], S.base.parts)) if (hi(o)) o.g = PARTS.filter.max;
     let f = 0; S.base.parts = S.base.parts.map(p => p && p.id === 'filter' && f++ ? null : p); S.base._s = null; }
-  if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
-  { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다
+  if (!S.base.bld) { S.base.bld = {}; S.bBldN = Math.min(5, Math.floor(Math.max(S.base.lv, S.base.hi || 0) / BLD_EVERY)); }   // T84 앞의 저장: 이미 넘은 증축 단계 수만큼 증축을 고른다
+  for (const id in S.base.bld) if (!BUILDS[id]) delete S.base.bld[id];
+  if (S.pendingAug && S.pendingAug.bld) { S.pendingAug.options = S.pendingAug.options.filter(o => BUILDS[o.id]); if (!S.pendingAug.options.length) S.pendingAug = null; }
+  else if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
+  { const bg = (a) => a && (!AUGS[a.id] || AUGS[a.id].for !== 'base');   // T33m: 없어진 기지 증강(파츠로 옮긴 기능)은 비우고 그 수만큼 다시 고른다. T84: 건물로 옮긴 증강도
     const n = S.base.augs.filter(bg).length; if (n) { S.base.augs = S.base.augs.map(a => bg(a) ? null : a); S.base._s = null; S.bAugN = (S.bAugN || 0) + n; } }
   if (S.crP && (!Array.isArray(S.crP.ids) || !S.crP.ids.every(id => PARTS[id]))) S.crP = null;   // 설계 도면 (T62)
   if (S.mc && (!S.pipe || !S.prep || (S.prep.phase !== 'rest') !== !!S.mc.away || MERCH.ids.indexOf(S.mc.id) < 0 || !Array.isArray(S.mc.id === 'smith' ? S.mc.jobs : S.mc.g) || (S.mc.id === 'barter' && !(S.mc.b && S.mc.b.item)))) { if (S.mc && S.mc.pend && S.mc.pend.old) { smithFlush(); } S.mc = null; }   // 찾아오는 상인 (T68): 정비가 아니거나(머무는 암시장은 웨이브 중 away) 모르는 상인은 떠남
@@ -4072,7 +4105,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
   if (S.mc && S.mc.id === 'barter') { for (const o of S.mc.g) if (o.k === 'p' && !PARTS[o.id]) o.done = 1; if (S.mc.b.item.kind === 'p' && !PARTS[S.mc.b.item.id]) S.mc.b.done = 1; }   // 없어진 파츠는 바꿀 수 없게
   if (S.mcMet && !Array.isArray(S.mcMet)) S.mcMet = [];
   antFix();   // 골동품 (T68d)
-  if (S.bAugN && !S.pendingAug) augNext();
+  if (!S.pendingAug) augNext();
   if (S.pipe) for (let i = 0; i < S.inv.length; i++) {   // 예전 저장(연결 모드)의 인벤토리 무기: 빈 칸에 장착하고, 남는 것은 그 값만큼 게이지로 (한 번만 일어나는 정리)
     const it = S.inv[i]; if (!it || it.kind !== 'w') continue;
     const k = S.slots.findIndex((w, j) => !w && !isClosed(j));
@@ -4156,8 +4189,8 @@ function blankStats(lanes, chain) {
     farPct: 0, gamble: 0, shield: 0, ramp: 0, deathBoom: 0,
     rico: 0, split: 0, splitD: 0, slug: 0, freeze: 0,
     shrap: 0,
-    vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0, poolAcid: 0,
-    aVuln: 0, aRange: 0, aSlow: 0, aMulti: 0,   // 산성 웅덩이
+    vuln: 0, vulnT: 0, through: 0, twin: 0, carry: 0,
+    aVuln: 0, aSlow: 0, aMulti: 0,   // 산성 방울 (aVuln: 겹당 받는 피해 +, aSlow: 맞은 적 둔화, aMulti: 방울 더)
     spread: 0,                         // 범위 공격의 최대 타격 수 (다중 타격기)
     hunt: 0, linkD: 0, heat: 0, crowd: 0, lone: 0, grp: 0,   // T33c 새 파츠: 사냥 본능, 연결 증폭, 전투 열기, 난전, 각개 격파
     // 블래스터 스킬 (T82): 멈춘 탄, 난사, 탄우, 끝없는 탄띠, 마지막 탄띠, 예광탄 / 점착탄, 유폭, 묵은 파편, 파편 이동, 깊이 박힘, 후폭풍
@@ -4260,10 +4293,12 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, bell: 0, turN: 0, shopC: 0, half: 0, pactN: 2, pactD: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
+  for (const id in b.bld) if (b.bld[id] && boardOk(BUILDS[id])) BUILDS[id].ap(s, b.bld[id]);   // 건물 (T84)
+  if (s.pactD) s.dmgAll += s.pactD * S.pacts.length;                                  // 천칭 신전 2층: 맺은 거래 수
   if (s.rally && S.rlOn) s.dmgAll += s.rally;                                        // 결전의 북 (T33m): 보스가 나타난 뒤 (S.rlOn 은 step 이 바꾼다)
   if (s.fullDmg && S.hFull) s.dmgAll += s.fullDmg;                                   // 거인의 심장: 체력이 가득할 때 (S.hFull 은 step 이 바꾼다)
   if (s.clean) s.dmgAll += Math.min(s.cleanCap, s.clean * (S.wr && S.wr.d > 0 ? 0 : S.chS || 0));   // 무결점 훈장: 피해 없이 막은 웨이브가 이어진 수 (이번 웨이브에 맞으면 0)
@@ -4286,6 +4321,7 @@ function bdirty() {
   for (const it of S.inv) if (it && it.kind === 'w') dirty(it);
   syncMaxHp();
 }
+function turX(q) { return (q ? 3 : 2) * LW; }   // 포탑 자리: 레인 사이 (포구와 안 겹치게)
 function bestDps() { // 가장 강한 무기의 초당 화력 (기지 포탑 등의 기준)
   let d = 0;
   for (const w of S.slots) if (w) { const st = stats(w); d = Math.max(d, st.dmg / st.cd); }
@@ -4323,6 +4359,7 @@ function ownedTypes() {
 const SHOP = { cells: 5, parts: 3, price: [150, 300, 600, 1500], rr: 20, hiN: 15, box: 0.6,
   item: { pbox: 150, sbox: 450, stone: 150, pouch: 300, safe: 700, flare: 800, reaug: 1500, deal: 1400, wanted: 1800 },
   stock: { pbox: 3, sbox: 3, stone: 3 }, w: { stone: 3, pouch: 3, safe: 2, flare: 1.5, reaug: 1, deal: 1, wanted: 1 } };
+function shopN() { return SHOP.cells + (S && S.base ? bstats().shopC : 0); }   // 상품 칸 수 (황금 교역소 1층이면 하나 더, 아이템 쪽)
 function shopHi() { const n = Math.max(1, S.wn); return n / (n + SHOP.hiN); }
 function shopCell(i, rg, used) {   // i 번 칸의 새 상품. used: 이미 있는 것의 id (같은 것이 두 번 나오지 않게)
   const hi = rg() < shopHi();
@@ -4337,14 +4374,20 @@ function shopCell(i, rg, used) {   // i 번 칸의 새 상품. used: 이미 있�
   used[id] = 1; return { k: 'i', id, price: SHOP.item[id], n: SHOP.stock[id] || 1 };
 }
 function shopRoll(fresh) {   // 새 상품. fresh: 웨이브를 막은 뒤 (새로고침 비용이 처음으로)
-  const o = S.shop, rg = subG(), used = {}, hold = o && o.hold >= 0 && o.it[o.hold] && o.it[o.hold].n > 0 ? o.hold : -1, it = [];
+  const nC = shopN(), o = S.shop, rg = subG(), used = {}, hold = o && o.hold >= 0 && o.it[o.hold] && o.it[o.hold].n > 0 ? o.hold : -1, it = [];
   if (hold >= 0) used[o.it[hold].id] = 1;
   if (S.tut) used[TUT.part] = 1;
-  for (let i = 0; i < SHOP.cells; i++) it.push(i === hold ? o.it[i] : shopCell(i, rg, used));
-  const out = stockOut(SHOP.cells, rg);    // 밀수 (T69): 상품을 다 굴린 뒤 같은 rg 로 (밀수가 없으면 rg 를 안 써서 굴림 순서 그대로)
-  for (let i = 0; i < SHOP.cells; i++) if (out[i] && i !== hold && it[i]) it[i] = { out: 1, n: 0 };   // 찜한 칸·닫힌 칸은 그대로
+  for (let i = 0; i < nC; i++) it.push(i === hold ? o.it[i] : shopCell(i, rg, used));
+  const out = stockOut(nC, rg);    // 밀수 (T69): 상품을 다 굴린 뒤 같은 rg 로 (밀수가 없으면 rg 를 안 써서 굴림 순서 그대로)
+  for (let i = 0; i < nC; i++) if (out[i] && i !== hold && it[i]) it[i] = { out: 1, n: 0 };   // 찜한 칸·닫힌 칸은 그대로
   S.shop = { it, hold, rr: fresh || !o ? 0 : o.rr };
+  if (fresh && bstats().half) shopHalf(rg);
   if (S.tut) it[0] = { k: 'p', id: TUT.part, g: 0, price: SHOP.price[0], n: 1 };   // 튜토리얼 (T50): 첫 칸은 정해 둔 파츠
+}
+// 황금 교역소 2층 (T84): 살 수 있는 새 상품 하나를 반값으로 (o.hf, 묶음 상품이면 그 하나만). 웨이브를 막은 뒤에만 부르고 새로고침에는 안 부른다. 찜해 두면 반값도 남는다
+function shopHalf(rg) {
+  const B = S.shop, c = []; B.it.forEach((o, i) => { if (o && !o.out && o.n > 0 && !o.hf && i !== B.hold) c.push(o); });
+  if (c.length) { const o = c[Math.floor(rg() * c.length)]; o.hf = 1; o.n = 1; }
 }
 // 밀수의 입고 안 됨 (T69): 할인이 듣는 가게(상점·암시장)의 칸마다 PACT.smuggleOut 확률로 비운다. n 칸, keep: 적어도 들어오는 칸 수 (암시장 1)
 // 반환: 칸마다 비었나 (true = 입고 안 됨). 밀수가 없으면 rg 를 쓰지 않는다
@@ -4364,7 +4407,7 @@ function shopNo() {
   return shopBan() ? 'ban' : '';
 }
 function shopMul() { return (hasPact('smuggle') ? PACT.smuggleCost : 1) * (hasPact('supply') ? PACT.supplyCost : 1) * (1 - (S.base ? bstats().genCut : 0)); }   // 밀수·보급 독점·단골 장부 (새로고침 비용에는 안 듦)
-function shopPrice(i) { const o = S.shop && S.shop.it[i]; return o ? Math.max(1, Math.round(o.price * shopMul())) : 0; }
+function shopPrice(i) { const o = S.shop && S.shop.it[i]; return o ? Math.max(1, Math.round(o.price * shopMul() * (o.hf ? BUILDS.trade.half : 1))) : 0; }
 function shopRrCost() { return SHOP.rr * Math.pow(2, S.shop ? S.shop.rr : 0); }
 function shopItem(o) { return o.k === 'p' ? { kind: 'p', id: o.id, g: o.g } : Object.assign(mkItem(o.id, 0), o.id === 'pouch' ? {} : { n: 1 }); }   // 사면 받는 물건
 // 살 수 있나: '' 또는 이유 (busy·ban·out·sold·gold·full)
@@ -5366,7 +5409,7 @@ function meltAll() { // 인벤토리의 파츠와 무기를 전부 녹인다 (me
   for (let i = 0; i < S.inv.length; i++) { const it = S.inv[i]; if (meltable(it) && !meltSafe(it)) { pts += meltPart(i); n++; } }
   return { pts, n };
 }
-function meltValue(it) { const v = meltRaw(it), k = S && S.base ? bstats().meltUp : 0; return k ? Math.round(v * (1 + k)) : v; }   // 재련 숙련(기지 증강, T33m): 게이지 +%
+function meltValue(it) { const v = meltRaw(it), k = S && S.base ? bstats().meltUp : 0; return k ? Math.round(v * (1 + k)) : v; }   // 장인의 제련소 2층 (T84, 예전 재련 숙련): 게이지 +%
 function meltRaw(it) { // 녹였을 때 얻는 게이지: 파츠는 등급별, 무기는 강화 단계 + 달린 파츠
   if (!it) return 0;
   if (it.kind === 'p') return it.fl ? 0 : CFG.meltPts[it.g];   // 흠집 난 파츠 (T68b): 게이지 0
@@ -5403,10 +5446,10 @@ function craftPart() { // 용해로: 게이지를 써서 희귀 이상 파츠를
   const c = Math.pow(rg(), 1 / m);          // 연속 최고값: u^(1/m)을 누적 값으로 쓴다. 굴림은 한 번
   let g = F.findIndex(f => c < f); if (g < 0) g = F.length - 1;
   const bs = bstats();
-  if (bs.craftLg && g < 3 && rg() < bs.craftLg / Math.pow(F[2], m)) g = 3;   // 재련 숙련 전설 (T33m): 전설 확률 +x%p (전설이 아닐 때 x / P(전설 아님) 로 전설)
+  if (bs.craftLg && g < 3 && rg() < bs.craftLg / Math.pow(F[2], m)) g = 3;   // 장인의 제련소 2층: 전설 확률 +x%p (전설이 아닐 때 x / P(전설 아님) 로 전설)
   S.crafts = (S.crafts || 0) + 1;
   const ids = craftIds(g), n = Math.min(bs.draft, ids.length);
-  if (n > 1 && S.prep) {   // 설계 도면 (T62): 같은 등급의 서로 다른 후보 n개를 보여 주고 craftPick 으로 하나를 만든다 (연결 모드만, 저장됨)
+  if (n > 1 && S.prep) {   // 장인의 제련소 1층 (T84, 예전 설계 도면 T62): 같은 등급의 서로 다른 후보 n개를 보여 주고 craftPick 으로 하나를 만든다 (연결 모드만, 저장됨)
     const L = []; while (L.length < n) L.push(ids.splice(Math.floor(rg() * ids.length), 1)[0]);
     S.crP = { g, ids: L };
     return { ok: true, pick: true };
@@ -5424,7 +5467,7 @@ function craftOut(id, g) {   // 만든 파츠를 인벤토리에. 빈 칸이 없
   if (i >= 0) S.inv[i] = item; else S.drops.push(item);
   S.invDirty = true;
   let item2 = null, i2 = -1;
-  if (bs.craftX && rg() < bs.craftX && (i2 = freeSlot()) >= 0) {   // 재련 숙련 (T33m): 같은 등급의 다른 파츠 하나 더 (빈 칸이 없으면 없음)
+  if (bs.craftX && rg() < bs.craftX && (i2 = freeSlot()) >= 0) {   // 장인의 제련소 2층: 같은 등급의 다른 파츠 하나 더 (빈 칸이 없으면 없음)
     const ids = craftIds(g).filter(x => x !== id);
     if (ids.length) S.inv[i2] = item2 = { kind: 'p', id: pick(ids, rg), g }; else i2 = -1;
   } else i2 = -1;
@@ -5497,9 +5540,45 @@ function upgradeBase() {
   if (S.prep) S.prep.up = (S.prep.up || 0) + 1;
   if (r.success) {
     b.lv++; bdirty();
-    if (b.lv % CFG.augEvery === 0 && b.lv > (b.hi || 0)) S.pendingAug = { base: true, slot: -1, lv: b.lv, options: rollAugs(b.augs, AUG_POOL.base, b.lv) };
+    if (b.lv > (b.hi || 0)) {
+      if (b.lv % BLD_EVERY === 0) S.pendingAug = rollBuild(b.lv);   // 20·40·60·80·100강: 증축 (T84)
+      else if (b.lv % CFG.augEvery === 0) S.pendingAug = { base: true, slot: -1, lv: b.lv, options: rollAugs(b.augs, AUG_POOL.base, baseAugLv(b.lv)) };
+    }
   }
   r.lv = b.lv; return r;
+}
+// 기지 증강은 10·30·50·70·90강 (증축과 번갈아, T84): n 번째 증강의 등급 확률은 무기의 n 번째(10·20·30·40·50강)와 같다. 다섯 번째(90강)가 전설 확정 (사용자)
+const BLD_EVERY = 20;
+function baseAugLv(lv) { return Math.min(CFG.augTop, (lv + CFG.augEvery) / 2); }
+// 증축 카드: 아직 안 지은 건물의 1층과 지은 건물의 2층 가운데 3장. 고를 것이 없으면 null
+function rollBuild(lv) {
+  const r = subG(), out = [], pool = BUILD_IDS.filter(id => boardOk(BUILDS[id]) && bldF(id) < BUILD_F && (id !== 'arms' || armsAt().length));
+  while (out.length < 3 && pool.length) { const id = pool.splice(Math.floor(r() * pool.length), 1)[0]; out.push({ id, f: bldF(id) + 1 }); }
+  return out.length ? { base: true, bld: 1, slot: -1, lv, options: out } : null;
+}
+const armsOn = (w) => !!w && w.parts.length > 3;                                    // 병기창이 칸을 늘린 무기
+function armsAt() { const L = []; S.slots.forEach((w, k) => { if (w && !armsOn(w)) L.push(k); }); return L; }   // 병기창이 칸을 늘려 줄 수 있는 무기 칸
+// 짓기. k: 병기창이면 무기 칸. 반환 {ok} 또는 {ok:false, need:'slot'}
+function buildPick(i, k) {
+  const pa = S.pendingAug, o = pa && pa.bld && pa.options[i]; if (!o) return { ok: false };
+  if (o.id === 'arms') {
+    if (armsAt().indexOf(k) < 0) return { ok: false, need: 'slot' };
+    S.slots[k].parts.push(null); S.slotDirty = true;
+  }
+  if (!pa.mv) S.base.bld[o.id] = o.f;
+  S.pendingAug = null; bdirty();
+  if (o.id === 'trade' && S.shop && S.prep && S.prep.phase === 'rest') {   // 정비 중이면 지금 상점에도 바로
+    const rg = subG(), it = S.shop.it, used = {}; for (const q of it) if (q && q.id) used[q.id] = 1;
+    if (o.f === 1) while (it.length < shopN()) it.push(shopCell(it.length, rg, used)); else shopHalf(rg);
+    S.shop.seen = 0;
+  }
+  augNext();
+  return { ok: true, id: o.id, f: o.f, mv: pa.mv };
+}
+// 병기창이 칸을 늘린 무기가 사라졌으면(거래 집중) 그 칸을 줄 무기를 다시 고른다
+function armsFix() {
+  if (S.pendingAug || S.slots.concat(S.inv).filter((w) => w && w.kind === 'w' && armsOn(w)).length >= bldF('arms') || !armsAt().length) return false;
+  S.pendingAug = { base: true, bld: 1, mv: 1, slot: -1, lv: S.base.lv, options: [{ id: 'arms', f: 1 }] }; return true;
 }
 function rollAugs(have, pool, lv) {
   pool = pool.filter(id => boardOk(AUGS[id]));
@@ -5527,6 +5606,7 @@ function augTarget(pa) { return pa.base ? S.base : S.slots[pa.slot]; }
 // 반환: {ok} 또는 {ok:false, need:'replace'} (칸이 가득 차서 교체할 칸을 골라야 함)
 function chooseAug(i, replaceIdx) {
   const pa = S.pendingAug; if (!pa) return { ok: false };
+  if (pa.bld) return buildPick(i, replaceIdx);
   const t = augTarget(pa), opt = pa.options[i];
   if (!t || !opt) { S.pendingAug = null; return { ok: false }; }
   let k = t.augs.findIndex(a => a && a.id === opt.id);
@@ -5540,7 +5620,7 @@ function chooseAug(i, replaceIdx) {
   S.pendingAug = null; augNext();
   return { ok: true };
 }
-function skipAug(force) { if (!force && hasPact('sage')) return false; S.pendingAug = null; augNext(); return true; }   // 현자의 눈: 건너뛸 수 없다 (force는 대상이 사라진 경우 정리용)
+function skipAug(force) { if (!force && (hasPact('sage') || (S.pendingAug && S.pendingAug.bld))) return false; S.pendingAug = null; augNext(); return true; }   // 현자의 눈: 건너뛸 수 없다 (force는 대상이 사라진 경우 정리용)
 
 /* ---------- 무기 교체 (T13f, 연결 모드) ---------- */
 // 정비 때 진화하지 않은 lv 강 이상 무기를 재화를 내고 다른 종류로 바꾼다 (지금과 다른 종류 모두, 이미 장착한 종류도 된다).
@@ -5569,19 +5649,23 @@ function swapWeapon(slot, type) {
   magFix();   // 말굽자석 (T68f)
   return { ok: true, cost: c.cost, from: old.type, type, lv: w.lv };
 }
-// 예전 저장에서 비운 기지 증강 (T33m): 지금 기지 단계까지의 augEvery 단계 기준으로 하나씩 다시 고른다
+// 예전 저장에서 비운 기지 증강 (T33m)과 못 고른 증축 (T84): 하나씩 다시 고른다. 증강은 지금 기지 단계까지의 증강 단계 기준
 function augNext() {
-  if (S.pendingAug || !(S.bAugN > 0)) return;
-  S.bAugN--;
-  const lv = Math.max(CFG.augEvery, Math.floor(S.base.lv / CFG.augEvery) * CFG.augEvery);
-  S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, lv) };
+  if (S.pendingAug) return;
+  if (S.bAugN > 0) {
+    S.bAugN--;
+    const lv = Math.floor(Math.max(0, S.base.lv - CFG.augEvery) / BLD_EVERY) * BLD_EVERY + CFG.augEvery;
+    S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, baseAugLv(lv)) };
+  } else if (S.bBldN > 0) {
+    S.bBldN--; S.pendingAug = rollBuild(Math.max(BLD_EVERY, Math.floor(S.base.lv / BLD_EVERY) * BLD_EVERY));
+  } else armsFix();
 }
 
 /* ---------- 천칭의 거래 ---------- */
 // 천칭이 죽으면 아직 받지 않은 거래 중 둘을 rndG로 뽑아 제안한다 (남은 것이 하나면 하나, 없으면 제안 없음)
 function offerPact() {
   const pool = PACT_IDS.filter(id => S.pacts.indexOf(id) < 0 && boardOk(PACTS[id])), r = subG(), out = [];   // 판 거래는 연결 모드만
-  while (out.length < 2 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  while (out.length < bstats().pactN && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);   // 천칭 신전: 셋
   S.pendingPact = out.length ? out : null;
 }
 function pactDirty() { bdirty(); }   // 거래는 무기와 기지 능력치 모두에 닿는다
@@ -5646,6 +5730,7 @@ function focusPick(k) {
   for (const x of S.slots) if (x) dirty(x);
   S.slotDirty = true; S.invDirty = true;
   magFix();   // 말굽자석 (T68f)
+  armsFix();  // 병기창의 칸이 있던 무기면 다른 무기를 고른다 (T84)
   return { ok: true, type: w.type, lv: w.lv, np, pts, back };
 }
 
@@ -5674,7 +5759,7 @@ function spawn(type, lane, x, y) {
   const e = {
     type, lane, x: x != null ? x : cx + (d.boss ? 0 : (rndS() - 0.5) * 30), y: y != null ? y : -d.r,
     r: d.r, hp: d.hp * m, maxHp: d.hp * m, speed: d.speed * BAL.enemySpd * (d.boss ? BAL.bossSpd : 1) * (hasPact('rush') ? PACT.rushSpd : 1) * (hasPact('fat') ? PACT.fatSpd : 1) * (!d.boss && chHas('raid') ? CHAL.rushSpd : 1), leak: d.leak, gold: d.gold * (d.boss ? BAL.bossG : BAL.goldMul(tD())),
-    boss: !!d.boss, born: S.t, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corA: 0, corH: 0, corS: -1, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
+    boss: !!d.boss, born: S.t, slowT: 0, slowPct: 0, vulnT: 0, vulnPct: 0, cor: 0, corV: 0, corH: 0, burnT: 0, burnDps: 0, burnSt: null, stunT: 0, dead: false, flash: 0,
     hlN: 0, hol: 0,   // 집광 (T82i): 빔에 맞은 횟수, 구멍이 뚫림
   };
   e.x = Math.max(e.r * 0.7, Math.min(W - e.r * 0.7, e.x));
@@ -6000,7 +6085,7 @@ function kill(e, st) {
   for (let i = 0; i < LANES; i++) {           // 조준 레이저: 고정한 적이 죽으면 고정이 풀린다. 표식 이전: 다음 표적 (체력이 가장 많은 적)으로 옮겨 가며 겹 일부를 이어받는다
     const w = S.slots[i]; if (!w || w.mk !== e) continue;
     const ms = stats(w); let nx = null;
-    if (ms.mkXfer) for (let j = 0, n = S.enemies.length; j < n; j++) { const o = S.enemies[j]; if (!o.dead && o.y + o.r > 0 && (!nx || o.hp > nx.hp)) nx = o; }
+    if (ms.mkXfer) for (let j = 0, n = S.enemies.length; j < n; j++) { const o = S.enemies[j]; if (inReach(o, (i + 0.5) * LW, ms) && (!nx || o.hp > nx.hp)) nx = o; }   // 실제로 쏠 수 있는 적만 (T82h2). 밖의 적이면 다음 저격 때 다른 적을 새로 고정해 겹이 풀렸다. 사거리 안에 없으면 겹은 풀린다
     hide(w, 'mk', nx); w.mkN = nx ? Math.min(MARK_MAX, (w.mkN || 0) * ms.mkXfer) : 0;   // 균열이 있으면 mkXfer 1 (겹을 모두)
     if (nx) { hide(w, 'mkX', { x: e.x, y: e.y, t: S.t }); snd('mkslide'); }   // 화면: 레이저가 죽은 자리에서 새 표적으로 미끄러진다
   }
@@ -6169,7 +6254,7 @@ function stunTick(e, dt) {   // 앞 기록부터 차례로 흐른다 (합 = 남�
 }
 // 밀치기 d (화면 좌표). 실제로 밀린 거리를 이동 속도로 나눠 내성에 쌓는다
 function knockE(e, d) { const m = ccMul(e), y0 = e.y; e.y = Math.max(-e.r, e.y - d * m); if (y0 > e.y) hide(e, 'cc', e.cc + (y0 - e.y) / Math.max(1, (e.speed || 0) * H)); }
-// 맞은 적의 상태·자리에 따른 피해 배수 (저격 조준·처형·선제·근접·전투 열기·난전·각개 격파·상태이상 걸린 적). 적중(hit)과 산성 웅덩이(acidTick)가 같이 쓴다 (T33c2)
+// 맞은 적의 상태·자리에 따른 피해 배수 (저격 조준·처형·선제·근접·전투 열기·난전·각개 격파·상태이상 걸린 적). 적중(hit)이 쓴다 (T33c2)
 function condMul(e, st) {
   let d = 1;
   if (st.farPct && e.y < H * 0.7) d *= 1 + st.farPct;
@@ -6767,14 +6852,11 @@ function fire(w, slot, st) {
       setAim(w, railTarget(w, pool, st), wx, wy, st);
       return true;
     }
-    case 'acid': {                             // 애시드: 사거리 안 무작위 적 위치에 산성 웅덩이를 던진다
-      const live = S.enemies.filter(e => inReach(e, wx, st));   // 사거리(정사각형) 안의 무작위 적 (T42)
-      if (!live.length) return false;
+    case 'acid': {                             // 애시드: 부식이 덜 찬 적 가운데 체력이 가장 많은 적에게 산성 방울 (T82j)
+      const had = [];
+      for (let k = 0; k <= st.aMulti; k++) { const t = acidAim(wx, st, had); if (!t) break; had.push(t); acidThrow(wx, wy, t, st, k * CORR.step); }
+      if (!had.length) return false;
       w.n++;
-      for (let k = 0, n = 1 + st.aMulti; k < n && live.length; k++) {
-        const e = live.splice(Math.floor(rnd() * live.length), 1)[0], dur = 0.5 + k * 0.08;
-        S.shells.push({ acid: 1, x0: wx, y0: wy, tx: Math.max(10, Math.min(W - 10, e.x)), ty: Math.max(20, Math.min(H - 30, e.y + e.speed * H * dur)), p: 0, dur, st });
-      }
       return true;
     }
     case 'blade': return bladeFire(w, slot, st);
@@ -7910,24 +7992,19 @@ function carryOver(t, x, y, pool, used, st) {
     over = left(o); x = o.x; y = o.y;
   }
 }
-// 부식 겹 (T10e): 웅덩이·비에 닿은 스텝마다 부른다 (같은 스텝에 여러 번 불려도 시간은 한 번만 센다). cv = 겹당 받는 피해 증가 (큰 쪽)
-// st: 건 무기 (약점 노출·급소 값을 적에 남긴다, 큰 쪽. T33l), f: 쌓이는 빠르기 배수
-function corrode(e, cv, dt, st, f) {
-  if (st && (st.xp || st.vt)) corX(e, st);
-  if (e.corS === S.t) { if (cv > e.corV) e.corV = cv; return; }
-  e.corS = S.t; e.corH = CORR_HOLD;
-  if (!(e.cor > 0)) { e.cor = 1; e.corA = 0; e.corV = cv; return; }
-  if (cv > e.corV) e.corV = cv;
-  if (e.cor >= CORR_MAX) return;
-  e.corA += dt * (f || 1);
-  if (e.corA >= CORR_DT - 1e-9) { e.corA -= CORR_DT; e.cor++; }
-}
 function corX(e, st) { if (!(e.cor > 0)) { e.xpV = 0; e.vtV = 0; } if (st.xp > (e.xpV || 0)) e.xpV = st.xp; if (st.vt > (e.vtV || 0)) e.vtV = st.vt; }
-// 겹을 한꺼번에 n 더한다 (용해의 튄 산, T33l)
+// 부식 겹은 모두 여기서 쌓인다 (방울·튄 산·용해·점액). n: 더할 겹, cv: 겹당 받는 피해 증가 (큰 쪽), st: 건 무기 (약점 노출·급소 값을 적에 남긴다, 큰 쪽. T33l)
 function corrAdd(e, n, cv, st) {
   if (st && (st.xp || st.vt)) corX(e, st);
-  if (!(e.cor > 0)) { e.cor = 0; e.corA = 0; e.corV = cv; }
-  e.cor = Math.min(CORR_MAX, e.cor + n); if (cv > e.corV) e.corV = cv; e.corH = CORR_HOLD;
+  if (st && st.dsv) hide(e, 'dsvS', st);     // 용해: 부식이 남아 있는 동안 corrStep 이 문턱을 본다 (저장하지 않음)
+  if (!(e.cor > 0)) { e.cor = 0; e.corV = cv; }
+  e.cor = Math.min(CORR.max, e.cor + n); if (cv > e.corV) e.corV = cv; e.corH = CORR.hold;
+}
+// 부식된 적마다 매 걸음: 체력이 용해 문턱 아래면 녹이고, CORR.hold 초가 지나면 CORR.drop 초마다 한 겹씩 뺀다
+function corrStep(e, dt) {
+  const d = e.dsvS; if (d && !ghW(d) && e.hp / e.maxHp <= d.dsv * (e.boss ? BOSS_PCT : 1) && e.dmgMul !== 0 && !shBlock(e, d)) { dissolve(e, d); return; }
+  if ((e.corH -= dt) > 0) return;
+  e.corH += CORR.drop; if (--e.cor <= 0) { e.corV = 0; e.xpV = 0; e.vtV = 0; e.dsvS = null; }
 }
 // 부식된 적이 받는 치명타 확률·피해 더함 (약점 노출·급소, T33l)
 // 적이 받는 치명타 확률·피해 + : 약점 노출·급소 (산성, T33l), 표지기 원 안 (스나이퍼, T33k)
@@ -7935,7 +8012,7 @@ function xpCrit(e) { return (e.cor > 0 && e.xpV ? e.cor * e.xpV : 0) + (e.bcE > 
 // 치명타 확률: 표지기 확정(bcA) 원 안이면 1, 아니면 무기 확률 + 적이 받는 확률
 function critP(st, e) { return e.bcE > S.t && e.bcA ? 1 : st.crit + xpCrit(e) + (e.pf > 0 ? pfCrit(e) : 0); }
 function pfCrit(e) { return e.pfS && e.pfS.pfC ? Math.min(e.pf, BL.pfCN) * e.pfS.pfC : 0; }   // 점착탄 (T82): 박힌 파편 하나마다. 묵은 파편으로 많이 박혀도 BL.pfCN 개까지만 센다
-function xpCdmg(e) { return (e.cor >= CORR_MAX && e.vtV ? e.vtV : 0) + (e.bcE > S.t ? e.bcD : 0); }
+function xpCdmg(e) { return (e.cor >= CORR.max && e.vtV ? e.vtV : 0) + (e.bcE > S.t ? e.bcD : 0); }
 // 표지기 (T33k): 저격 표적의 조금 앞(기지 쪽) 바닥에 박힌다. 원 안의 적은 치명타 디버프
 function beaconGo(w, slot, st, t) {
   const x = Math.max(24, Math.min(W - 24, t.x)), y = Math.max(40, Math.min(H * 0.85, t.y + RL.bcF));
@@ -7952,28 +8029,51 @@ function bcnTick(p, dt) {
     e.bcE = S.t + 0.15;
   }
 }
-// 산성 웅덩이
-// rk: 범위 배수, tt: 지속 시간 (작은 웅덩이). 작은 웅덩이는 무기마다 SMALL_MAX 개까지
-const SMALL_MAX = 14;
-// fl: 용해 폭발에서 흘러나온 웅덩이 (화면에서 번져 나가게 그린다. 터지는 그림과 소리는 폭발이 낸다)
-function acidPool(x, y, st, rk, tt, fl) {
-  if (rk) { let n = 0; for (const q of S.pools) if (q.acid && q.sm && q.st.w === st.w) n++; if (n >= SMALL_MAX) return; }
-  const r = 75 * (1 + st.aRange + st.areaPct) * (rk || 1);
-  S.pools.push({ acid: 1, x, y, r, dps: st.dmg, t: tt || 4, d: tt || 4, st, c: st.color, cv: CORR_K + st.aVuln, slow: st.aSlow, sd: rnd(), sm: rk ? 1 : 0, fl: fl ? 1 : 0, gm: st.gamble ? 0.5 + rnd() * (st.gamble - 0.5) : 1 });
-  if (fl) return;
-  if (st.blob && !rk && st.w && (st.w.blc = (st.w.blc || 0) + 1) % AC.bN === 0) blobGo(st.w, x, y);   // 점액 덩이 (T33l)
-  fx({ k: 'splat', d: 0.35, x, y, r, c: st.color });
+// 산성 방울 (T82j). 겨냥 acidAim → 던짐 acidThrow → 떨어짐 acidLand → 적 하나마다 acidHit (산이 닿은 적의 처리는 모두 여기)
+// 부식이 덜 찬 적(날아가는 방울이 채울 겹도 셈) 가운데 체력이 가장 많은 적. 모두 찼으면 부식이 가장 먼저 풀릴 적 (유지). had: 이번 공격에 이미 던진 적
+function acidAim(wx, st, had) {
+  let a = null, b = null, bt = 0, fly = null;
+  for (const s of S.shells) if (s.acid && !s.dead && s.to) (fly || (fly = new Map())).set(s.to, (fly.get(s.to) || 0) + CORR.n);
+  for (let i = 0, n = S.enemies.length; i < n; i++) {
+    const e = S.enemies[i]; if (!inReach(e, wx, st) || had && had.indexOf(e) >= 0) continue;
+    const f = fly && fly.get(e) || 0;
+    if ((e.cor || 0) + f < CORR.max) { if (!a || e.hp > a.hp) a = e; }
+    else { const t = f ? CORR.hold : e.corH; if (!b || t < bt) { b = e; bt = t; } }
+  }
+  return a || b;
+}
+function acidThrow(x0, y0, e, st, late) {   // 방울 하나. 날아가는 동안 맞을 적을 따라간다 (s.to 는 저장하지 않는 참조)
+  const s = { acid: 1, x0, y0, tx: e.x, ty: e.y, p: 0, dur: CORR.fly + (late || 0), st };
+  hide(s, 'to', e); S.shells.push(s); return s;
+}
+// 방울이 떨어짐: 맞은 적은 다 받고, 튀는 반경(st.blast) 안의 적은 조금 (맞은 적까지 최대 타격 수). 날아가는 사이 적이 쓰러졌으면 그 자리에서 튀기만 한다
+function acidLand(s) {
+  const st = s.st, t = s.to && !s.to.dead && s.to.y + s.to.r > 0 ? s.to : null, x = s.tx, y = s.ty, R = st.blast, L = [];
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (o !== t && !o.dead && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) L.push(o); }
+  capPick(L, st.cap - (t ? 1 : 0)); const g = grpM(st, L.length + (t ? 1 : 0));
+  fx({ k: 'splat', d: 0.42, x, y, r: R, c: st.color, to: L.map((o) => [o.x, o.y]), hit: t ? t.r : 0 });
   snd('splat');
+  if (t) acidHit(t, st, g, CORR.n);
+  for (const o of L) acidHit(o, st, g * CORR.sd, CORR.sn);
+  const w = st.w;
+  if (st.blob && w && (w.blc = (w.blc || 0) + 1) % AC.bN === 0) blobGo(w, x, y);   // 점액 덩이 (T33l)
+}
+// 산이 적 하나에 닿았을 때 (방울, 튄 산, 터지는 점액): 부식 n 겹 → 공격력 m 배 피해(치명타·파츠 효과는 보통 적중과 같음). 용해는 corrStep
+function acidHit(e, st, m, n) {
+  if (e.dead) return;
+  const gh = ghW(st);                        // 망령 블록과 이어진 무기: 부가 효과 없음
+  if (!gh) { corrAdd(e, n, CORR.k + st.aVuln, st); if (st.aSlow) slowOn(e, st, SX.pool, st.aSlow * bcc(e), AC.slT); }
+  hit(e, st.dmg * m, st, true);
 }
 // 용해 (T33l): 녹이고, 튄 산이 둘레 AC.dsR 안의 적에게 부식 AC.dsN 겹 (보스 포함, 최대 타격 수 없음)
 function dissolve(e, st) {
-  const x = e.x, y = e.y, R = AC.dsR * (1 + st.areaPct), cv = CORR_K + st.aVuln;
+  const x = e.x, y = e.y, R = AC.dsR * (1 + st.areaPct), cv = CORR.k + st.aVuln;
   fx({ k: 'dsv', d: 0.7, x, y, r: e.r, c: st.color, et: e.type });
   credit(st, e.hp, e); e.hp = 0; kill(e, st);
   for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) corrAdd(o, AC.dsN, cv, st); }
   fx({ k: 'dsvb', d: 1.7, x, y, r: R, c: st.color, lv: 0 });
 }
-// 점액 덩이 (T33l): 웅덩이에서 기어 나와 적에게 달라붙는다. 표적 b.e 는 저장하지 않는 참조
+// 점액 덩이 (T33l): 방울이 떨어진 자리에서 기어 나와 적에게 달라붙는다. 표적 b.e 는 저장하지 않는 참조
 function blobN(w, king) { let n = 0; for (const b of S.blobs) if (!b.dead && b.wk === w && !b.k === !king) n++; return n; }
 function blobGo(w, x, y) {
   if (blobN(w) >= AC.bMax) return null;
@@ -7994,15 +8094,15 @@ function blobSeek(b, x, y, R) {                  // 덩이: 가까운 적, 대�
   for (const e of S.enemies) { if (!blobOk(e)) continue; const d2 = (e.x - x) ** 2 + (e.y - y) ** 2; if (R && d2 > R * R) continue; const v = b.k ? -e.hp : d2; if (v < bv) { bv = v; best = e; } }
   return best;
 }
-// 터지는 점액 (T53c1b): 시간이 다 된 덩이가 터져 둘레에 피해를 주고 작은 웅덩이를 남긴다 (대왕은 반경 1.5배)
+// 터지는 점액 (T53c1b): 시간이 다 된 덩이가 터져 둘레에 피해를 주고 부식을 쌓는다 (대왕은 반경 1.5배)
 function blobPop(b, st) {
   if (!st.pop) return;
   const R = AC.ppR * (b.k ? 1.5 : 1) * (1 + st.areaPct), list = [];
   for (const o of S.enemies) if (blobOk(o) && within(o.x - b.x, o.y - b.y, R + o.r * 0.5)) list.push(o);
   capPick(list, st.cap); const g = grpM(st, list.length);
   fx({ k: 'bpop', d: 1.1, x: b.x, y: b.y, r: R, c: st.color, sd: b.sd });
-  for (const o of list) hit(o, st.dmg * st.pop * g, st, true);
-  acidPool(b.x, b.y, st, AC.ppP, AC.ppT, 1); snd('splat');
+  for (const o of list) acidHit(o, st, st.pop * g, AC.ppN);
+  snd('splat');
 }
 function blobStep(dt) {
   for (const b of S.blobs) {
@@ -8032,7 +8132,7 @@ function blobStep(dt) {
     }
     b.x = e.x; b.y = e.y - e.r * 0.3;            // 붙음: 부식 5겹 유지, 둔화, 지속 피해 (대왕: 받는 피해 증가와 둘레 피해)
     if (!gh) {
-      corrAdd(e, CORR_MAX, CORR_K + st.aVuln, st);
+      corrAdd(e, CORR.max, CORR.k + st.aVuln, st);
       slowOn(e, st, SX.blob, AC.bSl * bcc(e), 0.25);
       if (b.k) vulnOn(e, st, SX.blobV, AC.kV, 0.25);
     }
@@ -8120,34 +8220,6 @@ function actList(k) { return ACTS.filter((a) => a[2](k)).map((a) => a[0]); }
 function isAct(id) { return ACTS.some((a) => a[4] === id); }
 function actName(id) { const a = ACTS.find((x) => x[0] === id); return a ? a[1]() : ''; }
 function act(k, id) { let o = false; for (const a of ACTS) if ((id == null || a[0] === id) && a[2](k)) o = !!a[3](k) || o; return o; }
-function acidTick(p, dt, seen) {
-  const st = p.st, gh = ghW(st);   // gh: 망령 블록과 이어진 무기
-  let got = seen.get(st.w); if (!got) seen.set(st.w, got = new Set());
-  // 웅덩이 하나가 한 틱에 닿는 적은 최대 타격 수까지 (기지에 가까운 적부터). 같은 무기의 다른 웅덩이가 이번 스텝에 이미 닿은 적은 빼고 센다
-  const list = CAND, m = p.r + 40; list.length = 0;
-  for (let i = 0, n = S.enemies.length; i < n; i++) {
-    const e = S.enemies[i], dx = e.x - p.x, dy = e.y - p.y;
-    if (dx > m || dx < -m || dy > m || dy < -m) continue;
-    if (!e.dead && within(dx, dy, p.r + e.r * 0.5) && !got.has(e)) list.push(e);
-  }
-  capPick(list, st.cap); const g = grpM(st, list.length);
-  for (let i = 0, n = list.length; i < n; i++) {
-    const e = list[i]; if (e.dead) continue;
-    if (!gh) {                               // 망령 블록과 이어진 무기: 부가 효과 없음
-    corrode(e, p.cv, dt, st);                // 부식 겹
-    if (p.slow) slowOn(e, st, SX.pool, p.slow * bcc(e), 0.25);
-    if (st.freeze && rnd() < 1 - Math.pow(1 - st.freeze, dt / st.cd)) stunE(e, FRZ_T * (1 + st.frzAmp) * bcc(e) * chRes(), true, srcK(st, SX.fz));   // 냉각탄: 웅덩이는 공격 간격마다 한 번 굴린 만큼 (T39)
-    if (st.ign) burnOn(e, st, SX.ig, st.dmg * st.ign);   // 발화 장치: 웅덩이 위의 적
-    }
-    got.add(e);                            // 웅덩이가 겹쳐도 같은 무기의 지속 피해는 한 번만
-    const cm = 1 + Math.max(0, Math.min(1, critP(st, e))) * (1 + st.critDmg + xpCdmg(e));   // 지속 피해에는 치명타 기댓값을 반영 (약점 노출·급소 포함)
-    const dps = p.dps * g * cm * (p.gm || 1) * condMul(e, st) * (e.boss || e.type === 'heavy' ? (1 + st.bossPct) * (st.bossM || 1) : (1 + st.mobPct) * (st.mobM || 1));   // 웅덩이도 적중 보정을 받는다 (T33c2, 도박사의 주사위는 웅덩이마다 한 번 p.gm)
-    dot(e, dps * dt, st);
-    if (st.smag && !gh) smagHit(e, st);   // 분열 탄창: 웅덩이도 공격 한 번에 처음 맞은 적에서
-    if (!e.dead && !gh && st.dsv && e.hp / e.maxHp <= st.dsv * (e.boss ? BOSS_PCT : 1)) dissolve(e, st);   // 용해
-  }
-}
-
 // 점 (px,py)에서 선분 (ax,ay)-(bx,by)까지의 거리
 function within(dx, dy, R) { return dx * dx + dy * dy <= R * R; }
 function segDist(px, py, ax, ay, bx, by) {
@@ -9046,7 +9118,7 @@ function step(dt) {
     if (sz || cold) continue;
     if (lk && lk.l > 0) continue;     // 봉쇄된 칸은 발사하지 않는다
     if (pl && !free && !(lr > 0)) continue;                       // 연결이 모자란 무기는 쏘지 않는다 (보통 1개, 굵은 물길 3개. 물길 잔류 동안은 쏨)
-    const spd = (pl ? lr * rm : 1) * (w.twU > S.t ? 1 + PL.twA : 1) * (S.alT > S.t ? 1 + bstats().alarm : 1) * (w.sup ? supM(w) : 1);   // 시간 왜곡 (펄스 보루): 공격 속도 +. 반격 경보(T33m). 보급 투하(드론)
+    const spd = (pl ? lr * rm : 1) * (w.twU > S.t ? 1 + PL.twA : 1) * (S.alT > S.t ? 1 + bstats().alarm : 1) * (w.sup ? supM(w) : 1) * (w.blN ? 1 + BELL.v * w.blN : 1);   // 종탑의 종(T84). 시간 왜곡 (펄스 보루): 공격 속도 +. 반격 경보(T33m). 보급 투하(드론)
     if (w.spd !== spd) hide(w, 'spd', spd);
     if (w.type === 'blaster' && !idle) w.hgT = (w.hgT || 0) + dt * spd;
     if (!idle) w.cd -= dt * spd;             // 비전투 시간에는 쿨타임도 흐르지 않는다
@@ -9188,25 +9260,24 @@ function step(dt) {
     }
   }
 
-  // 포탄 (캐논 포탄, 산성 덩어리)
+  // 포탄 (캐논 포탄, 산성 방울)
   for (let q = 0; q < S.shells.length; q++) {
     const s = S.shells[q];
     if (s.dead) continue;
     s.p += dt / s.dur;
+    if (s.to && !s.to.dead) { s.tx = s.to.x; s.ty = s.to.y; }   // 산성 방울은 맞을 적을 따라간다 (T82j)
     if (s.p < 1) continue;
     if (s.ws) { if (s.p >= 1) { s.dead = true; wsLand(s); } continue; }   // 왕수 (T33l)
     if (s.st.dl && !s.acid && !s.nuke) { s.dead = true; boreGo(s); continue; }   // 지연 신관: 땅속으로 파고든다 (T82e)
     s.dead = true;
-    if (s.acid) { acidPool(s.tx, s.ty, s.st); continue; }
+    if (s.acid) { acidLand(s); continue; }
     shellBlast(s);
   }
 
   // 화염 지대
-  const aSeen = new Map();
   let eSeen = null, rSeen = null, bSeen = null, cSeen = null, lkL = null, dvN = 0;   // 전기장, 줄, 구체 (종류마다 따로)
   for (const p of S.pools) {
     p.t -= dt;
-    if (p.acid) { acidTick(p, dt, aSeen); continue; }
     switch (p.kind) {
       case 'efield': fieldTick(p, dt, eSeen || (eSeen = new Map())); continue;
       case 'arc': arcTick(p, dt, rSeen || (rSeen = new Map())); continue;
@@ -9256,13 +9327,13 @@ function step(dt) {
   // 기지의 자동 효과
   const bs = bstats(), B = S.base;
   if (!idle && bs.regenPct && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.regenPct * dt * healMul());   // 1초마다 최대 체력의 일정 비율
-  if (bs.turret && !idle) {                  // 방어 포탑
+  if (bs.turret && !idle) {                  // 파수 포대 (T84, 예전 방어 포탑): 포탑 turN 개, 첫째는 가장 가까운 적, 둘째는 그다음 적 (하나뿐이면 같은 적)
     B.tt -= dt;
     if (B.tt <= 0) {
-      let t = null;
-      for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && (!t || e.y > t.y)) t = e;
-      if (t) {
-        bullet(W / 2, H - 6, Math.atan2(t.x - W / 2, H - 6 - t.y), bestDps() * bs.turret * 0.5, bs.st, H + 150, { pierce: 0, rico: 0, split: 0, r: 6 });
+      let a = null, c = null;
+      for (const e of S.enemies) if (!e.dead && e.y + e.r > 0) { if (!a || e.y > a.y) { c = a; a = e; } else if (!c || e.y > c.y) c = e; }
+      if (a) {
+        for (let q = 0; q < bs.turN; q++) { const t = q && c ? c : a, x = turX(q); bullet(x, H - 18, Math.atan2(t.x - x, H - 18 - t.y), bestDps() * bs.turret * 0.5, bs.st, H + 150, { pierce: 0, rico: 0, split: 0, r: 6 }); }
         snd('blaster'); B.tt = 0.5;
       } else B.tt = 0.1;
     }
@@ -9304,7 +9375,7 @@ function step(dt) {
     if (e.hl > 0) e.hl -= dt;                 // 망령 회복 빛 (화면용)
     if (S.ch) { if (e.rg > 0) e.rg -= dt; if (!e.boss && !e.cr && S.ch.c.indexOf('regen') >= 0) chalRegen(e, dt); }   // 도전 웨이브 재생 (e.rg: 회복 중 표시, 화면용)
     if (e.vulnT > 0) { if (e.vl) { for (const o of e.vl) o.t -= dt; e.vl = e.vl.filter((o) => o.t > 0); vulnAgg(e); } else { e.vulnT = 0; e.vulnPct = 0; } }
-    if (e.cor > 0 && e.corS !== S.t && (e.corH -= dt) <= 0) { e.corH += CORR_DROP; e.corA = 0; if (--e.cor <= 0) { e.corV = 0; e.xpV = 0; e.vtV = 0; } }   // 부식: 나간 뒤 CORR_HOLD 초 유지, 그 뒤 한 겹씩
+    if (e.cor > 0) { corrStep(e, dt); if (e.dead) continue; }   // 부식: 용해, 유지와 빠짐
     if (e.bn && e.bn.length) {                 // 화상: 무기마다 따로, 피해 기록도 그 무기로 (T17q)
       for (const o of e.bn) { o.t -= dt; if (!e.dead && o.st) dot(e, o.dps * dt, o.st); }
       if (e.dead) continue;
@@ -9529,7 +9600,7 @@ function slabPut(b) {
   }
   for (const i of put) hammerPut(b, i, rndG);
 }
-// 정렬 장치 (기지 증강, T33m, 사용자 2026-12-13): 새 판의 옮길 수 있는 블록(돌은 빼고)을 다시 놓아 무기들의 연결이 가장 좋게 한다.
+// 조율의 종탑 1층 (T84. 예전 이름 정렬 장치, T33m, 사용자 2026-12-13): 새 판의 옮길 수 있는 블록(돌은 빼고)을 다시 놓아 무기들의 연결이 가장 좋게 한다.
 // 점수 = 무기마다 공격 속도 배수(pipeRate)의 합, 그다음 이음 수 합, 그다음 빠진 블록이 제 덩어리(이음이 없는 무기는 그 무기 바로 아래 칸)에 가까운 쪽.
 // 담금질 (2026-12-19): 두 칸 맞바꾸기를 iters 번, 처음에는 나빠지는 것도 받아(온도 t0 -> t1) 고개를 넘고 점점 좋아지는 것만 받는다. 섞어서 다시 하기를 rounds 번,
 // 넘을 수 없는 점수(무기마다 제 종류와 황금 블록을 모두 이음)에 닿으면 멈추고, 마지막에 더 오르지 않을 때까지 맞바꾸기. 난수는 rndG 로 한 번 심은 자기 난수.
@@ -9659,6 +9730,11 @@ function rapidStep(dt) {   // 급류: 웨이브 중(준비 시간 뒤) rapidEver
   S.rpT += PACT.rapidEvery;
   if (!b.jw) { b.jw = { rows: [Math.floor(rndS() * b.R)], t: AB_WARN, rp: 1 }; snd('alert'); }
 }
+function bellRing() {   // 종탑 2층 (T84): 무기마다 지금 이어진 블록 수만큼 쌓는다. 판과 안 이어진 무기(유격 동력기)는 0
+  const L = pipeLinks(), nd = pipeP().need;
+  S.slots.forEach((w, k) => { if (w && L[k][0] >= nd) w.blN = (w.blN || 0) + L[k][0]; });
+  fx({ k: 'bell', d: 1.1 }); snd('bell');
+}
 // 고집 불통: 준비 시간이 끝난 웨이브 중에는 판의 블록을 옮길 수 없다
 function gateLock() { const P = S && S.prep; return hasPact('gate') && !!P && P.phase === 'wave' && !(P.rdy > 0); }
 function readyGo() {   // 바로 시작: 준비 시간을 건너뛴다
@@ -9717,8 +9793,9 @@ function waveGo() {
     slabPut(b);
     if (chHas('rubble')) boardPut(b, 0, 0, CHAL.rubble);   // 잡석 (황금·돌을 놓은 뒤라 그 자리는 피한다)
     if (S.mag) magFix(); if (S.mag) magPut(b);   // 말굽자석 (T68f)
-    if (bstats().align) boardAlign(b);   // 정렬 장치 (기지 증강, T33m): 가장 잘 이어진 배치로
+    if (bstats().align) boardAlign(b);   // 조율의 종탑 (T84, 예전 정렬 장치): 가장 잘 이어진 배치로
   }
+  S.blR = 0; for (const w of S.slots) if (w) w.blN = 0;   // 종탑의 종은 웨이브마다 처음부터
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
   for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.prV = 0; w.prT = 0; w.rp = 0; w.gdF = 1; w.gdB = 0; w.pyN = 0; if (S.agM) S.agM.length = 0; if (S.kkL) { for (const m of S.kkL) m.done = 1; S.kkL.length = 0; } if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
   return true;
@@ -9742,6 +9819,7 @@ function prepStep(dt) {
   const wv = S.wave;
   S.wt += dt;
   if (hasPact('rapid')) rapidStep(dt);
+  if (bstats().bell) { const n = Math.floor((S.wt - wv.t0) / BELL.t + 1e-9); if (n > (S.blR || 0)) { S.blR = n; bellRing(); } }   // 종탑 2층
   if (invAt('tmap') >= 0) tmapCheck('link', linkMax(), W / 2, H * 0.6);   // 보물 지도 (T68f)
   const sT = wv.sT || PREP.spawnT, el = S.wt - wv.t0;   // sT: 이 웨이브에서 적이 나오는 시간 (급습이면 짧다. 예전 저장은 sT 가 없다)
   if (el < sT) S.spawnAcc += (wv.tide && el >= wv.tide.at ? wv.tide.rate : wv.rate) * dt;   // 밀물: 마지막 몇 초는 따로 몰려 나온다
@@ -10008,10 +10086,15 @@ const test = { pfAdd,
     S.base.lv = CFG.maxLv; S.base.hi = CFG.maxLv; bdirty(); S.slotDirty = true;
     return true;
   },
-  // 기지 증강 뽑기: 기지에 100강 기준 선택지를 띄운다
+  // 기지 증축 뽑기 (T84)
+  baseBld() {
+    if (!testIdle()) return false;
+    S.pendingAug = rollBuild(CFG.maxLv); return !!S.pendingAug;
+  },
+  // 기지 증강 뽑기: 기지에 90강(전설 확정) 기준 선택지를 띄운다
   baseAug() {
     if (!testIdle()) return false;
-    S.pendingAug = { base: true, slot: -1, lv: CFG.maxLv, options: rollAugs(S.base.augs, AUG_POOL.base, CFG.maxLv) };
+    S.pendingAug = { base: true, slot: -1, lv: 90, options: rollAugs(S.base.augs, AUG_POOL.base, CFG.augTop) };
     return true;
   },
   // 증강 뽑기: 그 칸의 무기에 50강 기준 선택지를 띄운다 (진화한 무기도)
@@ -10122,17 +10205,17 @@ const test = { pfAdd,
 };
 
 const Core = {
-  LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR: { k: CORR_K, max: CORR_MAX, dt: CORR_DT, hold: CORR_HOLD, drop: CORR_DROP }, PARTS, AUGS, AUG_POOL, ENEMIES,
+  LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, SMALL_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, CORR_K, CORR_MAX, CORR_DT, CORR_HOLD, CORR_DROP, DRN, supM,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, goldCount, meltCount, freeSlot,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, AC, wsReady, wsAim, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, BUILDS, BUILD_IDS, BLD_EVERY, BELL, bldDesc, bldF, rollBuild, armsAt, armsOn, armsFix, bellRing, turX, shopN, baseAugLv, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
   crackShape, nkMass, BOSS_PG, intrNext, intrLog, INTR_N, bankOk, bankMove, focusPick, upSpent, PACTS, PACT, PACT_IDS, hasPact, longMul, loanGold, killGoldMul, kill, startWave, spawn, pathW: () => pathW, isClosed, craftCost, craftBase, craftOdds, choosePact, skipPact, meltList, meltAllValue, SCALE_EVERY,
   CHAL, CHAL_C, CHAL_IDS, chalOpen, chalAnswer, chalPick, chalPickN,
-  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, chalUp, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidPool, fightT, playT, tD: () => tD(),
+  m3Swap, tutGame, TUT, PREP, prepGo, readyGo, readyScale, readyT, chalUp, gateLock, boardPut, SPD_TIP, spdTip, PIPE, PIPE_THICK, pipeP, FILT, m3Fill, mixedPut, pipeLinks, pipeRate, linkRate, PART_FIT, partFits, partFitW, PART_PICK, partPicks, AUG_FIT, augFits, partOn, coreNb, HUNT, HEAT, CROWD, GRP, BALK, CC, stunE, knockE, FRZ_T, BURN_T, condMul, inReach, acidAim, acidThrow, acidLand, acidHit, corrAdd, fightT, playT, tD: () => tD(),
   magPut, magOk, tmapNeed, tmapTx, tmapSee, TMAP_M, LAMP_W, lampWish, clubWhy, clubPool, clubMake, antMk,   // T68f
   faList, faOk, dollAt, dollBack, dollHit, scareY, laneMost,   // 웨이브 중에 쓰는 골동품 (T68e)
   test,
@@ -10285,6 +10368,7 @@ const meltSet = new Set();   // 용해로 모드에서 고른 인벤토리 칸 (
 let augSel = -1, augRep = -1, augSkip = false, augIntro = false;   // 증강 비교 창: 고른 선택지, 교체할 칸, 건너뛰기 확인, 처음 뜨는 연출
 let lastUp = null;             // 무기 창 안의 강화 결과 표시
 let augAn = 0;                // 증강이 홈에 들어가고 빠지는 연출을 시작한 때 (T58)
+let bldOpen = false;           // 대장간 기지 탭의 건물 목록이 펼쳐짐 (T84)
 let augOpen = false;           // 대장간 카드의 증강 목록이 펼쳐짐 (T16d)
 let shopUI = false;                       // 상점 창 (T53b2)
 let boxRes = null, boxSel = 0, boxBack = null;   // 금고 여러 개를 연 결과 창 { id, got, 금고는 k·at 도 (useItemAt) }, 설명을 보는 것, 결과 창에서 용해로로 갔을 때 돌아올 결과 (boxRet)
@@ -10423,7 +10507,7 @@ const Snd = (function () {
     nick: [50, () => { const k = 0.9 + 0.2 * Math.random(), u = nickN++ % 2; slash(0.12, 0.25, (u ? 8800 : 3600) * k, (u ? 6900 : 8400) * k, (u ? 3300 : 5200) * k, 1.4, 0.014); if (nickN % 3 === 0) ring([4700 * k, 7100 * k], 0.11, 0.007, 0.01); }],   // 연참·난도질: 오르내리며 이어지는 "샤샤샥"
     shift: [300, () => { slash(0.2, 0.4, 9000, 6200, 2600, 0.9, 0.006); ring([2489, 3951, 5920], 0.6, 0.02, 0.01); tone('sine', 112, 44, 0.46, 0.2, 0.05); swell('noise', 0, 0, 0.12, 0.07, 300, 700); }],   // 어긋나기: 크게 가르고, 전장이 묵직하게 밀림 (T77-그림)
     hackend: [200, () => { slash(0.2, 0.52, 10000, 7000, 2400, 0.9, 0.006); slash(0.34, 0.2, 6000, 4200, 2000, 0.8, 0.05, 0.03); ring([2637, 4186, 6100, 8300], 0.7, 0.026, 0.01); }],   // 난도질의 끝: 길게 한 번 가르고 쇳소리가 남음
-    splat: [90, () => { hiss(0.13, 0.06, 900, 1, 'lowpass'); tone('sine', 260, 120, 0.1, 0.035); }],          // 웅덩이에 철퍽
+    splat: [90, () => { hiss(0.13, 0.06, 900, 1, 'lowpass'); tone('sine', 260, 120, 0.1, 0.035); }],          // 산성 방울이 철퍽
     boom: [90, () => { hiss(0.28, 0.2, 500, 0.6); tone('sine', 90, 40, 0.25, 0.17); }],
     nuke: [160, () => { tone('sine', 120, 26, 0.95, 0.26); hiss(0.8, 0.24, 360, 0.5); tone('triangle', 64, 30, 0.7, 0.1, 0.04); hiss(0.12, 0.08, 2600, 1, 'highpass'); }],   // 핵탄두: 낮고 긴 굉음
     rain: [600, () => { hiss(1.4, 0.06, 5200, 0.6, 'highpass'); hiss(1.2, 0.05, 900, 0.8, 'bandpass', 0.1); }],                              // 산성비: 쏴아 하는 빗소리
@@ -10496,6 +10580,7 @@ const Snd = (function () {
     hrun: [200, () => tone('triangle', 784, 1175, 0.09, 0.05)],       // 꾹 누르기: 빛이 가득 차 반복이 시작됨 (T14c)
     hok: [70, () => seq('triangle', [659, 880], 0.06, 0.07, 0.035)],
     hfail: [90, () => tone('triangle', 247, 196, 0.05, 0.03)],
+    bell: [900, () => { for (const [f, v, d] of [[523, 0.10, 2.2], [1046, 0.05, 1.5], [1254, 0.035, 1.1], [1568, 0.022, 0.8]]) tone('sine', f, f, d, v); hiss(0.03, 0.05, 3200, 1, 'bandpass'); }],   // 종탑의 종 (T84)
     aug: [200, () => seq('sine', [523, 659, 784, 1047], 0.5, 0.08, 0.05)],
     hero: [200, () => seq('triangle', [880, 1175, 1568], 0.16, 0.08, 0.05)],   // 영웅 파츠가 나옴: 전설 차임보다 한 단계 낮게
     legend: [300, () => { seq('triangle', [1047, 1319, 1568, 2093], 0.2, 0.09, 0.055); seq('sine', [2093, 2637], 0.3, 0.05, 0.14); }],
@@ -10844,7 +10929,6 @@ Object.assign(PICON, {
 // T33m-그림: 기지 증강에서 옮긴 파츠 6종과 새 기지 파츠 3종 (방패 테 안에 작게 들어가므로 굵고 단순하게)
 const PBOMB = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path ${SPF} d="M0 6.500C-2.600 6.500-3.600 3-3.600 0S-2.200-4.500 0-4.500 3.600-3 3.600 0 2.600 6.500 0 6.500z"/><path d="M-1.600-4.200-3.300-7.600H3.300L1.600-4.200M0-4.500v-3.100"/></g>`;   // 꼬리 날개 달린 폭탄 (코가 아래)
 Object.assign(PICON, {
-  bturret: `<path ${SPF} d="M3 22v-4.500h18V22z"/><path d="M6.500 17.500a5.500 5.500 0 0 1 11 0z" ${SPF}/><path d="M12 12V3.800" stroke-width="3"/><path d="M10 3.300h4" stroke-width="2.200"/><path d="M8 20h.01M12 20h.01M16 20h.01" stroke-width="2.400"/>`,   // 성벽 위의 둥근 포탑과 포신
   bshock: `<path ${SPF} d="M2 22v-4h20v4z"/><path d="M4 14.500q8-6.500 16 0"/><path d="M7.200 10.300q4.800-3.800 9.600 0" stroke-opacity=".55"/><path d="M12 1.300l2.700 4.500H9.300z" ${FILL}/>`,   // 벽에서 위로 퍼지는 충격 물결과 튕겨 나가는 적
   bfence: `<path d="M4 3.500v18M20 3.500v18" stroke-width="2.400"/><path d="M4 8h16M4 16h16" stroke-opacity=".6"/><path d="M13.500 4.500 9 12h5.500L10 19.500" stroke-width="2.200"/>`,   // 말뚝 둘 사이 전깃줄과 번개
   bfreeze: `<path d="M6.300 6.500a9 9 0 0 0 0 11M17.700 6.500a9 9 0 0 1 0 11"/><path d="M3.600 4a13 13 0 0 0 0 16M20.400 4a13 13 0 0 1 0 16" stroke-opacity=".45"/><path d="M12 6.500v11M7.240 9.250l9.520 5.500M7.240 14.750l9.520-5.500" stroke-width="2"/>`,   // 눈 결정과 양옆으로 퍼지는 물결 두 겹
@@ -12296,12 +12380,12 @@ function bmHtml() {
   const cells = [fwCell('hp', '최대 체력', fmtInt(bs.maxHp)), fwCell('red', '받는 피해', red > 0 ? '−' + Math.round(red * 100) + '<i>%</i>' : '0<i>%</i>')];   // 회복·강화 성공은 있을 때만
   if (bs.regenPct) cells.push(fwCell('regen', '초당 회복', +(bs.regenPct * 100).toFixed(2) + '<i>%</i>'));
   if (bs.luck) cells.push(fwCell('luck', '강화 성공', '+' + +(bs.luck * 100).toFixed(1) + '<i>%p</i>'));
-  return `<div class="modal wm fg bm">${fgHead(forgeRoom(archHtml(litOf(b.lv)), RACK2 + PLINTH + CASTLE), sceneName('기지', '+' + b.lv), fwAugBtn(b.augs), '#7af0c1')}
+  return `<div class="modal wm fg bm">${fgHead(forgeRoom(archHtml(litOf(b.lv)), RACK2 + PLINTH + CASTLE), sceneName('기지', '+' + b.lv), fwAugBtn(b.augs) + fwBldBtn(), '#7af0c1')}
     <div class="fg-card fw" style="--wc:var(--ok)">
       ${fgParts(b.parts, null)}
       ${fwTable(cells, [fwRec('체력', `${Math.ceil(S.hp)}<i>/${S.maxHp}</i>`), fwRec('처치', fmtInt(b.kills || 0)), fwRec('준 피해', fmt(b.dealt || 0))])}
       <p class="fg-note">기지 파츠의 효과는 모든 무기와 기지에 적용됩니다.</p>
-      ${fwAugPop(b.augs)}
+      ${fwAugPop(b.augs)}${fwBldPop()}
       <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
     </div>
     ${fgUp(b, 'bup')}</div>`;
@@ -12840,8 +12924,8 @@ const SK_BRD = {
   'tesla:떠돌이 번개': '천천히 떠가는 번개 구체를 띄웁니다. 번개와 쓰러진 적을 받아먹으며 자랍니다.',
   'rail:표적': '한 적을 고정해 쓰러질 때까지 노립니다. 맞을수록 그 적은 모든 무기에게 약해집니다.',
   'rail:연쇄 처치': '처치하고 남은 피해가 다음 적에게 넘어갑니다. 잡을수록 다음 저격이 빨라집니다.',
-  'acid:녹아내림': '부식을 더 독하게 만듭니다. 약해진 적은 웅덩이에서 녹고, 튼튼한 적에게는 왕수를 뿌립니다.',
-  'acid:살아 있는 산': '웅덩이에서 점액 덩이가 나와 적에게 달라붙습니다. 불어난 덩이가 모이면 대왕 점액이 됩니다.',
+  'acid:녹아내림': '부식을 더 독하게 만듭니다. 부식된 적은 약해지면 녹고, 튼튼한 적에게는 왕수를 뿌립니다.',
+  'acid:살아 있는 산': '방울에서 점액 덩이가 나와 적에게 달라붙습니다. 불어난 덩이가 모이면 대왕 점액이 됩니다.',
   'blade:발도': '힘을 모아 길게 한 번 벱니다. 한 선에 무리를 꿰고, 약해진 적은 두 동강 냅니다.',
   'blade:난무': '한 적을 쉬지 않고 잘게 벱니다. 그림자 칼이 맞은편에서 함께 벱니다.',
   'drone:편대': '날쌘 드론 여럿이 저마다 적을 쫓습니다. 한 적을 둘러싸거나, 지원 드론을 불러 함께 쏩니다.',
@@ -13048,11 +13132,11 @@ function ptPut(i) {                           // 고른 칸에 넣는다 (차 �
 const EMB_TILT = 8;
 let embA = 0;   // 직전에 그린 기울기: 다시 그릴 때 이 값에서 새 값으로 부드럽게 넘어간다
 function scaleEmblem(n, sel) {
-  const gold = '#c9a55c', cx = 181, xs = n === 1 ? [181] : [88, 274];
-  const a = n === 2 && sel >= 0 ? (sel === 0 ? -EMB_TILT : EMB_TILT) : 0, from = embA; embA = a;
+  const gold = '#c9a55c', cx = 181, xs = n === 1 ? [181] : n === 3 ? [62, 181, 300] : [88, 274], L = xs.length - 1;   // 셋: 천칭 신전 (T84)
+  const a = n > 1 && sel >= 0 ? (sel === 0 ? -EMB_TILT : sel === L ? EMB_TILT : 0) : 0, from = embA; embA = a;
   const rot = (deg) => `transform:rotate(${deg}deg)`;
   const pan = (x) => `<g class="pan" transform="translate(${x} 20)"><g data-to="${rot(-a)}" style="${rot(-from)}"><path d="M0 0L-28 52M0 0L28 52" /><path d="M-36 52Q0 62 36 52" stroke-width="1.6"/></g></g>`;
-  const beam = n === 2 ? `<path d="M${xs[0]} 20H${xs[1]}"/><circle cx="${xs[0]}" cy="20" r="2.6" fill="${gold}"/><circle cx="${xs[1]}" cy="20" r="2.6" fill="${gold}"/>` : '';
+  const beam = n > 1 ? `<path d="M${xs[0]} 20H${xs[L]}"/><circle cx="${xs[0]}" cy="20" r="2.6" fill="${gold}"/><circle cx="${xs[L]}" cy="20" r="2.6" fill="${gold}"/>` : '';
   return `<svg class="pv-emb" viewBox="0 0 362 92" width="100%" height="86" fill="none" stroke="${gold}" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
     <path d="M${cx} 20V8M${cx - 8} 8h16" /><circle cx="${cx}" cy="5" r="3.2" fill="${gold}" stroke="none"/>
     <g class="beam" data-to="${rot(a)}" style="transform-origin:${cx}px 20px;${rot(from)}">${beam}${xs.map(pan).join('')}${n === 1 ? `<path d="M${cx - 16} 20h32"/>` : ''}</g></svg>`;
@@ -13083,7 +13167,7 @@ function pactHtml() {
       <div class="pv-acts"><button type="button" class="pv-ok" data-act="pactSkipOk">거절한다</button><button type="button" class="pv-no" data-act="pactBack">돌아간다</button></div></div></div>`;
   }
   const ok = pactSel >= 0;
-  return `<div class="pv${intro}"><div class="pv-top">${scaleEmblem(pp.length, pactSel)}</div>
+  return `<div class="pv${intro}${pp.length > 2 ? ' t3' : ''}"><div class="pv-top">${scaleEmblem(pp.length, pactSel)}</div>
     <h2 class="pv-title">천칭의 거래</h2><p class="pv-sub pv-quote">‘${pactLine}’</p>
     <div class="pv-cards n${pp.length}">${pp.map((id, i) => pactCard(id, i, i === pactSel, ok && i !== pactSel)).join('')}</div>
     <p class="pv-note">한번 맺은 거래는 게임이 끝날 때까지 이어진다</p>
@@ -13134,7 +13218,7 @@ const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없
   align: `<rect x="8.700" y="1.800" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="9" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="16.200" width="6.600" height="6" rx="1.200" ${FILL}/><path d="M2 5h3.500M2 12h3.500M2 19h3.500M18.500 5H22M18.500 12H22M18.500 19H22"/>`,
 };
 const AGK = { a_dmg: 'dmg', a_rate: 'rate', a_crit: 'crit', a_critd: 'critd', a_mob: 'mob', a_boss: 'boss', a_close: 'close', a_exec: 'exec', a_first: 'first', a_far: 'far', a_gold: 'gold', a_range: 'range', a_third: 'third', a_dbl: 'dbl', a_bal: 'bal',
-  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_draft: 'plan', h_melt: 'gauge', h_align: 'align' };
+  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag' };
 const augPic = (id) => { const k = AGK[id]; return AGI[k] || (k === 'gauge' ? FXI.gauge : PICON[k]) || PICON.dmg; };
 const GEMH = 'M12 1.800L20.800 6.900V17.100L12 22.200L3.200 17.100V6.900Z';
 function augGem(a, n) {   // 증강 그림: 육각 틀(증강 문장 augEmblem 과 같은 모양)에 기호. 무기 아이콘처럼 또렷한 선 + 옅은 면, 색은 등급(CSS .gem). a 가 없으면 빈 칸
@@ -13143,6 +13227,48 @@ function augGem(a, n) {   // 증강 그림: 육각 틀(증강 문장 augEmblem �
   return svg(`<path d="${GEMH}" fill="var(--gb)"/><path d="${GEMH}" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.500"/><g transform="translate(5.520 5.520) scale(.54)" stroke="currentColor" stroke-width="2.300">${augPic(a.id)}</g>`);
 }
 const augName = (a) => C.AUGS[a.id].name;
+/* 기지 증축 (T84): 카드 셋에서 고르기(bldPickHtml, 증강 고르기와 같은 틀) → 짓기(bldSetHtml). 병기창이면 짓기 창에서 무기를 고른다 (augRep = 무기 칸).
+   건물 그림은 24칸 선 그림. 기지 띠와 성벽에 보이는 그림은 T84-그림 */
+const BLP = {
+  bell: `<path d="M12 1.500 6 6.500h12z" ${SPF}/><path d="M7.500 6.500V22M16.500 6.500V22M4.500 22h15M7.500 16.500h9"/><path d="M9.300 14c.9-.9.9-1.800.9-2.900a1.800 1.800 0 0 1 3.600 0c0 1.100 0 2 .9 2.900z" ${FILL}/>`,
+  smelt: `<path d="M3 22V11.500h18V22z" ${SPF}/><path d="M15 11.500V4h3.500v7.500M2 22h20M14 4h5.500"/><path d="M8.500 22v-3.500a3.500 3.500 0 0 1 7 0V22"/><path d="M12 21.500c-1.500 0-1.900-1.600-.9-2.700.5-.6.7-1 .7-1.600 1.400.8 2.300 1.900 2 3-.2.900-.900 1.300-1.800 1.300z" ${FILL}/><path d="M6 8.500V5.500M9.500 8.500V7"/>`,
+  turret: `<path ${SPF} d="M3 22v-4.500h18V22z"/><path d="M6.500 17.500a5.500 5.500 0 0 1 11 0z" ${SPF}/><path d="M12 12V3.800" stroke-width="3"/><path d="M10 3.300h4" stroke-width="2.200"/><path d="M8 20h.01M12 20h.01M16 20h.01" stroke-width="2.400"/>`,
+  arms: `<path d="M2.500 10.500 12 3l9.500 7.500V22h-19z" ${SPF}/><path d="M6 22v-9h12v9M6 16h12M6 19h12"/><path d="M12 6.300l1.900 1.100v2.200L12 10.700l-1.900-1.100V7.400z" ${FILL}/>`,
+  trade: `<path d="M3 3.500h18l1.500 5.500h-21z" ${SPF}/><path d="M1.500 9a2.600 2.600 0 0 0 5.200 0 2.600 2.600 0 0 0 5.300 0 2.600 2.600 0 0 0 5.300 0 2.600 2.600 0 0 0 5.200 0M3.500 12.500V22h17v-9.500"/><path d="M12 13.800l2.600 3.200-2.600 3.200L9.400 17z" ${FILL}/>`,
+  shrine: `<path d="M12 1.800 2 7.500h20z" ${SPF}/><path d="M4.500 7.500V19M19.500 7.500V19M2.500 19h19M1.500 22h21"/><path d="M12 9.500V17M8 11h8M10 17h4"/><path d="M6.700 14.200h2.900L8.100 11zM14.400 14.200h2.900L15.900 11z" ${FILL}/>`,
+};
+const bldIc = (id, n) => `<svg class="bli" viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}>${BLP[id]}</svg>`;
+const bldName = (id) => C.BUILDS[id].name, bldDs = (id, f) => `<span class="ds">${fxHtml(C.bldDesc(id, f))}</span>`;
+const bldOwn = () => C.BUILD_IDS.filter((id) => C.bldF(id));
+function bldPickHtml(pa) {
+  const own = bldOwn(), card = (o, i) => `<button type="button" class="aug bld${o.f > 1 ? ' f2' : ''}" data-aug="${i}" style="--i:${i}"><span class="agt">${bldIc(o.id, 44)}</span><span class="nm">${bldName(o.id)}</span><span class="chip">${o.f > 1 ? '2층으로' : '새 건물'}</span>${bldDs(o.id, o.f)}</button>`;
+  return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:#7af0c1">
+    <div class="agp-h">${augWho(pa, C.S.base, 46)}<h2>기지 증축</h2><p><b>기지 +${pa.lv}</b> · 하나를 고르세요</p></div>
+    <div class="agp-c">${pa.options.map(card).join('')}</div>
+    ${own.length ? `<div class="agp-n"><small>지은 건물</small><div>${own.map((id) => `<span>${bldIc(id, 22)}${bldName(id)} ${C.bldF(id)}층</span>`).join('')}</div></div>` : ''}</div>`;
+}
+function bldSetHtml(pa, o) {
+  const S = C.S, arms = o.id === 'arms', ok = !arms || C.armsAt().indexOf(augRep) >= 0;
+  const row = (f, nw) => `<div class="ags${nw ? ' new' : ''}"><span class="agh">${bldIc(o.id, 34)}</span><span class="agx"><small>${f}층${nw ? ' · 새로 지음' : ''}</small>${f === 1 || nw ? `<span class="nm">${bldName(o.id)}</span>` : ''}${bldDs(o.id, f)}</span></div>`;
+  const ws = arms ? `<p class="bl-q">파츠 칸을 늘릴 무기를 고르세요</p><div class="bl-ws">${S.slots.map((w, k) => (!w ? '<span class="bl-w no"></span>'
+    : `<button type="button" class="bl-w${k === augRep ? ' on' : ''}" data-rep="${k}"${C.armsOn(w) ? ' disabled' : ''} aria-pressed="${k === augRep}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 28, evN(w))}<b>${lvTxt(w)}</b><small>${C.armsOn(w) ? '늘림' : C.WEAPONS[w.type].name}</small></button>`)).join('')}</div>` : '';
+  const scene = forgeRoom(archHtml(litOf(pa.lv)), PLINTH + CASTLE + '<path fill="#141a2c" d="M-80 154H1V182H-80Z"/><path stroke="#0c101c" stroke-width="2" d="M-80 154H1"/>').replace('0 0 374 182', '-58 46 374 122');
+  return `<div class="modal agw blw" style="--wc:#7af0c1">
+    <div class="scn">${scene}<div class="wm-head"><span class="nm">${pa.mv ? '파츠 칸 옮기기' : o.f > 1 ? '2층 올리기' : '건물 짓기'}</span></div>${sceneName('기지', '+' + pa.lv)}</div>
+    <div class="agl">${o.f > 1 ? row(1, false) : ''}${row(o.f, true)}</div>${ws}
+    <div class="d-acts${pa.mv ? '' : ' two'}"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="augOk"${ok ? '' : ' disabled'}>${pa.mv ? '옮기기' : o.f > 1 ? '올리기' : '짓기'}</button>${pa.mv ? '' : '<button type="button" class="btn" data-act="augBack">뒤로</button>'}</div></div>`;
+}
+// 대장간 기지 탭의 건물 버튼과 목록 (증강 버튼과 같은 틀)
+function fwBldBtn() {
+  const n = bldOwn().length;
+  return `<button type="button" class="fw-augb bl${bldOpen ? ' on' : ''}" data-act="bldView" aria-label="건물 보기">${bldIc('shrine', 21)}<span>건물</span><b>${n}</b></button>`;
+}
+function fwBldPop() {
+  if (!bldOpen) return '';
+  const own = bldOwn();
+  return `<button type="button" class="fw-pop bl" data-act="bldView" aria-label="건물 닫기">${own.map((id) => `<span class="fw-pr bl"><span class="chip">${C.bldF(id)}층</span><b>${bldName(id)}</b><span class="ds">${Array.from({ length: C.bldF(id) }, (_, f) => fxHtml(C.bldDesc(id, f + 1))).join('')}</span></span>`).join('')
+    || `<span class="fw-pr empty">${C.BLD_EVERY}강마다 건물을 짓습니다</span>`}</button>`;
+}
 function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
   if (pa.base) return `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#2c6a60" stroke="#7af0c1" stroke-width="1.500" stroke-linejoin="round"/><path d="M10 21v-5h4v5" fill="#1b2238" stroke="#7af0c1" stroke-width="1.500"/></svg>`;
   const f = evN(t);
@@ -13179,6 +13305,7 @@ function augSetHtml(pa, t, o, needRep) {
 }
 function augHtml() {
   const S = C.S, pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
+  if (pa.bld) { if (pa.mv) augSel = 0; const o = augSel >= 0 ? pa.options[augSel] : null; return o ? bldSetHtml(pa, o) : bldPickHtml(pa); }
   const full = t.augs.every(Boolean);
   if (augSkip) {
     return askBox('skip', '건너뛰기', askTx('증강을 받지 않고 건너뛸까요?'), ['augBack', '뒤로'], ['skipOk', '건너뛰기', 'danger']);
@@ -13234,6 +13361,7 @@ function testHtml() {
       <button type="button" class="btn${off(!any)}" data-act="testAug">증강 뽑기 ${wn}</button>
       <button type="button" class="btn" data-act="testBMax">기지 100강</button>
       <button type="button" class="btn" data-act="testBAug">기지 증강 뽑기</button>
+      <button type="button" class="btn" data-act="testBBld">기지 증축 뽑기</button>
     </div>
     <div class="wm-sec">전장 <b class="tnow">${fmtTime(S.t)}${C.CFG.waves ? ' · 웨이브 ' + S.wn : ''}</b></div>
     <div class="tgrid">
@@ -13294,6 +13422,10 @@ function testRun(name, arg) {
     case 'ant': ok = arg === 'all' ? T.items() > 0 : T.antique(arg) >= 0; m = (arg === 'all' ? '아이템' : C.ITEMS[arg].name) + ' 받음'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
+    case 'testBBld': {                       // 기지 증축 (T84)
+      if (!T.baseBld()) return;
+      testClose(); augSel = -1; augRep = -1; augSkip = false; renderAll(); return;
+    }
     case 'testBAug': {                       // 기지 증강: 무기 증강과 같은 흐름
       if (!T.baseAug()) return;
       testClose(); augSel = -1; augRep = -1; augSkip = false; renderAll(); return;
@@ -13407,7 +13539,7 @@ function themeHtml() {                      // 화면 테마 창 (모서리의 �
 }
 /* ---------- 도움말 (그림 위주) ---------- */
 // 무기마다 6~10자 역할 한 줄
-const ROLE_LINE = { blaster: '정면 단일 연사', shotgun: '근거리 3레인 산탄', laser: '일직선 관통', pulse: '주변 범위 타격', mortar: '폭발탄 범위 공격', tesla: '적 사이 연쇄 번개', rail: '최강 적 저격', acid: '웅덩이 지속 약화', blade: '여럿을 꿰는 선 베기', drone: '쫓아가는 사격', cloud: '떠다니는 비구름' };
+const ROLE_LINE = { blaster: '정면 단일 연사', shotgun: '근거리 3레인 산탄', laser: '일직선 관통', pulse: '주변 범위 타격', mortar: '폭발탄 범위 공격', tesla: '적 사이 연쇄 번개', rail: '최강 적 저격', acid: '튼튼한 적 약화', blade: '여럿을 꿰는 선 베기', drone: '쫓아가는 사격', cloud: '떠다니는 비구름' };
 const HARR = `<svg class="harr" viewBox="0 0 24 24" width="18" height="18" ${SVG_ATTR}><path d="M4 12h15M14 7l5 5-5 5"/></svg>`;
 const HSWAP = `<svg class="harr" viewBox="0 0 24 24" width="20" height="20" ${SVG_ATTR}><path d="M3 9h17M16 5l4 4-4 4M21 16H4M8 12l-4 4 4 4"/></svg>`;
 const hbox = (inner, cls) => `<span class="hbox${cls ? ' ' + cls : ''}">${inner}</span>`;
@@ -13558,7 +13690,7 @@ function wRangeSvg(t, k = 2, ws = null) {
     case 'mortar': fx = ln(`M50 ${B}Q57 52 69 81`, 1.4, 0.75, '2.5 3') + `<circle cx="70" cy="84" r="${d.blast / 5}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"/>` + en(70, 84) + en(77, 91) + en(30, 52) + en(50, 28); break;
     case 'tesla': fx = ln(`M50 ${B}L47 95L53 90L50 82`, 1.5, 0.9) + (inF(32) ? ln('M50 82L44 78L40 70L32 66', 1.4, 0.8) : '') + ln('M50 82L58 74L61 66L68 60', 1.4, 0.8) + en(50, 82) + en(32, 66) + en(68, 60); break;
     case 'rail': fx = ln(`M50 ${B}L58 30`, 1.2, 0.95) + `<circle cx="58" cy="30" r="9.5" fill="none" stroke="${c}" stroke-width="1.1" stroke-opacity=".8"/>` + ln('M58 18v5M58 37v5M46 30h5M65 30h5', 1.1, 0.8) + en(30, 82) + en(72, 70) + en(28, 44) + en(58, 30, 12, 'heavy'); break;
-    case 'acid': fx = [[27, 62, 11, 5], [67, 36, 10, 4.5], [55, 84, 12, 5]].filter(([x]) => inF(x)).map(([x, y, rx, ry]) => ln(`M50 ${B}Q${(50 + x) / 2 - 8} ${(B + y) / 2 - 14} ${x} ${y - 2}`, 1, 0.45, '1.5 3') + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`).join('') + en(27, 61) + en(55, 83) + en(76, 66); break;
+    case 'acid': fx = ln(`M50 ${B}Q34 44 63 51`, 1.4, 0.75, '2.5 3') + `<circle cx="63" cy="54" r="${d.blast / 5}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"/>` + ln('M56 50Q53 44 50 47M69 60Q74 58 75 63', 1.2, 0.8) + en(63, 54, 12, 'heavy') + en(49, 50) + en(76, 67) + en(30, 78); break;
     case 'blade': fx = [2.6, 1].map((w, i) => `<path d="M22 88.500L${50.5 + w * 0.48} ${73 + w * 0.88}L79 57.500L${50.5 - w * 0.48} ${73 - w * 0.88}Z" fill="${c}" fill-opacity="${i ? 0.95 : 0.3}"/>`).join('') + en(33, 82) + en(50, 73) + en(68, 63) + en(32, 52); break;
     case 'drone': fx = ln(`M50 ${B}C50 84 58 80 70 77`, 1.3, 0.6, '2.5 3') + ln('M75 65L79 53', 1.5, 0.95) + `<g transform="translate(63 63)">${icon(t, 19)}</g>` + en(81, 47) + en(30, 40) + en(52, 33); break;
     case 'cloud': { const w = d.blast / 5, x = 62, y = 38, h = w * C.CLD.len; fx = `<path d="M${x - w} ${y}V${y + h - 4}Q${x} ${y + h + 4} ${x + w} ${y + h - 4}V${y}Z" fill="${c}" fill-opacity=".2"/>` + ln([-9, -4.5, 0, 4.5, 9].map((q, i) => `M${x + q + 1} ${y + 7 + i % 2 * 4}l-1.500 4M${x + q} ${y + 17 + i % 3 * 2}l-1.500 4`).join(''), 1.1, 0.85)
@@ -13570,7 +13702,7 @@ function wRangeSvg(t, k = 2, ws = null) {
   return `<svg class="hrng" viewBox="-1 -1 102 ${FH + 22}" width="102" height="${FH + 22}" aria-hidden="true">${s}</svg>`;
 }
 // 무기마다 다르게 듣는 것: 파츠 설명에는 적지 않고 여기에만 (사용자 2026-12-23)
-const HW_NOTE = { acid: '냉각탄은 웅덩이 안의 적을 얼립니다.', rail: '관통 탄심을 달면 표적 뒤의 적까지 일직선으로 뚫습니다.' };
+const HW_NOTE = { rail: '관통 탄심을 달면 표적 뒤의 적까지 일직선으로 뚫습니다.' };
 function helpWCard(t) {
   const d = C.WEAPONS[t], fit = Object.keys(C.PART_FIT).filter(id => C.partFits(id, t));
   const chip = (ic, n) => `<span class="hpc">${ic}<span>${n}</span></span>`;
@@ -13634,13 +13766,13 @@ function helpHtml() {
       ${hnt('무기 교체', `${C.SWAP.lv}강부터 대장간에서 다른 무기로 바꿀 수 있습니다.`)}`;
   } else if (helpPg === 2) {
     const gen = `<div class="hflow">${hnode('<b class="hgem">◆</b>', '재화')}${HARR}${hnode(SHOP_IC(28), '상점')}${HARR}${hnode(`<span class="pic g1 hpk">${partIcon(wp, 20)}</span>${itemPic({ kind: 'i', id: 'pbox' }, 26)}`, '파츠 · 아이템')}</div>
-      <p class="hnote">적을 쓰러뜨려 모은 재화로 물건을 사세요. 웨이브를 막을 때마다 새 상품 ${C.SHOP.cells}개가 들어옵니다. 찜해 둔 상품은 다음 웨이브에도 남습니다.</p>`;
+      <p class="hnote">적을 쓰러뜨려 모은 재화로 물건을 사세요. 웨이브를 막을 때마다 새 상품 ${C.shopN()}개가 들어옵니다. 찜해 둔 상품은 다음 웨이브에도 남습니다.</p>`;
     const grades = `<div class="hchips">${GR.map((n, g) => `<span class="hchip g${g}">${n}</span>`).join('')}</div>`;
     const parts = `<div class="hgrid2"><div class="hpt"><span class="pic g1">${partIcon(wp, 28)}</span><span><b>무기 파츠</b><small>무기 하나에 장착</small></span></div>
       <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
       <p class="hnote"><span class="hfit">${FIT_SVG(12)}</span> 표시가 붙은 무기에 다세요. 그 파츠와 잘 맞는 무기입니다. 증강을 고를 때도 잘 맞는 것에 같은 표시가 뜹니다.</p>`;
     const up = `<div class="hflow">${hnode('<b class="hgem">◆</b>', `재화 ${C.CFG.upCost}`)}${HARR}${hnode(hbox(icon('blaster', 22) + `<em class="bdg">+${C.CFG.augEvery}</em>`, 'slot'), '강화')}${HARR}${hnode(augs, `${C.CFG.augEvery}강마다 증강`)}</div>
-      <p class="hnote">강화 버튼을 꾹 누르면 이어서 강화합니다. <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 한 번에 올립니다.</p>`;
+      <p class="hnote">강화 버튼을 꾹 누르면 이어서 강화합니다. <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 한 번에 올립니다. 기지는 증강과 증축을 번갈아 받습니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
       <p class="hnote">${C.CFG.evoLv}강이 되면 진화시키세요. 두 진화 형태 중 하나를 고르고, 공격력도 ${Math.round((C.CFG.evoAtk - 1) * 100)}% 오릅니다. 그 뒤로 ${C.CFG.skEvery}강마다 스킬 포인트를 받고, 모두 ${C.SK_TOTAL}개입니다.</p>`;
@@ -13670,7 +13802,7 @@ function helpHtml() {
 // 5개를 누른 순서대로 무기 칸 1~5번에. 지난번에 고른 것을 미리 골라 둔다. 아래 카드는 마지막에 누른 무기의 공격 사거리 그림, 설명, 다섯 가지 능력 막대
 const PICK_LINE = { blaster: '앞의 적을 빠르게 연사', shotgun: '산탄을 흩뿌림', laser: '한 줄의 적을 꿰뚫음', pulse: '파동으로 여럿을 한꺼번에', mortar: '뭉친 적에게 폭발탄', tesla: '번개가 옆 적에게 이어짐', rail: '가장 튼튼한 적을 크게 한 방', acid: '피해는 약해도 적을 약하게', blade: '선 하나로 여럿을 벰', drone: '드론이 적을 쫓아가 쏨', cloud: '적이 많은 쪽으로 떠가며 비를 뿌림' };
 // 이 창의 설명: 사거리는 그림과 막대가 맡으므로 글에 적지 않는다 (사용자 2026-12-23. 도움말은 core desc 그대로). 두 줄 안에 들어가게 짧게
-const PICK_DESC = { blaster: '가장 가까운 적 하나에게 탄환을 빠르게 연사', shotgun: '산탄을 세 갈래로 쏴 레인마다 하나씩 맞힘', laser: '한 줄로 오는 적들을 한 번에 관통', pulse: '파동으로 한꺼번에 타격. 적이 적으면 피해가 몰림', mortar: '기지에 가까운 적부터 폭발탄으로 둘레까지 타격', tesla: '가까운 적을 때리고 주변 2마리에게 연쇄', rail: '체력이 가장 많은 적을 골라 크게 한 방', acid: '웅덩이에 오래 있는 적일수록 받는 피해 증가', blade: '적이 가장 많이 걸리는 쪽으로 선을 그어 벰', drone: '떠오른 드론이 기지에 가까운 적을 쫓아가 쏨', cloud: '구름이 적이 많은 쪽으로 떠가며 비를 뿌림' };
+const PICK_DESC = { blaster: '가장 가까운 적 하나에게 탄환을 빠르게 연사', shotgun: '산탄을 세 갈래로 쏴 레인마다 하나씩 맞힘', laser: '한 줄로 오는 적들을 한 번에 관통', pulse: '파동으로 한꺼번에 타격. 적이 적으면 피해가 몰림', mortar: '기지에 가까운 적부터 폭발탄으로 둘레까지 타격', tesla: '가까운 적을 때리고 주변 2마리에게 연쇄', rail: '체력이 가장 많은 적을 골라 크게 한 방', acid: '튼튼한 적에게 산성 방울. 맞을수록 받는 피해 증가', blade: '적이 가장 많이 걸리는 쪽으로 선을 그어 벰', drone: '떠오른 드론이 기지에 가까운 적을 쫓아가 쏨', cloud: '구름이 적이 많은 쪽으로 떠가며 비를 뿌림' };
 /* 능력 막대 (0~5칸): 무기의 느낌만 대략. 손으로 적지 않고 core 의 기본 수치에서 계산해 밸런스를 바꾸면 따라간다 (지원만 표)
    공격력 = 한 번 맞을 때의 피해(로그, 펄스는 적 3명에게 몰린 값), 공격 속도 = 1/간격(로그), 사거리 = 가운데 칸에서 전장의 얼마를 노리나(넓이의 제곱근), 다수 공격 = 공격 한 번에 맞는 적 수(로그), 지원 = 다른 무기를 돕는 힘 */
 const PICK_SUP = { acid: 5 };
@@ -14395,9 +14527,9 @@ const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.', ON
 const wsNames = (id) => C.PARTS[id].ws.map((t) => C.WEAPONS[t].name).join('·');
 const typeMsg = (id) => `${wsNames(id)}에만 달 수 있습니다.`;   // 듣는 무기가 정해진 파츠 (T33c, core partOn)   // 도박사의 주사위 (T17q, core partDup)
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
-function openW(k) { augOpen = false; wmodal = k; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
-function openB() { augOpen = false; bmodal = true; wmodal = -1; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'b'; renderAll(); }
-function openM() { augOpen = false; meltMode = true; wmodal = -1; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltG = 0; meltSet.clear(); fmL = []; fmMade = false; fTab = 'm'; renderAll(); }
+function openW(k) { augOpen = bldOpen = false; wmodal = k; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
+function openB() { augOpen = bldOpen = false; bmodal = true; wmodal = -1; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'b'; renderAll(); }
+function openM() { augOpen = bldOpen = false; meltMode = true; wmodal = -1; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltG = 0; meltSet.clear(); fmL = []; fmMade = false; fTab = 'm'; renderAll(); }
 function openForge(t) {
   const S = C.S, k = fK >= 0 && S.slots[fK] ? fK : S.slots.findIndex(Boolean);
   if (t === 'm') openM(); else if (t === 'b' || k < 0) openB(); else openW(k);
@@ -14406,7 +14538,7 @@ function openForge(t) {
 const boxRet = () => !!boxBack && !prepWave() && boxMoreAt(boxBack) >= 0;
 function closeW() {
   if (boxRet()) { boxRes = boxBack; boxRes.at = performance.now(); boxSel = Math.max(0, boxRes.got.findIndex((o) => C.S.inv.includes(o.item))); }
-  boxBack = null; augOpen = false; wmodal = -1; bmodal = false; ptw = null; msg = ''; meltMode = false; meltAllArm = false; meltSet.clear(); last = 0; renderAll();
+  boxBack = null; augOpen = bldOpen = false; wmodal = -1; bmodal = false; ptw = null; msg = ''; meltMode = false; meltAllArm = false; meltSet.clear(); last = 0; renderAll();
 }
 function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 재화는 규칙 쪽 계산을 그대로 쓴다
   if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${fmtInt(C.upgradeInfo(t).cost)}이 필요합니다.`, true);
@@ -14452,7 +14584,7 @@ function shopHtml() {
     const cell = `<span class="cell ${part ? `kp g${o.g}${bs ? ' kb' : ''}` : 'ki'}">${pic(o, it)}${held ? PIN : ''}</span>`;
     const mv = an === 'roll' && !held ? ' roll' : an === 'pin' && held ? ' pinin' : an && an.buy === i ? ' got' : '';
     return `<div class="shr${part ? ' g' + o.g : ''}${sold ? ' sold' : ''}${held ? ' held' : ''}${mv}" style="--i:${i}">${sold ? '<span class="cell empty"></span>' : cell}
-      <div class="sh-t"><div class="sh-n"><b${part ? ` aria-label="${GR[o.g]} ${nm}"` : ''}>${nm}</b>${bs ? '<small class="btag">기지</small>' : ''}${C.SHOP.stock[o.id] > 1 && !part ? `<small class="sh-lf">${o.n}개 남음</small>` : ''}</div>
+      <div class="sh-t"><div class="sh-n"><b${part ? ` aria-label="${GR[o.g]} ${nm}"` : ''}>${nm}</b>${bs ? '<small class="btag">기지</small>' : ''}${o.hf && !sold ? '<small class="sh-hf">반값</small>' : ''}${C.SHOP.stock[o.id] > 1 && !part && !o.hf ? `<small class="sh-lf">${o.n}개 남음</small>` : ''}</div>
         <div class="sh-d">${part ? pDesc(it) : fxHtml(C.ITEMS[o.id].d(it))}</div></div>
       ${sold ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-h${held ? ' on' : ''}" data-shh="${i}" aria-label="${nm} 찜" aria-pressed="${held}">${PIN}</button>
       <button type="button" class="sh-p${g < cost || ban ? ' off' : ''}" data-shb="${i}" aria-label="${nm} 구매하기"><b>◆ ${fmtInt(cost)}</b><small>구매하기</small></button>`}</div>`;   // 품절도 글을 남겨 높이가 그대로: 연달아 누를 때 버튼 자리가 안 바뀐다
@@ -16827,7 +16959,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': case 'testMc': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testBBld': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': case 'testMc': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'theme': optsFrom = mode; thmView = true; Snd.play('tap'); renderOverlay(); return;
@@ -16837,7 +16969,7 @@ function act(name) {
     case 'mute': Snd.toggle(); renderOverlay(); return;
     case 'resume': pauseView = ''; helpFrom = ''; optsFrom = ''; mode = 'play'; last = 0; renderAll(); return;   // 칸 표시(예고 막대)를 지금 시간에 맞춰 다시 만든다
     case 'skipAug':                          // 건너뛰기: 작은 확인 창을 띄운다
-      if (!S || !S.pendingAug || C.hasPact('sage') || performance.now() - augOpenAt < 400) return;
+      if (!S || !S.pendingAug || S.pendingAug.bld || C.hasPact('sage') || performance.now() - augOpenAt < 400) return;
       augSkip = true; augSel = -1; augRep = -1; augOpenAt = performance.now(); renderOverlay(); return;
     case 'skipOk':
       if (!S || !S.pendingAug || performance.now() - augOpenAt < 400) return;
@@ -16850,6 +16982,7 @@ function act(name) {
       if (!S || !S.pendingAug || performance.now() - augOpenAt < 400 || augSel < 0) return;
       const r = C.chooseAug(augSel, augRep);
       if (r.need) return;
+      if (r.f && !r.mv) say(`<b>${bldName(r.id)}</b> ${r.f > 1 ? '2층 올림' : '지음'}`);
       augSel = -1; augRep = -1; augSkip = false; Snd.play('pick'); renderAll(); return;
     }
     case 'pactSkip':                         // 천칭의 거래 건너뛰기: 증강처럼 한 번 더 확인한다
@@ -17000,7 +17133,8 @@ function act(name) {
     case 'bup': doBaseUpgrade(); return;
     case 'wopen': if (sel && sel.from === 'slot') openW(sel.k); return;
     case 'wclose': closeW(); return;
-    case 'augView': augOpen = !augOpen; Snd.play('tap'); renderOverlay(); return;
+    case 'bldView': bldOpen = !bldOpen; augOpen = false; Snd.play('tap'); renderOverlay(); return;
+    case 'augView': augOpen = !augOpen; bldOpen = false; Snd.play('tap'); renderOverlay(); return;
     case 'wup': if (wmodal >= 0) doUpgrade(wmodal); return;
     case 'wunequip': {
       if (wmodal < 0) return;
@@ -19157,24 +19291,49 @@ function drawPuffs() {
     }
   }
 }
+// 산성 방울 (T82j): 가는 쪽으로 볼록한 물방울과 뒤따르는 작은 방울 둘
+function drawAcidDrop(s, x, y) {
+  const col = seenCol(s.st.color), L = VX.light, k = s.st.evo ? 1.2 : 1, at = (p) => [s.x0 + (s.tx - s.x0) * p, s.y0 + (s.ty - s.y0) * p - Math.sin(p * Math.PI) * 52];
+  ctx.beginPath();
+  for (const [d, r] of [[0.1, 2.6], [0.18, 1.7]]) if (s.p > d) { const q = at(s.p - d); ctx.moveTo(q[0] + r * k, q[1]); ctx.arc(q[0], q[1], r * k, 0, TAU); }
+  ctx.fillStyle = rgba(col, 0.6); ctx.fill();
+  const q = at(Math.max(0, s.p - 0.03)), n = at(s.p + 0.01), a = Math.atan2(n[1] - q[1], n[0] - q[0]), r = 6.5 * k;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(-r * 2.1, 0); ctx.quadraticCurveTo(-r * 0.7, -r * 0.8, 0, -r); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-r * 0.7, r * 0.8, -r * 2.1, 0); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = VX.mix(col, L ? -0.35 : -0.45); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.35, r * 0.28, 0, TAU); ctx.fill();
+}
+// 산성 방울이 맞는 순간 (T82j): 맞은 적에서 산이 왕관처럼 튀고, 곁의 적 하나하나로 작은 방울이 날아가 터진다. 옅은 원 = 튀는 넓이
+function drawAcidHit(f, p) {
+  const col = seenCol(f.c), L = VX.light, q = 1 - p, dk = VX.mix(col, L ? -0.25 : -0.3), sd = VX.ui(f).sd * 31, e = VX.ease(q, 2), h = Math.max(9, Math.min(26, f.hit || 10));
+  ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.55 + 0.45 * e), 0, TAU); ctx.fillStyle = rgba(col, (L ? 0.2 : 0.16) * p); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, 0.5 * p); ctx.stroke();
+  ctx.beginPath(); ctx.arc(f.x, f.y, h * (0.7 + 0.75 * e), 0, TAU); ctx.lineWidth = 3.4 * p + 0.4; ctx.strokeStyle = rgba(col, 0.9 * p); ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) {               // 왕관: 위로 솟았다 떨어지는 방울
+    const a = -Math.PI * (0.08 + 0.84 * (i + 0.5 * hash(sd + i)) / 6.5), d = (h + 11 + 9 * hash(sd + i * 2.3)) * e, bx = f.x + Math.cos(a) * d, by = f.y + Math.sin(a) * d * 0.85 + 26 * q * q, br = (2.7 - 0.9 * hash(sd + i * 3.1)) * (0.35 + 0.65 * p);
+    ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU);
+  }
+  ctx.fillStyle = rgba(dk, 0.95 * Math.min(1, p * 2)); ctx.fill();
+  if (!f.to || !f.to.length) return;
+  const w = Math.min(1, q / 0.45), g = q > 0.45 ? (q - 0.45) / 0.55 : 0;   // 곁의 적으로: 앞의 절반은 날아가고 뒤의 절반은 터진 자국
+  ctx.beginPath();
+  for (const [x, y] of f.to) {
+    if (!g) { for (const b of [0, 0.22]) { const v = Math.max(0, w - b), bx = f.x + (x - f.x) * v, by = f.y + (y - f.y) * v - Math.sin(v * Math.PI) * 13, br = b ? 1.8 : 3; ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU); } }
+    else for (let i = 0; i < 4; i++) { const a = i * 1.571 + sd, d = 4 + 9 * VX.ease(g, 2), br = 2 * (1 - g) + 0.2; ctx.moveTo(x + Math.cos(a) * d + br, y + Math.sin(a) * d); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, br, 0, TAU); }
+  }
+  ctx.fillStyle = rgba(dk, 0.95); ctx.fill();
+}
 function drawShells() {
   const S = C.S, L = VX.light;
   stepPuffs(); drawPuffs();
   for (const s of S.shells) {
     if (s.dead || s.ws) continue;   // 왕수 (연출은 fx 'ws')
     const x = s.x0 + (s.tx - s.x0) * s.p, gy = s.y0 + (s.ty - s.y0) * s.p, hgt = Math.sin(s.p * Math.PI);
-    const y = gy - hgt * (s.acid ? 60 : 70), big = s.nuke || s.tn ? 1 : 0;
+    const y = gy - hgt * (s.acid ? 52 : 70), big = s.nuke || s.tn ? 1 : 0;
     ctx.beginPath(); ctx.ellipse(x, gy, (big ? 15 : 9) - 3 * hgt, ((big ? 15 : 9) - 3 * hgt) * 0.5, 0, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(30,30,40,${0.16 + 0.12 * (1 - hgt)})`; ctx.fill();   // 땅 위를 따라가는 그림자
-    if (s.acid) {                           // 산성 덩어리와 떨어질 자리
-      const pr = 75 * (1 + s.st.aRange + s.st.areaPct);
-      ctx.beginPath(); ctx.arc(s.tx, s.ty, pr * (0.5 + 0.5 * s.p), 0, Math.PI * 2); ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(s.st.color, 0.55); ctx.stroke(); ctx.setLineDash([]);
-      const sk = s.st.evo ? 1.2 : 1;
-      ctx.beginPath(); ctx.arc(x, y, 7 * sk, 0, Math.PI * 2); ctx.fillStyle = s.st.color; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(s.st.color, s.st.evo ? 0.8 : 0.5); ctx.beginPath(); ctx.arc(x, y, 10.5 * sk, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - 2.2, y - 2.4, 2, 0, Math.PI * 2); ctx.fill();
-      continue;
-    }
+    if (s.acid) { drawAcidDrop(s, x, y); continue; }
     const col = seenCol(s.st.color);
     if (big) { drawNukeShell(s, x, y, col); continue; }
     const sz = 7 * (s.st.evo ? 1.2 : 1);
@@ -20908,7 +21067,7 @@ function drawBlob(b, top) {
     ctx.restore();
   }
 }
-// 덩이가 솟음(blobup): 웅덩이에 납작한 물결이 번지고 방울 몇 개가 튄다. 대왕으로 합쳐짐(blobk): 세 갈래 점액이 가운데로 빨려 들어 출렁이고 위에서 작은 빛이 반짝인다
+// 덩이가 솟음(blobup): 바닥에 납작한 물결이 번지고 방울 몇 개가 튄다. 대왕으로 합쳐짐(blobk): 세 갈래 점액이 가운데로 빨려 들어 출렁이고 위에서 작은 빛이 반짝인다
 function drawBlobFx(f) {
   const u = VX.ui(f), q = 1 - f.t / f.d, L = VX.light, col = C.WEAPONS.acid.color, dc = L ? VX.mix(col, -0.42) : col, sd = u.sd * 29;
   if (f.k === 'blobup') {
@@ -20984,16 +21143,11 @@ function drawDsvBurst(f) {
   }
   if (st) { ctx.fillStyle = rgba(dc, 0.95); ctx.fill(); }
 }
-// 용해 직전: 용해 무기의 웅덩이 안에서 체력이 문턱의 2배 아래로 내려온 적은 녹기 시작한다 (문턱에 가까울수록 많이 녹는다. 문턱이 크면 일찍부터). 0~1
+// 용해 직전: 부식이 쌓인 적의 체력이 용해 문턱 d 의 2배 아래로 내려오면 녹기 시작한다 (문턱에 가까울수록 많이). 0~1
 let meltCol = '';
-function meltOf(e, list) {
-  const hp = e.hp / e.maxHp; let m = 0;
-  for (const p of list) {
-    const d = p.st.dsv; if (hp > 2 * d) continue;
-    const dx = e.x - p.x, dy = e.y - p.y, rr = p.r + e.r * 0.5; if (dx * dx + dy * dy > rr * rr) continue;
-    const v = Math.min(1, (2 * d - hp) / d); if (v > m) { m = v; meltCol = p.c; }
-  }
-  return m;
+function meltOf(e, d) {
+  const hp = e.hp / e.maxHp; if (!(e.cor > 0) || hp > 2 * d) return 0;
+  meltCol = C.WEAPONS.acid.color; return Math.min(1, (2 * d - hp) / d);
 }
 // 녹는 적: 몸이 바닥 쪽으로 처지고, 밑에서 산이 방울져 흘러내려 떨어지며, 몸에서 거품이 오른다
 function drawMelting(e, m) {
@@ -21018,39 +21172,6 @@ function drawMelting(e, m) {
     ctx.moveTo(bx + br, bY); ctx.arc(bx, bY, br, 0, TAU);
   }
   ctx.stroke();
-}
-// 산성 웅덩이: 일렁이는 웅덩이와 거품. 용해를 찍은 무기의 웅덩이는 끓어오른다 (용해 단계에 비례해 거품이 많고 빠르고, 터지며 작은 고리를 남긴다).
-// 연쇄 용해의 웅덩이(fl)는 폭발 자리에서 흘러나오듯 손가락처럼 뻗으며 번진다
-const PPX = new Float32Array(14), PPY = new Float32Array(14);
-function drawAcidPool(p, nowT) {
-  const al = Math.min(1, p.t / 0.6), wob = RM.matches ? 0 : 1, b = p.st.dsv ? Math.min(1, p.st.dsv / 0.15) : 0, L = VX.light;
-  let rs = 1, fl = 0;
-  if (p.fl && p.d) { const g = VX.ease(Math.min(1, (p.d - p.t) / 0.5), 2); rs = 0.22 + 0.78 * g; fl = 1 - g; }
-  const R = p.r * rs, ts = nowT / (320 - 140 * b), amp = 0.05 + 0.03 * b, n = 14;
-  for (let k = 0; k < n; k++) {               // 가장자리 점들 (번지는 중에는 손가락처럼 고르지 않게)
-    const a = k * TAU / n, rr = R * (1 + wob * amp * Math.sin(ts + k * 1.9 + p.sd * 9) + fl * 0.34 * (hash(p.sd * 40 + k * 1.7) - 0.4));
-    PPX[k] = p.x + Math.cos(a) * rr; PPY[k] = p.y + Math.sin(a) * rr;
-  }
-  ctx.beginPath(); ctx.moveTo((PPX[n - 1] + PPX[0]) / 2, (PPY[n - 1] + PPY[0]) / 2);   // 이웃 점의 가운데를 잇는 곡선 (각지지 않게)
-  for (let k = 0; k < n; k++) { const j = (k + 1) % n; ctx.quadraticCurveTo(PPX[k], PPY[k], (PPX[k] + PPX[j]) / 2, (PPY[k] + PPY[j]) / 2); }
-  ctx.closePath(); ctx.fillStyle = rgba(p.c, (0.26 + 0.06 * b) * al); ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = rgba(p.c, 0.75 * al); ctx.stroke();
-  ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.62, 0, TAU); ctx.fillStyle = rgba(L && b ? VX.mix(p.c, -0.15) : p.c, (0.14 + 0.12 * b) * al); ctx.fill();
-  const nb = 6 + Math.round(10 * b); ctx.beginPath();
-  let pop = null;
-  for (let k = 0; k < nb; k++) {
-    const boil = k >= 6, per = boil ? 480 + 260 * hash(p.sd * 20 + k) : 1100, ph = (nowT / per + k * 0.17 + p.sd) % 1;
-    const a = hash(p.sd * 50 + k * 7.3) * TAU, d = Math.sqrt(hash(p.sd * 30 + k * 2.9)) * R * 0.8;
-    const bx = p.x + Math.cos(a) * d, by = p.y + Math.sin(a) * d * 0.9 - ph * (boil ? 3 : 5), br = boil ? 1.2 + 3.6 * ph : 2 + 5 * ph;
-    if (boil && ph > 0.86) { (pop || (pop = [])).push(bx, by, br * (1 + (ph - 0.86) * 9)); continue; }   // 터지는 거품
-    ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU);
-  }
-  ctx.fillStyle = rgba(p.c, 0.3 * al); ctx.fill();
-  ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(p.c, 0.9 * al); ctx.stroke();
-  if (pop) {
-    ctx.beginPath(); for (let i = 0; i < pop.length; i += 3) { ctx.moveTo(pop[i] + pop[i + 2], pop[i + 1]); ctx.arc(pop[i], pop[i + 1], pop[i + 2], 0, TAU); }
-    ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(p.c, -0.25) : VX.hot(p.c), 0.6 * al); ctx.stroke();
-  }
 }
 /* ---------- 스나이퍼: 저격선, 넘어가는 피해, 연속 사냥, 쐐기탄, 잠든 탄, 조준 레이저 (고정, 표식 이전, 균열) ---------- */
 // 저격선: 굵고 밝은 선이 서서히 사라지고 가는 흔적이 잠깐 남는다. 포구에 반동 표시. ri: 넘어가는 피해 (가늘고, 넘어간 자리에 불티)
@@ -21984,17 +22105,7 @@ function drawFx(f, H) {
       ctx.beginPath(); ctx.arc(f.x, f.y, r * 0.55, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(f.c, 0.5 * p); ctx.stroke();
       break;
     }
-    case 'splat': {                         // 산성액이 터지는 순간
-      const q = 1 - p, r = f.r * (0.3 + 0.7 * Math.sqrt(q));
-      ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2); ctx.fillStyle = rgba(f.c, 0.28 * p); ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = rgba(f.c, 0.85 * p); ctx.stroke();
-      ctx.fillStyle = rgba(f.c, 0.9 * p);
-      for (let k = 0; k < 8; k++) {
-        const a = k * 0.785 + f.x, d = f.r * 0.9 * Math.sqrt(q) * (0.7 + 0.3 * ((k * 0.618) % 1));
-        ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d - Math.sin(q * Math.PI) * 14, 3.5 * p + 1, 0, Math.PI * 2); ctx.fill();
-      }
-      break;
-    }
+    case 'splat': drawAcidHit(f, p); break;   // 산성 방울이 맞는 순간 (T82j)
     case 'spray': {                         // 산성 분사: 부채꼴과 흩어지는 방울
       const q = 1 - p, ang = (f.a || 0) * 1.15, sx = f.x, sy = f.y;
       const ex = sx + Math.sin(ang) * f.len, ey = sy - Math.cos(ang) * f.len, hw = 14 + 22 * q;
@@ -22151,6 +22262,16 @@ function drawFx(f, H) {
       if (t2) { ctx.font = '26px "Do Hyeon", sans-serif'; ctx.strokeText(t2, x0 + w1, y); ctx.fillStyle = rgba(TC.bossTxt, al); ctx.fillText(t2, x0 + w1, y); }
       ctx.textAlign = 'center';
       break;
+    }
+    case 'bell': {                          // 종탑의 종 (T84): 성벽에서 부드러운 물결 두 겹이 전장으로 퍼지며 옅어진다
+      if (RM.matches) break;
+      const W = C.W, col = TC.gold; ctx.lineCap = 'round';
+      for (let q = 0; q < 2; q++) {
+        const u = (1 - p) * 1.25 - q * 0.25; if (u <= 0 || u >= 1) continue;
+        const e = 1 - Math.pow(1 - u, 2), r = 60 + 330 * e; ctx.strokeStyle = rgba(col, 0.42 * Math.pow(1 - u, 1.5)); ctx.lineWidth = 5 * (1 - u) + 1;
+        ctx.beginPath(); ctx.arc(W / 2, H + 40, r, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      }
+      ctx.lineCap = 'butt'; break;
     }
     case 'crland': {                        // 보급 상자가 땅에 닿음: 옆으로 퍼지며 옅어지는 흙먼지
       const u0 = VX.ui(f), q = 1 - p, sd = u0.sd * 50, light = theme.scheme === 'light', dc = light ? TC.crate : TC.crateL;
@@ -22539,7 +22660,6 @@ function drawAll() {
   drawGoldAmb(S, H, performance.now());      // 황금체가 있는 동안 전장의 금빛 (웅덩이와 적 아래에)
   for (const p of S.pools) {
     if (p.kind) { drawKindPool(p, nowT, H); continue; }
-    if (p.acid) { drawAcidPool(p, nowT); continue; }   // 산성 웅덩이
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fillStyle = p.c ? rgba(p.c, 0.1 + 0.12 * Math.min(1, p.t)) : `rgba(255,140,60,${0.1 + 0.12 * Math.min(1, p.t)})`; ctx.fill();
     ctx.strokeStyle = p.c ? rgba(p.c, 0.55) : 'rgba(255,160,80,.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]);
@@ -22579,13 +22699,13 @@ function drawAll() {
   for (const e of S.enemies) if (e.type === 'charge' && !e.dead) drawCharge(e, H, nowW);   // 돌격체: 예고 레인과 돌진 잔상 (몸 아래에)
   for (let k = 0; k < C.LANES; k++) { const w = S.slots[k]; if (w && w.type === 'drone' && w.dr) drawTract(w, k); }   // 견인 광선 (적 아래에)
   if (S.crate) crateShadow(S.crate.x, S.crate.y, crateAlt(S.crate, nowW, crSd(S.crate.id))[0], 1);   // 날거나 떨어지는 보급 상자의 그림자 (떨어질 자리)
-  let dsvP = null;                           // 용해를 찍은 무기의 웅덩이 (녹기 시작하는 적)
-  for (const p of S.pools) if (p.acid && p.st.dsv && p.r >= 1) (dsvP || (dsvP = [])).push(p);
+  let dsvD = 0;                              // 용해 문턱 (녹기 시작하는 적)
+  for (const w of S.slots) if (w && w.type === 'acid' && w.evo) dsvD = Math.max(dsvD, C.stats(w).dsv);
   if (blCut.size) for (const [e, o] of blCut) if (e.dead || S.t > o.t + BLV.slip || o.t > S.t + 1) blCut.delete(e);
   for (const e of S.enemies) {
     const ct = blCut.size ? blCut.get(e) : null;   // 칼에 베인 몸 (T77-그림)
     const lg = S.fa && S.t - (e.hdT == null ? -9 : e.hdT) < 0.05 ? scareLunge(e) : 0; if (lg) ctx.translate(0, lg);   // 허수아비를 때리는 적 (T68e)
-    const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvP && !e.boss && !e.dead ? meltOf(e, dsvP) : 0;
+    const age = (e.boss && !e.cr || e.by) && e.born != null ? S.t - e.born : 9, mt = dsvD && !e.boss && !e.dead ? meltOf(e, dsvD) : 0;
     if (age < 0.3) {                         // 보스 등장: 작게 시작해 살짝 넘쳤다가 제 크기로 (보이는 효과만)
       const u = age / 0.3, k = Math.max(0.05, 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2));
       ctx.save(); ctx.translate(e.x, e.y); ctx.scale(k, k); ctx.translate(-e.x, -e.y); drawEnemy(e); ctx.restore();
@@ -22691,7 +22811,7 @@ function drawAll() {
   }
   // 기지(성벽)와 포구
   drawWall(S, H, W);
-  if (bs.turret) { ctx.fillStyle = TC.turret; ctx.fillRect(W / 2 - 10, H - 17, 20, 13); ctx.fillRect(W / 2 - 3, H - 26, 6, 11); }
+  if (bs.turret) for (let q = 0; q < bs.turN; q++) { const x = C.turX(q); ctx.fillStyle = TC.turret; ctx.fillRect(x - 10, H - 17, 20, 13); ctx.fillRect(x - 3, H - 26, 6, 11); }   // 파수 포대
   drawCasings(H);                            // 난사의 탄피
   for (let k = 0; k < C.LANES; k++) {
     const w = S.slots[k]; if (!w) continue;
@@ -22778,7 +22898,7 @@ function drawWaveEnd(H, e) {
   }
 }
 // 연결: 레인 아래쪽에 연결 상태 (꺼짐, 공속 -50% ~ +%)
-function spRate(w) { const st = C.stats(w); return (w.chg > 0 && st.coil ? 1 + st.coil : 1) * (w.qT > 0 && st.quick ? 1 + st.quick : 1) * (w.cbT > 0 ? C.CLUTCH.m : 1); }   // 특별 파츠 (T18): 잠깐 걸리는 공격 속도 배수 (충전 코일, 순발 회로, 사신의 서약)
+function spRate(w) { const st = C.stats(w); return (w.chg > 0 && st.coil ? 1 + st.coil : 1) * (w.qT > 0 && st.quick ? 1 + st.quick : 1) * (w.cbT > 0 ? C.CLUTCH.m : 1) * (w.blN ? 1 + C.BELL.v * w.blN : 1); }   // 특별 파츠 (T18): 잠깐 걸리는 공격 속도 배수 (충전 코일, 순발 회로, 사신의 서약)
 // T49: 공속이 바뀌면 글자 위로 바뀐 몫이 떠오른다 (+ 초록, − 붉게). 0.6초 안에 또 바뀌면 한 숫자로 합친다. 꺼짐·봉쇄·회복으로 바뀔 때는 없음
 let ptB = null; const ptPc = [null, null, null, null, null], ptW = [], ptF = [], PTF = { join: 600, T: 1100, rise: 26 };
 function ptTrack(k, w, cur, on) {

@@ -83,7 +83,7 @@ function defOf(C, key) {
   return d == null ? null : JSON.stringify(d);
 }
 // 무기 표(WEAPONS) 밖에 있는 기본 공격 수치 (T53d1): 칼의 선, 드론의 비행, 구름의 비와 움직임, 펄스 집중, 산성 부식
-const BASE_X = { blade: ['BLD', ['len', 'lw', 'pick']], drone: ['DRN', ['v', 'a', 'rg', 'hov', 'stk']], cloud: ['CLD', ['len', 'up', 'v', 'a', 're', 'bw', 'near', 'oth']], pulse: ['PULSE_FOC', ['n0', 'k']], acid: ['CORR', ['k', 'max', 'dt', 'hold', 'drop']] };
+const BASE_X = { blade: ['BLD', ['len', 'lw', 'pick']], drone: ['DRN', ['v', 'a', 'rg', 'hov', 'stk']], cloud: ['CLD', ['len', 'up', 'v', 'a', 're', 'bw', 'near', 'oth']], pulse: ['PULSE_FOC', ['n0', 'k']], acid: ['CORR', ['k', 'max', 'hold', 'drop', 'n', 'sn', 'sd', 'fly']] };
 function baseX(C, id) { const b = BASE_X[id], t = b && C[b[0]]; if (!t) return null; const o = {}; for (const k of b[1]) o[k] = t[k]; return o; }
 // core 에 있는 항목 전부
 function universe(C) {
