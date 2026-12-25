@@ -32,21 +32,26 @@ Z = {
   'backbl': ('blaster', '{stick:3,backbl:2}', COL, "w.cd=99;const e=S.enemies[0];e.pf=4;e.pfS=C.stats(w);C.test.pfAdd(e,C.stats(w),1)", "S.fx.some(f=>f.k==='pfbk')", .04, 0),
   'deepst': ('blaster', '{stick:3,deepst:3}', COL, 'w.parts=[];w.cd=0', 'S.enemies.some(e=>e.pf>=2)', .1, 1),
   'clash': ('shotgun', '{slugb:3,clash:3}', [[250, .74], [250, .66], [250, .58], [250, .5]], 'w.n=8;w.cd=0', "S.fx.some(f=>f.k==='clsh')", .045, 0),
-  'pointbl': ('shotgun', '{pointbl:3}', [[250, .86], [150, .84], [350, .6]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),
-  'pblfar': ('shotgun', '{pointbl:3}', [[250, .7], [150, .8], [350, .9]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),   # 거리마다 이어지는 세기
+  'shove': ('shotgun', '{slugb:3,shove:2,clash:3}', [[240, .88], [268, .8], [232, .72], [262, .64], [150, .7], [350, .62]], 'w.n=8;w.cd=0', "S.bullets.some(b=>b.car)", .06, 0),
+  'kickup': ('shotgun', '{kickup:3,slugb:3,clash:3}', [[250, .93], [262, .72], [240, .6], [300, .5], [150, .7]], 'w.kkT=0;w.cd=1e9', "S.fx.some(f=>f.k==='kick')", .06, 0),
+  'wreckm': ('shotgun', '{mineb:3,wreckm:2}', [[250, .7], [165, .66], [340, .6], [430, .5]], 'S.enemies.forEach((e,i)=>{if(i<3)e.hp=1});w.wrK=1;w.mt=1e9;w.cd=0', "S.mines.some(m=>m.wr)", .1, 1),
   'bait': ('shotgun', '{mineb:3,bait:3}', [[250, .6], [180, .55], [320, .57], [240, .5], [300, .66]], 'w.mt=1e9;S.mines.push({x:250,y:C.H*.6+14,t:11,tr:16,R:60,dmg:1,st:C.stats(w),wk:w,mini:0,ph:0,cl:0})', "S.fx.some(f=>f.k==='bait')", .07, 0),
   'thickb': ('laser', '{holdb:3,thickb:3}', COL, 'w.cd=0', "S.beams.length>0", .06, 0),
   'dazzle': ('laser', '{thickb:3,dazzle:2}', COL, 'w.cd=0', "S.fx.some(f=>f.k==='beam')", .12, 0),
   'scatter': ('laser', '{prismb:3,scatter:3}', COL[:2] + SIDE + [[60, .4], [440, .36], [110, .42]], 'w.n=0;w.cd=0', "S.fx.some(f=>f.k==='scat')", .04, 0),
   'gather': ('laser', '{prismb:3,gather:3}', COL[:3] + SIDE + [[400, .28, 'heavy']], 'w.n=3;w.cd=0;S.enemies[S.enemies.length-1].hp*=9', "S.fx.some(f=>f.k==='gath')", .04, 0),
-  'tacnuke': ('mortar', '{tacnuke:3}', CL, 'w.n=4;w.cd=0', "S.shells.some(s=>s.tn)", .24, 0),
+  'tacnuke': ('mortar', '{nukeb:3,tacnuke:3}', CL, 'w.nkT=1e9;w.tnL=1;w.cd=0', "S.shells.some(s=>s.tn)", .24, 0),
+  'critm': ('mortar', '{nukeb:3,shockw:2,critm:1}', CL, "w.nkT=0;w.nkM=C.MT.cmT;setTimeout(()=>C.act(2),1500)", "S.shells.some(s=>s.nuke)", .15, 0),
+  'critm0': ('mortar', '{nukeb:3,shockw:2,critm:1}', CL, "w.nkT=0;w.nkM=0", "w.nkM>0", 1.4, 0),   # 쌓이는 표식
   'dud': ('mortar', '{nukeb:3,dud:3}', CL, "w.nkT=1e9;const P=[[170,.55],[300,.66],[340,.5],[210,.7]];P.forEach(([x,y],i)=>S.pools.push({kind:'dud',wk:w,x,y:C.H*y,x0:250,y0:C.H*.6,t:30,d:30,fz:0,st:C.stats(w),c:'#ff9f5a',sd:i/4}));setTimeout(()=>{w.nkT=0;C.act(2)},900)", "S.shells.some(s=>s.nuke)", .15, 0),
-  'softgr': ('mortar', '{crackb:3,softgr:3}', CL, 'w.cd=0', "S.pools.some(p=>p.kind==='crk')", .42, 0),
+  'linkck': ('mortar', '{crackb:3,linkck:3}', CL + [[330, .5], [170, .52]], "w.cd=.01;setInterval(()=>{if(S.shells.length===0&&(window.__k=(window.__k||0)+1)%60===0)w.cd=0},5)", "S.pools.some(p=>p.le>0)", .09, 1),
+  'delayf': ('mortar', '{crackb:3,aftersh:2,delayf:1}', CL + [[250, .3], [225, .74]], 'w.cd=0', "S.pools.some(p=>p.bore)", .13, 0),
+  'delayl': ('mortar', '{crackb:3,aftersh:2,delayf:1,linkck:2}', CL + [[250, .3], [225, .74]], 'w.cd=0', "S.pools.some(p=>p.bore)", .2, 0),
   'pillar': ('mortar', '{crackb:3,pillar:3}', CL + [[250, .3], [170, .4], [330, .4]], 'w.cd=0', "S.fx.some(f=>f.k==='pil')", .09, 0),
-  # 둔화가 겹친 적: 왼쪽부터 눈부심 / 눈부심+냉기 / 갈라진 땅 / 갈라진 땅+냉기 / 둘 다, 가운데 줄은 얼림+눈부심·냉기만·보스 둘, 아래는 몰린 적 (푸른 물듦은 냉기가 걸린 적에만)
-  'slowmix': ('laser', '{thickb:3,dazzle:2}', [[50, .14], [150, .14], [250, .14], [350, .14], [450, .14], [60, .3], [160, .3], [290, .33, 'giant'], [430, .33, 'charge']]
+  # 둔화가 겹친 적: 왼쪽부터 눈부심 / 눈부심+냉기 / 눈부심 / 냉기, 가운데 줄은 얼림+눈부심·냉기만·보스 둘, 아래는 몰린 적 (푸른 물듦은 냉기가 걸린 적에만)
+  'slowmix': ('laser', '{thickb:3,dazzle:2}', [[50, .14], [150, .14], [250, .14], [350, .14], [60, .3], [160, .3], [290, .33, 'giant'], [430, .33, 'charge']]
       + [[90 + 40 * (i % 9) + 11 * (i // 9), .56 + .075 * (i // 9) + .012 * (i * 7 % 5), ['basic', 'runner', 'swarm', 'heavy'][i * 5 % 7 % 4]] for i in range(27)],
-      "w.cd=1e9;const D=22,K=23,Q=3,X=[[D],[D,Q],[K],[K,Q],[D,K],[D],[Q],[K],[D]];S.enemies.forEach((e,i)=>{const L=X[i]||[i%2?D:K];e.sl=L.map(k=>({k:96+k,p:.3,t:99}));e.slowT=99;e.slowPct=.3;if(i===5){e.stunT=99;e.ice=1;e.sn=[{k:1,t:99,ice:true}];}if(L.includes(D))setInterval(()=>{e.dzT=S.t},100);});window.__mx=S.t", "window.__mx&&S.t>__mx+.4", .09, 0),
+      "w.cd=1e9;const D=22,Q=3,X=[[D],[D,Q],[D],[Q],[D],[Q],[Q],[D]];S.enemies.forEach((e,i)=>{const L=X[i]||[i%2?D:Q];e.sl=L.map(k=>({k:96+k,p:.3,t:99}));e.slowT=99;e.slowPct=.3;if(i===4){e.stunT=99;e.ice=1;e.sn=[{k:1,t:99,ice:true}];}if(L.includes(D))setInterval(()=>{e.dzT=S.t},100);});window.__mx=S.t", "window.__mx&&S.t>__mx+.4", .09, 0),
   'static': ('tesla', '{ballb:3,static:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.55,vx:0,vy:-20,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0})", "S.enemies.some(e=>e.scT>S.t)", .2, 1),
   'rebound': ('tesla', '{ballb:3,rebound:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.72,vx:0,vy:-10,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0});w.n=0;w.cd=0", "S.fx.some(f=>f.k==='reb')", .04, 0),
   'trail': ('rail', '{overkill:3,trail:3}', [[250, .8], [270, .62], [285, .45], [310, .2, 'heavy']], 'S.enemies[3].hp*=9;w.cd=0', "S.fx.some(f=>f.k==='trl')", .08, 0),
