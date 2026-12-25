@@ -9210,13 +9210,13 @@ function drawAftershock(p, G, q, col, lk) {
   const id = lk ? p.leN : -1;
   if (u.ad !== id) {                            // 솟는 자리마다 흙먼지 한 번
     u.ad = id;
-    for (const v of G.B) for (let i = 0; i < v.length; i += 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
+    for (const v of G.B) for (let i = 0; i < v.length; i += lk ? 7 : 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
   }
   const jc = L ? VX.mix(col, -0.08) : col, core = L ? VX.mix(col, 0.55) : '#ffffff';
   VX.add();
   G.B.forEach((v, j) => {
     for (let i = 0; i < v.length - 1; i++) {
-      if (hash(sd + i * 2.3 + j * 7) < (lk ? 0.6 : 0.45) && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
+      if (hash(sd + i * 2.3 + j * 7) < (lk ? 0.72 : 0.45) && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
       const k = (q - 0.22 * v[i][2] / D) / 0.62; if (k <= 0 || k >= 1) continue;
       const f = hash(sd + i * 9.1 + j * 3), H = (24 + 22 * f) * big * (1 - 0.3 * v[i][2] / D);
       const x = (v[i][0] + v[i + 1][0]) / 2 + (hash(sd + i * 5.7 + j) - 0.5) * 3, y = (v[i][1] + v[i + 1][1]) / 2;
@@ -9224,7 +9224,7 @@ function drawAftershock(p, G, q, col, lk) {
       const a = (k < 0.12 ? k / 0.12 : 1) * (1 - VX.ease(Math.max(0, (k - 0.35) / 0.65), 2)), hw = (3.4 + 2.4 * hash(sd + i * 3.3 + j)) * big * (1 - 0.35 * k);
       VX.pillar(x, top, bot, hw * 2.2, jc, (L ? 0.75 : 0.65) * a);
       VX.pillar(x, top + (bot - top) * 0.15, bot, hw * 0.7, core, 0.9 * a * (1 - k));
-      if (k < 0.3) VX.heat(x, y, 7 * big, col, 0.8 * (1 - k / 0.3), 3.5 * big);   // 뿜는 자리
+      if (k < 0.3 && !lk) VX.heat(x, y, 7 * big, col, 0.8 * (1 - k / 0.3), 3.5 * big);   // 뿜는 자리
       if (k < 0.35) for (let n = VX.rate(9); n > 0; n--) VX.spark(x + (Math.random() - 0.5) * hw, y - 2, (Math.random() - 0.5) * 20, -(70 + 70 * Math.random()) * big, 0.25 + 0.2 * Math.random(), 1 + 0.6 * Math.random(), L ? VX.mix(col, -0.2) : VX.hot(col), 120, 3, 1);   // 함께 튀는 불티
     }
   });
@@ -9232,7 +9232,7 @@ function drawAftershock(p, G, q, col, lk) {
   ctx.lineJoin = 'round';                       // 모난 돌 조각: 돌면서 튀어 올랐다 떨어진다 (밝은 윗면 + 짙은 테)
   const pc = L ? '#a39d95' : '#8f8a84', edge = L ? '#5d5750' : '#4f4a46';
   G.B.forEach((v, j) => {
-    for (let i = 0; i < v.length; i += 2) {
+    for (let i = 0; i < v.length; i += lk ? 5 : 2) {
       const e = (q - 0.22 * v[i][2] / D) / 0.55; if (e <= 0 || e >= 1) continue;
       for (let m = 0; m < 2; m++) {
         const h1 = hash(sd + i * 2.1 + j * 7 + m * 3.7), dx = (m ? 1 : -1) * (5 + 12 * h1) * big, hgt = (14 + 16 * hash(sd + i * 5 + j + m)) * big, r = (1.6 + 1.5 * hash(sd + i * 3 + j + m * 5)) * big;

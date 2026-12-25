@@ -3422,9 +3422,9 @@ const PL = { nv: 0.32, nvR: 0.27, echo: 0.16,
 //     dlL·dlV·dlW·dlG: 지연 신관 땅속으로 가는 거리·빠르기(px/초)·가르는 폭(반)·가르는 피해 (포탄 피해 배수). dlR·dlM: 끝에서 터질 때 폭발 범위 배수·피해 배수
 //   T53c1b: duN·duMx·duT·du: 불발탄 몇 발마다·무기마다 최대 개수·박혀 있는 시간(초)·랭크당 피해
 //   pl·plN·plR·plKn: 돌기둥 랭크당 피해·개수·반경·밀어 올림
-const MT = { cmT: 20, cmD: 3, cmR: 0.3, tnK: 2, tn: 1.6, tnR: 1.4, duN: 3, duMx: 6, duT: 30, du: 0.68, pl: 0.06, plN: 3, plR: 38, plKn: 40, nk: 0.15, nkR: 0.1, nkCd: 23, nkB: 0.06, nkSt: 1, sw: 0.3, swKn: 16, fo: 1.05, foT: 6, foR: 0.8, foV: 14,
+const MT = { cmT: 8, cmD: 9, cmR: 0.4, tnK: 2, tn: 1.5, tnR: 1.4, duN: 3, duMx: 6, duT: 30, du: 0.68, pl: 0.06, plN: 3, plR: 38, plKn: 40, nk: 0.15, nkR: 0.1, nkCd: 23, nkB: 0.06, nkSt: 1, sw: 0.3, swKn: 16, fo: 1.05, foT: 6, foR: 0.8, foV: 14,
   ck: 0.08, ckL: 240, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 15, eq: 0.4, eqSt: 1,
-  lkT: 2, lk: 0.6, lkN: 2, lkMx: 5, lkR: 14, dlL: 200, dlV: 320, dlW: 34, dlG: 0.5, dlR: 1.35, dlM: 1 };
+  lkT: 2, lk: 1.5, lkN: 2, lkMx: 5, lkR: 14, dlL: 200, dlV: 320, dlW: 34, dlG: 0.6, dlR: 1.35, dlM: 1 };
 // 스파크 나무 (T33j, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   ch·cd: 연쇄 증폭 랭크당 연쇄 +·넘어갈 때마다 피해 배수 (원래 x0.8). md: 다중 방전 (랭크 = 처음 노리는 적 +, 더한 적의 연쇄 피해 배수). up: 승압 (넘어갈 때마다 피해 배수)
 //   arc: 전류 사슬 랭크당 줄 초당 피해. laT·laW·la: 긴 방전 랭크당 줄 유지(초)·닿는 폭·피해 +.
@@ -3601,16 +3601,16 @@ const NEWSK = {
   // 캐논 (T33i): 초토화 / 땅울림
   nukeb:    { name: '핵탄두', d: (k) => `맨 앞의 적에게 핵탄두 (액티브, ${MT.nkCd}초마다). 맞은 적은 화상과 기절. 피해 x${r1(1 + MT.nk * k)}, 폭발 범위 x${r1(NUKE_R0 + MT.nkR * k)}, 최대 마리 수 x${BIG_CAP}`, ap: (s, k) => { s.nuke = 1 + MT.nk * k; s.nukeR = NUKE_R0 + MT.nkR * k; s.nkCd = MT.nkCd; s.nkB = MT.nkB * k; } },
   shockw:   { name: '충격파', d: (k) => `핵탄두가 터지면 더 바깥의 적까지 밀어내고 공격력의 ${pc(MT.sw * k)}% 피해`, ap: (s, k) => { s.nShock = MT.sw * k; s.nShockKn = MT.swKn; } },
-  critm:    { name: '임계 질량', d: () => `쿨타임이 찬 뒤 쏘지 않고 두면 핵탄두가 커짐. ${MT.cmT}초에 걸쳐 피해 최대 x${r1(1 + MT.cmD)}, 폭발 범위 최대 x${r1(1 + MT.cmR)}`, ap: (s) => { s.cm = MT.cmD; } },
+  critm:    { name: '임계 질량', d: () => `쿨타임이 찬 뒤 쏘지 않고 두면 핵탄두가 점점 커짐. ${MT.cmT}초 뒤 피해 x${r1(1 + MT.cmD)}, 폭발 범위 x${r1(1 + MT.cmR)}`, ap: (s) => { s.cm = MT.cmD; } },
   fallout:  { name: '낙진', d: () => `핵탄두가 터진 자리에 ${MT.foT}초 동안 낙진 구름. 안의 적에게 초당 공격력의 ${pc(MT.fo)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.fo = MT.fo; } },
   tacnuke:  { name: '전술핵', d: (k) => `핵탄두를 쏜 뒤 포탄 ${MT.tnK * k}발이 작은 핵 포탄. 피해 x${r1(MT.tn)}, 폭발 범위 x${r1(MT.tnR)}, 최대 마리 수 x2`, ap: (s, k) => { s.tn = MT.tn; s.tnN = MT.tnK * k; } },
   dud:      { name: '불발탄', d: (k) => `${MT.duN}번째 포탄마다 불발탄이 땅에 박힘 (최대 ${MT.duMx}개). 핵탄두가 터지면 함께 폭발해 공격력의 ${pc(MT.du * k)}% 피해`, ap: (s, k) => { s.dud = MT.du * k; } },
   crackb:   { name: '균열탄', d: (k) => `포탄이 터진 자리에서 땅이 갈라져 닿는 적에게 그 피해의 ${pc(MT.ck * k)}%`, ap: (s, k) => { s.ck = MT.ck * k; } },
   aftersh:  { name: '여진', d: (k) => `잠시 뒤 균열이 한 번 더 솟구침 (균열 피해의 ${pc(MT.as * k)}%)`, ap: (s, k) => { s.as = MT.as * k; } },
-  linkck:   { name: '이어진 금', d: (k) => `균열이 ${r1(MT.lkT * k)}초 더 남음 (최대 ${MT.lkMx}개). 새 균열이 닿으면 이어진 균열이 함께 솟구침 (균열 피해의 ${pc(MT.lk)}%), 최대 마리 수 x${MT.lkN}`, ap: (s, k) => { s.lkT = MT.lkT * k; s.lk = MT.lk; } },
+  linkck:   { name: '이어진 금', d: (k) => `균열이 ${r1(MT.lkT * k)}초 더 남음. 새 균열이 닿으면 이어진 균열이 함께 솟구침 (균열 피해의 ${pc(MT.lk)}%), 최대 마리 수 x${MT.lkN}`, ap: (s, k) => { s.lkT = MT.lkT * k; s.lk = MT.lk; } },
   pillar:   { name: '돌기둥', d: (k) => `균열 끝마다 바위가 솟아 적을 밀어 올림 (포탄 피해의 ${pc(MT.pl * k)}%)`, ap: (s, k) => { s.pil = MT.pl * k; } },
   bigquake: { name: '대지진', d: () => `${MT.eqCd}초마다 전장의 모든 적이 ${MT.eqSt}초 기절. 기지에 가까운 적부터 공격력의 ${pc(MT.eq)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.eq = MT.eq; } },
-  delayf:   { name: '지연 신관', d: () => `포탄이 땅속으로 파고들어 레인을 따라 올라가며 땅을 가름 (포탄 피해의 ${pc(MT.dlG)}%). 끝에서 터짐. 피해 x${r1(MT.dlM)}, 폭발 범위 x${r1(MT.dlR)}`, ap: (s) => { s.dl = 1; } },
+  delayf:   { name: '지연 신관', d: () => `포탄이 땅속에서 레인을 가르며 올라감 (포탄 피해의 ${pc(MT.dlG)}%). 끝에서 터짐${MT.dlM !== 1 ? `. 피해 x${r1(MT.dlM)}` : ''}. 폭발 범위 x${r1(MT.dlR)}`, ap: (s) => { s.dl = 1; } },
   // 스파크 (T33j): 갈래 번개 / 떠돌이 번개. 수치는 TS 한곳
   chainb:   { name: '연쇄 증폭', d: (k) => `연쇄 +${TS.ch * k}, 넘어갈 때마다 피해 x${TS.cd} (원래 x0.8)`, ap: (s, k) => { s.chain += TS.ch * k; s.chainF = TS.cd; } },
   multid:   { name: '다중 방전', d: (k) => `처음 노리는 적 +${k} (더한 번개의 피해 ${pc(TS.md)}%)`, ap: (s, k) => { s.multi += k; s.multiD = Math.max(s.multiD, TS.md); } },
@@ -9501,6 +9501,7 @@ function testWeapons() { const a = []; if (testOn()) for (let k = 0; k < S.slots
 function nextBossTest() { if (!S.prep) S.nextBoss = (CFG.waves ? S.wt : S.t) + bossInterval(); }   // 부른 보스 다음 정기 보스는 한 주기 뒤
 function testTop(w) { w.lv = w.hi = w.evo ? CFG.maxLv : CFG.evoLv; dirty(w); if (w.lv > S.maxLv) S.maxLv = w.lv; }   // hi 를 맞춰 건너뛴 증강은 다시 받지 못한다
 const test = {
+  crackAdd,                                  // 균열 하나를 정한 모양으로 (T82e)
   KEYS: CHEAT_KEYS,
   // 테스트 게임 시작. flags: { gold, succ, god, melt }
   newGame(flags, h, mode, picks) {
@@ -18864,8 +18865,8 @@ function drawCrack(p) {
   const wk = wait ? 1 - p.aw / MT.asT : 0, R = grow ? p.d : p.D + 1, L = [];
   for (const v of G.B) { const c = fisCut(v, R); if (c) L.push([v, c]); }
   if (!L.length) return;
-  const heat = grow ? 0.95 : wait ? 0.5 + 0.5 * wk : as ? 1.1 * (1 - q) : p.lg > 0 ? (VX.light ? 0.35 : 0.6) : 0.55 * (1 - q);
-  fisDraw(L, open, al, col, heat, (p.lg > 0 ? 0 : 0.05) + 0.08 * wk + (as ? (lk ? 0.34 : 0.22) * VX.fade(q) : 0));
+  const heat = grow ? 0.95 : wait ? 0.5 + 0.5 * wk : as ? 1.1 * (1 - q) : p.lg > 0 ? (VX.light ? 0.5 : 1) : 0.55 * (1 - q);
+  fisDraw(L, open, al, col, heat, (p.lg > 0 ? 0.07 : 0.05) + 0.08 * wk + (as ? (lk ? 0.34 : 0.22) * VX.fade(q) : 0));
   VX.add();
   for (const [v, c] of L) {
     if (grow && !c[3]) { VX.heat(c[1], c[2], p.big ? 10 : 7.5, col, 0.9); }   // 뻗는 끝마다 뜨거운 점
@@ -18888,10 +18889,11 @@ function drawCrack(p) {
   }
   ctx.fillStyle = pebC(); ctx.globalAlpha = al; ctx.fill(); ctx.globalAlpha = 1;
   if (as) drawAftershock(p, G, q, col, lk);
-  if (p.bore && grow) drawBore(p, L[0][1], col, sd);
 }
 // 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다. 끝에는 터질 자리
-function drawBore(p, c, col, sd) {
+//   (적에 가려지지 않게 drawAll 에서 적 위에 그린다)
+function drawBore(p) {
+  const G = crackGeo(p), c = fisCut(G.B[0], p.d), col = seenCol(p.c), sd = G.sd; if (!c) return;
   const x = c[1], y = c[2], b = p.bore, k = p.d / p.D, K = rockCol(), L = VX.light, u = VX.ui(p), g = Math.min(1, p.d / 40), rm = RM.matches;
   VX.add(); VX.glow(b.tx, b.ty, b.R * (0.35 + 0.5 * k), col, (L ? 0.24 : 0.18) * k * k, b.R * (0.24 + 0.36 * k)); VX.norm();   // 터질 자리가 달아오른다
   if (u.by != null && !rm && Math.random() < 0.6) puff(x + (Math.random() - 0.5) * 20, y + 10, 3 + 2 * Math.random(), (Math.random() - 0.5) * 50, -8, 0.45, 12);
@@ -18913,13 +18915,13 @@ function drawAftershock(p, G, q, col, lk) {
   const id = lk ? p.leN : -1;
   if (u.ad !== id) {                            // 솟는 자리마다 흙먼지 한 번
     u.ad = id;
-    for (const v of G.B) for (let i = 0; i < v.length; i += 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
+    for (const v of G.B) for (let i = 0; i < v.length; i += lk ? 7 : 3) puff(v[i][0], v[i][1] - 3, 3 + 2 * hash(sd + i), (hash(sd + i * 2) - 0.5) * 30, -14, 0.6, 12);
   }
   const jc = L ? VX.mix(col, -0.08) : col, core = L ? VX.mix(col, 0.55) : '#ffffff';
   VX.add();
   G.B.forEach((v, j) => {
     for (let i = 0; i < v.length - 1; i++) {
-      if (hash(sd + i * 2.3 + j * 7) < (lk ? 0.6 : 0.45) && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
+      if (hash(sd + i * 2.3 + j * 7) < (lk ? 0.72 : 0.45) && (i || j)) continue;   // 몇 자리는 건너뛰어 고르지 않게
       const k = (q - 0.22 * v[i][2] / D) / 0.62; if (k <= 0 || k >= 1) continue;
       const f = hash(sd + i * 9.1 + j * 3), H = (24 + 22 * f) * big * (1 - 0.3 * v[i][2] / D);
       const x = (v[i][0] + v[i + 1][0]) / 2 + (hash(sd + i * 5.7 + j) - 0.5) * 3, y = (v[i][1] + v[i + 1][1]) / 2;
@@ -18927,7 +18929,7 @@ function drawAftershock(p, G, q, col, lk) {
       const a = (k < 0.12 ? k / 0.12 : 1) * (1 - VX.ease(Math.max(0, (k - 0.35) / 0.65), 2)), hw = (3.4 + 2.4 * hash(sd + i * 3.3 + j)) * big * (1 - 0.35 * k);
       VX.pillar(x, top, bot, hw * 2.2, jc, (L ? 0.75 : 0.65) * a);
       VX.pillar(x, top + (bot - top) * 0.15, bot, hw * 0.7, core, 0.9 * a * (1 - k));
-      if (k < 0.3) VX.heat(x, y, 7 * big, col, 0.8 * (1 - k / 0.3), 3.5 * big);   // 뿜는 자리
+      if (k < 0.3 && !lk) VX.heat(x, y, 7 * big, col, 0.8 * (1 - k / 0.3), 3.5 * big);   // 뿜는 자리
       if (k < 0.35) for (let n = VX.rate(9); n > 0; n--) VX.spark(x + (Math.random() - 0.5) * hw, y - 2, (Math.random() - 0.5) * 20, -(70 + 70 * Math.random()) * big, 0.25 + 0.2 * Math.random(), 1 + 0.6 * Math.random(), L ? VX.mix(col, -0.2) : VX.hot(col), 120, 3, 1);   // 함께 튀는 불티
     }
   });
@@ -18935,7 +18937,7 @@ function drawAftershock(p, G, q, col, lk) {
   ctx.lineJoin = 'round';                       // 모난 돌 조각: 돌면서 튀어 올랐다 떨어진다 (밝은 윗면 + 짙은 테)
   const pc = L ? '#a39d95' : '#8f8a84', edge = L ? '#5d5750' : '#4f4a46';
   G.B.forEach((v, j) => {
-    for (let i = 0; i < v.length; i += 2) {
+    for (let i = 0; i < v.length; i += lk ? 5 : 2) {
       const e = (q - 0.22 * v[i][2] / D) / 0.55; if (e <= 0 || e >= 1) continue;
       for (let m = 0; m < 2; m++) {
         const h1 = hash(sd + i * 2.1 + j * 7 + m * 3.7), dx = (m ? 1 : -1) * (5 + 12 * h1) * big, hgt = (14 + 16 * hash(sd + i * 5 + j + m)) * big, r = (1.6 + 1.5 * hash(sd + i * 3 + j + m * 5)) * big;
@@ -22206,6 +22208,7 @@ function drawAll() {
     if (ev) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.008, b.y - b.vy * 0.008); ctx.stroke(); }
   }
   ctx.lineCap = 'butt';
+  for (const p of S.pools) if (p.bore && p.d > 0 && p.d < p.D) drawBore(p);   // 땅속의 포탄 (T82e)
   for (const f of S.fx) if (f.k === 'pil') drawPil(f, Math.max(0, f.t / f.d));   // 돌기둥 (피해 숫자 아래)
   drawShells();                              // 포탄, 산성 덩어리 (연기는 그 아래)
   VX.draw();                                 // 잔상과 입자 (피해 숫자보다 아래)
