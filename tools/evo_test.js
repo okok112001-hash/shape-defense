@@ -27,7 +27,7 @@ const ZONE0 = {}; for (const t of WEAPON_IDS) if (WEAPONS[t].zone) { ZONE0[t] = 
 // T33a: 스킬 저장이 노드 id 로 바뀜. 예전 (가지, 단계) 주소를 노드 id 로
 //   T53c: 형태 둘로 줄었지만 검사는 예전 가지 번호를 그대로 쓴다. 빈 줄 [] 은 T53c2 에서 코드째 지운 가지 (번호가 밀리지 않게 자리만 남김)
 const OLD = {
-  blaster: [['gatling', 'spray', 'heatw', 'endless'], [], ['stick', 'pfspread', 'uboom', 'pfmove'], ['tracer', 'lastbelt', 'deepst']],
+  blaster: [['hang', 'spray', 'bltrain', 'endless'], [], ['stick', 'uboom', 'oldshard', 'pfmove'], ['tracer', 'lastbelt', 'deepst', 'backbl']],
   shotgun: [['slugb', 'twoshot', 'homer'], [], ['mineb', 'quickm', 'chainm', 'clay'], ['clash', 'pointbl', 'bait']],
   laser: [['holdb', 'lens', 'always', 'overload'], ['prismb', 'mirror', 'rainbow'], [], [], ['thickb', 'dazzle', 'scatter', 'gather']],
   pulse: [['novab', 'echo'], [], ['fieldb', 'well', 'collapse', 'antigrav'], ['ripple', 'rwmulti'], ['buffer', 'guard', 'timewarp']],
@@ -80,8 +80,8 @@ function put(type, k, lv, evo) {   // k번 칸에 무기를 놓는다. evo면 �
   assert.strictEqual(w.parts[0].id, 'dmg'); assert.strictEqual(w.augs[1].id, 'a_dmg', '파츠와 증강 유지');
   assert.strictEqual(Core.canEvolve(0).reason, 'evo'); assert.strictEqual(Core.evolve(0, 0).ok, false, '한 번만');
   assert.strictEqual(Core.skillPoints(w).left, 1, '진화하면 1점');
-  assert.strictEqual(Core.skillInfo(w, 'gatling').reason, 'form', '다른 형태의 노드'); for (const t of WEAPON_IDS) for (const n of SKILLS[t].all) if (n.br < 0) assert.strictEqual(Core.skillInfo(Object.assign(Core.newWeapon(t), { evo: true, form: 0, sk: {}, skp: 1 }), n.id).reason, 'form', '형태에 들지 않은 노드');
-  assert.strictEqual(Core.skillUp(0, 'gatling').ok, false); assert(Core.skillUp(0, 'stick').ok); assert(!Core.upgradeInfo(w).max);
+  assert.strictEqual(Core.skillInfo(w, 'hang').reason, 'form', '다른 형태의 노드'); for (const t of WEAPON_IDS) for (const n of SKILLS[t].all) if (n.br < 0) assert.strictEqual(Core.skillInfo(Object.assign(Core.newWeapon(t), { evo: true, form: 0, sk: {}, skp: 1 }), n.id).reason, 'form', '형태에 들지 않은 노드');
+  assert.strictEqual(Core.skillUp(0, 'hang').ok, false); assert(Core.skillUp(0, 'stick').ok); assert(!Core.upgradeInfo(w).max);
   ok('진화 조건(50강, 형태, 재화, 한 번만), 단계·파츠·증강 유지, 1점, 다른 형태는 잠김');
 }
 
@@ -195,29 +195,29 @@ ok('진화 직후 능력치 = 50강 능력치 x 진화 공격력 (모든 무기)
 /* 5b. 나무 구조 (T33a): 부모, 갈라짐, 택일 묶음, 큰 노드, 저장 정리 */
 {
   const { TREE, SN, LINE } = Core, old = SKILLS.blaster;
-  // 가지 A: gatling(3) -> heatw(2, 택일 x) / endless(큰 노드 3점, 택일 x),  heatw -> spray(1).  가지 B: stick(2) 하나. 가지 C: turret(1, 택일 r) / slugb(1, 택일 r) (가지 뿌리끼리 택일)
-  SKILLS.blaster = TREE([LINE('A', [SN('gatling', 3), SN('heatw', 2, 1, { alt: 'x' }), SN('endless', 1, 3, { par: 'gatling', alt: 'x' }), SN('spray', 1, 1, { par: 'heatw' })]),
+  // 가지 A: hang(3) -> bltrain(2, 택일 x) / endless(큰 노드 3점, 택일 x),  bltrain -> spray(1).  가지 B: stick(2) 하나. 가지 C: turret(1, 택일 r) / slugb(1, 택일 r) (가지 뿌리끼리 택일)
+  SKILLS.blaster = TREE([LINE('A', [SN('hang', 3), SN('bltrain', 2, 1, { alt: 'x' }), SN('endless', 1, 3, { par: 'hang', alt: 'x' }), SN('spray', 1, 1, { par: 'bltrain' })]),
     LINE('B', [SN('stick', 2)]), LINE('C', [SN('addfl', 1, 1, { alt: 'r' }), SN('slugb', 1, 1, { par: null, alt: 'r' })])]);
   try {
     const T = SKILLS.blaster;
-    assert.deepStrictEqual(T.nodes.map((n) => n.dp), [1, 2, 2, 3, 1, 1, 1], '깊이'); assert.deepStrictEqual(T.by.gatling.kids, ['heatw', 'endless'], '갈라짐');
-    assert.deepStrictEqual(T.br.map((b) => b.root), ['gatling', 'stick', 'addfl']);
+    assert.deepStrictEqual(T.nodes.map((n) => n.dp), [1, 2, 2, 3, 1, 1, 1], '깊이'); assert.deepStrictEqual(T.by.hang.kids, ['bltrain', 'endless'], '갈라짐');
+    assert.deepStrictEqual(T.br.map((b) => b.root), ['hang', 'stick', 'addfl']);
     const S = game(), w = put('blaster', 0, 100, true); w.skp = 20;
     const up = (id) => Core.skillUp(0, id), why = (id) => Core.skillInfo(w, id).reason;
-    assert.strictEqual(why('heatw'), 'lock'); assert.strictEqual(why('endless'), 'lock'); assert.strictEqual(why('spray'), 'lock');
-    up('gatling'); up('gatling'); assert.strictEqual(why('heatw'), 'lock', '앞 노드를 다 찍어야 열림'); up('gatling');
-    assert(Core.skillInfo(w, 'heatw').can && Core.skillInfo(w, 'endless').can, '갈라진 두 노드 모두 열림');
-    assert(up('heatw').ok); assert.strictEqual(why('endless'), 'alt', '택일: 한쪽에 1점이면 다른 쪽 잠김'); assert.strictEqual(Core.skillInfo(w, 'endless').alt, 'heatw');
-    assert.strictEqual(up('endless').ok, false); assert.strictEqual(why('spray'), 'lock'); up('heatw'); assert(up('spray').ok, '찍은 쪽의 다음 노드');
+    assert.strictEqual(why('bltrain'), 'lock'); assert.strictEqual(why('endless'), 'lock'); assert.strictEqual(why('spray'), 'lock');
+    up('hang'); up('hang'); assert.strictEqual(why('bltrain'), 'lock', '앞 노드를 다 찍어야 열림'); up('hang');
+    assert(Core.skillInfo(w, 'bltrain').can && Core.skillInfo(w, 'endless').can, '갈라진 두 노드 모두 열림');
+    assert(up('bltrain').ok); assert.strictEqual(why('endless'), 'alt', '택일: 한쪽에 1점이면 다른 쪽 잠김'); assert.strictEqual(Core.skillInfo(w, 'endless').alt, 'bltrain');
+    assert.strictEqual(up('endless').ok, false); assert.strictEqual(why('spray'), 'lock'); up('bltrain'); assert(up('spray').ok, '찍은 쪽의 다음 노드');
     assert(up('addfl').ok); assert.strictEqual(why('slugb'), 'alt', '가지 뿌리끼리 택일'); assert(up('stick').ok);
-    assert.strictEqual(Core.skillPoints(w).spent, 3 + 2 + 1 + 1 + 1); assert.deepStrictEqual(w.sk, { gatling: 3, heatw: 2, spray: 1, addfl: 1, stick: 1 });
-    const st = Core.stats(w); assert(st.gat === 3 && st.hw > 0 && st.fln === 1 && st.pf > 0 && !st.endT && !st.slug, '찍은 노드만 적용');
-    const w2 = put('blaster', 1, 100, true); w2.skp = 20; Core.skillUp(1, 'gatling'); Core.skillUp(1, 'gatling'); Core.skillUp(1, 'gatling');
+    assert.strictEqual(Core.skillPoints(w).spent, 3 + 2 + 1 + 1 + 1); assert.deepStrictEqual(w.sk, { hang: 3, bltrain: 2, spray: 1, addfl: 1, stick: 1 });
+    const st = Core.stats(w); assert(st.hang === 3 * Core.BL.hgN && st.rain > 0 && st.fln === 1 && st.pf > 0 && !st.endT && !st.slug, '찍은 노드만 적용');
+    const w2 = put('blaster', 1, 100, true); w2.skp = 20; Core.skillUp(1, 'hang'); Core.skillUp(1, 'hang'); Core.skillUp(1, 'hang');
     w2.skp = 5; assert.strictEqual(Core.skillInfo(w2, 'endless').reason, 'points'); w2.skp = 6; assert(Core.skillUp(1, 'endless').ok, '큰 노드 3점'); assert.strictEqual(Core.skillPoints(w2).left, 0);
-    assert.strictEqual(Core.skillInfo(w2, 'heatw').reason, 'alt');
+    assert.strictEqual(Core.skillInfo(w2, 'bltrain').reason, 'alt');
     // 저장 정리: 없는 노드 id 와 예전 줄 배열은 버림
     w.sk.nope = 2; w2.sk = [[5, 5, 1], [0, 0, 0], [0, 0, 0]]; Core.setState(Core.S);
-    assert(!('nope' in w.sk) && w.sk.gatling === 3, '없는 노드만 버림'); assert.deepStrictEqual(w2.sk, {}, '예전 줄 배열은 버림');
+    assert(!('nope' in w.sk) && w.sk.hang === 3, '없는 노드만 버림'); assert.deepStrictEqual(w2.sk, {}, '예전 줄 배열은 버림');
   } finally { SKILLS.blaster = old; }
   ok('나무 구조: 깊이·갈라짐, 앞 노드 다 찍어야 열림, 택일(갈림·가지 뿌리), 큰 노드 점수, 저장 정리');
 }
@@ -245,8 +245,8 @@ ok('진화 직후 능력치 = 50강 능력치 x 진화 공격력 (모든 무기)
 
 /* 6b. 새 줄은 증강과 더해진다 */
 {
-  game(); const b = put('blaster', 0, 100, true); b.augs[0] = { id: 'a_rate', g: 2 }; b.sk[K(b, 0, 0)] = 3; Core.dirty(b);
-  assert(Math.abs(Core.stats(b).ratePct - (Core.AUGS.a_rate.v[2] / 100 + 3 * Core.BL.gat)) < 1e-12, '증강(영웅 속사) + 개틀링 랭크 3');
+  game(); const b = put('blaster', 0, 100, true); b.augs[0] = { id: 'a_rate', g: 2 }; b.sk = { hang: 3, spray: 3 }; Core.dirty(b);
+  assert(Math.abs(Core.stats(b).ratePct - Core.AUGS.a_rate.v[2] / 100) < 1e-12 && Core.stats(b).spray > 0 && Core.stats(b).hang > 0, '증강(영웅 속사) + 난사');
   // 새 줄은 증강과 더해진다: 파츠/증강의 공격 속도, 화상, 둔화와 함께
   game(); const sg = put('shotgun', 0, 100, true); sg.augs[0] = { id: 'l_burn', g: 3 }; sg.parts[0] = { id: 'rate', g: 2 }; sg.sk = { mineb: 3 }; Core.dirty(sg);
   assert(Core.stats(sg).ign > 0 && Core.stats(sg).mine > 0, '증강 화상과 지뢰가 함께 있다');
@@ -263,8 +263,8 @@ function maxNodes(w, l) { SKILLS[w.type].br[l].nodes.forEach((nd, t) => { w.sk[K
 {
   const corr = (S) => { S.enemies.push({ type: 'corrode', boss: true, y: 100, x: 250, r: 52, hp: 1e12, maxHp: 1e12, speed: 0, leak: 0, gold: 0, slowT: 0, vulnT: 0, burnT: 0, stunT: 0, dead: false, abT: 0.001 }); S.corr = { k: 0, t: 0.01 }; Core.step(1 / 60); Core.step(1 / 60); };
   const evo = (t, lv) => { const w = put(t, 0, lv); assert(Core.evolve(0, 0).ok); return w; };
-  let S = game(5), w = evo('blaster', 53); w.sk.gatling = 1; w.parts[0] = { id: 'dmg', g: 1 };
-  corr(S); assert(w.evo && w.lv === 50 && w.hi === 53 && w.sk.gatling === 1 && S.slots[0] === w && w.parts[0].id === 'dmg', '부식 -5: 50강에서 멈추고 스킬 유지'); assert(S.notes.length, '알림');
+  let S = game(5), w = evo('blaster', 53); w.sk.hang = 1; w.parts[0] = { id: 'dmg', g: 1 };
+  corr(S); assert(w.evo && w.lv === 50 && w.hi === 53 && w.sk.hang === 1 && S.slots[0] === w && w.parts[0].id === 'dmg', '부식 -5: 50강에서 멈추고 스킬 유지'); assert(S.notes.length, '알림');
   S = game(5); w = evo('mortar', 77); corr(S); assert(w.evo && w.lv === 72, '부식 77 -> 72');
   Core.evoLose(w, 1000); assert(w.evo && w.lv === 50, '손실이 아무리 커도 50강');
   // 일반 무기는 예전 규칙: 3강 -5 -> 파괴
@@ -355,7 +355,7 @@ function scene(type, lines, secs, opt) {
         for (let r = 1; r <= node.max; r++) {
           const mk = (rank) => { const o = {}; for (let p = node.par; p != null; p = SKILLS[t].by[p].par) o[p] = SKILLS[t].by[p].max; if (rank) o[node.id] = rank; return o; };   // 앞 노드(부모 사슬) 최대 + 이 노드
           const secs = t === 'blaster' || t === 'drone' ? 15 : t === 'mortar' && node.id === 'reactor' ? 17 : t === 'mortar' || t === 'rail' || t === 'acid' || t === 'cloud' ? 12 : t === 'pulse' && l === 2 ? 13 : 8;   // 펄스 특이점: 붕괴가 12초마다 (2026-12-10)   // 저격포: 연속 사냥이 이어지게
-          const su = (w) => { w.n = 179; w.sfC = Core.BLD.sfN - 1; if (node.id === 'supply') put('laser', 1, 50); };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(초신성, 핵탄두, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
+          const su = (w) => { w.n = 179; w.sfC = Core.BLD.sfN - 1; if (node.id === 'supply') put('laser', 1, 50); if (node.id === 'deepst') { w.augs[0] = { id: 'a_crit', g: 2 }; Core.dirty(w); } };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(초신성, 핵탄두, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
           const A = JSON.stringify(scene(t, mk(r - 1), secs, { speed: spd[t], line: l, setup: su }).o), B = JSON.stringify(scene(t, mk(r), secs, { speed: spd[t], line: l, setup: su }).o);
           let seen = A !== B;
           if (!seen && r > 1) {   // 랭크 2 이상은 세기만 키울 수 있다 (예: 포탑 폭발 피해). 장면의 결과 숫자가 가려질 수 있어 능력치로도 본다
@@ -376,50 +376,36 @@ function scene(type, lines, secs, opt) {
   const root = (l, r) => { const L = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; L[l][0] = r; return L; };
   // 블래스터 (T33e 나무)
   const BL = Core.BL;
-  const b0 = scene('blaster', {}, 6).o, b1 = scene('blaster', { gatling: 3 }, 6).o;
-  assert(b1.n > b0.n * 1.15 && b1.dealt > b0.dealt, '개틀링은 더 많이 쏜다 ' + b1.n + ' ' + b0.n);
-  { game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 3, heatw: 1 }; Core.dirty(w); foe2(250, 200); const S = Core.S; S.spawnAcc = -1e9; w.cd = 0; const st = Core.stats(w);
-    assert(Math.abs(st.spray - BL.spray) < 1e-12 && Math.abs(st.ratePct - 3 * BL.gat) < 1e-9, '난사 배수 BL.spray, 개틀링 랭크당 BL.gat');
-    const T = [], angs = []; let racks = 0, hot = 0, cones = 0; const cs = new WeakSet();
-    for (let i = 0; i < 60 * 13; i++) { const n0 = w.n; S.snd.length = 0; if (!w.rl && Core.heatLevel(w) >= 0.9) hot = 1; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; for (const f of S.fx) if (f.k === 'hwave' && !cs.has(f)) { cs.add(f); cones++; } if (w.n > n0) { T.push(S.t); const b = S.bullets[S.bullets.length - 1]; angs.push(Math.atan2(b.vx, -b.vy)); } }
+  { game(1); const w = put('blaster', 2, 100, true); w.sk = { hang: 3, spray: 3 }; Core.dirty(w); foe2(250, 200); const S = Core.S; S.spawnAcc = -1e9; w.cd = 0; const st = Core.stats(w);
+    assert(Math.abs(st.spray - BL.spray) < 1e-12, '난사 배수 BL.spray');
+    const T = [], angs = []; let racks = 0;
+    for (let i = 0; i < 60 * 13; i++) { const n0 = w.n; S.snd.length = 0; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; if (w.n > n0) { T.push(S.t); const b = S.bullets[S.bullets.length - 1]; angs.push(Math.atan2(b.vx, -b.vy)); } }
     const gaps = []; for (let i = 1; i < T.length; i++) gaps.push(T[i] - T[i - 1]);
     const rl = gaps.map((g, i) => (g > 0.5 ? i : -1)).filter((i) => i >= 0);
     assert(rl.length >= 2 && racks >= 2, '난사: 탄띠를 다 쓰면 재장전 ' + rl.length + ' ' + racks);
     for (const i of rl) assert(Math.abs(gaps[i] - Core.SPRAY_RL) < 0.06, '재장전 SPRAY_RL 초 동안 쉼 ' + gaps[i]);
     const burst = T[rl[1]] - T[rl[0] + 1], fast = gaps.slice(rl[0] + 1, rl[1]), cdW = st.cd / st.spray;
-    assert(Math.abs(burst + cdW - Core.SPRAY_ON) < 0.08, '난사 SPRAY_ON 초어치 (마지막 발 뒤 간격 포함) ' + burst);
+    assert(Math.abs(burst + cdW - Core.SPRAY_ON) < 0.12, '난사 SPRAY_ON 초어치 (마지막 발 뒤 간격 포함) ' + burst);
     assert(Math.abs(fast.reduce((x, y) => x + y, 0) / fast.length - cdW) < cdW * 0.08, '난사 중 간격 = 간격 / 배수 ' + cdW);
-    const da = angs.map((x) => x - Math.atan2(0, 1)); assert(Math.max(...da) > 0.02 && Math.min(...da) < -0.02 && Math.max(...da.map(Math.abs)) <= 0.04 + 1e-9, '난사 탄은 ±0.04 rad 안에서 흩뿌려진다');
-    assert(hot, '열파: 탄띠를 쓸수록 달아오름'); assert(cones >= 8 * racks && racks >= 2, '열파: 재장전하는 동안 계속 ' + cones + ' ' + racks);
-    S.enemies.length = 0; const bl = w.bl; for (let i = 0; i < 300; i++) Core.step(1 / 60);
-    assert(w.bl === bl && !w.rl, '적이 없어 쉬는 동안 탄띠가 줄지 않는다'); }
-  { // 열파: 앞 부채꼴 안의 적만 피해와 화상, 옆으로 벗어난 적은 안 맞음
-    game(1); const w = put('blaster', 2, 100, true); w.sk = { gatling: 3, spray: 3, heatw: 1 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
-    const far = foe2(250, 60), inC = foe2(270, 518 - 0.3 * st.range * 520), side = foe2(450, 505);
-    w.bl = 1e-6; w.cd = 0; let t = 0; while (!w.rl && t++ < 60) Core.step(1 / 60);
-    const h0 = inC.hp; for (let i = 0; i < 30; i++) Core.step(1 / 60); const h1 = inC.hp; for (let i = 0; i < 30; i++) Core.step(1 / 60);
-    assert(h1 < h0 && inC.hp < h1, '열파: 재장전 중 계속 피해');
-    assert(w.rl && inC.burnT > 0 && inC.hp < 1e12 && side.hp === 1e12 && side.burnT === 0, '열파: 부채꼴 안 피해·화상, 밖은 그대로'); }
+    assert(Math.max(...angs) > 0.02 && Math.min(...angs) < -0.02 && Math.max(...angs.map(Math.abs)) <= 0.04 + 1e-9, '난사 탄은 ±0.04 rad 안에서 흩뿌려진다');
+    S.enemies.length = 0; const bl = w.bl, n0 = w.n; for (let i = 0; i < 900; i++) Core.step(1 / 60);
+    assert(w.bl === bl && !w.rl && w.n === n0, '적이 없어 쉬는 동안 탄띠와 발사 수가 그대로다 (멈춘 탄은 걸리지만)'); assert(w.hg.length === 3 * BL.hgN, '멈춘 탄이 가득 ' + w.hg.length); }
   { // 끝없는 탄띠: 처치가 이어지면 재장전 없이 계속
     const run = (sk) => { game(1); const w = put('blaster', 2, 100, true); w.sk = sk; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; S.nextBoss = 1e9;
       for (let i = 0; i < 60; i++) foe2(250, 120 + (i % 30) * 6, { hp: 1, maxHp: 1 });
       let racks = 0; for (let i = 0; i < 60 * 7; i++) { S.snd.length = 0; Core.step(1 / 60); if (S.snd.includes('rack')) racks++; } return { racks, w }; };
-    const a = run({ gatling: 3, spray: 3 }), b = run({ gatling: 3, spray: 3, endless: 1 });
+    const a = run({ hang: 3, spray: 3 }), b = run({ hang: 3, spray: 3, endless: 1 });
     assert(a.racks >= 1 && b.racks === 0 && b.w.kills >= 15, '끝없는 탄띠: 처치마다 탄띠 ' + a.racks + ' ' + b.racks + ' ' + b.w.kills); }
-  { // 점착탄·확산·유폭·이동
-    game(1); const w = put('blaster', 2, 100, true); w.sk = { stick: 3 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9; const st = Core.stats(w);
+  { // 점착탄·유폭·이동
+    game(1); const w = put('blaster', 2, 100, true); w.sk = { stick: 3 }; Core.dirty(w); const S = Core.S; S.spawnAcc = -1e9;
     const e = foe2(250, 300); const pfs = []; w.cd = 0;
     for (let i = 0; i < 400 && pfs.length < 12; i++) { const p0 = e.pf || 0; Core.step(1 / 60); if ((e.pf || 0) !== p0) pfs.push(e.pf); }
     assert(pfs.includes(4) && pfs.includes(0) && Math.max(...pfs) < Core.PF_N, '점착탄: 쌓이다 PF_N 개에 터짐 ' + pfs);
-    w.sk = { stick: 3, pfspread: 2 }; Core.dirty(w); S.enemies.length = 0; S.bullets.length = 0;
-    const a = foe2(250, 300), nb = foe2(320, 300); a.pf = 4; a.pfS = Core.stats(w); w.cd = 0;
-    for (let i = 0; i < 60 && (a.pf || 0) !== 0; i++) Core.step(1 / 60);
-    assert(nb.pf === 1, '파편 확산: 주변 적에 하나'); 
-    w.sk = { stick: 3, pfspread: 2, uboom: 3 }; Core.dirty(w); S.enemies.length = 0; S.bullets.length = 0;
-    const c = foe2(250, 300), d = foe2(310, 290); const sw = Core.stats(w); c.pf = 4; c.pfS = sw; d.pf = 2; d.pfS = sw; w.cd = 0;
-    for (let i = 0; i < 60 && (c.pf || 0) !== 0 && c.pf !== 1; i++) Core.step(1 / 60);
-    assert(d.hp < 1e12, '유폭: 근처의 파편 박힌 적도 터짐');
-    w.sk = { stick: 3, pfspread: 2, uboom: 3, pfmove: 1 }; Core.dirty(w); S.enemies.length = 0; S.bullets.length = 0;
+    w.sk = { stick: 3, uboom: 3 }; Core.dirty(w); S.enemies.length = 0; S.bullets.length = 0;
+    const a = foe2(250, 300), nb = foe2(320, 300), d = foe2(200, 290), sw = Core.stats(w); a.pf = 4; a.pfS = sw; d.pf = 2; d.pfS = sw; w.cd = 0;
+    for (let i = 0; i < 60 && a.pf === 4; i++) Core.step(1 / 60);
+    assert(nb.pf >= 1, '유폭: 주변 적에 하나씩'); assert(d.hp < 1e12, '유폭: 근처의 파편 박힌 적도 터짐');
+    w.sk = { stick: 3, uboom: 3, pfmove: 1 }; Core.dirty(w); S.enemies.length = 0; S.bullets.length = 0;
     const f = foe2(250, 300, { hp: 1, maxHp: 1 }), g2 = foe2(330, 300); f.pf = 3; f.pfS = Core.stats(w); w.cd = 0;
     for (let i = 0; i < 60 && !f.dead; i++) Core.step(1 / 60);
     assert(f.dead && g2.pf === 3, '파편 이동: 죽은 적의 파편이 옮겨 박힘 ' + g2.pf); }
@@ -2800,13 +2786,57 @@ Core.seed(null);
   { const { w, D } = mk('blaster', { tracer: 2 }); const E = [420, 360, 300, 240].map((y) => foe2(250, y));
     w.n = BL.trN[1] - 2; w.cd = 0; Core.step(DT); w.cd = 99; run(0.7); assert(lost(E[0]) > 0 && !lost(E[1]), '보통 탄은 첫 적만'); const h = lost(E[0]);
     w.cd = 0; Core.step(DT); w.cd = 99; run(0.7); E.forEach((e, i) => near(lost(e) - (i ? 0 : h), D, '예광탄 ' + i)); }
-  // 난사 랭크마다 배수, 마지막 탄띠: 재장전이 시작되면 lbN x 랭크 발을 세 레인에
-  { const { w, st } = mk('blaster', { gatling: 3, spray: 3, lastbelt: 2 }); near(st.spray, BL.spray, '난사 3랭크'); w.sk.spray = 1; Core.dirty(w); near(Core.stats(w).spray, BL.spray - 2 * BL.sprK, '난사 1랭크'); w.sk.spray = 3; Core.dirty(w);
-    const E = [150, 250, 350].map((x) => foe2(x, 330)); w.cd = 0; w.bl = 0.01; const seen = new Set(); let rl0 = 0;
-    run(1.2, () => { for (const b of Core.S.bullets) if (b.lb) seen.add(b); if (w.rl) rl0 = 1; }); assert(rl0 && seen.size === 2 * BL.lbN && !w.lb, '마지막 탄띠 ' + seen.size); assert(E.every((e) => lost(e) > 0), '옆 레인까지'); }
-  // 깊이 박힘: 치명타면 파편 둘
-  for (const c of [0, 1]) { const { w } = mk('blaster', { stick: 3, deepst: 3 }, c); const e = foe2(250, 400); w.cd = 0; Core.step(DT); w.cd = 99; run(0.5); assert.strictEqual(e.pf, 1 + c, '깊이 박힘 치명타 ' + c); }
-  { const { w, st } = mk('blaster', { stick: 3 }); w.sk.deepst = 3; Core.dirty(w); near(Core.stats(w).crit, 0.1 + 3 * BL.dpC, '깊이 박힘 치명타 확률'); }
+  // 난사 랭크마다 배수
+  { const { w, st } = mk('blaster', { hang: 3, spray: 3 }); near(st.spray, BL.spray, '난사 3랭크'); w.sk.spray = 1; Core.dirty(w); near(Core.stats(w).spray, BL.spray - 2 * BL.sprK, '난사 1랭크'); }
+  // ---- 블래스터 리메이크 (T82, 사용자 2026-12-25)
+  // 멈춘 탄: 적이 없으면 기지 앞부터 쌓이고(상한), 닿은 적을 하나씩 맞히고, 적을 쏠 때도 hgE 발마다 하나
+  { const { S, w, st, D } = mk('blaster', { hang: 2 }); w.cd = 0; run(st.cd * (2 * BL.hgN + 3)); assert.strictEqual(w.hg.length, 2 * BL.hgN, '상한'); assert.strictEqual(w.n, 0, '발사 수는 세지 않음');
+    assert(w.hg.every((q) => q.l === 2 && Math.abs(q.x - 250) <= 30) && Math.min(...w.hg.map((q) => q.d)) === BL.hgY && new Set(w.hg.map((q) => q.i)).size === 2 * BL.hgN, '기지 바로 앞부터, 자리는 겹치지 않음');
+    w.cd = 99; const top = Math.max(...w.hg.map((q) => q.d)), e = foe2(250, Core.H - top - 60, { speed: 0.1 }), k0 = w.hg.length; run(3, () => { w.cd = 99; });
+    const used = k0 - w.hg.length; assert(used > 3, '내려오며 닿은 탄 ' + used); near(lost(e), D * BL.hgM * used, '한 발에 공격력의 hgM');
+    S.enemies.length = 0; w.hg = []; foe2(250, 200); w.cd = 0; const n0 = w.n; run(st.cd * 8.5); assert.strictEqual(w.hg.length, Math.floor((w.n - n0) / BL.hgE), '쏠 때 덤'); }
+  // 멈춘 탄: 망령 블록과 이어진 동안은 걸리지도 맞히지도 않음, 꺼진 무기의 것은 맞힘, 웨이브가 끝나면 사라짐
+  { const { S, w, st, D } = mk('blaster', { hang: 3, spray: 3, bltrain: 1 }); w.cd = 0; run(3); const k = w.hg.length; assert(k > 0);
+    Object.defineProperty(w, 'gz', { get: () => 1, set() {}, configurable: true }); Core.dirty(w); w.cd = 0; w.hgT = 9; run(2); assert.strictEqual(w.hg.length, k, '망령: 새로 걸리지 않음');
+    const e = foe2(250, Core.H - BL.hgY, { hp: 5e11 }); w.cd = 99; run(0.5); assert.strictEqual(w.hg.length, k, '망령: 가만히'); assert.strictEqual(e.hp, 5e11, '망령: 회복시키지 않음');
+    w.bl = 0.001; w.cd = 0; Core.step(DT); assert(w.rl && w.hg.length === k && !S.bullets.some((b) => b.rn), '망령: 탄우도 쉼'); S.bullets.length = 0; w.cd = 99;
+    e.pf = 4; e.pfS = Core.stats(w); const h = e.hp; Core.test.pfAdd(e, e.pfS, 1); assert(e.pf === 4 && e.hp === h, '망령: 파편은 늘지도 터지지도 않음');
+    delete w.gz; w.gz = 0; Core.dirty(w); S.locks = { 2: { w: 0, l: 9 } }; Core.step(DT); w.cd = 99; run(0.3); assert(w.hg.length < k && e.hp < h, '봉쇄로 꺼진 무기의 멈춘 탄은 맞힘'); S.locks = {}; }
+  // 웨이브가 끝나면 사라진다 (연결 모드)
+  { const S = game(5); if (!S.prep) { Core.newGame(520, 'pipe'); } const T = Core.S; if (T.prep) { const w = Core.newWeapon('blaster'); w.lv = 60; w.evo = true; w.form = 0; w.skp = 3; w.sk = { hang: 3 }; T.slots[2] = w; T.prep.rdy = 0; for (let i = 0; i < 5 && !T.wave; i++) Core.step(DT); T.prep.rdy = 0; w.hg = [{ l: 2, i: 0, x: 250, d: BL.hgY, t: T.t, f: 2, s: 0 }];
+      T.wave.bq = []; T.wave.sT = -1; T.enemies.length = 0; T.spawnAcc = 0; T.pendingBoss = null; Core.step(DT); assert.strictEqual(T.prep.phase, 'rest'); assert(!w.hg, '웨이브 끝'); } else assert(false, '연결 모드가 아님'); }
+  // 충전 코일은 물길이 끊긴 시간만 세므로 멈춘 탄을 쏘아도 그대로, 과열 엔진은 적이 없는 동안 식는다
+  { const { w } = mk('blaster', { hang: 3 }); w.rp = 0.3; w.cd = 0; run(3); assert(w.hg.length > 0 && w.rp < 0.05, '과열 엔진 식음 ' + w.rp); }
+  // 탄우: 재장전할 때마다 멈춘 탄이 어느 레인이든 기지에 가까운 적부터, 없어도 최소 rnN 발
+  for (const k of [0, 8]) { const { S, w } = mk('blaster', { hang: 3, spray: 3, bltrain: 1 }); w.cd = 0; if (k) { run(Core.stats(w).cd * k + 0.3); assert(w.hg.length >= k - 1); } else w.hg = [];
+    const n = w.hg.length, lane = foe2(250, 260), a = foe2(450, 430), b = foe2(50, 300); w.bl = 0.001; w.cd = 0; Core.step(DT); assert(w.rl, '재장전'); const R = S.bullets.filter((q) => q.rn);
+    assert.strictEqual(R.length, Math.max(BL.rnN, n), '날아간 수 ' + R.length); assert.strictEqual(w.hg.length, 0); run(1.2, () => { w.cd = 99; }); assert(lost(a) > 0 && !lost(b), '다른 레인의 가장 가까운 적부터'); }
+  // 마지막 탄띠: 양옆 레인에 lbN x 랭크씩, 상한 lbX x 랭크. 끝 칸이면 한쪽만
+  { const { S, w } = mk('blaster', { hang: 3, spray: 3, lastbelt: 2 }); foe2(250, 200); const side = (l) => w.hg.filter((q) => q.l === l && q.s).length;
+    const rl = () => { w.rl = 0; w.bl = 0.001; w.cd = 0; Core.step(DT); assert(w.rl); w.cd = 99; run(0.5); }; w.hg = []; rl(); assert.deepStrictEqual([side(1), side(3)], [2 * BL.lbN, 2 * BL.lbN], '양옆'); for (let i = 0; i < 6; i++) rl(); assert.deepStrictEqual([side(1), side(3)], [2 * BL.lbX, 2 * BL.lbX], '상한');
+    const e = foe2(150, Core.H - BL.hgY); run(0.2); assert(lost(e) > 0, '옆 레인의 적'); S.slots[0] = w; S.slots[2] = null; w.hg = []; S.enemies.length = 0; foe2(50, 200); rl(); assert.deepStrictEqual([side(1), side(3)], [2 * BL.lbN, 0], '끝 칸'); }
+  // 예광탄이 멈춘 탄을 깨운다
+  { const { S, w, D } = mk('blaster', { hang: 3, tracer: 3 }); w.cd = 0; run(Core.stats(w).cd * 5 + 0.3); w.hg = w.hg.slice(0, 4); const k = w.hg.length, e = foe2(250, 200); w.n = BL.trN[2] - 1; w.hgC = 0; w.cd = 0; Core.step(DT); w.cd = 99; run(0.8); assert.strictEqual(k, 4); assert.strictEqual(w.hg.length, 0, '깨어남'); near(lost(e), D * (1 + BL.hgM * k), '같이 날아가 맞힘'); }
+  // 점착탄: 파편 하나마다 어느 무기에게든 치명타 확률, 세는 수의 상한
+  { const { w } = mk('blaster', { stick: 3, uboom: 3, oldshard: 1 }); const st = Core.stats(w), o = Core.stats(put('laser', 1, 50)), e = foe2(250, 200); e.pfS = st; const c0 = Core.critP(o, e);
+    e.pf = 4; near(Core.critP(o, e) - c0, 4 * 3 * BL.pfC, '파편 4개'); e.pf = BL.odN; near(Core.critP(o, e) - c0, BL.pfCN * 3 * BL.pfC, '상한'); assert(BL.pfCN * 3 * BL.pfC <= 0.35, '다른 치명타와 합쳐 100% 를 넘지 않게'); }
+  // 깊이 박힘: 박힌 적을 어느 무기든 치명타로 맞히면 하나 더, 간격 안에는 한 번만, 안 박힌 적에는 없음
+  { const { S, w } = mk('blaster', { stick: 3, deepst: 3 }); const o = put('laser', 1, 50), ls = Core.stats(o), e = foe2(250, 200), z = foe2(100, 200); e.pf = 1; e.pfS = Core.stats(w); ls.crit = 1;
+    Core.hit(z, 1, ls); assert(!z.pf, '안 박힌 적'); Core.hit(e, 1, ls); Core.hit(e, 1, ls); assert.strictEqual(e.pf, 2, '간격'); S.t += BL.dpI[2] + 0.01; Core.hit(e, 1, ls); assert.strictEqual(e.pf, 3); S.t += 1; ls.crit = -1; Core.hit(e, 1, ls); assert.strictEqual(e.pf, 3, '치명타만'); }
+  // 후폭풍: 같은 레인의 뒤쪽 적만
+  { const { w, D } = mk('blaster', { stick: 3, backbl: 2 }); const e = foe2(250, 300), back = foe2(260, 220), front = foe2(250, 380), side = foe2(150, 220); e.pf = 4; const st = Core.stats(w); st.crit = -1; Core.test.pfAdd(e, st, 1);
+    near(lost(e), D * 3 * BL.pfD, '터짐'); near(lost(back), D * 3 * BL.pfD * 2 * BL.bk, '뒤쪽'); assert(!lost(front) && !lost(side), '앞쪽·옆 레인은 아님'); }
+  // 묵은 파편: 5개에서 안 터지고 odN 개에서 더 세게, 쓰러지면 둘레가 받음, 유폭에 함께 터져도 박힌 것은 남음
+  { const { w, D } = mk('blaster', { stick: 3, uboom: 3, oldshard: 1 }); const st = Core.stats(w), P = D * 3 * BL.pfD; st.crit = -1; st.pfSp = 0; const e = foe2(250, 200); Core.test.pfAdd(e, st, BL.odN - 1); assert(!lost(e) && e.pf === BL.odN - 1); Core.test.pfAdd(e, st, 1); near(lost(e), P * BL.odN / Core.PF_N * (1 + BL.odG), '가득'); assert.strictEqual(e.pf, 0);
+    const d = foe2(250, 400, { hp: 1, maxHp: 1 }), n1 = foe2(300, 400), n2 = foe2(200, 400); n2.pf = 5; n2.pfS = st; d.pf = 5; d.pfS = st; Core.hit(d, 9, st, true, true); assert(d.dead); const A = P * (1 + BL.odG * 4 / (BL.odN - 1)); near(lost(n1), A * BL.odB, '둘레'); near(lost(n2), A * BL.odB + A * BL.ubM[2], '함께 터짐'); assert.strictEqual(n2.pf, 5, '박힌 것은 남음'); }
+  // 파편이 가득한 무리에서 끝없이 돌지 않는다 (치명타 100%, 모두 이웃)
+  for (const sk of [{ stick: 3, uboom: 3, oldshard: 1, deepst: 3, backbl: 2 }, { stick: 3, uboom: 3, pfmove: 1, deepst: 3, backbl: 2 }]) { const { w, D } = mk('blaster', sk, 1); const st = Core.stats(w); for (let i = 0; i < 60; i++) { const e = foe2(220 + (i % 8) * 9, 200 + (i % 7) * 11, { hp: D * 2, maxHp: D * 2 }); e.pf = 4; e.pfS = st; } const t0 = Date.now(); w.cd = 0; run(3); assert(Date.now() - t0 < 4000, '시간 ' + (Date.now() - t0)); }
+  // 예전 저장: 빠진 노드는 이은 노드로, 앞 노드가 모자라면 포인트로
+  { const S = game(4), old = (sk, form) => { const w = put('blaster', 0, 100); w.evo = true; w.form = form; w.skp = 10; w.sk = sk; Core.setState(S); return S.slots[0]; };
+    let w = old({ gatling: 3, spray: 3, heatw: 1 }, 0); assert.deepStrictEqual(w.sk, { spray: 3, hang: 3, bltrain: 1 }); assert.strictEqual(Core.skillPoints(w).left, 1);
+    w = old({ gatling: 1, tracer: 3 }, 0); assert.deepStrictEqual(w.sk, { hang: 1 }, '예광탄은 멈춘 탄 뒤');
+    w = old({ stick: 3, pfspread: 2, uboom: 3 }, 1); assert.deepStrictEqual(w.sk, { stick: 3, uboom: 3 }); assert.strictEqual(Core.skillPoints(w).left, 4);
+    w = old({ stick: 3, pfspread: 2, pfmove: 1, deepst: 2 }, 1); assert.deepStrictEqual(w.sk, { stick: 3, deepst: 2, uboom: 2 }, '유폭이 덜 찍혀 파편 이동은 돌려줌'); Core.stats(w); }
   // 2연발 랭크, 연쇄 충돌: 슬러그에 밀려난 적이 뒤의 적과 부딪히면 둘 다. 떨어져 있으면 없음
   for (const gap of [45, 140]) { const { w, st, D } = mk('shotgun', { slugb: 3, clash: 2 }); const a = foe2(250, 420), b = foe2(250, 420 - gap, { boss: false }); Core.S.bullets.length = 0;
     const q = { x: 250, y: 470, vx: 0, vy: -600, dmg: D, st, pierce: 0, hit: [], left: 400, c: '#fff', r: 13, rico: 0, split: 0, kn: Core.SLUG_KN, slg: 1, big: 1, pk: 1, d0: 400 }; Core.S.bullets.push(q); run(0.3);

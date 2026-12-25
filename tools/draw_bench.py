@@ -72,8 +72,8 @@ window.__game = {'''
             {nukeb: 3, shockw: 2, fallout: 1, crackb: 3, aftersh: 2, delayf: 1}, {crackb: 3, aftersh: 2, bigquake: 1, softgr: 3, tacnuke: 3}];   // 박격포
           const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2}, {ballb: 3, spark: 2, twinball: 1, static: 3, rebound: 3}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
             {arcb: 3, longarc: 2, ballb: 3, spark: 2, twinball: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // 전격기
-          const BSK = [{gatling: 3, spray: 3, heatw: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, gatling: 3, spray: 3, heatw: 1},
-            {gatling: 3, spray: 3, endless: 1, lastbelt: 2, tracer: 3}, {stick: 3, pfspread: 2, uboom: 3, pfmove: 1, deepst: 3}];   // 블래스터
+          const BSK = [{hang: 3, spray: 3, bltrain: 1, lastbelt: 2, tracer: 3}, {stick: 3, uboom: 3, pfmove: 1, deepst: 3, backbl: 2}, {stick: 3, uboom: 3, oldshard: 1, deepst: 3, backbl: 2},
+            {hang: 3, spray: 3, endless: 1, lastbelt: 2, tracer: 3}, {stick: 3, uboom: 3, oldshard: 1, deepst: 3}];   // 블래스터
           const GSK = [{slugb: 3, twoshot: 2, homer: 1, mineb: 3, quickm: 2, chainm: 3, clay: 1}, {slugb: 3, twoshot: 2, homer: 1, clash: 3, pointbl: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, bait: 3},
             {slugb: 3, twoshot: 2, homer: 1, mineb: 3, bait: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, slugb: 3, twoshot: 2, homer: 1}];   // 산탄포
           const LSK = [{holdb: 3, lens: 2, always: 1, overload: 1, thickb: 3, dazzle: 2}, {prismb: 3, mirror: 2, rainbow: 1, scatter: 3, gather: 3}, {holdb: 3, lens: 2, prismb: 3, mirror: 2, rainbow: 1},
