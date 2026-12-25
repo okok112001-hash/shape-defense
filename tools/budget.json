@@ -18,10 +18,10 @@
    "name": "블래스터",
    "lo": 0.9,
    "hi": 1.1,
-   "val": 0.997,
+   "val": 1.031,
    "at": "2026-12-25",
-   "src": "wgap.json 웨이브 3·10·20 x 종류 7, 시드 4, 팀 66",
-   "def": "{\"cd\":0.45,\"dmg\":18,\"lanes\":0,\"range\":0.75}",
+   "src": "빠른 측정 (wgap_quick.js, 전체 측정 0.997 대비)",
+   "def": "{\"cd\":0.45,\"dmg\":23,\"lanes\":0,\"range\":0.75}",
    "op": null,
    "note": "",
    "flags": [],
@@ -31,7 +31,11 @@
    ],
    "good": 2,
    "poor": 6,
-   "sits": 21
+   "sits": 21,
+   "quick": {
+    "sig": "6s2yjr",
+    "d": 0.0341
+   }
   },
   "weapon.shotgun": {
    "name": "샷건",
