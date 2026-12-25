@@ -384,8 +384,12 @@ const BUILDS = {
   arms:   { name: '비밀 병기창', ap: () => {}, d: [() => '고른 무기의 파츠 칸 +1', () => '다른 무기 하나도 파츠 칸 +1'] },
   trade:  { name: '황금 교역소', half: 0.5, ap: (s, f) => { s.shopC = 1; if (f > 1) s.half = 1; }, d: [() => '상점 상품 칸 +1', () => '웨이브를 막을 때마다 새 상품 중 하나가 반값'] },
   shrine: { name: '천칭 신전', dmg: 6, ap: (s, f) => { s.pactN = 3; if (f > 1) s.pactD = BUILDS.shrine.dmg / 100; }, d: [() => '천칭의 거래를 3개 중에서 고름', () => `맺은 거래 하나마다 모든 무기의 공격력 +${BUILDS.shrine.dmg}%`] },
+  // 100강 전용 큰 건물 (T84b, 사용자 2026-12-25): 운 없이 늘 이 셋 중 하나. 층은 하나, 세기는 전설 증강의 두 배쯤. k: 보스 하나의 공격력 %, pts: 스킬 포인트, at: 기지 체력 비율, v: 미는 빠르기(px/초)
+  arch:   { name: '승리의 개선문', top: 1, k: 1.5, ap: (s) => { s.dmgAll += BUILDS.arch.k / 100 * (S.bossKills || 0); }, d: [() => `지금까지 잡은 보스 하나마다 모든 무기의 공격력 +${BUILDS.arch.k}%${S ? ` (지금 +${Math.round(BUILDS.arch.k * (S.bossKills || 0) * 10) / 10}%)` : ''}`] },
+  archive: { name: '지혜의 대서고', top: 1, pts: 2, ap: () => {}, d: [() => `진화한 모든 무기에 스킬 포인트 +${BUILDS.archive.pts}`] },
+  giant:  { name: '수호 거상', top: 1, at: 0.5, v: 1500, ap: (s) => { s.colo = 1; }, d: [() => `기지가 맞아 체력이 ${BUILDS.giant.at * 100}% 아래가 되면 모든 적을 맨 위로 밀어 올림 · 보스는 절반만 · 웨이브마다 한 번`] },
 };
-const BUILD_IDS = Object.keys(BUILDS), BUILD_F = 2;
+const GRAND_IDS = Object.keys(BUILDS).filter((id) => BUILDS[id].top), BUILD_IDS = Object.keys(BUILDS).filter((id) => !BUILDS[id].top), BUILD_F = 2;
 function bldDesc(id, f) { return BUILDS[id].d[f - 1](); }
 function bldF(id) { return (S && S.base.bld && S.base.bld[id]) || 0; }   // 지은 층 (0 = 안 지음)
 const AUG_POOL = {};
@@ -435,11 +439,11 @@ const SG = { shTo: [0, 0.6, 1], shR: 15, shT: 6, shD: [0, 0.4, 0.8], kkCd: [0, 1
 // 레이저 나무 (T33g, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   holdT·holdD: 지속 빔 랭크당 유지 시간(초)·0.1초마다 피해. alw: 상시 빔 피해 (공격력 x alw / 공격 간격 의 초당)
 //   T82i (사용자 2026-12-25). odE·odT·odM: 과부하가 다 차는 데 드는 '적 x 초'(적 하나를 지지면 odE 초, 여섯이면 그 1/6)·지속·피해 배수
-//   tiA·tiS·tiW: 기우는 빔이 기울 수 있는 각(라디안)·도는 빠르기(라디안/초)·기운 빔의 반폭. hlN·hl: 집광 구멍이 뚫릴 때까지 빔에 맞는 횟수·랭크당 피해. ht·htR: 열점 랭크당 피해·반경
+//   tiA·tiS·tiW: 기우는 빔이 기울 수 있는 각(라디안)·도는 빠르기(라디안/초)·기운 빔의 반폭. tiH·tiK·tiN·tiD: 견주는 앞날(초)·옮길 만한 차이(배)·머무는 시간(초)·두고 갈 수 없는 자리(기지까지 남은 초). hlN·hl: 집광 구멍이 뚫릴 때까지 빔에 맞는 횟수·랭크당 피해. ht·htR: 열점 랭크당 피해·반경
 //   pr: 굴절 랭크당, 뚫은 적이 낸 갈래 하나 (T53c: 첫 적만 갈라지던 0.065 와 세기가 같게). mir: 궤도 거울 랭크당. rbM: 무지개 (갈라진 빔·거울 빔 배수)
 //   T53c1b: tk: 굵어지는 빔 랭크당, 앞에서 뚫은 적 하나마다. sc·scN·scR: 산란 랭크당 피해·조각 수·반경. gaN·ga·gaR: 모인 빛 몇 번째 발사마다·랭크당 갈래 피해 배수·모인 자리에서 터지는 반경
 const LS = { tk: 0.05, sc: 0.043, scN: 3, scR: 80, gaN: 4, ga: 1.35, gaR: 95, holdT: 0.25, holdD: 0.037, alw: 0.74, odE: 24, odT: 2.5, odM: 3.5,
-  tiA: 0.95, tiS: 3.2, tiW: 40, hlN: 15, hl: 1, ht: 0.32, htR: 90,
+  tiA: 0.95, tiS: 3.2, tiW: 40, tiH: 1.5, tiK: 1.3, tiN: 1, tiD: 3, hlN: 15, hl: 1, ht: 0.32, htR: 90,
   pr: 0.019, mir: 0.11, rbM: 1.7 };
 // 펄스 나무 (T33h, 사용자와 정함 2026-12-09) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   fldP·fldD: 역장 랭크당 끌어당김(px/초)·초당 압착 피해. wlX·wlN·wlV: 중력 우물 '가운데에 모인 적'(무기와 가로 거리 wlX 안)·랭크당 최대 타격 수에 더 드는 수·그 적이 받는 펄스 피해 + (사용자 2026-12-11)
@@ -493,7 +497,7 @@ const MARK_MAX = 5;
 //   tw: 이중 저격 랭크당 둘째 적 피해. sb·sbT: 잠든 탄 랭크당 튀어나오는 피해, 쓰러진 뒤 튀어나오기까지(초)
 //   bcCd·bcT·bcR·bcF·bcC·bcD: 표지기 간격·유지·반경·표적보다 기지 쪽으로 박는 거리·랭크당 치명타 확률 +·랭크당 치명타 피해 +
 //     bcAll: 이 랭크부터는 확률을 더하지 않고 확정 치명타 (사용자 2026-12-10: 기본 치명타 확률이 깎이는 기구가 생겨도 100%). 그것만으로 몫이 차서 치명타 피해 + 는 0
-const RL = { okM: 0.2, ry: 0.18, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.3, ckY: 3,
+const RL = { okM: 0.2, ry: 0.18, stk: 0.4, stkF: 0.8, mk: 0.022, mx: 0.6, mv: 0.027, mvT: 3, ckN: 3, ckP: 0.25, ckY: 2,
   wg: 0.07, wgN: 3, wgM: 6, wgI: 0.2, tw: 0.15, sb: 0.45, sbT: 0.16,
   bcCd: 7, bcT: 6, bcR: 100, bcF: 60, bcC: 0.3, bcAll: 3, bcD: 0 };
 // 간격 스킬 "드물고 크게" (T10c, 사용자 결정 B): 간격을 2~3배로 넓히고 한 방 피해를 올린다. 같은 화력을 자주 나눠 때리면 적이 안 죽는다.
@@ -542,12 +546,12 @@ const BLD = { len: 210, lw: 9, dl: 0.14, pick: 14,
 //   기본: v·a: 최고 속도·가속(px/초), rg: 표적과 이 거리(px) 안이면 쏨, hov: 표적 아래로 떨어져 나는 거리, stk: 다른 적이 이만큼(px) 더 기지에 가까워야 표적을 바꿈, gap: 여러 대가 이어서 쏘는 사이(초), sp: 탄 빠르기
 //   편대: fv·fa: 날쌘 드론의 속도·가속. fl: 증편 랭크당 모두 합친 피해 +. sr·srR: 포위 랭크당 같은 적을 함께 쏘는 드론 한 대마다 피해 +·둘러싸는 거리
 //     volCd·volD·volN·volIn·volCh·volOut: 일제 포화 간격·한 발 피해·불러오는 지원 드론 수·내려옴·모음·떠남(초)
-//     kmN·km·kmR·kmV: 자폭 몇 발마다·랭크당 피해·반경·돌진 빠르기. dv·dvV: 급강하 랭크당 첫 발 피해 +·내리꽂는 빠르기 배수
-//   모함: hvV·hvA: 무거운 드론의 속도·가속. hvCd·hv0·hv: 대형 기체 공격 간격 배수·피해 배수 (hv0 + hv r). tb·tbR: 견인 광선 랭크당 둔화·광선에 드는 반경
-//     hgN·hgT·hgC·hgR·hg: 격납고 작은 드론 수·나와 싸우는 시간·들어가 쉬는 시간·쏘는 간격(본체 기본 간격의 배)·한 발 피해. bmCd·bm·bmR: 폭탄 간격·랭크당 피해·반경. spCd·spT·spK: 보급 간격·이어지는 시간·랭크당 공격 속도 +
+//     kmN·km·kmR·kmV: 자폭 몇 발마다·랭크당 피해·반경·돌진 빠르기. dvC·dvR·dv: 급강하 간격(초, dvC - dvR r)·한 발 피해, dvV·dvU: 내리꽂는·훑고 오르는 빠르기(px/초), dvG: 적이 이만큼 앞에 오면 쏨, dvT: 나란히 선 뒤 숨 고르기(초)
+//   모함: hvV·hvA: 무거운 드론의 속도·가속. hvCd·hv0·hv: 대형 기체 공격 간격 배수·피해 배수 (hv0 + hv r). tbCd·tbN·tb: 견인 광선 간격·랭크당 마리 수·떨어질 때 피해, tbL: 끌고 올라가는 거리, tbR: 광선에 드는 반경, tbH: 무리 위로 떠 있는 높이, tbY: 이보다 위로는 안 끌고 감(px), tbT·tbF: 끌어 올리는·떨어지는 시간, tbM: 누적 제어 내성으로 이 몫보다 덜 끌릴 적은 고르지 않음
+//     hgN·hgT·hgC·hgR·hg: 격납고 작은 드론 수·나와 싸우는 시간·들어가 쉬는 시간·쏘는 간격(본체 기본 간격의 배)·한 발 피해. hgA·hgX·hgS: 납치 한 번에 몇 마리·다음 출격에 더 나오는 작은 드론의 한도·모함으로 빨려 드는 시간(초). bmCd·bm·bmR: 폭탄 간격·랭크당 피해·반경. spCd·spT·spK: 보급 간격·이어지는 시간·랭크당 공격 속도 +
 const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
-  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dv: 0.27, dvV: 1.9,
-  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tb: 0.32, tbR: 72, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
+  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dvC: 12, dvR: 2, dv: 0.4, dvV: 820, dvU: 640, dvG: 110, dvT: 0.1,
+  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tbCd: 7, tbN: 4, tb: 1, tbL: 150, tbR: 80, tbH: 106, tbY: 100, tbT: 1.3, tbF: 0.22, tbM: 0.3, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, hgA: 2, hgX: 4, hgS: 0.32, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
 // 구름 (T53c5, 설계서 docs/overhaul.md 1절) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 구름 w.cp = [x, y, vx, vy] (y = 구름 몸의 높이)가 떠가며 공격 간격마다 바로 아래 비 기둥 (가로 반폭 = 피해 범위 st.blast, 길이 그 len 배, 구름 몸 높이 위로 up 까지) 안의 적을 때린다
 //     v·a: 가장 빠를 때(px/초)·가속, re: 갈 곳을 다시 고르는 간격(초), bw: 고를 때 보스를 적 몇 명으로 치나, near: 기지에 가까운 적에게 더하는 몫, oth: 다른 구름이 맡은 적의 몫
@@ -568,10 +572,10 @@ const NEWSK = {
   encirc:   { name: '포위', d: (k) => `드론이 모두 한 적을 둘러싸고 쏨. 함께 쏘는 드론 한 대마다 피해 +${pc(DRN.sr * k)}%`, ap: (s, k) => { s.srd = DRN.sr * k; } },
   volley:   { name: '일제 포화', d: () => `${DRN.volCd}초마다 지원 드론 ${DRN.volN}대가 내려와, 체력이 많은 적부터 다 함께 큰 한 방 (한 발에 공격력의 ${pc(DRN.volD)}%)`, ap: (s) => { s.vol = DRN.volD; } },
   kamikaze: { name: '자폭', d: (k) => `${DRN.kmN}발을 쏜 드론이 적에게 부딪혀 터져 둘레에 공격력의 ${pc(DRN.km * k)}% 피해. 곧 새 드론이 떠오름`, ap: (s, k) => { s.kam = DRN.km * k; } },
-  swoop:    { name: '급강하', d: (k) => `새 적을 노릴 때 내리꽂으며 첫 발의 피해 +${pc(DRN.dv * k)}%`, ap: (s, k) => { s.dive = DRN.dv * k; } },
+  swoop:    { name: '급강하', d: (k) => `${r1(DRN.dvC - DRN.dvR * k)}초마다 기지 앞에 내리꽂았다가 나란히 솟음. 사거리 안의 적을 모두 쏨. 한 발에 공격력의 ${pc(DRN.dv)}%`, ap: (s, k) => { s.dive = DRN.dvC - DRN.dvR * k; } },
   bigbody:  { name: '대형 기체', d: (k) => `드론이 크고 느려지고 큰 탄을 쏨. 공격 간격 x${DRN.hvCd}, 피해 x${r1(DRN.hv0 + DRN.hv * k)}`, ap: (s, k) => { s.hvy = DRN.hv0 + DRN.hv * k; } },
-  tractor:  { name: '견인 광선', d: (k) => `쏘는 적과 그 둘레의 적을 붙잡아 이동 속도 -${pc(DRN.tb * k)}%`, ap: (s, k) => { s.trac = DRN.tb * k; } },
-  hangar:   { name: '격납고', d: () => `작은 드론 ${DRN.hgN}대를 내보내 ${DRN.hgT}초 동안 저마다 다른 적을 쏨 (한 발에 공격력의 ${pc(DRN.hg)}%). 돌아오면 ${DRN.hgC}초 쉼`, ap: (s) => { s.hgr = DRN.hg; } },
+  tractor:  { name: '견인 광선', d: (k) => `${DRN.tbCd}초마다 가까운 무리 위로 날아감. 광선으로 ${DRN.tbN * k}마리까지 끌고 올라감. 한 덩어리로 떨어뜨려 공격력의 ${pc(DRN.tb)}% 피해`, ap: (s, k) => { s.trac = DRN.tbN * k; } },
+  hangar:   { name: '격납고', d: () => `작은 드론 ${DRN.hgN}대를 내보내 ${DRN.hgT}초 동안 저마다 다른 적을 쏨 (한 발에 공격력의 ${pc(DRN.hg)}%). 돌아오면 ${DRN.hgC}초 쉼. 견인 광선에 든 작은 적을 ${DRN.hgA}마리까지 납치. 다음 출격에 그만큼 더 나옴`, ap: (s) => { s.hgr = DRN.hg; } },
   bombrun:  { name: '폭탄 투하', d: (k) => `${DRN.bmCd}초마다 적 위를 지나며 폭탄을 떨어뜨림 (둘레 적에게 공격력의 ${pc(DRN.bm * k)}%)`, ap: (s, k) => { s.bmb = DRN.bm * k; } },
   supply:   { name: '보급 투하', d: (k) => `${DRN.spCd}초마다 양옆 무기에 번갈아 보급. ${DRN.spT}초 동안 그 무기의 공격 속도 +${pc(DRN.spK * k)}%`, ap: (s, k) => { s.spl = DRN.spK * k; } },
   // 구름 (T53c5): 폭풍 / 궂은 날씨
@@ -628,7 +632,7 @@ const NEWSK = {
   lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞으면 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
   always:   { name: '상시 빔', d: () => `빔이 꺼지지 않음. 초당 피해는 보통 빔의 ${pc(LS.alw)}% (적중 효과는 0.5초에 한 번)`, ap: (s) => { s.always = 1; s.alwaysM = LS.alw; } },
   overload: { name: '과부하', d: () => `적이 많을수록 빨리 달아올라 ${r1(LS.odT)}초 동안 굵어짐. 피해 x${r1(LS.odM)}, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.od = LS.odM; } },
-  tilt:     { name: '기우는 빔', d: () => `자기 레인이 비면 빔이 옆 레인의 적에게 기욺`, ap: (s) => { s.tilt = 1; } },
+  tilt:     { name: '기우는 빔', d: () => `옆 레인을 때리는 편이 나으면 빔이 그쪽으로 기욺`, ap: (s) => { s.tilt = 1; } },
   thickb:   { name: '굵어지는 빔', d: (k) => `빔이 뚫은 적 하나마다 뒤의 적에게 피해 +${r1(LS.tk * k * 100)}%`, ap: (s, k) => { s.thk = LS.tk * k; } },
   hotend:   { name: '열점', d: (k) => `쏠 때마다 빔 끝이 터져 빔에 안 맞은 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
   prismb:   { name: '굴절', d: (k) => `빔이 뚫은 적마다 양옆으로 갈라져 옆 레인의 적을 때림 (갈래마다 공격력의 ${pc(LS.pr * k)}%)`, ap: (s, k) => { s.prism = LS.pr * k; } },
@@ -745,7 +749,7 @@ const SKILLS0 = {
             LINE('살아 있는 산', [SN('blob', 3), SN('breed', 2), SN('kingb', 1, 3), SN('blobpop', 3, 1, { par: 'blob' }), SN('slimeth', 3, 1, { par: 'blob' })])],
   blade:   [LINE('발도', [SN('iai', 3), SN('halve', 2), SN('onestroke', 1, 3, { alt: 'kB' }), SN('shift', 1, 3, { par: 'halve', alt: 'kB' }), SN('recut', 3, 1, { par: 'iai' }), SN('afterim', 3, 1, SIDE)]),
             LINE('난무', [SN('flurry', 3), SN('shade', 2), SN('hack', 1, 3, { alt: 'kA' }), SN('wound', 1, 3, { par: 'shade', alt: 'kA' }), SN('bdance', 3, 1, SIDE), SN('longtip', 3, 1, { par: 'flurry' })])],
-  drone:   [LINE('편대', [SN('addfl', 3), SN('encirc', 2), SN('volley', 1, 3), SN('kamikaze', 3, 1, SIDE), SN('swoop', 3, 1, SIDE)]),
+  drone:   [LINE('편대', [SN('addfl', 3), SN('encirc', 2), SN('volley', 1, 3), SN('kamikaze', 3, 1, SIDE), SN('swoop', 3, 1, { par: 'addfl' })]),
             LINE('모함', [SN('bigbody', 3), SN('tractor', 2), SN('hangar', 1, 3), SN('bombrun', 3, 1, SIDE), SN('supply', 3, 1, SIDE)])],
   cloud:   [LINE('폭풍', [SN('thunderb', 3), SN('efield', 2), SN('darkcl', 1, 3), SN('lrod', 3, 1, { par: 'thunderb' }), SN('clap', 3, 1, { par: 'thunderb' })]),
             LINE('궂은 날씨', [SN('scud', 3), SN('downpour', 3), SN('flood', 1, 3, { alt: 'cA' }), SN('murk', 1, 3, { par: 'downpour', alt: 'cA' }), SN('dump', 3, 1, { par: 'scud' }), SN('evap', 2, 1, { par: 'downpour' })])],
@@ -770,7 +774,7 @@ function formOf(w) { return w && w.evo && w.form != null && SKILLS[w.type] ? SKI
 function skillPoints(w) {
   let spent = 0; const tree = SKILLS[w.type];
   if (w.sk && tree) for (const n of tree.all) spent += (w.sk[n.id] || 0) * n.cost;
-  const total = w.evo ? (w.skp || 0) : 0;
+  const total = w.evo ? (w.skp || 0) + (bldF('archive') ? BUILDS.archive.pts : 0) : 0;   // 지혜의 대서고 (T84b): 나중에 진화한 무기도
   return { total, spent, left: total - spent };
 }
 function skillRank(w, id) { return w.evo && w.sk ? w.sk[id] || 0 : 0; }
@@ -1108,6 +1112,7 @@ function setState(s) { S = s; if (!S.cheat) tuneReset(); while (S.inv.length < C
     for (const o of S.inv.concat(S.drops || [], S.base.parts)) if (hi(o)) o.g = PARTS.filter.max;
     let f = 0; S.base.parts = S.base.parts.map(p => p && p.id === 'filter' && f++ ? null : p); S.base._s = null; }
   if (!S.base.bld) { S.base.bld = {}; S.bBldN = Math.min(5, Math.floor(Math.max(S.base.lv, S.base.hi || 0) / BLD_EVERY)); }   // T84 앞의 저장: 이미 넘은 증축 단계 수만큼 증축을 고른다
+  else if (!S.cheat && Math.max(S.base.lv, S.base.hi || 0) >= CFG.maxLv && !grandOn() && !S.bBldN && !(S.pendingAug && S.pendingAug.bld)) S.bBldN = 1;   // T84b 앞에 100강을 넘은 저장: 큰 건물
   for (const id in S.base.bld) if (!BUILDS[id]) delete S.base.bld[id];
   if (S.pendingAug && S.pendingAug.bld) { S.pendingAug.options = S.pendingAug.options.filter(o => BUILDS[o.id]); if (!S.pendingAug.options.length) S.pendingAug = null; }
   else if (S.pendingAug && S.pendingAug.options.some(gone)) { S.pendingAug.options = S.pendingAug.options.filter(a => !gone(a)); if (!S.pendingAug.options.length) S.pendingAug = null; }
@@ -1307,7 +1312,7 @@ function dirty(w) { if (w) w._s = null; }
 function bstats() {
   const b = S.base; if (b._s) return b._s;
   const s = { hpPct: 0, regenPct: 0, bossHeal: 0, dmgRed: 0, shield: 0, heal: 0, nearSlow: 0, luck: 0, save: 0, goldAll: 0, dmgAll: 0, rangeAll: 0, revive: 0,
-    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, bell: 0, turN: 0, shopC: 0, half: 0, pactN: 2, pactD: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
+    turret: 0, shock: 0, fence: 0, wave: 0, bomb: 0, bombCd: 0, rateAll: 0, genCut: 0, draft: 0, meltUp: 0, craftX: 0, craftLg: 0, align: 0, bell: 0, turN: 0, shopC: 0, half: 0, colo: 0, pactN: 2, pactD: 0, alarm: 0, lure: 0, loot: 0, jam: 0, rally: 0, rallyT: 0, pipeStep: 0, pipeFree: 0, pipeHold: 0, blkCut: 0, mold: 0, moldD: 0, vein: 0,   // 판 (T17l): 연장관, 정화 필터 둘, 만능 주형, 수맥
     wall: 0, fullDmg: 0, clean: 0, cleanCap: 0, chalP: 0, chalPick: 0 };   // 특별 파츠 (T18): 철벽 문장, 거인의 심장, 무결점 훈장, 도전자의 인장
   for (const p of b.parts) if (p) PARTS[p.id].ap(s, ...val(PARTS[p.id], p.g));
   for (const a of b.augs) if (a) AUGS[a.id].ap(s, ...val(AUGS[a.id], a.g));
@@ -2253,7 +2258,7 @@ MC_NEW.smith = function (rg) {
 MC_OK.smith = () => smithKinds().length > 0;
 // 작업에 딸린 싸움 상태를 지운다 (형태·스킬이 바뀌면 드론·구름·쿨타임·겹 등이 옛 형태 것으로 남지 않게). 파츠·판·거래에 딸린 상태는 그대로
 const FORM_RT = ['dr', 'mk', 'mkN', 'ckC', 'cg', 'vs', 'sup', 'spS', 'spT', 'vt', 'bmT', 'mn', 'mnT', 'dpT', 'dpc', 'clT', 'dkc', 'dkQ', 'dkT', 'rods', 'rdW', 'sc', 'gaT', 'evA', 'wsT', 'nkT', 'gvT', 'brT', 'bl', 'hg', 'hgT', 'hgC', 'ct', 'cly', 'clc',
-  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT'];
+  'bq', 'bT', 'bTg', 'tq', 'tT', 'twT', 'rl', 'rlE', 'oc', 'odL', 'tl', 'tlE', 'tlA', 'tlN', 'tlJ', 'lb', 'lbT', 'hs', 'hsT', 'hsL', 'hsE', 'hk', 'hnT', 'hnN', 'eqt', 'bt', 'bk', 'blc', 'bdE', 'bdC', 'gdF', 'gdB', 'pyN', 'pyS', 'bhC', 'mt', 'bcW', 'kkT', 'wrK', 'aim', 'aimT', 'aimFx', 'hkT', 'sfC', 'nkM', 'tnL', 'lpN', 'lpT', 'dvT', 'dvS', 'trT', 'trS', 'mnX', 'mnB'];
 function formWipe(w) { for (const k of FORM_RT) delete w[k]; dirty(w); }
 // 작업하기. 반환 { ok, kind, cost, ... } 또는 { ok: false, reason: busy·done·job·gold·(smithWhy 이유) }
 function smithDo(kind, t) {
@@ -2565,7 +2570,9 @@ function upgradeBase() {
 const BLD_EVERY = 20;
 function baseAugLv(lv) { return Math.min(CFG.augTop, (lv + CFG.augEvery) / 2); }
 // 증축 카드: 아직 안 지은 건물의 1층과 지은 건물의 2층 가운데 3장. 고를 것이 없으면 null
+function grandOn() { return GRAND_IDS.some((id) => bldF(id)); }
 function rollBuild(lv) {
+  if (lv >= CFG.maxLv) return grandOn() ? null : { base: true, bld: 1, top: 1, slot: -1, lv, options: GRAND_IDS.map((id) => ({ id, f: 1 })) };   // 100강: 큰 건물 셋 (T84b)
   const r = subG(), out = [], pool = BUILD_IDS.filter(id => boardOk(BUILDS[id]) && bldF(id) < BUILD_F && (id !== 'arms' || armsAt().length));
   while (out.length < 3 && pool.length) { const id = pool.splice(Math.floor(r() * pool.length), 1)[0]; out.push({ id, f: bldF(id) + 1 }); }
   return out.length ? { base: true, bld: 1, slot: -1, lv, options: out } : null;
@@ -2580,7 +2587,7 @@ function buildPick(i, k) {
     S.slots[k].parts.push(null); S.slotDirty = true;
   }
   if (!pa.mv) S.base.bld[o.id] = o.f;
-  S.pendingAug = null; bdirty();
+  S.pendingAug = null; bdirty(); S.slotDirty = true;
   if (o.id === 'trade' && S.shop && S.prep && S.prep.phase === 'rest') {   // 정비 중이면 지금 상점에도 바로
     const rg = subG(), it = S.shop.it, used = {}; for (const q of it) if (q && q.id) used[q.id] = 1;
     if (o.f === 1) while (it.length < shopN()) it.push(shopCell(it.length, rg, used)); else shopHalf(rg);
@@ -2671,7 +2678,7 @@ function augNext() {
     const lv = Math.floor(Math.max(0, S.base.lv - CFG.augEvery) / BLD_EVERY) * BLD_EVERY + CFG.augEvery;
     S.pendingAug = { base: true, slot: -1, lv, options: rollAugs(S.base.augs, AUG_POOL.base, baseAugLv(lv)) };
   } else if (S.bBldN > 0) {
-    S.bBldN--; S.pendingAug = rollBuild(Math.max(BLD_EVERY, Math.floor(S.base.lv / BLD_EVERY) * BLD_EVERY));
+    S.bBldN--; S.pendingAug = rollBuild(Math.max(BLD_EVERY, Math.floor(Math.max(S.base.lv, S.base.hi || 0) / BLD_EVERY) * BLD_EVERY - S.bBldN * BLD_EVERY));   // 낮은 단계부터 (마지막이 100강이면 큰 건물)
   } else armsFix();
 }
 
@@ -3092,6 +3099,7 @@ function kill(e, st) {
   if (st && st.bugle && (!alIn || alIn === 2) && rnd() < st.bugle * (e.boss ? BOSS_PCT : 1)) allyGo(e, st);   // 사령 나팔 (T32a): 아군이 쓰러뜨린 적은 다시 소환되지 않는다 (강한 아군이 쓰러뜨린 적은 된다, alIn 2. T47k)
   if (HRK) { fx({ k: 'homer', d: 1.5, x: e.x, y: e.y, r: e.r, ty: e.type, sd: (e.x * 0.137 + e.y * 0.071) % 1, s: e.x < W / 2 ? -1 : 1 }); snd('homer'); }   // 홈런 (T33f)
   else if (CUT != null) fx({ k: 'cutk', d: 0.75, x: e.x, y: e.y, r: e.r, ty: e.type, el: e.elite ? 1 : 0, a: CUT, c: st ? st.color : '#fff' });   // 갈라짐 (T53c3)
+  else if (ABD) fx({ k: 'abd', d: 0.4, x: e.x, y: e.y, r: e.r, c: st ? st.color : '#fff' });   // 납치 (T82l): 모함 안으로 사라진다
   else if (BIGK && !e.boss) flingFx(e);      // 큰 한 방으로 쓰러짐 (T10c)
   else fx({ k: 'pop', d: 0.25, x: e.x, y: e.y, r: e.r, boss: e.boss });
   if (e.boss) fx({ k: 'bosskill', d: 1.1, x: e.x, y: e.y, r: e.r, type: e.type });   // 보스 처치 연출 (화면 흔들림 포함)
@@ -3099,7 +3107,7 @@ function kill(e, st) {
   for (let i = 0; i < LANES; i++) {           // 조준 레이저: 고정한 적이 죽으면 고정이 풀린다. 표식 이전: 다음 표적 (체력이 가장 많은 적)으로 옮겨 가며 겹 일부를 이어받는다
     const w = S.slots[i]; if (!w || w.mk !== e) continue;
     const ms = stats(w); let nx = null;
-    if (ms.mkXfer) for (let j = 0, n = S.enemies.length; j < n; j++) { const o = S.enemies[j]; if (!o.dead && o.y + o.r > 0 && (!nx || o.hp > nx.hp)) nx = o; }
+    if (ms.mkXfer) for (let j = 0, n = S.enemies.length; j < n; j++) { const o = S.enemies[j]; if (inReach(o, (i + 0.5) * LW, ms) && (!nx || o.hp > nx.hp)) nx = o; }   // 실제로 쏠 수 있는 적만 (T82h2). 밖의 적이면 다음 저격 때 다른 적을 새로 고정해 겹이 풀렸다. 사거리 안에 없으면 겹은 풀린다
     hide(w, 'mk', nx); w.mkN = nx ? Math.min(MARK_MAX, (w.mkN || 0) * ms.mkXfer) : 0;   // 균열이 있으면 mkXfer 1 (겹을 모두)
     if (nx) { hide(w, 'mkX', { x: e.x, y: e.y, t: S.t }); snd('mkslide'); }   // 화면: 레이저가 죽은 자리에서 새 표적으로 미끄러진다
   }
@@ -3115,6 +3123,7 @@ function kill(e, st) {
   }
   if (e.boss) {
     S.bossKills++;
+    if (bldF('arch')) bdirty();                    // 승리의 개선문 (T84b)
     if (S.prep && S.wave) S.wave.bK = S.wt;        // 배속 알려 주기: 마지막으로 보스가 쓰러진 때
     if (bs.bossHeal) S.hp = Math.min(S.maxHp, S.hp + S.maxHp * bs.bossHeal * healMul());   // 보스를 처치하면 체력 회복
     // 사냥철 (T47g, 사용자 2026-12-17): 앞의 두 보스는 보상 없음, 마지막 보스는 이 웨이브에 나온 보스 중 하나의 보스 파츠. 황금체·수배·천칭은 원래 보상 그대로
@@ -3163,7 +3172,7 @@ function ghostHeal(e, amt) {
 //   같은 출처가 다시 맞히면 더하지 않고 시간만 새로 (세기는 센 값). 다른 출처끼리는 모두 겹친다: 둔화는 남는 몫끼리 곱함(100% 에 안 닿음),
 //   화상·취약은 더함, 기절·얼림은 남은 시간을 더함(앞 기록부터 차례로 흐름). 누적 제어 내성(CC)은 그대로.
 //   e.slowPct·slowT·burnT·burnDps·vulnPct·vulnT·stunT·ice 는 합친 값(화면·검사용)
-const SX = { trac: 30, ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, wave: 21, clap: 25, wd: 26 };
+const SX = { ig: 2, sl: 3, st: 4, fz: 5, vu: 6, nkB: 7, nkS: 8, eq: 9, mk: 12, blob: 13, blobV: 14, pool: 15, buf: 16, tw: 17, wave: 21, clap: 25, wd: 26 };
 const srcK = (st, s) => ((st && st.w ? S.slots.indexOf(st.w) : -1) + 1) * 32 + (s || 0);
 function slowOn(e, st, s, p, t, set) {   // set: 더 큰 값을 남기지 않고 바꾼다 (완충막: 풀려 가는 둔화)
   if (S.ch) p *= chRes();   // 저항 (도전 웨이브)
@@ -3374,17 +3383,36 @@ function hotGo(x, y, L, st) {
   capPick(Q, st.cap); const g = grpM(st, Q.length);
   for (const e of Q) hit(e, st.dmg * st.hotE * g, st, true);
 }
-// 기우는 빔: 쏠 수 있는 레인이 비면 바로 옆 레인의 기지에 가장 가까운 적 쪽으로 돌고, 적이 오면 곧게 돌아온다. w.tl = 지금 기운 각
+// 기우는 빔 (T82i2, 사용자 2026-12-25): 빔이 나가는 레인의 바로 옆 레인 쪽으로 기울면 체력을 더 깎을 때 기운다. w.tl = 지금 기운 각, w.tlE = 겨눈 적 (없으면 곧게)
+//   견주는 값(beamWorth) = 앞으로 LS.tiH 초 동안 실제로 깎을 체력 (적마다 남은 체력까지만, 최대 타격 수까지). LS.tiK 배 넘게 나을 때만 옮기고 옮긴 뒤 LS.tiN 초는 머문다
+//   자기 레인의 적이 LS.tiD 초 안에 기지에 닿는데 기운 빔이 그 적을 놓치면 기울지 않는다 (기울어 있었으면 바로 돌아온다)
+function beamWorth(x, a, st) {
+  const L = beamList(x, a, st); beamCap(L, st.cap, st); if (st.thk) thickY(L);
+  const D = st.dmg * grpM(st, L.length) * (1 + st.alwaysM) / st.cd * LS.tiH; let v = 0;
+  for (let i = 0; i < L.length; i++) v += Math.min(L[i].hp, D * (1 + st.thk * i));
+  return v;
+}
+function tiltTo(e, x) { return Math.max(-LS.tiA, Math.min(LS.tiA, Math.atan2(e.x - x, H - e.y))); }   // 기지에 다 온 적은 끝까지 기울면 빔의 폭에 든다
 function tiltStep(w, slot, st, dt) {
-  let to = 0;
-  if (!nearest((slot + 0.5) * LW, st)) {
-    const x = (slot + 0.5) * LW; let b = null;
+  const lj = laserLane(slot, st), x = (lj + 0.5) * LW;
+  if (w.tlJ !== lj) { w.tlJ = lj; w.tl = 0; w.tlA = 0; hide(w, 'tlE', null); w.tlN = 0; }   // 측면 포신: 빔이 나가는 레인이 바뀜
+  let g = w.tlE || null, to = g && !g.dead ? tiltTo(g, x) : w.tlA || 0;   // 겨눈 적이 쓰러지면 잠깐 그 각에 머문다 (바로 다음 적을 고르면 빔이 자꾸 흔들린다)
+  if (g && g.dead) { g = null; w.tlN = Math.min(w.tlN || 0, LS.tiN / 2); }
+  const near = []; for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (inReach(e, x, oneLane(st)) && H - e.y - e.r < e.speed * H * (LS.tiD + LS.tiN)) near.push(e); }
+  const miss = (a, t) => { if (!a || !near.length) return false; const c = Math.cos(a), s = Math.sin(a); return near.some((e) => H - e.y - e.r < e.speed * H * t && Math.abs((e.x - x) * c - (H - e.y) * s) > LS.tiW + e.r * 0.4); };
+  if (to && miss(to, LS.tiD)) { g = null; to = 0; w.tlN = LS.tiN; }
+  w.tlN = (w.tlN || 0) - dt;
+  if (w.tlN <= 0) {
+    w.tlN = 0.2; let b, bv = beamWorth(x, to, st) * LS.tiK + 1e-9;   // b: 옮길 곳 (null 은 곧게, undefined 는 그대로)
+    if (to) { const v = beamWorth(x, 0, st); if (v > bv || !(bv > 1e-8)) { b = null; bv = Math.max(bv, v); } }
     for (let i = 0, n = S.enemies.length; i < n; i++) {
-      const e = S.enemies[i]; if (e.dead || e.y + e.r <= 0 || H - e.y > st.range * H + e.r || (b && b.y >= e.y)) continue;
-      const j = Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW))); if (Math.abs(j - slot) === st.lanes + 1) b = e;
+      const e = S.enemies[i]; if (e === g || e.dead || e.y + e.r <= 0 || H - e.y > st.range * H + e.r || Math.abs(Math.max(0, Math.min(LANES - 1, Math.floor(e.x / LW))) - lj) !== 1) continue;
+      const a = tiltTo(e, x), v = beamWorth(x, a, st); if (v > bv && !miss(a, LS.tiD + LS.tiN)) {   // 새로 기울 때는 머물 동안 위험해질 적까지 본다
+        b = e; bv = v; }
     }
-    if (b) to = Math.max(-LS.tiA, Math.min(LS.tiA, Math.atan2(b.x - x, H - b.y)));   // 기지에 다 온 적은 끝까지 기울면 빔의 폭에 든다
+    if (b !== undefined) { g = b; to = g ? tiltTo(g, x) : 0; w.tlN = LS.tiN; }
   }
+  hide(w, 'tlE', g); w.tlA = to;
   const a = w.tl || 0, m = LS.tiS * dt; w.tl = Math.abs(to - a) <= m ? to : a + Math.sign(to - a) * m;
 }
 const tiltOf = (w, st) => (st.tilt && w.tl) || 0;
@@ -4081,10 +4109,10 @@ function brushAuto() {
 }
 
 /* ---------- 드론 (T53c4) ---------- */
-// w.dr = [{x, y, vx, vy, up 떠오른 정도 0(칸에 앉음)~1, tg 표적, g 포신 각, f 마지막으로 쏜 때, n 쏜 발 수, fst 급강하 첫 발, km 자폭 돌진 중}…], w.mn = 격납고의 작은 드론. 저장하지 않는다 (이어하면 칸에서 다시 떠오름)
+// w.dr = [{x, y, vx, vy, up 떠오른 정도 0(칸에 앉음)~1, tg 표적, g 포신 각, f 마지막으로 쏜 때, n 쏜 발 수, dv 급강하의 줄 x (null 아님), km 자폭 돌진 중}…], w.mn = 격납고의 작은 드론, w.dvS 급강하, w.trS 견인 광선. 저장하지 않는다 (이어하면 칸에서 다시 떠오름)
 const DRW = 14, DRY = 40;                 // 전장 가장자리, 기지 앞에서 떨어지는 거리
 const droneIn = (d, t) => within(d.x - t.x, d.y - t.y, DRN.rg + t.r);
-function newDrone(slot, k, n) { return { x: (slot + 0.5) * LW + (k - (n - 1) / 2) * 12, y: H - 16, vx: 0, vy: 0, up: 0, tg: null, g: 0, f: -9, n: k * 2, fst: 0, km: 0, q: null }; }
+function newDrone(slot, k, n) { return { x: (slot + 0.5) * LW + (k - (n - 1) / 2) * 12, y: H - 16, vx: 0, vy: 0, up: 0, tg: null, g: 0, f: -9, n: k * 2, dv: null, km: 0, q: null }; }
 function droneFly(d, gx, gy, v, a, dt) {   // 가속과 감속이 있는 비행 (다가갈수록 느려짐)
   const dx = gx - d.x, dy = gy - d.y, l = Math.hypot(dx, dy) || 1, want = Math.min(v, l * 4);
   let ax = dx / l * want - d.vx, ay = dy / l * want - d.vy; const al = Math.hypot(ax, ay), am = a * dt;
@@ -4107,10 +4135,7 @@ function droneAim(w, wx, st) {
     const d = D[k]; let t = k && st.srd ? D[0].tg : dronePick(d, wx, st) || (k ? D[0].tg : null);
     if (!t && !k && n0) { DTK.length = 0; t = dronePick(d, wx, st); }   // 남은 적이 없으면 같은 적이라도
     if (t && !st.srd) DTK.push(t);
-    if (t !== d.tg) {
-      d.tg = t; d.fst = 0;
-      if (t && st.dive) { const s = t.dvB || (hide(t, 'dvB', new Set()), t.dvB); if (!s.has(d)) { s.add(d); d.fst = 1; } }   // 급강하: 드론마다 처음 노리는 적
-    }
+    d.tg = t;
   }
 }
 function droneStep(w, slot, dt, idle) {
@@ -4122,10 +4147,12 @@ function droneStep(w, slot, dt, idle) {
   if (on) droneAim(w, wx, st);
   const v = st.hvy ? DRN.hvV : st.fln ? DRN.fv : DRN.v, a = st.hvy ? DRN.hvA : st.fln ? DRN.fa : DRN.a, hov = DRN.hov + (st.hvy ? 25 : 0);
   let goal = null;                          // 큰 드론·첫 드론의 볼일 (폭탄, 보급)
-  if (on) goal = droneErrand(w, slot, st, dt);
+  if (on) goal = droneErrand(w, slot, st, dt); else if (w.trS) hide(w, 'trS', null);
+  if (st.dive) swoopStep(w, wx, st, dt, on); else if (w.dvS) swoopEnd(w);
   for (let k = 0; k < n; k++) {
     const d = D[k], t = on && d.tg && !d.tg.dead ? d.tg : null, off = k - (n - 1) / 2;
     d.up = Math.max(0, Math.min(1, d.up + (on ? dt * 4 : Math.hypot(d.x - wx, d.y - H + 16) < 40 ? -dt * 3 : 0)));
+    if (d.dv != null) continue;              // 급강하 중: swoopStep 이 움직인다
     if (!on) { d.km = 0; d.q = null; droneFly(d, wx + off * 12, H - 16, v * 1.2, a * 1.5, dt); continue; }
     if (d.km) {                              // 자폭: 표적에게 돌진. 표적이 없으면 다음 표적이 생길 때까지 떠 있다
       if (t) {
@@ -4136,13 +4163,11 @@ function droneStep(w, slot, dt, idle) {
     }
     let gx = wx + off * 24 + 16 * Math.sin(S.t * 0.9 + k * 1.7), gy = H - 66 - (n > 1 ? 10 * Math.cos(off * 1.3) : 0) + 6 * Math.sin(S.t * 1.7 + k * 2.3), m = t ? 1 : 0.6;   // 노릴 적이 없으면 (사거리 밖에만 있어도) 느긋하게 돌아와 칸 위를 맴돈다
     if (goal && k === 0) { gx = goal[0]; gy = goal[1]; m = goal[2]; }
-    else if (t && d.fst) { gx = t.x + off * 10; gy = Math.min(H - DRY, t.y + t.r + 34); m = DRN.dvV; }
     else if (t && st.srd && n > 1) { const q = S.t * 0.7 + k / n * Math.PI * 2, R = t.r + DRN.srR; gx = t.x + Math.cos(q) * R; gy = t.y + Math.sin(q) * R; }
     else if (t) { let p = 0; for (let j = 0; j < k; j++) if (D[j].tg === t) p++; gx = t.x + (n > 1 ? (p % 2 ? 1 : -1) * (12 + 20 * Math.ceil(p / 2)) : 0); gy = t.y + hov - p * 10; }
     droneFly(d, Math.max(DRW, Math.min(W - DRW, gx)), Math.max(DRW, Math.min(H - DRY, gy)), v * m, a * (m > 1 ? 3 : 1), dt);
     if (d.q && (d.q.t -= dt) <= 0) { const q = d.q; d.q = null; if (t && droneIn(d, t)) droneShot(w, d, q.st); }
   }
-  if (st.trac && on && !ghW(st)) droneTract(D[0], st);
   if (st.hgr) hangarStep(w, slot, st, dt, on); else if (w.mn) hide(w, 'mn', null);
   if (st.vol) volStep(w, slot, st, dt, on); else if (w.vs) hide(w, 'vs', null);
 }
@@ -4151,7 +4176,7 @@ function droneFire(w, slot, st) {
   const D = w.dr; if (!D) return false;
   let c = 0; const gap = Math.min(DRN.gap, st.cd / (D.length + 1));
   for (const d of D) {
-    if (d.km || !d.tg || d.tg.dead || !droneIn(d, d.tg)) continue;
+    if (d.km || d.dv != null || !d.tg || d.tg.dead || !droneIn(d, d.tg)) continue;
     if (!c++) { w.n++; droneShot(w, d, st); } else d.q = { t: (c - 1) * gap, st };
   }
   return c > 0;
@@ -4159,7 +4184,6 @@ function droneFire(w, slot, st) {
 function droneShot(w, d, st) {
   const t = d.tg; let m = st.flm * (st.hvy || 1);
   if (st.srd) { let q = 0; for (const o of w.dr) if (o !== d && o.tg === t && !o.km && droneIn(o, t)) q++; m *= 1 + st.srd * q; }
-  if (d.fst) { d.fst = 0; m *= 1 + st.dive; fx({ k: 'dvs', d: 0.3, x: t.x, y: t.y, r: t.r, x0: d.x, y0: d.y, c: st.color }); }
   const a = Math.atan2(t.x - d.x, d.y - t.y), z = st.hvy ? 15 : 10, x = d.x + Math.sin(a) * z, y = d.y - Math.cos(a) * z, o = { sp: DRN.sp * (st.hvy ? 0.75 : 1), r: st.hvy ? 9 : st.fln ? 4 : 5, dn: st.hvy ? 2 : 1 };
   d.g = a; d.f = S.t; d.n++;
   for (let i = 0; i <= st.shots; i++) {
@@ -4183,7 +4207,7 @@ function droneErrand(w, slot, st, dt) {
   const d = w.dr[0]; if (d.km) return null;
   if (st.spl) {
     w.spT = (w.spT == null ? 2 : w.spT) - dt;
-    if (w.spT <= 0) {
+    if (w.spT <= 0 && !(w.trS && w.trS.ph)) {   // 적을 들고 있는 동안에는 미룬다
       const ok = (j) => j >= 0 && j < LANES && S.slots[j] && !S.slots[j].off, s = w.spS === 1 ? 1 : -1, j = ok(slot + s) ? slot + s : ok(slot - s) ? slot - s : -1;
       if (j >= 0 && S.enemies.some((e) => !e.dead && e.y + e.r > 0)) {
         const gx = (j + 0.5) * LW;
@@ -4192,6 +4216,7 @@ function droneErrand(w, slot, st, dt) {
       } else w.spT = 0.3;
     }
   }
+  if (st.trac) { const g = tractStep(w, (slot + 0.5) * LW, st, dt); if (g) { if (st.bmb && w.bmT > 0) w.bmT -= dt; return g; } } else if (w.trS) hide(w, 'trS', null);
   if (st.bmb) {
     if (w.bmP && (w.bmP.t -= dt) > 0) return [w.bmP.x, w.bmP.y, 1.7];   // 떨어뜨린 뒤 그대로 지나쳐 갔다가 돌아온다
     w.bmT = (w.bmT == null ? 1 : w.bmT) - dt;
@@ -4213,27 +4238,114 @@ function dspTick(p) {
   snd('supply');
 }
 function supM(w) { let a = 0; for (const q of w.sup) if (q.t > S.t) a += q.a; return 1 + a; }
-// 견인 광선: 쏘는 거리 안의 표적과 그 둘레가 느려진다 (d.tb: 화면용)
-function droneTract(d, st) {
-  const t = d.tg; d.tb = 0; if (!t || t.dead || !droneIn(d, t)) return;
-  d.tb = 1;
-  for (const e of S.enemies) if (!e.dead && !e.cr && within(e.x - t.x, e.y - t.y, DRN.tbR + e.r * 0.5)) slowOn(e, st, SX.trac, st.trac * bcc(e), 0.2);
+// 급강하 (T82l, 사용자 2026-12-25): st.dive 초마다 편대가 기지 앞에 나란히 내리꽂았다가 (ph 0) 함께 위로 훑으며 (ph 1) 사거리 안의 적을 저마다 한 발씩 쏜다.
+//   드론들은 사거리의 폭을 똑같이 나눠 맡는다. 훑는 동안 보통 공격은 쉬고, 자폭하러 가는 드론은 빠진다. w.dvS = {ph, t, y 지금 높이, x0, hw 한 대가 맡는 반폭, D 드론들, hs 이미 쏜 적}
+function swoopEnd(w) { for (const d of w.dvS.D) d.dv = null; hide(w, 'dvS', null); }
+function swoopStep(w, wx, st, dt, on) {
+  const v = w.dvS;
+  if (!on) { if (v) swoopEnd(w); return; }
+  if (!v) {
+    w.dvT = (w.dvT == null ? 2 : w.dvT) - dt; if (w.dvT > 0) return;
+    const D = w.dr.filter((d) => !d.km && d.up >= 1), z = st.zone; w.dvT = 0;
+    if (!D.length || !S.enemies.some((e) => inReach(e, wx, st))) return;
+    const x0 = z ? Math.max(0, wx - z.hw) : 0, hw = ((z ? Math.min(W, wx + z.hw) : W) - x0) / D.length / 2;
+    D.sort((p, q) => p.x - q.x).forEach((d, i) => { d.dv = x0 + hw * (2 * i + 1); d.q = null; });
+    hide(w, 'dvS', { ph: 0, t: 0, y: H - DRY, x0, hw, D, hs: new Set() }); w.dvT = st.dive; snd('swoop');
+    return;
+  }
+  w.dvT -= dt; v.t += dt;
+  if (!v.ph) {
+    let far = 0;
+    for (const d of v.D) { const dx = d.dv - d.x, dy = v.y - d.y, l = Math.hypot(dx, dy) || 1, m = Math.min(l, DRN.dvV * dt); d.vx = dx / l * m / dt; d.vy = dy / l * m / dt; d.x += dx / l * m; d.y += dy / l * m; if (l > m) far = 1; }
+    if (far) v.t = 0; else if (v.t >= DRN.dvT) v.ph = 1;
+    return;
+  }
+  v.y -= DRN.dvU * dt;
+  for (const d of v.D) { d.x = d.dv; d.y = v.y; d.vx = 0; d.vy = -DRN.dvU; }
+  for (const e of S.enemies) if (!v.hs.has(e) && e.y >= v.y - DRN.dvG && inReach(e, wx, st)) {
+    v.hs.add(e); const d = v.D[Math.max(0, Math.min(v.D.length - 1, Math.floor((e.x - v.x0) / v.hw / 2)))], a = Math.atan2(e.x - d.x, d.y - e.y); d.g = a; d.f = S.t;
+    hide(bullet(d.x + Math.sin(a) * 10, d.y - Math.cos(a) * 10, a, st.dmg * DRN.dv, st, DRN.dvG + 90, { sp: DRN.sp, r: 5, dn: 1, dvs: 1, pierce: 0, rico: 0, split: 0 }), 'smT', e);
+  }
+  if (v.y <= Math.max(24, H - st.range * H)) swoopEnd(w);
 }
-// 격납고: w.mnT 는 지금 단계가 흐른 시간. 나와 싸움(hgT) → 돌아옴 → 쉼(hgC). 작은 드론은 저마다 다른 적을 쫓는다
+// 견인 광선 (T82l, 사용자 2026-12-25): DRN.tbCd 초마다 사거리 안의 가까운 무리 위로 날아가 (ph 0) 최대 st.trac 마리를 띄워 끌고 올라가며 한 덩어리로 모으고 (ph 1), 놓으면 떨어지며 피해.
+//   밀치기 하나로 친다: 들 때 저마다 끌려갈 거리(덩어리 자리까지 x 보스 절반 x 저항 x 누적 제어 내성)를 정하고, 다 쓰면 거기서 먼저 떨어진다. 들린 적은 걷지 않지만 다른 무기에 그대로 맞는다.
+//   w.trS = {ph, t, x, y 덩어리 자리, y0, y1, L: [e.lf]}, e.lf = {e, left 남은 거리, ox·oy 덩어리 안의 자리, z 들린 높이 0~1 (화면용), f 떨어지기 시작한 뒤 초 (-1 아직), ab 납치, t 마지막으로 붙든 때}.
+//   저장하지 않는다 (이어하면 그 자리에서 다시 걷는다). 무기가 꺼지거나 바뀌면 e.lf.t 가 멈춰 바로 풀린다
+let ABD = false;
+const lifted = (e) => !!e.lf && S.t - e.lf.t < 0.05;
+const liftOk = (e, wx, st) => !e.cr && !e.orb && !lifted(e) && !(e.kkM && !e.kkM.done) && inReach(e, wx, st) && ccMul(e) >= DRN.tbM;
+function tractAim(wx, st) {   // 많이 모인 곳, 기지에 가까울수록 더
+  const E = S.enemies.filter((e) => liftOk(e, wx, st)); let best = null, bv = 0;
+  for (const c of E) { let n = 0; for (const e of E) if (within(e.x - c.x, e.y - c.y, DRN.tbR + e.r * 0.5)) n++; const v = Math.min(n, st.trac) * (0.5 + c.y / H); if (v > bv) { bv = v; best = c; } }
+  return best && E.filter((e) => within(e.x - best.x, e.y - best.y, DRN.tbR + e.r * 0.5));
+}
+function tractStep(w, wx, st, dt) {
+  const d = w.dr[0]; let s = w.trS; w.trT = (w.trT == null ? 2 : w.trT) - dt;
+  if (ghW(st)) { if (s) hide(w, 'trS', null); return null; }
+  const top = (y) => Math.max(DRW, y - DRN.tbH);
+  if (!s || !s.ph) {
+    if (w.trT > 0) return null;
+    if (st.spl && w.spT <= 0) return null;   // 보급을 나르는 중
+    const L = tractAim(wx, st); if (!L) { w.trT = 0.2; if (s) hide(w, 'trS', null); return null; }
+    if (!s) hide(w, 'trS', s = { ph: 0, t: 0, L: [] });
+    capPick(L, st.trac); s.x = 0; s.y = 0; for (const e of L) { s.x += e.x / L.length; s.y += e.y / L.length; }
+    if (!within(s.x - d.x, top(s.y) - d.y, 30)) return [s.x, s.y - DRN.tbH, 2];
+    s.ph = 1; s.t = 0; s.y0 = s.y; s.y1 = Math.min(s.y, Math.max(DRN.tbY, s.y - DRN.tbL)); w.trT = DRN.tbCd;
+    s.L = L.map((e, i) => {
+      const a = i * 2.4, q = i ? 24 * Math.sqrt(Math.min(1, i / 5)) : 0, m = { e, ox: Math.cos(a) * q, oy: Math.sin(a) * q, z: 0, f: -1, ab: 0, t: S.t };
+      m.left = Math.max(0, e.y - s.y1 - m.oy) * bcc(e) * chRes() * ccMul(e); hide(e, 'lf', m); return m;
+    });
+    snd('tract');
+  }
+  s.t += dt; const u = Math.min(1, s.t / DRN.tbT), end = u >= 1; s.y = s.y0 + (s.y1 - s.y0) * u * u * (3 - 2 * u);
+  if (st.hgr && !s.ab && s.t >= DRN.tbT - DRN.hgS) {   // 납치: 작은 적만 (대형·정예·보스 제외), 기지에 가까웠던 적부터
+    s.ab = 1; let n = 0; for (const m of s.L) if (n < DRN.hgA && m.f < 0 && !m.e.dead && !m.e.boss && !m.e.elite && m.e.type !== 'heavy') { m.ab = 1; n++; }
+  }
+  const land = [];
+  for (const m of s.L) {
+    const e = m.e; if (e.dead || (e.kkM && !e.kkM.done)) { m.x = 1; continue; }
+    m.t = S.t;
+    if (m.f >= 0) { m.f += dt; m.z = Math.max(0, m.z - dt / DRN.tbF); if (m.f >= DRN.tbF) { m.x = 1; m.t = -9; land.push(e); } continue; }
+    m.z = Math.min(1, m.z + dt * 4);
+    if (m.ab) {
+      const k = Math.min(1, dt / Math.max(dt, DRN.tbT - s.t + dt)); e.x += (d.x - e.x) * k; e.y += (d.y - e.y) * k;
+      if (end) { m.x = 1; w.mnX = Math.min(DRN.hgX, (w.mnX || 0) + 1); ABD = true; credit(st, e.hp, e); e.hp = 0; kill(e, st); ABD = false; }
+      continue;
+    }
+    const mv = Math.min(Math.max(0, e.y - s.y - m.oy), m.left, 420 * dt); e.x += (s.x + m.ox - e.x) * Math.min(1, dt * 6) * bcc(e);
+    if (mv > 0) { ccNow(e); hide(e, 'cc', e.cc + mv / Math.max(1, (e.speed || 0) * H)); e.y -= mv; m.left -= mv; }
+    if (end || m.left <= 1e-6) m.f = 0;
+  }
+  if (land.length) {
+    let x = 0, y = 0; for (const e of land) { x += e.x / land.length; y += e.y / land.length; }
+    fx({ k: 'tbx', d: 0.4, x, y, n: land.length, c: st.color, sd: rnd() }); snd('boom');
+    for (const e of land) hit(e, st.dmg * DRN.tb, st, true);
+  }
+  s.L = s.L.filter((m) => !m.x);
+  if (!s.L.length) { hide(w, 'trS', null); return null; }
+  return [s.x, s.y - DRN.tbH, 2.4];
+}
+// 격납고: 납치한 수 w.mnX 만큼 다음 출격에만 작은 드론이 더 나온다 (w.mnB 이번 출격에 더 나온 수). w.mnT 는 지금 단계가 흐른 시간. 나와 싸움(hgT) → 돌아옴 → 쉼(hgC). 작은 드론은 저마다 다른 적을 쫓는다
 function hangarStep(w, slot, st, dt, on) {
   const d = w.dr[0], wx = (slot + 0.5) * LW;
   if (!w.mn) hide(w, 'mn', []);
   const M = w.mn;
-  while (M.length < DRN.hgN) M.push({ x: d.x, y: d.y, vx: 0, vy: 0, in: 1, tg: null, g: 0, f: -9, cd: 0, out: 0 });
   w.mnT = on ? (w.mnT || 0) + dt : 0;
   if (w.mnT > DRN.hgC + DRN.hgT) w.mnT = 0;
   const go = on && w.mnT > DRN.hgC && d.tg && !d.tg.dead;
+  if (M.every((m) => m.in)) {               // 모두 들어와 있을 때만 수를 바꾼다: 나갈 때 납치한 만큼 더, 돌아온 뒤에는 원래대로
+    if (go && w.mnX > 0) { hide(w, 'mnB', w.mnX); w.mnX = 0; } else if (!(w.mnT > DRN.hgC)) hide(w, 'mnB', 0);
+    M.length = Math.min(M.length, DRN.hgN + (w.mnB || 0));
+  }
+  const nM = DRN.hgN + (w.mnB || 0);
+  while (M.length < nM) M.push({ x: d.x, y: d.y, vx: 0, vy: 0, in: 1, tg: null, g: 0, f: -9, cd: 0, out: 0 });
   DTK.length = 0; if (d.tg) DTK.push(d.tg);
   for (let k = 0; k < M.length; k++) {
     const m = M[k];
     if (m.in) {
       m.x = d.x; m.y = d.y;
-      if (go && w.mnT > DRN.hgC + k * 0.18) { m.in = 0; const a = (k - (DRN.hgN - 1) / 2) * 1.1 - Math.PI / 2; m.vx = Math.cos(a) * 260; m.vy = Math.sin(a) * 260; m.cd = 0.25 + k * 0.08; m.out = S.t; }
+      if (go && w.mnT > DRN.hgC + k * 0.18) { m.in = 0; const a = (k - (nM - 1) / 2) * 3.3 / nM - Math.PI / 2; m.vx = Math.cos(a) * 260; m.vy = Math.sin(a) * 260; m.cd = 0.25 + k * 0.08; m.out = S.t; }
       continue;
     }
     if (!on || w.mnT <= DRN.hgC) {           // 돌아가 큰 드론에 들어간다
@@ -4488,6 +4600,12 @@ function floodTick(p, dt) {
     pushE(e, CLD.flK, CLD.flV);
   }
   p.t = p.y < -30 ? 0 : 99;
+}
+// 수호 거상 (T84b): 전장의 모든 적을 맨 위로 (보스는 절반, 저항 도전이면 다시 절반). 누적 제어 내성은 안 보고 안 쌓는다. 웨이브마다 한 번 (S.giN 은 waveGo 가 지운다)
+function giantWake() {
+  S.giN = 1;
+  for (const e of S.enemies) if (!e.dead && !e.cr && e.y > 0) { e.pyD = Math.max(0, e.y + e.r * 0.5) * bcc(e) * chRes(); e.pyV = BUILDS.giant.v; }
+  fx({ k: 'giant', d: 0.9 }); snd('giant');
 }
 // 되돌려 보내기 (어긋나기·홍수): 순간 이동이 아니라 step 의 적 이동에서 e.pyD 만큼 빠르기 v 로. 내성은 밀치기와 같게
 function pushE(e, k, v) { const d = k * bcc(e) * chRes() * ccMul(e); hide(e, 'cc', e.cc + d / Math.max(1, e.speed * H)); e.pyD = d; e.pyV = v; }
@@ -5212,7 +5330,7 @@ function blobStep(dt) {
 }
 // 왕수 (액티브, T82k 사용자 2026-12-25): 난도질처럼 S.br 로 기다리다(ws: 1) 터치한 곳에 병을 던져 땅에 구덩이를 판다. 직접 피해는 없다
 //   지나가던 적이 AC.wsN 마리까지 빠져 AC.wsH 초 동안 못 나오고(보스 절반, 누적 제어 내성) 그동안 부식이 끝까지 쌓인다. 차 있으면 나머지는 위로 지나간다. 같은 적은 한 구덩이에 한 번만. 무기마다 하나
-const pitFly = (e) => !!(e.kkM && !e.kkM.done || e.pyD > 0 || e.agM && S.agM && S.agM.indexOf(e.agM) >= 0);   // 떠 있거나 날아가는 적: 걷어차기, 어긋나기·홍수, 반중력
+const pitFly = (e) => !!(lifted(e) || e.kkM && !e.kkM.done || e.pyD > 0 || e.agM && S.agM && S.agM.indexOf(e.agM) >= 0);   // 떠 있거나 날아가는 적: 견인 광선, 걷어차기, 어긋나기·홍수, 반중력
 const pitOk = (e) => !e.dead && !e.cr && e.y + e.r > 0 && !(e.pitT > 0) && !pitFly(e);
 function wsReady(k) { return actIdle(k) && !!stats(S.slots[k]).ws && !(S.slots[k].wsT > 0); }
 function wsGo(k) { if (!wsReady(k)) return false; hide(S, 'br', { w: S.slots[k], t: 0, ws: 1 }); snd('brush'); return true; }
@@ -6443,6 +6561,7 @@ function step(dt) {
   }
 
   if (S.fa) faStep(dt);                      // 허수아비·돌 아군 (T68e)
+  let colo = false;                          // 수호 거상 (T84b): 이번 걸음에 깨어나나
   // 적 이동
   for (let i = 0, n = S.enemies.length; i < n; i++) {
     const e = S.enemies[i]; if (e.dead) continue;
@@ -6460,6 +6579,7 @@ function step(dt) {
     if (e.cr) { if (!idle && (e.cr.t -= dt) <= 0) { e.dead = true; fx({ k: 'crfade', d: 0.6, x: e.x, y: e.y, r: e.r, id: e.cr.id }); } continue; }   // 보급 상자: 움직이지 않고, 시간이 다 되면 사라진다 (보상 없음)
     if (e.pitT > 0 && pitHold(e, dt)) continue;   // 왕수의 구덩이에 빠져 있음 (T82k)
     if (e.kkM && !e.kkM.done) continue;       // 걷어차여 날아가는 중 (T82)
+    if (lifted(e)) continue;                  // 견인 광선에 들려 있음 (T82l)
     if (e.pyD > 0) { const mv = Math.min(e.pyD, Math.max(60, (e.pyV || 560) * Math.min(1, e.pyD / 60)) * dt); e.pyD -= mv; e.y = Math.max(-e.r, e.y - mv); continue; }   // 어긋나기 (칼)·홍수 (구름): 밀려나는 중
     if (e.stunT > 0) { stunTick(e, dt); continue; }
     if (e.orb && orbStep(e, dt)) continue;    // 소환체의 회전 대형
@@ -6479,6 +6599,7 @@ function step(dt) {
       const dmg = Math.round(guardLeak(e, e.leak * BAL.leakMul(tD()) * (1 - bs.shield) * (1 - bs.dmgRed) * (hasPact('blood') ? PACT.bloodDmg : 1)) * 10) / 10;   // guardLeak: 펄스 완충막·방호막
       if (!(dmg > 0)) continue;              // 방호막이 다 받음
       if (!(S.cheat && S.cheat.god)) S.hp = S.tut ? Math.max(1, S.hp - dmg) : S.hp - dmg;   // 테스트: 기지 무적. 튜토리얼: 1 아래로 안 내려감
+      if (bs.colo && !S.giN && S.hp > 0 && S.hp < S.maxHp * BUILDS.giant.at) colo = true;
       if (bs.alarm) S.alT = S.t + ALARM.t;   // 반격 경보 (T33m)
       if (S.prep) S.lkW = S.wt;               // 배속 알려 주기: 기지가 맞은 때 (무적이어도 맞은 것으로 친다)
       const d0 = S.wr ? S.wr.d : 0;
@@ -6500,6 +6621,8 @@ function step(dt) {
       }
     }
   }
+
+  if (colo) giantWake();
 
   // 정리
   if (S.enemies.some(e => e.dead)) S.enemies = S.enemies.filter(e => !e.dead);
@@ -6871,6 +6994,7 @@ function waveGo() {
     if (S.mag) magFix(); if (S.mag) magPut(b);   // 말굽자석 (T68f)
     if (bstats().align) boardAlign(b);   // 조율의 종탑 (T84, 예전 정렬 장치): 가장 잘 이어진 배치로
   }
+  S.giN = 0;   // 수호 거상: 웨이브마다 한 번
   S.blR = 0; for (const w of S.slots) if (w) w.blN = 0;   // 종탑의 종은 웨이브마다 처음부터
   S.wallN = bstats().wall;   // 철벽 문장: 이번 웨이브에 막을 수
   for (const w of S.slots) if (w) { w.chg = 0; w.qT = 0; w.qSig = null; w.prV = 0; w.prT = 0; w.rp = 0; w.gdF = 1; w.gdB = 0; w.pyN = 0; if (S.agM) S.agM.length = 0; if (S.kkL) { for (const m of S.kkL) m.done = 1; S.kkL.length = 0; } if (w.cb || w.cbT) { w.cb = 0; w.cbT = 0; dirty(w); } }   // 방호막은 웨이브마다 다시 가득   // 충전 코일·순발 회로·사신의 서약은 웨이브마다 처음부터
@@ -7163,9 +7287,11 @@ const test = { pfAdd,
     return true;
   },
   // 기지 증축 뽑기 (T84)
-  baseBld() {
+  // top: 100강 큰 건물 (이미 있으면 헐고 다시 고른다)
+  baseBld(top) {
     if (!testIdle()) return false;
-    S.pendingAug = rollBuild(CFG.maxLv); return !!S.pendingAug;
+    if (top) { for (const id of GRAND_IDS) delete S.base.bld[id]; bdirty(); }
+    S.pendingAug = rollBuild(top ? CFG.maxLv : CFG.maxLv - BLD_EVERY); return !!S.pendingAug;
   },
   // 기지 증강 뽑기: 기지에 90강(전설 확정) 기준 선택지를 띄운다
   baseAug() {
@@ -7284,8 +7410,8 @@ const Core = {
   LANES, LW, W, GRADES, CFG, BAL, WEAPONS, WEAPON_IDS, PULSE_FOC, CORR, PARTS, AUGS, AUG_POOL, ENEMIES,
   get S() { return S; }, get H() { return H; },
   newGame, setState, setH, step, stats, dirty, ANT, ANT_IDS, antBuy, fateSee, twinWhy, twinAts, jarLv, jarOne, thingTx, catEv, waveSpawn, spawnBoss, crateOpen, MERCH, BARTER, SMITH, smithWhy, smithTargets, smithKinds, smithDo, smithPick, smithFlush, smGamblePool, smPartOpts, FORM_RT, mcKey, mcCnt, mcUnit, barterVal, mcGoodItem, mcNo, barterTrade, BLACK, blackIds, blackMul, blackPrice, blackVal, blackBuy, blackSell, flLeft, flawBreak, shopMul, SHOP, BOX_W, BOXES, boxMax, shopRoll, shopNo, shopBan, shopPrice, shopRrCost, shopBlock, shopBuy, shopBuyN, shopMax, shopReroll, stockOut, shopHold, shopItem, boardAlign, ALIGN, ALARM, discard, moveInv, equipWeapon, unequipWeapon, swapSlots, isLocked, get WARN_T() { return WARN_T; }, get AB_WARN() { return AB_WARN; }, get SCALE_T() { return SCALE_T; },
-  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, AC, corrCap, wsReady, wsAt, wsPick, pitOk, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
-  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, BUILDS, BUILD_IDS, BLD_EVERY, BELL, bldDesc, bldF, rollBuild, armsAt, armsOn, armsFix, bellRing, turX, shopN, baseAugLv, goldCount, meltCount, freeSlot,
+  attachPart, replacePart, putPart, partDup, meltPart, meltValue, meltAll, meltSafe, meltable, meltPick, craftPart, craftPick, detachPart, volPos, volTarget, lifted, pfMax, sprayState, SPRAY_ON, SPRAY_RL, BL, PF_N, CAP_M, beamStop, tiltOf, odOn, LS, PL, CAP_NONE, CLD, cloudR, cloudIn, cloudG, scudR, FLD_R, ARC_MAX, RL, BOSS_PCT, critP, TWIN_GAP, MARK_MAX, AC, corrCap, wsReady, wsAt, wsPick, pitOk, nkReady, nukeAim, agReady, agIn, BLD, brReady, brushCut, brushEnd, brushTrim, brushTool, hackReady, hackAt, hackPick, brushAuto, twM, actReady, actList, isAct, actName, act, BIG_CAP, SLUG_N, SG, BALL_EV, LOOP_N, MT, NUKE_R0, SLUG_KN, TS, get CORR_K() { return CORR.k; }, get CORR_MAX() { return CORR.max; }, DRN, supM,
+  bstats, bdirty, hit, offerPact, basePut, baseDetach, upgradeBase, goalInfo, bossDrop, bestDps, BASE_PART_IDS, WEAPON_PART_IDS, SP_IDS, SP_LEGEND, partTag, COIL, QUICK, CLUTCH, ROAM, CRYST, SMAG, BUGLE, RESO, resoN, clutch, clutchReady, upgrade, upgradeInfo, chooseAug, skipAug, BUILDS, BUILD_IDS, GRAND_IDS, giantWake, BLD_EVERY, BELL, bldDesc, bldF, rollBuild, armsAt, armsOn, armsFix, bellRing, turX, shopN, baseAugLv, goldCount, meltCount, freeSlot,
   partDesc, augDesc, newWeapon, seed,
   SKILLS, canEvolve, evolve, skillUp, skillInfo, skillPoints, skillRank, skillText, skLine, skLines, skAltTaken, skLeft, skEarn, SK_TOTAL, formOf, TREE, SN, LINE, evoLose, SWAP, canSwap, swapWeapon, swapCost,
   laserAim, WAVES, WAVE_IDS, waveK, BOSS_IDS, get CHG_WARN() { return CHG_WARN; }, JUMBLE, STONE, SLAB_N, RUST, SEAL, GHOST, GIANT, BOSS_HPP, SPLIT, SUMN, SHLD, CHASE, chaseTo, rustTo, cyTo, shTop, jwHas, rustAt, rustWarnAt, sealAt, ghostAt, ghostWarnAt, ELITE_HP, GOLD, useTicket, ITEMS, ITEM, SAFE_POOL, CARD_POOL, WANTED, bossPart, mkItem, itemBlock, useItem, pouchMax, promoteInfo, promote, chalScaleNext, waveGold, CRATE, dropCrate,
