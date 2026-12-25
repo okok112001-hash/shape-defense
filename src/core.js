@@ -3451,7 +3451,7 @@ function shellBlast(s) {
     if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;
     fx({ k: 'nuke', d: 1.5, x: s.tx, y: s.ty, r: R, s2: 0, c: st.color, tn: 1 }); snd('nuke');
   }
-  else fx({ k: 'crater', d: 1.0, x: s.tx, y: s.ty, r: R * 0.75, c: st.color });   // 잠깐 남는 탄흔
+  else { fx({ k: 'crater', d: 1.0, x: s.tx, y: s.ty, r: R * 0.75, c: st.color, bo: s.bo }); if (s.bo) snd('erupt'); }   // 잠깐 남는 탄흔 (bo: 지연 신관은 화면이 솟구치는 땅으로 그린다)
   bigFrom(null);
   if (st.ck) crackGo(s);   // 균열탄 (T33i)
   for (let k = 0; k < st.shrap; k++) {
@@ -3483,10 +3483,10 @@ function dudTick(p, dt) {
 function nukeBlast(s, R, n0) {
   const st = s.st;
   if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;
-  snd('nuke');
+  snd(s.cm >= 0.5 ? 'nukex' : 'nuke');
   if (st.dud) dudFire(st.w, s.tx, s.ty);
-  fx({ k: 'nuke', d: 3.2, x: s.tx, y: s.ty, r: R, s2: st.nShock ? R * 2 : 0, c: st.color });
-  fx({ k: 'quake', d: 0.3 });
+  fx({ k: 'nuke', d: 3.2, x: s.tx, y: s.ty, r: R, s2: st.nShock ? R * 2 : 0, c: st.color, cm: s.cm || 0 });   // cm: 임계 질량이 쌓인 정도 (그림)
+  fx({ k: 'quake', d: 0.3 + 0.4 * (s.cm || 0), a: 1 + 1.2 * (s.cm || 0) });
   if (st.fo) S.pools.push({ kind: 'fall', x: s.tx, y: s.ty, r: R * MT.foR, dps: st.dmg * st.fo, t: MT.foT, T: MT.foT, big: 1, st, c: st.color, sd: rnd() });   // 낙진 (T33i)
   if (!st.nShock) return;
   const list = [];                            // 충격파: 폭발 범위 밖, 2배 안의 적 (최대 타격 수까지)
@@ -3558,10 +3558,11 @@ function crackAdd(s, br, o) {
 //   가른 자리는 균열과 같은 것이라 이어진 금이 듣는다 (여진은 터진 자리의 균열만). p.bore: 터질 포탄
 function boreGo(s) {
   const st = s.st, cx = (Math.max(0, Math.min(LANES - 1, Math.floor(s.tx / LW))) + 0.5) * LW, n = Math.floor((s.ty - Math.max(24, s.ty - MT.dlL)) / CK_SEG), o = [1, s.tx, s.ty, 0];
-  const end = Object.assign({}, s, { dmg: s.dmg * MT.dlM, R: st.blast * MT.dlR });
+  const end = Object.assign({}, s, { dmg: s.dmg * MT.dlM, R: st.blast * MT.dlR, bo: 1 });
   if (n < 1) { shellBlast(end); return; }     // 전장 맨 위: 갈 곳이 없으면 바로 터진다
   for (let i = 1; i <= n; i++) o.push(s.tx + (cx - s.tx) * Math.min(1, i * CK_SEG / 90) + (rnd() - 0.5) * 6, s.ty - i * CK_SEG, i * CK_SEG);
   end.tx = o[o.length - 3]; end.ty = o[o.length - 2];
+  snd('dig');
   crackAdd(s, [o], { v: MT.dlV, hw: MT.dlW, hd: s.dmg * MT.dlG, aw: -1, bore: end });
 }
 function boreEnd(p) {                              // 여기서 터질 때인가
@@ -3590,7 +3591,7 @@ function crackLink(p) {
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && G.some((q) => crackIn(q, e, q.D + 1))) list.push(e); }
   for (const q of G) { q.le = q.leT = 0.55; q.leN = (q.leN || 0) + 1; }
   if (list.length) { if (st.cap < CAP_NONE) capPick(list, st.cap * MT.lkN); const g = grpM(st, list.length); for (const e of list.slice()) hit(e, p.dmg * st.lk * g, st, true); }
-  snd('boom');
+  snd('ckjoin');
 }
 function crackIn(p, e, dm) {                       // 적이 지금까지 뻗은 금(거리 dm 까지)에 닿는가
   const r = (p.hw || MT.ckW) + e.r * 0.5, r2 = r * r;
