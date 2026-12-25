@@ -140,6 +140,7 @@ const meltSet = new Set();   // 용해로 모드에서 고른 인벤토리 칸 (
 let augSel = -1, augRep = -1, augSkip = false, augIntro = false;   // 증강 비교 창: 고른 선택지, 교체할 칸, 건너뛰기 확인, 처음 뜨는 연출
 let lastUp = null;             // 무기 창 안의 강화 결과 표시
 let augAn = 0;                // 증강이 홈에 들어가고 빠지는 연출을 시작한 때 (T58)
+let bldOpen = false;           // 대장간 기지 탭의 건물 목록이 펼쳐짐 (T84)
 let augOpen = false;           // 대장간 카드의 증강 목록이 펼쳐짐 (T16d)
 let shopUI = false;                       // 상점 창 (T53b2)
 let boxRes = null, boxSel = 0, boxBack = null;   // 금고 여러 개를 연 결과 창 { id, got, 금고는 k·at 도 (useItemAt) }, 설명을 보는 것, 결과 창에서 용해로로 갔을 때 돌아올 결과 (boxRet)
@@ -351,6 +352,7 @@ const Snd = (function () {
     hrun: [200, () => tone('triangle', 784, 1175, 0.09, 0.05)],       // 꾹 누르기: 빛이 가득 차 반복이 시작됨 (T14c)
     hok: [70, () => seq('triangle', [659, 880], 0.06, 0.07, 0.035)],
     hfail: [90, () => tone('triangle', 247, 196, 0.05, 0.03)],
+    bell: [900, () => { for (const [f, v, d] of [[523, 0.10, 2.2], [1046, 0.05, 1.5], [1254, 0.035, 1.1], [1568, 0.022, 0.8]]) tone('sine', f, f, d, v); hiss(0.03, 0.05, 3200, 1, 'bandpass'); }],   // 종탑의 종 (T84)
     aug: [200, () => seq('sine', [523, 659, 784, 1047], 0.5, 0.08, 0.05)],
     hero: [200, () => seq('triangle', [880, 1175, 1568], 0.16, 0.08, 0.05)],   // 영웅 파츠가 나옴: 전설 차임보다 한 단계 낮게
     legend: [300, () => { seq('triangle', [1047, 1319, 1568, 2093], 0.2, 0.09, 0.055); seq('sine', [2093, 2637], 0.3, 0.05, 0.14); }],
@@ -699,7 +701,6 @@ Object.assign(PICON, {
 // T33m-그림: 기지 증강에서 옮긴 파츠 6종과 새 기지 파츠 3종 (방패 테 안에 작게 들어가므로 굵고 단순하게)
 const PBOMB = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path ${SPF} d="M0 6.500C-2.600 6.500-3.600 3-3.600 0S-2.200-4.500 0-4.500 3.600-3 3.600 0 2.600 6.500 0 6.500z"/><path d="M-1.600-4.200-3.300-7.600H3.300L1.600-4.200M0-4.500v-3.100"/></g>`;   // 꼬리 날개 달린 폭탄 (코가 아래)
 Object.assign(PICON, {
-  bturret: `<path ${SPF} d="M3 22v-4.500h18V22z"/><path d="M6.500 17.500a5.500 5.500 0 0 1 11 0z" ${SPF}/><path d="M12 12V3.800" stroke-width="3"/><path d="M10 3.300h4" stroke-width="2.200"/><path d="M8 20h.01M12 20h.01M16 20h.01" stroke-width="2.400"/>`,   // 성벽 위의 둥근 포탑과 포신
   bshock: `<path ${SPF} d="M2 22v-4h20v4z"/><path d="M4 14.500q8-6.500 16 0"/><path d="M7.200 10.300q4.800-3.800 9.600 0" stroke-opacity=".55"/><path d="M12 1.300l2.700 4.500H9.300z" ${FILL}/>`,   // 벽에서 위로 퍼지는 충격 물결과 튕겨 나가는 적
   bfence: `<path d="M4 3.500v18M20 3.500v18" stroke-width="2.400"/><path d="M4 8h16M4 16h16" stroke-opacity=".6"/><path d="M13.500 4.500 9 12h5.500L10 19.500" stroke-width="2.200"/>`,   // 말뚝 둘 사이 전깃줄과 번개
   bfreeze: `<path d="M6.300 6.500a9 9 0 0 0 0 11M17.700 6.500a9 9 0 0 1 0 11"/><path d="M3.600 4a13 13 0 0 0 0 16M20.400 4a13 13 0 0 1 0 16" stroke-opacity=".45"/><path d="M12 6.500v11M7.240 9.250l9.520 5.500M7.240 14.750l9.520-5.500" stroke-width="2"/>`,   // 눈 결정과 양옆으로 퍼지는 물결 두 겹
@@ -2151,12 +2152,12 @@ function bmHtml() {
   const cells = [fwCell('hp', '최대 체력', fmtInt(bs.maxHp)), fwCell('red', '받는 피해', red > 0 ? '−' + Math.round(red * 100) + '<i>%</i>' : '0<i>%</i>')];   // 회복·강화 성공은 있을 때만
   if (bs.regenPct) cells.push(fwCell('regen', '초당 회복', +(bs.regenPct * 100).toFixed(2) + '<i>%</i>'));
   if (bs.luck) cells.push(fwCell('luck', '강화 성공', '+' + +(bs.luck * 100).toFixed(1) + '<i>%p</i>'));
-  return `<div class="modal wm fg bm">${fgHead(forgeRoom(archHtml(litOf(b.lv)), RACK2 + PLINTH + CASTLE), sceneName('기지', '+' + b.lv), fwAugBtn(b.augs), '#7af0c1')}
+  return `<div class="modal wm fg bm">${fgHead(forgeRoom(archHtml(litOf(b.lv)), RACK2 + PLINTH + CASTLE), sceneName('기지', '+' + b.lv), fwAugBtn(b.augs) + fwBldBtn(), '#7af0c1')}
     <div class="fg-card fw" style="--wc:var(--ok)">
       ${fgParts(b.parts, null)}
       ${fwTable(cells, [fwRec('체력', `${Math.ceil(S.hp)}<i>/${S.maxHp}</i>`), fwRec('처치', fmtInt(b.kills || 0)), fwRec('준 피해', fmt(b.dealt || 0))])}
       <p class="fg-note">기지 파츠의 효과는 모든 무기와 기지에 적용됩니다.</p>
-      ${fwAugPop(b.augs)}
+      ${fwAugPop(b.augs)}${fwBldPop()}
       <div class="wm-info" id="wmInfo">${wInfoHtml()}</div>
     </div>
     ${fgUp(b, 'bup')}</div>`;
@@ -2903,11 +2904,11 @@ function ptPut(i) {                           // 고른 칸에 넣는다 (차 �
 const EMB_TILT = 8;
 let embA = 0;   // 직전에 그린 기울기: 다시 그릴 때 이 값에서 새 값으로 부드럽게 넘어간다
 function scaleEmblem(n, sel) {
-  const gold = '#c9a55c', cx = 181, xs = n === 1 ? [181] : [88, 274];
-  const a = n === 2 && sel >= 0 ? (sel === 0 ? -EMB_TILT : EMB_TILT) : 0, from = embA; embA = a;
+  const gold = '#c9a55c', cx = 181, xs = n === 1 ? [181] : n === 3 ? [62, 181, 300] : [88, 274], L = xs.length - 1;   // 셋: 천칭 신전 (T84)
+  const a = n > 1 && sel >= 0 ? (sel === 0 ? -EMB_TILT : sel === L ? EMB_TILT : 0) : 0, from = embA; embA = a;
   const rot = (deg) => `transform:rotate(${deg}deg)`;
   const pan = (x) => `<g class="pan" transform="translate(${x} 20)"><g data-to="${rot(-a)}" style="${rot(-from)}"><path d="M0 0L-28 52M0 0L28 52" /><path d="M-36 52Q0 62 36 52" stroke-width="1.6"/></g></g>`;
-  const beam = n === 2 ? `<path d="M${xs[0]} 20H${xs[1]}"/><circle cx="${xs[0]}" cy="20" r="2.6" fill="${gold}"/><circle cx="${xs[1]}" cy="20" r="2.6" fill="${gold}"/>` : '';
+  const beam = n > 1 ? `<path d="M${xs[0]} 20H${xs[L]}"/><circle cx="${xs[0]}" cy="20" r="2.6" fill="${gold}"/><circle cx="${xs[L]}" cy="20" r="2.6" fill="${gold}"/>` : '';
   return `<svg class="pv-emb" viewBox="0 0 362 92" width="100%" height="86" fill="none" stroke="${gold}" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
     <path d="M${cx} 20V8M${cx - 8} 8h16" /><circle cx="${cx}" cy="5" r="3.2" fill="${gold}" stroke="none"/>
     <g class="beam" data-to="${rot(a)}" style="transform-origin:${cx}px 20px;${rot(from)}">${beam}${xs.map(pan).join('')}${n === 1 ? `<path d="M${cx - 16} 20h32"/>` : ''}</g></svg>`;
@@ -2938,7 +2939,7 @@ function pactHtml() {
       <div class="pv-acts"><button type="button" class="pv-ok" data-act="pactSkipOk">거절한다</button><button type="button" class="pv-no" data-act="pactBack">돌아간다</button></div></div></div>`;
   }
   const ok = pactSel >= 0;
-  return `<div class="pv${intro}"><div class="pv-top">${scaleEmblem(pp.length, pactSel)}</div>
+  return `<div class="pv${intro}${pp.length > 2 ? ' t3' : ''}"><div class="pv-top">${scaleEmblem(pp.length, pactSel)}</div>
     <h2 class="pv-title">천칭의 거래</h2><p class="pv-sub pv-quote">‘${pactLine}’</p>
     <div class="pv-cards n${pp.length}">${pp.map((id, i) => pactCard(id, i, i === pactSel, ok && i !== pactSel)).join('')}</div>
     <p class="pv-note">한번 맺은 거래는 게임이 끝날 때까지 이어진다</p>
@@ -2989,7 +2990,7 @@ const AGI = {   // 증강 그림: 옮겨 온 파츠 그림(PICON)을 쓰고, 없
   align: `<rect x="8.700" y="1.800" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="9" width="6.600" height="6" rx="1.200" ${FILL}/><rect x="8.700" y="16.200" width="6.600" height="6" rx="1.200" ${FILL}/><path d="M2 5h3.500M2 12h3.500M2 19h3.500M18.500 5H22M18.500 12H22M18.500 19H22"/>`,
 };
 const AGK = { a_dmg: 'dmg', a_rate: 'rate', a_crit: 'crit', a_critd: 'critd', a_mob: 'mob', a_boss: 'boss', a_close: 'close', a_exec: 'exec', a_first: 'first', a_far: 'far', a_gold: 'gold', a_range: 'range', a_third: 'third', a_dbl: 'dbl', a_bal: 'bal',
-  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag', h_draft: 'plan', h_melt: 'gauge', h_align: 'align' };
+  h_armor: 'armor', h_shield: 'shield', h_repair: 'heal', h_supply: 'depot', h_drill: 'hammer', h_save: 'save', h_command: 'command', h_radar: 'radar', h_rate: 'rate', h_gen: 'tag' };
 const augPic = (id) => { const k = AGK[id]; return AGI[k] || (k === 'gauge' ? FXI.gauge : PICON[k]) || PICON.dmg; };
 const GEMH = 'M12 1.800L20.800 6.900V17.100L12 22.200L3.200 17.100V6.900Z';
 function augGem(a, n) {   // 증강 그림: 육각 틀(증강 문장 augEmblem 과 같은 모양)에 기호. 무기 아이콘처럼 또렷한 선 + 옅은 면, 색은 등급(CSS .gem). a 가 없으면 빈 칸
@@ -2998,6 +2999,48 @@ function augGem(a, n) {   // 증강 그림: 육각 틀(증강 문장 augEmblem �
   return svg(`<path d="${GEMH}" fill="var(--gb)"/><path d="${GEMH}" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.500"/><g transform="translate(5.520 5.520) scale(.54)" stroke="currentColor" stroke-width="2.300">${augPic(a.id)}</g>`);
 }
 const augName = (a) => C.AUGS[a.id].name;
+/* 기지 증축 (T84): 카드 셋에서 고르기(bldPickHtml, 증강 고르기와 같은 틀) → 짓기(bldSetHtml). 병기창이면 짓기 창에서 무기를 고른다 (augRep = 무기 칸).
+   건물 그림은 24칸 선 그림. 기지 띠와 성벽에 보이는 그림은 T84-그림 */
+const BLP = {
+  bell: `<path d="M12 1.500 6 6.500h12z" ${SPF}/><path d="M7.500 6.500V22M16.500 6.500V22M4.500 22h15M7.500 16.500h9"/><path d="M9.300 14c.9-.9.9-1.800.9-2.900a1.800 1.800 0 0 1 3.600 0c0 1.100 0 2 .9 2.900z" ${FILL}/>`,
+  smelt: `<path d="M3 22V11.500h18V22z" ${SPF}/><path d="M15 11.500V4h3.500v7.500M2 22h20M14 4h5.500"/><path d="M8.500 22v-3.500a3.500 3.500 0 0 1 7 0V22"/><path d="M12 21.500c-1.500 0-1.900-1.600-.9-2.700.5-.6.7-1 .7-1.600 1.400.8 2.300 1.900 2 3-.2.900-.900 1.300-1.800 1.300z" ${FILL}/><path d="M6 8.500V5.500M9.500 8.500V7"/>`,
+  turret: `<path ${SPF} d="M3 22v-4.500h18V22z"/><path d="M6.500 17.500a5.500 5.500 0 0 1 11 0z" ${SPF}/><path d="M12 12V3.800" stroke-width="3"/><path d="M10 3.300h4" stroke-width="2.200"/><path d="M8 20h.01M12 20h.01M16 20h.01" stroke-width="2.400"/>`,
+  arms: `<path d="M2.500 10.500 12 3l9.500 7.500V22h-19z" ${SPF}/><path d="M6 22v-9h12v9M6 16h12M6 19h12"/><path d="M12 6.300l1.900 1.100v2.200L12 10.700l-1.900-1.100V7.400z" ${FILL}/>`,
+  trade: `<path d="M3 3.500h18l1.500 5.500h-21z" ${SPF}/><path d="M1.500 9a2.600 2.600 0 0 0 5.200 0 2.600 2.600 0 0 0 5.300 0 2.600 2.600 0 0 0 5.300 0 2.600 2.600 0 0 0 5.200 0M3.500 12.500V22h17v-9.500"/><path d="M12 13.800l2.600 3.200-2.600 3.200L9.400 17z" ${FILL}/>`,
+  shrine: `<path d="M12 1.800 2 7.500h20z" ${SPF}/><path d="M4.500 7.500V19M19.500 7.500V19M2.500 19h19M1.500 22h21"/><path d="M12 9.500V17M8 11h8M10 17h4"/><path d="M6.700 14.200h2.900L8.100 11zM14.400 14.200h2.900L15.900 11z" ${FILL}/>`,
+};
+const bldIc = (id, n) => `<svg class="bli" viewBox="0 0 24 24" width="${n}" height="${n}" ${SVG_ATTR}>${BLP[id]}</svg>`;
+const bldName = (id) => C.BUILDS[id].name, bldDs = (id, f) => `<span class="ds">${fxHtml(C.bldDesc(id, f))}</span>`;
+const bldOwn = () => C.BUILD_IDS.filter((id) => C.bldF(id));
+function bldPickHtml(pa) {
+  const own = bldOwn(), card = (o, i) => `<button type="button" class="aug bld${o.f > 1 ? ' f2' : ''}" data-aug="${i}" style="--i:${i}"><span class="agt">${bldIc(o.id, 44)}</span><span class="nm">${bldName(o.id)}</span><span class="chip">${o.f > 1 ? '2층으로' : '새 건물'}</span>${bldDs(o.id, o.f)}</button>`;
+  return `<div class="agp${augIntro ? ' intro' : ''}" style="--wc:#7af0c1">
+    <div class="agp-h">${augWho(pa, C.S.base, 46)}<h2>기지 증축</h2><p><b>기지 +${pa.lv}</b> · 하나를 고르세요</p></div>
+    <div class="agp-c">${pa.options.map(card).join('')}</div>
+    ${own.length ? `<div class="agp-n"><small>지은 건물</small><div>${own.map((id) => `<span>${bldIc(id, 22)}${bldName(id)} ${C.bldF(id)}층</span>`).join('')}</div></div>` : ''}</div>`;
+}
+function bldSetHtml(pa, o) {
+  const S = C.S, arms = o.id === 'arms', ok = !arms || C.armsAt().indexOf(augRep) >= 0;
+  const row = (f, nw) => `<div class="ags${nw ? ' new' : ''}"><span class="agh">${bldIc(o.id, 34)}</span><span class="agx"><small>${f}층${nw ? ' · 새로 지음' : ''}</small>${f === 1 || nw ? `<span class="nm">${bldName(o.id)}</span>` : ''}${bldDs(o.id, f)}</span></div>`;
+  const ws = arms ? `<p class="bl-q">파츠 칸을 늘릴 무기를 고르세요</p><div class="bl-ws">${S.slots.map((w, k) => (!w ? '<span class="bl-w no"></span>'
+    : `<button type="button" class="bl-w${k === augRep ? ' on' : ''}" data-rep="${k}"${C.armsOn(w) ? ' disabled' : ''} aria-pressed="${k === augRep}" aria-label="${C.WEAPONS[w.type].name}">${icon(w.type, 28, evN(w))}<b>${lvTxt(w)}</b><small>${C.armsOn(w) ? '늘림' : C.WEAPONS[w.type].name}</small></button>`)).join('')}</div>` : '';
+  const scene = forgeRoom(archHtml(litOf(pa.lv)), PLINTH + CASTLE + '<path fill="#141a2c" d="M-80 154H1V182H-80Z"/><path stroke="#0c101c" stroke-width="2" d="M-80 154H1"/>').replace('0 0 374 182', '-58 46 374 122');
+  return `<div class="modal agw blw" style="--wc:#7af0c1">
+    <div class="scn">${scene}<div class="wm-head"><span class="nm">${pa.mv ? '파츠 칸 옮기기' : o.f > 1 ? '2층 올리기' : '건물 짓기'}</span></div>${sceneName('기지', '+' + pa.lv)}</div>
+    <div class="agl">${o.f > 1 ? row(1, false) : ''}${row(o.f, true)}</div>${ws}
+    <div class="d-acts${pa.mv ? '' : ' two'}"><button type="button" class="btn primary${ok ? '' : ' off'}" data-act="augOk"${ok ? '' : ' disabled'}>${pa.mv ? '옮기기' : o.f > 1 ? '올리기' : '짓기'}</button>${pa.mv ? '' : '<button type="button" class="btn" data-act="augBack">뒤로</button>'}</div></div>`;
+}
+// 대장간 기지 탭의 건물 버튼과 목록 (증강 버튼과 같은 틀)
+function fwBldBtn() {
+  const n = bldOwn().length;
+  return `<button type="button" class="fw-augb bl${bldOpen ? ' on' : ''}" data-act="bldView" aria-label="건물 보기">${bldIc('shrine', 21)}<span>건물</span><b>${n}</b></button>`;
+}
+function fwBldPop() {
+  if (!bldOpen) return '';
+  const own = bldOwn();
+  return `<button type="button" class="fw-pop bl" data-act="bldView" aria-label="건물 닫기">${own.map((id) => `<span class="fw-pr bl"><span class="chip">${C.bldF(id)}층</span><b>${bldName(id)}</b><span class="ds">${Array.from({ length: C.bldF(id) }, (_, f) => fxHtml(C.bldDesc(id, f + 1))).join('')}</span></span>`).join('')
+    || `<span class="fw-pr empty">${C.BLD_EVERY}강마다 건물을 짓습니다</span>`}</button>`;
+}
 function augWho(pa, t, n) {   // 어두운 화면 위의 무기·기지 그림
   if (pa.base) return `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M3 21V10l4-3v4l5-4 5 4V7l4 3v11z" fill="#2c6a60" stroke="#7af0c1" stroke-width="1.500" stroke-linejoin="round"/><path d="M10 21v-5h4v5" fill="#1b2238" stroke="#7af0c1" stroke-width="1.500"/></svg>`;
   const f = evN(t);
@@ -3034,6 +3077,7 @@ function augSetHtml(pa, t, o, needRep) {
 }
 function augHtml() {
   const S = C.S, pa = S.pendingAug, t = pa.base ? S.base : S.slots[pa.slot];
+  if (pa.bld) { if (pa.mv) augSel = 0; const o = augSel >= 0 ? pa.options[augSel] : null; return o ? bldSetHtml(pa, o) : bldPickHtml(pa); }
   const full = t.augs.every(Boolean);
   if (augSkip) {
     return askBox('skip', '건너뛰기', askTx('증강을 받지 않고 건너뛸까요?'), ['augBack', '뒤로'], ['skipOk', '건너뛰기', 'danger']);
@@ -3089,6 +3133,7 @@ function testHtml() {
       <button type="button" class="btn${off(!any)}" data-act="testAug">증강 뽑기 ${wn}</button>
       <button type="button" class="btn" data-act="testBMax">기지 100강</button>
       <button type="button" class="btn" data-act="testBAug">기지 증강 뽑기</button>
+      <button type="button" class="btn" data-act="testBBld">기지 증축 뽑기</button>
     </div>
     <div class="wm-sec">전장 <b class="tnow">${fmtTime(S.t)}${C.CFG.waves ? ' · 웨이브 ' + S.wn : ''}</b></div>
     <div class="tgrid">
@@ -3149,6 +3194,10 @@ function testRun(name, arg) {
     case 'ant': ok = arg === 'all' ? T.items() > 0 : T.antique(arg) >= 0; m = (arg === 'all' ? '아이템' : C.ITEMS[arg].name) + ' 받음'; break;
     case 'testSp': ok = T.spParts() > 0; m = '특별 파츠 받음'; break;
     case 'testTicket': { const i = T.ticket(); if (i < 0) return; m = '티켓 받음'; newCell = i; setTimeout(() => { if (newCell === i) newCell = -1; }, 500); break; }
+    case 'testBBld': {                       // 기지 증축 (T84)
+      if (!T.baseBld()) return;
+      testClose(); augSel = -1; augRep = -1; augSkip = false; renderAll(); return;
+    }
     case 'testBAug': {                       // 기지 증강: 무기 증강과 같은 흐름
       if (!T.baseAug()) return;
       testClose(); augSel = -1; augRep = -1; augSkip = false; renderAll(); return;
@@ -3489,13 +3538,13 @@ function helpHtml() {
       ${hnt('무기 교체', `${C.SWAP.lv}강부터 대장간에서 다른 무기로 바꿀 수 있습니다.`)}`;
   } else if (helpPg === 2) {
     const gen = `<div class="hflow">${hnode('<b class="hgem">◆</b>', '재화')}${HARR}${hnode(SHOP_IC(28), '상점')}${HARR}${hnode(`<span class="pic g1 hpk">${partIcon(wp, 20)}</span>${itemPic({ kind: 'i', id: 'pbox' }, 26)}`, '파츠 · 아이템')}</div>
-      <p class="hnote">적을 쓰러뜨려 모은 재화로 물건을 사세요. 웨이브를 막을 때마다 새 상품 ${C.SHOP.cells}개가 들어옵니다. 찜해 둔 상품은 다음 웨이브에도 남습니다.</p>`;
+      <p class="hnote">적을 쓰러뜨려 모은 재화로 물건을 사세요. 웨이브를 막을 때마다 새 상품 ${C.shopN()}개가 들어옵니다. 찜해 둔 상품은 다음 웨이브에도 남습니다.</p>`;
     const grades = `<div class="hchips">${GR.map((n, g) => `<span class="hchip g${g}">${n}</span>`).join('')}</div>`;
     const parts = `<div class="hgrid2"><div class="hpt"><span class="pic g1">${partIcon(wp, 28)}</span><span><b>무기 파츠</b><small>무기 하나에 장착</small></span></div>
       <div class="hpt"><span class="pic g1 bp">${partIcon(bp, 28)}</span><span><b>기지 파츠</b><small>기지에 장착, 전체 적용</small></span></div></div>
       <p class="hnote"><span class="hfit">${FIT_SVG(12)}</span> 표시가 붙은 무기에 다세요. 그 파츠와 잘 맞는 무기입니다. 증강을 고를 때도 잘 맞는 것에 같은 표시가 뜹니다.</p>`;
     const up = `<div class="hflow">${hnode('<b class="hgem">◆</b>', `재화 ${C.CFG.upCost}`)}${HARR}${hnode(hbox(icon('blaster', 22) + `<em class="bdg">+${C.CFG.augEvery}</em>`, 'slot'), '강화')}${HARR}${hnode(augs, `${C.CFG.augEvery}강마다 증강`)}</div>
-      <p class="hnote">강화 버튼을 꾹 누르면 이어서 강화합니다. <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 한 번에 올립니다.</p>`;
+      <p class="hnote">강화 버튼을 꾹 누르면 이어서 강화합니다. <b>${C.CFG.augEvery}강까지</b> 버튼은 다음 증강까지 한 번에 올립니다. 기지는 증강과 증축을 번갈아 받습니다.</p>`;
     const evoNode = (w, cap) => hnode(hbox(icon('blaster', 22, w) + `<em class="bdg">${cap}</em>`, 'slot'), w ? '두 형태 중 하나' : `${C.CFG.evoLv}강`);
     const evoH = `<div class="hflow">${evoNode(false, '+' + C.CFG.evoLv)}${HARR}${evoNode(true, '★+' + C.CFG.evoLv)}${HARR}${hnode(augs, `${C.CFG.skEvery}강마다 스킬`)}</div>
       <p class="hnote">${C.CFG.evoLv}강이 되면 진화시키세요. 두 진화 형태 중 하나를 고르고, 공격력도 ${Math.round((C.CFG.evoAtk - 1) * 100)}% 오릅니다. 그 뒤로 ${C.CFG.skEvery}강마다 스킬 포인트를 받고, 모두 ${C.SK_TOTAL}개입니다.</p>`;
@@ -4250,9 +4299,9 @@ const ONE_MSG = '이 파츠는 무기마다 하나만 달 수 있습니다.', ON
 const wsNames = (id) => C.PARTS[id].ws.map((t) => C.WEAPONS[t].name).join('·');
 const typeMsg = (id) => `${wsNames(id)}에만 달 수 있습니다.`;   // 듣는 무기가 정해진 파츠 (T33c, core partOn)   // 도박사의 주사위 (T17q, core partDup)
 // 대장간 열기: 무기 탭(k 번 무기), 기지 탭, 용해로 탭. 다음에 대장간 버튼을 누르면 마지막 탭으로 열린다
-function openW(k) { augOpen = false; wmodal = k; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
-function openB() { augOpen = false; bmodal = true; wmodal = -1; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'b'; renderAll(); }
-function openM() { augOpen = false; meltMode = true; wmodal = -1; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltG = 0; meltSet.clear(); fmL = []; fmMade = false; fTab = 'm'; renderAll(); }
+function openW(k) { augOpen = bldOpen = false; wmodal = k; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'w'; fK = k; renderAll(); }
+function openB() { augOpen = bldOpen = false; bmodal = true; wmodal = -1; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltMode = false; meltAllArm = false; meltSet.clear(); fTab = 'b'; renderAll(); }
+function openM() { augOpen = bldOpen = false; meltMode = true; wmodal = -1; bmodal = false; ptw = null; lastUp = null; msg = ''; sel = null; confirmDrop = false; meltAllArm = false; meltG = 0; meltSet.clear(); fmL = []; fmMade = false; fTab = 'm'; renderAll(); }
 function openForge(t) {
   const S = C.S, k = fK >= 0 && S.slots[fK] ? fK : S.slots.findIndex(Boolean);
   if (t === 'm') openM(); else if (t === 'b' || k < 0) openB(); else openW(k);
@@ -4261,7 +4310,7 @@ function openForge(t) {
 const boxRet = () => !!boxBack && !prepWave() && boxMoreAt(boxBack) >= 0;
 function closeW() {
   if (boxRet()) { boxRes = boxBack; boxRes.at = performance.now(); boxSel = Math.max(0, boxRes.got.findIndex((o) => C.S.inv.includes(o.item))); }
-  boxBack = null; augOpen = false; wmodal = -1; bmodal = false; ptw = null; msg = ''; meltMode = false; meltAllArm = false; meltSet.clear(); last = 0; renderAll();
+  boxBack = null; augOpen = bldOpen = false; wmodal = -1; bmodal = false; ptw = null; msg = ''; meltMode = false; meltAllArm = false; meltSet.clear(); last = 0; renderAll();
 }
 function upgradeFail(r, t) {   // t: 무기 또는 기지. 필요한 재화는 규칙 쪽 계산을 그대로 쓴다
   if (r.reason === 'gold') say(`재화가 부족합니다. ◆ ${fmtInt(C.upgradeInfo(t).cost)}이 필요합니다.`, true);
@@ -4307,7 +4356,7 @@ function shopHtml() {
     const cell = `<span class="cell ${part ? `kp g${o.g}${bs ? ' kb' : ''}` : 'ki'}">${pic(o, it)}${held ? PIN : ''}</span>`;
     const mv = an === 'roll' && !held ? ' roll' : an === 'pin' && held ? ' pinin' : an && an.buy === i ? ' got' : '';
     return `<div class="shr${part ? ' g' + o.g : ''}${sold ? ' sold' : ''}${held ? ' held' : ''}${mv}" style="--i:${i}">${sold ? '<span class="cell empty"></span>' : cell}
-      <div class="sh-t"><div class="sh-n"><b${part ? ` aria-label="${GR[o.g]} ${nm}"` : ''}>${nm}</b>${bs ? '<small class="btag">기지</small>' : ''}${C.SHOP.stock[o.id] > 1 && !part ? `<small class="sh-lf">${o.n}개 남음</small>` : ''}</div>
+      <div class="sh-t"><div class="sh-n"><b${part ? ` aria-label="${GR[o.g]} ${nm}"` : ''}>${nm}</b>${bs ? '<small class="btag">기지</small>' : ''}${o.hf && !sold ? '<small class="sh-hf">반값</small>' : ''}${C.SHOP.stock[o.id] > 1 && !part && !o.hf ? `<small class="sh-lf">${o.n}개 남음</small>` : ''}</div>
         <div class="sh-d">${part ? pDesc(it) : fxHtml(C.ITEMS[o.id].d(it))}</div></div>
       ${sold ? '<span class="sh-x">품절</span>' : `<button type="button" class="sh-h${held ? ' on' : ''}" data-shh="${i}" aria-label="${nm} 찜" aria-pressed="${held}">${PIN}</button>
       <button type="button" class="sh-p${g < cost || ban ? ' off' : ''}" data-shb="${i}" aria-label="${nm} 구매하기"><b>◆ ${fmtInt(cost)}</b><small>구매하기</small></button>`}</div>`;   // 품절도 글을 남겨 높이가 그대로: 연달아 누를 때 버튼 자리가 안 바뀐다
@@ -6682,7 +6731,7 @@ function act(name) {
       if (!tuneArm) { tuneArm = true; Snd.play('tap'); renderOverlay(); return; }
       C.test.tuneReset(); saveTune(); tuneArm = false; tuneOut = ''; testMsg = '모두 기본값'; Snd.play('pick'); renderOverlay(); return;
     case 'tuneExport': if (testTune && isTest()) { Snd.play('tap'); tuneExport(); } return;
-    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': case 'testMc': testRun(name); return;
+    case 'testMax': case 'testEvo': case 'testBMax': case 'testBAug': case 'testBBld': case 'testForm': case 'testSkReset': case 'testAug': case 'testT1': case 'testT5': case 'testBoss': case 'testClear': case 'testEnd': case 'testWave': case 'testGold': case 'testTicket': case 'testSp': case 'testItems': case 'testCrate': case 'testChal': case 'testPact': case 'testMc': testRun(name); return;
     case 'help': helpFrom = mode; helpPg = -1; renderOverlay(); return;
     case 'helpBack': helpFrom = ''; renderOverlay(); return;
     case 'theme': optsFrom = mode; thmView = true; Snd.play('tap'); renderOverlay(); return;
@@ -6692,7 +6741,7 @@ function act(name) {
     case 'mute': Snd.toggle(); renderOverlay(); return;
     case 'resume': pauseView = ''; helpFrom = ''; optsFrom = ''; mode = 'play'; last = 0; renderAll(); return;   // 칸 표시(예고 막대)를 지금 시간에 맞춰 다시 만든다
     case 'skipAug':                          // 건너뛰기: 작은 확인 창을 띄운다
-      if (!S || !S.pendingAug || C.hasPact('sage') || performance.now() - augOpenAt < 400) return;
+      if (!S || !S.pendingAug || S.pendingAug.bld || C.hasPact('sage') || performance.now() - augOpenAt < 400) return;
       augSkip = true; augSel = -1; augRep = -1; augOpenAt = performance.now(); renderOverlay(); return;
     case 'skipOk':
       if (!S || !S.pendingAug || performance.now() - augOpenAt < 400) return;
@@ -6705,6 +6754,7 @@ function act(name) {
       if (!S || !S.pendingAug || performance.now() - augOpenAt < 400 || augSel < 0) return;
       const r = C.chooseAug(augSel, augRep);
       if (r.need) return;
+      if (r.f && !r.mv) say(`<b>${bldName(r.id)}</b> ${r.f > 1 ? '2층 올림' : '지음'}`);
       augSel = -1; augRep = -1; augSkip = false; Snd.play('pick'); renderAll(); return;
     }
     case 'pactSkip':                         // 천칭의 거래 건너뛰기: 증강처럼 한 번 더 확인한다
@@ -6855,7 +6905,8 @@ function act(name) {
     case 'bup': doBaseUpgrade(); return;
     case 'wopen': if (sel && sel.from === 'slot') openW(sel.k); return;
     case 'wclose': closeW(); return;
-    case 'augView': augOpen = !augOpen; Snd.play('tap'); renderOverlay(); return;
+    case 'bldView': bldOpen = !bldOpen; augOpen = false; Snd.play('tap'); renderOverlay(); return;
+    case 'augView': augOpen = !augOpen; bldOpen = false; Snd.play('tap'); renderOverlay(); return;
     case 'wup': if (wmodal >= 0) doUpgrade(wmodal); return;
     case 'wunequip': {
       if (wmodal < 0) return;
@@ -11984,6 +12035,16 @@ function drawFx(f, H) {
       ctx.textAlign = 'center';
       break;
     }
+    case 'bell': {                          // 종탑의 종 (T84): 성벽에서 부드러운 물결 두 겹이 전장으로 퍼지며 옅어진다
+      if (RM.matches) break;
+      const W = C.W, col = TC.gold; ctx.lineCap = 'round';
+      for (let q = 0; q < 2; q++) {
+        const u = (1 - p) * 1.25 - q * 0.25; if (u <= 0 || u >= 1) continue;
+        const e = 1 - Math.pow(1 - u, 2), r = 60 + 330 * e; ctx.strokeStyle = rgba(col, 0.42 * Math.pow(1 - u, 1.5)); ctx.lineWidth = 5 * (1 - u) + 1;
+        ctx.beginPath(); ctx.arc(W / 2, H + 40, r, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      }
+      ctx.lineCap = 'butt'; break;
+    }
     case 'crland': {                        // 보급 상자가 땅에 닿음: 옆으로 퍼지며 옅어지는 흙먼지
       const u0 = VX.ui(f), q = 1 - p, sd = u0.sd * 50, light = theme.scheme === 'light', dc = light ? TC.crate : TC.crateL;
       if (u0.n && !RM.matches) for (let i = 0; i < 9; i++) { const side = i % 2 ? 1 : -1; VX.spark(f.x + side * f.r * (0.3 + 0.5 * Math.random()), f.y + f.r * 0.7, side * (40 + 70 * Math.random()), -10 - 25 * Math.random(), 0.45 + 0.3 * Math.random(), 1.8 + 1.6 * Math.random(), dc, 40, 3.5); }
@@ -12522,7 +12583,7 @@ function drawAll() {
   }
   // 기지(성벽)와 포구
   drawWall(S, H, W);
-  if (bs.turret) { ctx.fillStyle = TC.turret; ctx.fillRect(W / 2 - 10, H - 17, 20, 13); ctx.fillRect(W / 2 - 3, H - 26, 6, 11); }
+  if (bs.turret) for (let q = 0; q < bs.turN; q++) { const x = C.turX(q); ctx.fillStyle = TC.turret; ctx.fillRect(x - 10, H - 17, 20, 13); ctx.fillRect(x - 3, H - 26, 6, 11); }   // 파수 포대
   drawCasings(H);                            // 난사의 탄피
   for (let k = 0; k < C.LANES; k++) {
     const w = S.slots[k]; if (!w) continue;
@@ -12609,7 +12670,7 @@ function drawWaveEnd(H, e) {
   }
 }
 // 연결: 레인 아래쪽에 연결 상태 (꺼짐, 공속 -50% ~ +%)
-function spRate(w) { const st = C.stats(w); return (w.chg > 0 && st.coil ? 1 + st.coil : 1) * (w.qT > 0 && st.quick ? 1 + st.quick : 1) * (w.cbT > 0 ? C.CLUTCH.m : 1); }   // 특별 파츠 (T18): 잠깐 걸리는 공격 속도 배수 (충전 코일, 순발 회로, 사신의 서약)
+function spRate(w) { const st = C.stats(w); return (w.chg > 0 && st.coil ? 1 + st.coil : 1) * (w.qT > 0 && st.quick ? 1 + st.quick : 1) * (w.cbT > 0 ? C.CLUTCH.m : 1) * (w.blN ? 1 + C.BELL.v * w.blN : 1); }   // 특별 파츠 (T18): 잠깐 걸리는 공격 속도 배수 (충전 코일, 순발 회로, 사신의 서약)
 // T49: 공속이 바뀌면 글자 위로 바뀐 몫이 떠오른다 (+ 초록, − 붉게). 0.6초 안에 또 바뀌면 한 숫자로 합친다. 꺼짐·봉쇄·회복으로 바뀔 때는 없음
 let ptB = null; const ptPc = [null, null, null, null, null], ptW = [], ptF = [], PTF = { join: 600, T: 1100, rise: 26 };
 function ptTrack(k, w, cur, on) {

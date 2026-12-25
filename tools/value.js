@@ -628,7 +628,6 @@ const PAIR = [
   // 맞춤에는 쓰지 않고 비교만 (기구가 독특해 식이 대략값)
   { k: 'part', id: 'wire', v: 29, gain: [20.4], chk: 1 },
   { k: 'part', id: 'barrier', v: 30, gain: [13.5], chk: 1 },
-  { k: 'part', id: 'bturret', v: 11, gain: [21.4], chk: 1 },
   { k: 'part', id: 'bshock', v: 8, gain: [15.1], chk: 1 },
   { k: 'part', id: 'bfence', v: 9, gain: [31.3], chk: 1 },
   { k: 'part', id: 'bfreeze', v: 30, gain: [6.2], chk: 1 },

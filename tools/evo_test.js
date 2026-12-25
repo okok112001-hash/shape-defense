@@ -2708,15 +2708,15 @@ Core.seed(null);
 }
 
 
-/* T33m. 기지 파츠·증강 개편: 새 기지 증강(설계 도면·재련 숙련·정렬 장치·급탄 장치), 새 기지 파츠(반격 경보·상자 유도등·전리품 감정기·교란 전파), 결전의 북, 예전 저장 */
+/* T33m. 기지 파츠·증강 개편: 건물로 옮긴 것(설계 도면·재련 숙련·정렬 장치, T84), 급탄 장치, 새 기지 파츠(반격 경보·상자 유도등·전리품 감정기·교란 전파), 결전의 북, 예전 저장 */
 {
   const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
   const A = Core.AUGS, P = Core.PARTS;
   const pipe = (sd) => { Core.seed(sd); Core.test.newGame({ god: true }, 520, 'pipe'); Core.step(1 / 30); return Core.S; };
-  const setB = (S, parts, augs) => { S.base.parts = [0, 1, 2, 3].map((i) => parts[i] || null); S.base.augs = [0, 1, 2].map((i) => augs[i] || null); Core.bdirty(); };
-  // 분류: 기지 증강 13 (T53b2 자석 코어 지움, T62 설계 도면 더함), 기지 파츠 16, 지운 것
-  assert.strictEqual(Object.keys(A).filter((k) => A[k].for === 'base').length, 13, '기지 증강 13종');
-  assert.strictEqual(Core.BASE_PART_IDS.length, 15, '기지 파츠 15종');
+  const setB = (S, parts, augs, bld) => { S.base.parts = [0, 1, 2, 3].map((i) => parts[i] || null); S.base.augs = [0, 1, 2].map((i) => augs[i] || null); S.base.bld = bld || {}; Core.bdirty(); }, SM = Core.BUILDS.smelt;
+  // 분류: 기지 증강 10, 기지 파츠 14 (T84: 증강 셋과 방어 포탑은 건물로), 지운 것
+  assert.strictEqual(Object.keys(A).filter((k) => A[k].for === 'base').length, 10, '기지 증강 10종');
+  assert.strictEqual(Core.BASE_PART_IDS.length, 14, '기지 파츠 14종');
   for (const id of ['armor', 'drone', 'luck', 'depot', 'shield', 'save', 'magnet', 'command', 'radar']) assert(!P[id], id + ' 기지 파츠 아님');
   // 단골 장부·밀수: 상점 가격 (남는 몫을 곱함), 새로고침 비용은 그대로
   { const S = pipe(301); Core.shopRoll(true); const c0 = S.shop.it[0].price; setB(S, [], [{ id: 'h_gen', g: 3 }]); assert.strictEqual(Core.shopPrice(0), Math.round(c0 * (1 - A.h_gen.v[3] / 100)), '단골 장부');
@@ -2732,22 +2732,22 @@ Core.seed(null);
     assert(Core.stockOut(2, rg, 1).filter(Boolean).length === 1 && Core.stockOut(5, rg).every(Boolean) && Core.stockOut(1, rg, 3).filter(Boolean).length === 0, 'stockOut keep');
     Core.shopRoll(true); assert(S.shop.it.every((o) => o.out), '모두 빈칸'); const J = JSON.parse(JSON.stringify(S)); Core.setState(J); assert(Core.S.shop.it.every((o, k) => o.out && Core.shopBlock(k) === 'out'), '이어하기에도 빈칸 그대로');
     Core.PACT.smuggleOut = PO; Core.S.pacts = Core.S.pacts.filter((x) => x !== 'smuggle'); assert(Core.stockOut(5, () => { throw new Error('rg'); }).every((x) => !x), '밀수 없으면 rg 안 씀'); }
-  // 재련 숙련: 게이지 +%, 제조 하나 더(같은 등급 다른 종류), 전설 +%p
-  { const S = pipe(302); const raw = Core.meltValue({ kind: 'p', id: 'wire', g: 1 }); setB(S, [], [{ id: 'h_melt', g: 3 }]);
-    assert.strictEqual(Core.meltValue({ kind: 'p', id: 'wire', g: 1 }), Math.round(raw * (1 + A.h_melt.v[3] / 100)), '게이지 +%');
+  // 장인의 제련소 2층: 게이지 +%, 제조 하나 더(같은 등급 다른 종류), 전설 +%p
+  { const S = pipe(302); const raw = Core.meltValue({ kind: 'p', id: 'wire', g: 1 }); setB(S, [], [], { smelt: 2 }); Core.BUILDS.smelt.pick = 0; Core.bdirty();
+    assert.strictEqual(Core.meltValue({ kind: 'p', id: 'wire', g: 1 }), Math.round(raw * (1 + SM.melt / 100)), '게이지 +%');
     let L = 0, X = 0, N = 3000;
     for (let k = 0; k < N; k++) { S.inv.fill(null); S.crafts = 0; S.melt = 1e9; const r = Core.craftPart(); assert(r.ok); if (r.item.g === 3) L++;
       if (r.item2) { X++; assert(r.item2.g === r.item.g && r.item2.id !== r.item.id && S.inv[r.i2] === r.item2, '같은 등급 다른 종류'); } }
     const F = Core.CFG.craftW, p3 = F[3] / F.reduce((a, b) => a + b, 0);
-    near(L / N, p3 + A.h_melt.x[3] / 100, '전설 확률 +%p', 0.15); near(X / N, A.h_melt.w[3] / 100, '하나 더 확률', 0.15); }
-  // 설계 도면 (T62): 같은 등급의 서로 다른 후보에서 골라 만든다. 고르는 동안 다시 제조·다음 웨이브 안 됨, 이어하기, 자리가 없으면 기다림, 재련 숙련과 같이
+    near(L / N, p3 + SM.leg / 100, '전설 확률 +%p', 0.15); near(X / N, SM.twin / 100, '하나 더 확률', 0.15); SM.pick = 3; }
+  // 장인의 제련소 1층 (예전 설계 도면 T62): 같은 등급의 서로 다른 후보에서 골라 만든다. 고르는 동안 다시 제조·다음 웨이브 안 됨, 이어하기, 자리가 없으면 기다림, 재련 숙련과 같이
   { let S = pipe(312); S.prep.phase = 'rest'; S.inv.fill(null);
-    for (const g of [2, 3]) { setB(S, [], [{ id: 'h_draft', g }, { id: 'h_melt', g: 3 }]); let X = 0;
+    for (const g of [1, 2]) { setB(S, [], [], { smelt: g }); let X = 0;
       for (let k = 0; k < 400; k++) { S.inv.fill(null); S.crafts = 0; S.melt = 1e9; const m0 = S.melt, r = Core.craftPart(); assert(r.ok && r.pick && S.melt < m0 && !S.inv.some(Boolean));
-        const c = S.crP; assert(c.ids.length === A.h_draft.v[g] && new Set(c.ids).size === c.ids.length && c.g >= 1 && !c.ids.some((id) => P[id].sp), '후보');
+        const c = S.crP; assert(c.ids.length === SM.pick && new Set(c.ids).size === c.ids.length && c.g >= 1 && !c.ids.some((id) => P[id].sp), '후보');
         assert(!Core.craftPart().ok && !Core.prepGo() && !Core.craftPick(9).ok, '고르는 중');
         const id = c.ids[k % c.ids.length], q = Core.craftPick(k % c.ids.length); assert(q.ok && !S.crP && q.item.id === id && q.item.g === c.g && S.inv[q.i] === q.item); if (q.item2) { X++; assert(q.item2.id !== id && q.item2.g === c.g); } }
-      assert(X > 0, '하나 더도 됨'); }
+      assert(g > 1 ? X > 0 : !X, '하나 더는 2층만'); }
     S.melt = 1e9; S.inv.fill(null); assert(Core.craftPart().pick); const ids = S.crP.ids.slice(); Core.setState(JSON.parse(JSON.stringify(S))); S = Core.S; assert.deepStrictEqual(S.crP.ids, ids, '이어하기');
     S.inv = S.inv.map(() => ({ kind: 'p', id: 'wire', g: 0 })); const q = Core.craftPick(1); assert(q.ok && q.i === -1 && S.drops.some((o) => o.id === ids[1]), '자리가 없으면 기다림');
     setB(S, [], []); S.inv.fill(null); S.drops = []; const r = Core.craftPart(); assert(r.ok && !r.pick && S.inv[r.i] === r.item, '없으면 바로'); }
@@ -2776,13 +2776,67 @@ Core.seed(null);
   { let a = 0, z = 0;
     for (let sd = 310; sd < 320; sd++) { const S = pipe(sd); const clear = () => { S.wave.bq = []; S.pendingBoss = null; S.prep.rdy = 0; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(1 / 30); };
       clear(); assert(Core.prepGo()); z += Core.pipeLinks().reduce((s, q) => s + q[0], 0);
-      clear(); setB(S, [], [{ id: 'h_align', g: 2 }]); assert(Core.prepGo()); a += Core.pipeLinks().reduce((s, q) => s + q[0], 0); }
+      clear(); setB(S, [], [], { bell: 1 }); assert(Core.prepGo()); a += Core.pipeLinks().reduce((s, q) => s + q[0], 0); }
     assert(a >= 10 * 24 && a > z * 2, `정렬 ${a / 10} / 무작위 ${z / 10}`); }
   // 예전 저장: 없어진 기지 증강은 비우고 다시 고름, 없어진 기지 파츠는 버림
   { const S = pipe(308); S.base.augs = [{ id: 'h_turret', g: 2 }, { id: 'h_supply', g: 1 }, { id: 'h_vein', g: 0 }]; S.base.parts = [{ id: 'armor', g: 2 }, { id: 'wire', g: 1 }, null, null];
     S.pendingAug = null; Core.setState(S); assert(!S.base.augs[0] && S.base.augs[1].id === 'h_supply' && !S.base.augs[2] && !S.base.parts[0] && S.base.parts[1].id === 'wire', '정리');
     assert(S.pendingAug && S.pendingAug.base && S.bAugN === 1, '다시 고르기 2번 중 첫째'); Core.skipAug(true); assert(S.pendingAug && S.pendingAug.base && S.bAugN === 0, '둘째'); Core.skipAug(true); assert(!S.pendingAug); }
-  ok('T33m 기지 파츠·증강: 분류, 설계 도면, 재련 숙련, 전리품 감정기, 상자 유도등·반격 경보·교란 전파·급탄 장치, 결전의 북, 정렬 장치, 예전 저장');
+  ok('T33m 기지 파츠·증강: 분류, 제련소(제조 고르기·재련), 전리품 감정기, 상자 유도등·반격 경보·교란 전파·급탄 장치, 결전의 북, 정렬 장치, 예전 저장');
+}
+
+/* 기지 증축 (T84): 증강과 번갈아, 건물 여섯과 층, 예전 저장 */
+{
+  const near = (a, b, what, tol) => assert(Math.abs(a - b) <= (tol || 1e-6) * Math.max(1, Math.abs(b)), `${what}: ${a} != ${b}`);
+  const B = Core.BUILDS, ids = Core.BUILD_IDS, WS = ['blaster', 'shotgun', 'laser', 'pulse', 'tesla'], DT = 1 / 30;
+  const pipe = (sd, bld) => { Core.seed(sd); Core.test.newGame({ god: true, gold: true, succ: true }, 520, 'pipe', WS); Core.S.slots.forEach((w, k) => { if (w.type !== WS[k]) Core.S.slots[k] = Core.newWeapon(WS[k]); }); if (bld) { Core.S.base.bld = bld; Core.bdirty(); } Core.step(DT); return Core.S; };
+  const rest = (S) => { S.wave.bq = []; S.pendingBoss = null; S.prep.rdy = 0; S.wt = S.wave.t0 + Core.PREP.spawnT + 1; S.enemies = []; Core.step(DT); S.mc = null; S.chOff = null; assert.strictEqual(S.prep.phase, 'rest'); };
+  // 10강마다 번갈아: 증강 10·30·50·70·90, 증축 20·40·60·80·100. 다섯 번째 증강(90강)만 전설 확정
+  { let top = 0, low = 0;
+    for (let sd = 1; sd <= 60; sd++) { const S = pipe(sd); rest(S); const seq = [];
+      while (S.base.lv < 100) { const r = Core.upgradeBase(); assert(r.ok && r.success); const pa = S.pendingAug; if (!pa) continue;
+        seq.push((pa.bld ? 'b' : 'a') + pa.lv);
+        if (pa.bld) { assert(pa.options.length === 3 && new Set(pa.options.map((o) => o.id)).size === 3 && pa.options.every((o) => o.f === Core.bldF(o.id) + 1 && o.f <= 2), '카드 셋'); assert(!Core.skipAug() && !Core.upgradeBase().ok);
+          const i = sd % 3, o = pa.options[i], at = Core.armsAt()[0]; if (o.id === 'arms') assert(Core.chooseAug(i).need === 'slot' && S.pendingAug === pa, '무기를 골라야 함'); assert(Core.chooseAug(i, at).ok && Core.bldF(o.id) === o.f); }
+        else { if (pa.lv === 90) { assert(pa.options[0].g === 3 && pa.options.every((o) => o.g >= 2)); top++; } else if (pa.lv === 50) low += pa.options.some((o) => o.g === 3) ? 0 : 1; Core.chooseAug(0, 0); } }
+      assert.strictEqual(seq.join(), 'a10,b20,a30,b40,a50,b60,a70,b80,a90,b100');
+      assert.strictEqual(ids.reduce((n, id) => n + Core.bldF(id), 0), 5, '다섯 번 지음'); assert.strictEqual(S.slots.filter(Core.armsOn).length, Core.bldF('arms')); }
+    assert(top === 60 && low > 20, '50강은 전설 확정이 아님 ' + low); }
+  assert.deepStrictEqual([10, 30, 50, 70, 90, 110].map(Core.baseAugLv), [10, 20, 30, 40, 50, 50]);
+  // 조율의 종탑: 1층 이음마다 +step%p, 2층은 BELL.t 초마다 이은 블록 수만큼 쌓이고 웨이브마다 처음부터
+  { const S = pipe(5, { bell: 2 }), P0 = Core.PIPE.step; near(Core.pipeP().step, P0 + B.bell.step / 100, '이음마다'); rest(S); assert(Core.prepGo()); S.prep.rdy = 0; S.spawnAcc = -1e9; S.wave.bq = []; S.nextBoss = 1e9;
+    const L = Core.pipeLinks().map((q) => q[0]); Core.step(DT); const sp = S.slots.map((w) => w.spd); assert(S.slots.every((w) => !w.blN));
+    const to = (t) => { while (S.wt - S.wave.t0 < t) { S.enemies = []; S.spawnAcc = -1e9; Core.step(DT); } };
+    to(Core.BELL.t + 0.1); S.slots.forEach((w, k) => { assert.strictEqual(w.blN, L[k]); if (sp[k]) near(w.spd / sp[k], 1 + Core.BELL.v * L[k], '한 번 울림'); });
+    to(3 * Core.BELL.t + 0.1); S.slots.forEach((w, k) => assert.strictEqual(w.blN, 3 * L[k], '쌓임'));
+    Core.setState(JSON.parse(JSON.stringify(S))); assert.strictEqual(Core.S.slots[0].blN, 3 * L[0], '이어하기'); Core.step(DT); assert.strictEqual(Core.S.slots[0].blN, 3 * L[0]);
+    rest(Core.S); assert(Core.prepGo() && Core.S.slots.every((w) => !w.blN), '새 웨이브는 처음부터'); }
+  // 파수 포대: 1층 하나, 2층 둘 (둘째는 다음으로 가까운 적), 화력은 층마다의 v
+  { for (const f of [1, 2]) { const S = pipe(7, { turret: f }); S.prep.rdy = 0; S.spawnAcc = -1e9; S.wave.bq = []; S.nextBoss = 1e9; S.slots.forEach((w) => { w.cd = 99; }); S.bullets = [];
+      for (const [x, y] of [[60, 300], [400, 200], [240, 100]]) { const e = Core.spawn('basic', x); if (e) { e.x = x; e.y = y; e.speed = 0; e.hp = e.maxHp = 1e9; } } S.enemies.forEach((e, i) => { [e.x, e.y] = [[60, 300], [400, 200], [240, 100]][i % 3]; });
+      S.base.tt = 0; Core.step(1 / 60); const q = S.bullets.filter((b) => b.st && b.st.type === 'base'); assert.strictEqual(q.length, f, '포탑 수'); near(Core.bstats().turret, B.turret.v[f - 1] / 100, '화력'); assert(q[0].vx < 0 && (f < 2 || q[1].vx > 0), '가까운 순서로 따로'); } }
+  // 비밀 병기창: 고른 무기만 네 칸, 2층은 다른 무기. 교체해도 남고, 집중으로 사라지면 다시 고른다
+  { let S = pipe(9); rest(S); const pick = (f, k) => { S.pendingAug = { base: true, bld: 1, slot: -1, lv: 20 * f, options: [{ id: 'arms', f }] }; return Core.chooseAug(0, k); };
+    assert(pick(1, 1).ok && S.slots[1].parts.length === 4 && S.slots[0].parts.length === 3); assert(pick(2, 1).need === 'slot'); assert(Core.chooseAug(0, 3).ok && S.slots[3].parts.length === 4);
+    S.inv.fill(null); for (let i = 0; i < 4; i++) { S.inv[0] = { kind: 'p', id: ['heat', 'link', 'crowd', 'lone'][i], g: 1 }; assert(Core.attachPart(0, 1).ok, '네 번째도'); } S.inv[0] = { kind: 'p', id: 'heat', g: 1 }; assert.strictEqual(Core.attachPart(0, 1).reason, 'full'); near(Core.stats(S.slots[1]).lone, Core.PARTS.lone.v[1] / 100, '네 번째 칸도 들음');
+    S.slots[1].lv = 30; assert(Core.swapWeapon(1, 'acid').ok && S.slots[1].parts.length === 4, '무기 교체'); Core.setState(JSON.parse(JSON.stringify(S))); S = Core.S; assert(!S.pendingAug && S.slots[1].parts.length === 4, '이어하기');
+    S.pacts.push('focus'); S.fcP = 1; assert(Core.focusPick(1).ok && S.pendingAug && S.pendingAug.mv && S.pendingAug.options.length === 1, '집중: 다시 고르기'); assert(Core.chooseAug(0, 0).ok && S.slots.filter(Core.armsOn).length === 2 && Core.bldF('arms') === 2 && !S.pendingAug); }
+  // 황금 교역소: 칸 하나 더(지금 상점에도), 반값은 웨이브마다 하나·새로고침으로는 안 생김·찜하면 남음, 암시장에 팔아도 이득이 없음
+  { const S = pipe(11); rest(S); assert.strictEqual(S.shop.it.length, 5); const old = S.shop.it.slice(), go = (f) => { S.pendingAug = { base: true, bld: 1, slot: -1, lv: 20, options: [{ id: 'trade', f }] }; assert(Core.chooseAug(0).ok); };
+    go(1); assert(S.shop.it.length === 6 && old.every((o, i) => S.shop.it[i] === o) && S.shop.it.every((o) => !o.hf)); go(2); assert.strictEqual(S.shop.it.filter((o) => o.hf).length, 1, '바로 하나');
+    for (let i = 0; i < 400; i++) { S.shop.hold = -1; Core.shopRoll(true); const h = S.shop.it.filter((o) => o.hf); assert(S.shop.it.length === 6 && h.length === 1 && h[0].n === 1); const k = S.shop.it.indexOf(h[0]); assert.strictEqual(Core.shopPrice(k), Math.round(h[0].price / 2));
+      const it = h[0].k === 'p' ? { kind: 'p', id: h[0].id, g: h[0].g } : null; if (it) assert(Core.blackVal(it, 1) <= Core.shopPrice(k) + 1, '되팔기 이득 없음');
+      if (i % 2) { Core.shopHold(k); Core.shopReroll(); assert(S.shop.it[k] === h[0] && S.shop.it.filter((o) => o.hf).length === 1, '찜하면 남음'); } else { Core.shopReroll(); assert(!S.shop.it.some((o) => o.hf), '새로고침으로는 안 생김'); } } }
+  // 천칭 신전: 제안 셋, 맺은 거래마다 공격력
+  { const S = pipe(13, { shrine: 1 }); Core.offerPact(); assert(S.pendingPact.length === 3 && new Set(S.pendingPact).size === 3); S.pendingPact = null; const w = S.slots[0], d0 = Core.stats(w).dmg;
+    S.base.bld.shrine = 2; S.pacts = ['loan', 'hunt']; Core.bdirty(); const p = Core.bstats().dmgAll; near(p, 2 * B.shrine.dmg / 100, '거래 둘'); assert(Core.stats(w).dmg > d0); S.base.bld = {}; S.pacts = []; Core.bdirty(); Core.offerPact(); assert.strictEqual(S.pendingPact.length, 2); }
+  // 예전 저장: 옮긴 증강은 비우고 다시 고르고, 넘은 증축 단계만큼 고른다. 방어 포탑 파츠는 사라짐
+  { const S = pipe(15); S.base.lv = 64; delete S.base.bld; S.base.augs = [{ id: 'h_align', g: 3 }, { id: 'h_rate', g: 2 }, { id: 'h_draft', g: 2 }]; S.base.parts[0] = { id: 'bturret', g: 3 }; S.pendingAug = null;
+    Core.setState(JSON.parse(JSON.stringify(S))); const T = Core.S; let a = 0, b = 0; assert(!T.base.parts[0]);
+    for (let i = 0; T.pendingAug && i < 20; i++) { if (T.pendingAug.bld) { b++; assert(Core.chooseAug(0, Core.armsAt()[0]).ok); } else { a++; assert.strictEqual(T.pendingAug.lv, 50); assert(Core.chooseAug(0, 0).ok); } }
+    assert(a === 2 && b === 3, `증강 ${a} 증축 ${b}`); Core.setState(JSON.parse(JSON.stringify(T))); assert(!Core.S.pendingAug, '한 번만'); }
+  for (const id of ids) for (const f of [1, 2]) assert(Core.bldDesc(id, f).length > 5);
+  ok('T84 기지 증축: 증강과 번갈아(90강 전설 확정), 종탑·제련소·포대·병기창·교역소·신전, 예전 저장');
 }
 
 /* 템포 (T53b1): 웨이브 60초, 적 2/3, 웨이브당 재화 그대로 · 증강 10강마다, 등급 확률 */
@@ -3332,7 +3386,7 @@ Core.seed(null);
     for (const id in Core.AUGS) for (let g = Core.AUGS[id].min; g <= (Core.AUGS[id].max == null ? 3 : Core.AUGS[id].max); g++) {
       const base = Core.AUGS[id].for === 'base', h = base ? S.base : S.slots[0]; h.augs = [{ id, g }, null, null];
       assert.strictEqual(Core.smithWhy('aup', { k: base ? 'base' : 0, j: 0 }), g + 1 <= (Core.AUGS[id].max == null ? 3 : Core.AUGS[id].max) ? '' : 'max', id + ' ' + g); }
-    S.slots[0].augs = [{ id: 'a_crit', g: 1 }, null, null]; S.base.augs = [{ id: 'h_melt', g: 2 }, null, null];
+    S.slots[0].augs = [{ id: 'a_crit', g: 1 }, null, null]; S.base.augs = [{ id: 'h_armor', g: 2 }, null, null];
     assert(Core.smithDo('aup', { k: 0, j: 0 }).ok && S.slots[0].augs[0].g === 2 && S.slots[0].augs[0].id === 'a_crit');
     fresh(S); assert(Core.smithDo('aup', { k: 'base', j: 0 }).ok && S.base.augs[0].g === 3);
     fresh(S); assert.strictEqual(Core.smithDo('aup', { k: 0, j: 0 }).reason, 'max', 'a_crit 영웅은 끝'); assert.strictEqual(Core.smithDo('aup', { k: 0, j: 1 }).reason, 'none', '빈 칸'); }
@@ -3564,7 +3618,7 @@ Core.seed(null);
     near(a / N, 9, 0.35, '자석 판'); near(b / N, 5, 0.35, '다음 판은 보통'); S.chOff = null;
     give(S, 'magnet', 0); give(S, 'magnet', 1); assert(Core.useItem(0).reason === 'target' && Core.useItem(0, 9).reason === 'none' && Core.useItem(0, 0).ok && Core.useItem(1, 1).reason === 'dup' && S.inv[1]); }
   // 순서: 황금 블록(만능 주형·주머니·병주고 약주고)·석판·잡석이 있어도 그 수는 그대로이고 자석 몫은 보통 블록으로 다 들어감. 정렬 장치는 그 뒤라 더 길게 이음
-  { let g0 = 0, g1 = 0, al = 0; for (let sd = 1; sd <= 40; sd++) { const run = (mag, align) => { const S = at(sd, 8, WS); S.pacts = ['mixed']; S.pch = 2; S.slots[1].parts = [{ id: 'slab', g: 3 }, null, null]; Core.dirty(S.slots[1]); if (align) { S.base.augs[0] = { id: Core.AUG_POOL.base.find((id) => /align/.test(id)) || 'h_align', g: 3 }; S.base._s = null; } if (mag) { give(S, 'magnet', 0); Core.useItem(0, 0); } go(S); return S; };
+  { let g0 = 0, g1 = 0, al = 0; for (let sd = 1; sd <= 40; sd++) { const run = (mag, align) => { const S = at(sd, 8, WS); S.pacts = ['mixed']; S.pch = 2; S.slots[1].parts = [{ id: 'slab', g: 3 }, null, null]; Core.dirty(S.slots[1]); if (align) { S.base.bld = { bell: 1 }; S.base._s = null; } if (mag) { give(S, 'magnet', 0); Core.useItem(0, 0); } go(S); return S; };
       const k = (S) => [S.m3.g.filter((o) => o.s === 'gold').length, S.m3.g.filter((o) => o.st).length, S.m3.g.filter((o) => o.hm).length].join(); let S = run(0), n = cnt(S, 'blaster'), q = k(S); g0 += n; S = run(1); assert.strictEqual(k(S), q, '황금·돌·석판·망치는 그대로'); const n1 = cnt(S, 'blaster'); assert(n1 > n && n1 <= n + 4, '보통 블록이 모자라면 그만큼만 ' + n + ' ' + n1); g1 += cnt(S, 'blaster');
       S = run(1, 1); assert.strictEqual(cnt(S, 'blaster'), n1); if (Core.bstats().align) { al++; assert(Core.pipeLinks()[0][0] >= n + 2, '정렬 장치는 늘어난 블록까지 이음'); } }
     assert(g1 > g0 && al === 40 && (g1 - g0) / 40 > 3, `정렬 장치 ${al} ${(g1 - g0) / 40}`); }

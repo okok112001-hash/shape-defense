@@ -241,6 +241,7 @@ ${['all', ...WEAPON_IDS].map((t) => `<h3>${t === 'all' ? '공용' : esc(wn(t))}<
 <h2 id="base">기지 <span class="mut">영웅 예산 파츠 ${(T.basepartHero * 100).toFixed(1)}, 증강 ${(T.baseaugHero * 100).toFixed(1)}</span></h2>
 <h3>기지 파츠</h3><table class="it">${head}${baseRows('part')}</table>
 <h3>기지 증강</h3><table class="it">${head}${baseRows('aug')}</table>
+<h3>건물 (기지 증축, 20강마다)</h3><table class="it"><tr><th>건물</th><th>1층</th><th>2층</th></tr>${Core.BUILD_IDS.map((id) => `<tr><td class="nm">${esc(Core.BUILDS[id].name)}</td><td>${esc(Core.bldDesc(id, 1))}</td><td>${esc(Core.bldDesc(id, 2))}</td></tr>`).join('')}</table>
 <h2 id="skill">진화 스킬</h2><p class="mut">R = 같은 무기 다섯 자루 팀이 버티는 적 체력 배수(평소 웨이브). 색은 예전 목표(뿌리만 1.3~1.7, 완성 2.5~3.5) 기준이며 목표는 다시 정할 예정.</p>${skillSec()}
 `.replace('__HI__', counts.hi).replace('__LO__', counts.lo).replace('__OK__', counts.ok);
 const css = `
