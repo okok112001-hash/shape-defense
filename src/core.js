@@ -532,9 +532,9 @@ const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
 //     dpCd·dpT·dp·dpR: 폭우 간격·시간·랭크당 비 피해 +·피해 범위 배수. fl·flV·flK: 홍수 피해·밀려 올라가는 빠르기(px/초)·적을 미는 거리
 //     dm·dmR: 물벼락 랭크당 피해·조각구름 비 기둥의 배. ev·evM: 증발 랭크당 하나에 앞당기는 시간·폭우 한 번에 앞당길 수 있는 가장 긴 시간(초). fgT·fgR·fgB: 짙은 안개가 남는 시간·크기(폭우 비 기둥의 배)·거꾸로 걷는 시간
 const CLD = { len: 2.2, up: 24, v: 95, a: 190, re: 0.4, bw: 1, near: 0.5, oth: 0.3, thN: 3, th: 1.12, thR: 190, ef: 0.2, efR: 45, efT: 2, cp: 0.2, cpR: 62,
-  dkN: 12, dkR: 0.2, dkB: 10, dkD: 1.12, dkT: 0.06, rd: 1.5, rdC: 0.25, rdR: 58, rdF: 34, rdS: 84, rdW: 0.3,
+  dkN: 12, dkR: 0.2, dkB: 10, dkD: 1.12, dkT: 0.06, rd: 1.35, rdC: 0.25, rdR: 58, rdF: 34, rdS: 84, rdW: 0.3,
   scR: 0.56, scD: 0.45, scC: 0.5, scV: 240, scA: 700, scG: 420, scGA: 1300, gaT: 1.3, dpCd: 9, dpT: 4, dp: 0.26, dpR: 1.25, fl: 2.7, flV: 270, flK: 70,
-  dm: 0.6, dmR: 1.15, ev: 0.35, evM: 4, fgT: 5, fgR: 1, fgB: 2 };
+  dm: 0.6, dmR: 1.15, ev: 0.35, evM: 4, fgT: 6, fgR: 1, fgB: 2.6 };
 const NEWSK = {
   // 드론 (T53c4): 편대 / 모함
   addfl:    { name: '증편', d: (k) => `드론 ${k}대 더 (모두 ${1 + k}대, 한 발에 공격력의 ${Math.round(100 * (1 + DRN.fl * k) / (1 + k))}%). 모두 더 빠르게 낢`, ap: (s, k) => { s.fln = k; s.flm = (1 + DRN.fl * k) / (1 + k); } },
