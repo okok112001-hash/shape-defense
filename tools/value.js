@@ -314,19 +314,17 @@ function model(st, ref, c, lay, PP, vr) {
       if (st.mkD) {
         const [aN, fN] = stackRun(X0, st.mkXfer), [aB, fB] = stackRun(X0 * 8, st.mkXfer), a0 = st.mkXfer ? stackRun(X0, 0)[0] : aN, b0 = st.mkXfer ? stackRun(X0 * 8, 0)[0] : aB;
         main *= 1 + st.mkD * ((1 - beta) * (a0 + (aN - a0) * pm.xf) + beta * (b0 + (aB - b0) * pm.xf)) * pm.mk;   // pm.xf: 이어받은 겹의 몫 (측정에서는 계산보다 크다)
-        if (st.crk) main += ((1 - beta) * fN * Math.min(st.crk * X0, st.crkY) + beta * fB * Math.min(st.crk * X0 * 8 / 4, st.crkY)) * pm.crk;
+        if (st.crk) main += ((1 - beta) * fN * Math.min(st.crk * X0, st.crkY) + beta * fB * Math.min(st.crk * X0 * 8 * Core.BOSS_PCT, st.crkY)) * pm.crk / Core.RL.ckN;   // T82h: ckN 발마다
       }
-      // 점사 (T9d): 뒤 발 bst 개 x bstD. 같은 표적 (표식 보너스도 받음), 표적이 죽었으면 다음 적이라 낭비가 거의 없다
-      const bu = st.bst ? st.bst * st.bstD * pm.burst : 0;
       const side = st.twin || 0;   // 이중 저격 (주 표적 아닌 탄)
-      let hits = main * (1 + bu) + side + (st.through ? st.through * behind * (1 + bu) : 0);
+      let hits = main + side + (st.through ? st.through * behind : 0);   // 쐐기탄·잠든 탄 (T82h)은 다른 무기에 달려 계산기에서 안 셈
       // 과잉 살상의 최소 피해 몫 (낭비 회수는 killRate 의 carry): 적 체력 배수에 따라 처치 확률이 달라 killRate 에서 센다 (T9d)
       if (st.carry && st.carryMin) cy = { n: st.carry, min: st.carryMin, amp: st.carryAmp * pm.ovkA, X0, bb, k: pm.ovk, base: hits };
       dir = rate * hits;
-      burnN = rate * (1 + (st.twin ? 1 : 0) + st.bst);
-      // 연속 사냥 (T9d, T10b): 저격이 처치하면 다음 대기 시간 -stk x STREAK_F^(연속 처치 수). 점사가 끝나고 조준(0.25초)해야 하므로 간격은 0.25 + 점사 시간 아래로 줄지 않는다(emax).
+      burnN = rate * (1 + (st.twin ? 1 : 0));
+      // 연속 사냥 (T9d, T10b): 저격이 처치하면 다음 대기 시간 -stk x STREAK_F^(연속 처치 수). 조준(0.25초)해야 하므로 간격은 0.25 아래로 줄지 않는다(emax).
       //   처치 확률은 killRate 에서 (적 체력에 따라). 표적 고르기(한 발에 잡을 수 있는 적부터)는 tg 로 따로 (계산기에는 적 체력이 섞인 모습이 없어 상수)
-      if (st.stk) { stk = { emax: 1 - (0.25 + st.bst * Core.BURST_GAP) / st.cd, K: st.stk, F: Core.STREAK_F, h: 1 + bu, kr: pw.kr, k: pm.stk, tg: pm.stkT }; }
+      if (st.stk) { stk = { emax: 1 - 0.25 / st.cd, K: st.stk, F: Core.STREAK_F, h: 1, kr: pw.kr, k: pm.stk, tg: pm.stkT }; }
       ccHit(tau, st.knock);
       break;
     }
@@ -397,7 +395,8 @@ function killRate(mo, m) {
     dirPart = mo.D * eff;
     if (mo.cy) {    // 과잉 살상: 처치(확률 kp)하면 넘어간 피해 d 가 다음 적에게. d 가 그 적을 처치할 확률 min(1, d x kp) 로만 다음 회차로 이어진다 (T9d: 늘 끝까지 이어진다고 보면 증폭 전달을 2배쯤 크게 봤다)
       const c = mo.cy, kp = 1 / Math.max(1, c.X0 * m);
-      let a = 0, f = 1, go = 1; for (let j = 0; j < c.n; j++) { f *= 1 + c.amp; const d = f * c.min; a += go * d; go *= Math.min(1, d * kp); }
+      let a = 0, go = 1; for (let j = 0; j < c.n; j++) { const d = c.min + c.amp * c.X0 * m;   // 증폭 전달 (T82h): 쓰러진 적의 최대 체력(타수 X0 x m) 몫이 실림
+        a += go * d; go *= Math.min(1, d * kp); }
       dirPart *= 1 + kp * (1 - c.bb) * a * c.k / c.base;
     }
     if (mo.stk) {   // 연속 사냥: 저격 한 번(점사 포함, 주 탄 h 발어치)이 처치할 확률 pk 만큼 다음 저격이 빨라진다
