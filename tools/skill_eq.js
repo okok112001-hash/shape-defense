@@ -11,7 +11,7 @@
    --raw (--mix, --team 과 함께): 마디로 환산하지 않고 R = M*(스킬)/M*(스킬 없음), 곧 팀이 버티는 적 체력 배수의 비. 저격포처럼 발 수가 한계라
      운반 칸 공격력을 올려도 팀 M* 가 거의 안 움직이는 무기용 (T10b)
    노드 단위 (T33d): 구성 하나 = 그 노드까지의 경로(앞 노드 모두 최대 + 그 노드 최대). 기준(점당 가치 V0·k)은 tools/eq_lib.js 의 SKV.
-   사용: node tools/skill_eq.js [--only blaster,laser.1,gatling] [--runs 4] [--tag 이름(리포트 + skill_eq_nodes_이름.json)] [--nofake] [--jit 0.2] [--from 1] [--mix | --team a,b,c,d] [--raw] */
+   사용: node tools/skill_eq.js [--only blaster,laser.1,hang] [--runs 4] [--tag 이름(리포트 + skill_eq_nodes_이름.json)] [--nofake] [--jit 0.2] [--from 1] [--mix | --team a,b,c,d] [--raw] */
 const { isMainThread, parentPort } = require('worker_threads');
 const path = require('path');
 const fs = require('fs');
@@ -66,7 +66,7 @@ const other = (i) => (TEAM ? TEAM[i < 2 ? i : i - 1] : 'blaster');   // 운반 �
 const FIRST = ['blaster', 'shotgun', 'laser', 'pulse'];       // 1차분 (새 트리). 2차분은 --only 로 이름을 줄 때만
 
 // 측정 대상 노드 (T33d: 노드 단위). 구성 하나 = 그 노드까지의 경로(앞 노드 모두 최대 + 그 노드 최대). 뿌리·윗단·궁극 = 예전 뿌리만·상위까지·완성
-// --only: 무기(blaster), 가지(blaster.0), 노드 id(gatling)
+// --only: 무기(blaster), 가지(blaster.0), 노드 id(hang)
 const nodes = [];
 for (const W of Core.WEAPON_IDS) {
   const tree = Core.SKILLS[W];

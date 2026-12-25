@@ -22,7 +22,14 @@ CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
 # 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
 Z = {
   'tracer': ('blaster', '{tracer:3}', COL, 'w.n=11;w.cd=0', 'S.bullets.some(b=>b.trc)', .035, 0),
-  'lastbelt': ('blaster', '{gatling:3,spray:3,lastbelt:2}', COL + SIDE, 'w.bl=.01;w.cd=0', 'w.lb>0', .05, 1),
+  # 블래스터 (T82)
+  'hang': ('blaster', '{hang:3}', [[250, .3]], "S.enemies[0].y=C.H*.5;S.enemies[0].speed=.12;w.cd=99;for(let i=0;i<15;i++)w.hg=(w.hg||[]).concat({l:2,i,x:250+[0,-30,30,-15,15][i%5],d:62+19*(Math.floor(i/5)*2+(i%5<3?0:1)),t:S.t,f:2,s:0})", 'S.enemies[0].y>C.H*.55', .16, 0),
+  'rain': ('blaster', '{hang:3,spray:3,bltrain:1}', COL + SIDE, "for(let i=0;i<9;i++)w.hg=(w.hg||[]).concat({l:2,i,x:250+[0,-30,30,-15,15][i%5],d:62+19*(Math.floor(i/5)*2+(i%5<3?0:1)),t:S.t-1,f:2,s:0});w.bl=.01;w.cd=0", 'S.bullets.some(b=>b.rn)', .06, 0),
+  'lastbelt': ('blaster', '{hang:3,spray:3,lastbelt:2}', COL + SIDE, 'w.bl=.01;w.cd=0', 'w.lb>0', .05, 1),
+  'trcwake': ('blaster', '{hang:3,tracer:3}', COL, "for(let i=0;i<10;i++)w.hg=(w.hg||[]).concat({l:2,i,x:250+[0,-30,30,-15,15][i%5],d:62+19*(Math.floor(i/5)*2+(i%5<3?0:1)),t:S.t-1,f:2,s:0});w.n=C.BL.trN[2]-1;w.cd=0", 'S.bullets.some(b=>b.trc)', .025, 0),
+  'shards': ('blaster', '{stick:3}', [[60, .3], [150, .3], [250, .3], [350, .3], [440, .3, 'heavy'], [80, .5, 'runner'], [170, .5, 'swarm'], [300, .5, 'giant']], "w.cd=99;S.enemies.forEach((e,i)=>{e.pf=[1,2,3,4,4,3,4,4][i];e.pfS=C.stats(w)})", 'S.t>0', .12, 0),
+  'oldshard': ('blaster', '{stick:3,uboom:3,oldshard:1}', [[60, .3], [150, .3], [250, .3], [350, .3], [440, .3, 'heavy'], [150, .52], [200, .5], [260, .52], [205, .57]], "w.cd=99;S.enemies.forEach((e,i)=>{e.pf=[3,6,10,14,12,2,9,1,3][i];e.pfS=C.stats(w)});setTimeout(()=>{S.enemies[6].hp=1;C.hit(S.enemies[6],9,C.stats(w),true,true)},350)", "S.fx.some(f=>f.k==='pfb')", .05, 0),
+  'backbl': ('blaster', '{stick:3,backbl:2}', COL, "w.cd=99;const e=S.enemies[0];e.pf=4;e.pfS=C.stats(w);C.test.pfAdd(e,C.stats(w),1)", "S.fx.some(f=>f.k==='pfbk')", .04, 0),
   'deepst': ('blaster', '{stick:3,deepst:3}', COL, 'w.parts=[];w.cd=0', 'S.enemies.some(e=>e.pf>=2)', .1, 1),
   'clash': ('shotgun', '{slugb:3,clash:3}', [[250, .74], [250, .66], [250, .58], [250, .5]], 'w.n=8;w.cd=0', "S.fx.some(f=>f.k==='clsh')", .045, 0),
   'pointbl': ('shotgun', '{pointbl:3}', [[250, .86], [150, .84], [350, .6]], 'w.cd=0', "S.fx.some(f=>f.k==='pbl')", .03, 0),
