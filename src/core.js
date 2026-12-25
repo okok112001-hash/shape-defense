@@ -4932,7 +4932,7 @@ function parryGo(w, slot, st) {
   hide(p, 'hs', new Set());
   S.pools.push(p);
   fx({ k: 'pygo', d: 0.4, x: p.x, y: H, r: st.radius, c: st.color });
-  snd('pulse');
+  snd('pygo');
 }
 // 고리가 이번 틱에 지난 띠 [a, p.r] 안의 적 (멈춰 있으면 막에 닿은 적)을 한 번씩. 고리 하나에 최대 타격 수 x BIG_CAP (닿는 차례)
 function ripTick(p, dt) {
@@ -4941,7 +4941,7 @@ function ripTick(p, dt) {
   else {
     p.r += PL.pyV * dt;
     if (p.rs && p.r >= p.rs) {               // 전장 가운데에 멈춤 (앞선 막)
-      p.r = p.rs; p.rs = 0; p.hd = p.hdT = st.fw;
+      p.r = p.rs; p.rs = 0; p.hd = p.hdT = st.fw; snd('fwall');
       for (const q of S.pools) if (q !== p && q.kind === 'rip' && q.wk === p.wk && q.hd > 0) q.hd = 0;
     }
   }
@@ -4968,7 +4968,7 @@ function backTick(p, dt) {
     const L = [];
     for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - p.x, e.y - p.y, p.R + e.r * 0.5)) L.push(e);
     capWell(L, st, p.x);
-    hide(p, 'L', L); hide(p, 'hs', new Set()); p.dmg = st.dmg * st.rb * pulseFoc(L.length) * grpM(st, L.length);
+    snd('rback'); hide(p, 'L', L); hide(p, 'hs', new Set()); p.dmg = st.dmg * st.rb * pulseFoc(L.length) * grpM(st, L.length);
   }
   p.r = Math.max(0, p.r - p.R / PL.rbT * dt);
   for (const e of p.L) {
@@ -4997,7 +4997,7 @@ function bholeGo(w, st, wx) {
   if (!B) return false;
   let x = 0, y = 0, n = 0; for (const o of L) if (within(o.x - B.x, o.y - B.y, R)) { x += o.x; y += o.y; n++; }
   S.pools.push({ kind: 'bhl', wk: w, x: Math.max(20, Math.min(W - 20, x / n)), y: Math.max(16, y / n - PL.bhU), r: R, t: st.bh, d: st.bh, st, c: st.color, sd: rnd() });
-  snd('pulse');
+  snd('bhole');
   return true;
 }
 // 끌어 모으기는 붕괴와 같은 규칙: 남은 거리의 일정 비율씩, 보스는 절반, 보급 상자는 그대로, 위로 끄는 몫은 밀치기처럼 누적 제어 내성을 받는다
