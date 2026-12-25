@@ -3427,12 +3427,12 @@ const PL = {
 //   eqCd·eq·eqSt: 대지진 간격·피해·기절 (보스 제외, 전장의 모든 적)
 //   T82e: cmT·cmD·cmR: 임계 질량 다 쌓이는 시간(초)·그때 피해 +·폭발 범위 +. tnK·tn·tnR: 전술핵 핵탄두 뒤 랭크당 발 수·피해 배수·폭발 범위 배수 (최대 타격 수 2배)
 //     lkT·lk·lkN·lkMx·lkR: 이어진 금 랭크당 남는 시간(초)·함께 솟구칠 때 피해 (균열 피해 배수)·그때 최대 타격 수 배수·무기마다 남는 금의 최대 수·닿은 것으로 보는 거리
-//     dlL·dlV·dlW·dlG: 지연 신관 땅속으로 가는 거리·빠르기(px/초)·가르는 폭(반)·가르는 피해 (포탄 피해 배수). dlR·dlM: 끝에서 터질 때 폭발 범위 배수·피해 배수
+//     dlN·dlL·dlLo: 지연 신관 몇째로 가른 적 밑에서 터지나·땅속으로 가장 멀리·가장 가까이 가는 거리. dlV·dlW·dlG: 빠르기(px/초)·가르는 폭(반)·가르는 피해 (포탄 피해 배수). dlR·dlM: 터질 때 폭발 범위 배수·피해 배수
 //   T53c1b: duN·duMx·duT·du: 불발탄 몇 발마다·무기마다 최대 개수·박혀 있는 시간(초)·랭크당 피해
 //   pl·plN·plR·plKn: 돌기둥 랭크당 피해·개수·반경·밀어 올림
 const MT = { cmT: 6, cmD: 9, cmR: 0.5, tnK: 2, tn: 1.5, tnR: 1.4, duN: 3, duMx: 6, duT: 30, du: 0.68, pl: 0.06, plN: 3, plR: 38, plKn: 40, nk: 0.15, nkR: 0.1, nkCd: 23, nkB: 0.06, nkSt: 1, sw: 0.3, swKn: 16, fo: 1.05, foT: 6, foR: 0.8, foV: 14,
   ck: 0.08, ckL: 240, ckV: 520, ckW: 16, as: 0.55, asT: 0.7, eqCd: 15, eq: 0.4, eqSt: 1,
-  lkT: 2, lk: 1.5, lkN: 2, lkMx: 5, lkR: 14, dlL: 200, dlV: 320, dlW: 34, dlG: 0.6, dlR: 1.2, dlM: 1 };
+  lkT: 2, lk: 1.5, lkN: 2, lkMx: 5, lkR: 14, dlN: 2, dlL: 120, dlLo: 40, dlV: 320, dlW: 34, dlG: 0.25, dlR: 1, dlM: 1 };
 // 스파크 나무 (T33j, T82b 다시 짬 2026-12-25) 수치 한곳. 점당 가치 기준은 docs/evolution2.md 3절 (tools/skill_eq.js 로 노드마다 맞춤)
 //   갈래 번개 - lp: 닫힌 회로 랭크당 피해 (도형 안의 적과 꼭짓점). wd: 번지는 회로 랭크별 더 잇는 적의 최대 (삼각형에서 +), wdM: 더 이은 적이 받는 번개 피해 배수, wdT: 도형이 이만큼(초) 안 생기면 처음부터.
 //     cg·cgT: 전기 우리 초당 피해·남는 시간. sh·shR: 합선 피해·반경 (꼭짓점 LOOP_N 개가 되면). sn·snT: 끊긴 회로 랭크당 피해·도형을 기억하는 시간(초). arc: 전류 사슬 랭크당 줄 초당 피해
@@ -3623,7 +3623,7 @@ const NEWSK = {
   linkck:   { name: '이어진 금', d: (k) => `균열이 ${r1(MT.lkT * k)}초 더 남음. 새 균열이 닿으면 이어진 균열이 함께 솟구침 (균열 피해의 ${pc(MT.lk)}%), 최대 마리 수 x${MT.lkN}`, ap: (s, k) => { s.lkT = MT.lkT * k; s.lk = MT.lk; } },
   pillar:   { name: '돌기둥', d: (k) => `균열 끝마다 바위가 솟아 적을 밀어 올림 (포탄 피해의 ${pc(MT.pl * k)}%)`, ap: (s, k) => { s.pil = MT.pl * k; } },
   bigquake: { name: '대지진', d: () => `${MT.eqCd}초마다 전장의 모든 적이 ${MT.eqSt}초 기절. 기지에 가까운 적부터 공격력의 ${pc(MT.eq)}% 피해, 최대 마리 수 x${BIG_CAP}`, ap: (s) => { s.eq = MT.eq; } },
-  delayf:   { name: '지연 신관', d: () => `포탄이 땅속에서 레인을 가르며 올라감 (포탄 피해의 ${pc(MT.dlG)}%). 끝에서 터짐${MT.dlM !== 1 ? `. 피해 x${r1(MT.dlM)}` : ''}. 폭발 범위 x${r1(MT.dlR)}`, ap: (s) => { s.dl = 1; } },
+  delayf:   { name: '지연 신관', d: () => `포탄이 땅속으로 파고들어 레인을 가르며 (포탄 피해의 ${pc(MT.dlG)}%) 뒤의 적 밑까지 가서 터짐${MT.dlM !== 1 ? `. 피해 x${r1(MT.dlM)}` : ''}${MT.dlR !== 1 ? `. 폭발 범위 x${r1(MT.dlR)}` : ''}`, ap: (s) => { s.dl = 1; } },
   // 스파크 (T82b): 갈래 번개 / 떠돌이 번개. 수치는 TS 한곳
   loop:     { name: '닫힌 회로', d: (k) => `번개가 적 셋 이상을 이으면 도형을 이룸. 이어진 적과 도형 안의 적에게 공격력의 ${pc(TS.lp * k)}% 피해`, ap: (s, k) => { s.loop = TS.lp * k; } },
   widen:    { name: '번지는 회로', d: (k) => `도형을 이룰 때마다 다음 번개가 적을 하나 더 이음 (최대 ${WEAPONS.tesla.chain + 1 + TS.wd[k - 1]}마리, 더 이은 적의 번개 피해 ${pc(TS.wdM)}%, ${TS.wdT}초 쉬면 처음부터)`, ap: (s, k) => { s.wid = TS.wd[k - 1]; } },
@@ -6381,15 +6381,27 @@ function crackAdd(s, br, o) {
   }
   S.pools.push(p);
 }
-// 지연 신관 (T82e, 이름은 사용자): 포탄이 땅속으로 파고들어 레인을 따라 올라가며 땅을 가르고(폭 MT.dlW 안의 적을 한 번씩, 최대 타격 수까지) 끝에서 터진다.
-//   가른 자리는 균열과 같은 것(여진·이어진 금이 듣는다). p.bore: 끝에서 터질 포탄
+// 지연 신관 (T82e, 이름은 사용자): 포탄이 땅속으로 파고들어 레인을 따라 올라가며 땅을 가르고(폭 MT.dlW 안의 적을 한 번씩), MT.dlN 번째로 가른 적 밑에서 터진다.
+//   앞에 더 가를 적이 없으면 거기서 터진다 (적어도 MT.dlLo 는 간다). 정한 거리를 다 가서 터지면 빈 곳에서 터지거나, 기지 앞을 버려 두고 적이 몰린 위쪽에서만 터졌다 (balance_log T82e2)
+//   가른 자리는 균열과 같은 것이라 이어진 금이 듣는다 (여진은 터진 자리의 균열만). p.bore: 터질 포탄
 function boreGo(s) {
   const st = s.st, cx = (Math.max(0, Math.min(LANES - 1, Math.floor(s.tx / LW))) + 0.5) * LW, n = Math.floor((s.ty - Math.max(24, s.ty - MT.dlL)) / CK_SEG), o = [1, s.tx, s.ty, 0];
   const end = Object.assign({}, s, { dmg: s.dmg * MT.dlM, R: st.blast * MT.dlR });
   if (n < 1) { shellBlast(end); return; }     // 전장 맨 위: 갈 곳이 없으면 바로 터진다
   for (let i = 1; i <= n; i++) o.push(s.tx + (cx - s.tx) * Math.min(1, i * CK_SEG / 90) + (rnd() - 0.5) * 6, s.ty - i * CK_SEG, i * CK_SEG);
   end.tx = o[o.length - 3]; end.ty = o[o.length - 2];
-  crackAdd(s, [o], { v: MT.dlV, hw: MT.dlW, hd: s.dmg * MT.dlG, bore: end });
+  crackAdd(s, [o], { v: MT.dlV, hw: MT.dlW, hd: s.dmg * MT.dlG, aw: -1, bore: end });
+}
+function boreEnd(p) {                              // 여기서 터질 때인가
+  if (p.d < MT.dlLo) return false;
+  if (p.n >= MT.dlN) return true;
+  for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && !p.hs.has(e) && crackIn(p, e, p.D + 1)) return false; }
+  return true;
+}
+function boreCut(p) {                              // 가른 길을 지금 자리에서 끊고 거기서 터지게 한다
+  const o = p.br[0]; let k = 1; while (k + 5 < o.length && o[k + 5] <= p.d) k += 3;
+  const f = (p.d - o[k + 2]) / ((o[k + 5] - o[k + 2]) || 1), x = o[k] + (o[k + 3] - o[k]) * f, y = o[k + 1] + (o[k + 4] - o[k + 1]) * f;
+  o.length = k + 3; o.push(x, y, p.d); p.D = p.d; p.bore.tx = x; p.bore.ty = y;
 }
 // 두 금이 닿았는가 (꼭짓점 사이가 CK_SEG 라 꼭짓점끼리만 재도 엇갈린 금을 놓치지 않는다)
 function crackMeet(a, b) {
@@ -6430,11 +6442,12 @@ function crackTick(p, dt) {
   if (p.d < p.D) {                             // 뻗는 중
     p.d = Math.min(p.D, p.d + p.v * dt);
     if (p.d >= p.D && st.pil && !p.bore) pillarGo(p);
-    for (let i = 0, n = S.enemies.length; i < n && p.n < st.cap; i++) {
+    for (let i = 0, n = S.enemies.length; i < n && p.n < (p.bore ? Math.min(MT.dlN, st.cap) : st.cap); i++) {
       const e = S.enemies[i];
       if (e.dead || e.y + e.r <= 0 || p.hs.has(e) || !crackIn(p, e, p.d)) continue;
       p.hs.add(e); p.n++; hit(e, p.bore ? p.hd : p.dmg, st, true);
     }
+    if (p.bore && p.d < p.D && boreEnd(p)) boreCut(p);
     if (p.d >= p.D) { if (p.bore) shellBlast(p.bore); else if (st.lk) crackLink(p); }   // 지연 신관: 끝에서 터짐 (거기서 뻗는 균열이 가른 자리에 닿는다)
     p.t = 99; return;
   }
@@ -19175,8 +19188,8 @@ function fisDraw(L, open, al, col, heat, halo) {
 }
 // 균열탄의 금 (core crackShape 의 가지들). 한 번 만들어 둔다
 function crackGeo(p) {
-  const u = VX.ui(p); if (u.g) return u.g;
-  const sd = (p.sd || 0) * 97, w0 = p.bore ? 5 : p.big ? 3.8 : 2.9, B = [];
+  const u = VX.ui(p); if (u.g && u.gD === p.D) return u.g;   // 지연 신관은 가던 길이 끊겨 짧아질 수 있다
+  u.gD = p.D; const sd = (p.sd || 0) * 97, w0 = p.bore ? 5 : p.big ? 3.8 : 2.9, B = [];
   p.br.forEach((o, j) => {
     const pts = []; for (let k = 1; k < o.length; k += 3) pts.push(o[k], o[k + 1], o[k + 2]);
     B.push(fisGeo(pts, w0 * o[0], sd + j * 13));
@@ -19227,12 +19240,12 @@ function drawCrack(p) {
   ctx.fillStyle = pebC(); ctx.globalAlpha = al; ctx.fill(); ctx.globalAlpha = 1;
   if (as) drawAftershock(p, G, q, col, lk);
 }
-// 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다. 끝에는 터질 자리
+// 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다
 //   (적에 가려지지 않게 drawAll 에서 적 위에 그린다)
 function drawBore(p) {
   const G = crackGeo(p), c = fisCut(G.B[0], p.d), col = seenCol(p.c), sd = G.sd; if (!c) return;
   const x = c[1], y = c[2], b = p.bore, k = p.d / p.D, K = rockCol(), L = VX.light, u = VX.ui(p), g = Math.min(1, p.d / 40), rm = RM.matches;
-  VX.add(); VX.glow(b.tx, b.ty, b.R * (0.35 + 0.5 * k), col, (L ? 0.24 : 0.18) * k * k, b.R * (0.24 + 0.36 * k)); VX.norm();   // 터질 자리가 달아오른다
+  VX.add(); VX.glow(x, y, b.R * (0.4 + 0.5 * k), col, (L ? 0.24 : 0.2) * (0.4 + 0.6 * k), b.R * (0.28 + 0.36 * k)); VX.norm();   // 터질 힘이 포탄 둘레의 땅을 달군다 (어디서 터질지는 미리 정해지지 않는다)
   if (u.by != null && !rm && Math.random() < 0.6) puff(x + (Math.random() - 0.5) * 20, y + 10, 3 + 2 * Math.random(), (Math.random() - 0.5) * 50, -8, 0.45, 12);
   u.by = y;
   const wb = rm ? 0 : Math.sin(VX.t * 60) * 0.8, W = 15 * g;

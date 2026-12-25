@@ -9092,8 +9092,8 @@ function fisDraw(L, open, al, col, heat, halo) {
 }
 // 균열탄의 금 (core crackShape 의 가지들). 한 번 만들어 둔다
 function crackGeo(p) {
-  const u = VX.ui(p); if (u.g) return u.g;
-  const sd = (p.sd || 0) * 97, w0 = p.bore ? 5 : p.big ? 3.8 : 2.9, B = [];
+  const u = VX.ui(p); if (u.g && u.gD === p.D) return u.g;   // 지연 신관은 가던 길이 끊겨 짧아질 수 있다
+  u.gD = p.D; const sd = (p.sd || 0) * 97, w0 = p.bore ? 5 : p.big ? 3.8 : 2.9, B = [];
   p.br.forEach((o, j) => {
     const pts = []; for (let k = 1; k < o.length; k += 3) pts.push(o[k], o[k + 1], o[k + 2]);
     B.push(fisGeo(pts, w0 * o[0], sd + j * 13));
@@ -9144,12 +9144,12 @@ function drawCrack(p) {
   ctx.fillStyle = pebC(); ctx.globalAlpha = al; ctx.fill(); ctx.globalAlpha = 1;
   if (as) drawAftershock(p, G, q, col, lk);
 }
-// 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다. 끝에는 터질 자리
+// 지연 신관 (T82e): 땅속을 파고드는 포탄. 포탄 위의 땅이 둥글게 들리고 깨진 조각이 밀려나며, 틈으로 달아오른 포탄의 등이 비친다
 //   (적에 가려지지 않게 drawAll 에서 적 위에 그린다)
 function drawBore(p) {
   const G = crackGeo(p), c = fisCut(G.B[0], p.d), col = seenCol(p.c), sd = G.sd; if (!c) return;
   const x = c[1], y = c[2], b = p.bore, k = p.d / p.D, K = rockCol(), L = VX.light, u = VX.ui(p), g = Math.min(1, p.d / 40), rm = RM.matches;
-  VX.add(); VX.glow(b.tx, b.ty, b.R * (0.35 + 0.5 * k), col, (L ? 0.24 : 0.18) * k * k, b.R * (0.24 + 0.36 * k)); VX.norm();   // 터질 자리가 달아오른다
+  VX.add(); VX.glow(x, y, b.R * (0.4 + 0.5 * k), col, (L ? 0.24 : 0.2) * (0.4 + 0.6 * k), b.R * (0.28 + 0.36 * k)); VX.norm();   // 터질 힘이 포탄 둘레의 땅을 달군다 (어디서 터질지는 미리 정해지지 않는다)
   if (u.by != null && !rm && Math.random() < 0.6) puff(x + (Math.random() - 0.5) * 20, y + 10, 3 + 2 * Math.random(), (Math.random() - 0.5) * 50, -8, 0.45, 12);
   u.by = y;
   const wb = rm ? 0 : Math.sin(VX.t * 60) * 0.8, W = 15 * g;
