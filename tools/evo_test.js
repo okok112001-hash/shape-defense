@@ -358,7 +358,7 @@ function scene(type, lines, secs, opt) {
         for (let r = 1; r <= node.max; r++) {
           const mk = (rank) => { const o = {}; for (let p = node.par; p != null; p = SKILLS[t].by[p].par) o[p] = SKILLS[t].by[p].max; if (rank) o[node.id] = rank; return o; };   // 앞 노드(부모 사슬) 최대 + 이 노드
           const secs = node.id === 'blobpop' ? 20 : t === 'blaster' || t === 'drone' ? 15 : t === 'mortar' && node.id === 'critm' ? Core.MT.nkCd + Core.MT.cmT + 6 : node.id === 'crack' ? 20 : t === 'mortar' || t === 'rail' || t === 'acid' || t === 'cloud' ? 12 : t === 'pulse' && l === 2 ? 13 : 8;   // 펄스 특이점: 붕괴가 12초마다 (2026-12-10)   // 저격포: 연속 사냥이 이어지게
-          const su = (w) => { w.n = 179; w.sfC = Core.BLD.sfN - 1; if (node.id === 'supply') put('laser', 1, 50); if (node.id === 'wedgeb') put('rail', 1, 50); if (node.id === 'react') { w.parts[0] = { kind: 'p', id: 'ember', g: 2 }; Core.dirty(w); } if (node.id === 'deepst') { w.augs[0] = { id: 'a_crit', g: 2 }; Core.dirty(w); } };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(핵탄두, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
+          const su = (w) => { w.n = 179; w.sfC = Core.BLD.sfN - 1; if (node.id === 'supply') put('laser', 1, 50); if (node.id === 'wedgeb') put('rail', 1, 50); if (node.id === 'holearm' || node.id === 'slimeth') put('laser', 1, 50); if (node.id === 'react') { w.parts[0] = { kind: 'p', id: 'ember', g: 2 }; Core.dirty(w); } if (node.id === 'deepst') { w.augs[0] = { id: 'a_crit', g: 2 }; Core.dirty(w); } };   // 첫 발이 180번째: n번째마다 오는 간격 스킬(핵탄두, 거대탄, 슬러그, 쌍구전 등)이 바로 들어간다 (T10c 에서 간격이 길어짐)
           const foe = node.id === 'dsvb' ? (e) => { e.cor = 7; e.corV = 0.12; e.corH = 99; } : node.id === 'slimeth' ? (e) => { e.hp = e.maxHp = e.hp * 60; } : null;   // 용해: 거의 다 찬 적, 점액 실: 덩이가 붙은 채 버티는 적
           const A = JSON.stringify(scene(t, mk(r - 1), secs, { speed: spd[t], line: l, setup: su, foe, emptyLane: node.id === 'tilt' }).o), B = JSON.stringify(scene(t, mk(r), secs, { speed: spd[t], line: l, setup: su, foe, emptyLane: node.id === 'tilt' }).o);
           let seen = A !== B;
@@ -921,6 +921,7 @@ function scene(type, lines, secs, opt) {
   // 뚫린 갑옷 3: 부식 5겹 이상인 적이 맞으면 어느 무기든 (취약·부식을 곱하기 전) 피해의 일부가 바로 뒤의 적 하나까지. 거기서 더 나가지 않는다. 기록은 때린 무기
   { const { S, st, w } = mk({ holearm: 3 }); const bs = other('blaster', 1), a = foe2(250, 400), b = foe2(255, 340), c = foe2(250, 280), side = foe2(400, 380), q = 3 * AC.ho; for (const e of [a, b]) { e.cor = CR.max - 1; e.corV = CK; e.corH = 9; }
     Core.corrAdd(a, 1, CK, st); Core.corrAdd(b, 1, CK, st); const d0 = w.dealt || 0; Core.hit(a, 1000, bs, true); const m = 1 + CR.max * CK; near(lost(a), 1000 * m, '맞은 적'); near(lost(b), 1000 * q * m, '바로 뒤의 적'); assert(!lost(c) && !lost(side), '이어지지 않음, 옆은 아님'); assert((w.dealt || 0) === d0 && bs.w.dealt > 0, '기록은 때린 무기');
+    { const l = lost(b); Core.hit(a, 1000, st, true); assert.strictEqual(lost(b), l, '애시드 자신의 피해는 안 나감'); }
     a.cor = CR.max - 1; const l = lost(b); Core.hit(a, 1000, bs, true); assert.strictEqual(lost(b), l, '5겹보다 얕으면 안 나감'); }
   // 화학 반응 3: 화상·얼림·기절이 걸리는 순간. 피해 = 건 무기의 공격력 x 겹 x rx r, 둘레는 rxO. 같은 적은 rxI 초에 한 번. 겹은 그대로. 기지가 건 것은 아님
   { const { S, st, w } = mk({ react: 3 }); const bs = other('blaster', 1), a = foe2(250, 300), b = foe2(250 + AC.rxR - 6, 300), dry = foe2(60, 100), srcK = (k, s) => (k + 1) * 32 + s; Core.corrAdd(a, 4, CK, st);

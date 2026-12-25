@@ -523,8 +523,8 @@ const bcc = (e) => e.cr ? 0 : e.boss ? BOSS_CC : 1;   // 보급 상자는 움직
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP). 끝나면 덩이 kS 개로 갈라짐 (갈라진 덩이는 다시 합쳐지지 않음: 대왕이 끝없이 이어지지 않게)
 //     pp·ppR·ppN: 터지는 점액 랭크당 피해·반경·부식 겹. th: 점액 실 랭크당 나눠 받는 몫
-const AC = { sa: 1, saN: 1, dsv: 0.06, dsR: 70, dsN: 3, wsCd: 14, wsT: 0.6, wsR: 62, wsO: 5, wsN: 8, wsH: 5, wsC: 0.2, ho: 0.14, hoL: 150, hoW: 40, rx: 0.08, rxI: 3, rxR: 60, rxO: 0.5,
-  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.45, kM: 3, kR: 90, kD: 1, kS: 3, pp: 0.7, ppR: 70, ppN: 3, th: 0.06, col: '#eaffb8' };
+const AC = { sa: 1, saN: 1, dsv: 0.06, dsR: 70, dsN: 3, wsCd: 14, wsT: 0.6, wsR: 62, wsO: 5, wsN: 8, wsH: 5, wsC: 0.2, ho: 0.16, hoL: 150, hoW: 40, rx: 0.08, rxI: 3, rxR: 60, rxO: 0.5,
+  bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.45, kM: 3, kR: 90, kD: 1, kS: 3, pp: 0.3, ppR: 75, ppN: 4, th: 0.07, col: '#eaffb8' };
 // 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
 //   발도: iaCd·iaL·ia0·ia: 기 모으기 공격 간격 배수·선 길이 배수·피해 배수 (ia0 + ia r)·iaDl: 피해까지(초). sp: 일도양단 랭크당 남은 체력 (보스는 x BOSS_PCT)
@@ -689,13 +689,13 @@ const NEWSK = {
   strongac: { name: '강한 산', d: (k) => `부식이 ${CORR.max + AC.sa * k}겹까지 쌓임 (원래 ${CORR.max}겹, 겹마다 받는 피해 +${pc(CORR.k)}%). 방울에 맞은 적은 부식 ${CORR.n + AC.saN}겹씩 (원래 ${CORR.n}겹)`, ap: (s, k) => { s.acN = AC.sa * k; } },
   dsvb:     { name: '용해', d: (k) => `부식이 가득 찬 적은 체력이 ${pc(AC.dsv * k)}% 이하가 되면 바로 녹음. 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
   wangsu:   { name: '왕수', d: () => `고른 곳에 구덩이를 팜 (액티브, ${AC.wsCd}초마다). 지나가던 적이 최대 ${AC.wsN}마리까지 빠져 ${AC.wsH}초 동안 못 나옴. 그동안 부식이 끝까지 쌓임`, ap: (s) => { s.ws = 1; } },
-  holearm:  { name: '뚫린 갑옷', d: (k) => `부식이 ${CORR.max}겹 이상인 적을 때리면, 어느 무기든 피해의 ${pc(AC.ho * k)}%가 바로 뒤의 적까지`, ap: (s, k) => { s.hoA = AC.ho * k; } },
+  holearm:  { name: '뚫린 갑옷', d: (k) => `부식이 ${CORR.max}겹 이상인 적을 다른 무기가 때리면, 피해의 ${pc(AC.ho * k)}%가 바로 뒤의 적까지`, ap: (s, k) => { s.hoA = AC.ho * k; } },
   react:    { name: '화학 반응', d: (k) => `부식된 적이 화상·얼림·기절에 걸리면 터짐. 부식 1겹마다 그 상태이상을 건 무기 공격력의 ${pc(AC.rx * k)}% 피해 (같은 적은 ${AC.rxI}초에 한 번)`, ap: (s, k) => { s.rx = AC.rx * k; } },
   blob:     { name: '점액 덩이', d: (k) => `방울 ${AC.bN}개마다 맞은 적에게 점액 덩이가 붙음 (${AC.bT}초, 최대 ${AC.bMax}개). 붙은 적은 부식이 가득 찬 채로 있고 ${pc(AC.bSl)}% 둔화. 초당 공격력의 ${pc(AC.bD * k)}% 피해. 쓰러지면 가까운 적에게 옮겨 붙음`, ap: (s, k) => { s.blob = AC.bD * k; } },
   breed:    { name: '번식', d: (k) => `덩이가 붙은 적이 쓰러지면 ${pc(AC.brP * k)}% 확률로 덩이가 하나 더 생김`, ap: (s, k) => { s.breed = AC.brP * k; } },
   kingb:    { name: '대왕 점액', d: () => `덩이 ${AC.kN}개가 모이면 대왕 점액이 되어 체력이 가장 많은 적을 덮침 (${AC.kT}초). 덮친 적은 받는 모든 피해 +${pc(AC.kV)}%, 붙은 피해 x${AC.kM}. 1초마다 둘레에 공격력의 ${pc(AC.kD)}% 피해, 최대 마리 수 x${BIG_CAP}. 끝나면 덩이 ${AC.kS}개로 갈라짐`, ap: (s) => { s.king = 1; } },
   blobpop:  { name: '터지는 점액', d: (k) => `시간이 다 된 덩이가 터져 둘레에 공격력의 ${pc(AC.pp * k)}% 피해, 부식 ${AC.ppN}겹`, ap: (s, k) => { s.pop = AC.pp * k; } },
-  slimeth:  { name: '점액 실', d: (k) => `덩이가 붙은 적끼리 실로 이어짐. 하나가 맞으면 나머지도 피해의 ${pc(AC.th * k)}%를 받음`, ap: (s, k) => { s.thr = AC.th * k; } },
+  slimeth:  { name: '점액 실', d: (k) => `덩이가 붙은 적끼리 실로 이어짐. 하나가 다른 무기에 맞으면 나머지도 피해의 ${pc(AC.th * k)}%를 받음`, ap: (s, k) => { s.thr = AC.th * k; } },
 };
 // 노드 (T33a): id, 최대 랭크 max, 한 랭크 점수 cost, 부모 par (없으면 가지의 앞 노드, 가지 첫 노드는 null = 진화 문장에서 바로),
 //   택일 묶음 alt (같은 alt 끼리 하나에 1점이라도 찍으면 나머지는 그 판 내내 잠김). 설계서 docs/evolution2.md 2절
@@ -3326,7 +3326,7 @@ function hit(e, amt, st, noSplash, fixed, noFx) {
   if (e.hp <= 0) kill(e, st);
   else if (e.wdg && e.wdg.length) wedgeHit(e, st);   // 쐐기탄 (T82h)
   if (crit && e.pf > 0 && !e.dead && e.pfS && e.pfS.deep && !(S.t - e.dpT < e.pfS.deep)) { e.dpT = S.t; pfAdd(e, e.pfS, 1); }   // 깊이 박힘 (T82): 어느 무기든 치명타면 파편이 하나 더. 간격이 있어 끝없이 돌지 않는다
-  if (!acIn && (e.hoS && e.cor >= CORR.max || e.thE >= S.t) && e.dmgMul !== 0) acidShare(e, d0, st);   // 뚫린 갑옷, 점액 실 (T82k)
+  if (!acIn && (e.hoS && e.cor >= CORR.max || e.thE >= S.t) && e.dmgMul !== 0 && st.type !== 'acid') acidShare(e, d0, st);   // 뚫린 갑옷, 점액 실 (T82k)
   if (st.splash && !noSplash && !noFx) {
     const R = 62 * (1 + st.areaPct);
     fx({ k: 'boom', d: 0.22, x: ex, y: ey, r: R, c: st.color });
@@ -5025,6 +5025,7 @@ function corrStep(e, dt) {
   e.corH += CORR.drop; if (--e.cor <= 0) { e.corV = 0; if (e.dsvS) e.dsvS = null; if (e.hoS) e.hoS = null; if (e.rxS) e.rxS = null; }
 }
 // 뚫린 갑옷·점액 실 (T82k): 적 e 가 맞은 피해 d (e 의 취약·부식을 곱하기 전)의 일부가 다른 적에게도. 피해와 기록은 때린 무기 st 의 것
+//   애시드 자신의 피해는 나가지 않는다: 공격 속도·범위를 올린 애시드가 이 둘로 다시 피해 1위가 되던 것 (T82k 측정)
 //   나간 피해는 고정 피해(치명타·적중 효과 없음)이고, acIn 이 켜져 있는 동안은 다시 나가지 않는다 (화학 반응의 피해도 나가지 않음)
 let acIn = false;
 function acidShare(e, d, st) {
