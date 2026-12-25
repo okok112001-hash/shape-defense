@@ -631,7 +631,7 @@ const NEWSK = {
   holdb:    { name: '지속 빔', d: (k) => `빔이 ${r1(LS.holdT * k)}초 남아 0.1초마다 공격력의 ${pc(LS.holdD)}% 피해`, ap: (s, k) => { s.holdT = LS.holdT * k; s.holdD = LS.holdD; } },
   lens:     { name: '집광', d: (k) => `빔에 ${LS.hlN}번 맞으면 뚫려 공격력의 ${pc(LS.hl * k)}% 피해. 뚫린 적은 최대 마리 수에 안 셈`, ap: (s, k) => { s.hole = LS.hl * k; } },
   always:   { name: '상시 빔', d: () => `빔이 꺼지지 않음. 초당 피해는 보통 빔의 ${pc(LS.alw)}% (적중 효과는 0.5초에 한 번)`, ap: (s) => { s.always = 1; s.alwaysM = LS.alw; } },
-  overload: { name: '넘치는 빛', d: () => `빔이 모든 적을 꿰뚫음. ${LS.odN}마리보다 적게 맞으면 피해가 최대 +${Math.round((Math.pow(LS.odN, LS.odK) - 1) * 100)}%, 남는 빛은 양옆 무기의 공격에 실림 (적마다 초당 공격력의 ${Math.round(LS.odE * (1 + LS.alw) / WEAPONS.laser.cd * 100)}%까지)`, ap: (s) => { s.od = 1; } },
+  overload: { name: '넘치는 빛', d: () => `모든 적을 꿰뚫음. ${LS.odN}마리 미만이면 남는 빛이 양옆 무기에 실림`, ap: (s) => { s.od = 1; } },
   tilt:     { name: '기우는 빔', d: () => `옆 레인을 때리는 편이 나으면 빔이 그쪽으로 기욺`, ap: (s) => { s.tilt = 1; } },
   thickb:   { name: '굵어지는 빔', d: (k) => `빔이 뚫은 적 하나마다 뒤의 적에게 피해 +${r1(LS.tk * k * 100)}%`, ap: (s, k) => { s.thk = LS.tk * k; } },
   hotend:   { name: '열점', d: (k) => `쏠 때마다 빔 끝이 터져 빔에 안 맞은 적에게 공격력의 ${pc(LS.ht * k)}% 피해`, ap: (s, k) => { s.hotE = LS.ht * k; } },
