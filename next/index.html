@@ -2465,7 +2465,7 @@ b { font-weight: 600; }
 @keyframes bellw { 20% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 379px) { .modal.fg .btn.fg-up { padding-left: 11px; padding-right: 12px; } .fg-up .hi { width: 20px; margin-right: 5px; } .modal.fg .fg-up .fl { font-size: 21px; } .modal.fg .fg-up .fv { margin-left: 9px; } .modal.fg .fg-up .fv b { font-size: 16px; } .modal.fg .btn.fg-goal { width: 86px; } }
 @media (max-height: 779px) { .fgs { height: 158px; } }
-@media (max-height: 699px) { .modal.fg, .modal.shop { gap: 7px; padding-bottom: 10px; } .fgs { height: 126px; } .sc-rk { display: none; } .fur-t { bottom: 36px; } .shs { height: 78px; } .shs .wm-head { top: 36px; }
+@media (max-height: 699px) { .modal.fg, .modal.shop { gap: 7px; padding-bottom: 10px; } .fgs { height: 126px; } .sc-rk { display: none; } .fur-t { bottom: 36px; } .shs { height: 78px; } .sh-sv { display: none; } .shs .wm-head { top: 36px; }
   .modal.fg .fg-chip { height: 46px; } .modal.fg .fpt { height: 46px; gap: 1px; } .modal.fg .btn.fg-up, .modal.fg .btn.fg-goal { height: 54px; } .modal.fg .btn.fg-wide { min-height: 44px; } }
 @media (max-height: 699px) { .fgm .fgs { height: 118px; } }
 @media (max-height: 635px) { .modal.fgm { gap: 5px; } .fgm .fgs { height: 88px; } .fgm .fur-t { bottom: 12px; } .fgm .fm-d { height: 74px; } .modal.fgm .btn.fg-wide.primary { min-height: 48px; padding-bottom: 7px; } }   /* 설명 칸이 들어갈 자리 (T76) */
@@ -12340,16 +12340,23 @@ function forgeStrike(add, run, x, y, s, ok, h) {
     e.animate([{ opacity: 0, transform: `translate(0,0) rotate(${rot}deg)` }, { opacity: 1, transform: `translate(${dx * 0.15}px,${dy * 0.15}px) rotate(${rot}deg)`, offset: 0.05, easing: 'cubic-bezier(.1,.6,.5,1)' }, { opacity: 1, transform: `translate(${dx}px,${dy}px) rotate(${(rot + rot2) / 2}deg)`, offset: 0.55, easing: 'ease-in' }, { opacity: 0, transform: `translate(${dx * 1.45}px,${dy + fall}px) rotate(${rot2}deg) scaleX(.3)` }], { duration: 360 + 320 * r3, delay: T * hit, fill: 'both' });
   }
 }
-// 상점 장면: 차양(테마 강조색 줄무늬) · 등불 · 진열 선반의 물건 · 계산대와 종
+// 상점 장면: 차양(테마 강조색 줄무늬) · 등불 · 선반 위의 물건 그림자 · 계산대와 종.
+// 선반의 물건은 색 없는 그림자다: 아이템 그림을 늘어놓았더니 아래 목록보다 먼저 눈에 들어왔다 (사용자 2026-12-25)
+const SHGD = (() => {                       // 병 · 단지 · 상자 · 자루. 바닥 가운데가 (0,0), 등불에서 먼 쪽이 그늘 (m = -1 이면 뒤집음)
+  const L = '#3c4869', D = '#313b59', T = '#4d5a7c', at = (x, z, m, s) => `<g transform="translate(${x} 121) scale(${z * m} ${z})">${s}</g>`, p = (c, d) => `<path fill="${c}" d="${d}"/>`;
+  const btl = p(L, 'M-7 0V-15C-7 -20 -2.800 -20.500 -2.800 -25V-29H2.800V-25C2.800 -20.500 7 -20 7 -15V0Z') + p(D, 'M-7 0V-15C-7 -20 -2.800 -20.500 -2.800 -25V-29H-.6V-25C-.6 -20 -3 -19.500 -3 -15V0Z') + p(T, 'M-3.800 -33H3.800V-28.500H-3.800Z');
+  const jar = p(L, 'M-9 0C-13 -4 -13 -14 -8 -18.500H8C13 -14 13 -4 9 0Z') + p(D, 'M-9 0C-13 -4 -13 -14 -8 -18.500H-2.500C-7 -14 -7 -4 -3.500 0Z') + p(T, 'M-9.500 -23H9.500V-18H-9.500Z');
+  const sack = p(L, 'M-13 0C-18 -6 -12 -17 -5 -21L-8 -28C-4 -26 4 -26 8 -28L5 -21C12 -17 18 -6 13 0Z') + p(D, 'M-13 0C-18 -6 -12 -17 -5 -21L-8 -28L-3 -26.800L-1.500 -21C-7 -16 -10 -6 -5.500 0Z') + `<path stroke="${T}" stroke-width="2.600" d="M-5.600 -21H5.600"/>`;
+  const box = (w, h, y) => p(L, `M${-w} ${-y}V${-y - h}H${w}V${-y}Z`) + p(D, `M${-w} ${-y}V${-y - h}H${6 - w}V${-y}Z`) + `<path stroke="#262f4b" stroke-width="2" d="M${6 - w} ${-y - h / 2}H${w}"/>` + p(T, `M${-w - 1.5} ${-y - h - 3}H${w + 1.5}V${-y - h + 1}H${-w - 1.5}Z`);
+  return at(42, 1, 1, jar) + at(66, 1, 1, btl) + at(84, .82, 1, btl) + at(127, 1, 1, box(19, 19, 0)) + at(183, 1.02, 1, sack) + at(229, 1, -1, box(15, 14, 0) + box(10, 11, 17)) + at(268, .95, -1, btl) + at(293, .84, -1, jar);
+})();
 function shopScene(ring) {
-  const it = (id, x, y, n) => `<g transform="translate(${x} ${(y - n * .965).toFixed(1)}) scale(${(n / 24).toFixed(3)})" style="--c:${ITCOL[id]}">${ITIC[id]}</g>`;
   let a = '', b = '', e = '', sh = ''; const w = 34, B = 20, r = 17;
   for (let i = 0; i < 11; i++) { const d = `M${i * w} 0h${w}V${B}a${r} 12 0 0 1-${w} 0z`; if (i % 2) b += d; else a += d; e += `M${i * w} ${B}a${r} 12 0 0 0 ${w} 0`; sh += `M${i * w} ${B - 5}h${w}V${B}a${r} 12 0 0 1-${w} 0z`; }
-  return `<svg class="sc-bg" viewBox="0 0 374 158" preserveAspectRatio="xMidYMin slice" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${LGT('shA', 187, 66, 190, [[0, '#ffcf7a', .5], [.3, '#e59a4a', .24], [.75, '#7a4a34', .08], [1, '#7a4a34', 0]])}</defs>
+  return `<svg class="sc-bg" viewBox="0 0 374 158" preserveAspectRatio="xMidYMin slice" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>${LGT('shA', 187, 66, 190, [[0, '#ffcf7a', .42], [.3, '#e59a4a', .2], [.75, '#7a4a34', .07], [1, '#7a4a34', 0]])}</defs>
     <path fill="#1b2238" d="M0 0H374V158H0Z"/><path stroke="#222b46" stroke-width="2" d="M46 0V158M92 0V158M138 0V158M236 0V158M282 0V158M328 0V158"/>
-    <path fill="#151b2e" d="M14 78H360V122H14Z"/><path fill="url(#shA)" d="M0 0H374V158H0Z"/><path fill="#0c101c" fill-opacity=".45" d="M14 78H360V84H14Z"/>
-    ${it('safe', 24, 122, 32)}${it('stone', 68, 122, 28)}${it('pouch', 107, 122, 31)}${it('sbox', 150, 123, 39)}${it('reaug', 201, 122, 28)}${it('flare', 238, 121, 32)}${it('pbox', 280, 122, 35)}
-    <path fill="#8a5c42" d="M8 121H366V128H8Z"/><path fill="#b57f58" d="M8 121H366V123.500H8Z"/><path fill="#0c101c" fill-opacity=".35" d="M14 128H360V133H14Z"/>
+    <g class="sh-sv"><path fill="#151b2e" d="M14 78H360V122H14Z"/><path fill="#0c101c" fill-opacity=".45" d="M14 78H360V84H14Z"/>${SHGD}</g><path fill="url(#shA)" d="M0 0H374V158H0Z"/>
+    <path fill="#6f4a38" d="M8 121H366V128H8Z"/><path fill="#94664a" d="M8 121H366V123.500H8Z"/><path fill="#0c101c" fill-opacity=".35" d="M14 128H360V133H14Z"/>
     <path stroke="#0c101c" stroke-width="2.500" d="M187 24V44"/><path fill="#ffe2a0" d="M178 56a9 9 0 0 0 18 0z"/><path fill="#46526f" stroke="#0c101c" stroke-width="2.500" d="M172 57C173 49 179 44 187 44S201 49 202 57Z"/><path stroke="#8a99bb" stroke-width="2" d="M178.500 53c1-2.500 3-4.500 6-5.200"/>
     <path fill="#6b4635" d="M0 142H374V158H0Z"/><path fill="#a87350" d="M0 138H374V145H0Z"/><path fill="#cf9a6e" d="M0 138H374V140.500H0Z"/>
     <g transform="translate(25 0)"><g class="sc-bl${ring ? ' ring' : ''}"><path class="wv" stroke="#ffd98a" stroke-width="2" d="M299 124c-1.500-3-1-6 1-8.500M335 124c1.500-3 1-6-1-8.500"/><g class="bd"><path stroke="#0c101c" stroke-width="4" d="M317 117V113M313.500 112.500h7"/><path fill="#ffc83d" stroke="#0c101c" stroke-width="2.600" d="M304.500 134a12.500 16 0 0 1 25 0Z"/><path fill="#d9912a" d="M319 119.500c5 1.500 8.500 6.500 9.200 13.200H320C322 128 321.500 123.500 319 119.500Z"/><path stroke="#fff1c4" stroke-width="2.200" d="M309 129.500c.6-3 2-5.200 4-6.500"/></g><path fill="#66749a" stroke="#0c101c" stroke-width="2.600" d="M301 134H333V139H301Z"/></g></g>

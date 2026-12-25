@@ -2447,7 +2447,7 @@ b { font-weight: 600; }
 @keyframes bellw { 20% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 379px) { .modal.fg .btn.fg-up { padding-left: 11px; padding-right: 12px; } .fg-up .hi { width: 20px; margin-right: 5px; } .modal.fg .fg-up .fl { font-size: 21px; } .modal.fg .fg-up .fv { margin-left: 9px; } .modal.fg .fg-up .fv b { font-size: 16px; } .modal.fg .btn.fg-goal { width: 86px; } }
 @media (max-height: 779px) { .fgs { height: 158px; } }
-@media (max-height: 699px) { .modal.fg, .modal.shop { gap: 7px; padding-bottom: 10px; } .fgs { height: 126px; } .sc-rk { display: none; } .fur-t { bottom: 36px; } .shs { height: 78px; } .shs .wm-head { top: 36px; }
+@media (max-height: 699px) { .modal.fg, .modal.shop { gap: 7px; padding-bottom: 10px; } .fgs { height: 126px; } .sc-rk { display: none; } .fur-t { bottom: 36px; } .shs { height: 78px; } .sh-sv { display: none; } .shs .wm-head { top: 36px; }
   .modal.fg .fg-chip { height: 46px; } .modal.fg .fpt { height: 46px; gap: 1px; } .modal.fg .btn.fg-up, .modal.fg .btn.fg-goal { height: 54px; } .modal.fg .btn.fg-wide { min-height: 44px; } }
 @media (max-height: 699px) { .fgm .fgs { height: 118px; } }
 @media (max-height: 635px) { .modal.fgm { gap: 5px; } .fgm .fgs { height: 88px; } .fgm .fur-t { bottom: 12px; } .fgm .fm-d { height: 74px; } .modal.fgm .btn.fg-wide.primary { min-height: 48px; padding-bottom: 7px; } }   /* 설명 칸이 들어갈 자리 (T76) */
