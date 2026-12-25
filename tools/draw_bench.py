@@ -70,8 +70,8 @@ window.__game = {'''
             {fieldb: 3, well: 2, antigrav: 1, buffer: 3, guard: 2, timewarp: 1}, {fieldb: 3, well: 2, collapse: 1, ripple: 3, rwmulti: 2}];   // 펄스 (반중력은 액티브)
           const MSK = [{nukeb: 3, shockw: 2, reactor: 1, crackb: 3, aftersh: 2, bigquake: 1}, {nukeb: 3, shockw: 2, fallout: 1, dud: 3, tacnuke: 3}, {crackb: 3, aftersh: 2, delayf: 1, softgr: 3, pillar: 3},
             {nukeb: 3, shockw: 2, fallout: 1, crackb: 3, aftersh: 2, delayf: 1}, {crackb: 3, aftersh: 2, bigquake: 1, softgr: 3, tacnuke: 3}];   // 박격포
-          const TSK = [{chainb: 3, multid: 2, stepup: 1, arcb: 3, longarc: 2}, {ballb: 3, spark: 2, twinball: 1, static: 3, rebound: 3}, {chainb: 3, multid: 2, stepup: 1, ballb: 3, spark: 2, devour: 1},
-            {arcb: 3, longarc: 2, ballb: 3, spark: 2, twinball: 1}, {ballb: 3, spark: 2, devour: 1, chainb: 3, multid: 2, stepup: 1}];   // 전격기
+          const TSK = [{loop: 3, widen: 2, cage: 1, snapc: 3, arcb: 3}, {ballb: 3, eat: 3, twinball: 1, spark: 2, linkb: 3}, {loop: 3, widen: 2, shortc: 1, ballb: 3, eat: 3, dive: 1},
+            {arcb: 3, loop: 3, ballb: 3, spark: 2, linkb: 3}, {ballb: 3, eat: 3, dive: 1, loop: 3, widen: 2, cage: 1}];   // 스파크 (T82b)
           const BSK = [{gatling: 3, spray: 3, heatw: 1, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, stick: 3, pfspread: 2, uboom: 3, pfmove: 1}, {tracer: 3, gatling: 3, spray: 3, heatw: 1},
             {gatling: 3, spray: 3, endless: 1, lastbelt: 2, tracer: 3}, {stick: 3, pfspread: 2, uboom: 3, pfmove: 1, deepst: 3}];   // 블래스터
           const GSK = [{slugb: 3, twoshot: 2, homer: 1, mineb: 3, quickm: 2, chainm: 3, clay: 1}, {slugb: 3, twoshot: 2, homer: 1, clash: 3, pointbl: 3}, {mineb: 3, quickm: 2, chainm: 3, clay: 1, bait: 3},
@@ -95,7 +95,7 @@ window.__game = {'''
           S.slots.forEach((w, k) => { w.skp = 20; w.sk = Object.assign({}, NSK[w.type][k]); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         if os.environ.get('DRAW_SIDE'):         # T53c1b: 실제 형태 하나씩 (칸마다 번갈아). full = 형태의 노드 모두, base = 새 노드 18개를 뺀 것
-            await pg.evaluate('''(full) => { const N = ['tracer','lastbelt','deepst','clash','pointbl','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','pillar','static','rebound','trail','blobpop'];
+            await pg.evaluate('''(full) => { const N = ['tracer','lastbelt','deepst','clash','pointbl','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','pillar','trail','blobpop'];
               Core.S.slots.forEach((w, k) => { w.skp = 20; w.form = k % 2; w.sk = {}; const g = {}; for (const n of Core.SKILLS[w.type].br[k % 2].nodes) { if ((n.alt && g[n.alt]) || (!full && N.includes(n.id))) continue; if (n.alt) g[n.alt] = 1; w.sk[n.id] = n.max; } Core.dirty(w); });
               setInterval(() => { for (let k = 0; k < 5; k++) if (Core.nkReady(k)) Core.act(k); }, 300); }''', os.environ['DRAW_SIDE'] == 'full')
         await pg.evaluate(FOE)

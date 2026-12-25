@@ -1,4 +1,4 @@
-"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)·드론(T53c4, d_…)·구름(T53c5, c_…)의 연출 캡처. 먼저 python build.py
+"""곁가지 새 노드 18개(T53c1b)와 칼(T53c3, k_…)·드론(T53c4, d_…)·구름(T53c5, c_…)·스파크(T82b, t_…)의 연출 캡처. 먼저 python build.py
    전장에 움직이지 않는 적을 놓고 무기 하나(가운데 칸)만 쏘게 한 뒤, 시간을 늦춰 차례로 찍어 노드마다 한 줄로 모은다.
    python tests/side_fx_shots.py [테마,…=paper,navy] [노드,…=모두]  -> dist/sidefx/<테마>_<노드>.png (한 줄 8장), 페이지 오류가 있으면 FAIL
    환경변수 SIDE_CROP=왼,위,오른,아래 (원래 크기 780x1520 화면의 자리): 그 부분을 줄이지 않고 _big.png 로도 남긴다. RM=1: 움직임 줄이기"""
@@ -18,6 +18,7 @@ KN = [[250, .84], [200, .86], [305, .85], [160, .93], [345, .92], [235, .77]]   
 NF = [[250, .7], [185, .62], [318, .6], [250, .5], [150, .5], [360, .46, 'heavy']]   # 난무: 가운데 적 하나가 잘 보이게
 DF = [[250, .62], [160, .52], [345, .5], [270, .4], [70, .36], [430, .34, 'heavy'], [225, .28]]   # 드론
 CW = 'w.cp=[250,C.H*.36,0,0];'   # 구름을 가운데 위에
+TF = [[250, .72], [170, .6], [330, .62], [215, .5], [300, .49], [255, .6], [250, .4], [130, .45], [380, .4, 'heavy']]   # 스파크: 도형이 보이게 벌려 놓음
 CL = [[250, .62], [215, .58], [285, .57], [230, .5], [272, .49], [250, .42]]
 # 노드: (무기, 찍은 스킬, 적, 쏘기 직전 JS, 기다릴 조건 JS, 한 장 사이 게임 시간(초), 무기가 계속 쏘나)
 Z = {
@@ -40,8 +41,17 @@ Z = {
   'slowmix': ('laser', '{thickb:3,dazzle:2}', [[50, .14], [150, .14], [250, .14], [350, .14], [450, .14], [60, .3], [160, .3], [290, .33, 'giant'], [430, .33, 'charge']]
       + [[90 + 40 * (i % 9) + 11 * (i // 9), .56 + .075 * (i // 9) + .012 * (i * 7 % 5), ['basic', 'runner', 'swarm', 'heavy'][i * 5 % 7 % 4]] for i in range(27)],
       "w.cd=1e9;const D=22,K=23,Q=3,X=[[D],[D,Q],[K],[K,Q],[D,K],[D],[Q],[K],[D]];S.enemies.forEach((e,i)=>{const L=X[i]||[i%2?D:K];e.sl=L.map(k=>({k:96+k,p:.3,t:99}));e.slowT=99;e.slowPct=.3;if(i===5){e.stunT=99;e.ice=1;e.sn=[{k:1,t:99,ice:true}];}if(L.includes(D))setInterval(()=>{e.dzT=S.t},100);});window.__mx=S.t", "window.__mx&&S.t>__mx+.4", .09, 0),
-  'static': ('tesla', '{ballb:3,static:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.55,vx:0,vy:-20,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0})", "S.enemies.some(e=>e.scT>S.t)", .2, 1),
-  'rebound': ('tesla', '{ballb:3,rebound:3}', CL, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.72,vx:0,vy:-10,r:46,t:4,d:4,dps:0,st:C.stats(w),c:'#b9a2ff',boom:0,sd:.3,zt:9,add:0});w.n=0;w.cd=0", "S.fx.some(f=>f.k==='reb')", .04, 0),
+  # 스파크 (T82b): 갈래 번개 / 떠돌이 번개
+  't_loop': ('tesla', '{loop:3}', TF, 'w.cd=0', "S.fx.some(f=>f.k==='loop')", .06, 0),
+  't_widen': ('tesla', '{loop:3,widen:2}', TF, 'w.lpN=3;w.lpT=S.t+9;w.cd=0', "S.fx.some(f=>f.k==='loop')", .06, 0),
+  't_cage': ('tesla', '{loop:3,widen:2,cage:1}', TF, 'w.lpN=3;w.lpT=S.t+9;w.cd=0', "S.pools.some(p=>p.kind==='cir')", .35, 0),
+  't_short': ('tesla', '{loop:3,widen:2,shortc:1}', TF, 'w.lpN=3;w.lpT=S.t+9;w.cd=0', "S.fx.some(f=>f.k==='ballboom')", .06, 0),
+  't_snap': ('tesla', '{loop:3,snapc:3}', TF, "w.cd=0;const D=setInterval(()=>{const p=S.pools.find(p=>p.kind==='cir');if(p&&p.d-p.t>.15){clearInterval(D);p.es[0].hp=-1;p.es[0].dead=true}},5)", "S.fx.some(f=>f.k==='snapc')", .05, 0),
+  't_arc': ('tesla', '{loop:3,arcb:3}', TF, 'w.cd=0', "S.pools.some(p=>p.kind==='arc')", .12, 0),
+  't_eat': ('tesla', '{ballb:3,eat:3}', TF, "S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.6,vx:0,vy:-20,r:46,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:0});w.n=0;w.cd=0", "S.pools.some(p=>p.eN>0)", .7, 1),
+  't_dive': ('tesla', '{ballb:3,eat:3,dive:1}', TF, "S.enemies[S.enemies.length-1].hp*=9;S.pools.push({kind:'ball',wk:w,x:250,y:C.H*.62,vx:0,vy:-20,r:73,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:6});setTimeout(()=>{const p=S.pools.find(p=>p.kind==='ball');p.dv=1},500)", "S.pools.some(p=>p.dv)", .09, 0),
+  't_twin': ('tesla', '{ballb:3,eat:3,twinball:1}', TF, 'w.n=3;w.cd=0', "S.pools.some(p=>p.kind==='ball')", .5, 1),
+  't_link': ('tesla', '{ballb:3,linkb:3}', TF, "S.pools.push({kind:'ball',wk:w,x:130,y:C.H*.6,vx:0,vy:-20,r:46,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:0},{kind:'ball',wk:w,x:370,y:C.H*.45,vx:0,vy:-20,r:46,r0:46,t:4,d:4.5,dps:0,st:C.stats(w),c:'#b9a2ff',sd:.3,zt:.2,eN:0})", "S.pools.some(p=>p.ln)", .2, 0),
   'trail': ('rail', '{overkill:3,trail:3}', [[250, .8], [270, .62], [285, .45], [310, .2, 'heavy']], 'S.enemies[3].hp*=9;w.cd=0', "S.fx.some(f=>f.k==='trl')", .08, 0),
   # 칼 (T77): 기본 선 하나와 두 형태
   'k_base': ('blade', '{}', KN + COL, 'w.cd=0', "S.fx.some(f=>f.k==='cutln')", .035, 0),
