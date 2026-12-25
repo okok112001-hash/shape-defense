@@ -666,7 +666,7 @@ const NEWSK = {
   laserm:   { name: '조준 레이저', d: (k) => `한 적을 고정해 쓰러질 때까지 노림. 저격할 때마다 겹이 쌓임. 겹마다 저격 피해 +${pc(RL.mk * k)}% (최대 ${MARK_MAX}겹). 쓰러지면 다음 적이 겹의 ${pc(RL.mx)}%를 이어받음`, ap: (s, k) => { s.mkD = RL.mk * k; s.mkXfer = RL.mx; } },
   markv:    { name: '표식', d: (k) => `고정한 적이 모든 무기에게 겹마다 받는 피해 +${pc(RL.mv * k)}%`, ap: (s, k) => { s.mkV = RL.mv * k; } },
   crack:    { name: '균열', d: () => `겹이 다 차면 저격 ${RL.ckN}발마다 모서리가 부러져 최대 체력의 ${pc(RL.ckP)}%를 잃음 (보스 ${pc(RL.ckP * BOSS_PCT)}%, 공격력의 ${pc(RL.ckY)}%까지). 쓰러지면 다음 적이 겹을 모두 이어받음`, ap: (s) => { s.crk = RL.ckP; s.crkY = RL.ckY; s.mkXfer = 1; } },
-  wedgeb:   { name: '쐐기탄', d: (k) => `저격탄이 적에게 박혀 쌓임 (최대 ${RL.wgM}개). 다른 무기가 때릴 때마다 모두 파고들어 하나에 공격력의 ${pc(RL.wg * k)}% 피해. ${RL.wgN}번 파고들면 사라짐`, ap: (s, k) => { s.wdg = RL.wg * k; } },
+  wedgeb:   { name: '쐐기탄', d: (k) => `저격탄이 박혀 쌓임 (최대 ${RL.wgM}개). 다른 무기가 때릴 때마다 파고들어 하나에 공격력의 ${pc(RL.wg * k)}% 피해 (${RL.wgN}번까지)`, ap: (s, k) => { s.wdg = RL.wg * k; } },
   twinsn:   { name: '이중 저격', d: (k) => `체력이 두 번째로 많은 적도 함께 저격 (피해 ${pc(RL.tw * k)}%). 남은 피해도 넘어감`, ap: (s, k) => { s.twin = RL.tw * k; } },
   beacon:   { name: '표지기', d: (k) => `${RL.bcCd}초마다 저격 표적 앞에 표지기를 박음 (${RL.bcT}초). 둘레의 적은 모든 무기에게 ${k >= RL.bcAll ? '받는 공격이 모두 치명타' : `받는 치명타 확률 +${pc(RL.bcC * k)}%p`}${RL.bcD ? `, 치명타 피해 +${pc(RL.bcD * k)}%p` : ''}`, ap: (s, k) => { s.bcC = RL.bcC * k; s.bcD = RL.bcD * k; s.bcA = k >= RL.bcAll ? 1 : 0; } },
   // 애시드 (T33l): 녹아내림 / 살아 있는 산. 수치는 AC 한곳
