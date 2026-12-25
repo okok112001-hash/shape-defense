@@ -11347,7 +11347,7 @@ function drawArc(p) {
   VX.add(); ctx.lineWidth = w * 1.25; ctx.strokeStyle = rgba(col, (L ? 0.17 : 0.18) * al); ctx.stroke(); VX.norm();   // 닿는 폭만큼의 옅은 빛
   ctx.lineWidth = L ? 1.6 : 1.8; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : col, 0.9 * al); ctx.stroke();
   if (!L) { ctx.lineWidth = 0.8; ctx.strokeStyle = `rgba(255,255,255,${(0.8 * al).toFixed(3)})`; ctx.stroke(); }
-  if (hash(Math.floor(t * 9) * 1.7 + sd) > 0.55) {   // 가끔 곁줄 하나
+  if (hash(Math.floor(t * 9) * 1.7 + sd) > 0.75) {   // 가끔 곁줄 하나
     ctx.beginPath(); boltTo(p.x0, p.y0, p.x1, p.y1, sd + 13, 9 + w, t * 21);
     ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : VX.mix(col, 0.5), 0.6 * al); ctx.stroke();
   }
@@ -11414,7 +11414,7 @@ function drawBall(p) {
   const sw = sw0 * (1 + 0.1 * gs), rc = R * (0.27 + 0.025 * nE) * grow * sw;
   if (VX.rate(16)) VX.spark(p.x + (Math.random() - 0.5) * rc * 1.4, p.y + (Math.random() - 0.5) * rc * 1.4, -p.vx * 0.2 + (Math.random() - 0.5) * 30, -p.vy * 0.2 + (Math.random() - 0.5) * 30, 0.35 + 0.4 * Math.random(), 0.9 + 1 * Math.random(), L ? VX.mix(col, -0.3) : hot, 0, 1.5, 2);   // 뒤에 남는 불티
   VX.add();
-  VX.glow(p.x, p.y, R * 0.85 * sw, col, (L ? 0.36 : 0.3) * al * (0.9 + 0.1 * Math.sin(t * 7 + sd)));   // 닿는 범위 (빛 번짐은 적게: 구체가 여럿 떠 있다)
+  VX.glow(p.x, p.y, Math.min(R, 50) * 0.85 * sw, col, (L ? 0.36 : 0.3) * al * (0.9 + 0.1 * Math.sin(t * 7 + sd)));   // 닿는 범위 (빛 번짐은 적게: 구체가 여럿 떠 있고, 자란 구체의 범위는 점선이 보여 준다)
   if (!L) VX.heat(p.x, p.y, rc * 1.7 * fl, col, al);
   if (gw > 0) {                              // 삼키는 순간: 바깥의 옅은 테가 몸 쪽으로 오므라들고 속이 한 번 밝아진다
     VX.glow(p.x, p.y, R * 0.9 * sw, col, (L ? 0.22 : 0.2) * gs * al);
@@ -11422,14 +11422,8 @@ function drawBall(p) {
     hotSpot(p.x, p.y, rc * (1.3 + 0.9 * gw), col, 0.55 * gs * al);
   }
   VX.norm();
-  if (nE) {                                  // 먹은 만큼 (한 번에 하나) 속을 도는 빛 알갱이: 궤도·빠르기가 저마다 조금씩 다르고 짧은 꼬리를 끈다
+  if (nE) {                                  // 먹은 만큼 (한 번에 하나) 속을 도는 빛 알갱이: 궤도·빠르기가 저마다 조금씩 다르다
     const nm = nE;
-    ctx.lineCap = 'round'; ctx.beginPath();
-    for (let i = 0; i < nm; i++) {
-      const rr = R * sw * (0.26 + 0.2 * hash(sd + i * 3.7)), a = t * (1.3 + 0.7 * hash(sd + i * 5.3)) + i * 2.4 + sd, wob = rr * (1 + 0.06 * Math.sin(t * 3 + i));
-      ctx.moveTo(p.x + Math.cos(a - 0.8) * wob, p.y + Math.sin(a - 0.8) * wob); ctx.arc(p.x, p.y, wob, a - 0.8, a);
-    }
-    ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.3) : hot, 0.45 * al); ctx.stroke();
     ctx.beginPath();
     for (let i = 0; i < nm; i++) {
       const rr = R * sw * (0.26 + 0.2 * hash(sd + i * 3.7)), a = t * (1.3 + 0.7 * hash(sd + i * 5.3)) + i * 2.4 + sd, wob = rr * (1 + 0.06 * Math.sin(t * 3 + i));
@@ -11438,7 +11432,7 @@ function drawBall(p) {
     ctx.fillStyle = rgba(L ? VX.mix(col, -0.35) : hot, 0.9 * al); ctx.fill();
     ctx.lineCap = 'butt';
   }
-  ctx.setLineDash([3, 6]); ctx.lineDashOffset = -t * 14 - sd;   // 닿는 범위: 가늘고 옅은 점선이 천천히 돈다 (빛 번짐보다 싸다)
+  ctx.setLineDash([R * 0.09, R * 0.17]); ctx.lineDashOffset = -t * 14 - sd;   // 닿는 범위: 가늘고 옅은 점선이 천천히 돈다 (빛 번짐보다 싸다)
   ctx.beginPath(); ctx.arc(p.x, p.y, R * sw * Math.min(1, grow), 0, TAU); ctx.lineWidth = 1 + 0.15 * nE; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : col, ((L ? 0.4 : 0.3) + 0.06 * nE) * al); ctx.stroke();
   ctx.setLineDash([]); ctx.lineDashOffset = 0;
   if (L) {                                  // 밝은 테마: 짙은 테두리의 빛 구슬
