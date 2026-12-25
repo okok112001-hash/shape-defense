@@ -3083,8 +3083,8 @@ Core.seed(null);
   { const S = game(3), w = put('drone', 2, 80); assert(Core.evolve(2, 0).ok); w.skp = 7; w.sk = { swoop: 3, kamikaze: 3, addfl: 1 }; const v = put('drone', 1, 80); assert(Core.evolve(1, 1).ok); v.sk = { bigbody: 3, tractor: 2 }; const q = put('drone', 3, 80); assert(Core.evolve(3, 0).ok); q.sk = { addfl: 3, swoop: 2 }; const T = JSON.parse(JSON.stringify(S)); for (const x of T.slots) if (x) delete x._s; Core.setState(T);
     assert.deepStrictEqual(Core.S.slots[2].sk, { kamikaze: 3, addfl: 1 }); assert.deepStrictEqual(Core.S.slots[1].sk, { bigbody: 3, tractor: 2 }); assert.deepStrictEqual(Core.S.slots[3].sk, { addfl: 3, swoop: 2 }); }
   // 견인 광선 (T82l): 가까운 무리를 최대 마리 수까지 끌고 올라가 모아 떨어뜨림. 보스는 거리 절반, 누적 제어 내성. 들린 동안에도 맞고 걷지 않음. 둔화 없음
-  { const { S, w, D, st } = mk({ bigbody: 3, tractor: 2 }), w0 = 60, L = []; near(st.trac, 2 * R.tbN, '마리 수'); near(mk({ bigbody: 3, tractor: 1 }).st.trac, R.tbN); }
-  { const { S, w, D, st } = mk({ bigbody: 3, tractor: 2 }), L = []; for (let i = 0; i < 8; i++) L.push(foe(215 + (i % 4) * 24, 330 + (i >> 2) * 26)); const o = foe(60, 420), y0 = L.map((e) => e.y); let mx = 0, hold = null;
+  { const { st } = mk({ bigbody: 3, tractor: 2 }); near(st.trac, 2 * R.tbN, '마리 수'); near(mk({ bigbody: 3, tractor: 1 }).st.trac, R.tbN); }
+  { const { S, w, D, st } = mk({ bigbody: 3, tractor: 2 }), L = []; for (let i = 0; i < 11; i++) L.push(foe(215 + (i % 4) * 24, 310 + (i >> 2) * 24)); const o = foe(60, 420), y0 = L.map((e) => e.y); let mx = 0, hold = null;
     run(5, () => { w.cd = 99; const n = L.concat(o).filter((e) => Core.lifted(e)).length; mx = Math.max(mx, n); if (n && !hold) hold = L.filter((e) => Core.lifted(e)); }); assert.strictEqual(mx, st.trac, '최대 마리 수');
     for (const e of L) { const h = hold.indexOf(e) >= 0; near(lost(e), h ? D * R.tb : 0, '떨어진 피해'); if (h) assert(e.y < y0[L.indexOf(e)] - 90, '끌려 올라감 ' + e.y); else assert(e.y === y0[L.indexOf(e)]); assert(!(e.slowT > 0) && !Core.lifted(e)); }
     assert(Math.max(...hold.map((e) => e.x)) - Math.min(...hold.map((e) => e.x)) < 52, '한 덩어리'); assert(!lost(o) && !w.trS); }

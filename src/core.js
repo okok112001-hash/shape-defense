@@ -533,8 +533,8 @@ const BLD = { len: 210, lw: 9, dl: 0.14, pick: 14,
 //   모함: hvV·hvA: 무거운 드론의 속도·가속. hvCd·hv0·hv: 대형 기체 공격 간격 배수·피해 배수 (hv0 + hv r). tbCd·tbN·tb: 견인 광선 간격·랭크당 마리 수·떨어질 때 피해, tbL: 끌고 올라가는 거리, tbR: 광선에 드는 반경, tbH: 무리 위로 떠 있는 높이, tbY: 이보다 위로는 안 끌고 감(px), tbT·tbF: 끌어 올리는·떨어지는 시간, tbM: 누적 제어 내성으로 이 몫보다 덜 끌릴 적은 고르지 않음
 //     hgN·hgT·hgC·hgR·hg: 격납고 작은 드론 수·나와 싸우는 시간·들어가 쉬는 시간·쏘는 간격(본체 기본 간격의 배)·한 발 피해. hgA·hgX·hgS: 납치 한 번에 몇 마리·다음 출격에 더 나오는 작은 드론의 한도·모함으로 빨려 드는 시간(초). bmCd·bm·bmR: 폭탄 간격·랭크당 피해·반경. spCd·spT·spK: 보급 간격·이어지는 시간·랭크당 공격 속도 +
 const DRN = { v: 300, a: 1200, rg: 190, hov: 95, stk: 45, gap: 0.06, sp: 950,
-  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dvC: 12, dvR: 2, dv: 0.3, dvV: 820, dvU: 640, dvG: 110, dvT: 0.1,
-  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tbCd: 8, tbN: 3, tb: 1.5, tbL: 150, tbR: 80, tbH: 106, tbY: 100, tbT: 1.3, tbF: 0.22, tbM: 0.3, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, hgA: 2, hgX: 4, hgS: 0.32, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
+  fv: 430, fa: 1700, fl: 0.09, sr: 0.05, srR: 62, volCd: 12, volD: 4.5, volN: 4, volIn: 0.5, volCh: 1.2, volOut: 0.6, kmN: 8, km: 0.3, kmR: 62, kmV: 620, dvC: 12, dvR: 2, dv: 0.4, dvV: 820, dvU: 640, dvG: 110, dvT: 0.1,
+  hvV: 200, hvA: 520, hvCd: 2.2, hv0: 2.4, hv: 0.24, tbCd: 7, tbN: 4, tb: 1, tbL: 150, tbR: 80, tbH: 106, tbY: 100, tbT: 1.3, tbF: 0.22, tbM: 0.3, hgN: 3, hgT: 6, hgC: 2.5, hgR: 0.8, hg: 0.17, hgA: 2, hgX: 4, hgS: 0.32, bmCd: 3.5, bm: 0.26, bmR: 64, spCd: 9, spT: 6, spK: 0.13 };
 // 구름 (T53c5, 설계서 docs/overhaul.md 1절) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 구름 w.cp = [x, y, vx, vy] (y = 구름 몸의 높이)가 떠가며 공격 간격마다 바로 아래 비 기둥 (가로 반폭 = 피해 범위 st.blast, 길이 그 len 배, 구름 몸 높이 위로 up 까지) 안의 적을 때린다
 //     v·a: 가장 빠를 때(px/초)·가속, re: 갈 곳을 다시 고르는 간격(초), bw: 고를 때 보스를 적 몇 명으로 치나, near: 기지에 가까운 적에게 더하는 몫, oth: 다른 구름이 맡은 적의 몫
@@ -555,10 +555,10 @@ const NEWSK = {
   encirc:   { name: '포위', d: (k) => `드론이 모두 한 적을 둘러싸고 쏨. 함께 쏘는 드론 한 대마다 피해 +${pc(DRN.sr * k)}%`, ap: (s, k) => { s.srd = DRN.sr * k; } },
   volley:   { name: '일제 포화', d: () => `${DRN.volCd}초마다 지원 드론 ${DRN.volN}대가 내려와, 체력이 많은 적부터 다 함께 큰 한 방 (한 발에 공격력의 ${pc(DRN.volD)}%)`, ap: (s) => { s.vol = DRN.volD; } },
   kamikaze: { name: '자폭', d: (k) => `${DRN.kmN}발을 쏜 드론이 적에게 부딪혀 터져 둘레에 공격력의 ${pc(DRN.km * k)}% 피해. 곧 새 드론이 떠오름`, ap: (s, k) => { s.kam = DRN.km * k; } },
-  swoop:    { name: '급강하', d: (k) => `${r1(DRN.dvC - DRN.dvR * k)}초마다 기지 앞으로 내리꽂았다가 나란히 솟구치며 사거리 안의 적을 모두 쏨. 한 발에 공격력의 ${pc(DRN.dv)}%`, ap: (s, k) => { s.dive = DRN.dvC - DRN.dvR * k; } },
+  swoop:    { name: '급강하', d: (k) => `${r1(DRN.dvC - DRN.dvR * k)}초마다 기지 앞에 내리꽂았다가 나란히 솟구침. 사거리 안의 모든 적에게 한 발씩 (공격력의 ${pc(DRN.dv)}%)`, ap: (s, k) => { s.dive = DRN.dvC - DRN.dvR * k; } },
   bigbody:  { name: '대형 기체', d: (k) => `드론이 크고 느려지고 큰 탄을 쏨. 공격 간격 x${DRN.hvCd}, 피해 x${r1(DRN.hv0 + DRN.hv * k)}`, ap: (s, k) => { s.hvy = DRN.hv0 + DRN.hv * k; } },
-  tractor:  { name: '견인 광선', d: (k) => `${DRN.tbCd}초마다 가까운 무리 위로 날아가 적 ${DRN.tbN * k}마리를 광선으로 끌고 올라감. 한 덩어리로 떨어뜨려 공격력의 ${pc(DRN.tb)}% 피해`, ap: (s, k) => { s.trac = DRN.tbN * k; } },
-  hangar:   { name: '격납고', d: () => `작은 드론 ${DRN.hgN}대를 내보내 ${DRN.hgT}초 동안 저마다 다른 적을 쏨 (한 발에 공격력의 ${pc(DRN.hg)}%). 돌아오면 ${DRN.hgC}초 쉼. 견인 광선에 든 작은 적은 ${DRN.hgA}마리까지 납치해 없애고, 다음 출격에 그만큼 더 나옴`, ap: (s) => { s.hgr = DRN.hg; } },
+  tractor:  { name: '견인 광선', d: (k) => `${DRN.tbCd}초마다 가까운 무리 위로 날아감. 광선으로 ${DRN.tbN * k}마리까지 끌고 올라감. 한 덩어리로 떨어뜨려 공격력의 ${pc(DRN.tb)}% 피해`, ap: (s, k) => { s.trac = DRN.tbN * k; } },
+  hangar:   { name: '격납고', d: () => `작은 드론 ${DRN.hgN}대를 내보내 ${DRN.hgT}초 동안 저마다 다른 적을 쏨 (한 발에 공격력의 ${pc(DRN.hg)}%). 돌아오면 ${DRN.hgC}초 쉼. 견인 광선에 든 작은 적을 ${DRN.hgA}마리까지 납치. 다음 출격에 그만큼 더 나옴`, ap: (s) => { s.hgr = DRN.hg; } },
   bombrun:  { name: '폭탄 투하', d: (k) => `${DRN.bmCd}초마다 적 위를 지나며 폭탄을 떨어뜨림 (둘레 적에게 공격력의 ${pc(DRN.bm * k)}%)`, ap: (s, k) => { s.bmb = DRN.bm * k; } },
   supply:   { name: '보급 투하', d: (k) => `${DRN.spCd}초마다 양옆 무기에 번갈아 보급. ${DRN.spT}초 동안 그 무기의 공격 속도 +${pc(DRN.spK * k)}%`, ap: (s, k) => { s.spl = DRN.spK * k; } },
   // 구름 (T53c5): 폭풍 / 궂은 날씨
