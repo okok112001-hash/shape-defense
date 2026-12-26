@@ -43,7 +43,7 @@ Z = {
 }
 ONLY = A[1].split(',') if len(A) > 1 and A[1] else list(Z)
 html = os.environ.get('HTML', 'next/index.html')
-SETUP = '''([sk, foes, spd]) => { const C = Core, S = C.S, H = C.H; __seed(11); C.seed(5); S.cheat.god = true; if (S.prep) S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.spawnAcc = 0; S.crQ = 0; S.pendingBoss = null; S.enemies = []; S.fx = []; S.pools = []; S.drops && (S.drops.length = 0);
+SETUP = '''([sk, foes]) => { const C = Core, S = C.S, H = C.H; __seed(11); C.seed(5); S.cheat.god = true; if (S.prep) S.prep.rdy = 0; S.wave.bq = []; S.wave.sT = -1; S.spawnAcc = 0; S.crQ = 0; S.pendingBoss = null; S.enemies = []; S.fx = []; S.pools = []; S.drops && (S.drops.length = 0);
   for (const [x, y, t] of foes) { const e = C.spawn(t || 'basic', Math.floor(x / 100)); e.x = x; e.y = H * y; } S.enemies.forEach((e) => { e.speed = 0; e.hp = e.maxHp = 1e12; });
   for (let k = 0; k < 5; k++) S.slots[k] = null;
   const w = C.newWeapon('cloud'); w.evo = true; w.form = /thunderb/.test(sk) ? 0 : 1; w.lv = w.hi = 95; w.skp = 14; w.sk = eval('(' + sk + ')'); if (sk === '{}') { w.evo = false; w.form = null; w.lv = w.hi = 12; } w.augs = []; S.slots[2] = w; C.dirty(w); S.slotDirty = true;
@@ -70,7 +70,7 @@ async def main():
             await pg.click('[data-act=pickRnd]'); await pg.wait_for_timeout(100); await pg.click('[data-act=pickGo]'); await pg.wait_for_timeout(200); await pg.evaluate('__hold=1;__tick(5)'); await pg.wait_for_timeout(300); await pg.evaluate('__tick(5)')
             for n in ONLY:
                 sk, foes, pre, cond, step, cnt, crop, title = Z[n]; crop = [float(v) for v in os.environ['CROP'].split(',')] if os.environ.get('CROP') else crop; step = int(os.environ.get('STEP', step)); cnt = int(os.environ.get('N', cnt))
-                await pg.evaluate(SETUP, [sk, foes, 1]); await pg.evaluate('__tick(4)')
+                await pg.evaluate(SETUP, [sk, foes]); await pg.evaluate('__tick(4)')
                 await pg.evaluate("(()=>{const C=Core,S=C.S,w=__w;w.dpc=99;w.sc=null;%s})()" % pre)
                 if n != 'split': await pg.evaluate("(()=>{const w=__w;if(Core.stats(w).scn&&w.dpc>90)w.dpc=1.5})()") if 'dpc' not in pre else None
                 ok = await pg.evaluate("(()=>{const C=Core,S=C.S,w=__w,w0=w.n;for(let i=0;i<900;i++){__tick(1);if(%s)return 1;}return 0})()" % cond)
@@ -86,7 +86,7 @@ async def main():
             await c.close()
         await b.close()
     if os.environ.get('ALL'):
-        pick = [('omen', 9), ('burst', 5), ('rodhit', 3), ('split', 5), ('merge', 5), ('dump', 5), ('fog', 7), ('evap', 5)]
+        pick = [('omen', 9), ('burst', 3), ('rodhit', 3), ('split', 15), ('merge', 4), ('dump', 8), ('fog', 7), ('evap', 3)]
         cw, ch = 380, 480; rows = len(THS) * 2; sh = Image.new('RGB', (4 * (cw + 8) + 8, rows * (ch + 40) + 8), '#ffffff'); d = ImageDraw.Draw(sh); ft = font(20)
         for t, TH in enumerate(THS):
             for i, (n, j) in enumerate(pick):

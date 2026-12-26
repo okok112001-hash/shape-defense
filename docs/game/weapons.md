@@ -28,6 +28,7 @@
     - `증발`: 이 구름이 쓰러뜨린 적 하나마다 다음 폭우가 앞당겨짐(`w.evA`). 폭우 한 번에 `evM` 초까지만.
     - `짙은 안개`: 폭우가 그친 자리의 안개에 처음 들어온 적이 거꾸로 걸음(`e.rvT`, 안개마다 한 번). 둔화 아님, 보스 절반, 누적 제어 내성을 받고 걷는 시간의 두 배를 쌓음(가던 시간 + 되돌아간 거리).
     - 예전 저장: 산성비 → 조각구름, 고인 물 → 물벼락(core `SK_MOVE`), 예전 짙은 안개는 포인트로 돌아옴. 새 짙은 안개의 노드 id 는 `murk`.
+    - 연출 (T82-그림, 2026-12-27, ui '구름' 절): 닿은 구름들은 한 경로에 넣어 바깥 윤곽만 남긴 **한 덩어리**(`cloudMass`), 떨어지고 모일 때는 사이에 목이 늘어났다 끊김(`scudPart`·`neckAdd`). 먹구름은 마지막 세 번의 비 동안 속에서 번개가 갈라지고 밑으로 잔번개가 기며 우르릉(`cloudFlash`·`drawOmen`), 쏟을 때는 굵은 줄기 하나에서 적마다 갈라짐(`drawDkTree`: core 의 fx `thunder` 에 `dk` = 무기 칸 + 1). 피뢰침 `drawRod`·`drawRodHit`(`rd`), 물벼락 `drawDump`, 안개 `drawFog`(미리 그린 덩이 `fogSpr`), 길 잃은 적 물음표 `drawLost`, 증발 `drawSteam`. 소리 `dkrum`·`dkburst`·`dkbolt`·`rodset`·`rodhit`·`scudout`·`scudin`·`pour`·`dump`·`fogin`. 캡처 `python tests/cloud_fx_shots.py [테마,…] [장면,…]`(시계를 멈추고 한 프레임씩 돌려 PC 가 바빠도 빠르고 같은 장면이 다시 나옴).
     - 세기 재기 `node tools/cloud_t82f.js 찍기.json`(찍기끼리 견줌, 앞 버전은 `--root`). 캡처 `side_fx_shots.py [테마,…] c_…`.
   - 검사·캡처 `python tests/blade_shots.py`·`drone_shots.py`·`cloud_shots.py [테마,…] [가로 세로]`. 무기를 더할 때 손댈 곳은 `docs/tasks_done.md` T53c3.
 - **샷건의 두 형태** (T82 리메이크, 사용자 2026-12-25. 수치는 core `SG`, 왜 그 값인지는 `tools/balance_log.md` T82d). 뺀 것: 2연발(전용 파츠 후보 T83), 영거리 사격, 빠른 매설. 찍어 둔 저장은 그 자리를 이은 노드로 옮김(`SK_MOVE`, `skClean`).

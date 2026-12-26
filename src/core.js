@@ -4621,7 +4621,7 @@ function strike(w, e, st, from, m, dk) {
 }
 // 벼락이 (x, y) 에 떨어진 뒤의 일: 연출, 전기장, 천둥 (적에게든 피뢰침에든 같다). rd: 피뢰침. fx 의 dk: 먹구름이 쏟는 줄기면 무기 칸 + 1 (화면이 한 덩어리로 묶어 그린다)
 function boltAt(w, x, y, st, from, rd, dk) {
-  fx({ k: 'thunder', d: rd ? 0.7 : 0.36, x, y, x0: from[0] + (rnd() - 0.5) * st.blast * 0.7, y0: from[1] + 8, c: st.color, cl: 1, rd, w: st.dk ? 1 : 0, dk: dk ? S.slots.indexOf(w) + 1 : 0 });
+  fx({ k: 'thunder', d: rd ? 0.6 : 0.36, x, y, x0: from[0] + (rnd() - 0.5) * st.blast * 0.7, y0: from[1] + 8, c: st.color, cl: 1, rd, w: st.dk ? 1 : 0, dk: dk ? S.slots.indexOf(w) + 1 : 0 });
   snd(rd ? 'rodhit' : dk ? 'dkbolt' : 'thunder');
   if (st.efD) {                              // 먹구름이면 거의 같은 자리의 것은 옮기고 시간만 새로 (같은 무기의 것은 어차피 한 번만 때린다. 쏟을 때 수십 개가 쌓이지 않게)
     const o = st.dk && S.pools.find((q) => q.kind === 'efield' && q.wk === w && within(q.x - x, q.y - y, 16)); if (o) { o.x = x; o.y = y; o.t = CLD.efT; o.dps = st.dmg * st.efD; o.st = st; }
