@@ -1,7 +1,7 @@
 """펄스 연출 캡처 (T82-그림). 먼저 python build.py
    시간을 손으로 한 프레임(1/60초)씩 돌려 찍으므로, 컴퓨터가 바빠도 늘 같은 순간이 찍힌다 (tests/side_fx_shots.py 는 실제 시간이라 짧은 연출을 놓칠 때가 있음).
    python tests/pulse_fx_shots.py [테마,…=paper,navy] [장면,…=모두] [가로 세로] [시작,간격,장수]  -> dist/pulse/<테마>_<장면>_<가로>.png, 오류나 안 나온 장면이 있으면 FAIL
-   환경변수 CROP=왼,위,오른,아래 (전장 좌표, 너비 500): 그 부분만 크게. SEQ=1: 1/60초씩 이어 찍기. RM=1: 움직임 줄이기. DARE=1: 도전 웨이브의 어두운 전장. SHEET=1: 테마마다 한 장으로 모은 dist/art_pulse.png"""
+   환경변수 CROP=왼,위,오른,아래 (전장 좌표, 너비 500): 그 부분만 크게. SEQ=1: 1/60초씩 이어 찍기. RM=1: 움직임 줄이기. DARE=1: 도전 웨이브의 어두운 전장. SHEET=1: 네 순간씩 크게 잘라 한 장으로 모은 dist/art_pulse.png (둘째 테마부터는 '어두운 테마'로 적음)"""
 import asyncio, base64, io, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw, ImageFont
@@ -79,20 +79,25 @@ def sheet(ims, cols, w):
     return s
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); big = []
+        b = await p.chromium.launch(); raw = []
         for TH in THS:
             c, pg = await page(b, TH)
             for n in ONLY:
                 ims = await scene(pg, TH, n); s = sheet(ims, 4 if CROP else 8, 480 if CROP else 250); s.save(OUT / f'{TH}_{n}_{VW}.png')
-                big.append((TH, n, s))
+                raw.append((TH, n, ims))
             await c.close()
         await b.close()
-        if os.environ.get('SHEET'):
-            f = ImageFont.truetype('C:/Windows/Fonts/malgun.ttf', 22) if os.path.exists('C:/Windows/Fonts/malgun.ttf') else ImageFont.load_default()
-            T = Image.new('RGB', (max(s.width for *_, s in big) + 20, sum(s.height + 46 for *_, s in big) + 10), 'white'); y = 8; d = ImageDraw.Draw(T)
-            for TH, n, s in big: d.text((10, y), f'{NAME.get(n, n)}  ({TH})', fill='#223', font=f); T.paste(s, (10, y + 32)); y += s.height + 46
-            T.save(ROOT / 'dist' / 'art_pulse.png')
+        if os.environ.get('SHEET'):   # 장면마다 네 순간만 크게 잘라 한 장으로
+            f = ImageFont.truetype('C:/Windows/Fonts/malgun.ttf', 26) if os.path.exists('C:/Windows/Fonts/malgun.ttf') else ImageFont.load_default(); R = []
+            for TH, n, ims in raw:
+                if n not in PICK: continue
+                I, cr = PICK[n]; k = ims[0].width / 500; cr = tuple(int(v * k) for v in (cr[0], cr[1], cr[2], min(cr[3], ims[0].height / k)))
+                R.append((TH, n, sheet([ims[i].crop(cr) for i in I], 4, 400)))
+            T = Image.new('RGB', (R[0][2].width + 24, sum(q.height + 54 for *_, q in R) + 10), 'white'); y = 8; d = ImageDraw.Draw(T)
+            for TH, n, q in R: d.text((14, y), NAME[n] + ('' if TH == THS[0] else '  (어두운 테마)'), fill='#223', font=f); T.paste(q, (12, y + 40)); y += q.height + 54
+            T.save(ROOT / 'dist' / 'art_pulse.png'); print('한 장', T.size)
     sys.exit(1 if fails else 0)
+PICK = {'charge': ((1, 3, 5, 7), (70, 330, 430, 536)), 'parryB': ((0, 1, 2, 5), (0, 210, 500, 536)), 'fwall': ((0, 2, 4, 7), (0, 150, 500, 536)), 'fwhit': ((2, 3, 4, 7), (60, 180, 440, 330)), 'fwgo': ((2, 3, 4, 5), (0, 90, 500, 430)), 'back': ((1, 2, 3, 5), (50, 320, 450, 536)), 'bhole': ((0, 1, 3, 5), (110, 40, 390, 270))}   # 한 장에 넣을 순간과 자를 자리
 NAME = {'charge': '받아치기: 들어온 적마다 막이 눌림', 'full': '받아치기: 가득 차기 직전', 'parry': '받아치기: 막이 통째로 떨어져 나가고 새 막이 돋음', 'parryB': '받아치기 (방호막과 함께)', 'fwall': '앞선 막: 멈춰 서며 굳음', 'fwhit': '앞선 막: 적이 부딪힘',
         'fwgo': '앞선 막: 풀려서 마저 나아감', 'back': '되울림: 되돌아오며 쓸어 담음', 'bhole': '검은 구멍', 'bhopen': '검은 구멍: 열림', 'bhend': '검은 구멍: 닫힘'}
 if __name__ == '__main__': asyncio.run(main())
