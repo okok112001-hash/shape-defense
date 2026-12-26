@@ -10324,7 +10324,7 @@ function ringSpan(x, r) { const l = (x + PYV.off) / r, q = (C.W - x + PYV.off) /
 // 물마루 뒤(안쪽)로 옅어지는 띠. 고리 하나에 붓질 한 번
 function ringBand(x, H, r, bw, col, a) {
   const g = ctx.createRadialGradient(x, H, Math.max(1, r - bw), x, H, r); g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.55, rgba(col, 0.24 * a)); g.addColorStop(1, rgba(col, a));
-  const [c0, c1] = ringSpan(x, r - bw); ctx.beginPath(); ctx.arc(x, H, r - bw / 2, c0, c1); ctx.lineWidth = bw; ctx.strokeStyle = g; ctx.stroke();
+  const [c0, c1] = ringSpan(x, Math.max(1, r - bw)); ctx.beginPath(); ctx.arc(x, H, Math.max(1, r - bw / 2), c0, c1); ctx.lineWidth = bw; ctx.strokeStyle = g; ctx.stroke();
 }
 // 받아치기의 고리: 떨어져 나간 막이 껍질째 날아간다. 눌렸던 자리가 바깥으로 튕겨 몇 번 출렁이다 둥글게 펴지고, 고였던 충격은 껍질 안쪽에 볼록하게 실려 가며 양쪽으로 번져 옅어진다.
 //   떠나는 순간에는 새 막과의 사이에 가닥이 늘어났다 끊긴다. 뒤에는 지나온 자취가 옅게 남는다
@@ -10332,7 +10332,7 @@ function drawRip(p) {
   const u = VX.ui(p), S = C.S;
   if (u.n) {                                             // 처음 본 고리: 무기 둘레 막의 눌린 자리를 가져가고, 그 자리에 새 막이 돋게 한다
     const o = PYS.get(p.wk); u.D = [];
-    if (!(p.hd > 0) && p.r - p.r0 < 60) { if (o) u.D = o.D; pyAdd(u.D, p.x, p.r0, C.PL.pyN); if (o) { o.D = []; o.born = S.t; } else PYS.set(p.wk, { D: [], born: S.t, at: -1 }); }
+    if (!(p.hd > 0) && p.r - p.r0 < 60) { if (o) u.D = o.D; pyAdd(u.D, p.x, p.r0, C.PL.pyN); if (o) { o.D = []; o.born = S.t; } else if (p.wk) PYS.set(p.wk, { D: [], born: S.t, at: -1 }); }
   }
   if (p.hd > 0) { drawFwall(p, u); return; }             // 전장 가운데에 멈춘 앞선 막
   const d = p.r - p.r0, T = d / C.PL.pyV, q = Math.max(0, Math.min(1, d / Math.max(1, p.R - p.r0))), L = VX.light, col = p.c, ink = L ? VX.mix(col, -0.32) : VX.hot(col), r = p.r, H = p.y, x = p.x;

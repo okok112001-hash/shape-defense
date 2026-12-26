@@ -114,7 +114,7 @@
 |---|---|---|---|
 | T82-그림 블래스터 | 블래스터, T82a | `../shape-defense-art-blaster` | 없음 |
 | T82-그림 스파크 | 스파크, T82b + 위의 '그리기 부담'(1.36배 → 1.3배 안으로) | `../shape-defense-art-tesla` | 없음 |
-| T82-그림 펄스 (완료 2026-12-26). 메모의 다섯 가지와 스킬 그림 넷. 진화 무기 그림 둘은 새 컨셉에 맞아 그대로. 그리기 비용 1.15~1.25배. 설명 `docs/game/weapons.md`, 버린 것 `art_guide.md` 7절 | 펄스, T82c | `../shape-defense-art-pulse` | 없음 |
+| T82-그림 펄스 (완료 2026-12-26). 메모의 다섯 가지와 스킬 그림 넷. 진화 무기 그림 둘은 새 컨셉에 맞아 그대로. 그리기 비용 1.2~1.3배(펄스 다섯이 늘 눌려 있고 1.6초마다 고리·구멍이 나오는 과한 장면), 섞은 팀 1.2배. 설명 `docs/game/weapons.md`, 버린 것 `art_guide.md` 7절 | 펄스, T82c | `../shape-defense-art-pulse` | 없음 |
 | T82-그림 샷건 | 샷건, T82d | `../shape-defense-art-shotgun` | 없음 |
 | T82-그림 캐논 | 캐논, T82e. 지연 신관의 `레인 하나를 깊게`·`끝에서 크게` 를 연출로 | `../shape-defense-art-mortar` | 없음 |
 | T82-그림 스콜 | 스콜, T82f (2차 확정안 안에 있음) | `../shape-defense-art-cloud` | 없음 |
