@@ -2492,7 +2492,7 @@ const SKICON = {
   arcb: `<circle cx="4.5" cy="17.5" r="2.6" ${FILL}/><circle cx="19.5" cy="6.5" r="2.6" ${FILL}/><path d="M7 15.6l3.6-.6-1.4-3.6 4.6-.4-1-3.4 4.4-.8"/>`,
   ballb: `<circle cx="13.5" cy="10.5" r="7.5" ${SOFT}/><path d="M13.5 10.5l-3.5-3M13.5 10.5l4-2M13.5 10.5l1 4.5M2 18.5l4-2.5M4.5 22l3.5-3"/><circle cx="13.5" cy="10.5" r="2" ${FILL}/>`,
   bigball: `<circle cx="12" cy="12" r="10" ${SOFT}/><path d="M12 12l-4.5-4M12 12l5.5-2.5M12 12l1.5 6M12 12l-5.5 3"/><circle cx="12" cy="12" r="2.4" ${FILL}/>`,
-  twinball: `<path d="M11.200 22.500L2.200 9.500l7.400-1.800zM12.800 22.500l9-13-7.400-1.800z" ${SOFT} stroke="none"/><path d="M10.700 18.500L7.600 13M13.300 18.500l3.100-5.500" stroke-width="1.400"/><circle cx="5.700" cy="6.600" r="4.300" ${SOFT}/><circle cx="18.300" cy="6.600" r="4.300" ${SOFT}/>`,   // 쌍구전: 좌우로 갈라져 나가는 두 구체
+  twinball: `<path d="M11.400 22.800L1.600 9l8.200-2.600zM12.600 22.800L22.400 9l-8.200-2.600z" ${SOFT} stroke="none"/><path d="M10.600 17.500l-2-4M13.400 17.500l2-4" stroke-width="1.500"/><circle cx="5.600" cy="6.400" r="4.600" fill="currentColor"/><circle cx="18.400" cy="6.400" r="4.600" fill="currentColor"/>`,   // 쌍구전: 좌우로 갈라져 나가는 두 구체
   // 스파크 T82b (간단히 그린 것, T82-그림 에서 다시): 갈래 번개 / 떠돌이 번개
   loop: `<path d="M12 3.8L14.2 10.5L18.2 12.3L20.4 19L13.7 17.6L10.3 20.4L3.6 19L8.1 13.6L7.5 9.2z" ${SOFT}/><path d="M12 1l2.8 2.8-2.8 2.8-2.8-2.8zM20.4 16.2l2.8 2.8-2.8 2.8-2.8-2.8zM3.6 16.2l2.8 2.8-2.8 2.8-2.8-2.8z" ${FILL}/>`,   // 닫힌 회로: 번개가 셋을 돌아 도형을 닫음 (T82-그림)
   widen: `<path d="M12 2.4L20.3 7.2L20.3 16.8L12 21.6L3.7 16.8L3.7 7.2z" ${SOFT}/><path d="M12 7.300l4.200 7.200H7.800z" ${FILL}/><path d="M12 0.1l2.3 2.3-2.3 2.3-2.3-2.3zM20.3 4.9l2.3 2.3-2.3 2.3-2.3-2.3zM20.3 14.5l2.3 2.3-2.3 2.3-2.3-2.3zM12 19.3l2.3 2.3-2.3 2.3-2.3-2.3zM3.7 14.5l2.3 2.3-2.3 2.3-2.3-2.3zM3.7 4.9l2.3 2.3-2.3 2.3-2.3-2.3z" ${FILL}/>`,   // 번지는 회로: 삼각형이 육각형으로
@@ -11513,9 +11513,9 @@ function drawSnapc(f, p) {
 function drawBallLink(p) {
   const b = p.ln, L = VX.light, col = p.c, sd = VX.ui(p).sd * 71, al = Math.min(1, (p.d - p.t) / 0.3, p.t / 0.3, (b.d - b.t) / 0.3, b.t / 0.3); if (!(al > 0)) return;
   const dx = b.x - p.x, dy = b.y - p.y, len = Math.hypot(dx, dy); if (len < 6) return;
-  const n = Math.max(4, Math.round(len / 13)), nx = -dy / len, ny = dx / len, t = VX.t, c = Math.floor(t * 12); ctx.lineCap = 'butt'; ctx.lineJoin = 'bevel'; ctx.beginPath();
-  for (let s = -1; s < 2; s += 2) for (let j = 0; j <= n; j++) { const v = j / n, o = (s * Math.sin(v * len * 0.052 - t * 9) * 4.6 + (hash(sd + s + c * 1.7 + j * 3.1) - 0.5) * 5) * Math.sin(Math.PI * v), x = p.x + dx * v + nx * o, y = p.y + dy * v + ny * o; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-  ctx.lineWidth = 6; ctx.strokeStyle = rgba(col, 0.17 * al); ctx.stroke();
+  const n = Math.max(4, Math.round(len / 16)), nx = -dy / len, ny = dx / len, t = VX.t, c = Math.floor(t * 12); ctx.lineCap = 'butt'; ctx.lineJoin = 'bevel';
+  ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(b.x, b.y); ctx.lineWidth = 13; ctx.strokeStyle = rgba(col, 0.11 * al); ctx.stroke(); ctx.beginPath();
+  for (let s = -1; s < 2; s += 2) for (let j = 0; j <= n; j++) { const v = j / n, o = (s * Math.sin(v * len * 0.052 - t * 9) * 7 + (hash(sd + s + c * 1.7 + j * 3.1) - 0.5) * 15) * Math.sqrt(Math.max(0, Math.sin(Math.PI * v))), x = p.x + dx * v + nx * o, y = p.y + dy * v + ny * o; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
   ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : VX.mix(col, 0.4), 0.95 * al); ctx.stroke();
   ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
@@ -11523,17 +11523,17 @@ function drawBallLink(p) {
 function jagRing(x, y, r, sd, amp) { const n = Math.min(44, 2 * Math.round(r / 7) + 8); for (let i = 0; i <= n; i++) { const k = i % n, a = (k + 0.7 * hash(sd + k * 7.7)) / n * TAU + sd, q = r * (1 + (k % 2 ? 1 : -1) * (0.15 + 0.85 * hash(sd + k * 3.3)) * amp), X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } }
 // 구전 (T82-그림): 번개를 실타래처럼 감고 떠가는 구체. 먹을 때마다 한 가닥씩 더 감겨 커지고(여섯이면 다 감김), 다 자라면 겉에 번개 테가 둘린다. 가는 점선은 닿는 범위
 const ORB = {};
-function orbSpr(col, L) {                      // 빛, 몸, 테, 윤을 한 장으로 구워 둔다 (구체가 열둘쯤 떠 있어 따로 그리면 무겁다). 몸의 반경은 그림 반폭의 1 / 2.4
+function orbSpr(col, L) {                      // 빛, 몸, 테, 윤을 한 장으로 구워 둔다 (구체가 열둘쯤 떠 있어 따로 그리면 무겁다). 몸의 반경은 그림 반폭의 1 / 2
   const key = col + (L ? 'l' : 'd'); if (ORB[key]) return ORB[key];
-  const s = document.createElement('canvas'), n = 288, m = n / 2, r = m / 2.4; s.width = s.height = n; const g = s.getContext('2d'), disc = (x, y, q) => { g.beginPath(); g.arc(x, y, q, 0, TAU); };
-  let gr = g.createRadialGradient(m, m, r * 0.7, m, m, m); [[0, 0.52], [0.25, 0.32], [0.55, 0.1], [0.8, 0.02], [1, 0]].forEach(([o, a]) => gr.addColorStop(o, rgba(col, a * (L ? 0.75 : 1)))); g.fillStyle = gr; g.fillRect(0, 0, n, n);
+  const s = document.createElement('canvas'), n = 256, m = n / 2, r = m / 2; s.width = s.height = n; const g = s.getContext('2d'), disc = (x, y, q) => { g.beginPath(); g.arc(x, y, q, 0, TAU); };
+  let gr = g.createRadialGradient(m, m, r * 0.7, m, m, m); [[0, 0.5], [0.35, 0.3], [0.65, 0.11], [0.88, 0.02], [1, 0]].forEach(([o, a]) => gr.addColorStop(o, rgba(col, a * (L ? 0.75 : 1)))); g.fillStyle = gr; g.fillRect(0, 0, n, n);
   disc(m, m, r); g.fillStyle = L ? VX.mix(col, 0.5) : '#2b2266'; g.fill();
   if (L) { disc(m - r * 0.3, m - r * 0.32, r * 0.27); g.fillStyle = 'rgba(255,255,255,.92)'; g.fill(); }
   else { gr = g.createRadialGradient(m - r * 0.24, m - r * 0.26, 0, m - r * 0.24, m - r * 0.26, r * 0.85); [[0, '255,255,255', 0.95], [0.18, '255,255,255', 0.85]].forEach(([o, c, a]) => gr.addColorStop(o, `rgba(${c},${a})`)); gr.addColorStop(0.45, rgba(col, 0.75)); gr.addColorStop(1, rgba(col, 0)); disc(m, m, r); g.fillStyle = gr; g.fill(); }
   disc(m, m, r); g.lineWidth = r * 0.095; g.strokeStyle = L ? VX.mix(col, -0.4) : VX.mix(col, 0.45); g.stroke();
   ORB[key] = s; if (window.createImageBitmap) createImageBitmap(s).then((b) => { ORB[key] = b; }, () => {}); return s;
 }
-function drawBall(p) {
+function drawBall(p, nB) {                   // nB: 떠 있는 구체 수. 열이 넘으면 닿는 범위의 점선이 옅어지고 촉수가 준다 (겹치면 어지럽고 무겁다)
   const u = VX.ui(p), t = VX.t, L = VX.light, col = p.c, hot = VX.hot(col), sd = u.sd * 83, age = p.d - p.t, R = p.r, S = C.S;
   const grow = VX.ease(age / 0.3, 2), end = !p.dv && p.t < 0.45 ? 1 - p.t / 0.45 : 0, nE = p.eN || 0, full = nE >= C.TS.etN;   // nE: 먹은 횟수 (받아먹기), full: 다 자람
   const al = Math.min(1, grow) * (1 - end), gw = p.gw > 0 ? p.gw / 0.35 : 0, gs = gw > 0 ? Math.sin(Math.PI * (1 - gw)) : 0;   // gs: 막 삼킨 동안 살짝 부풀었다 돌아온다
@@ -11547,19 +11547,20 @@ function drawBall(p) {
     for (let m = 0; m < 2; m++) for (let j = 0; j <= 9; j++) { const s = tl + (h - tl) * j / 9, rr = R * 1.1 * (1 - s) + rc * 0.8 * s, a = p.ga + m * Math.PI + 3 * s, o = (hash(sd + Math.round(s * 14) * 3.7 + m * 9) - 0.5) * 13 * (1 - s); if (j) ctx.lineTo(x + Math.cos(a) * (rr + o), y + Math.sin(a) * (rr + o)); else ctx.moveTo(x + Math.cos(a) * (rr + o), y + Math.sin(a) * (rr + o)); }
     boltStroke(col, al * Math.min(1, gw * 4), 2.2);
   }
+  const lod = Math.max(0, Math.min(1, (17 - (nB || 1)) / 7));
   if (!p.dv) {
-    ctx.setLineDash([R * 0.12, R * 0.22]); ctx.lineDashOffset = -t * 14 - sd;   // 닿는 범위: 가늘고 옅은 점선이 천천히 돈다
-    ctx.beginPath(); ctx.arc(p.x, p.y, R * sw * Math.min(1, grow), 0, TAU); ctx.lineWidth = 1 + 0.1 * nE; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : col, ((L ? 0.42 : 0.4) + 0.04 * nE) * al); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    if (lod > 0) { ctx.setLineDash([R * 0.12, R * 0.22]); ctx.lineDashOffset = -t * 14 - sd;   // 닿는 범위: 가늘고 옅은 점선이 천천히 돈다
+    ctx.beginPath(); ctx.arc(p.x, p.y, R * sw * Math.min(1, grow), 0, TAU); ctx.lineWidth = 1 + 0.1 * nE; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : col, ((L ? 0.42 : 0.4) + 0.04 * nE) * al * lod); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
     ctx.beginPath();
-    for (let i = 0; i < 3; i++) {             // 촉수: 속에서 바깥으로 뻗었다 바뀐다 (박자와 길이가 저마다 다르다)
+    for (let i = 0; i < (lod < 0.6 ? 1 : 3); i++) {   // 촉수: 속에서 바깥으로 뻗었다 바뀐다 (박자와 길이가 저마다 다르다)
       const cy = Math.floor(t * (11 + 2 * i) + i * 0.41 + sd), h = (q) => hash(cy * 2.7 + i * 13.1 + sd + q); if (h(7) < 0.2) continue;
       const a = h(1) * TAU, l = R * (0.38 + 0.3 * h(2)) * sw * grow; boltTo(x + Math.cos(a) * rc * 0.9, y + Math.sin(a) * rc * 0.9, x + Math.cos(a) * l, y + Math.sin(a) * l, sd + i * 5, 5 + 4 * h(3), t * 25);
     }
     let k = 0;                               // 닿은 적 셋까지 뻗는 줄기
-    for (const e of S.enemies) { if (k > 2) break; if (e.dead || e.y + e.r <= 0) continue; const ex = e.x - x, ey = e.y - y, d = Math.hypot(ex, ey); if (d > R * sw + e.r * 0.5 || d < rc) continue; boltTo(x + ex / d * rc * 0.9, y + ey / d * rc * 0.9, e.x, e.y, sd + k++ * 3, 6, t * 28 + k); }
+    for (const e of S.enemies) { if (k > (lod < 0.6 ? 0 : 2)) break; if (e.dead || e.y + e.r <= 0) continue; const ex = e.x - x, ey = e.y - y, d = Math.hypot(ex, ey); if (d > R * sw + e.r * 0.5 || d < rc) continue; boltTo(x + ex / d * rc * 0.9, y + ey / d * rc * 0.9, e.x, e.y, sd + k++ * 3, 6, t * 28 + k); }
     ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.2) : hot, (L ? 0.75 : 0.85) * al); ctx.stroke();
   }
-  if (al > 0.01) { const m = rc * 2.4; ctx.globalAlpha = al; ctx.drawImage(orbSpr(col, L), x - m, y - m, m * 2, m * 2); ctx.globalAlpha = 1; }   // 몸
+  if (al > 0.01) { const m = rc * 2; ctx.globalAlpha = al; ctx.drawImage(orbSpr(col, L), x - m, y - m, m * 2, m * 2); ctx.globalAlpha = 1; }   // 몸
   if (full && !L) { VX.add(); VX.glow(x, y, rc * 2.6, col, (0.22 + 0.12 * Math.sin(t * 9 + sd)) * al); VX.norm(); }
   ctx.beginPath();                           // 감긴 번개: 저마다 다른 기울기로 도는 가닥
   for (let i = 0; i <= nE; i++) {
@@ -11646,7 +11647,7 @@ function drawDiveHit(f) {
   if (u.n) for (let i = 0; i < 14; i++) { const a = i % 2 ? Math.random() * TAU : an + (Math.random() - 0.5) * 1.1, s = 150 + 260 * Math.random(); VX.spark(f.x, f.y, Math.cos(a) * s, Math.sin(a) * s, 0.22 + 0.3 * Math.random(), 1.6, i % 3 ? VX.hot(col) : col, 0, 4, 1); }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   VX.add(); VX.glow(f.x, f.y, R * (0.45 + 0.5 * VX.ease(q)), col, 0.5 * (1 - q) * (1 - q)); hotSpot(f.x, f.y, 34 + 18 * q, col, (1 - q) * (1 - q)); VX.norm();
-  if (q < 0.45) { const g = q / 0.45, m = R * 0.75 * VX.ease(g, 2); ctx.beginPath(); lanceTo(f.x + ux * m, f.y + uy * m, ux, uy, R * 0.32, 10 * (1 - g) + 0.8, R * (0.95 - 0.5 * g)); ctx.fillStyle = rgba(L ? dk : VX.mix(col, 0.35), 0.9 * (1 - g) * (1 - g)); VX.add(); ctx.fill(); VX.norm(); }
+  if (q < 0.26) { const g = q / 0.26, m = R * 0.6 * VX.ease(g, 2); ctx.beginPath(); lanceTo(f.x + ux * m, f.y + uy * m, ux, uy, R * 0.4, 6.5 * (1 - g) + 0.8, R * (0.95 - 0.3 * g)); ctx.fillStyle = rgba(L ? dk : VX.mix(col, 0.35), 0.9 * (1 - g) * (1 - g)); VX.add(); ctx.fill(); VX.norm(); }
   const h = VX.ease(T / 0.2, 2), tl = 0.92 * VX.ease((T - 0.1) / (f.d - 0.14), 2), c = q < 0.3 ? 0 : 1; ctx.beginPath();
   for (let i = 0; i < 7; i++) {               // 날아온 쪽의 앞으로 더 길게, 휘는 정도와 길이는 저마다 다르게 (고르면 바람개비로 보인다)
     const h0 = (k) => hash(sd + i * 3.3 + k * 17), a0 = an + (i + 0.9 * h0(0) - 0.45) / 7 * TAU, l = R * (0.45 + 0.35 * h0(1) + 0.3 * Math.cos(a0 - an)), cu = 0.15 + 1.15 * h0(2), fk = 0.45 + 0.3 * h0(3);
@@ -12609,8 +12610,8 @@ function drawAll() {
     const u = VX.ui(b); if (u.n) u.t0 = S.t;
     drawHoldBeam(b.k, b.st, b, Math.min(1, b.t / 0.12, 0.45 + (S.t - u.t0) / 0.08), u.sd * 40);
   }
-  drawArcs(S.pools);
-  for (const p of S.pools) { if (p.kind === 'ball') { if (p.ln && p.ln.t > 0) drawBallLink(p); drawBall(p); } else if (p.kind === 'dbm') drawBomb(p); else if (p.kind === 'dsp') drawSupplyDrop(p, H); else if (p.kind === 'flood') drawFlood(p); else if (p.kind === 'fog') drawFog(p); }
+  drawArcs(S.pools); let nBall = 0; for (const p of S.pools) if (p.kind === 'ball') nBall++;
+  for (const p of S.pools) { if (p.kind === 'ball') { if (p.ln && p.ln.t > 0) drawBallLink(p); drawBall(p, nBall); } else if (p.kind === 'dbm') drawBomb(p); else if (p.kind === 'dsp') drawSupplyDrop(p, H); else if (p.kind === 'flood') drawFlood(p); else if (p.kind === 'fog') drawFog(p); }
   for (const w of S.slots) if (w && w.rods && w.rods.length) { const st = C.stats(w); for (const q of w.rods) drawRod(q, st); }   // 피뢰침 (T82f)
   for (const e of S.enemies) if (e.rvT > 0 && !e.dead) drawLost(e);   // 안개에 길을 잃은 적 (T82f)   // 스파크: 전기 줄, 구전. 홍수 (적 위에)
   for (let k = 0; k < C.LANES; k++) if (S.slots[k] && S.slots[k].type === 'cloud') drawCloudW(k, S.slots[k]);   // 구름 (T53c5): 적 위에, 피해 숫자 아래에

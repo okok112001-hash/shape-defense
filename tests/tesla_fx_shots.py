@@ -1,7 +1,7 @@
 """스파크 연출 캡처 (T82-그림). 먼저 python build.py
    화면의 시계를 붙잡아 1/60초씩 정확히 넘기며 찍으므로, 컴퓨터가 바빠도 같은 장면이 나온다. 전장만 오려 장면마다 한 장으로 모은다.
    python tests/tesla_fx_shots.py [테마,…=paper,navy] [장면,…=모두] [파일=next/index.html]  -> dist/tesla/<테마>_<장면>.png, 페이지 오류가 있으면 FAIL
-   환경변수: STEP=n 장면마다 정한 간격 대신 n 프레임마다, N=장 수, COLS=한 줄 장 수, CROP=왼,위,오른,아래 (전장 좌표 0~500, 세로는 전장 높이의 비율), Z=배율(2), RM=1 움직임 줄이기, SIZE=360x640"""
+   환경변수: STEP=n 장면마다 정한 간격 대신 n 프레임마다, N=장 수, WAIT=n 찍기 전에 더 넘길 프레임, COLS=한 줄 장 수, CROP=왼,위,오른,아래 (전장 좌표 0~500, 세로는 전장 높이의 비율), Z=배율(2), RM=1 움직임 줄이기, SIZE=360x640"""
 import asyncio, base64, io, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -63,7 +63,7 @@ async def one(b, TH, name):
       const q=[];let fr=0;window.__at=(n,f)=>q.push([fr+n,f]);const B={BALL};const step=C.step;const n0=[0];
       C.step=dt=>{{fr++;for(const a of q)if(a[0]===fr)a[1]();S.spawnAcc=-1e9;const n=w.n;step(dt);if({stop}&&w.n>n)w.cd=1e9;}};
       __tick(20);w.n=0;w.cd={'.05' if not stop else '1e9'};{pre}}})()""")
-    await pg.evaluate(f'__tick({wait})')
+    await pg.evaluate(f"__tick({wait + int(E('WAIT', 0))})")
     ims = []
     for i in range(n):
         u = await pg.evaluate("""([x0,y0,x1,y1])=>{const c=document.querySelector('#field'),k=c.width/500,H=c.height,o=document.createElement('canvas');o.width=(x1-x0)*k;o.height=(y1-y0)*H;const g=o.getContext('2d');
