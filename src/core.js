@@ -3830,7 +3830,7 @@ function fire(w, slot, st) {
       const hm = lightM(w, st), cut = beamCap(list, beamMax(st), st), g = grpM(st, list.length);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
       const ty = st.thk ? thickY(list) : null, top = cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H;
       list.forEach((e, i) => { hit(e, st.dmg * hm * g * (1 + st.thk * i), st); holeOn(e, st); });
-      fx({ k: 'beam', tk: ty, d: 0.16, x: lx, y0: top, y1: H, a, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0, ht: st.hotE ? 1 : 0, hl: st.hole ? 1 : 0 });   // hl: 집광 (뚫린 적의 몸에는 가려진다), ht: 열점 (끝의 눈부심은 hotp 가 그린다), h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
+      fx({ k: 'beam', tk: ty, d: 0.16, x: lx, y0: top, y1: H, a, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0, ht: st.hotE ? 1 : 0 });   // ht: 열점 (끝의 눈부심은 hotp 가 그린다), h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
       if (st.hotE) hotGo(lx + Math.tan(a) * (H - top), top, list, st);
       if (st.sct) scSeen.clear();
       if (st.prism && st.gth && w.n % LS.gaN === 0) prismGather(lj, st, list);   // 모인 빛 (T53c1b): 이번 갈래는 모두 한 적에게
