@@ -11000,6 +11000,7 @@ function drawKingSplit(f, p) {
   const u = VX.ui(f), T = (1 - p) * f.d, [c, dk] = acCol(), L = VX.light, R = C.AC.bR * 2.3, y0 = f.y + R * 0.45;
   if (u.n) for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), v = 60 + 90 * Math.random(); VX.spark(f.x + Math.cos(a) * 12, y0 - 6, Math.cos(a) * v, Math.sin(a) * v - 30, 0.35 + 0.2 * Math.random(), 1.8 + 1.4 * Math.random(), c, 380, 0, 0); }
   if (T < 0.24) { const v = T / 0.24, w = R * (1.35 - 0.95 * v), h = R * (0.5 + 0.35 * Math.sin(v * Math.PI)) * (1 - 0.6 * v); ctx.beginPath(); ctx.ellipse(f.x, y0, w, h * 1.3, 0, Math.PI, TAU); ctx.quadraticCurveTo(f.x, y0 + h * 0.4, f.x - w, y0); ctx.closePath(); ctx.fillStyle = rgba(c, L ? 0.75 : 0.6); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = L ? dk : VX.mix(c, 0.2); ctx.stroke(); }
+  if (RM.matches) return;
   const g = Math.max(0, T - 0.03), x = f.x + 92 * g, y = y0 - R * 1.1 - 230 * g + 460 * g * g, al = Math.min(1, p / 0.3), cw = R * 0.52, ch = R * 0.38;
   ctx.save(); ctx.translate(x, y); ctx.rotate(g * 9); ctx.globalAlpha = al; ctx.beginPath(); crownTo(cw, ch); ctx.fillStyle = VX.mix(c, L ? 0.35 : 0); ctx.fill(); ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.strokeStyle = L ? dk : VX.mix(c, 0.3); ctx.stroke(); ctx.lineJoin = 'miter'; ctx.restore(); ctx.globalAlpha = 1;
 }
@@ -11023,7 +11024,7 @@ function drawBlob(b, top) {
     if (b.on) return;
   } else if (!b.on) return;
   const sp = Math.hypot(u.vx, u.vy), mv = b.on || b.ht > 0 ? 0 : Math.min(1, sp / 60), dx = sp > 1 ? u.vx / sp : 0, dy = sp > 1 ? u.vy / sp : 0;
-  const pop = VX.ease(Math.min(1, (VX.t - u.t0) / 0.3), 3), po = 0.4 + 0.6 * pop + 0.15 * Math.sin(Math.min(1, (VX.t - u.t0) / 0.3) * Math.PI);   // 솟아날 때 살짝 넘침
+  const pop = RM.matches ? 1 : VX.ease(Math.min(1, (VX.t - u.t0) / 0.3), 3), po = 0.4 + 0.6 * pop + 0.15 * Math.sin(Math.min(1, (VX.t - u.t0) / 0.3) * Math.PI);   // 솟아날 때 살짝 넘침
   const ml = b.t < 0.6 ? 1 - b.t / 0.6 : 0;      // 끝: 녹아 퍼짐
   let x = b.x, y = b.y, w = R, h = R, lean = dx * mv * R * 0.25;
   const cr = Math.sin(t * 11) * 0.13 * mv;       // 기어가는 꿈틀거림
