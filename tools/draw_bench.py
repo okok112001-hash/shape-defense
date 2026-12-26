@@ -18,9 +18,11 @@
      DRAW_T32=1 python tools/draw_bench.py paper index.html none none none     # 사령 나팔 아군·분열 탄창 탄과 갈라짐·처치 조각 (T32b. 기준 html 이 모르는 연출은 빠진다)
      DRAW_REGEN=1 python tools/draw_bench.py paper index.html none none none    # 일반 적이 모두 재생 중 (도전 웨이브, T11④. 기준 html 은 그리지 않아 그 비용이 빠진다)
      DRAW_RALLY=1 python tools/draw_bench.py paper index.html none none none    # 결전의 북 발동(북과 붉은 물결 띠, T33n): 끝나자마자 다시 울린다(1.7초마다) (기준 html 은 그리지 않아 그 비용이 빠진다)
-     DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것. DRAW_ALT=1 은 택일의 뒤엣것 (T82e)
+     DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것. DRAW_ALT=1 은 택일의 뒤엣것 (T82e). DRAW_CM=1 은 다 쌓인 핵탄두 (캐논 임계 질량, T82-그림)
      DRAW_TEAM=rail DRAW_SIDE=full DRAW_HOP=1 python tools/draw_bench.py paper next/index.html none none none   # 저격포: 꺾이는 탄, 부러진 모서리 (T53c-그림)
      DRAW_WVA=1 python tools/draw_bench.py paper next/index.html none none none   # 웨이브 중 골동품 (T68e): 짚 인형, 허수아비 둘, 돌 아군 여덟, 빛줄기와 부서지는 돌. DRAW_FLUTE=1 은 준비 시간의 피리 레인 (T68d), DRAW_TMAP=1 은 보물 지도 임무 표시 셋 (T68f. 같은 html 을 이 변수 없이 잰 것과 비교)
+     DRAW_TEAM=drone DRAW_SIDE=full DRAW_DRN=1 python tools/draw_bench.py paper next/index.html none none none   # 드론 다섯이 급강하·견인 광선·납치를 쉬지 않고 (T82-그림)
+     DRAW_TEAM=shotgun DRAW_SIDE=full DRAW_SG=1 python tools/draw_bench.py paper next/index.html none none none   # 샷건 (T82-그림): 밀고 나가기·걷어차기가 쉬지 않고, 잔해의 지뢰 40개
      DRAW_HATCH=1 python tools/draw_bench.py paper next/index.html none none none   # 알 부화와 항아리 깨짐 (T68-그림3): 쉬지 않고 되풀이
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
@@ -95,15 +97,24 @@ window.__game = {'''
           S.slots.forEach((w, k) => { w.skp = 20; w.sk = Object.assign({}, NSK[w.type][k]); Core.dirty(w); });
           S.slotDirty = true; S.invDirty = true; }''', os.environ.get('DRAW_TEAM', ''))
         if os.environ.get('DRAW_SIDE'):         # T53c1b: 실제 형태 하나씩 (칸마다 번갈아). full = 형태의 노드 모두, base = 새 노드 18개를 뺀 것
-            await pg.evaluate('''([full, alt]) => { const N = ['tracer','lastbelt','deepst','clash','kickup','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','linkck','pillar','trail','blobpop'];
+            await pg.evaluate('''([full, alt, cm]) => { const N = ['tracer','lastbelt','deepst','clash','kickup','bait','thickb','dazzle','scatter','gather','tacnuke','dud','softgr','linkck','pillar','trail','blobpop'];
               Core.S.slots.forEach((w, k) => { w.skp = 20; w.form = k % 2; w.sk = {}; const g = {}; for (const n of (alt ? Core.SKILLS[w.type].br[k % 2].nodes.slice().reverse() : Core.SKILLS[w.type].br[k % 2].nodes)) { if ((n.alt && g[n.alt]) || (!full && N.includes(n.id))) continue; if (n.alt) g[n.alt] = 1; w.sk[n.id] = n.max; } Core.dirty(w); });
-              setInterval(() => { for (let k = 0; k < 5; k++) if (Core.nkReady(k)) Core.act(k); }, 300); }''', [os.environ['DRAW_SIDE'] == 'full', bool(os.environ.get('DRAW_ALT'))])
+              setInterval(() => { for (let k = 0; k < 5; k++) if (Core.nkReady(k)) { if (cm) Core.S.slots[k].nkM = 99; Core.act(k); } }, 300); }''', [os.environ['DRAW_SIDE'] == 'full', bool(os.environ.get('DRAW_ALT')), bool(os.environ.get('DRAW_CM'))])
         await pg.evaluate(FOE)
         await pg.evaluate('() => { const P = Core.S.prep; if (P) P.rdy = 0; }')   # 웨이브 앞 준비 시간(T17e)을 건너뜀: 그동안은 무기가 쏘지 않아 연출이 빠진 채 재었다 (T53c1b 에서 고침)
+        if os.environ.get('DRAW_SG'):           # T82-그림 샷건: 1.2초마다 적을 처음 자리로 돌려 밀고 나가기와 걷어차기가 이어지게 하고, 밟히지 않는 잔해의 지뢰를 무기마다 8개씩 늘 둔다
+            await pg.evaluate('''() => { const o = Core.step, S = Core.S, P = S.enemies.map((e, i) => { if (i % 5 === 0) e.y = Core.H - 45; return [e, e.x, e.y]; }), T = ['basic', 'runner', 'swarm', 'heavy']; let a = 0;
+              Core.step = (dt) => { o(dt); a += dt; if (a > 1.2) { a = 0; for (const [e, x, y] of P) { e.x = x; e.y = y; e.cc = 0; e.shvT = null; e.slkT = -9; } for (const w of S.slots) if (w) w.kkT = 0; }
+                let n = 0; for (const m of S.mines) if (m.wr && m.tr < 0) { n++; m.t = 8; }
+                for (; n < 40; n++) S.mines.push({ x: 100 + (n % 4) * 100, y: 60 + Math.floor(n / 4) * 45, t: 12, tr: -1, R: 60, dmg: 0, st: Core.stats(S.slots[n % 5]), wk: S.slots[n % 5], mini: 0, ph: n * 1.37 % 6, cl: 0, wr: 1, ox: 0, oy: 0, ty: T[n % 4], er: [19, 15, 10, 27][n % 4] }); }; }''')
         if os.environ.get('DRAW_FLING'):
             await pg.evaluate('''() => { const o = Core.step, K = ['nova', 'nuke', 'ball', 'rain', 'giant', 'slug'], T = ['basic', 'runner', 'swarm', 'heavy']; let j = 0;
               Core.step = (dt) => { o(dt); const S = Core.S; let n = 0; for (const f of S.fx) if (f.k === 'fling') n++;
                 for (; n < 40; n++, j++) S.fx.push({ k: 'fling', d: 0.8, t: 0.8 * ((j * 0.37) % 1), x: 40 + (j * 83) % 420, y: 120 + (j * 151) % 480, r: 19, ty: T[j % 4], ax: Math.cos(j), ay: -Math.abs(Math.sin(j)), b: K[j % 6] }); }; }''')
+        if os.environ.get('DRAW_DRN'):          # T82-그림: 드론의 급강하·견인 광선·납치를 쉬지 않고 되풀이. 납치된 적은 다시 채운다
+            await pg.evaluate('''() => { const o = Core.step, H = Core.H, S0 = Core.S.enemies.map((e) => Object.assign({}, e)); let j = 0;
+              Core.step = (dt) => { o(dt); const S = Core.S; for (const w of S.slots) if (w && w.dr) { if (!w.trS) w.trT = 0; if (!w.dvS) w.dvT = 0; w.mnX = 2; }
+                for (const e of S.enemies) { e.cc = 0; if (!Core.lifted(e) && e.y < H * 0.35) e.y += 180; } while (S.enemies.length < 20) S.enemies.push(Object.assign({}, S0[j++ % S0.length])); }; }''')
         if os.environ.get('DRAW_T11'):          # T11: 적 절반이 정예, 돌격체(예고와 돌진을 되풀이)와 시계체(웨이브를 빠르게). 예전 html 은 같은 자리에 거대체 둘 (새 보스를 모른다)
             await pg.evaluate('''() => { const S = Core.S, nw = !!Core.BOSS_IDS, H = Core.H;
               S.enemies.forEach((e, i) => { if (i % 2) e.elite = 1; });
@@ -145,10 +156,11 @@ window.__game = {'''
                 while (a4 >= 0.15) { a4 -= 0.15; j++; const bg = j % 4 ? 0 : 1, d = bg ? 0.8 : 0.62; S.fx.push({ k: 'alx', d, t: d, x: 40 + (j * 89) % 320, y: H * (0.3 + 0.5 * ((j * 0.47) % 1)), r: bg ? 18 : 13, ty: T[j % 4], c: st.color, big: bg, sp: 102, f: 0.35 + 0.65 * ((j * 0.61) % 1) }); } }; }''')
         if os.environ.get('DRAW_RALLY'):        # T33n: 결전의 북 발동 연출을 끝나자마자 새로 (1.7초마다) (기준 html 은 그리지 않음)
             await pg.evaluate('''() => { const o = Core.step, S = Core.S; let a = 0; Core.step = (dt) => { o(dt); a += dt; while (a >= 1.7) { a -= 1.7; S.fx.push({ k: 'rally', d: 10, t: 10, x: 250, y: 80 }); } }; }''')
-        if os.environ.get('DRAW_HOP'):          # T53c-그림: 과잉 살상의 꺾이는 탄 (0.4초마다 세 번 넘어가는 한 발. 벤치의 적은 죽지 않아 따로 부른다)
+        if os.environ.get('DRAW_HOP'):          # T53c-그림: 과잉 살상의 꺾이는 탄 (0.4초마다 세 번 넘어가는 한 발. 벤치의 적은 죽지 않아 따로 부른다). T82-그림: 증폭 전달의 조각(fr·to·am)과 이중 저격의 색(tw), 잠든 탄이 깨어남도 함께 (예전 html 은 모르는 값을 무시)
             await pg.evaluate('''() => { const o = Core.step, S = Core.S, H = Core.H; let a = 0, j = 0; Core.step = (dt) => { o(dt); a += dt;
-              while (a >= 0.4) { a -= 0.4; j++; const c = Core.WEAPONS.rail.color, P = [[250, H - 2], [60 + j * 97 % 380, H * .6], [60 + j * 61 % 380, H * .3], [60 + j * 137 % 380, H * .5], [60 + j * 43 % 380, H * .2]];
-                for (let i = 0; i < 4; i++) S.fx.push({ k: 'rail', d: 0.22, t: 0.22, x0: P[i][0], y0: P[i][1], x1: P[i + 1][0], y1: P[i + 1][1], rc: i ? 0 : 1, ri: i ? 1 : 0, c }); } }; }''')
+              while (a >= 0.4) { a -= 0.4; j++; const c = Core.WEAPONS.rail.color, P = [[250, H - 2], [60 + j * 97 % 380, H * .6], [60 + j * 61 % 380, H * .3], [60 + j * 137 % 380, H * .5], [60 + j * 43 % 380, H * .2]], E = P.map((p, i) => ({ type: ['basic', 'heavy', 'runner', 'swarm'][(i + j) % 4], r: [17, 27, 16, 12][(i + j) % 4], x: p[0], y: p[1], dead: true }));
+                S.fx.push({ k: 'wake', d: 0.26, t: 0.26, x: P[4][0], y: P[4][1], e: E[4], w: S.slots[1], i: 0, c }, { k: 'wakeb', d: 0.3, t: 0.3, x0: P[2][0], y0: P[2][1], x1: P[3][0], y1: P[3][1], fr: E[2], to: {}, am: 1, c });
+                for (let i = 0; i < 4; i++) S.fx.push({ k: 'rail', d: 0.22, t: 0.22, x0: P[i][0], y0: P[i][1], x1: P[i + 1][0], y1: P[i + 1][1], rc: i ? 0 : 1, ri: i ? 1 : 0, fr: E[i], to: E[i + 1], am: 1, tw: i || j % 2 ? 0 : 1, c }); } }; }''')
         if os.environ.get('DRAW_DARE'):         # T26: 도전 웨이브의 어두운 전장
             await pg.evaluate('(() => { const S = Core.S; S.ch = { c: [], n: S.wn }; S.prep.phase = "wave"; S.prep.rdy = 0; })()')
         if os.environ.get('DRAW_WVA'):          # T68e: 웨이브 중 골동품. 짚 인형, 맞는 허수아비 둘, 돌 아군 넷(네 종류)과 작은 것 넷, 0.7초마다 대신 맞는 빛줄기와 부서지는 돌 (기준 html 은 그리지 않음)
