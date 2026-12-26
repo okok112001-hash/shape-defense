@@ -3,7 +3,7 @@
    상태이상 파츠: 애시드 말고 넷 가운데 n 자루에 그 무기에 가장 잘 맞는 것(발화·냉각·충격, 대응표) 하나씩. n = 5 는 애시드에도. 어느 자루에 다는지는 돌려 가며.
    share (빠름): 화학 반응을 뺀 팀의 M* 에서 화학 반응을 켜고 한 판씩, 반응이 준 피해 / 나머지 피해. 같은 판의 값이라 흔들림이 작다.
    mstar: 켬 / 끔의 팀 M* 비 (share 가 실제 세기와 맞는지 확인용)
-   사용: node tools/react_t82k2.js share|mstar [--nt 10] [--set 0] [--g 1] [--n 0,1,2,3,4,5] [--types mix,swarm,elite] [--seeds 3] [--cpu 3] [--rk 3] [--ev "Core.AC.rx=0.06"] [--noskill 1] [--out 파일]
+   사용: node tools/react_t82k2.js share|mstar|own [--nt 10] [--set 0] [--g 1] [--n 0,1,2,3,4,5] [--types mix,swarm,elite] [--seeds 3] [--cpu 3] [--rk 3] [--ev "Core.AC.rx=0.06"] [--noskill 1] [--out 파일]
      --noskill 1: 캐논·스콜이 스킬로 거는 상태이상을 끔 (자루 수를 파츠로만)
      --alt 1: 상태이상 파츠 대신 같은 등급의 다른 파츠(무작위 셋 중 가장 좋은 것의 평균만 한 것)를 단다 (끔끼리 lnM 을 견줌). --force ember: 넷 모두 그 파츠
      mstar 의 --sk '{"strongac":3,...}' --base '{...}' --f 0 : 다른 애시드 스킬을 같은 자로 (화학 반응 대신) */
@@ -16,15 +16,15 @@ const KS = ['ember', 'frost', 'stun'];
 if (!isMainThread) {
   const Core = A.init(workerData.core), C0 = {}; for (const k of F.KEEP) C0[k] = JSON.stringify(Core[k]);
   const setup = (j, sk) => (C, S) => {
-    j.sk.forEach((s, k) => { const w = S.slots[k]; w.evo = true; w.form = s.f; w.skp = 10; w.sk = Object.assign({}, w.type === 'acid' ? sk.sk : s.sk); if (w.type === 'acid') w.form = sk.f; if (NOSK) { if (w.type === 'mortar') { w.sk = {}; } delete w.sk.clap; } const p = j.pt[k]; if (p) w.parts[0] = { id: p, g: j.g }; C.dirty(w); }); C.bdirty(); };
+    j.sk.forEach((s, k) => { const w = S.slots[k]; w.evo = true; w.form = s.f; w.skp = 10; w.sk = Object.assign({}, w.type === 'acid' ? sk.sk : s.sk); if (w.type === 'acid') w.form = sk.f; if (NOSK) { if (w.type === 'mortar') { w.sk = {}; } delete w.sk.clap; } const p = j.pt[k]; if (p) w.parts[0] = { id: p, g: j.g }; if (j.b3 && w.type === 'acid') { w.augs = [['a_rate', 3], ['a_range', 3], ['a_dbl', 2]].map(([id, g]) => ({ id, g })); w.parts = [['light', 3], ['area', 3], j.b3 > 1 ? ['ember', 2] : ['big', 2]].map(([id, g]) => ({ kind: 'p', id, g })); } C.dirty(w); }); C.bdirty(); };
   parentPort.on('message', (j) => {
     if (!j) process.exit(0);
     for (const k of F.KEEP) { for (const q in Core[k]) delete Core[k][q]; Object.assign(Core[k], JSON.parse(C0[k])); } if (j.ev) new Function('Core', j.ev)(Core);
     const spec = (sk) => ({ team: j.team, wn: 20, v: j.v, lv: 95, add: setup(j, sk), tick: F.useActs });
     if (j.M == null) { const r = A.findM(spec(j.a), j.seeds, { guess: j.guess || 20, prec: 0.06 }); parentPort.postMessage({ key: j.key, v: r.fail ? null : r.lnM }); return; }
-    let rx = 0, all = 0, c = 0, own = 0;
-    for (const s of j.seeds) { A.runWave(Object.assign(spec(j.a), { post: (C, S, d) => { rx += S.rxD || 0; c += S.rxC || 0; all += S.dealt || 0; own += S.slots.find((w) => w.type === 'acid').dealt || 0; return d; } }), Math.exp(j.M), s); }
-    parentPort.postMessage({ key: j.key, v: { sh: rx / (all - rx), c: c / j.seeds.length, own: own / all } });
+    let rx = 0, all = 0, c = 0, own = 0, top = 0;
+    for (const s of j.seeds) { A.runWave(Object.assign(spec(j.a), { post: (C, S, d) => { rx += S.rxD || 0; c += S.rxC || 0; all += S.dealt || 0; const a0 = S.slots.find((w) => w.type === 'acid').dealt || 0; own += a0; if (S.slots.every((w) => (w.dealt || 0) <= a0)) top++; return d; } }), Math.exp(j.M), s); }
+    parentPort.postMessage({ key: j.key, v: { sh: rx / (all - rx), c: c / j.seeds.length, own: own / all, top: top / j.seeds.length } });
   });
 } else main();
 
@@ -50,7 +50,11 @@ async function main() {
     for (const w of W0) { w.removeAllListeners('message'); const feed = () => { if (nx < jobs.length) { live++; w.postMessage(jobs[nx++]); } else if (!live) { if (outF) fs.writeFileSync(outF, JSON.stringify(res)); ok(); } }; w.on('message', (r) => { live--; res[r.key] = r.v; if (++dn % 20 === 0) { process.stderr.write(dn + '/' + jobs.length + '\n'); if (outF) fs.writeFileSync(outF, JSON.stringify(res)); } feed(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); feed(); } });
   const J = (t, ti, v, n, r, a, tag, M) => ({ key: [tag, JSON.stringify(a), n, r, g + (ALT ? 'alt' : '') + FORCE, NOSK, ti + +arg('set', 0) * 100, v, seeds.length, tag === 'off' ? '' : ev].join('|'), team: t, sk: skT(t, ti), pt: parts(t, ti, n, r), g, v, a, M, ev, seeds });
   const mean = (L) => L.reduce((x, y) => x + y, 0) / L.length, se = (L) => { const m = mean(L); return Math.sqrt(L.reduce((x, y) => x + (y - m) ** 2, 0) / (L.length - 1) / L.length); };
-  if (mode === 'share') {
+  if (mode === 'own') {   // 애시드의 공격 속도·범위를 모두 전설로 (acid_t82j.js 의 both3), 애시드의 피해 몫과 1위인 판: 화학 반응 없이 / 있을 때, 셋째 파츠가 대구경 / 발화 장치. 적 체력은 증강 없는 팀의 M*
+    const off = T.flatMap(([t, ti]) => types.map((v) => J(t, ti, v, 0, 0, B, 'off'))); await go(off);
+    for (const b3 of [1, 2]) for (const [nm, a] of [['없음', B], ['화학 반응', RX]]) for (const n of NS) { const L = T.flatMap(([t, ti]) => types.map((v) => { const j = J(t, ti, v, n, 0, a, 'own' + b3, res[J(t, ti, v, 0, 0, B, 'off').key]); j.b3 = b3; return j; })); await go(L);
+      console.log(`애시드 전설${b3 > 1 ? '+발화' : ''}  ${nm}  상태이상 ${n}자루: 애시드 피해 몫 ${(mean(L.map((j) => res[j.key].own)) * 100).toFixed(1)}%  1위인 판 ${(mean(L.map((j) => res[j.key].top)) * 100).toFixed(0)}%`); }
+  } else if (mode === 'share') {
     const off = T.flatMap(([t, ti]) => types.map((v) => J(t, ti, v, 0, 0, B, 'off'))); await go(off);
     const rows = []; for (const n of NS) for (const [t, ti] of T) for (const v of types) for (const r of n > 0 && n < 4 ? [0, 1, 2, 3].slice(0, +arg('rot', 2)) : [0]) { const M = res[J(t, ti, v, 0, 0, B, 'off').key]; if (M != null) rows.push({ n, v, t, ti, j: J(t, ti, v, n, r, RX, 'on', M) }); }
     await go(rows.map((x) => x.j));
@@ -59,7 +63,7 @@ async function main() {
     if (arg('teams', '')) for (const [t, ti] of T) console.log(t.map((W, k) => W + '.' + skT(t, ti)[k].f).join(' '), NS.map((n) => (mean(rows.filter((x) => x.n === n && x.ti === ti).map((x) => res[x.j.key].sh)) * 100).toFixed(1)).join(' '));
   } else {
     const a = arg('sk', '') ? { f: +arg('f', 0), sk: JSON.parse(arg('sk')) } : RX, b = arg('base', '') ? { f: +arg('f', 0), sk: JSON.parse(arg('base')) } : B, L = [];
-    for (const n of NS) for (const [t, ti] of T) for (const v of types) L.push([n, v, ti, J(t, ti, v, n, 0, a, 'on'), J(t, ti, v, n, 0, b, 'off')]);
+    for (const n of NS) for (const [t, ti] of T) for (const v of types) L.push([n, v, ti, J(t, ti, v, n, 0, a, JSON.stringify(a) === JSON.stringify(b) ? 'off' : 'on'), J(t, ti, v, n, 0, b, 'off')]);
     await go(L.flatMap((x) => [x[3], x[4]]));
     for (const n of NS) { const D = L.filter((x) => x[0] === n && res[x[3].key] != null && res[x[4].key] != null).map((x) => [x[1], res[x[3].key] - res[x[4].key], x[2]]), all = D.map((x) => x[1]);
       const by = T.map(([, ti]) => mean(D.filter((x) => x[2] === ti).map((x) => x[1]))); console.log(`${n}자루  팀 M* x${Math.exp(mean(all)).toFixed(3)} ±${se(by).toFixed(3)}  (${types.map((v) => v + ' ' + Math.exp(mean(D.filter((x) => x[0] === v).map((x) => x[1]))).toFixed(2)).join(', ')})   끔끼리 lnM ${mean(L.filter((x) => x[0] === n).map((x) => res[x[4].key])).toFixed(3)}`); }
