@@ -4717,7 +4717,7 @@ function loopClose(w, st, lp) {
   capPick(list, st.cap);                     // 안의 적만 센다. 꼭짓점은 연쇄라 개수가 이미 정해져 있다
   const big = st.sho && lp.length >= LOOP_N, all = es.filter((e) => !e.dead).concat(list), g = grpM(st, all.length);
   if (st.wid) { w.lpN = big ? 0 : Math.min(st.wid, (w.lpN || 0) + 1); w.lpT = S.t + TS.wdT; }
-  fx({ k: 'loop', d: 0.45, pt, x: cx, y: cy, c: st.color, big: big ? 1 : 0, sd: rnd() });
+  fx({ k: 'loop', d: 0.36 + 0.02 * lp.length, pt, x: cx, y: cy, c: st.color, big: big ? 1 : 0, sd: rnd() }); if (!big) snd('lp' + Math.min(LOOP_N, lp.length));   // 소리: 꼭짓점이 많을수록 높다
   if (st.cage || st.snap) {
     for (const q of S.pools) if (q.kind === 'cir' && q.wk === w) { q.es = null; q.old = 1; }   // 끊긴 회로는 마지막 도형만. old: 화면용 (앞 도형은 가볍게 그린다)
     const T = Math.max(st.cage ? TS.cgT : 0, st.snap ? TS.snT : 0), p = { kind: 'cir', wk: w, pt, x: cx, y: cy, t: T, d: T, dps: st.dmg * st.cage, st, c: st.color, sd: rnd() };
@@ -4728,7 +4728,7 @@ function loopClose(w, st, lp) {
     const R = TS.shR * (1 + st.areaPct), B = []; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && (within(e.x - cx, e.y - cy, R + e.r * 0.5) || polyIn(pt, e.x, e.y, e.r * 0.5))) B.push(e);
     capPick(B, st.capBig); const m = grpM(st, B.length);   // 큰 한 방
     bigFrom(cx, cy, 'ball'); for (const e of B) hit(e, st.dmg * st.sho * m, st, true); bigFrom(null);
-    fx({ k: 'ballboom', d: 0.55, x: cx, y: cy, r: R, c: st.color }); snd('zap');
+    fx({ k: 'ballboom', d: 0.72, x: cx, y: cy, r: R, c: st.color, pt }); snd('short');   // pt: 화면은 도형이 터진다
   }
 }
 // 남은 도형: 끊긴 회로 (꼭짓점이던 적이 쓰러지면 나머지에게), 전기 우리 (안의 적이 계속 감전). 기지에 닿아 사라진 적(체력이 남음)은 쓰러진 것이 아니다
@@ -4737,7 +4737,7 @@ function cirTick(p, dt, seen) {
   if (p.es && p.es.some((e) => e.dead)) {
     const D = p.es.filter((e) => e.dead && e.hp <= 0), L = p.es.filter((e) => !e.dead); p.es = L.length ? L : null;
     if (L.length) for (const o of D) {
-      fx({ k: 'snapc', d: 0.32, x: o.x, y: o.y, r: o.r, pt: L.map((e) => [e.x, e.y]), c: st.color, sd: rnd() });
+      fx({ k: 'snapc', d: 0.36, x: o.x, y: o.y, r: o.r, pt: L.map((e) => [e.x, e.y]), c: st.color, sd: rnd() }); snd('snapc');
       for (const e of L) hit(e, st.dmg * st.snap * grpM(st, L.length), st, true);
     }
   }
@@ -4760,8 +4760,8 @@ function launchBall(w, wx, wy, tg, st) {
 }
 // 받아먹기: 한 번 먹을 때마다 커지고 세지고 오래 남는다. 다 자라면 (내리꽂기) 날아간다
 function eatOne(p) {
-  p.eN++; p.r = p.r0 * (1 + TS.etR * p.eN); p.t += TS.etT; p.d += TS.etT; p.gw = 0.35;   // gw: 화면용, 막 커짐
-  if (p.eN >= TS.etN && p.st.dvB) p.dv = 1;
+  p.eN++; p.r = p.r0 * (1 + TS.etR * p.eN); p.t += TS.etT; p.d += TS.etT; p.gw = 0.35; p.ga = null;   // 화면용. gw: 막 커짐, ga: 먹은 번개가 지나간 각
+  if (p.eN >= TS.etN && p.st.dvB) { p.dv = 1; snd('dvgo'); } else snd('eat' + p.eN);
 }
 const eats = (p) => p.kind === 'ball' && p.st.eat && p.t > 0 && p.r0 && p.eN < TS.etN;
 function eatKill(e) {                         // 구체에 닿은 채 쓰러진 적 (누가 쓰러뜨렸든). kill 에서 부른다
@@ -4773,7 +4773,7 @@ function eatKill(e) {                         // 구체에 닿은 채 쓰러진 
 function eatBolt(w, pts) {                    // 이 무기의 번개 줄기가 지나간 구체 (한 번 쏠 때 한 번)
   for (let q = 0, m = S.pools.length; q < m; q++) {
     const p = S.pools[q]; if (p.wk !== w || !eats(p)) continue;
-    for (let i = 1; i < pts.length; i++) if (segDist(p.x, p.y, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) <= p.r) { eatOne(p); break; }
+    for (let i = 1; i < pts.length; i++) if (segDist(p.x, p.y, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) <= p.r) { eatOne(p); p.ga = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]); break; }
   }
 }
 // 내리꽂기: 체력이 가장 많은 적에게 날아가 터진다 (가는 동안 쓰러지면 다시 고름, 적이 없으면 그 자리에 떠 있음)
@@ -4787,7 +4787,7 @@ function diveStep(p, dt) {
   const R = TS.dvR * (1 + st.areaPct), B = []; for (const o of S.enemies) if (o !== e && !o.dead && o.y + o.r > 0 && within(o.x - e.x, o.y - e.y, R + o.r * 0.5)) B.push(o);
   capPick(B, st.capBig - 1); B.unshift(e); const x = e.x, y = e.y, g = grpM(st, B.length);   // 노린 적은 늘 맞는다
   bigFrom(x, y, 'ball'); for (const o of B) hit(o, st.dmg * st.dvB * g, st, true); bigFrom(null);
-  fx({ k: 'ballboom', d: 0.55, x, y, r: R, c: st.color }); snd('zap'); p.t = 0;
+  fx({ k: 'ballboom', d: 0.6, x, y, r: R, c: st.color, a: Math.atan2(dy, dx) }); snd('dvhit'); p.t = 0;   // a: 화면용, 날아온 쪽
 }
 function ballTick(p, dt, seen) {
   const st = p.st;
