@@ -3373,15 +3373,14 @@ function beamCap(L, n, st) {
 // 집광: 빔에 LS.hlN 번 맞은 적에게 구멍이 뚫린다 (적마다 한 번, 보급 상자와 망령 블록과 이어진 레이저는 빼고)
 function holeOn(e, st) {
   if (!st.hole || e.hol || e.dead || e.cr || ghW(st) || (e.hlN = (e.hlN || 0) + 1) < LS.hlN) return;
-  e.hol = 1; fx({ k: 'lhol', d: 0.35, x: e.x, y: e.y, r: e.r, c: st.color, sd: rnd() }); snd('boom');
+  e.hol = 1; fx({ k: 'lhol', d: 0.45, x: e.x, y: e.y, r: e.r, c: st.color, sd: rnd() }); snd('lzhole');
   hit(e, st.dmg * st.hole, st, true);
 }
 // 열점: 쏠 때 빔이 멈춘 끝 (안 멈췄으면 사거리 끝)이 터져, 빔이 못 닿은 둘레의 적에게
 function hotGo(x, y, L, st) {
-  fx({ k: 'hotp', d: 0.32, x, y, r: LS.htR, c: st.color, sd: rnd() });
-  const Q = [];
+  const F = fx({ k: 'hotp', d: 0.42, x, y, r: LS.htR, c: st.color, sd: rnd() }), Q = []; snd('lzhot');
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && within(e.x - x, e.y - y, LS.htR + e.r * 0.5) && L.indexOf(e) < 0) Q.push(e); }
-  capPick(Q, st.cap); const g = grpM(st, Q.length);
+  capPick(Q, st.cap); const g = grpM(st, Q.length); if (F) F.pt = Q.map((e) => [e.x, e.y]);   // pt: 맞은 적의 자리 (화면: 빛이 튀어 닿는 곳)
   for (const e of Q) hit(e, st.dmg * st.hotE * g, st, true);
 }
 // 기우는 빔 (T82i2, 사용자 2026-12-25): 빔이 나가는 레인의 바로 옆 레인 쪽으로 기울면 체력을 더 깎을 때 기운다. w.tl = 지금 기운 각, w.tlE = 겨눈 적 (없으면 곧게)
@@ -3831,7 +3830,7 @@ function fire(w, slot, st) {
       const hm = lightM(w, st), cut = beamCap(list, beamMax(st), st), g = grpM(st, list.length);       // 최대 타격 수: 빔은 마지막으로 맞힌 적에서 멈춘다
       const ty = st.thk ? thickY(list) : null, top = cut ? Math.max(H - st.range * H, capTop(list)) : H - st.range * H;
       list.forEach((e, i) => { hit(e, st.dmg * hm * g * (1 + st.thk * i), st); holeOn(e, st); });
-      fx({ k: 'beam', tk: ty, d: 0.16, x: lx, y0: top, y1: H, a, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0 });   // h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
+      fx({ k: 'beam', tk: ty, d: 0.16, x: lx, y0: top, y1: H, a, w: (st.th3 ? 16 : 9) * (st.evo ? 1.2 : 1), c: st.color, g: 1 , h: st.holdT ? 1 : 0, ab: cut ? 1 : 0, ht: st.hotE ? 1 : 0, hl: st.hole ? 1 : 0 });   // hl: 집광 (뚫린 적의 몸에는 가려진다), ht: 열점 (끝의 눈부심은 hotp 가 그린다), h: 빔이 유지된다 (화면용: 잔상을 남기지 않는다), ab: 제한에 걸려 멈춘 빔
       if (st.hotE) hotGo(lx + Math.tan(a) * (H - top), top, list, st);
       if (st.sct) scSeen.clear();
       if (st.prism && st.gth && w.n % LS.gaN === 0) prismGather(lj, st, list);   // 모인 빛 (T53c1b): 이번 갈래는 모두 한 적에게
@@ -4921,7 +4920,7 @@ function lightHit(e, w) {
     const gi = i ? k - 1 : k + 1, P = st.dmg * (1 + st.alwaysM) / st.cd * LS.odE, t0 = Math.max(e.ltE[gi], S.t - LS.odC), d = Math.min(X.q[i], P * (S.t - t0)), wd = wdIn, sm = smIn;
     if (!(d > 0)) continue; e.ltE[gi] = t0 + d / P;
     X.q[i] -= d; X.us += d; ltIn = wdIn = smIn = true;
-    if (!(S.t - X.fT < 0.12)) { X.fT = S.t; fx({ k: 'lgt', d: 0.25, x: e.x, y: e.y, r: e.r, c: st.color }); }
+    if (!(S.t - X.fT < 0.12)) { X.fT = S.t; X.fN = 0; } if (X.fN++ < 4) fx({ k: 'lgt', d: 0.28, x: e.x, y: e.y, r: e.r, c: st.color, wk: k });   // wk: 빛을 실어 온 옆 무기 (화면: 그 공격이 온 쪽에서 꿰뚫음). 0.12초에 넷까지만 그린다
     hit(e, d, st, true, false, true); ltIn = false; wdIn = wd; smIn = sm;
   }
 }
