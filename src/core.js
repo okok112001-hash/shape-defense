@@ -527,7 +527,7 @@ const bcc = (e) => e.cr ? 0 : e.boss ? BOSS_CC : 1;   // 보급 상자는 움직
 //     붙은 적이 쓰러지면 bJ 안의 가까운 적에게 bHop 초 동안 뜀. 번식: 그때 brP r 확률로 하나 더. 대왕 점액: 덩이 kN 개가 모이면 합쳐져 체력이 가장 많은 적을 덮침 (kT 초),
 //     덮친 적은 받는 피해 +kV, 붙은 피해 x kM, 1초마다 둘레 kR 안의 적에게 공격력의 kD (최대 타격 수 x BIG_CAP). 끝나면 덩이 kS 개로 갈라짐 (갈라진 덩이는 다시 합쳐지지 않음: 대왕이 끝없이 이어지지 않게)
 //     pp·ppR·ppN: 터지는 점액 랭크당 피해·반경·부식 겹. th: 점액 실 랭크당 나눠 받는 몫
-const AC = { sa: 1, saN: 1, dsv: 0.06, dsR: 70, dsN: 3, wsCd: 14, wsT: 0.6, wsR: 62, wsO: 5, wsN: 8, wsH: 5, wsC: 0.2, ho: 0.16, hoL: 150, hoW: 40, rx: 0.02, rxM: 0.25, rxI: 3, rxR: 60, rxO: 0.5,
+const AC = { sa: 1, saN: 1, dsv: 0.06, dsR: 70, dsN: 3, wsCd: 14, wsT: 0.6, wsR: 62, wsO: 5, wsN: 8, wsH: 5, wsC: 0.2, ho: 0.16, hoL: 150, hoW: 40, rx: 0.02, rxM: 0.35, rxI: 3, rxR: 60, rxO: 0.5,
   bN: 6, bT: 9, bMax: 6, bSpd: 120, bR: 9, bSl: 0.2, bD: 0.2, bJ: 180, bHop: 0.3, brP: 0.4, kN: 3, kT: 8, kV: 0.45, kM: 3, kR: 90, kD: 1, kS: 3, pp: 0.3, ppR: 75, ppN: 4, th: 0.07, col: '#eaffb8' };
 // 칼 (T77 리메이크, 사용자 2026-12-24. docs/tasks.md) 수치 한곳. 노드는 tools/skill_eq.js 로, 기본 공격은 tools/wgap.js 로 맞춘다
 //   기본: 사거리 안에서 적이 가장 많이 걸리는 선 하나. len·lw: 선의 길이·반폭(px), dl: 선이 지나간 뒤 피해까지(초), pick: 선의 방향을 정할 때 보는 적 수 (기지에 가까운 적부터)
@@ -694,7 +694,7 @@ const NEWSK = {
   dsvb:     { name: '용해', d: (k) => `부식이 가득 찬 적은 체력이 ${pc(AC.dsv * k)}% 이하가 되면 바로 녹음. 튄 산이 둘레의 적에게 부식 ${AC.dsN}겹`, ap: (s, k) => { s.dsv = AC.dsv * k; } },
   wangsu:   { name: '왕수', d: () => `고른 곳에 구덩이를 팜 (액티브, ${AC.wsCd}초마다). 적이 최대 ${AC.wsN}마리까지 빠져 ${AC.wsH}초 동안 못 나옴. 빠진 적은 부식이 끝까지 쌓임`, ap: (s) => { s.ws = 1; } },
   holearm:  { name: '뚫린 갑옷', d: (k) => `부식이 ${CORR.max}겹 이상인 적을 다른 무기가 때리면, 피해의 ${pc(AC.ho * k)}%가 바로 뒤의 적까지`, ap: (s, k) => { s.hoA = AC.ho * k; } },
-  react:    { name: '화학 반응', d: (k) => `부식된 적이 다른 무기의 화상·얼림·기절에 걸리면 터짐. 부식 1겹마다 건 무기 공격력의 ${pc(AC.rx * k)}% 피해. 그런 무기가 하나 더 있을 때마다 피해 +${pc(AC.rxM)}% (같은 적은 ${AC.rxI}초에 한 번)`, ap: (s, k) => { s.rx = AC.rx * k; } },
+  react:    { name: '화학 반응', d: (k) => `부식된 적에게 다른 무기가 화상·얼림·기절을 걸면 터짐 (같은 적은 ${AC.rxI}초에 한 번). 부식 1겹마다 그 무기 공격력의 ${pc(AC.rx * k)}% 피해. 거는 무기가 하나 더 있을 때마다 피해 +${pc(AC.rxM)}%`, ap: (s, k) => { s.rx = AC.rx * k; } },
   blob:     { name: '점액 덩이', d: (k) => `방울 ${AC.bN}개마다 맞은 적에게 점액 덩이가 붙음 (${AC.bT}초, 최대 ${AC.bMax}개). 붙은 적은 부식이 가득 찬 채로 있고 ${pc(AC.bSl)}% 둔화. 초당 공격력의 ${pc(AC.bD * k)}% 피해. 쓰러지면 가까운 적에게 옮겨 붙음`, ap: (s, k) => { s.blob = AC.bD * k; } },
   breed:    { name: '번식', d: (k) => `덩이가 붙은 적이 쓰러지면 ${pc(AC.brP * k)}% 확률로 덩이가 하나 더 생김`, ap: (s, k) => { s.breed = AC.brP * k; } },
   kingb:    { name: '대왕 점액', d: () => `덩이 ${AC.kN}개가 모이면 대왕 점액이 되어 체력이 가장 많은 적을 덮침 (${AC.kT}초). 덮친 적은 받는 모든 피해 +${pc(AC.kV)}%, 붙은 피해 x${AC.kM}. 1초마다 둘레에 공격력의 ${pc(AC.kD)}% 피해, 최대 마리 수 x${BIG_CAP}. 끝나면 덩이 ${AC.kS}개로 갈라짐`, ap: (s) => { s.king = 1; } },
