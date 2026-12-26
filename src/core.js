@@ -4503,7 +4503,7 @@ function cloudFire(w, st) {
     for (let k = 0; k < st.th && pool.length; k++) strike(w, pool.splice(Math.floor(rnd() * pool.length), 1)[0], st, p, CLD.th);
     if (st.rod) rodHit(w, st);
   }
-  if (st.dk && !(w.dkQ > 0) && (w.dkc = (w.dkc || 0) + 1) >= CLD.dkN) { w.dkc = 0; w.dkQ = CLD.dkB; w.dkT = 0; hide(w, 'dkH', null); if (st.rod) rodHit(w, st); }   // 먹구름: 다 자람
+  if (st.dk && !(w.dkQ > 0) && (w.dkc = (w.dkc || 0) + 1) >= CLD.dkN) { w.dkc = 0; w.dkQ = CLD.dkB; w.dkT = 0; hide(w, 'dkH', null); snd('dkburst'); if (st.rod) rodHit(w, st); }   // 먹구름: 다 자람
   return true;
 }
 // 먹구름이 쏟는 벼락: dkT 초마다 하나, 모두 CLD.dkB 개. 구름 아래의 적에게 고르게 (적이 적으면 한 적에게 몰린다). 아래에 없으면 낙뢰가 닿는 둘레, 거기도 없으면 기다린다
@@ -4520,7 +4520,7 @@ function dkTick(w, st, dt) {
       if (t) break;
     }
     if (!t) { w.dkT = 0.1; return; }
-    w.dkH.set(t, tn + 1); w.dkQ--; w.dkT += CLD.dkT; strike(w, t, st, p, CLD.dkD);
+    w.dkH.set(t, tn + 1); w.dkQ--; w.dkT += CLD.dkT; strike(w, t, st, p, CLD.dkD, 1);
   }
 }
 // 피뢰침 (T82f): w.rods = [{x, y, t}]. 기지에 가까운 적부터 그 앞에 하나씩. 벼락이 칠 때마다 침마다 하나씩 떨어져 둘레의 적을 때리고, 맞은 침은 타 없어져 새 침이 그때의 가장 가까운 적 앞에 박힌다
@@ -4553,7 +4553,7 @@ function cloudTick(w, st, dt) {
   if (w.gaT > 0) {                           // 모이는 중: 다 모였거나 시간이 다 되면
     w.gaT -= dt; if (w.gaT > 0 && w.sc && w.sc.length) return;
     w.gaT = 0; w.sc = null; w.dpc = CLD.dpCd; w.evA = 0;
-    if (st.dpo) { w.dpT = CLD.dpT; snd('rain'); } return;
+    if (st.dpo) { w.dpT = CLD.dpT; snd('pour'); } return;
   }
   w.dpc = (w.dpc == null ? 3 : w.dpc) - dt;
   if (w.dpc - (w.evA || 0) > 0) return;
@@ -4565,19 +4565,19 @@ function cloudTick(w, st, dt) {
 // 물벼락 (T82f): 조각구름이 모이러 떠나기 직전 물을 통째로 쏟는다
 function dumpGo(q, st) {
   const R = scudR(st) * CLD.dmR, L = rainOn(q[0], q[1], R, st.cap, []);
-  fx({ k: 'dump', d: 0.5, x: q[0], y: q[1], r: R, l: R * CLD.len, c: st.color, sd: rnd() }); snd('flood');
+  fx({ k: 'dump', d: 0.75, x: q[0], y: q[1], r: R, l: R * CLD.len, c: st.color, sd: rnd() }); snd('dump');
   const g = grpM(st, L.length); for (const e of L) hit(e, st.dmg * st.dmp * g, st, true);
 }
 // 증발 (T82f): 구름이 쓰러뜨린 적 하나마다 다음 폭우를 앞당긴다. 폭우 한 번에 CLD.evM 초까지만 (끝없이 이어지지 않게). kill 에서 부른다
 function evapOn(e, st) {
   const w = st.w; if (!w.cp || !((w.evA || 0) < CLD.evM)) return;
   w.evA = Math.min(CLD.evM, (w.evA || 0) + st.evp);
-  fx({ k: 'steam', d: 0.8, x: e.x, y: e.y, r: e.r, x1: w.cp[0], y1: w.cp[1], c: st.color, sd: rnd() });
+  fx({ k: 'steam', d: 0.8, x: e.x, y: e.y, r: e.r, x1: w.cp[0], y1: w.cp[1], w: S.slots.indexOf(w), c: st.color, sd: rnd() });
 }
 // 짙은 안개 (T82f): 폭우가 그친 비 기둥 자리에 남는다. 처음 들어온 적은 길을 잃고 거꾸로 걷는다 (둔화 아님, 보스 절반, 누적 제어 내성: 걷는 시간과 되돌아간 거리를 함께 쌓는다)
 function fogGo(w, st) {
   const R = st.blast * CLD.dpR * CLD.fgR, p = { kind: 'fog', wk: w, x: w.cp[0], y: w.cp[1], r: R, l: R * CLD.len, t: CLD.fgT, d: CLD.fgT, st, c: st.color, sd: rnd() };
-  hide(p, 'hs', new Set()); S.pools.push(p);
+  hide(p, 'hs', new Set()); S.pools.push(p); snd('fogin');
 }
 function fogTick(p) {
   if (ghW(p.st)) return;
@@ -4614,15 +4614,15 @@ function pushE(e, k, v) { const d = k * bcc(e) * chRes() * ccMul(e); hide(e, 'cc
 /* ---------- 전기장, 전기 줄, 구전 ---------- */
 // 저장되지 않는 참조
 function hide(o, k, v) { Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false }); }
-// 벼락 한 줄기 (구름): 피해, 연출, 전기장, 천둥. from: 구름 자리 [x, y], m: 피해 (공격력의 배)
-function strike(w, e, st, from, m) {
+// 벼락 한 줄기 (구름): 피해, 연출, 전기장, 천둥. from: 구름 자리 [x, y], m: 피해 (공격력의 배), dk: 먹구름이 쏟는 것 (연출)
+function strike(w, e, st, from, m, dk) {
   const x = e.x, y = e.y;
-  hit(e, st.dmg * m, st); boltAt(w, x, y, st, from, 0);
+  hit(e, st.dmg * m, st); boltAt(w, x, y, st, from, 0, dk);
 }
-// 벼락이 (x, y) 에 떨어진 뒤의 일: 연출, 전기장, 천둥 (적에게든 피뢰침에든 같다). rd: 피뢰침
-function boltAt(w, x, y, st, from, rd) {
-  fx({ k: 'thunder', d: 0.36, x, y, x0: from[0] + (rnd() - 0.5) * st.blast * 0.7, y0: from[1] + 8, c: st.color, cl: 1, rd, w: st.dk ? 1 : 0 });
-  snd('thunder');
+// 벼락이 (x, y) 에 떨어진 뒤의 일: 연출, 전기장, 천둥 (적에게든 피뢰침에든 같다). rd: 피뢰침. fx 의 dk: 먹구름이 쏟는 줄기면 무기 칸 + 1 (화면이 한 덩어리로 묶어 그린다)
+function boltAt(w, x, y, st, from, rd, dk) {
+  fx({ k: 'thunder', d: rd ? 0.7 : 0.36, x, y, x0: from[0] + (rnd() - 0.5) * st.blast * 0.7, y0: from[1] + 8, c: st.color, cl: 1, rd, w: st.dk ? 1 : 0, dk: dk ? S.slots.indexOf(w) + 1 : 0 });
+  snd(rd ? 'rodhit' : dk ? 'dkbolt' : 'thunder');
   if (st.efD) {                              // 먹구름이면 거의 같은 자리의 것은 옮기고 시간만 새로 (같은 무기의 것은 어차피 한 번만 때린다. 쏟을 때 수십 개가 쌓이지 않게)
     const o = st.dk && S.pools.find((q) => q.kind === 'efield' && q.wk === w && within(q.x - x, q.y - y, 16)); if (o) { o.x = x; o.y = y; o.t = CLD.efT; o.dps = st.dmg * st.efD; o.st = st; }
     else S.pools.push({ kind: 'efield', wk: w, x, y, r: CLD.efR * (1 + st.areaPct), t: CLD.efT, d: CLD.efT, dps: st.dmg * st.efD, st, c: st.color, sd: rnd() }); }
