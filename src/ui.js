@@ -9273,7 +9273,7 @@ function boreRec(p) {
     pl.push([sg, s, n - 2.5, hw * (0.56 + 0.5 * hash(sd + i * 5.7)), 3.5 + 5 * hash(sd + i * 7.9), (hash(sd + i * 2.3) - 0.5) * 6]); s += n;
   }
   if (BOR.length >= 14) BOR.shift();
-  BOR.push(u.br = { p, o, sd, hw, pl, t0: C.S.t, te: null, tc: null, R: p.bore.R, c: p.c, D: 0 });
+  BOR.push(u.br = { p, o, sd, hw, pl, t0: C.S.t - p.d / C.MT.dlV, te: null, tc: null, R: p.bore.R, c: p.c, D: 0 });
 }
 function borePt(r, d) {                           // 길 위의 자리
   const o = r.o; let k = 1; while (k + 5 < o.length && o[k + 5] <= d) k += 3; if (k + 5 >= o.length) k -= 3;
@@ -9290,10 +9290,10 @@ function boreHole(Lf, Rt, k) {                    // 골의 모양을 가운데�
 function drawBores() {                            // 땅 위의 골과 구덩이 (적 아래)
   const t = C.S.t, L = VX.light, K = rockCol(), pit = (a) => L ? `rgba(46,30,24,${(0.92 * a).toFixed(3)})` : `rgba(4,2,4,${(0.95 * a).toFixed(3)})`;
   for (let i = BOR.length - 1; i >= 0; i--) {
-    const r = BOR[i], p = r.p;
-    if (t < r.t0 || (r.tc != null && t - r.tc > 0.5)) { BOR.splice(i, 1); continue; }
+    const r = BOR[i], p = r.p, gone = p.t <= 0 || C.S.pools.indexOf(p) < 0;
+    if (t < r.t0 - 0.5 || (gone && r.te == null) || (r.tc != null && t - r.tc > 0.5)) { BOR.splice(i, 1); continue; }
     if (r.te == null) { r.D = p.d; if (p.d >= p.D) { r.te = t; r.x = p.bore.tx; r.y = p.bore.ty; } }
-    else if (r.tc == null && (p.t <= 0 || (p.lg > 0 && p.lg < 0.45) || t - r.te > 60)) r.tc = t + (p.lg > 0 ? 0 : 0.15);
+    else if (r.tc == null && (gone || (p.lg > 0 && p.lg < 0.45))) r.tc = t + (p.lg > 0 ? 0 : 0.15);
     const D = r.D, cl = r.tc == null || t < r.tc ? 0 : VX.ease((t - r.tc) / 0.5, 1.6), al = 1 - cl, op = 1 - 0.8 * cl, col = seenCol(r.c), age = t - r.t0; if (D < 3) continue;
     const Lf = [], Rt = [], N = Math.max(2, Math.ceil(D / 9)), h = (j) => hash(r.sd + j);
     for (let j = 0; j <= N; j++) { const d = D * j / N, q = borePt(r, d), w = boreW(r, d) * op * (r.te == null && j === N ? 0.4 : 1); Lf.push([q[0] - w, q[1] + (h(j) - 0.5) * 3]); Rt.push([q[0] + w, q[1] + (h(j * 2) - 0.5) * 3]); }
@@ -9404,6 +9404,7 @@ function linkPlan(p) {
       const e = [m[0], m[1], a === N ? 0 : far(W.get(a), m[0], m[1])]; W.set(b, [e]); todo.push(b); J.push(e);
     }
   }
+  for (const q of G) if (!W.has(q)) W.set(q, [[q.x, q.y0, 0]]);
   let mx = 90; const dls = [];
   for (const [q, E] of W) { if (!E.length) E.push([q.x, q.y0, 0]); const dl = crackGeo(q).B.map((v) => v.map((o) => { const d = far(E, o[0], o[1]); if (d > mx) mx = d; return d; })); dls.push([q, dl]); }
   for (const [q, dl] of dls) VX.ui(q).lk = { id: q.leN, dl, k: 0.5 / mx, J: q === N ? J : null };
@@ -13262,7 +13263,7 @@ function nkHeat(g, x, y, w, h, v, now, k, m, el, ox, oy, L, rm) {
   if (!full) for (const sd of [1, -1]) { const p = spEdge(w - 5, h - 5, R, Math.min(half - 0.01, half * m), sd); g.beginPath(); g.arc(p[0], p[1], 2.6, 0, TAU); g.fillStyle = '#fff3d0'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = red; g.stroke(); }
   g.restore();
   const ic = el && el.querySelector('.evoic'); if (!ic) return;
-  const b = ic.getBoundingClientRect(), z = b.width / 24, r = 6.6 * z * (1 + 0.5 * m + 0.07 * bz), tr = rm ? 0 : m * m * 0.7, cx = b.left - ox + 15.8 * z - 1.2 * m + Math.sin(now / 17 + k) * tr, cy = b.top - oy + 6.6 * z - 1.2 * m + Math.cos(now / 13 + k) * tr;   // 진화 그림(WEVO)의 핵 자리에 그대로 겹쳐 부풀린다
+  const b = ic.getBoundingClientRect(), z = b.width / 24, r = 6.6 * z * (1 + 0.5 * m + 0.07 * bz), tr = rm ? 0 : m * m * 0.7, cx = Math.min(b.left - ox + 15.8 * z - 1.2 * m, x + w - 21 - 6.6 * z * (1 + 0.5 * m)) + Math.sin(now / 17 + k) * tr, cy = b.top - oy + 6.6 * z - 1.2 * m + Math.cos(now / 13 + k) * tr;   // 진화 그림(WEVO)의 핵 자리에 그대로 겹쳐 부풀린다 (좁은 칸에서는 표식에 가리지 않게 왼쪽으로)
   gr = g.createRadialGradient(cx, cy, r * 0.6, cx, cy, r + 5 + 9 * m); gr.addColorStop(0, rgba(hot, Math.min(1, 0.75 * m + 0.25 * bz))); gr.addColorStop(1, rgba(hot, 0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r + 5 + 9 * m, 0, TAU); g.fill();
   g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = L ? VX.lerp('#fdeadd', '#ffd15c', m) : m < 0.35 ? VX.lerp('#4a2f20', '#f08a3c', m / 0.35) : VX.lerp('#f08a3c', '#ffdc80', (m - 0.35) / 0.65); g.fill();
   if (m > 0.45) { gr = g.createRadialGradient(cx, cy, 0, cx, cy, r * 0.95); gr.addColorStop(0, `rgba(255,255,246,${F((m - 0.45) / 0.55 * (0.75 + 0.25 * Math.min(1, bz)))})`); gr.addColorStop(1, 'rgba(255,255,246,0)'); g.fillStyle = gr; g.fill(); }
