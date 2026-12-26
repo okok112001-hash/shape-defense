@@ -3719,7 +3719,8 @@ function hangStep(w) {
     for (let i = a.length - 1; i >= 0; i--) {
       const q = a[i], y = H - q.d;
       if (S.t - q.t < BL.hgF || !within(e.x - q.x, e.y - y, e.r + 6)) continue;
-      a.splice(i, 1); hangFire(q, Math.atan2(e.x - q.x, y - e.y), st || (st = stats(w)), 90, { sp: 700 });
+      const an = Math.atan2(e.x - q.x, y - e.y); a.splice(i, 1); hangFire(q, an, st || (st = stats(w)), 90, { sp: 700 });
+      fx({ k: 'hgh', d: 0.3, x: q.x, y, a: an, c: st.color }); snd('hgpop');   // 화면: 닿아 깨지는 순간 (바로 맞아 탄은 보이지 않는다)
     }
   }
 }
@@ -3745,7 +3746,7 @@ function rainGo(w, slot, st) {
     const q = a[i], x = q ? q.x : (slot + 0.5) * LW + (rnd() - 0.5) * 16, y = q ? H - q.d : H - 12, e = E[j]; need -= D;
     bullet(x, y, Math.atan2(e.x - x, y - e.y), D, st, 2 * H, { hgb: 1, hm: e, wt: i * 0.018, sp: 950, rn: 1 });
   }
-  snd('spray');
+  snd('bltrain');
 }
 // 노린 적이 쓰러진 탄우의 탄: 기지에 가장 가까운 다음 적
 function rainNext(b) { let t = null; for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && (!t || e.y > t.y) && b.hit.indexOf(e) < 0) t = e; return t; }
@@ -5563,7 +5564,8 @@ function pfBoom(e, m, ch) {
   const n = Math.min(e.pf, pfMax(st)), keep = ch && st.pfOld, dead = e.dead, A = st.dmg * st.pf * pfPow(st, n) * m, x = e.x, y = e.y;
   if (!keep) e.pf = 0;
   if (ghW(st)) return;
-  fx({ k: 'pfb', d: 0.24 + pfDl + pfDep * 0.07, dl: pfDl + pfDep * 0.07, x, y, r: dead ? PF_SR : 18 + 4 * Math.min(n, 9), n, c: st.color, lt: 1, od: dead ? 1 : 0 });   // 유폭은 차례로 조금씩 늦게 (화면)
+  fx({ k: 'pfb', d: (st.pfOld ? 0.5 : 0.32) + pfDl + pfDep * 0.07, dl: pfDl + pfDep * 0.07, x, y, er: e.r, n, c: st.color, old: st.pfOld ? 1 : 0, ch: ch ? 1 : 0, od: dead ? 1 : 0 });   // 유폭은 차례로 조금씩 늦게. er 몸 크기, ch 유폭으로 함께 터짐 (화면)
+  if (!ch) snd(st.pfOld ? 'pfold' : 'pfpop');
   if (!dead) hit(e, A, st, true);
   if (keep || pfDep >= 4) return;
   pfDep++;
@@ -5589,7 +5591,7 @@ function pfNear(e, x, y, R, n) {
 function backBlast(e, x, y, d, st) {
   const cx = (Math.max(0, Math.min(LANES - 1, Math.floor(x / LW))) + 0.5) * LW, L = [];
   for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && o.y + o.r > 0 && o.y < y && y - o.y <= BL.bkL + o.r && Math.abs(o.x - cx) <= LW * 0.5) L.push(o); }
-  fx({ k: 'pfbk', d: 0.32 + pfDl, dl: pfDl, x, y, l: BL.bkL, c: st.color });
+  fx({ k: 'pfbk', d: 0.42 + pfDl, dl: pfDl, x, y, l: BL.bkL, er: e.r, c: st.color }); snd('backbl');
   capPick(L, BL.bkN);
   for (const o of L) hit(o, d, st, true);
 }
