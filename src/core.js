@@ -5475,6 +5475,7 @@ function shoveOn(b, e) {
   const st = b.st, L = b.car || (b.car = []), n = L.length, a = n * 2.4, q = n ? SG.shR * Math.sqrt(Math.min(1, n / 7)) : 0, ox = Math.cos(a) * q, oy = Math.sin(a) * q;
   const d = e.y - (H - st.range * H * st.shv) - oy; if (d <= 0) return false;
   const f = e.shvT == null ? 1 : 1 - Math.exp(-(S.t - e.shvT) / SG.shT);
+  if (!n) snd('shove');
   e.shvT = S.t; L.push({ e, y0: e.y, left: Math.max(b.kn * bcc(e) * chRes() * ccMul(e), d * f * bcc(e) * chRes() * ccMul(e)), ox, oy });
   return true;
 }
@@ -5489,10 +5490,12 @@ function shoveStep(b, dt) {
     if (end || c.left <= 1e-6) { c.x = 1; off.push(c); }
   }
   if (!off.length) return;
+  const i0 = S.fx.length; let sk = 0;
   b.car = b.car.filter((c) => !c.x);
-  if (end) fx({ k: 'shvx', d: 0.4, x: b.x, y: yT, n: off.length, c: st.color, sd: rnd() });   // 덩어리로 놓이는 순간
+  if (end) { fx({ k: 'shvx', d: 0.5, x: b.x, y: yT, n: off.length, c: st.color, sd: rnd() }); snd('shvend'); }   // 덩어리로 놓이는 순간
   if (st.clash) for (const c of off) clashGo(c.e, c.y0, st);
   for (const c of off) hit(c.e, st.dmg * st.shvD, st, true);   // 놓일 때 부딪히는 피해 (끝까지 못 가고 떨어진 적도)
+  for (let i = i0; i < S.fx.length; i++) if (S.fx[i].k === 'spark' && sk++ > 1) S.fx[i].off = 1;   // 화면용: 한곳에 겹쳐 덤불처럼 보이는 피격 불꽃은 둘만
 }
 // 걷어차기 (T82): st.kkCd 초마다, 이 무기의 사거리 안에서 기지에 닿기 직전의 적 하나를 위로 걷어찬다. 밀치기로 친다 (보스 절반, 누적 제어 내성. 내성이 커서 안 밀릴 적은 고르지 않음)
 //   날아가며 닿은 적마다 (최대 타격 수까지) 둘 다 공격력 x SG.kk. 처음 SG.csN 번은 연쇄 충돌의 피해도. S.kkL: 날아가는 적 (저장 안 함), e.kkM: 그 적의 것
@@ -5509,7 +5512,7 @@ function kickGo(w, slot, st) {
   const m = { e: t, w, st, ux: Math.sin(ba), uy: -Math.cos(ba), left: d, d0: d, hit: [t], n: 0 };
   if (!S.kkL) hide(S, 'kkL', []);
   S.kkL.push(m); hide(t, 'kkM', m); if (t.agRot == null) hide(t, 'agRot', 0);
-  fx({ k: 'kick', d: 0.34, x: t.x, y: t.y + t.r * 0.6, r: t.r, a: ba, c: st.color, sd: rnd() }); snd('kick');
+  fx({ k: 'kick', d: 0.5, x: t.x, y: t.y + t.r * 0.6, r: t.r, a: ba, c: st.color, sd: rnd(), sl: slot }); snd('kick');
   return true;
 }
 function kickStep(dt) {
@@ -5546,7 +5549,9 @@ function wreckGo(e, st) {
   let n = 0; for (const m of S.mines) if (m.wk === w && m.wr) n++;
   if (n >= SG.wrX) return;
   w.wrK = 0;
-  S.mines.push({ x: Math.max(12, Math.min(W - 12, e.x)), y: Math.max(20, Math.min(H - 12, e.y)), t: 12, tr: 16, R: 60 * (1 + st.areaPct), dmg: st.dmg * st.mine, st, wk: w, mini: 0, ph: rnd() * 6, cl: st.clay ? 1 : 0, wr: 1, ox: e.x, oy: e.y });
+  S.mines.push({ x: Math.max(12, Math.min(W - 12, e.x)), y: Math.max(20, Math.min(H - 12, e.y)), t: 12, tr: 16, R: 60 * (1 + st.areaPct), dmg: st.dmg * st.mine, st, wk: w, mini: 0, ph: rnd() * 6, cl: st.clay ? 1 : 0, wr: 1, ox: e.x, oy: e.y,
+    ty: e.type, by: e.by, er: e.r });   // ty·by·er: 쓰러진 적의 모양과 크기 (화면용)
+  snd('wreck');
 }
 // 점착탄: 적에 파편 n 개. PF_N 개(묵은 파편은 BL.odN 개)가 되면 터진다 (파편의 주인 능력치는 마지막으로 박은 무기). 망령 블록과 이어진 무기의 파편은 늘지도 터지지도 않는다
 let pfDep = 0, pfDl = 0;   // pfDl: 화면의 터짐 늦춤 (파편이 날아가는 동안)
@@ -5961,6 +5966,7 @@ function mineBlast(m) {
     if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].mine = m.mini ? 2 : 1;   // 화면용 표시: 지뢰 폭발
     inR = (o) => within(o.x - m.x, o.y - m.y, m.R + o.r * 0.5);
   }
+  if (m.wr) fx({ k: 'wrx', d: 0.55, x: m.x, y: m.y, ty: m.ty, by: m.by, r: m.er, sd: m.ph });   // 화면용: 잔해가 흩어짐
   if (!st.mineChain) return;
   if (!ghW(st)) for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && inR(o)) knockE(o, 20 * bcc(o) * chRes()); }
   if (m.mini || S.mines.length >= 60) return;
@@ -7249,7 +7255,7 @@ function testIdle() { return testOn() && !S.pendingAug && !S.pendingPact && !S.f
 function testWeapons() { const a = []; if (testOn()) for (let k = 0; k < S.slots.length; k++) if (S.slots[k]) a.push(k); return a; }
 function nextBossTest() { if (!S.prep) S.nextBoss = (CFG.waves ? S.wt : S.t) + bossInterval(); }   // 부른 보스 다음 정기 보스는 한 주기 뒤
 function testTop(w) { w.lv = w.hi = w.evo ? CFG.maxLv : CFG.evoLv; dirty(w); if (w.lv > S.maxLv) S.maxLv = w.lv; }   // hi 를 맞춰 건너뛴 증강은 다시 받지 못한다
-const test = { pfAdd,
+const test = { pfAdd, wreck: wreckGo,
   crackAdd,                                  // 균열 하나를 정한 모양으로 (T82e)
   KEYS: CHEAT_KEYS,
   // 테스트 게임 시작. flags: { gold, succ, god, melt }
