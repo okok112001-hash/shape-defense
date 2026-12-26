@@ -9606,7 +9606,7 @@ function sgWreck(x, y, ty, by, r, sd, v, z, a, top) {
   const n = Math.floor(sd * 7), L = sgCut(by === 'split' ? 'runner' : ty, n % 3), c = ECOL[by || ty] || ECOL.basic;
   const X0 = x + (hash(sd * 3) - 0.5) * 9 * Math.min(1, v), Y0 = y + (hash(sd * 5) - 0.3) * 6 * Math.min(1, v);   // 지뢰가 조각들의 한가운데에 오지 않게 (꽃처럼 보임)
   ctx.beginPath();
-  for (let i = 0; i < 4; i++) { const s = L[i], on = i === n % 4; if (top != null && on !== !!top) continue; const cs = Math.cos(s.a * v) * r * z, sn = Math.sin(s.a * v) * r * z, d = s.d * v - (on ? 0.42 * Math.min(1, v) : 0), px = X0 + (s.x + s.ux * d) * r, py = Y0 + (s.y + s.uy * d) * r; s.q.forEach((q, i) => { const X = px + q[0] * cs - q[1] * sn, Y = py + q[0] * sn + q[1] * cs; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }); ctx.closePath(); }
+  for (let i = 0; i < 4; i++) { const s = L[i], on = i === n % 4; if (top != null && on !== !!top) continue; const cs = Math.cos(s.a * v) * r * z, sn = Math.sin(s.a * v) * r * z, d = s.d * v - (on ? 0.42 * Math.min(1, 19 / r) * Math.min(1, v) : 0), px = X0 + (s.x + s.ux * d) * r, py = Y0 + (s.y + s.uy * d) * r; s.q.forEach((q, i) => { const X = px + q[0] * cs - q[1] * sn, Y = py + q[0] * sn + q[1] * cs; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }); ctx.closePath(); }
   ctx.globalAlpha = a; ctx.fillStyle = TC.bg; ctx.fill(); ctx.fillStyle = rgba(c, 0.34); ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.lineJoin = 'miter'; ctx.globalAlpha = 1;
 }
 const sgWr = (r) => Math.max(16, Math.min(26, r || 19));
@@ -10728,22 +10728,37 @@ function clayBody(x, y, sc, on, L, col) {
   ctx.beginPath(); ctx.arc(x, cy, R - 1.7 * sc, top - A * 0.8, top + A * 0.8); ctx.lineWidth = 1 * sc; ctx.strokeStyle = L ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.28)'; ctx.stroke(); ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.arc(x, y + 4 * sc, 1.8 * sc, 0, TAU); ctx.fillStyle = VX.lerp('#8a2a2a', '#ff4d4d', on); ctx.fill();
 }
+// 다 주저앉은 잔해 한 장 (그림자, 조각, 불 꺼진 지뢰, 얹힌 조각): 모양·크기·갈라진 모습·테마마다 한 번만 그려 둔다. cv: 얹힌 조각이 불을 가림
+const SGSP = new Map();
+function sgWreckSpr(m, r, L, col) {
+  const v = Math.floor(m.ph * 7) % 12, z = dpr * sc, key = [m.by || m.ty, r, v, m.cl, z, TC.bg].join(), h = Math.ceil(r * 1.9 + 12); let s = SGSP.get(key); if (s) return s;
+  if (SGSP.size > 160) SGSP.clear();
+  const cv = document.createElement('canvas'), o = ctx, sd = (v + 0.5) / 7, wr = (top) => sgWreck(0, 0, m.ty, m.by, r, sd, 1, 0.86, 1, top); cv.width = cv.height = Math.ceil(h * 2 * z); ctx = cv.getContext('2d'); ctx.setTransform(z, 0, 0, z, h * z, h * z);
+  try {
+    sgWreckSh(0, 0, r, L); wr(0); if (m.cl) clayBody(0, -3, 1.1, 0, L, col); else mineBody(0, 0, 1.02, sd, 0, L, col); s = { c: cv, h, cv: 0 };
+    wr(1); s.cv = ctx.isPointInPath(h * z, (h + (m.cl ? 1.4 : 0)) * z) ? 1 : 0;
+  } finally { ctx = o; }
+  if (window.createImageBitmap) createImageBitmap(cv).then((b) => { s.c = b; }, () => {});
+  SGSP.set(key, s); return s;
+}
+function sgWreckSh(x, y, r, L) { ctx.fillStyle = L ? 'rgba(40,44,60,.13)' : 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 6, r * 1.02, r * 0.8, 0, 0, TAU); ctx.fill(); }
 // 잔해 매설 (T82-그림): 쓰러진 적의 몸에 금이 가고, 조각이 주저앉으며 그 틈으로 지뢰가 드러난다. 다 가라앉으면 불이 켜진다 (그때부터 작동)
 function drawWreckMine(m, u, L, col) {
-  const t = VX.t, T = u.born < 0 ? 9 : t - u.born, out = Math.min(1, m.t / 0.4), r = sgWr(m.er), v = T < 0.09 ? 0.12 * T / 0.09 : 0.12 + 0.88 * VX.ease((T - 0.09) / 0.26, 2.2), k = T < 0.14 ? 0 : T < 0.34 ? 1.15 * VX.ease((T - 0.14) / 0.2, 2) : 1 + 0.15 * Math.max(0, 1 - (T - 0.34) / 0.12);
+  const t = VX.t, T = u.born < 0 ? 9 : t - u.born, out = Math.min(1, m.t / 0.4), r = sgWr(m.er), sd = (Math.floor(m.ph * 7) % 12 + 0.5) / 7;
   if (T > 0.1 && !u.land) { u.land = 1; for (let i = 0; i < 7; i++) { const an = Math.random() * TAU, s = 40 + 60 * Math.random(); VX.spark(m.x + Math.cos(an) * r * 0.7, m.y + Math.sin(an) * r * 0.5, Math.cos(an) * s, Math.sin(an) * s * 0.5 - 10, 0.25 + 0.2 * Math.random(), 1.3 + Math.random(), i % 2 ? sgDust() : ECOL[m.by || m.ty] || ECOL.basic, 30, 5, 0); } }
   const arm = T - C.SG.wrArm, cyc = m.t < 3 ? 0.24 : 1.15, bp = ((t / cyc + m.ph) % 1 + 1) % 1, on = arm < 0 ? 0 : RM.matches ? 0.6 : arm < 0.3 ? 1 - arm / 0.3 : bp < 0.34 ? Math.sin(bp / 0.34 * Math.PI) : 0;
-  ctx.fillStyle = L ? 'rgba(40,44,60,.13)' : 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 6, r * 1.02 * out, r * 0.8 * out, 0, 0, TAU); ctx.fill();
-  const wr = (top) => sgWreck(m.x, m.y, m.ty, m.by, r * (0.6 + 0.4 * out), m.ph, v, 1 - 0.14 * v, out, top);
-  wr(k > 0 ? 0 : undefined);
-  if (k > 0) {
-    VX.add();
-    if (m.cl) { const G = C.SG, R = G.clT * out * VX.ease(Math.min(1, Math.max(0, arm + 0.1) * 2.5), 2); clayFanAt(m.x, m.y + 2, R, col, (L ? 0.13 : 0.1) * (0.75 + 0.25 * on)); }
-    else if (arm > 0 && arm < 0.35) VX.wave(m.x, m.y, 10 + 22 * VX.ease(arm / 0.35, 2), '#ff4d4d', 0.7 * (1 - arm / 0.35), 1);   // 불이 켜지는 순간
-    VX.glow(m.x, m.y, (10 + 10 * on) * out, '#ff4d4d', 0.75 * on); VX.norm();
-    if (m.cl) clayBody(m.x, m.y - 3, 1.1 * k * out, on, L, col); else mineBody(m.x, m.y, 1.02 * k * out, m.ph, on, L, col);
-    wr(1);
+  if (m.cl && T > 0.14) { VX.add(); clayFanAt(m.x, m.y + 2, C.SG.clT * out * VX.ease(Math.min(1, Math.max(0, arm + 0.1) * 2.5), 2), col, (L ? 0.13 : 0.1) * (0.75 + 0.25 * on)); VX.norm(); }
+  let cv = 0;
+  if (T < 0.48) {
+    const v = T < 0.09 ? 0.12 * T / 0.09 : 0.12 + 0.88 * VX.ease((T - 0.09) / 0.26, 2.2), k = T < 0.14 ? 0 : T < 0.34 ? 1.15 * VX.ease((T - 0.14) / 0.2, 2) : 1 + 0.15 * Math.max(0, 1 - (T - 0.34) / 0.12), wr = (top) => sgWreck(m.x, m.y, m.ty, m.by, r, sd, v, 1 - 0.14 * v, 1, top);
+    sgWreckSh(m.x, m.y, r, L); wr(k > 0 ? 0 : undefined);
+    if (k > 0) { if (m.cl) clayBody(m.x, m.y - 3, 1.1 * k, 0, L, col); else mineBody(m.x, m.y, 1.02 * k, sd, 0, L, col); wr(1); }
+  } else { const s = sgWreckSpr(m, r, L, col), h = s.h * (0.7 + 0.3 * out); cv = s.cv; ctx.globalAlpha = out; ctx.drawImage(s.c, m.x - h, m.y - h, h * 2, h * 2); ctx.globalAlpha = 1; }
+  if (on > 0.02) {                             // 불: 조각에 가렸으면 새어 나오는 빛만
+    const y = m.cl ? m.y + 1.4 : m.y; VX.add(); VX.glow(m.x, y, (10 + 10 * on) * out, '#ff4d4d', 0.75 * on); VX.norm();
+    if (!cv) { ctx.beginPath(); ctx.arc(m.x, y, m.cl ? 2 : 3, 0, TAU); ctx.fillStyle = VX.lerp('#8a2a2a', '#ff4d4d', on); ctx.fill(); if (on > 0.5) { ctx.beginPath(); ctx.arc(m.x - 0.8, y - 0.8, 1.1, 0, TAU); ctx.fillStyle = `rgba(255,255,255,${(1.6 * (on - 0.5)).toFixed(2)})`; ctx.fill(); } }
   }
+  if (arm > 0 && arm < 0.35 && !m.cl) { VX.add(); VX.wave(m.x, m.y, 10 + 22 * VX.ease(arm / 0.35, 2), '#ff4d4d', 0.7 * (1 - arm / 0.35), 1); VX.norm(); }   // 불이 켜지는 순간
 }
 function drawMine(m) {
   const u = VX.ui(m), t = VX.t, L = VX.light, col = C.WEAPONS.shotgun.color, sc0 = m.mini ? 0.7 : 1.15, D = m.mini ? 0.3 : 0.36;
