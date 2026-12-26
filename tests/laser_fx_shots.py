@@ -91,14 +91,47 @@ def sheet(ims, cols, w):
     h = round(ims[0].height * w / ims[0].width); rows = (len(ims) + cols - 1) // cols; s = Image.new('RGB', (cols * (w + 6) - 6, rows * (h + 6) - 6), 'white')
     for i, im in enumerate(ims): s.paste(im.resize((w, h), Image.LANCZOS), (i % cols * (w + 6), i // cols * (h + 6)))
     return s
+# 한 장 모음: (장면, 제목, 자를 자리, 찍을 순간(조건 뒤 프레임), 테마)
+PICK = [
+  ('of_none', '넘치는 빛: 맞는 적이 적으면 남는 빛이 성벽을 타고 옆 무기로 흐르고, 옆 탄의 꼬리가 물든다', (90, 330, 410, 536), (30, 34, 38, 42), 'paper'),
+  ('of_full', '넘치는 빛: 여섯이 다 맞으면 흐르던 빛이 되돌아와 빔을 밑에서부터 채운다', (90, 230, 410, 536), (16, 24, 30, 37), 'navy'),
+  ('w_mort', '물든 공격: 캐논·애시드', (60, 150, 440, 536), (4, 12, 20, 26), 'navy'),
+  ('w_puls', '물든 공격: 펄스', (60, 330, 440, 536), (2, 6, 10, 15), 'paper'),
+  ('of_tilt', '기우는 빔: 받침이 같이 돌고 빔 뒤에 자취가 끌린다', (170, 20, 470, 536), (1, 3, 5, 9), 'paper'),
+  ('of_hole', '집광: 맞을수록 아래에서부터 파고든다', (150, 150, 350, 470), (0, 30, 60, 84), 'paper'),
+  ('of_kinds', '집광: 뚫리는 순간 녹은 빛이 튀고, 빔은 굴 속으로 지나간다', (110, 60, 390, 536), (0, 5, 12, 40), 'navy'),
+  ('of_hot', '열점: 빔 끝에 맺힌 빛방울이 터져 옆 적에게 튄다', (120, 0, 380, 190), (1, 3, 6, 10), 'paper'),
+  ('of_hot', '열점 (어두운 테마)', (120, 0, 380, 190), (1, 3, 6, 10), 'navy'),
+]
+async def tree(pg):   # 스킬 창
+    await pg.evaluate(SET, ['{holdb:3,always:1,lens:1}', ['blaster', 'tesla'], [], 'w.skp=13;', False]); await pg.evaluate('__tick(4)')
+    r = await pg.evaluate('''(()=>{const b=document.querySelector('[data-slot="2"]').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()''')
+    for i in range(40):   # 두 번 눌러 대장간을 열고 스킬 창까지
+        if await pg.evaluate("(()=>{const b=document.querySelector('[data-act=skOpen]');if(b)b.click();return !!b})()"): break
+        if i % 4 == 0: await pg.touchscreen.tap(*r); await pg.wait_for_timeout(120); await pg.touchscreen.tap(*r)
+        await pg.wait_for_timeout(120); await pg.evaluate('__tick(6)')
+    await pg.evaluate('__tick(40)'); await pg.wait_for_timeout(500)
+    b = await pg.evaluate("(()=>{const b=document.querySelector('#overlay .modal').getBoundingClientRect();return [b.x,b.y,b.width,b.height*.62]})()")
+    q = await (await pg.context.new_cdp_session(pg)).send('Page.captureScreenshot', {'format': 'png', 'clip': dict(zip(('x', 'y', 'width', 'height'), b), scale=2)}); return Image.open(io.BytesIO(base64.b64decode(q['data']))).convert('RGB')
+async def one(p):
+    global SPAN
+    b = await p.chromium.launch(); P = {t: await page(b, t) for t in ('paper', 'navy')}; R = []
+    for n, name, cr, at, TH in PICK:
+        SPAN = [0, 1, max(at) + 1]; ims = await scene(P[TH][1], TH, n); k = ims[0].width / 500; c = tuple(int(v * k) for v in (cr[0], cr[1], cr[2], min(cr[3], ims[0].height / k)))
+        R.append((name, sheet([ims[i].crop(c) for i in at], 4, 400)))
+    ts = [await tree((await page(b, t))[1]) for t in ('paper', 'navy')]; R.append(('스킬 그림 넷 (넘치는 빛·기우는 빔·집광·열점)', sheet(ts, 2, 600)))
+    f = ImageFont.truetype('C:/Windows/Fonts/malgun.ttf', 26) if os.path.exists('C:/Windows/Fonts/malgun.ttf') else ImageFont.load_default()
+    T = Image.new('RGB', (R[0][1].width + 24, sum(q.height + 54 for _, q in R) + 10), 'white'); y = 8; d = ImageDraw.Draw(T)
+    for name, q in R: d.text((14, y), name, fill='#223', font=f); T.paste(q, (12, y + 40)); y += q.height + 54
+    T.save(ROOT / 'dist' / 'art_laser.png'); print('한 장', T.size); await b.close()
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); raw = []
+        if os.environ.get('SHEET'): await one(p); sys.exit(1 if fails else 0)
+        b = await p.chromium.launch()
         for TH in THS:
             c, pg = await page(b, TH)
             for n in ONLY:
                 ims = await scene(pg, TH, n); s = sheet(ims, 4 if CROP else 8, 480 if CROP else 250); s.save(OUT / f'{TH}_{n}_{VW}.png')
-                raw.append((TH, n, ims))
             await c.close()
         await b.close()
     sys.exit(1 if fails else 0)
