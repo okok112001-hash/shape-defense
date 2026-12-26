@@ -42,8 +42,10 @@ Z = {
   'w_shot': (OF, ['shotgun', 'blaster'], SIDE + [[250, .6]], '', "w.lx&&w.lx.us>0", 0, 2, 8),
   'w_mort': (OF, ['mortar', 'acid'], SIDE + [[250, .6]], '', "S.shells.length>0&&S.t>__t0+.8", 4, 4, 8),
   'w_puls': (OF, ['pulse', 'cloud'], [[150, .86], [180, .8], [120, .84], [350, .4], [380, .5], [330, .5]], '', "w.lx&&w.lx.us>0", 0, 3, 8),
-  'w_rail': (OF, ['rail', 'blade'], SIDE + [[380, .85], [340, .8]], '', "w.lx&&w.lx.us>0", 0, 2, 8),
-  'w_dron': (OF, ['drone', 'pulse'], SIDE + [[380, .85], [340, .8]], '', "w.lx&&w.lx.us>0", 0, 3, 8),
+  'w_rail': (OF, ['rail', 'tesla'], SIDE, '', "S.fx.some(f=>f.k==='rail'&&f.y0>H-9)&&S.t>__t0+.6", 0, 1, 8),
+  'w_blad': (OF, ['tesla', 'blade'], [[330, .5], [370, .6], [300, .55], [420, .62]], '', "S.fx.some(f=>f.k==='cutln')&&S.t>__t0+.6", 1, 2, 8),
+  'w_clou': (OF, ['cloud', 'tesla'], [[140, .42], [170, .5], [110, .5]], '', "S.fx.some(f=>f.k==='crn')&&S.t>__t0+1", 0, 2, 8),
+  'w_dron': (OF, ['drone', 'pulse'], SIDE + [[380, .85], [340, .8]], '', "w.lx&&w.lx.us>0", 0, 2, 8),
 }
 ONLY = A[1].split(',') if len(A) > 1 and A[1] != 'all' else list(Z)
 fails = 0

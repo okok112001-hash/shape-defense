@@ -2458,14 +2458,14 @@ const SKICON = {
   holdb: `<rect x="9" y="2" width="6" height="15" rx="1" ${SOFT}/><path d="M7 22h10l-2-5H9z"/>`,
   always: `<path d="M12 1.5v21"/><path d="M12 12c-1.8-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.7-1.3 5.5-4zm0 0c1.8 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.7 1.3-5.5 4z"/>`,
   thickb: `<path d="M10.6 22.5v-5.5l-1.4-1.6v-5L7 8.6V1.5h10v7.1l-2.2 1.8v5L13.4 17v5.5z" ${SOFT}/><path d="M4 16.2h2.6M17.4 16.2H20M3 9.6h1.8M19.2 9.6H21"/>`,   // 굵어지는 빔: 적을 지날 때마다 한 단계씩 넓어지는 빔 (T53c1b)
-  hotend: `<path d="M12 22.5V13"/><path d="M12 2l1.7 4 4-1.700-1.700 4 4 1.700-4 1.700 1.700 4-4-1.700L12 18l-1.700-4-4 1.700 1.700-4-4-1.700 4-1.700-1.700-4 4 1.700z" ${SOFT}/><circle cx="12" cy="10" r="2.300" ${FILL}/>`,   // 열점: 빔 끝의 터짐 (T82i 임시)
-  tilt: `<path d="M7 22.5L16.500 3" stroke-width="2.600"/><path d="M7 22.500V3" stroke-dasharray="2 2.600"/><path d="M8.500 6.500c1.700-.5 3.300-.4 4.800.3M11.600 4.700l1.900 2.100-2.700.9"/><circle cx="18.500" cy="4" r="2" ${FILL}/>`,   // 기우는 빔: 곧던 자리(점선)에서 옆으로 기운 빔 (T82i 임시)
+  hotend: `<path d="M12 22.500V12.500" stroke-width="2.800"/><g ${FILL}><circle cx="12" cy="9.200" r="3"/><path transform="translate(5.2 4.7) rotate(125) scale(1.25)" d="M0 -3.400C.8 -1.400 1.500 -.5 1.500 .5A1.500 1.500 0 0 1 -1.500 .5C-1.500 -.5 -.8 -1.400 0 -3.400z"/><path transform="translate(15.7 2.7) rotate(-160) scale(1)" d="M0 -3.400C.8 -1.400 1.500 -.5 1.500 .5A1.500 1.500 0 0 1 -1.500 .5C-1.500 -.5 -.8 -1.400 0 -3.400z"/><path transform="translate(20.3 8.2) rotate(-80) scale(1.25)" d="M0 -3.400C.8 -1.400 1.500 -.5 1.500 .5A1.500 1.500 0 0 1 -1.500 .5C-1.500 -.5 -.8 -1.400 0 -3.400z"/><path transform="translate(6.3 13.3) rotate(55) scale(0.9)" d="M0 -3.400C.8 -1.400 1.500 -.5 1.500 .5A1.500 1.500 0 0 1 -1.500 .5C-1.500 -.5 -.8 -1.400 0 -3.400z"/><path transform="translate(18.3 14.9) rotate(-40) scale(1.1)" d="M0 -3.400C.8 -1.400 1.500 -.5 1.500 .5A1.500 1.500 0 0 1 -1.500 .5C-1.500 -.5 -.8 -1.400 0 -3.400z"/><path transform="translate(10.2 2.3) rotate(170) scale(0.7)" d="M0 -3.400C.8 -1.400 1.500 -.5 1.500 .5A1.500 1.500 0 0 1 -1.500 .5C-1.500 -.5 -.8 -1.400 0 -3.400z"/><circle cx="2.800" cy="10.200" r=".9"/></g>`,   // 열점: 빔 끝에 맺혔다 터져 튀는 빛방울 (T82-그림)
+  tilt: `<path d="M12 15V2.200A13 13 0 0 1 18.600 4z" ${SOFT} stroke="none"/><path d="M12 12.500V2" stroke-dasharray="2 2.500" stroke-opacity=".7"/><path d="M13.300 15L19.500 2.800" stroke-width="3"/><path d="M6.800 22.300a5.200 5.200 0 0 1 10.400 0z" ${FILL}/>`,   // 기우는 빔: 돌림판 위에서 곧던 자리(점선)를 떠나 기운 빔과 지나온 자취 (T82-그림)
   scatter: `<path d="M12 22.500V14"/><circle cx="12" cy="11" r="3" ${SOFT}/><path d="M12 5.800L10.900 3.400 12 1l1.100 2.400zM6.600 8.600L4.200 9.200 2 7.800l2.400-.900zM17.400 8.600l2.400.6L22 7.800l-2.400-.900zM7.400 15.200l-1 2.300-2.500.500 1-2.300zM16.600 15.200l1 2.300 2.500.500-1-2.300z" ${FILL}/>`,   // 산란: 맞은 적에게서 사방으로 튀는 빛 조각
   gather: `<path d="M4 22.500C2.500 14.500 5 8.500 10.200 6.800M12 22.500V9.500M20 22.500c1.500-8-1-14-6.200-15.700"/><circle cx="12" cy="5.400" r="3.900" ${SOFT}/><circle cx="12" cy="5.400" r="1.500" ${FILL}/>`,   // 모인 빛: 갈래가 모두 한 적에게
   prismb: `<path d="M12 9l6 9H6z" ${SOFT}/><path d="M12 22.5V18M9 13.5L3 4M15 13.5L21 4"/>`,
   rainbow: `<path d="M12 16l3.5 6h-7z" ${FILL}/><path d="M12 16V2M12 16L5.5 3.5M12 16l6.5-12.5M12 16L1.5 9M12 16l10.5-7"/>`,
-  lens: `<circle cx="12" cy="11" r="8" ${SOFT}/><ellipse cx="12" cy="11" rx="3.400" ry="3.400" ${FILL}/><path d="M12 23V14.500M12 7.500V.8"/>`,   // 집광: 빔이 구멍을 뚫고 지나감 (T82i 임시)
-  overload: `<path d="M9.6 22.5V1.5h4.8v21z" ${SOFT}/><path d="M12 22.5V1.5M9.6 19C6.8 13.6 4.6 13.6 3 17.6M14.4 19c2.8-5.4 5-5.4 6.6-1.4M1.4 15.2 3 17.8l2.7-1.3M22.6 15.2 21 17.8l-2.7-1.3"/>`,   // 넘치는 빛: 곧은 빔과 양옆으로 넘쳐흐르는 빛
+  lens: `<path d="M8.200 7.500C8.200 6 7.500 5.200 6.600 4.200M15.800 7.500C15.800 6 16.500 5.200 17.400 4.200M8.200 7.500H2.800V19H8.200M15.800 7.500H21.200V19H15.800"/><path d="M2.800 7.500H8.200V19H2.800zM15.800 7.500H21.200V19H15.800z" ${SOFT} stroke="none"/><path d="M12 23V1" stroke-width="3"/>`,   // 집광: 적의 몸(전장과 같은 네모)을 꿰뚫고 나간 빔 (T82-그림)
+  overload: `<path d="M9.700 14.500V1.200h4.600V14.500C16 14.500 17.500 16.500 22.800 16.500V20.500H1.200V16.500C6.500 16.500 8 14.500 9.700 14.500z" ${SOFT} stroke="none"/><path d="M9.700 1.200V13C9.700 16 5 16.800 1.500 16.800M14.300 1.200V13C14.300 16 19 16.800 22.500 16.800"/><path d="M1 22.500H4.500V20.500H8V22.500H16V20.500H19.500V22.500H23" stroke-opacity=".6"/><path d="M4.200 12.500V8.500M4.200 8.500L2.600 10.300M4.200 8.500L5.800 10.300M19.800 12.500V8.500M19.800 8.500L18.200 10.300M19.800 8.500L21.400 10.300"/>`,   // 넘치는 빛: 빔의 밑동에서 성벽 위 양옆으로 흘러넘쳐 옆 무기를 북돋움 (T82-그림)
   mirror: `<rect x="7.6" y="4.6" width="9.8" height="3.2" rx="1" transform="rotate(45 12.5 6.2)" ${SOFT}/><path d="M1.5 6.2h8.3M12.5 9.6V22M10 19.5l2.5 2.5 2.5-2.5"/><path d="M5.5 2.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" ${FILL}/>`,   // 궤도 거울: 옆에서 온 빛을 아래로 꺾는 비스듬한 거울판
   // 펄스: 역장, 막
   bhole: `<circle cx="12" cy="12" r="4" ${FILL}/><path d="M3.500 1.500C5 7 6.600 8.300 6.600 12S5 17 3.500 22.500M20.500 1.500C19 7 17.400 8.300 17.400 12S19 17 20.500 22.500M1.500 3.500C7 5 8.300 6.600 12 6.600S17 5 22.500 3.500M1.500 20.500C7 19 8.300 17.400 12 17.400S17 19 22.500 20.500"/><path d="M12 1.500v2.300M12 22.500v-2.300M1.500 12h2.300M22.500 12h-2.300"/>`,   // 검은 구멍: 바닥의 격자가 검은 원으로 빨려 듦 (T82-그림)
@@ -10348,15 +10348,15 @@ function drawLzTint() {
         const sd = VX.ui(f).sd * 50; ctx.beginPath(); for (let i = 1; i < f.pts.length; i++) { const A = f.pts[i - 1], B = f.pts[i]; boltTo(A[0], A[1], B[0], B[1], sd + i * 3, 11, 0.2); }
         ctx.lineJoin = 'round'; ctx.lineWidth = 5 * p + 1; ctx.strokeStyle = rgba(col, 0.32 * p * a); ctx.stroke(); ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(hc, 0.95 * p * a); ctx.stroke(); ctx.lineJoin = 'miter';
       } break;
-      case 'rail': if (f.y0 > H - 6 && (a = at(f.x0, 'rail')) > 0.3) lzTwin(f.x0, f.y0, f.x1, f.y1, 4.5, p * a, col, hc); break;
+      case 'rail': if (f.y0 > H - 6 && (a = at(f.x0, 'rail')) > 0.3) lzTwin(f.x0, f.y0, f.x1, f.y1, 6, Math.min(1, p * 1.3) * a, col, hc); break;
       case 'cutln': case 'nick': {
         const j = slot('blade', f.c); if (j < 0) break;
-        const nk = f.k === 'nick', q = Math.min(1, p * 1.6) * LZLIT[j], mx = (f.x0 + f.x1) / 2, my = (f.y0 + f.y1) / 2, l = Math.hypot(f.x1 - f.x0, f.y1 - f.y0) || 1, ux = (f.x1 - f.x0) / l, uy = (f.y1 - f.y0) / l, o = nk ? 2 : 4;
-        ctx.beginPath(); lanceTo(mx - uy * o, my + ux * o, ux, uy, l * 0.46, (nk ? 2 : 3.2) * q, l * 0.46); ctx.fillStyle = rgba(hc, 0.8 * q); ctx.fill(); break;
+        const nk = f.k === 'nick', q = Math.min(1, p * 1.6) * LZLIT[j], mx = (f.x0 + f.x1) / 2, my = (f.y0 + f.y1) / 2, l = Math.hypot(f.x1 - f.x0, f.y1 - f.y0) || 1, ux = (f.x1 - f.x0) / l, uy = (f.y1 - f.y0) / l, o = nk ? 2.5 : 5;
+        ctx.beginPath(); lanceTo(mx - uy * o, my + ux * o, ux, uy, l * 0.46, (nk ? 2.4 : 4.6) * q, l * 0.46); ctx.fillStyle = rgba(hc, 0.9 * q); ctx.fill(); break;
       }
       case 'crn': {                          // 구름의 비: 맞은 적마다 분홍 빗줄기
         if (!f.pt || slot('cloud') < 0) break; ctx.beginPath();
-        for (let i = 0; i < Math.min(8, f.pt.length); i++) { const o = f.pt[i]; for (let m = 0; m < 2; m++) lanceTo(o[0] + (hash(f.sd * 40 + i * 3 + m) - 0.5) * o[2] * 1.5, o[1] - o[2] * 0.4 + 10 * (1 - p) - m * 9, 0, 1, 5, 1.6, 34); }
+        for (let i = 0; i < Math.min(8, f.pt.length); i++) { const o = f.pt[i]; for (let m = 0; m < 2; m++) lanceTo(o[0] + (hash(f.sd * 40 + i * 3 + m) - 0.5) * o[2] * 1.5, o[1] - o[2] * 0.4 + 10 * (1 - p) - m * 9, 0, 1, 6, 2.3, 34); }
         ctx.fillStyle = rgba(hc, 0.8 * p); ctx.fill(); break;
       }
     }
@@ -10374,7 +10374,7 @@ function lzRibbon(P, n, hw) {
 function lzTwin(x0, y0, x1, y1, o, a, col, hc) {   // 곧은 선의 양옆에 붙어 가다 끝에서 모이는 두 가닥
   const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * o, ny = dx / l * o; ctx.beginPath();
   for (const s of [-1, 1]) { ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + dx * 0.12 + nx * s * 1.6, y0 + dy * 0.12 + ny * s * 1.6, x0 + dx * 0.4 + nx * s, y0 + dy * 0.4 + ny * s); ctx.lineTo(x0 + dx * 0.9 + nx * s, y0 + dy * 0.9 + ny * s); ctx.lineTo(x1, y1); }
-  ctx.lineWidth = 6 * a + 0.5; ctx.strokeStyle = rgba(col, 0.28 * a); ctx.stroke(); ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(hc, 0.95 * a); ctx.stroke();
+  ctx.lineWidth = 7 * a + 0.5; ctx.strokeStyle = rgba(col, 0.32 * a); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = rgba(hc, 0.95 * a); ctx.stroke();
 }
 // 옆 무기의 공격에 실린 빛이 닿는 순간: 짧은 레이저 한 토막이 공격이 온 쪽에서 들어가 적을 꿰뚫고 나간다
 function drawLightHit(f, p) {
@@ -10392,8 +10392,8 @@ function drawLightHit(f, p) {
 }
 // 기우는 빔: 빔 뒤에 끌리는 자취. 끝으로 갈수록 늦게 따라오다 끝에서 다시 모이는 초승달 네 겹 (돌리지 않은 자리에 그린다)
 function drawLzFan(u, x, H, len, tl, col) {
-  const h = u.h, now = C.S.t; if (h.length < 2 || Math.abs(lzAng(h, now - LZ_FAN) - tl) < 0.02) return;
-  ctx.fillStyle = rgba(col, VX.light ? 0.095 : 0.125);
+  const h = u.h, now = C.S.t; if (RM.matches || h.length < 2 || Math.abs(lzAng(h, now - LZ_FAN) - tl) < 0.02) return;
+  ctx.fillStyle = rgba(col, VX.light ? 0.08 : 0.125);
   for (let z = 1; z <= 7; z++) {
     ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + Math.sin(tl) * len, H - Math.cos(tl) * len);
     for (let i = 17; i > 0; i--) { const r = i / 18, a = lzAng(h, now - LZ_FAN * z / 7 * 2.45 * r * Math.pow(1 - r * r, 0.8)); ctx.lineTo(x + Math.sin(a) * len * r, H - Math.cos(a) * len * r); }
