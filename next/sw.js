@@ -1,5 +1,5 @@
 // 오프라인 실행용. 온라인이면 항상 최신 파일을 먼저 받는다.
-const NAME = 'shape-defense-next-', CACHE = NAME + '4aa415c5';
+const NAME = 'shape-defense-next-', CACHE = NAME + 'f3cd5630';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
