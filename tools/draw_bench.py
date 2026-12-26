@@ -156,10 +156,11 @@ window.__game = {'''
                 while (a4 >= 0.15) { a4 -= 0.15; j++; const bg = j % 4 ? 0 : 1, d = bg ? 0.8 : 0.62; S.fx.push({ k: 'alx', d, t: d, x: 40 + (j * 89) % 320, y: H * (0.3 + 0.5 * ((j * 0.47) % 1)), r: bg ? 18 : 13, ty: T[j % 4], c: st.color, big: bg, sp: 102, f: 0.35 + 0.65 * ((j * 0.61) % 1) }); } }; }''')
         if os.environ.get('DRAW_RALLY'):        # T33n: 결전의 북 발동 연출을 끝나자마자 새로 (1.7초마다) (기준 html 은 그리지 않음)
             await pg.evaluate('''() => { const o = Core.step, S = Core.S; let a = 0; Core.step = (dt) => { o(dt); a += dt; while (a >= 1.7) { a -= 1.7; S.fx.push({ k: 'rally', d: 10, t: 10, x: 250, y: 80 }); } }; }''')
-        if os.environ.get('DRAW_HOP'):          # T53c-그림: 과잉 살상의 꺾이는 탄 (0.4초마다 세 번 넘어가는 한 발. 벤치의 적은 죽지 않아 따로 부른다)
+        if os.environ.get('DRAW_HOP'):          # T53c-그림: 과잉 살상의 꺾이는 탄 (0.4초마다 세 번 넘어가는 한 발. 벤치의 적은 죽지 않아 따로 부른다). T82-그림: 증폭 전달의 조각(fr·to·am)과 이중 저격의 색(tw), 잠든 탄이 깨어남도 함께 (예전 html 은 모르는 값을 무시)
             await pg.evaluate('''() => { const o = Core.step, S = Core.S, H = Core.H; let a = 0, j = 0; Core.step = (dt) => { o(dt); a += dt;
-              while (a >= 0.4) { a -= 0.4; j++; const c = Core.WEAPONS.rail.color, P = [[250, H - 2], [60 + j * 97 % 380, H * .6], [60 + j * 61 % 380, H * .3], [60 + j * 137 % 380, H * .5], [60 + j * 43 % 380, H * .2]];
-                for (let i = 0; i < 4; i++) S.fx.push({ k: 'rail', d: 0.22, t: 0.22, x0: P[i][0], y0: P[i][1], x1: P[i + 1][0], y1: P[i + 1][1], rc: i ? 0 : 1, ri: i ? 1 : 0, c }); } }; }''')
+              while (a >= 0.4) { a -= 0.4; j++; const c = Core.WEAPONS.rail.color, P = [[250, H - 2], [60 + j * 97 % 380, H * .6], [60 + j * 61 % 380, H * .3], [60 + j * 137 % 380, H * .5], [60 + j * 43 % 380, H * .2]], E = P.map((p, i) => ({ type: ['basic', 'heavy', 'runner', 'swarm'][(i + j) % 4], r: [17, 27, 16, 12][(i + j) % 4], x: p[0], y: p[1], dead: true }));
+                S.fx.push({ k: 'wake', d: 0.26, t: 0.26, x: P[4][0], y: P[4][1], e: E[4], w: S.slots[1], i: 0, c }, { k: 'wakeb', d: 0.3, t: 0.3, x0: P[2][0], y0: P[2][1], x1: P[3][0], y1: P[3][1], fr: E[2], to: {}, am: 1, c });
+                for (let i = 0; i < 4; i++) S.fx.push({ k: 'rail', d: 0.22, t: 0.22, x0: P[i][0], y0: P[i][1], x1: P[i + 1][0], y1: P[i + 1][1], rc: i ? 0 : 1, ri: i ? 1 : 0, fr: E[i], to: E[i + 1], am: 1, tw: i || j % 2 ? 0 : 1, c }); } }; }''')
         if os.environ.get('DRAW_DARE'):         # T26: 도전 웨이브의 어두운 전장
             await pg.evaluate('(() => { const S = Core.S; S.ch = { c: [], n: S.wn }; S.prep.phase = "wave"; S.prep.rdy = 0; })()')
         if os.environ.get('DRAW_WVA'):          # T68e: 웨이브 중 골동품. 짚 인형, 맞는 허수아비 둘, 돌 아군 넷(네 종류)과 작은 것 넷, 0.7초마다 대신 맞는 빛줄기와 부서지는 돌 (기준 html 은 그리지 않음)

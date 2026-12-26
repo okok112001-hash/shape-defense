@@ -5045,11 +5045,11 @@ function snipe(w, wx, wy, t, mul, st, pool, used, tw) {
     for (let k = 0; k < bh.length && k < st.pierce; k++) { hit(bh[k][1], st.dmg * mul * pm, st); pm *= st.pk; }
     ex = wx + ux * 1200; ey = wy + uy * 1200;
   }
-  fx({ k: 'rail', d: 0.22, x0: wx, y0: wy, x1: ex, y1: ey, rc: 1, tw: tw ? 1 : 0, c: st.color });   // tw: 이중 저격 (화면: 조금 가는 저격선)
+  fx({ k: 'rail', d: 0.22, x0: wx, y0: wy, x1: ex, y1: ey, rc: 1, tw: tw ? 1 : 0, to: t, c: st.color });   // tw: 이중 저격 (화면: 조금 가는 저격선), to: 맞은 적 (화면: 넘어가는 탄이 어느 발에서 이어졌는지)
   hit(t, st.dmg * mul, st);
   if (st.crk && w.mk === t && w.mkN >= MARK_MAX && !t.dead && (w.ckC = (w.ckC || 0) + 1) >= RL.ckN) {   // 균열 (T82h): 다 찬 뒤 ckN 발마다 모서리가 부러진다 (센 발 수는 겹처럼 다음 적으로 이어짐. 치명타 등 공격 쪽 배율 없음)
     w.ckC = 0; hide(t, 'ckB', (t.ckB || 0) + 1);   // ckB: 지금까지 부러진 모서리 (화면)
-    fx({ k: 'chip', d: 0.8, x: t.x, y: t.y, r: t.r, et: t.type, boss: t.boss ? 1 : 0 }); snd('crack');
+    fx({ k: 'chip', d: 0.8, x: t.x, y: t.y, r: t.r, et: t.type, boss: t.boss ? 1 : 0, e: t }); snd('crack');
     hit(t, Math.min(st.crk * t.maxHp * hpShare(t), st.crkY * st.dmg), st, true, true, true);
   }
   if (t.dead) { if (st.carry) carryOver(t, tx, ty, pool, used, st); return; }
@@ -5074,7 +5074,7 @@ function wedgeHit(e, st) {
     const g = e.wdg[i]; if (g.w === st.w || S.t - g.T < RL.wgI - 1e-9 || S.slots.indexOf(g.w) < 0 || ghW(g.st)) continue;
     const n = g.q.length, a = g.q[n - 1].a; let out = 0;
     g.T = S.t; for (const q of g.q) if (!(--q.n > 0)) out++; if (out) g.q = g.q.filter((q) => q.n > 0); if (!g.q.length) e.wdg.splice(i, 1);
-    fx({ k: 'wdg', d: 0.22, x: e.x, y: e.y, r: e.r, a, n, o: out, c: g.st.color });
+    fx({ k: 'wdg', d: 0.22, x: e.x, y: e.y, r: e.r, a, n, o: out, e, c: g.st.color }); snd(out ? 'wedgeo' : 'wedge');
     hit(e, g.st.dmg * g.st.wdg * n, g.st, true, true, true);
   }
   wdIn = false;
@@ -5084,7 +5084,8 @@ function wedgeHit(e, st) {
 //   증폭 전달의 최대 체력 몫은 쓰러진 적 하나에 한 번만 (과잉 살상이 이미 실어 갔으면 e.rlS, 잠든 탄에는 안 실림)
 function wakeOn(e) {
   if (!S.wakes) hide(S, 'wakes', []);
-  for (const w of e.slp) if (S.slots.indexOf(w) >= 0 && !w.gz) { S.wakes.push({ w, e, x: e.x, y: e.y, t: RL.sbT }); fx({ k: 'wake', d: RL.sbT + 0.1, x: e.x, y: e.y, c: stats(w).color }); }
+  let k = 0; for (const [i, w] of e.slp.entries()) if (S.slots.indexOf(w) >= 0 && !w.gz) { k++; S.wakes.push({ w, e, x: e.x, y: e.y, t: RL.sbT }); fx({ k: 'wake', d: RL.sbT + 0.1, x: e.x, y: e.y, e, w, i, c: stats(w).color }); }
+  if (k) snd('wake');
   e.slp = null;
 }
 function wakeTick(dt) {
@@ -5094,7 +5095,7 @@ function wakeTick(dt) {
     const k = S.slots.indexOf(o.w), st = k < 0 ? null : stats(o.w); if (!st || !st.slb || ghW(st)) continue;
     const pool = S.enemies.filter((e) => inReach(e, (k + 0.5) * LW, st)).sort((a, b) => b.hp - a.hp), t = pool[0]; if (!t) continue;
     const add = st.carryAmp && !o.e.rlS ? st.carryAmp * o.e.maxHp * hpShare(o.e) : 0; if (add) hide(o.e, 'rlS', 1);
-    fx({ k: 'wakeb', d: 0.3, x0: o.x, y0: o.y, x1: t.x, y1: t.y, c: st.color }); snd('railtw');
+    fx({ k: 'wakeb', d: 0.3, x0: o.x, y0: o.y, x1: t.x, y1: t.y, fr: o.e, to: t, am: add ? 1 : 0, c: st.color }); snd('wakego');
     const tx = t.x, ty = t.y; hit(t, st.dmg * st.slb + add, st, true, true);
     if (t.dead && st.carry) carryOver(t, tx, ty, pool, [t], st);
   }
@@ -5150,15 +5151,16 @@ function twinShot(w, slot, st) {
 }
 // 과잉 살상: 처치하고 남은 피해(적어도 carryMin)가 다음으로 체력이 많은 적에게 넘어간다. 처치하지 못하면 멈춘다. 증폭 전달 (T82h): 쓰러진 적의 최대 체력 일부가 함께 실린다 (적 하나에 한 번)
 function carryOver(t, x, y, pool, used, st) {
-  const left = (e) => { let v = Math.max(-e.hp, st.dmg * st.carryMin); if (st.carryAmp && !e.rlS) { v += st.carryAmp * e.maxHp * hpShare(e); hide(e, 'rlS', 1); } return v; };
-  let over = left(t);
+  let am = 0;                                // am·fr·to: 증폭 전달의 몫이 실렸나, 쓰러진 적, 맞을 적 (화면)
+  const left = (e) => { let v = Math.max(-e.hp, st.dmg * st.carryMin); am = 0; if (st.carryAmp && !e.rlS) { v += st.carryAmp * e.maxHp * hpShare(e); am = 1; hide(e, 'rlS', 1); } return v; };
+  let over = left(t), fr = t;
   for (let i = 0, k = 0; i < pool.length && k < st.carry; i++) {
     const o = pool[i]; if (o.dead || used.indexOf(o) >= 0) continue;
     k++;
-    fx({ k: 'rail', d: 0.22, x0: x, y0: y, x1: o.x, y1: o.y, ri: 1, c: st.color });
+    fx({ k: 'rail', d: 0.22, x0: x, y0: y, x1: o.x, y1: o.y, ri: 1, fr, to: o, am, c: st.color });
     hit(o, over, st, true, true);
     if (!o.dead) break;
-    over = left(o); x = o.x; y = o.y;
+    over = left(o); x = o.x; y = o.y; fr = o;
   }
 }
 // 부식 겹은 모두 여기서 쌓인다 (방울·튄 산·용해·왕수·점액). n: 더할 겹, cv: 겹당 받는 피해 증가 (큰 쪽), st: 건 무기 (한도와, 부식된 적에게 듣는 스킬을 적에 남긴다. 저장하지 않음)
