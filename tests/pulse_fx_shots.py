@@ -1,7 +1,7 @@
 """펄스 연출 캡처 (T82-그림). 먼저 python build.py
    시간을 손으로 한 프레임(1/60초)씩 돌려 찍으므로, 컴퓨터가 바빠도 늘 같은 순간이 찍힌다 (tests/side_fx_shots.py 는 실제 시간이라 짧은 연출을 놓칠 때가 있음).
    python tests/pulse_fx_shots.py [테마,…=paper,navy] [장면,…=모두] [가로 세로] [시작,간격,장수]  -> dist/pulse/<테마>_<장면>_<가로>.png, 오류나 안 나온 장면이 있으면 FAIL
-   환경변수 CROP=왼,위,오른,아래 (전장 좌표, 너비 500): 그 부분만 크게. SEQ=1: 1/60초씩 이어 찍기. RM=1: 움직임 줄이기. SHEET=1: 테마마다 한 장으로 모은 dist/art_pulse.png"""
+   환경변수 CROP=왼,위,오른,아래 (전장 좌표, 너비 500): 그 부분만 크게. SEQ=1: 1/60초씩 이어 찍기. RM=1: 움직임 줄이기. DARE=1: 도전 웨이브의 어두운 전장. SHEET=1: 테마마다 한 장으로 모은 dist/art_pulse.png"""
 import asyncio, base64, io, os, sys, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw, ImageFont
@@ -36,18 +36,18 @@ Z = {
 }
 ONLY = A[1].split(',') if len(A) > 1 and A[1] != 'all' else list(Z)
 fails = 0
-SET = '''([sk, foes, pre]) => { const C = Core, S = C.S, H = C.H; S.cheat.god = true; S.prep.rdy = 0; S.prep.phase = 'wave'; S.wave.bq = []; S.wave.sT = -1; S.spawnAcc = 0; S.crQ = 0; S.pendingBoss = null; S.enemies = []; S.fx = []; S.pools = []; S.bullets = [];
+SET = '''([sk, foes, pre, dare]) => { const C = Core, S = C.S, H = C.H; S.cheat.god = true; S.prep.rdy = 0; S.prep.phase = 'wave'; S.wave.bq = []; S.wave.sT = -1; S.spawnAcc = 0; S.crQ = 0; S.pendingBoss = null; S.enemies = []; S.fx = []; S.pools = []; S.bullets = [];
   for (const [x, y, t] of foes) { const e = C.spawn(t || 'basic', Math.floor(x / 100)); e.x = x; e.y = H * y; e.speed = 0; e.hp = e.maxHp = 1e12; }
   for (let k = 0; k < 5; k++) { S.slots[k] = C.newWeapon('blaster'); S.slots[k].cd = 1e9; }
   const w = C.newWeapon('pulse'); w.evo = true; w.lv = w.hi = 95; w.skp = 10; w.sk = (0, eval)('(' + sk + ')'); w.form = w.sk.buffer ? 1 : 0; w.augs = []; w.cd = 1e9; S.slots[2] = w; C.dirty(w); S.slotDirty = true;
   for (let r = 0; r < 4; r++) { const o = S.m3.g[r * S.m3.C + 2]; if (o) { o.s = 'pulse'; o.st = 0; } }
-  window.__w = w; new Function('C', 'S', 'H', 'w', pre)(C, S, H, w); window.__n = w.n; }'''
+  window.__w = w; new Function('C', 'S', 'H', 'w', pre)(C, S, H, w); window.__n = w.n; if (dare) S.ch = { c: [], n: S.wn }; }'''
 async def page(b, TH):
     c = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, has_touch=True, is_mobile=True, reduced_motion='reduce' if os.environ.get('RM') else 'no-preference')
     await c.add_init_script(f"localStorage.setItem('shape-defense-theme','{TH}');localStorage.setItem('shape-defense-mute','1');localStorage.setItem('shape-defense-tut','1');")
     await c.add_init_script(INIT)
     pg = await c.new_page(); pg.errs = []
-    pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.on('console', lambda m: pg.errs.append(m.text) if m.type == 'error' else None)
+    pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.on('console', lambda m: pg.errs.append(m.text) if m.type == 'error' and 'AudioContext' not in m.text else None)   # 소리 장치가 바쁜 것은 페이지 잘못이 아니다
     await pg.goto((ROOT / 'next/index.html').as_uri()); await pg.wait_for_timeout(500); await pg.evaluate('__tick(3)')
     ck = lambda s: pg.evaluate("(s)=>document.querySelector(s).click()", s)
     await ck('[data-act=opts]'); await pg.evaluate('__tick(2)'); await ck('[data-act="testStart"]'); await pg.evaluate('__tick(2)')
@@ -63,7 +63,8 @@ async def scene(pg, TH, name):
     sk, foes, pre, cond, first, gap, n = Z[name]
     if SPAN: first, gap, n = SPAN
     if os.environ.get('SEQ'): gap = 1
-    await pg.evaluate(SET, [sk, foes, pre]); ok = False
+    if os.environ.get('DARE'): await pg.evaluate(SET, [sk, [], '', True]); await pg.evaluate('__tick(90)')
+    await pg.evaluate(SET, [sk, foes, pre, bool(os.environ.get('DARE'))]); ok = False
     for _ in range(500):
         await pg.evaluate("(()=>{__tick(1);if(__w.n>__n)__w.cd=1e9;})()")
         if await pg.evaluate(f"(()=>{{const C=Core,S=C.S,w=__w;return !!({cond})}})()"): ok = True; break

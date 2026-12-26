@@ -10321,6 +10321,11 @@ function drawPyGo(f, p) {
 }
 // 고리가 화면에 보이는 각도 (양옆으로 나간 부분은 그리지 않는다)
 function ringSpan(x, r) { const l = (x + PYV.off) / r, q = (C.W - x + PYV.off) / r; return [Math.PI + (l < 1 ? Math.acos(l) : 0), TAU - (q < 1 ? Math.acos(q) : 0)]; }
+// 물마루 뒤(안쪽)로 옅어지는 띠. 고리 하나에 붓질 한 번
+function ringBand(x, H, r, bw, col, a) {
+  const g = ctx.createRadialGradient(x, H, Math.max(1, r - bw), x, H, r); g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.55, rgba(col, 0.24 * a)); g.addColorStop(1, rgba(col, a));
+  const [c0, c1] = ringSpan(x, r - bw); ctx.beginPath(); ctx.arc(x, H, r - bw / 2, c0, c1); ctx.lineWidth = bw; ctx.strokeStyle = g; ctx.stroke();
+}
 // 받아치기의 고리: 떨어져 나간 막이 껍질째 날아간다. 눌렸던 자리가 바깥으로 튕겨 몇 번 출렁이다 둥글게 펴지고, 고였던 충격은 껍질 안쪽에 볼록하게 실려 가며 양쪽으로 번져 옅어진다.
 //   떠나는 순간에는 새 막과의 사이에 가닥이 늘어났다 끊긴다. 뒤에는 지나온 자취가 옅게 남는다
 function drawRip(p) {
@@ -10332,13 +10337,10 @@ function drawRip(p) {
   if (p.hd > 0) { drawFwall(p, u); return; }             // 전장 가운데에 멈춘 앞선 막
   const d = p.r - p.r0, T = d / C.PL.pyV, q = Math.max(0, Math.min(1, d / Math.max(1, p.R - p.r0))), L = VX.light, col = p.c, ink = L ? VX.mix(col, -0.32) : VX.hot(col), r = p.r, H = p.y, x = p.x;
   if (p.hdT && u.P) { const s = 1 - (r - u.wr) / 150; if (s > 0) fwPlates(p, u, r, 9, null, s); }   // 앞선 막이 풀림: 판이 조각으로 흩어지며 나아감
-  const al = (1 - 0.62 * q) * (p.hdT ? Math.min(1, 0.25 + (r - (u.wr || 0)) / 130) : 1), [a0, a1] = ringSpan(x, r), n = 40, osc = Math.cos(21 * T) * Math.exp(-4.2 * T), wd = 1 + 2.4 * T;
+  const al = (1 - 0.62 * q) * (p.hdT ? Math.min(1, 0.25 + (r - (u.wr || 0)) / 130) : 1), [a0, a1] = ringSpan(x, r), osc = Math.cos(21 * T) * Math.exp(-4.2 * T), wd = 1 + 2.4 * T;
   for (const o of u.D) { o.s0 = o.s0 || o.sg; o.sg = o.s0 * wd; o.f = o.dp * osc * 1.15; }
-  const D = Math.abs(osc) > 0.03 ? u.D : [], bw = Math.min(78, 16 + d * 0.6);   // bw: 뒤로 남는 자취의 너비
-  VX.add();
-  const g = ctx.createRadialGradient(x, H, Math.max(1, r - bw), x, H, r); g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.55, rgba(col, 0.1 * al)); g.addColorStop(1, rgba(col, (L ? 0.42 : 0.4) * al));
-  const [c0, c1] = ringSpan(x, r - bw); ctx.beginPath(); ctx.arc(x, H, r - bw / 2, c0, c1); ctx.lineWidth = bw; ctx.strokeStyle = g; ctx.stroke();
-  VX.norm();
+  const D = Math.abs(osc) > 0.03 ? u.D : [], n = D.length ? 66 : 36, bw = Math.min(78, 16 + d * 0.6);   // bw: 뒤로 남는 자취의 너비
+  VX.add(); ringBand(x, H, r, bw, col, 0.41 * al); VX.norm();
   const line = (off) => { ctx.beginPath(); for (let i = 0; i <= n; i++) { const th = a0 + (a1 - a0) * i / n, rr = r - off - dentAt(D, th); if (i) ctx.lineTo(x + Math.cos(th) * rr, H + Math.sin(th) * rr); else ctx.moveTo(x + Math.cos(th) * rr, H + Math.sin(th) * rr); } };
   const sd = u.sd * 71, gr = ctx.createLinearGradient(x - Math.min(r, 260), 0, x + Math.min(r, 260), 0); for (let i = 0; i <= 5; i++) gr.addColorStop(i / 5, rgba(ink, al * (0.55 + 0.45 * hash(sd + i * 3.7))));
   line(0); ctx.lineWidth = 3.4 - 1.7 * q; ctx.strokeStyle = gr; ctx.stroke();
@@ -10370,9 +10372,9 @@ function drawFwall(p, u) {
   }
   const off = T < 0.6 ? 15 * Math.exp(-9 * T) * Math.sin(25 * T) : 0;   // 날아오던 기세로 조금 넘쳤다가 되돌아와 선다
   if (T < 0.42) {                                        // 멈춘 막 대신 기세만 앞으로 나아가 사라지고, 껍질의 빛은 판으로 옮겨 간다
-    const v = T / 0.42, r = p.r + 12 + 74 * VX.ease(v, 2), [b0, b1] = ringSpan(x, r), k = Math.max(0, 1 - T / 0.16);
-    VX.add(); ctx.beginPath(); ctx.arc(x, H, r, b0, b1); ctx.lineWidth = 16 * (1 - v) + 1; ctx.strokeStyle = rgba(col, 0.3 * (1 - v)); ctx.stroke();
-    if (k > 0) { ctx.beginPath(); ctx.arc(x, H, p.r + off, a0, a1); ctx.lineWidth = 3 + 9 * k; ctx.strokeStyle = rgba(L ? col : hot, 0.8 * k); ctx.stroke(); } VX.norm();
+    const v = T / 0.42, k = Math.max(0, 1 - T / 0.2);
+    VX.add(); ringBand(x, H, p.r + 4 + 84 * VX.ease(v, 2), 34 - 16 * v, col, 0.42 * (1 - v) * Math.min(1, T / 0.05)); if (k > 0) ringBand(x, H, p.r + off, 70 * (0.4 + 0.6 * k), col, 0.42 * k); VX.norm();
+    if (k > 0) { ctx.beginPath(); ctx.arc(x, H, p.r + off, a0, a1); ctx.lineWidth = 2.4 + 2.6 * Math.max(0, 1 - T / 0.08); ctx.strokeStyle = rgba(L ? VX.mix(col, -0.32) : hot, 0.9 * k); ctx.stroke(); }
   }
   const hits = []; for (const f of S.fx) if (f.k === 'bfrip' && f.cx === x && Math.abs(f.r - p.r) < 0.5) hits.push([upAng(f.a), f.d - f.t, f.big ? 1.6 : 1]);
   fwPlates(p, u, p.r + off, T, hits, 1);
@@ -10414,18 +10416,18 @@ function drawBack(p) {
   const bw = Math.min(R * 1.06 - r, 18 + 62 * u) + 6;
   VX.add();
   const g = ctx.createRadialGradient(x, H, r, x, H, r + bw); g.addColorStop(0, rgba(col, (L ? 0.5 : 0.42) * al)); g.addColorStop(0.3, rgba(col, 0.2 * al)); g.addColorStop(1, rgba(col, 0));
-  ctx.beginPath(); ctx.arc(x, H, r + bw / 2, Math.PI, TAU); ctx.lineWidth = bw; ctx.strokeStyle = g; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, H, r + bw / 2, Math.PI, TAU); ctx.lineWidth = bw; ctx.strokeStyle = g; ctx.stroke();   // 물결 뒤로 옅어지는 띠 (단색 띠를 겹치면 층이 져 보인다)
   if (u > 0.55) VX.glow(x, H, 46, col, 0.8 * (u - 0.55) / 0.45);
   VX.norm();
   ctx.beginPath(); ctx.arc(x, H, r, Math.PI + 0.02, TAU - 0.02); ctx.lineWidth = 2.6 - 1.2 * u; ctx.strokeStyle = rgba(ink, 0.85 * al); ctx.stroke();
   ctx.lineCap = 'round';
+  const Q = [[], [], []];
   for (let i = 0; i < 13; i++) {                         // 끌려오는 결: 역장의 빛줄기처럼 옆으로 누워 물결 뒤를 제각각의 거리로 따라온다 (머리를 앞선에 나란히 붙이면 속눈썹처럼 보인다)
     const s = i % 2 ? 1 : -1, hy = R * (0.05 + 0.86 * ((i + 0.9 * hash(sd + i * 2.7)) / 13)), z = r * r - hy * hy; if (z <= 0) continue;
-    const k = Math.min(1, Math.sqrt(z) / 26), full = Math.sqrt(Math.max(0, R * R - hy * hy)), h2 = hash(sd + i * 8.9), xa = Math.sqrt(z) + 3 + 34 * h2 * h2 * Math.min(1, u * 3), len = Math.min(full - xa + 10, (18 + 62 * hash(sd + i * 6.1)) * (0.35 + u * 1.3)), a = al * k * (0.4 + 0.6 * hash(sd + i * 4.3)); if (len < 5) continue;
-    const y = H - hy, dy = 2 + 3 * hash(sd + i);
-    ctx.beginPath(); ctx.moveTo(x + s * xa, y); ctx.lineTo(x + s * (xa + len), y - dy); ctx.lineWidth = 4.5; ctx.strokeStyle = rgba(col, 0.2 * a); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x + s * xa, y); ctx.lineTo(x + s * (xa + len * 0.85), y - dy * 0.85); ctx.lineWidth = 1.9; ctx.strokeStyle = rgba(ink, 0.85 * a); ctx.stroke();
+    const k = Math.min(1, Math.sqrt(z) / 26), full = Math.sqrt(Math.max(0, R * R - hy * hy)), h2 = hash(sd + i * 8.9), xa = Math.sqrt(z) + 3 + 34 * h2 * h2 * Math.min(1, u * 3), len = Math.min(full - xa + 10, (18 + 62 * hash(sd + i * 6.1)) * (0.35 + u * 1.3)), a = k * (0.4 + 0.6 * hash(sd + i * 4.3)); if (len < 5) continue;
+    const y = H - hy; Q[a > 0.75 ? 0 : a > 0.5 ? 1 : 2].push(x + s * xa, y, x + s * (xa + len), y - 2 - 3 * hash(sd + i));
   }
+  Q.forEach((q, j) => { if (!q.length) return; const a = al * [0.88, 0.62, 0.34][j]; ctx.beginPath(); for (let i = 0; i < q.length; i += 4) { ctx.moveTo(q[i], q[i + 1]); ctx.lineTo(q[i + 2], q[i + 3]); } ctx.lineWidth = 4.5; ctx.strokeStyle = rgba(col, 0.2 * a); ctx.stroke(); ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(ink, 0.8 * a); ctx.stroke(); });   // 밝기 세 단계로 묶어 긋는다
   ctx.lineCap = 'butt';
 }
 // ---- 검은 구멍 (T82-그림) ----
@@ -10439,9 +10441,9 @@ function bhK(p) {                                        // [바닥이 당겨진
 function drawBhole(p) {
   const [k, cs] = bhK(p), L = VX.light, col = p.c, RR = p.r * BHV.rr, x = p.x, y = p.y, W = C.W, H = C.H, ink = L ? VX.mix(col, -0.3) : col;
   if (Math.abs(k) < 0.01) return;
-  const g0 = ctx.createRadialGradient(x, y, 0, x, y, RR); g0.addColorStop(0, rgba(TC.bg, 1)); g0.addColorStop(0.84, rgba(TC.bg, 1)); g0.addColorStop(1, rgba(TC.bg, 0));
+  const k1 = Math.max(0, k), tint = (a) => VX.lerp(TC.bg, col, a * k1), dk = (a) => VX.lerp(tint(0.3), L ? '#0d2b22' : '#000000', a * cs), g0 = ctx.createRadialGradient(x, y, 0, x, y, RR);   // 바닥 한 장: 꺼져 내린 가운데의 그늘 → 옅게 물든 바닥 → 원래 바닥 (겹쳐 칠하면 무겁다)
+  for (const [q, c] of [[0, dk(0.85)], [0.17, dk(0.5)], [0.4, tint(0.2)], [0.65, tint(0.07)], [0.84, TC.bg]]) g0.addColorStop(q, c); g0.addColorStop(1, rgba(TC.bg, 0));
   ctx.globalAlpha = Math.min(1, Math.abs(k) * 4); ctx.beginPath(); ctx.arc(x, y, RR, 0, TAU); ctx.fillStyle = g0; ctx.fill(); ctx.globalAlpha = 1;   // 곧은 격자를 지우고 휘어진 격자로 바꿔 그린다
-  VX.add(); VX.glow(x, y, RR, col, (L ? 0.3 : 0.32) * Math.max(0, k)); VX.norm();
   const put = (gx, gy, first) => {                       // 바닥의 한 점이 구멍 쪽으로 당겨지고 비틀린 자리
     const dx = gx - x, dy = gy - y, z = (dx * dx + dy * dy) / (RR * RR), w = z < 1 ? (1 - z) * (1 - z) : 0, m = 1 - BHV.pull * k * w, a = BHV.tw * k * w * w, c = Math.cos(a) * m, s = Math.sin(a) * m, X = x + dx * c - dy * s, Y = y + dx * s + dy * c;
     if (first) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
@@ -10454,7 +10456,7 @@ function drawBhole(p) {
   const g1 = ctx.createRadialGradient(x, y, 0, x, y, RR), a1 = Math.min(1, Math.abs(k) * 1.4); g1.addColorStop(0, rgba(ink, 0.85 * a1)); g1.addColorStop(0.35, rgba(ink, 0.6 * a1)); g1.addColorStop(0.72, rgba(ink, 0.22 * a1)); g1.addColorStop(1, TC.grid);
   lines(false); ctx.lineWidth = 1.2; ctx.strokeStyle = g1; ctx.stroke();
   lines(true); ctx.setLineDash([6, 8]); ctx.lineWidth = 1.4; ctx.strokeStyle = TC.lane; ctx.stroke(); ctx.setLineDash([]);
-  const cr = BHV.cr * 3 * cs; if (cr > 1) { const g2 = ctx.createRadialGradient(x, y, 0, x, y, cr); g2.addColorStop(0, rgba(L ? '#0d2b22' : '#000000', 0.85)); g2.addColorStop(0.45, rgba(L ? '#0d2b22' : '#000000', L ? 0.42 : 0.6)); g2.addColorStop(1, rgba('#000000', 0)); ctx.beginPath(); ctx.arc(x, y, cr, 0, TAU); ctx.fillStyle = g2; ctx.fill(); }   // 꺼져 내린 바닥의 그늘
+
 }
 const BHA = [[0, 2.5, 3], [2.35, 1.9, 2.5], [4.1, 1.35, 2.1]];   // 도는 빛의 팔: 시작 각도, 감기는 길이, 끝의 반지름 (저마다 다르다)
 function drawBholeTop(p) {
@@ -10462,18 +10464,18 @@ function drawBholeTop(p) {
   if (p.t < 0.1 && !u.end) { u.end = 1; Snd.play('bhend'); }
   if (out > 0) { VX.add(); VX.wave(x, y, 10 + 44 * VX.ease(out, 2), col, 0.8 * (1 - out), 0.4 + 0.5 * out); VX.glow(x, y, 26 * (1 - out) + 6, col, 0.9 * (1 - out)); VX.norm(); }
   if (cr < 1.5) return;
-  ctx.lineCap = 'round';                                 // 빨려 드는 빛줄기: 휘어 감기며 안으로 갈수록 빠르다
-  for (let i = 0; i < 11; i++) {
+  ctx.lineCap = 'round'; ctx.lineWidth = 1.6;            // 빨려 드는 빛줄기: 휘어 감기며 안으로 갈수록 빠르다
+  for (let i = 0; i < 9; i++) {
     const ph = (t * (1.1 + 0.7 * hash(sd + i * 3.3)) + hash(sd + i * 1.9)) % 1, e = ph * ph, q = (z) => { const rr = cr * 1.2 + (p.r * 0.98 - cr * 1.2) * (1 - z), a = hash(sd + i * 5.3) * TAU + z * 2.7; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; }, z0 = Math.max(0, e - 0.1 - 0.1 * e), A = q(z0), B = q((z0 + e) / 2), D = q(e), al = Math.sin(Math.PI * ph) * cs;
     if (al < 0.05) continue;
-    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo(2 * B[0] - (A[0] + D[0]) / 2, 2 * B[1] - (A[1] + D[1]) / 2, D[0], D[1]); ctx.lineWidth = 1.9 - 0.7 * e; ctx.strokeStyle = rgba(ink, 0.7 * al); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo(2 * B[0] - (A[0] + D[0]) / 2, 2 * B[1] - (A[1] + D[1]) / 2, D[0], D[1]); ctx.strokeStyle = rgba(ink, 0.7 * al); ctx.stroke();
   }
   const rot = t * 5.2 + sd; VX.add();
   ctx.beginPath();                                       // 도는 빛의 팔 (특이점 무기 그림의 소용돌이와 같은 말투): 안쪽은 두툼하고 꼬리로 갈수록 가늘다
   for (const [a, ln, rr] of BHA) for (let i = 0; i <= 22; i++) { const s = i <= 11 ? i / 11 : (22 - i) / 11, th = rot + a - ln * s, r = cr * (1.02 + (rr - 1.02) * Math.pow(s, 0.85)) + (i <= 11 ? 1 : 0) * cr * 0.62 * Math.pow(1 - s, 0.8); if (i) ctx.lineTo(x + Math.cos(th) * r, y + Math.sin(th) * r); else ctx.moveTo(x + Math.cos(th) * r, y + Math.sin(th) * r); }
   ctx.fillStyle = rgba(col, L ? 0.72 : 0.62); ctx.fill(); VX.norm();
   ctx.beginPath(); ctx.arc(x, y, cr, 0, TAU); ctx.fillStyle = L ? '#0b1a15' : '#020605'; ctx.fill();
-  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = 0.5 + 0.5 * Math.cos(a - rot * 0.8); ctx.beginPath(); ctx.arc(x, y, cr, a, a + TAU / 14 + 0.03); ctx.lineWidth = 1.6 + 2 * b; ctx.strokeStyle = rgba(L ? VX.mix(col, 0.35) : '#ffffff', 0.55 + 0.45 * b); ctx.stroke(); }   // 테: 한쪽이 더 밝고 두껍다
+  const ra = rot * 0.8, o = cr * 0.05 + 0.6; ctx.beginPath(); ctx.arc(x, y, cr + 1.6, 0, TAU); ctx.arc(x - Math.cos(ra) * o, y - Math.sin(ra) * o, Math.max(0.5, cr - 1), 0, TAU, true); ctx.fillStyle = rgba(L ? VX.mix(col, 0.35) : '#ffffff', 0.92); ctx.fill();   // 테: 한쪽이 더 두껍다 (엇갈린 두 원 사이)
   ctx.lineCap = 'butt';
 }
 // 역장: 가운데에서 가장자리로 갈수록 옅어지는 막. 막 안에는 가장자리에서 가운데로 빨려 드는 빛줄기가 흐르고(자리와 길이가 저마다 다르다),
