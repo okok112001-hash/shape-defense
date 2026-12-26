@@ -3451,7 +3451,7 @@ function shellBlast(s) {
     if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;
     fx({ k: 'nuke', d: 1.5, x: s.tx, y: s.ty, r: R, s2: 0, c: st.color, tn: 1 }); snd('nuke');
   }
-  else fx({ k: 'crater', d: 1.0, x: s.tx, y: s.ty, r: R * 0.75, c: st.color });   // 잠깐 남는 탄흔
+  else { fx({ k: 'crater', d: 1.0, x: s.tx, y: s.ty, r: R * 0.75, c: st.color, bo: s.bo }); if (s.bo) snd('erupt'); }   // 잠깐 남는 탄흔 (bo: 지연 신관은 화면이 솟구치는 땅으로 그린다)
   bigFrom(null);
   if (st.ck) crackGo(s);   // 균열탄 (T33i)
   for (let k = 0; k < st.shrap; k++) {
@@ -3483,10 +3483,10 @@ function dudTick(p, dt) {
 function nukeBlast(s, R, n0) {
   const st = s.st;
   if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].nk = 1;
-  snd('nuke');
+  snd(s.cm >= 0.5 ? 'nukex' : 'nuke');
   if (st.dud) dudFire(st.w, s.tx, s.ty);
-  fx({ k: 'nuke', d: 3.2, x: s.tx, y: s.ty, r: R, s2: st.nShock ? R * 2 : 0, c: st.color });
-  fx({ k: 'quake', d: 0.3 });
+  fx({ k: 'nuke', d: 3.2, x: s.tx, y: s.ty, r: R, s2: st.nShock ? R * 2 : 0, c: st.color, cm: s.cm || 0 });   // cm: 임계 질량이 쌓인 정도 (그림)
+  fx({ k: 'quake', d: 0.3 + 0.4 * (s.cm || 0), a: 1 + 1.2 * (s.cm || 0) });
   if (st.fo) S.pools.push({ kind: 'fall', x: s.tx, y: s.ty, r: R * MT.foR, dps: st.dmg * st.fo, t: MT.foT, T: MT.foT, big: 1, st, c: st.color, sd: rnd() });   // 낙진 (T33i)
   if (!st.nShock) return;
   const list = [];                            // 충격파: 폭발 범위 밖, 2배 안의 적 (최대 타격 수까지)
@@ -3558,10 +3558,11 @@ function crackAdd(s, br, o) {
 //   가른 자리는 균열과 같은 것이라 이어진 금이 듣는다 (여진은 터진 자리의 균열만). p.bore: 터질 포탄
 function boreGo(s) {
   const st = s.st, cx = (Math.max(0, Math.min(LANES - 1, Math.floor(s.tx / LW))) + 0.5) * LW, n = Math.floor((s.ty - Math.max(24, s.ty - MT.dlL)) / CK_SEG), o = [1, s.tx, s.ty, 0];
-  const end = Object.assign({}, s, { dmg: s.dmg * MT.dlM, R: st.blast * MT.dlR });
+  const end = Object.assign({}, s, { dmg: s.dmg * MT.dlM, R: st.blast * MT.dlR, bo: 1 });
   if (n < 1) { shellBlast(end); return; }     // 전장 맨 위: 갈 곳이 없으면 바로 터진다
   for (let i = 1; i <= n; i++) o.push(s.tx + (cx - s.tx) * Math.min(1, i * CK_SEG / 90) + (rnd() - 0.5) * 6, s.ty - i * CK_SEG, i * CK_SEG);
   end.tx = o[o.length - 3]; end.ty = o[o.length - 2];
+  snd('dig');
   crackAdd(s, [o], { v: MT.dlV, hw: MT.dlW, hd: s.dmg * MT.dlG, aw: -1, bore: end });
 }
 function boreEnd(p) {                              // 여기서 터질 때인가
@@ -3590,7 +3591,7 @@ function crackLink(p) {
   for (let i = 0, n = S.enemies.length; i < n; i++) { const e = S.enemies[i]; if (!e.dead && e.y + e.r > 0 && G.some((q) => crackIn(q, e, q.D + 1))) list.push(e); }
   for (const q of G) { q.le = q.leT = 0.55; q.leN = (q.leN || 0) + 1; }
   if (list.length) { if (st.cap < CAP_NONE) capPick(list, st.cap * MT.lkN); const g = grpM(st, list.length); for (const e of list.slice()) hit(e, p.dmg * st.lk * g, st, true); }
-  snd('boom');
+  snd('ckjoin');
 }
 function crackIn(p, e, dm) {                       // 적이 지금까지 뻗은 금(거리 dm 까지)에 닿는가
   const r = (p.hw || MT.ckW) + e.r * 0.5, r2 = r * r;
@@ -3718,7 +3719,8 @@ function hangStep(w) {
     for (let i = a.length - 1; i >= 0; i--) {
       const q = a[i], y = H - q.d;
       if (S.t - q.t < BL.hgF || !within(e.x - q.x, e.y - y, e.r + 6)) continue;
-      a.splice(i, 1); hangFire(q, Math.atan2(e.x - q.x, y - e.y), st || (st = stats(w)), 90, { sp: 700 });
+      const an = Math.atan2(e.x - q.x, y - e.y); a.splice(i, 1); hangFire(q, an, st || (st = stats(w)), 90, { sp: 700 });
+      fx({ k: 'hgh', d: 0.3, x: q.x, y, a: an, c: st.color }); snd('hgpop');   // 화면: 닿아 깨지는 순간 (바로 맞아 탄은 보이지 않는다)
     }
   }
 }
@@ -3744,7 +3746,7 @@ function rainGo(w, slot, st) {
     const q = a[i], x = q ? q.x : (slot + 0.5) * LW + (rnd() - 0.5) * 16, y = q ? H - q.d : H - 12, e = E[j]; need -= D;
     bullet(x, y, Math.atan2(e.x - x, y - e.y), D, st, 2 * H, { hgb: 1, hm: e, wt: i * 0.018, sp: 950, rn: 1 });
   }
-  snd('spray');
+  snd('bltrain');
 }
 // 노린 적이 쓰러진 탄우의 탄: 기지에 가장 가까운 다음 적
 function rainNext(b) { let t = null; for (const e of S.enemies) if (!e.dead && !e.cr && e.y + e.r > 0 && (!t || e.y > t.y) && b.hit.indexOf(e) < 0) t = e; return t; }
@@ -4932,7 +4934,7 @@ function parryGo(w, slot, st) {
   hide(p, 'hs', new Set());
   S.pools.push(p);
   fx({ k: 'pygo', d: 0.4, x: p.x, y: H, r: st.radius, c: st.color });
-  snd('pulse');
+  snd('pygo');
 }
 // 고리가 이번 틱에 지난 띠 [a, p.r] 안의 적 (멈춰 있으면 막에 닿은 적)을 한 번씩. 고리 하나에 최대 타격 수 x BIG_CAP (닿는 차례)
 function ripTick(p, dt) {
@@ -4941,7 +4943,7 @@ function ripTick(p, dt) {
   else {
     p.r += PL.pyV * dt;
     if (p.rs && p.r >= p.rs) {               // 전장 가운데에 멈춤 (앞선 막)
-      p.r = p.rs; p.rs = 0; p.hd = p.hdT = st.fw;
+      p.r = p.rs; p.rs = 0; p.hd = p.hdT = st.fw; snd('fwall');
       for (const q of S.pools) if (q !== p && q.kind === 'rip' && q.wk === p.wk && q.hd > 0) q.hd = 0;
     }
   }
@@ -4968,7 +4970,7 @@ function backTick(p, dt) {
     const L = [];
     for (const e of S.enemies) if (!e.dead && e.y + e.r > 0 && within(e.x - p.x, e.y - p.y, p.R + e.r * 0.5)) L.push(e);
     capWell(L, st, p.x);
-    hide(p, 'L', L); hide(p, 'hs', new Set()); p.dmg = st.dmg * st.rb * pulseFoc(L.length) * grpM(st, L.length);
+    snd('rback'); hide(p, 'L', L); hide(p, 'hs', new Set()); p.dmg = st.dmg * st.rb * pulseFoc(L.length) * grpM(st, L.length);
   }
   p.r = Math.max(0, p.r - p.R / PL.rbT * dt);
   for (const e of p.L) {
@@ -4997,7 +4999,7 @@ function bholeGo(w, st, wx) {
   if (!B) return false;
   let x = 0, y = 0, n = 0; for (const o of L) if (within(o.x - B.x, o.y - B.y, R)) { x += o.x; y += o.y; n++; }
   S.pools.push({ kind: 'bhl', wk: w, x: Math.max(20, Math.min(W - 20, x / n)), y: Math.max(16, y / n - PL.bhU), r: R, t: st.bh, d: st.bh, st, c: st.color, sd: rnd() });
-  snd('pulse');
+  snd('bhole');
   return true;
 }
 // 끌어 모으기는 붕괴와 같은 규칙: 남은 거리의 일정 비율씩, 보스는 절반, 보급 상자는 그대로, 위로 끄는 몫은 밀치기처럼 누적 제어 내성을 받는다
@@ -5477,6 +5479,7 @@ function shoveOn(b, e) {
   const st = b.st, L = b.car || (b.car = []), n = L.length, a = n * 2.4, q = n ? SG.shR * Math.sqrt(Math.min(1, n / 7)) : 0, ox = Math.cos(a) * q, oy = Math.sin(a) * q;
   const d = e.y - (H - st.range * H * st.shv) - oy; if (d <= 0) return false;
   const f = e.shvT == null ? 1 : 1 - Math.exp(-(S.t - e.shvT) / SG.shT);
+  if (!n) snd('shove');
   e.shvT = S.t; L.push({ e, y0: e.y, left: Math.max(b.kn * bcc(e) * chRes() * ccMul(e), d * f * bcc(e) * chRes() * ccMul(e)), ox, oy });
   return true;
 }
@@ -5491,10 +5494,12 @@ function shoveStep(b, dt) {
     if (end || c.left <= 1e-6) { c.x = 1; off.push(c); }
   }
   if (!off.length) return;
+  const i0 = S.fx.length; let sk = 0;
   b.car = b.car.filter((c) => !c.x);
-  if (end) fx({ k: 'shvx', d: 0.4, x: b.x, y: yT, n: off.length, c: st.color, sd: rnd() });   // 덩어리로 놓이는 순간
+  if (end) { fx({ k: 'shvx', d: 0.5, x: b.x, y: yT, n: off.length, c: st.color, sd: rnd() }); snd('shvend'); }   // 덩어리로 놓이는 순간
   if (st.clash) for (const c of off) clashGo(c.e, c.y0, st);
   for (const c of off) hit(c.e, st.dmg * st.shvD, st, true);   // 놓일 때 부딪히는 피해 (끝까지 못 가고 떨어진 적도)
+  for (let i = i0; i < S.fx.length; i++) if (S.fx[i].k === 'spark' && sk++ > 1) S.fx[i].off = 1;   // 화면용: 한곳에 겹쳐 덤불처럼 보이는 피격 불꽃은 둘만
 }
 // 걷어차기 (T82): st.kkCd 초마다, 이 무기의 사거리 안에서 기지에 닿기 직전의 적 하나를 위로 걷어찬다. 밀치기로 친다 (보스 절반, 누적 제어 내성. 내성이 커서 안 밀릴 적은 고르지 않음)
 //   날아가며 닿은 적마다 (최대 타격 수까지) 둘 다 공격력 x SG.kk. 처음 SG.csN 번은 연쇄 충돌의 피해도. S.kkL: 날아가는 적 (저장 안 함), e.kkM: 그 적의 것
@@ -5511,7 +5516,7 @@ function kickGo(w, slot, st) {
   const m = { e: t, w, st, ux: Math.sin(ba), uy: -Math.cos(ba), left: d, d0: d, hit: [t], n: 0 };
   if (!S.kkL) hide(S, 'kkL', []);
   S.kkL.push(m); hide(t, 'kkM', m); if (t.agRot == null) hide(t, 'agRot', 0);
-  fx({ k: 'kick', d: 0.34, x: t.x, y: t.y + t.r * 0.6, r: t.r, a: ba, c: st.color, sd: rnd() }); snd('kick');
+  fx({ k: 'kick', d: 0.5, x: t.x, y: t.y + t.r * 0.6, r: t.r, a: ba, c: st.color, sd: rnd(), sl: slot }); snd('kick');
   return true;
 }
 function kickStep(dt) {
@@ -5548,7 +5553,9 @@ function wreckGo(e, st) {
   let n = 0; for (const m of S.mines) if (m.wk === w && m.wr) n++;
   if (n >= SG.wrX) return;
   w.wrK = 0;
-  S.mines.push({ x: Math.max(12, Math.min(W - 12, e.x)), y: Math.max(20, Math.min(H - 12, e.y)), t: 12, tr: 16, R: 60 * (1 + st.areaPct), dmg: st.dmg * st.mine, st, wk: w, mini: 0, ph: rnd() * 6, cl: st.clay ? 1 : 0, wr: 1, ox: e.x, oy: e.y });
+  S.mines.push({ x: Math.max(12, Math.min(W - 12, e.x)), y: Math.max(20, Math.min(H - 12, e.y)), t: 12, tr: 16, R: 60 * (1 + st.areaPct), dmg: st.dmg * st.mine, st, wk: w, mini: 0, ph: rnd() * 6, cl: st.clay ? 1 : 0, wr: 1, ox: e.x, oy: e.y,
+    ty: e.type, by: e.by, er: e.r });   // ty·by·er: 쓰러진 적의 모양과 크기 (화면용)
+  snd('wreck');
 }
 // 점착탄: 적에 파편 n 개. PF_N 개(묵은 파편은 BL.odN 개)가 되면 터진다 (파편의 주인 능력치는 마지막으로 박은 무기). 망령 블록과 이어진 무기의 파편은 늘지도 터지지도 않는다
 let pfDep = 0, pfDl = 0;   // pfDl: 화면의 터짐 늦춤 (파편이 날아가는 동안)
@@ -5566,7 +5573,8 @@ function pfBoom(e, m, ch) {
   const n = Math.min(e.pf, pfMax(st)), keep = ch && st.pfOld, dead = e.dead, A = st.dmg * st.pf * pfPow(st, n) * m, x = e.x, y = e.y;
   if (!keep) e.pf = 0;
   if (ghW(st)) return;
-  fx({ k: 'pfb', d: 0.24 + pfDl + pfDep * 0.07, dl: pfDl + pfDep * 0.07, x, y, r: dead ? PF_SR : 18 + 4 * Math.min(n, 9), n, c: st.color, lt: 1, od: dead ? 1 : 0 });   // 유폭은 차례로 조금씩 늦게 (화면)
+  fx({ k: 'pfb', d: (st.pfOld ? 0.5 : 0.32) + pfDl + pfDep * 0.07, dl: pfDl + pfDep * 0.07, x, y, er: e.r, n, c: st.color, old: st.pfOld ? 1 : 0, ch: ch ? 1 : 0, od: dead ? 1 : 0 });   // 유폭은 차례로 조금씩 늦게. er 몸 크기, ch 유폭으로 함께 터짐 (화면)
+  if (!ch) snd(st.pfOld ? 'pfold' : 'pfpop');
   if (!dead) hit(e, A, st, true);
   if (keep || pfDep >= 4) return;
   pfDep++;
@@ -5592,7 +5600,7 @@ function pfNear(e, x, y, R, n) {
 function backBlast(e, x, y, d, st) {
   const cx = (Math.max(0, Math.min(LANES - 1, Math.floor(x / LW))) + 0.5) * LW, L = [];
   for (let i = 0, k = S.enemies.length; i < k; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && o.y + o.r > 0 && o.y < y && y - o.y <= BL.bkL + o.r && Math.abs(o.x - cx) <= LW * 0.5) L.push(o); }
-  fx({ k: 'pfbk', d: 0.32 + pfDl, dl: pfDl, x, y, l: BL.bkL, c: st.color });
+  fx({ k: 'pfbk', d: 0.42 + pfDl, dl: pfDl, x, y, l: BL.bkL, er: e.r, c: st.color }); snd('backbl');
   capPick(L, BL.bkN);
   for (const o of L) hit(o, d, st, true);
 }
@@ -5962,6 +5970,7 @@ function mineBlast(m) {
     if (S.fx[n0] && S.fx[n0].k === 'boom') S.fx[n0].mine = m.mini ? 2 : 1;   // 화면용 표시: 지뢰 폭발
     inR = (o) => within(o.x - m.x, o.y - m.y, m.R + o.r * 0.5);
   }
+  if (m.wr) fx({ k: 'wrx', d: 0.55, x: m.x, y: m.y, ty: m.ty, by: m.by, r: m.er, sd: m.ph });   // 화면용: 잔해가 흩어짐
   if (!st.mineChain) return;
   if (!ghW(st)) for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && inR(o)) knockE(o, 20 * bcc(o) * chRes()); }
   if (m.mini || S.mines.length >= 60) return;
@@ -7250,7 +7259,7 @@ function testIdle() { return testOn() && !S.pendingAug && !S.pendingPact && !S.f
 function testWeapons() { const a = []; if (testOn()) for (let k = 0; k < S.slots.length; k++) if (S.slots[k]) a.push(k); return a; }
 function nextBossTest() { if (!S.prep) S.nextBoss = (CFG.waves ? S.wt : S.t) + bossInterval(); }   // 부른 보스 다음 정기 보스는 한 주기 뒤
 function testTop(w) { w.lv = w.hi = w.evo ? CFG.maxLv : CFG.evoLv; dirty(w); if (w.lv > S.maxLv) S.maxLv = w.lv; }   // hi 를 맞춰 건너뛴 증강은 다시 받지 못한다
-const test = { pfAdd,
+const test = { pfAdd, wreck: wreckGo,
   crackAdd,                                  // 균열 하나를 정한 모양으로 (T82e)
   KEYS: CHEAT_KEYS,
   // 테스트 게임 시작. flags: { gold, succ, god, melt }
