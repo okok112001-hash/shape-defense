@@ -7946,27 +7946,35 @@ function drawShards(e) {
     if (!pass) { ctx.stroke(); ctx.fillStyle = body; ctx.fill(); } else if (hot > 0.05) { ctx.fillStyle = tip; ctx.fill(); }
   }
 }
+// 삭은 구멍: 한쪽 아래에 붙어 있는 크고 작은 셋 (떨어뜨려 놓으면 눈과 입, 곧 얼굴로 보인다). 세모·마름모는 몸이 좁아 가운데로 모은다
+function corrPits(e, u, k, col) {
+  const m = Math.round(k * 3), r = e.r, sg = u.sd < 0.5 ? -1 : 1, z = e.type === 'runner' || e.type === 'swarm' ? 0.5 : 1; ctx.beginPath();
+  for (let i = 0; i < m; i++) blobTo(e.x + sg * r * z * [0.36, 0.5, 0.14][i], e.y + r * z * [0.1, 0.5, 0.42][i], r * (z < 1 ? 0.75 : 1) * [0.25, 0.16, 0.1][i], (u.sd * 7 + i * 0.31) % 1, 6, 0.2);
+  ctx.fillStyle = VX.light ? '#223008' : '#0a1206'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = VX.light ? VX.mix(col, 0.3) : rgba(col, 0.9); ctx.stroke();
+}
 function drawCorr(e) {
   if (!(e.cor > 0) && !(e.cvis > 0)) return false;   // 부식이 없는 적 (대부분): 바로 끝
   const n5 = (e.cor || 0) / C.CORR_MAX, tgt = Math.min(1, n5), dp = Math.max(0, n5 - 1) / 0.6;   // dp: 5겹을 넘은 깊이 0~1 (강한 산, T82k)
   e.cvis = e.cvis == null ? tgt : e.cvis + (tgt - e.cvis) * Math.min(1, (VX.dt || 0.016) * 4);   // 화면용: 보이는 높이가 천천히 따라간다
   if (e.cvis < 0.02 && !(e.cor > 0)) { e.cvis = 0; return false; }
   const L = VX.light, col = L ? LIGHT_WC.acid : C.WEAPONS.acid.color, t = VX.t, u = VX.ui(e), sd = u.sd * 40, r = e.r, lv = e.cvis;
-  const sy = e.y + r - 1.72 * r * lv, x0 = e.x - r - 3, x1 = e.x + r + 3, amp = r * (0.05 + 0.05 * lv), WY = CORR_WY, dx6 = (x1 - x0) / 6;   // 넘치기(corrCap) 앞까지는 위쪽 빈자리가 뚜렷하게 남는다
-  for (let i = 0; i <= 6; i++) WY[i] = sy + Math.sin(t * (2.2 + hash(sd + i) * 1.6) + sd + i * 1.7) * amp * (0.5 + hash(sd + i * 2.3));
-  const surf = (dy) => { ctx.lineTo(x0, WY[0] + dy); for (let i = 1; i < 6; i++) ctx.quadraticCurveTo(x0 + dx6 * i, WY[i] + dy, x0 + dx6 * (i + (i < 5 ? 0.5 : 1)), (i < 5 ? (WY[i] + WY[i + 1]) / 2 : WY[6]) + dy); };   // 부드러운 수면
-  ctx.save(); enemyPath(e); ctx.clip();
-  ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3); surf(0); ctx.lineTo(x1, e.y + r + 3); ctx.closePath();
-  ctx.fillStyle = rgba(col, (L ? 0.3 : 0.26) + 0.3 * lv); ctx.fill();
-  if (!(u.ov > 0.5)) { ctx.beginPath(); ctx.moveTo(x0, WY[0]); surf(0); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(L ? VX.mix(col, 0.35) : VX.mix(col, 0.45), 0.85); ctx.stroke(); }   // 수면: 밝은 가는 선 (넘친 뒤에는 덮여 안 보임)
   u.dp = u.dp == null ? dp : u.dp + (dp - u.dp) * Math.min(1, (VX.dt || 0.016) * 4);
-  if (u.dp > 0.02) {                         // 깊은 부식: 아래에서 짙은 산이 한 층 더 차오르고, 삭은 구멍이 겹마다 하나씩 뚫린다
-    const k = Math.min(1, u.dp), y2 = e.y + r - 1.7 * r * k, dk = L ? VX.mix(col, -0.5) : VX.mix(col, -0.55);
-    ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3); for (let i = 0; i <= 6; i++) ctx.lineTo(x0 + dx6 * i, y2 + Math.sin(t * 2.6 + sd + i * 2.1) * amp * 0.6); ctx.lineTo(x1, e.y + r + 3); ctx.closePath(); ctx.fillStyle = rgba(dk, 0.62); ctx.fill();
-    const m = Math.round(k * 3), sg = u.sd < 0.5 ? -1 : 1; ctx.beginPath(); for (let i = 0; i < m; i++) { const q = r * [0.25, 0.16, 0.1][i]; blobTo(e.x + sg * r * [0.36, 0.5, 0.14][i], e.y + r * [0.1, 0.5, 0.42][i], q, (u.sd * 7 + i * 0.31) % 1, 6, 0.2); }
-    ctx.fillStyle = L ? '#223008' : '#0a1206'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = L ? VX.mix(col, 0.3) : rgba(col, 0.9); ctx.stroke();   // 붙어 있는 크고 작은 구멍 (떨어뜨려 놓으면 얼굴로 보인다)
+  const kd = Math.min(1, u.dp), dk = VX.mix(col, L ? -0.5 : -0.55), fa = (L ? 0.3 : 0.26) + 0.3 * lv;
+  if (u.ov >= 1 && lv > 0.96 && (kd < 0.02 || kd > 0.97)) {   // 다 차서 넘친 뒤 (가장 흔하고 오래 가는 모습): 위쪽은 넘친 산이 덮으므로 몸 전체를 그냥 칠한다 (자르기가 비싸다)
+    enemyPath(e); ctx.fillStyle = rgba(col, fa); ctx.fill(); if (kd > 0.97) { ctx.fillStyle = rgba(dk, 0.62); ctx.fill(); corrPits(e, u, kd, col); }
+  } else {
+    const sy = e.y + r - 1.72 * r * lv, x0 = e.x - r - 3, x1 = e.x + r + 3, amp = r * (0.05 + 0.05 * lv), WY = CORR_WY, dx6 = (x1 - x0) / 6;   // 넘치기(corrCap) 앞까지는 위쪽 빈자리가 뚜렷하게 남는다
+    for (let i = 0; i <= 6; i++) WY[i] = sy + Math.sin(t * (2.2 + hash(sd + i) * 1.6) + sd + i * 1.7) * amp * (0.5 + hash(sd + i * 2.3));
+    const surf = () => { for (let i = 1; i < 6; i++) ctx.quadraticCurveTo(x0 + dx6 * i, WY[i], x0 + dx6 * (i + (i < 5 ? 0.5 : 1)), i < 5 ? (WY[i] + WY[i + 1]) / 2 : WY[6]); };   // 부드러운 수면
+    ctx.save(); enemyPath(e); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3); ctx.lineTo(x0, WY[0]); surf(); ctx.lineTo(x1, e.y + r + 3); ctx.closePath(); ctx.fillStyle = rgba(col, fa); ctx.fill();
+    if (!(u.ov > 0.5)) { ctx.beginPath(); ctx.moveTo(x0, WY[0]); surf(); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(L ? VX.mix(col, 0.35) : VX.mix(col, 0.45), 0.85); ctx.stroke(); }   // 수면: 밝은 가는 선 (넘친 뒤에는 덮여 안 보임)
+    if (kd > 0.02) {                         // 깊은 부식: 아래에서 짙은 산이 한 층 더 차오르고, 삭은 구멍이 겹마다 하나씩 뚫린다
+      const y2 = e.y + r - 1.7 * r * kd; ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3); for (let i = 0; i <= 6; i++) ctx.lineTo(x0 + dx6 * i, y2 + Math.sin(t * 2.6 + sd + i * 2.1) * amp * 0.6); ctx.lineTo(x1, e.y + r + 3); ctx.closePath(); ctx.fillStyle = rgba(dk, 0.62); ctx.fill();
+      corrPits(e, u, kd, col);
+    }
+    ctx.restore();
   }
-  ctx.restore();
   // 늘어지다 떨어지는 방울 (겹수만큼)
   const n = Math.max(1, Math.round(lv * C.CORR_MAX)), sp = e.type === 'runner' || e.type === 'swarm' ? 0.35 : 1.25, w0 = Math.min(2.4, 1 + 0.06 * r), rd = Math.min(r, 22);   // 큰 적(보스)도 방울 크기는 비슷하게
   ctx.beginPath();
@@ -7996,6 +8004,29 @@ function capRun(g, x0, x1, yb, r, k, sd, n, one) {   // one: 한 줄기만 길�
     g.bezierCurveTo(cx - fw * 0.6, yb + l + fw, cx - fw, yb + l + fw * 0.4, cx - fw, yb + l * 0.4); g.quadraticCurveTo(cx - fw, up, xl, yb);
   }
 }
+// 흔한 적 넷의 넘친 산 하나를 그린다. 다 흘러내린 뒤의 모습은 종류·크기·모양 여섯 가지로 한 번만 그려 두고 붙인다 (corrCap. 무리가 모두 부식되면 매 프레임 그리는 값이 전장의 1/3 이었음)
+function capDraw(e, x, y, r, sd, sp, k, c, dk) {
+  const b = CAP_D[e.type]; ctx.lineJoin = 'round';
+  const q = 2.1; let P;                       // 몸 윗부분의 윤곽 (왼쪽 → 오른쪽), 테두리 바깥으로 q 만큼
+  if (e.type === 'basic') { const w = r * 0.85 + q, h = -r * 0.85 - q; P = [[-w, h + q + b * r], [-w, h], [w, h], [w, h + q + b * r]]; }
+  else if (e.type === 'runner') { const w = r * 0.9 + q * 1.7, h = -r * 0.8 - q, d = b * r + q; P = [[-w + d * 0.5, h + d], [-w, h], [w, h], [w - d * 0.5, h + d]]; }
+  else if (e.type === 'swarm') { const h = -r - q * 1.4, d = b * r + q; P = [[-d, h + d], [0, h], [d, h + d]]; }
+  else { const w = r * 0.5 + q * 0.6, h = -r * 0.866 - q, d = b * r + q; P = [[-w - d * 0.577, h + d], [-w, h], [w, h], [w + d * 0.577, h + d]]; }
+  const m = P.length - 1, A = P[0], Z = P[m], cr = Math.min(3.5, r * 0.2); ctx.beginPath(); ctx.moveTo(x + A[0] * sp, y + A[1]);
+  for (let i = 1; i < m; i++) ctx.arcTo(x + P[i][0] * sp, y + P[i][1], x + P[i + 1][0] * sp, y + P[i + 1][1], cr);
+  ctx.lineTo(x + Z[0] * sp, y + Z[1]); capRun(ctx, x + A[0] * sp, x + Z[0] * sp, y + A[1], r, k, sd, r < 13 ? 2 : r < 24 ? 3 : 4, e.type === 'runner' ? 1 : null); ctx.closePath();
+  ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = dk; ctx.stroke();
+  ctx.beginPath(); const hw = (e.type === 'swarm' ? 0.2 : e.type === 'heavy' ? 0.42 : 0.62) * r, hy = y + P[1][1] + (e.type === 'swarm' ? 6 : 3.4); ctx.moveTo(x - hw * sp, hy); ctx.lineTo(x - hw * 0.25 * sp, hy);
+  ctx.lineWidth = r > 40 ? 3 : 1.8; ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255,255,255,${VX.light ? 0.8 : 0.65})`; ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+}
+const CAPS = {}; let capsN = 0;
+function capSpr(e, r, v, c, dk) {
+  const z = dpr * sc, key = e.type + r + v + c + z; let o = CAPS[key]; if (o) return o; if (capsN > 160) { for (const n in CAPS) delete CAPS[n]; capsN = 0; } capsN++;
+  const W = r * 1.1 + 7, T = r + 8, H = r * 2 + 10, cv2 = document.createElement('canvas'), old = ctx; cv2.width = Math.ceil(W * 2 * z); cv2.height = Math.ceil(H * z);
+  ctx = cv2.getContext('2d'); try { ctx.setTransform(z, 0, 0, z, W * z, T * z); capDraw(e, 0, 0, r, v * 7.3 + 1, 1, 1, c, dk); } finally { ctx = old; }
+  o = CAPS[key] = { i: cv2, W, T, w: cv2.width / z, h: cv2.height / z }; if (window.createImageBitmap) createImageBitmap(cv2).then((b) => { o.i = b; }, () => {});   // VX.bake 와 같은 까닭: canvas 를 그대로 붙이면 부를 때마다 복사해 느리다
+  return o;
+}
 function corrCap(e) {
   const on = e.cor >= C.CORR_MAX; if (!on && !(e.cor > 0) && !(e.cvis > 0)) return;
   const u = VX.ui(e), rm = RM.matches; if (!on && !(u.ov > 0)) return;
@@ -8004,18 +8035,11 @@ function corrCap(e) {
   if (on && !(v0 > 0) && !rm) for (let i = 0; i < 4; i++) VX.spark(x + (Math.random() - 0.5) * r, y - r * 0.9, (i - 1.5) * 42 + (Math.random() - 0.5) * 24, -70 - 50 * Math.random(), 0.4, 1.7 + Math.random(), c, 420, 0, 0);   // 넘치는 순간 위로 튀는 방울
   const sp = on ? 0.3 + 0.7 * VX.ease(o / 0.45, 2) : 1, k = on ? VX.ease((o - 0.18) / 0.82, 2) * (1 + 0.3 * Math.sin(Math.PI * Math.min(1, o * 1.05))) : o;   // sp: 가운데에서 양옆으로 번짐, k: 흘러내린 길이
   ctx.globalAlpha = on ? 1 : Math.min(1, o * 1.6); ctx.lineJoin = 'round';
-  if (b) {
-    const q = 2.1; let P;                       // 몸 윗부분의 윤곽 (왼쪽 → 오른쪽), 테두리 바깥으로 q 만큼
-    if (e.type === 'basic') { const w = r * 0.85 + q, h = -r * 0.85 - q; P = [[-w, h + q + b * r], [-w, h], [w, h], [w, h + q + b * r]]; }
-    else if (e.type === 'runner') { const w = r * 0.9 + q * 1.7, h = -r * 0.8 - q, d = b * r + q; P = [[-w + d * 0.5, h + d], [-w, h], [w, h], [w - d * 0.5, h + d]]; }
-    else if (e.type === 'swarm') { const h = -r - q * 1.4, d = b * r + q; P = [[-d, h + d], [0, h], [d, h + d]]; }
-    else { const w = r * 0.5 + q * 0.6, h = -r * 0.866 - q, d = b * r + q; P = [[-w - d * 0.577, h + d], [-w, h], [w, h], [w + d * 0.577, h + d]]; }
-    const m = P.length - 1, A = P[0], Z = P[m], cr = Math.min(3.5, r * 0.2); ctx.beginPath(); ctx.moveTo(x + A[0] * sp, y + A[1]);
-    for (let i = 1; i < m; i++) ctx.arcTo(x + P[i][0] * sp, y + P[i][1], x + P[i + 1][0] * sp, y + P[i + 1][1], cr);
-    ctx.lineTo(x + Z[0] * sp, y + Z[1]); capRun(ctx, x + A[0] * sp, x + Z[0] * sp, y + A[1], r, k, sd, r < 13 ? 2 : r < 24 ? 3 : 4, e.type === 'runner' ? 1 : null); ctx.closePath();
-    ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = dk; ctx.stroke();
-    ctx.beginPath(); const hw = (e.type === 'swarm' ? 0.2 : e.type === 'heavy' ? 0.42 : 0.62) * r, hy = y + P[1][1] + (e.type === 'swarm' ? 6 : 3.4); ctx.moveTo(x - hw * sp, hy); ctx.lineTo(x - hw * 0.25 * sp, hy);
-  } else {
+  if (b && o >= 1) {                          // 다 흘러내림: 그려 둔 것을 붙이고, 살짝 늘었다 줄게만 한다
+    const S = capSpr(e, e.r, Math.floor(u.sd * 6), c, dk), f = r / e.r; ctx.lineJoin = 'miter'; ctx.drawImage(S.i, x - S.W * f, y - S.T * f, S.w * f, S.h * f * (1 + 0.022 * Math.sin(VX.t * 1.7 + sd))); return;
+  }
+  if (b) { capDraw(e, x, y, r, (Math.floor(u.sd * 6)) * 7.3 + 1, sp, k, c, dk); ctx.globalAlpha = 1; return; }
+  {
     const R = new Path2D(), F = new Path2D(), x0 = x - r * 0.92, x1 = x + r * 0.92, yb = y - r * 0.5, n = 5, w = r * 1.25 + 9;
     R.moveTo(x0, yb); R.lineTo(x - w, yb - 3); R.lineTo(x - w, y - r * 1.5 - 9); R.lineTo(x + w, y - r * 1.5 - 9); R.lineTo(x + w, yb - 3); R.lineTo(x1, yb); capRun(R, x0, x1, yb, Math.min(r, 60) * 0.85, k, sd, n); R.closePath(); F.moveTo(x1, yb); capRun(F, x0, x1, yb, Math.min(r, 60) * 0.85, k, sd, n);
     ctx.save(); ctx.clip(R); ctx.lineWidth = 9; ctx.strokeStyle = dk; ctx.stroke(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
@@ -9162,10 +9186,10 @@ function drawAcidNoz(w, x, H) {
 function drawAcidDrop(s, x, y) {
   const [c, dk] = acCol(), k = s.st.evo ? 1.2 : 1, T = s.p * s.dur, at = (p) => [s.x0 + (s.tx - s.x0) * p, s.y0 + (s.ty - s.y0) * p - Math.sin(p * Math.PI) * 52];
   const q = at(Math.max(0, s.p - 0.03)), n = at(s.p + 0.01), a = Math.atan2(n[1] - q[1], n[0] - q[0]), sf = Math.abs(Math.cos(Math.PI * s.p)), wob = RM.matches ? 0 : 0.07 * Math.sin(T * 42 + s.x0), r = 6.4 * k, rw = r * (1 - 0.1 * sf + wob), l = r * (1.35 + 0.75 * sf - wob), ca = Math.cos(a), sa = Math.sin(a);
-  const mx = s.x0, my = s.y0 - 9, base = s.y0 > C.H - 20 && !RM.matches;
+  const mx = s.x0, my = s.y0 - 9, base = s.y0 > C.H - 20 && !RM.matches, Tb = Math.min(0.1, s.dur * 95 / (Math.hypot(s.tx - s.x0, s.ty - s.y0) + 120));   // Tb: 가닥이 끊기는 때 (멀리 빨리 날아가도 길게 늘어지지 않게)
   ctx.beginPath();
-  if (base && T < 0.1) gooTo(mx, my, x - ca * l * 0.6, y - sa * l * 0.6, 4.6 * k, 3.6 * k, 0.5 + 2.6 * (1 - T / 0.1));                       // 포구에서 늘어지는 가닥
-  else if (base && T < 0.2) { const v = 1 - (T - 0.1) / 0.1, tx = mx + (x - mx) * 0.3 * v, ty = my - 30 * v * v; gooTo(mx, my, tx, ty, 4.4 * k * v, 0.5, 1.2 * v); ctx.moveTo(tx + 1.8 * v, ty); ctx.arc(tx, ty, 1.8 * v + 0.1, 0, TAU); }   // 끊겨 포구로 되돌아가는 끝
+  if (base && T < Tb) gooTo(mx, my, x - ca * l * 0.6, y - sa * l * 0.6, 4.6 * k, 3.6 * k, 0.5 + 2.6 * (1 - T / Tb));                       // 포구에서 늘어지는 가닥
+  else if (base && T < Tb + 0.1) { const v = 1 - (T - Tb) / 0.1, tx = mx + (x - mx) * 0.3 * v, ty = my - 30 * v * v; gooTo(mx, my, tx, ty, 4.4 * k * v, 0.5, 1.2 * v); ctx.moveTo(tx + 1.8 * v, ty); ctx.arc(tx, ty, 1.8 * v + 0.1, 0, TAU); }   // 끊겨 포구로 되돌아가는 끝
   for (const [d, z, j] of [[0.055, 2.7, 1.2], [0.105, 1.9, -1.6], [0.17, 1.2, 1]]) if (s.p > d + 0.12) { const g = at(s.p - d), jx = -sa * j * k, jy = ca * j * k; ctx.moveTo(g[0] + jx + z * k, g[1] + jy); ctx.arc(g[0] + jx, g[1] + jy, z * k, 0, TAU); }   // 뒤따르는 잔방울
   ctx.fillStyle = c; ctx.fill();
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
@@ -10841,7 +10865,7 @@ function drawSunk(e) {
 }
 // 빠져나오는 순간: 산을 뚝뚝 흘리며 뛰어오른다. 몸에서 구덩이로 늘어난 산이 끊어진다
 function pitOut(e) {
-  const S = C.S, u = VX.ui(e); if (u.pw) { u.pw = 0; u.po = S.t; u.px = e.x; u.py = e.y + Math.min(e.r, 60) * 0.55; Snd.play('pitout'); }
+  const S = C.S, u = VX.ui(e); if (u.pw) { u.pw = 0; if (Math.abs(e.x - e.pitX) + Math.abs(e.y - e.pitY) > 40) return false; u.po = S.t; u.px = e.x; u.py = e.y + Math.min(e.r, 60) * 0.55; Snd.play('pitout'); }
   const T = S.t - (u.po == null ? -9 : u.po); if (T < 0 || T > 0.5 || RM.matches) return false;
   const q = Math.min(1, T / 0.36), y = -Math.sin(q * Math.PI) * (13 + 0.35 * Math.min(e.r, 40)), sq = T > 0.36 ? 0.14 * (1 - (T - 0.36) / 0.14) : -0.1 * Math.sin(q * Math.PI), c = wsCol(), r = Math.min(e.r, 60), by = e.y + y + r * 0.8; ctx.fillStyle = c;
   ctx.beginPath(); for (let i = 0; i < 10; i++) { const h = hash(u.sd * 50 + i * 2.1), h2 = hash(u.sd * 70 + i * 3.7), v = (T - 0.05 * h2) / (0.28 + 0.16 * h); if (v <= 0 || v >= 1) continue; const a = -Math.PI * (0.06 + 0.88 * (i + 0.8 * h) / 10.4), d = (r * 0.5 + (16 + 26 * h2) * v), x = u.px + Math.cos(a) * d, z = (1.6 + 2.4 * h) * (1 - 0.4 * v), yy = u.py + Math.sin(a) * d * 0.5 - (60 + 70 * h2) * v * (1 - v); ctx.moveTo(x + z, yy); ctx.arc(x, yy, z, 0, TAU); } ctx.fill();
@@ -10888,7 +10912,7 @@ function drawPitIn(f, p) {                       // 적이 빠지며 튀는 산:
 const WSD = [[0.27, 0.34], [0.72, 0.5], [0.45, 0.2], [0.83, 0.3], [0.2, 0.56], [0.6, 0.38]];
 function wsShow(H) {
   const S = C.S, rm = RM.matches, c = '#ff9447', T = brI.T, k = S.slots.indexOf(S.br.w), x0 = (k + 0.5) * C.LW, y0 = H - 40;
-  for (const e of S.enemies) if (!e.dead && e.y + e.r > 0) drawEnemy(e);
+  ctx.lineWidth = 2.5; for (const e of S.enemies) if (!e.dead && e.y + e.r > 0) { const o = ECOL[e.by || e.type] || '#ff6b6b'; enemyPath(e); ctx.fillStyle = rgba(o, 0.3); ctx.fill(); ctx.strokeStyle = VX.mix(o, 0.2); ctx.stroke(); }   // 윤곽만 (통째로 다시 그리면 비싸다)
   const pit = (i, z, a) => { const q = WSD[i % WSD.length], P = { x: q[0] * C.W, y: q[1] * H, r: C.AC.wsR, sd: 0.2 + 0.13 * (i % 5) }; pitRim(P, z, 0); ctx.fillStyle = rgba(c, 0.26 * a); ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = rgba(c, a); ctx.stroke(); return P; };
   if (rm) for (let i = 0; i < 3; i++) pit(i, 1, 0.55);
   else {
