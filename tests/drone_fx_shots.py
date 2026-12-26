@@ -25,10 +25,10 @@ Z = {
   'swoop2': ('{addfl:1,swoop:3}', DF, 'w.dvT=0;w.cd=1e9', "w.dvS", 9, 16, None),   # 두 대
   'tract': ('{bigbody:3,tractor:2}', TB, 'w.trT=0;w.cd=1e9', "w.trS", 12, 16, None),
   'abd': (MO, TB, 'w.trT=0;w.mnT=0;w.cd=1e9', "w.trS&&w.trS.ab", 3, 24, (110, 40, 400, 330)),
-  'more': (MO, DF, 'w.mnX=2;w.trT=9;w.mnT=C.DRN.hgC-.3;w.cd=1e9', "true", 8, 16, None),
+  'more': (MO, DF, 'w.mnX=2;w.trT=9;w.mnT=C.DRN.hgC-.3;w.cd=1e9', "true", 8, 16, (0, 300, 320, 535)),
   'top': (MO, TOP, 'w.trT=0;w.mnT=0;w.cd=1e9', "w.trS&&w.trS.ph", 10, 12, (90, 0, 410, 330)),
   'boss': ('{bigbody:3,tractor:2}', BS, 'w.trT=0;w.cd=1e9', "w.trS&&w.trS.ph", 10, 12, (80, 40, 420, 380)),
-  'idle': (MO, DF, 'w.trT=99;w.mnT=0;w.cd=.4', "true", 12, 4, None),
+  'idle': (MO, DF, 'w.trT=99;w.mnT=0;w.cd=.4', "true", 12, 4, (0, 300, 320, 535)),
 }
 THS = (sys.argv[1] if len(sys.argv) > 1 else 'paper,navy').split(',')
 ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else list(Z)

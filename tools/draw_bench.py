@@ -21,6 +21,7 @@
      DRAW_TEAM=laser DRAW_SIDE=full python tools/draw_bench.py paper next/index.html none none none   # 실제 형태 둘을 번갈아 다 찍음 (T53c1b). DRAW_SIDE=base 는 새 노드 18개를 뺀 것. DRAW_ALT=1 은 택일의 뒤엣것 (T82e)
      DRAW_TEAM=rail DRAW_SIDE=full DRAW_HOP=1 python tools/draw_bench.py paper next/index.html none none none   # 저격포: 꺾이는 탄, 부러진 모서리 (T53c-그림)
      DRAW_WVA=1 python tools/draw_bench.py paper next/index.html none none none   # 웨이브 중 골동품 (T68e): 짚 인형, 허수아비 둘, 돌 아군 여덟, 빛줄기와 부서지는 돌. DRAW_FLUTE=1 은 준비 시간의 피리 레인 (T68d), DRAW_TMAP=1 은 보물 지도 임무 표시 셋 (T68f. 같은 html 을 이 변수 없이 잰 것과 비교)
+     DRAW_TEAM=drone DRAW_SIDE=full DRAW_DRN=1 python tools/draw_bench.py paper next/index.html none none none   # 드론 다섯이 급강하·견인 광선·납치를 쉬지 않고 (T82-그림)
      DRAW_HATCH=1 python tools/draw_bench.py paper next/index.html none none none   # 알 부화와 항아리 깨짐 (T68-그림3): 쉬지 않고 되풀이
    읽는 법: 첫 측정은 준비(JIT, 스프라이트 생성) 때문에 늘 느리니 버리고, 나머지 평균을 기준과 비교한다. 잡음이 +-10% 쯤이다.
    알게 된 것: 이 환경에서는 넓이보다 drawImage 호출 수가 비용을 정한다(빛 번짐 한 장에 약 0.3ms). 큰 빛 번짐을 여러 장 겹치지 말 것."""
@@ -104,6 +105,10 @@ window.__game = {'''
             await pg.evaluate('''() => { const o = Core.step, K = ['nova', 'nuke', 'ball', 'rain', 'giant', 'slug'], T = ['basic', 'runner', 'swarm', 'heavy']; let j = 0;
               Core.step = (dt) => { o(dt); const S = Core.S; let n = 0; for (const f of S.fx) if (f.k === 'fling') n++;
                 for (; n < 40; n++, j++) S.fx.push({ k: 'fling', d: 0.8, t: 0.8 * ((j * 0.37) % 1), x: 40 + (j * 83) % 420, y: 120 + (j * 151) % 480, r: 19, ty: T[j % 4], ax: Math.cos(j), ay: -Math.abs(Math.sin(j)), b: K[j % 6] }); }; }''')
+        if os.environ.get('DRAW_DRN'):          # T82-그림: 드론의 급강하·견인 광선·납치를 쉬지 않고 되풀이. 납치된 적은 다시 채운다
+            await pg.evaluate('''() => { const o = Core.step, H = Core.H, S0 = Core.S.enemies.map((e) => Object.assign({}, e)); let j = 0;
+              Core.step = (dt) => { o(dt); const S = Core.S; for (const w of S.slots) if (w && w.dr) { if (!w.trS) w.trT = 0; if (!w.dvS) w.dvT = 0; w.mnX = 2; }
+                for (const e of S.enemies) { e.cc = 0; if (!Core.lifted(e) && e.y < H * 0.35) e.y += 180; } while (S.enemies.length < 20) S.enemies.push(Object.assign({}, S0[j++ % S0.length])); }; }''')
         if os.environ.get('DRAW_T11'):          # T11: 적 절반이 정예, 돌격체(예고와 돌진을 되풀이)와 시계체(웨이브를 빠르게). 예전 html 은 같은 자리에 거대체 둘 (새 보스를 모른다)
             await pg.evaluate('''() => { const S = Core.S, nw = !!Core.BOSS_IDS, H = Core.H;
               S.enemies.forEach((e, i) => { if (i % 2) e.elite = 1; });
