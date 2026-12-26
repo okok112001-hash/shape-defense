@@ -13265,10 +13265,10 @@ function nkHeat(g, x, y, w, h, v, now, k, m, el, ox, oy, L, rm) {
   const ic = el && el.querySelector('.evoic'); if (!ic) return;
   const b = ic.getBoundingClientRect(), z = b.width / 24, r = 6.6 * z * (1 + 0.5 * m + 0.07 * bz), tr = rm ? 0 : m * m * 0.7, cx = Math.min(b.left - ox + 15.8 * z - 1.2 * m, x + w - 21 - 6.6 * z * (1 + 0.5 * m)) + Math.sin(now / 17 + k) * tr, cy = b.top - oy + 6.6 * z - 1.2 * m + Math.cos(now / 13 + k) * tr;   // 진화 그림(WEVO)의 핵 자리에 그대로 겹쳐 부풀린다 (좁은 칸에서는 표식에 가리지 않게 왼쪽으로)
   gr = g.createRadialGradient(cx, cy, r * 0.6, cx, cy, r + 5 + 9 * m); gr.addColorStop(0, rgba(hot, Math.min(1, 0.75 * m + 0.25 * bz))); gr.addColorStop(1, rgba(hot, 0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r + 5 + 9 * m, 0, TAU); g.fill();
-  g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = L ? VX.lerp('#fdeadd', '#ffd15c', m) : m < 0.35 ? VX.lerp('#4a2f20', '#f08a3c', m / 0.35) : VX.lerp('#f08a3c', '#ffdc80', (m - 0.35) / 0.65); g.fill();
+  g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = L ? VX.lerp('#fdeadd', '#ffd15c', m) : m < 0.35 ? VX.lerp('#4a2f20', '#f08a3c', (m - 0.06) / 0.29) : VX.lerp('#f08a3c', '#ffdc80', (m - 0.35) / 0.65); g.fill();
   if (m > 0.45) { gr = g.createRadialGradient(cx, cy, 0, cx, cy, r * 0.95); gr.addColorStop(0, `rgba(255,255,246,${F((m - 0.45) / 0.55 * (0.75 + 0.25 * Math.min(1, bz)))})`); gr.addColorStop(1, 'rgba(255,255,246,0)'); g.fillStyle = gr; g.fill(); }
   g.lineWidth = 1.7 + 0.5 * m; g.strokeStyle = VX.lerp(L ? '#e56a1f' : '#ff9f5a', red, m); g.stroke();
-  g.beginPath(); trefTo(g, cx, cy, r, 0); g.fillStyle = L ? VX.lerp('#e56a1f', '#a02208', m) : VX.lerp('#ff9f5a', '#5a1606', m * 4); g.fill();
+  g.beginPath(); trefTo(g, cx, cy, r, 0); g.fillStyle = L ? VX.lerp('#e56a1f', '#a02208', m) : m < 0.16 ? '#ffc79a' : '#5a1606'; g.fill();   // 어두운 테마: 표식이 면과 같은 색을 지나지 않게 한 번에 뒤집는다
   if (fl < 520) { const u = fl / 520; g.beginPath(); g.arc(cx, cy, r + 26 * VX.ease(u, 2), 0, TAU); g.lineWidth = 3 * (1 - u) + 0.3; g.strokeStyle = rgba(red, 0.8 * (1 - u)); g.stroke(); }   // 다 찬 순간
   g.globalAlpha = a0;
 }
