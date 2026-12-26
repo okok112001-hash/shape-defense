@@ -7512,7 +7512,7 @@ function drawGold(e) {
   ctx.restore();
   if (drawCorr(e)) { }
   gemFacets(x, y, r); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(TC.gold, light ? 0.55 : 0.6); ctx.stroke();
-  enemyPath(o); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = coldSlow(e) ? '#8fe3ff' : TC.gold; ctx.stroke(); ctx.lineJoin = 'miter';
+  enemyPath(o); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = coldSlow(e) ? '#8fe3ff' : TC.gold; ctx.stroke(); ctx.lineJoin = 'miter'; corrCap(e);
   for (let i = 0; i < 3; i++) {              // 둘레의 작은 별: 자리와 크기가 매번 조금씩 다르다
     const ph = now / 1250 + i / 3 + hash(sd + i), cyc = Math.floor(ph), u = ph - cyc, hs = hash(cyc * 3.7 + i * 11 + sd);
     const a = hs * 6.283, d = r * (0.95 + 0.45 * hash(cyc * 1.3 + i)), sz = (3 + 4 * hash(cyc + i * 5)) * Math.sin(u * Math.PI);
@@ -7878,6 +7878,7 @@ function drawEnemy0(e) {
   ctx.fill();
   if (drawCorr(e)) { if (e.flash > 0) e.r = r0 * (big ? 1.02 : 1.2); enemyPath(e); e.r = r0; }   // 부식 겹: 몸이 산 색으로 차오른다 (경로를 다시 잡고 테두리)
   ctx.lineWidth = e.boss ? 4 : 2.5; ctx.strokeStyle = iced ? '#d6f6ff' : e.stunT > 0 ? '#fff3a0' : coldSlow(e) ? '#8fe3ff' : col; ctx.stroke();
+  corrCap(e);                                // 가득 찬 부식: 머리 위로 넘친 산 (T82-그림)
   if (e.type === 'giant') drawHelmMark(e, col);
   if (e.type === 'summon') drawSummonOrbit(e, col);
   if (e.type === 'jammer') drawDoorMark(e, col);
@@ -7940,22 +7941,20 @@ function drawCorr(e) {
   const n5 = (e.cor || 0) / C.CORR_MAX, tgt = Math.min(1, n5), dp = Math.max(0, n5 - 1) / 0.6;   // dp: 5겹을 넘은 깊이 0~1 (강한 산, T82k)
   e.cvis = e.cvis == null ? tgt : e.cvis + (tgt - e.cvis) * Math.min(1, (VX.dt || 0.016) * 4);   // 화면용: 보이는 높이가 천천히 따라간다
   if (e.cvis < 0.02 && !(e.cor > 0)) { e.cvis = 0; return false; }
-  const L = VX.light, col = L ? LIGHT_WC.acid : C.WEAPONS.acid.color, t = VX.t, sd = VX.ui(e).sd * 40, r = e.r, lv = e.cvis;
-  const sy = e.y + r - 1.86 * r * lv, x0 = e.x - r - 3, x1 = e.x + r + 3, amp = r * (0.05 + 0.05 * lv), WY = CORR_WY;   // 가득 차도 위쪽에 물결이 조금 보이게 (0.93)
+  const L = VX.light, col = L ? LIGHT_WC.acid : C.WEAPONS.acid.color, t = VX.t, u = VX.ui(e), sd = u.sd * 40, r = e.r, lv = e.cvis;
+  const sy = e.y + r - 1.72 * r * lv, x0 = e.x - r - 3, x1 = e.x + r + 3, amp = r * (0.05 + 0.05 * lv), WY = CORR_WY, dx6 = (x1 - x0) / 6;   // 넘치기(corrCap) 앞까지는 위쪽 빈자리가 뚜렷하게 남는다
   for (let i = 0; i <= 6; i++) WY[i] = sy + Math.sin(t * (2.2 + hash(sd + i) * 1.6) + sd + i * 1.7) * amp * (0.5 + hash(sd + i * 2.3));
+  const surf = (dy) => { ctx.lineTo(x0, WY[0] + dy); for (let i = 1; i < 6; i++) ctx.quadraticCurveTo(x0 + dx6 * i, WY[i] + dy, x0 + dx6 * (i + (i < 5 ? 0.5 : 1)), (i < 5 ? (WY[i] + WY[i + 1]) / 2 : WY[6]) + dy); };   // 부드러운 수면
   ctx.save(); enemyPath(e); ctx.clip();
-  ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3);
-  for (let i = 0; i <= 6; i++) ctx.lineTo(x0 + (x1 - x0) * i / 6, WY[i]);
-  ctx.lineTo(x1, e.y + r + 3); ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3); surf(0); ctx.lineTo(x1, e.y + r + 3); ctx.closePath();
   ctx.fillStyle = rgba(col, (L ? 0.3 : 0.26) + 0.3 * lv); ctx.fill();
-  ctx.beginPath(); for (let i = 0; i <= 6; i++) { const xx = x0 + (x1 - x0) * i / 6; if (i) ctx.lineTo(xx, WY[i]); else ctx.moveTo(xx, WY[i]); }   // 수면: 밝은 가는 선
-  ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(L ? VX.mix(col, 0.35) : VX.mix(col, 0.45), 0.8); ctx.stroke();
-  const u = VX.ui(e); u.dp = u.dp == null ? dp : u.dp + (dp - u.dp) * Math.min(1, (VX.dt || 0.016) * 4);
+  if (!(u.ov > 0.5)) { ctx.beginPath(); ctx.moveTo(x0, WY[0]); surf(0); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(L ? VX.mix(col, 0.35) : VX.mix(col, 0.45), 0.85); ctx.stroke(); }   // 수면: 밝은 가는 선 (넘친 뒤에는 덮여 안 보임)
+  u.dp = u.dp == null ? dp : u.dp + (dp - u.dp) * Math.min(1, (VX.dt || 0.016) * 4);
   if (u.dp > 0.02) {                         // 깊은 부식: 아래에서 짙은 산이 한 층 더 차오르고, 삭은 구멍이 겹마다 하나씩 뚫린다
     const k = Math.min(1, u.dp), y2 = e.y + r - 1.7 * r * k, dk = L ? VX.mix(col, -0.5) : VX.mix(col, -0.55);
-    ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3); for (let i = 0; i <= 6; i++) ctx.lineTo(x0 + (x1 - x0) * i / 6, y2 + Math.sin(t * 2.6 + sd + i * 2.1) * amp * 0.6); ctx.lineTo(x1, e.y + r + 3); ctx.closePath(); ctx.fillStyle = rgba(dk, 0.62); ctx.fill();
-    ctx.beginPath(); for (let i = 0, m = Math.round(k * 3); i < m; i++) { const a = sd + i * 2.2, q = r * (0.17 + 0.05 * hash(sd + i)), hx = e.x + Math.cos(a) * r * 0.45, hy = e.y + Math.sin(a) * r * 0.42; ctx.moveTo(hx + q, hy); ctx.ellipse(hx, hy, q, q * 0.85, a, 0, TAU); }
-    ctx.fillStyle = L ? '#26330c' : '#0a1206'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = VX.hot(col); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, e.y + r + 3); for (let i = 0; i <= 6; i++) ctx.lineTo(x0 + dx6 * i, y2 + Math.sin(t * 2.6 + sd + i * 2.1) * amp * 0.6); ctx.lineTo(x1, e.y + r + 3); ctx.closePath(); ctx.fillStyle = rgba(dk, 0.62); ctx.fill();
+    const m = Math.round(k * 3), sg = u.sd < 0.5 ? -1 : 1; ctx.beginPath(); for (let i = 0; i < m; i++) { const q = r * [0.25, 0.16, 0.1][i]; blobTo(e.x + sg * r * [0.36, 0.5, 0.14][i], e.y + r * [0.1, 0.5, 0.42][i], q, (u.sd * 7 + i * 0.31) % 1, 6, 0.2); }
+    ctx.fillStyle = L ? '#223008' : '#0a1206'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = L ? VX.mix(col, 0.3) : rgba(col, 0.9); ctx.stroke();   // 붙어 있는 크고 작은 구멍 (떨어뜨려 놓으면 얼굴로 보인다)
   }
   ctx.restore();
   // 늘어지다 떨어지는 방울 (겹수만큼)
@@ -7973,12 +7972,48 @@ function drawCorr(e) {
     }
   }
   ctx.fillStyle = rgba(L ? VX.mix(col, -0.15) : col, 0.85); ctx.fill();
-  if (e.cor >= C.CORR_MAX && lv > 0.9) {    // 다 차면 수면의 작은 거품
-    ctx.beginPath();
-    for (let i = 0; i < 2; i++) { const ph = (t * (0.9 + 0.5 * hash(sd + i * 7.1)) + hash(sd + i * 4.4)) % 1, bx = e.x + (hash(sd + i * 6.2) - 0.5) * r * 0.9, by = e.y + r * (0.6 - 1.3 * ph), br = 0.8 + 1.6 * ph; ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU); }
-    ctx.lineWidth = 1; ctx.strokeStyle = rgba(L ? VX.mix(col, -0.35) : VX.hot(col), 0.7); ctx.stroke();
-  }
   return true;
+}
+// 가득 찬 부식 (T82-그림): 산이 머리 위로 넘쳐 몸 겉으로 흘러내린다. 4겹까지는 몸 안에만 차 있으므로 다 찬 적이 한눈에 갈린다.
+//   부르는 때: 몸의 테두리를 막 그은 뒤 (지금 경로가 적의 몸). 흔한 적 넷은 윤곽을 따라 다각형 하나로, 나머지(보스)는 몸 경로를 잘라서
+const CAP_D = { basic: 0.3, runner: 0.12, swarm: 0.62, heavy: 0.42 };   // 넘친 산이 덮는 깊이 (r 의 몇 배)
+function capRun(g, x0, x1, yb, r, k, sd, n, one) {   // one: 한 줄기만 길고 나머지는 짧게
+   // 오른쪽 끝(x1, yb)에서 왼쪽 끝(x0, yb)까지 흘러내린 손가락 n 개
+  const pw = (x1 - x0) / n;
+  for (let j = n - 1; j >= 0; j--) {
+    const h = hash(sd + j * 3.7), l = r * (one != null ? (j === one ? 0.85 : 0.05 + 0.1 * h) : 0.14 + 0.62 * h * h + (j % 2 ? 0 : 0.14)) * k * (1 + 0.09 * Math.sin(VX.t * 1.7 + j * 2.1 + sd)), cx = x0 + (j + 0.5 + 0.24 * (hash(sd + j * 6.1) - 0.5)) * pw, fw = pw * (0.27 + 0.1 * h), up = yb - pw * 0.12, xl = x0 + j * pw;
+    g.quadraticCurveTo(cx + fw, up, cx + fw, yb + l * 0.4); g.bezierCurveTo(cx + fw, yb + l + fw * 0.4, cx + fw * 0.6, yb + l + fw, cx, yb + l + fw);
+    g.bezierCurveTo(cx - fw * 0.6, yb + l + fw, cx - fw, yb + l + fw * 0.4, cx - fw, yb + l * 0.4); g.quadraticCurveTo(cx - fw, up, xl, yb);
+  }
+}
+function corrCap(e) {
+  const on = e.cor >= C.CORR_MAX; if (!on && !(e.cor > 0) && !(e.cvis > 0)) return;
+  const u = VX.ui(e), rm = RM.matches; if (!on && !(u.ov > 0)) return;
+  if (on && u.ov == null) u.ov = 0; const v0 = u.ov, dt = VX.dt || 0; u.ov = rm ? (on ? 1 : 0) : on ? Math.min(1, v0 + dt / 0.42) : Math.max(0, v0 - dt / 0.3); if (!(u.ov > 0)) return;
+  const [c, dk] = acCol(), o = u.ov, sd = u.sd * 40, r = e.r * (e.flash > 0 ? e.r > 100 ? 1.02 : 1.2 : 1), x = e.x, y = e.y, b = CAP_D[e.by === 'split' ? '' : e.type];
+  if (on && !(v0 > 0) && !rm) for (let i = 0; i < 4; i++) VX.spark(x + (Math.random() - 0.5) * r, y - r * 0.9, (i - 1.5) * 42 + (Math.random() - 0.5) * 24, -70 - 50 * Math.random(), 0.4, 1.7 + Math.random(), c, 420, 0, 0);   // 넘치는 순간 위로 튀는 방울
+  const sp = on ? 0.3 + 0.7 * VX.ease(o / 0.45, 2) : 1, k = on ? VX.ease((o - 0.18) / 0.82, 2) * (1 + 0.3 * Math.sin(Math.PI * Math.min(1, o * 1.05))) : o;   // sp: 가운데에서 양옆으로 번짐, k: 흘러내린 길이
+  ctx.globalAlpha = on ? 1 : Math.min(1, o * 1.6); ctx.lineJoin = 'round';
+  if (b) {
+    const q = 2.1; let P;                       // 몸 윗부분의 윤곽 (왼쪽 → 오른쪽), 테두리 바깥으로 q 만큼
+    if (e.type === 'basic') { const w = r * 0.85 + q, h = -r * 0.85 - q; P = [[-w, h + q + b * r], [-w, h], [w, h], [w, h + q + b * r]]; }
+    else if (e.type === 'runner') { const w = r * 0.9 + q * 1.7, h = -r * 0.8 - q, d = b * r + q; P = [[-w + d * 0.5, h + d], [-w, h], [w, h], [w - d * 0.5, h + d]]; }
+    else if (e.type === 'swarm') { const h = -r - q * 1.4, d = b * r + q; P = [[-d, h + d], [0, h], [d, h + d]]; }
+    else { const w = r * 0.5 + q * 0.6, h = -r * 0.866 - q, d = b * r + q; P = [[-w - d * 0.577, h + d], [-w, h], [w, h], [w + d * 0.577, h + d]]; }
+    const m = P.length - 1, A = P[0], Z = P[m], cr = Math.min(3.5, r * 0.2); ctx.beginPath(); ctx.moveTo(x + A[0] * sp, y + A[1]);
+    for (let i = 1; i < m; i++) ctx.arcTo(x + P[i][0] * sp, y + P[i][1], x + P[i + 1][0] * sp, y + P[i + 1][1], cr);
+    ctx.lineTo(x + Z[0] * sp, y + Z[1]); capRun(ctx, x + A[0] * sp, x + Z[0] * sp, y + A[1], r, k, sd, r < 13 ? 2 : r < 24 ? 3 : 4, e.type === 'runner' ? 1 : null); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = dk; ctx.stroke();
+    ctx.beginPath(); const hw = (e.type === 'swarm' ? 0.2 : e.type === 'heavy' ? 0.42 : 0.62) * r, hy = y + P[1][1] + (e.type === 'swarm' ? 6 : 3.4); ctx.moveTo(x - hw * sp, hy); ctx.lineTo(x - hw * 0.25 * sp, hy);
+  } else {
+    const R = new Path2D(), F = new Path2D(), x0 = x - r * 0.92, x1 = x + r * 0.92, yb = y - r * 0.5, n = 5, w = r * 1.25 + 9;
+    R.moveTo(x0, yb); R.lineTo(x - w, yb - 3); R.lineTo(x - w, y - r * 1.5 - 9); R.lineTo(x + w, y - r * 1.5 - 9); R.lineTo(x + w, yb - 3); R.lineTo(x1, yb); capRun(R, x0, x1, yb, Math.min(r, 60) * 0.85, k, sd, n); R.closePath(); F.moveTo(x1, yb); capRun(F, x0, x1, yb, Math.min(r, 60) * 0.85, k, sd, n);
+    ctx.save(); ctx.clip(R); ctx.lineWidth = 9; ctx.strokeStyle = dk; ctx.stroke(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.clip(); ctx.lineWidth = 1.6; ctx.strokeStyle = dk; ctx.stroke(F); ctx.restore();
+    if (e.type === 'jumble' || e.type === 'charge' || e.type === 'split' || e.by === 'split') { ctx.lineJoin = 'miter'; ctx.globalAlpha = 1; return; }   // 위가 둥글지 않은 몸: 윤기가 허공에 뜬다
+    ctx.beginPath(); ctx.arc(x, y, r * 0.8, Math.PI * 1.22, Math.PI * 1.38);
+  }
+  ctx.lineWidth = r > 40 ? 3 : 1.8; ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255,255,255,${VX.light ? 0.8 : 0.65})`; ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.globalAlpha = 1;
 }
 // 보스 소환진: 예고 동안 등장 자리에서 이중 고리가 천천히 돌며 안쪽으로 좁혀든다
 // 소환진 밖의 전장은 살짝 어두워지고(적과 탄은 이 뒤에 그려져 그대로 보인다), 고리는 천천히 맥동한다
@@ -9088,38 +9123,66 @@ function drawPuffs() {
     }
   }
 }
+// 애시드의 그림 (T82-그림). 말투 하나: 산은 꽉 찬 산빛 면 + 짙은 가장자리 + 흰 윤기. '가득 찼다'는 언제나 '넘쳐흐른다' (부식이 다 찬 몸, 다 찬 구덩이)
+const acCol = () => { const c = seenCol(C.WEAPONS.acid.color), L = VX.light; return [c, VX.mix(c, L ? -0.42 : -0.62), VX.mix(c, L ? 0.5 : 0.6)]; };   // [면, 가장자리, 밝은 쪽]
+// 늘어난 점액 한 가닥을 지금 경로에 더한다: 양 끝은 굵고(반폭 w0, w1) 가운데는 가늘다(wm). sx·sy: 가운데가 처지는 만큼
+function gooTo(x0, y0, x1, y1, w0, w1, wm, sx, sy) {
+  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, mx = (x0 + x1) / 2 + 2 * (sx || 0), my = (y0 + y1) / 2 + 2 * (sy || 0), k = 2 * wm - (w0 + w1) / 2;
+  ctx.moveTo(x0 - nx * w0, y0 - ny * w0); ctx.quadraticCurveTo(mx - nx * k, my - ny * k, x1 - nx * w1, y1 - ny * w1);   // 도는 방향은 arc 와 같게 (겹친 곳이 뚫리지 않는다)
+  ctx.lineTo(x1 + nx * w1, y1 + ny * w1); ctx.quadraticCurveTo(mx + nx * k, my + ny * k, x0 + nx * w0, y0 + ny * w0); ctx.closePath();
+}
+// 철퍽 튄 자국을 지금 경로에 더한다: 덩어리에서 끝이 둥근 손가락 n 개가 고르지 않게 뻗는다 (amp: 길이의 들쭉날쭉함, g: 사방으로 더 부풀림(짙은 가장자리를 먼저 깔 때), ky: 바닥이면 납작하게)
+function splatTo(x, y, r, sd, n, amp, g, ky) {
+  g = g || 0; ky = ky || 1; ctx.moveTo(x + r * 0.62 + g, y); ctx.ellipse(x, y, r * 0.62 + g, r * 0.62 * ky + g, 0, 0, TAU);
+  for (let i = 0; i < n; i++) {
+    const h1 = hash(sd * 31 + i * 2.7), h2 = hash(sd * 47 + i * 5.3), h3 = hash(sd * 59 + i * 3.1), a = (i + 0.85 * (h1 - 0.5)) / n * TAU + sd * 9, ca = Math.cos(a), sa = Math.sin(a) * ky, l = r * (0.66 + amp * h2 * h2), z = Math.min(6.5, r * (0.07 + 0.1 * h3 * (1.3 - 0.6 * h2)));   // 긴 손가락일수록 끝이 가늘다 (끝이 모두 동글면 바이러스로 보인다)
+    gooTo(x + ca * r * 0.35, y + sa * r * 0.35, x + ca * l, y + sa * l, r * 0.36 + g, z * 0.9 + g, r * 0.15 + g); ctx.moveTo(x + ca * l + z + g, y + sa * l); ctx.arc(x + ca * l, y + sa * l, z + g, 0, TAU);
+  }
+}
+// 포구에 맺힌 방울: 다음 공격이 찰수록 부풀어 길쭉해지고, 던지면 줄었다가 다시 맺힌다
+function drawAcidNoz(w, x, H) {
+  const u = VX.ui(w), cd = Math.max(0, w.cd || 0); if (u.acM == null || cd > u.acC + 0.02) { u.acM = Math.max(0.05, cd); if (u.acZ > 0.3) u.acZ = 0.12; } u.acC = cd;
+  const on = !w.off && cd < 30, tg = on ? 0.2 + 0.8 * Math.pow(1 - Math.min(1, cd / u.acM), 1.6) : 0; u.acZ = (u.acZ || 0) + (tg - (u.acZ || 0)) * (RM.matches ? 1 : Math.min(1, (VX.dt || 0) * 14)); if (u.acZ < 0.05) return;
+  const [c, dk] = acCol(), z = u.acZ, k = w.evo ? 1.2 : 1, hw = (2.4 + 3.6 * z) * k, h = (3 + 9 * z) * k * (1 + 0.06 * Math.sin(VX.t * 9 + x)), y = H - 10;
+  ctx.beginPath(); ctx.moveTo(x - hw * 0.9, y); ctx.bezierCurveTo(x - hw * 1.25, y - h * 0.7, x - hw * 0.62, y - h, x, y - h); ctx.bezierCurveTo(x + hw * 0.62, y - h, x + hw * 1.25, y - h * 0.7, x + hw * 0.9, y); ctx.closePath();
+  ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = dk; ctx.stroke();
+  if (z > 0.35) { ctx.beginPath(); ctx.arc(x, y - h * 0.55, hw * 0.52, Math.PI * 1.02, Math.PI * 1.45); ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke(); ctx.lineCap = 'butt'; }
+}
 // 산성 방울 (T82j): 가는 쪽으로 볼록한 물방울과 뒤따르는 작은 방울 둘
 function drawAcidDrop(s, x, y) {
-  const col = seenCol(s.st.color), L = VX.light, k = s.st.evo ? 1.2 : 1, at = (p) => [s.x0 + (s.tx - s.x0) * p, s.y0 + (s.ty - s.y0) * p - Math.sin(p * Math.PI) * 52];
+  const [c, dk] = acCol(), k = s.st.evo ? 1.2 : 1, T = s.p * s.dur, at = (p) => [s.x0 + (s.tx - s.x0) * p, s.y0 + (s.ty - s.y0) * p - Math.sin(p * Math.PI) * 52];
+  const q = at(Math.max(0, s.p - 0.03)), n = at(s.p + 0.01), a = Math.atan2(n[1] - q[1], n[0] - q[0]), sf = Math.abs(Math.cos(Math.PI * s.p)), wob = RM.matches ? 0 : 0.07 * Math.sin(T * 42 + s.x0), r = 6.4 * k, rw = r * (1 - 0.1 * sf + wob), l = r * (1.35 + 0.75 * sf - wob), ca = Math.cos(a), sa = Math.sin(a);
+  const mx = s.x0, my = s.y0 - 9, base = s.y0 > C.H - 20 && !RM.matches;
   ctx.beginPath();
-  for (const [d, r] of [[0.1, 2.6], [0.18, 1.7]]) if (s.p > d) { const q = at(s.p - d); ctx.moveTo(q[0] + r * k, q[1]); ctx.arc(q[0], q[1], r * k, 0, TAU); }
-  ctx.fillStyle = rgba(col, 0.6); ctx.fill();
-  const q = at(Math.max(0, s.p - 0.03)), n = at(s.p + 0.01), a = Math.atan2(n[1] - q[1], n[0] - q[0]), r = 6.5 * k;
+  if (base && T < 0.1) gooTo(mx, my, x - ca * l * 0.6, y - sa * l * 0.6, 4.6 * k, 3.6 * k, 0.5 + 2.6 * (1 - T / 0.1));                       // 포구에서 늘어지는 가닥
+  else if (base && T < 0.2) { const v = 1 - (T - 0.1) / 0.1, tx = mx + (x - mx) * 0.3 * v, ty = my - 30 * v * v; gooTo(mx, my, tx, ty, 4.4 * k * v, 0.5, 1.2 * v); ctx.moveTo(tx + 1.8 * v, ty); ctx.arc(tx, ty, 1.8 * v + 0.1, 0, TAU); }   // 끊겨 포구로 되돌아가는 끝
+  for (const [d, z, j] of [[0.055, 2.7, 1.2], [0.105, 1.9, -1.6], [0.17, 1.2, 1]]) if (s.p > d + 0.12) { const g = at(s.p - d), jx = -sa * j * k, jy = ca * j * k; ctx.moveTo(g[0] + jx + z * k, g[1] + jy); ctx.arc(g[0] + jx, g[1] + jy, z * k, 0, TAU); }   // 뒤따르는 잔방울
+  ctx.fillStyle = c; ctx.fill();
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-  ctx.beginPath(); ctx.moveTo(-r * 2.1, 0); ctx.quadraticCurveTo(-r * 0.7, -r * 0.8, 0, -r); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-r * 0.7, r * 0.8, -r * 2.1, 0); ctx.closePath();
-  ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = VX.mix(col, L ? -0.35 : -0.45); ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.35, r * 0.28, 0, TAU); ctx.fill();
+  const tw = RM.matches ? 0 : 2 * Math.sin(T * 30 + s.x0); ctx.beginPath(); ctx.moveTo(-l, tw); ctx.quadraticCurveTo(-r * 0.85, -rw * 0.95, 0, -rw); ctx.ellipse(0, 0, r, rw, 0, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-r * 0.85, rw * 0.95, -l, tw); ctx.closePath();
+  ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.strokeStyle = dk; ctx.stroke(); ctx.lineJoin = 'miter'; ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r * 0.58, Math.PI * 1.02, Math.PI * 1.5); ctx.lineWidth = 1.7 * k; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); ctx.lineCap = 'butt';   // 윤기: 왼쪽 위에서 오는 빛
 }
 // 산성 방울이 맞는 순간 (T82j): 맞은 적에서 산이 왕관처럼 튀고, 곁의 적 하나하나로 작은 방울이 날아가 터진다. 옅은 원 = 튀는 넓이
 function drawAcidHit(f, p) {
-  const col = seenCol(f.c), L = VX.light, q = 1 - p, dk = VX.mix(col, L ? -0.25 : -0.3), sd = VX.ui(f).sd * 31, e = VX.ease(q, 2), h = Math.max(9, Math.min(26, f.hit || 10));
-  ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.55 + 0.45 * e), 0, TAU); ctx.fillStyle = rgba(col, (L ? 0.2 : 0.16) * p); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, 0.5 * p); ctx.stroke();
-  ctx.beginPath(); ctx.arc(f.x, f.y, h * (0.7 + 0.75 * e), 0, TAU); ctx.lineWidth = 3.4 * p + 0.4; ctx.strokeStyle = rgba(col, 0.9 * p); ctx.stroke();
-  ctx.beginPath();
-  for (let i = 0; i < 7; i++) {               // 왕관: 위로 솟았다 떨어지는 방울
-    const a = -Math.PI * (0.08 + 0.84 * (i + 0.5 * hash(sd + i)) / 6.5), d = (h + 11 + 9 * hash(sd + i * 2.3)) * e, bx = f.x + Math.cos(a) * d, by = f.y + Math.sin(a) * d * 0.85 + 26 * q * q, br = (2.7 - 0.9 * hash(sd + i * 3.1)) * (0.35 + 0.65 * p);
-    ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU);
+  const [c, dk] = acCol(), T = (1 - p) * f.d, sd = VX.ui(f).sd, h = Math.max(10, Math.min(27, f.hit || 10)), R = f.r;
+  const fa = T < 0.09 ? 1 : 1 - (T - 0.09) / 0.16, to = f.to || [], w = Math.min(1, T / 0.13), g = (T - 0.13) / (f.d - 0.13);
+  if (fa > 0) {                               // 맞은 몸에 철퍽 퍼진 자국: 퍼지자마자 몸으로 스며든다 (몸의 부식이 차오름)
+    const r = h * (0.4 + 0.72 * VX.ease(T / 0.08, 3)), y = f.y + 40 * T * T; ctx.globalAlpha = fa; ctx.beginPath(); splatTo(f.x, y, r, sd, 7, 0.8, 1.3); ctx.fillStyle = dk; ctx.fill(); ctx.beginPath(); splatTo(f.x, y, r, sd, 7, 0.8); ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = rgba(dk, 0.95 * Math.min(1, p * 2)); ctx.fill();
-  if (!f.to || !f.to.length) return;
-  const w = Math.min(1, q / 0.45), g = q > 0.45 ? (q - 0.45) / 0.55 : 0;   // 곁의 적으로: 앞의 절반은 날아가고 뒤의 절반은 터진 자국
   ctx.beginPath();
-  for (const [x, y] of f.to) {
-    if (!g) { for (const b of [0, 0.22]) { const v = Math.max(0, w - b), bx = f.x + (x - f.x) * v, by = f.y + (y - f.y) * v - Math.sin(v * Math.PI) * 13, br = b ? 1.8 : 3; ctx.moveTo(bx + br, by); ctx.arc(bx, by, br, 0, TAU); } }
-    else for (let i = 0; i < 4; i++) { const a = i * 1.571 + sd, d = 4 + 9 * VX.ease(g, 2), br = 2 * (1 - g) + 0.2; ctx.moveTo(x + Math.cos(a) * d + br, y + Math.sin(a) * d); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, br, 0, TAU); }
+  for (let i = 0; i < 9; i++) {               // 튀는 넓이만큼 흩어져 떨어지는 방울 (큰 원 대신). 떨어진 자리는 납작한 얼룩
+    const h1 = hash(sd * 31 + i * 1.7), h2 = hash(sd * 53 + i * 2.9), a = (i + 0.7 * h1) / 9 * TAU, d = R * (0.5 + 0.48 * h2), tau = 0.13 + 0.13 * h2, v = T / tau, z = 1.5 + 1.5 * h1;
+    if (v < 1) { const bx = f.x + Math.cos(a) * d * v, by = f.y + Math.sin(a) * d * 0.9 * v - (30 + 34 * h1) * v * (1 - v) * 1.6; ctx.moveTo(bx + z, by); ctx.arc(bx, by, z, 0, TAU); }
+    else { const e = z * (1.1 + 0.7 * Math.min(1, (T - tau) / 0.06)), bx = f.x + Math.cos(a) * d, by = f.y + Math.sin(a) * d * 0.9; ctx.moveTo(bx + e, by); ctx.ellipse(bx, by, e, e * 0.6, 0, 0, TAU); }
   }
-  ctx.fillStyle = rgba(dk, 0.95); ctx.fill();
+  for (const [x, y] of to) if (w < 1) {       // 곁의 적으로 뻗는 산줄기: 앞은 둥글고 뒤는 가늘게
+    const at = (v) => [f.x + (x - f.x) * v, f.y + (y - f.y) * v - Math.sin(v * Math.PI) * 15], A = at(Math.max(0, w - 0.42)), B = at(w); gooTo(A[0], A[1], B[0], B[1], 0.4, 3, 1.5); ctx.moveTo(B[0] + 3.4, B[1]); ctx.arc(B[0], B[1], 3.4, 0, TAU);
+  }
+  ctx.fillStyle = rgba(c, 0.95 * Math.min(1, p * 2.6)); ctx.fill();
+  if (g > 0 && g < 0.75 && to.length) {       // 곁의 적에 닿은 자국
+    ctx.beginPath(); to.forEach(([x, y], i) => splatTo(x, y + 6 * g, 10.5 * (0.55 + 0.45 * VX.ease(g * 4, 2)), (sd * 3 + i * 0.37) % 1, 5, 0.8)); ctx.fillStyle = rgba(c, 1 - g / 0.75); ctx.fill();
+  }
 }
 function drawShells() {
   const S = C.S, L = VX.light;
@@ -10706,71 +10769,205 @@ function drawDissolve(f, p) {
 //   실제 왕수처럼 주황빛 (2026-12-11 사용자: 산성 초록과 같으면 눈에 안 띔)
 const wsCol = () => VX.light ? '#e8590c' : '#ff9447';
 const PITK = 0.62;                               // 구덩이의 납작한 정도 (맞는 범위는 원 p.r)
-function drawFlask(s, x, y) {
+function flaskArt(z) {                           // 왕수 병: 목이 좁은 둥근 유리병, 속에 주황 산
   const c = wsCol(), L = VX.light, ed = L ? '#5a2a10' : '#ffe6cf';
-  ctx.beginPath(); ctx.ellipse(s.tx, s.ty, C.AC.wsR, C.AC.wsR * PITK, 0, 0, TAU); ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.strokeStyle = rgba(c, 0.8); ctx.stroke(); ctx.setLineDash([]);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(s.p * 7); ctx.scale(1.25, 1.25);
-  ctx.beginPath(); ctx.moveTo(-3, -12); ctx.lineTo(3, -12); ctx.lineTo(3, -5); ctx.lineTo(9, 6); ctx.quadraticCurveTo(10, 10, 6, 10); ctx.lineTo(-6, 10); ctx.quadraticCurveTo(-10, 10, -9, 6); ctx.lineTo(-3, -5); ctx.closePath();
-  ctx.fillStyle = L ? '#ffffff' : 'rgba(255,255,255,.25)'; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = c; ctx.fillRect(-11, 0, 22, 12); ctx.restore(); ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.strokeStyle = ed; ctx.stroke(); ctx.lineJoin = 'miter'; ctx.restore();
+  ctx.scale(z, z); ctx.beginPath(); ctx.moveTo(-3, -12); ctx.lineTo(3, -12); ctx.lineTo(3, -5); ctx.lineTo(9, 6); ctx.quadraticCurveTo(10, 10, 6, 10); ctx.lineTo(-6, 10); ctx.quadraticCurveTo(-10, 10, -9, 6); ctx.lineTo(-3, -5); ctx.closePath();
+  ctx.fillStyle = L ? '#ffffff' : 'rgba(255,255,255,.25)'; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = c; ctx.fillRect(-11, -0.5, 22, 12); ctx.restore(); ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.strokeStyle = ed; ctx.stroke(); ctx.lineJoin = 'miter';
+  ctx.beginPath(); ctx.moveTo(-4.4, -12.2); ctx.lineTo(4.4, -12.2); ctx.moveTo(-5.4, 5.4); ctx.lineTo(-3.4, 1.6); ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
 }
-function pitRim(p, k, dy) { const n = 22; ctx.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * TAU, w = 1 + 0.06 * Math.sin(3 * a + p.sd * 30) + 0.045 * Math.sin(5 * a - p.sd * 50), x = p.x + Math.cos(a) * p.r * k * w, y = p.y + dy + Math.sin(a) * p.r * PITK * k * w; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); }
+function drawFlask(s, x, y) {
+  const c = wsCol(), q = VX.ease(Math.min(1, s.p / 0.35), 2), P = { x: s.tx, y: s.ty, r: C.AC.wsR, sd: 0.37 };
+  pitRim(P, 0.6 + 0.4 * q, 0); ctx.fillStyle = rgba(c, 0.13 * q); ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(c, 0.75 * q); ctx.stroke();   // 파일 자리
+  ctx.beginPath(); for (let i = 1; i < 6; i++) { const p = s.p - 0.045 * i; if (p < 0.02) break; const z = 3.4 - 0.5 * i, bx = s.x0 + (s.tx - s.x0) * p + 3 * (hash(i * 3.1) - 0.5), by = s.y0 + (s.ty - s.y0) * p - Math.sin(p * Math.PI) * 70; ctx.moveTo(bx + z, by); ctx.arc(bx, by, z, 0, TAU); } ctx.fillStyle = c; ctx.fill();   // 목에서 흘린 방울
+  ctx.save(); ctx.translate(x, y); ctx.rotate(s.p * 9.4); flaskArt(1.25); ctx.restore();
+}
+// 구덩이 테두리의 경로: 고르지 않게 녹은 둥근 꼴. a0·a1 을 주면 그 사이만 (열린 선. 0 오른쪽, 0~PI 가까운(아래) 쪽)
+function pitRim(p, k, dy, a0, a1) {
+  const at = (a) => { const w = 1 + 0.06 * Math.sin(3 * a + p.sd * 30) + 0.045 * Math.sin(5 * a - p.sd * 50); return [p.x + Math.cos(a) * p.r * k * w, p.y + dy + Math.sin(a) * p.r * PITK * k * w]; };
+  ctx.beginPath(); if (a0 != null) { for (let i = 0; i <= 16; i++) { const q = at(a0 + (a1 - a0) * i / 16); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } return; }
+  let q = at(0); const n = 20; for (let i = 1; i <= n + 1; i++) { const z = at(i / n * TAU), x = (q[0] + z[0]) / 2, y = (q[1] + z[1]) / 2; if (i === 1) ctx.moveTo(x, y); else ctx.quadraticCurveTo(q[0], q[1], x, y); q = z; } ctx.closePath();
+}
 // 구덩이 (적 아래에): 무너진 테두리, 어두운 벽, 고인 산과 거품. 닫힐 때(더 안 빠짐) 산이 가라앉는다
-function drawPit(p) {
-  const L = VX.light, c = wsCol(), t = RM.matches ? 0 : VX.t, g = VX.ease(Math.min(1, p.a / 0.25), 3), cl = p.op > 0 ? 0 : Math.min(1, -p.op / 1.2), k = Math.max(0.05, g);
-  pitRim(p, k * 1.1, 0); ctx.fillStyle = L ? 'rgba(90,60,40,.35)' : 'rgba(255,190,140,.22)'; ctx.fill();
-  pitRim(p, k, 1); ctx.fillStyle = L ? '#4a2c1c' : '#140b08'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = L ? '#7a3f1d' : c; ctx.stroke();
+const pitCol = () => VX.light ? '#e8590c' : '#e06f28';
+// 구덩이 (적 아래에). 산이 고인 높이가 곧 몇 마리가 빠졌는가: 비었으면 깊은 벽이 보이고, 다 차면 테두리를 넘어 흘러내린다. 위(먼 쪽) 벽에는 녹은 줄기가 흐른다
+function drawPit(p, end) {                       // end: 다 닫힌 뒤 오므라드는 0~1
+  const L = VX.light, c = pitCol(), rm = RM.matches, t = rm ? 0 : VX.t, u = VX.ui(p), lt = Math.min(1, (p.n || 0) / C.AC.wsN); u.lv = u.lv == null ? 0 : u.lv + (lt - u.lv) * Math.min(1, (VX.dt || 0) * 5);
+  const g = rm ? 1 : VX.ease(Math.min(1, p.a / 0.22), 3), z = Math.max(0.04, g * (end ? 1 - end * end : 1)), ry = p.r * PITK, cl = end || 0, lv = u.lv * (1 - cl), dy = ry * (0.66 - 0.56 * lv) * z, ov = Math.max(0, (u.lv - 0.86) / 0.14) * (1 - cl), hi = L ? '#ffc79c' : '#ffe9d4';
+  ctx.globalAlpha = end ? 1 - end * end * end : 1;
+  pitRim(p, z * 1.13, 1); ctx.fillStyle = L ? 'rgba(122,72,38,.3)' : 'rgba(255,150,84,.17)'; ctx.fill();   // 그을린 둘레
+  if (ov > 0) {                                  // 다 참: 테두리를 넘어 바닥으로 번진다 (위에서 내려다본 바닥이라 흘러내리지 않고 납작하게 퍼짐)
+    const n = 34, at = (i) => { const a = i / n * TAU, w = 1 + 0.06 * Math.sin(3 * a + p.sd * 30) + 0.045 * Math.sin(5 * a - p.sd * 50), b = Math.max(0, Math.sin(4 * a + p.sd * 80)), d = Math.max(0, Math.sin(7 * a + p.sd * 33)), l = p.r * w * (1.03 + ov * (0.05 + 0.15 * b * b + 0.1 * d * d + 0.01 * Math.sin(t * 2.2 + a * 3))); return [p.x + Math.cos(a) * l, p.y + 1.5 + Math.sin(a) * l * PITK * (Math.sin(a) > 0 ? 1.05 : 1)]; };
+    let q = at(0); ctx.beginPath(); for (let i = 1; i <= n + 1; i++) { const o = at(i), x = (q[0] + o[0]) / 2, y = (q[1] + o[1]) / 2; if (i === 1) ctx.moveTo(x, y); else ctx.quadraticCurveTo(q[0], q[1], x, y); q = o; } ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = L ? '#a8420c' : '#a34a1c'; ctx.stroke();
+  }
+  pitRim(p, z, 0); ctx.fillStyle = L ? '#3f2415' : '#160c08'; ctx.fill();
   ctx.save(); ctx.clip();
-  pitRim(p, k * 0.96, p.r * 0.16 + 10 * cl); ctx.fillStyle = rgba(c, 0.9 - 0.4 * cl); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(L ? '#ffd2a8' : '#fff0dc', 0.8); ctx.stroke();
-  ctx.beginPath(); for (let i = 0; i < 7; i++) { const h = hash(p.sd * 90 + i * 3.3), ph = (t * (0.6 + 0.5 * h) + h * 7) % 1, a = h * 40 + i * 2.4, d = p.r * 0.75 * hash(p.sd * 50 + i * 5.1), x = p.x + Math.cos(a) * d, y = p.y + p.r * 0.18 + Math.sin(a) * d * PITK - 5 * ph, q = 1.2 + 3 * ph; ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); }
-  ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(L ? '#7a2c06' : '#fff0dc', 0.75); ctx.stroke(); ctx.restore();
+  pitRim(p, z, dy * 0.5); ctx.fillStyle = L ? '#6e3c1f' : '#3a1d0f'; ctx.fill();                              // 벽의 아래쪽: 산빛을 받는 면
+  ctx.beginPath(); for (let i = 0; i < 6; i++) { const h = hash(p.sd * 70 + i * 2.3), a = -Math.PI * (0.14 + 0.72 * (i + 0.6 * h) / 6), x = p.x + Math.cos(a) * p.r * z * 0.97, y0 = p.y + Math.sin(a) * ry * z - 3, l = 3 + (dy + 2) * Math.min(1, 0.45 + 0.7 * h + 0.12 * Math.sin(t * 2 + i * 2)), w = 1.5 + 1.4 * h; ctx.moveTo(x - w * 1.5, y0); ctx.quadraticCurveTo(x - w, y0 + 3, x - w, y0 + l); ctx.arc(x, y0 + l, w, Math.PI, 0, true); ctx.quadraticCurveTo(x + w, y0 + 3, x + w * 1.5, y0); ctx.closePath(); }
+  ctx.fillStyle = c; ctx.fill();                                                                             // 테두리에서 녹아내리는 줄기
+  pitRim(p, z * 0.985, dy); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hi; ctx.stroke();   // 고인 산과 먼 쪽 수면의 밝은 선
+  pitRim(p, z * 0.8, dy - ry * 0.1); ctx.fillStyle = rgba(hi, L ? 0.2 : 0.17); ctx.fill();                      // 수면의 밝은 면
+  ctx.beginPath(); for (let i = 0; i < 6; i++) { const h = hash(p.sd * 90 + i * 3.3), ph = (t * (0.55 + 0.5 * h) + h * 7) % 1, a = h * 40 + i * 2.4, d = p.r * 0.74 * Math.sqrt(hash(p.sd * 50 + i * 5.1)), x = p.x + Math.cos(a) * d, y = p.y + dy + Math.sin(a) * d * PITK - 3 * ph, q = ph < 0.85 ? 0.8 + 3.4 * ph : 4.4; if (ph < 0.85) { ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); } else for (let j = 0; j < 4; j++) { const b = j * 1.571 + h * 5, k = 3.4 + 16 * (ph - 0.85); ctx.moveTo(x + Math.cos(b) * k, y + Math.sin(b) * k); ctx.lineTo(x + Math.cos(b) * (k + 1.8), y + Math.sin(b) * (k + 1.8)); } }
+  ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(L ? '#8a3208' : '#fff0dc', 0.8); ctx.stroke(); ctx.restore();   // 끓는 거품: 부풀다 터진다
+  if (ov < 1) { ctx.globalAlpha *= 1 - ov; pitRim(p, z * 1.02, 0, 0.12, Math.PI - 0.12); ctx.lineWidth = 2; ctx.strokeStyle = L ? '#c08a5e' : '#8a5230'; ctx.stroke(); ctx.globalAlpha = end ? 1 - end * end * end : 1; }   // 가까운 쪽: 옅은 흙 턱 (짙은 선이면 그릇으로 보인다)
+  pitRim(p, z, 0, Math.PI, TAU); ctx.lineWidth = 2.4; ctx.strokeStyle = L ? '#54290f' : '#c96a34'; ctx.stroke();
+  ctx.lineJoin = 'miter'; ctx.globalAlpha = 1;
 }
-// 구덩이에 빠진 적: 산 위로 윗몸만 나와 버둥거린다 (아래는 잘리고, 몸 앞에 산의 물결)
+// 구덩이가 사라지면(core 는 마지막 적이 나온 순간 지움) 화면에서만 잠깐 남아 오므라든다
+const PITX = [];
+function pitEnds(S) {
+  for (const p of S.pools) if (p.kind === 'pit' && PITX.indexOf(p) < 0) { PITX.push(p); VX.ui(p).at = S.t; }
+  for (let i = PITX.length - 1; i >= 0; i--) { const p = PITX[i], u = VX.ui(p); if (S.pools.indexOf(p) >= 0) { u.at = S.t; continue; } const q = (S.t - u.at) / 0.5; if (q < 0 || q >= 1 || RM.matches) PITX.splice(i, 1); else drawPit(p, q); }
+}
+// 구덩이에 빠진 적: 풍덩 가라앉아 윗몸만 나와 버둥거리고, 갇혀 있는 동안 조금씩 더 잠기다가, 풀릴 때 다시 기어오른다
+function sunkLip(x, wy, w, t, sd) {              // 몸 앞에 찰랑이는 산
+  const c = pitCol(), b = 2 + Math.sin(t * 5 + sd); ctx.beginPath(); ctx.ellipse(x, wy, w, w * 0.24, 0, 0, Math.PI); ctx.quadraticCurveTo(x - w * 0.5, wy - b, x, wy); ctx.quadraticCurveTo(x + w * 0.5, wy + b, x + w, wy); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = VX.light ? '#8a3208' : '#ffe0c4'; ctx.stroke();
+}
 function drawSunk(e) {
-  const c = wsCol(), t = RM.matches ? 0 : VX.t, r = Math.min(e.r, 60), sd = VX.ui(e).sd * 20, wy = e.y + r * 0.5, x = e.x, w = e.r * 1.08 + 2, bob = Math.sin(t * 9 + sd) * 1.6;
-  ctx.save(); ctx.beginPath(); ctx.rect(x - e.r * 3, e.y - e.r * 4, e.r * 6, e.r * 4 + r * 0.5); ctx.clip(); ctx.translate(x, e.y + bob); ctx.rotate(Math.sin(t * 7 + sd) * 0.07); ctx.translate(-x, -e.y); drawEnemy(e); ctx.restore();
-  ctx.beginPath(); ctx.ellipse(x, wy, w, w * 0.2, 0, 0, Math.PI); ctx.quadraticCurveTo(x - w * 0.5, wy - 3, x, wy); ctx.quadraticCurveTo(x + w * 0.5, wy + 3, x + w, wy); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = VX.light ? '#8a3208' : '#ffe0c4'; ctx.stroke();   // 몸 앞에 찰랑이는 산
+  const S = C.S, rm = RM.matches, t = rm ? 0 : VX.t, r = Math.min(e.r, 60), u = VX.ui(e), sd = u.sd * 20; if (u.pp !== e.pitP) { u.pp = e.pitP; u.pi = S.t; } u.pw = 1;
+  const a = S.t - u.pi, s = rm ? 1 : VX.ease(a / 0.24, 2), out = Math.max(0, 1 - e.pitT / 0.35), dn = Math.min(1, a / 3) * (1 - out), hop = rm ? 0 : Math.sin(Math.min(1, a / 0.16) * Math.PI) * 9, wy = e.y + r * (1.2 - 0.72 * s - 0.3 * dn + 0.25 * out), bob = Math.sin(t * 9 + sd) * 1.6 * s + r * 0.12 * dn, w = e.r * 1.05 + 2;
+  ctx.save(); ctx.beginPath(); ctx.rect(e.x - e.r * 3, e.y - e.r * 4, e.r * 6, wy - e.y + e.r * 4); ctx.clip(); ctx.translate(e.x, e.y + bob - hop); ctx.rotate(Math.sin(t * 7 + sd) * 0.07 + (1 - s) * (sd > 10 ? 0.32 : -0.32)); ctx.translate(-e.x, -e.y); drawEnemy(e); ctx.restore();
+  if (s > 0.3) { const v = (t * 0.7 + sd) % 1; if (!rm) { ctx.beginPath(); ctx.ellipse(e.x, wy + 1, w * (1 + 0.45 * v), w * (0.24 + 0.14 * v), 0, 0, Math.PI); ctx.lineWidth = 1.4 * (1 - v); ctx.strokeStyle = VX.light ? '#ffc79c' : '#fff0dc'; ctx.stroke(); } sunkLip(e.x, wy, w * Math.min(1, s * 1.2), t, sd); }   // 둘레로 번지는 잔물결
 }
-function drawPitGo(f, p) {                       // 병이 깨지며 산과 흙이 튄다
-  const q = 1 - p, c = wsCol(), e = VX.ease(q, 2), u = VX.ui(f); if (u.n) for (let i = 0; i < 16; i++) { const a = Math.random() * TAU, v = 60 + 130 * Math.random(); VX.spark(f.x + Math.cos(a) * 14, f.y + Math.sin(a) * 9, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 70, 0.35 + 0.2 * Math.random(), 2 + Math.random(), i % 3 ? c : pebC(), 380, 1, 0); }
-  ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.5 + 0.75 * e), f.r * PITK * (0.5 + 0.75 * e), 0, 0, TAU); ctx.lineWidth = 5 * p + 0.5; ctx.strokeStyle = rgba(c, 0.85 * p); ctx.stroke();
+// 빠져나오는 순간: 산을 뚝뚝 흘리며 뛰어오른다. 몸에서 구덩이로 늘어난 산이 끊어진다
+function pitOut(e) {
+  const S = C.S, u = VX.ui(e); if (u.pw) { u.pw = 0; u.po = S.t; u.px = e.x; u.py = e.y + Math.min(e.r, 60) * 0.55; Snd.play('pitout'); }
+  const T = S.t - (u.po == null ? -9 : u.po); if (T < 0 || T > 0.5 || RM.matches) return false;
+  const q = Math.min(1, T / 0.36), y = -Math.sin(q * Math.PI) * (13 + 0.35 * Math.min(e.r, 40)), sq = T > 0.36 ? 0.14 * (1 - (T - 0.36) / 0.14) : -0.1 * Math.sin(q * Math.PI), c = wsCol(), r = Math.min(e.r, 60), by = e.y + y + r * 0.8; ctx.fillStyle = c;
+  ctx.beginPath(); for (let i = 0; i < 10; i++) { const h = hash(u.sd * 50 + i * 2.1), h2 = hash(u.sd * 70 + i * 3.7), v = (T - 0.05 * h2) / (0.28 + 0.16 * h); if (v <= 0 || v >= 1) continue; const a = -Math.PI * (0.06 + 0.88 * (i + 0.8 * h) / 10.4), d = (r * 0.5 + (16 + 26 * h2) * v), x = u.px + Math.cos(a) * d, z = (1.6 + 2.4 * h) * (1 - 0.4 * v), yy = u.py + Math.sin(a) * d * 0.5 - (60 + 70 * h2) * v * (1 - v); ctx.moveTo(x + z, yy); ctx.arc(x, yy, z, 0, TAU); } ctx.fill();
+  if (q < 0.62) { const v = q / 0.62; ctx.beginPath(); for (const k of [-0.5, 0.05, 0.55]) gooTo(e.x + k * r, by, u.px + k * r * 1.1, u.py + 5, 3.4, 4.6, 0.3 + 2.4 * (1 - v)); ctx.fillStyle = c; ctx.fill(); }
+  ctx.save(); ctx.translate(e.x, e.y + r + y); ctx.scale(1 + sq, 1 - sq); ctx.rotate(0.12 * Math.sin(q * Math.PI * 2)); ctx.translate(-e.x, -e.y - r); drawEnemy(e); ctx.restore();
+  ctx.beginPath(); for (let i = 0; i < 4; i++) { const h = hash(u.sd * 9 + i), v = (T * 3.4 + h) % 1, x = e.x + (i - 1.5) * r * 0.42, z = 2.4 * (1 - 0.6 * v); ctx.moveTo(x + z, by + 16 * v * v); ctx.arc(x, by + 16 * v * v, z, 0, TAU); } ctx.fillStyle = c; ctx.fill();   // 몸에서 떨어지는 산
+  return true;
 }
-function drawPitIn(f, p) {                       // 적이 빠지며 튀는 산
-  const q = 1 - p, c = wsCol(); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI * (0.1 + 0.8 * i / 5), d = (f.r + 14) * VX.ease(q, 2), x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d * 0.9 + 26 * q * q, r = 3 * (1 - q) + 0.3; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fillStyle = c; ctx.fill();
+// 다 찬 구덩이를 건너는 적: 빠진 적들을 밟고 통통 튀며 지나간다 (발밑에 그림자)
+function pitCross(e, L) {
+  if (e.cr || e.r > 60 || RM.matches) return false; const fy = e.y + e.r * 0.75;
+  for (const p of L) {
+    const v = (e.x - p.x) / p.r; if (v * v >= 0.9) continue; const h = p.r * PITK * Math.sqrt(1 - v * v), q = (fy - p.y + h) / (2 * h); if (q <= 0 || q >= 1) continue;
+    const env = Math.pow(Math.sin(q * Math.PI), 0.5), st = e.y * 0.24 + e.r, k = Math.abs(Math.sin(st)), y = -env * (6 + 13 * k);
+    ctx.beginPath(); ctx.ellipse(e.x, fy - 2, e.r * (0.8 - 0.2 * k), e.r * (0.24 - 0.07 * k), 0, 0, TAU); ctx.fillStyle = VX.light ? 'rgba(66,24,4,.42)' : 'rgba(0,0,0,.5)'; ctx.fill();
+    if (k < 0.2 && VX.rate(30)) VX.spark(e.x + (Math.random() - 0.5) * e.r, fy, (Math.random() - 0.5) * 90, -60 - 40 * Math.random(), 0.3, 1.8, wsCol(), 420, 0, 0);
+    ctx.save(); ctx.translate(e.x, e.y + y); ctx.rotate(env * 0.13 * Math.cos(st)); ctx.translate(-e.x, -e.y); drawEnemy(e); ctx.restore(); return true;
+  }
+  return false;
 }
-function wsShow(H) {                             // 던질 곳을 기다리는 동안: 구덩이 크기의 점선이 가운데에서 숨 쉰다
-  const c = '#ff9447', k = RM.matches ? 1 : 0.96 + 0.06 * Math.sin(brI.T * 5), x = C.W / 2, y = H * 0.45, r = C.AC.wsR * k;
-  ctx.beginPath(); ctx.ellipse(x, y, r, r * PITK, 0, 0, TAU); ctx.fillStyle = rgba(c, 0.22); ctx.fill(); ctx.lineWidth = 2.6; ctx.setLineDash([8, 7]); ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]);
-  const a = y - 8 - 7 * Math.abs(Math.sin(brI.T * 4)); ctx.beginPath(); ctx.moveTo(x, a); ctx.lineTo(x - 8, a - 12); ctx.lineTo(x - 3, a - 12); ctx.lineTo(x - 3, a - 26); ctx.lineTo(x + 3, a - 26); ctx.lineTo(x + 3, a - 12); ctx.lineTo(x + 8, a - 12); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
+function drawPitGo(f, p) {                       // 병이 깨지는 순간: 유리 조각이 튀고, 산이 왕관처럼 솟았다 무너진다
+  const q = 1 - p, T = q * f.d, c = pitCol(), L = VX.light, u = VX.ui(f), sd = (f.sd || u.sd) * 40, e = VX.ease(T / 0.3, 2), ry = PITK;
+  if (u.n) for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, v = 70 + 120 * Math.random(); VX.spark(f.x + Math.cos(a) * 14, f.y + Math.sin(a) * 9, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 90, 0.35 + 0.2 * Math.random(), 2 + 1.4 * Math.random(), i % 3 ? c : pebC(), 420, 1, 0); }
+  if (T < 0.36) {                                // 산이 둘레에서 끝이 둥근 물기둥으로 솟았다 무너진다
+    const up = Math.sin(Math.min(1, T / 0.35) * Math.PI), R = f.r * (0.2 + 0.76 * e); ctx.beginPath();
+    for (let i = 0; i < 9; i++) { const h = hash(sd + i * 1.9), h2 = hash(sd + i * 4.3), a = (i + 0.7 * h) / 9 * TAU, ca = Math.cos(a), sa = Math.sin(a) * ry, bx = f.x + ca * R, by = f.y + sa * R, o = (5 + 17 * h) * e, x = bx + ca * o, y = by + sa * o - (6 + 27 * h2) * up, z = (2.6 + 2.6 * h) * (0.35 + 0.65 * up); gooTo(bx, by + 3, x, y, 9 * up + 0.5, z * 0.95, 3.6 * up + 0.4); ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, TAU); }
+    for (let i = 0; i < 10; i++) { const h = hash(sd + i * 7.7), h2 = hash(sd + i * 3.9), a = (i + h) / 10 * TAU, v = T / 0.36, d = f.r * (0.35 + 0.95 * (0.5 + 0.5 * h) * v), z = (2 + 2.4 * h2) * (1 - 0.5 * v), y = f.y + Math.sin(a) * ry * d - (90 + 90 * h2) * v * (1 - v); ctx.moveTo(f.x + Math.cos(a) * d + z, y); ctx.arc(f.x + Math.cos(a) * d, y, z, 0, TAU); }
+    ctx.fillStyle = c; ctx.fill();
+  }
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {                  // 유리 조각: 돌며 튀었다가 떨어져 옅어진다
+    const h = hash(sd + i * 2.7), a = (i + h) / 8 * TAU, d = (30 + 46 * h) * VX.ease(q, 2), x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d * 0.7 - (70 + 50 * h) * q * (1 - q) * 1.5, z = 5.5 + 4 * hash(sd + i * 5.3), b = q * 9 * (h - 0.5) + i; ctx.moveTo(x + Math.cos(b) * z, y + Math.sin(b) * z); ctx.lineTo(x + Math.cos(b + 2.3) * z * 0.6, y + Math.sin(b + 2.3) * z * 0.6); ctx.lineTo(x + Math.cos(b + 3.6) * z * 0.8, y + Math.sin(b + 3.6) * z * 0.8); ctx.closePath();
+  }
+  const al = Math.min(1, p * 2.2); ctx.fillStyle = L ? `rgba(255,255,255,${0.9 * al})` : `rgba(255,255,255,${0.35 * al})`; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = L ? `rgba(90,42,16,${al})` : `rgba(255,230,207,${al})`; ctx.stroke();
 }
-// 뚫린 갑옷 (T82k): 맞은 적의 몸을 꿰뚫고 뒤(위)의 적까지 나가는 산빛 창살과, 닿은 자리의 터짐
+function drawPitIn(f, p) {                       // 적이 빠지며 튀는 산: 양옆으로 갈라져 솟는 물막과 방울
+  const q = 1 - p, T = q * f.d, c = pitCol(), r = Math.min(f.r, 60), y0 = f.y + r * 0.5; if (T < 0.05) return; const v = (T - 0.05) / (f.d - 0.05), e = VX.ease(v, 2), sd = VX.ui(f).sd * 30;
+  ctx.beginPath();
+  if (v < 0.7) { const up = Math.sin(v / 0.7 * Math.PI); for (let i = 0; i < 6; i++) { const h = hash(sd + i * 3.1), a = -Math.PI * (0.03 + 0.94 * (i + 0.6 * h) / 5.6), bx = f.x + Math.cos(a) * r * (0.7 + 0.45 * e), by = y0 - 2 + Math.sin(a) * r * 0.12; const x = bx + Math.cos(a) * (4 + 10 * e), y = by - (4 + 15 * h) * up, z = (1.8 + 1.7 * h) * (0.3 + 0.7 * up); gooTo(bx, by + 2, x, y, 5.5 * up + 0.4, z * 0.95, 2.3 * up + 0.3); ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, TAU); } }
+  for (let i = 0; i < 7; i++) { const h = hash(sd + i * 1.9), a = -Math.PI * (0.12 + 0.76 * (i + 0.4 * h) / 6.4), d = (r + 12 + 12 * h) * e, x = f.x + Math.cos(a) * d, y = y0 + Math.sin(a) * d * 1.05 + 34 * v * v, z = (2 + 1.7 * h) * (1 - 0.7 * v); ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, TAU); }
+  ctx.fillStyle = rgba(c, Math.min(1, p * 3)); ctx.fill();
+}
+// 던질 곳을 기다리는 동안 (T82-그림): 적들이 어두운 막 위로 또렷이 보이고, 칸 위의 병에서 포물선이 전장 여기저기로 하나씩 뻗었다 사라진다 (자리가 정해진 것으로 읽히지 않게)
+const WSD = [[0.27, 0.34], [0.72, 0.5], [0.45, 0.2], [0.83, 0.3], [0.2, 0.56], [0.6, 0.38]];
+function wsShow(H) {
+  const S = C.S, rm = RM.matches, c = '#ff9447', T = brI.T, k = S.slots.indexOf(S.br.w), x0 = (k + 0.5) * C.LW, y0 = H - 40;
+  for (const e of S.enemies) if (!e.dead && e.y + e.r > 0) drawEnemy(e);
+  const pit = (i, z, a) => { const q = WSD[i % WSD.length], P = { x: q[0] * C.W, y: q[1] * H, r: C.AC.wsR, sd: 0.2 + 0.13 * (i % 5) }; pitRim(P, z, 0); ctx.fillStyle = rgba(c, 0.26 * a); ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = rgba(c, a); ctx.stroke(); return P; };
+  if (rm) for (let i = 0; i < 3; i++) pit(i, 1, 0.55);
+  else {
+    const i = Math.floor(T / 1.15), u = T / 1.15 - i, q = WSD[i % WSD.length], tx = q[0] * C.W, ty = q[1] * H, a = Math.min(1, (1 - u) / 0.3); ctx.beginPath();
+    for (let j = 1; j < 15; j++) { const v = j / 15; if (v > u / 0.4) break; const x = x0 + (tx - x0) * v, y = y0 + (ty - y0) * v - Math.sin(v * Math.PI) * 60, z = 3 - 1.2 * v; ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, TAU); } ctx.fillStyle = rgba('#ffffff', 0.85 * a); ctx.fill();
+    if (u > 0.38) { const v = (u - 0.38) / 0.62, P = pit(i, 0.4 + 0.6 * VX.ease(v / 0.4, 3), a); for (const d of [0, 0.16]) { const w = (v - d) / 0.5; if (w <= 0 || w >= 1) continue; ctx.beginPath(); ctx.arc(P.x, P.y, 7 + 24 * VX.ease(w, 2), 0, TAU); ctx.lineWidth = 3 * (1 - w); ctx.strokeStyle = rgba('#ffffff', 1 - w); ctx.stroke(); } if (v < 0.45) { ctx.beginPath(); ctx.arc(P.x, P.y, 7 * (1 - 0.4 * v), 0, TAU); ctx.fillStyle = `rgba(255,255,255,${(1 - v / 0.45).toFixed(3)})`; ctx.fill(); } }   // 손가락이 닿은 자리
+  }
+  if (k >= 0) { ctx.save(); ctx.translate(x0, y0 + (rm ? 0 : 2 * Math.sin(T * 5))); ctx.rotate(rm ? 0.15 : 0.2 * Math.sin(T * 6)); flaskArt(1.35); ctx.restore(); }
+}
+// 뚫린 갑옷 (T82k, T82-그림): 앞 적의 등(위쪽 가장자리)에 구멍이 열리고, 그리로 산줄기가 휘어 나가 뒤의 적 밑동에서 부채꼴로 튄다. 피해 숫자는 몸 가운데에 뜨므로 볼 것은 몸과 몸 사이와 가장자리에 둔다
 function drawHoleA(f, p) {
-  const q = 1 - p, c = seenCol(C.WEAPONS.acid.color), w = VX.light ? '#ffffff' : VX.hot(c), d = Math.hypot(f.x1 - f.x, f.y1 - f.y) || 1, ux = (f.x1 - f.x) / d, uy = (f.y1 - f.y) / d, a = Math.max(0, q * 1.5 - 0.5), b = Math.min(1, q * 2.4), x0 = f.x + (f.x1 - f.x) * a, y0 = f.y + (f.y1 - f.y) * a, x1 = f.x + (f.x1 - f.x) * b, y1 = f.y + (f.y1 - f.y) * b, h = 9 * p + 2;
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x0 - uy * h, y0 + ux * h); ctx.lineTo(x0 + uy * h, y0 - ux * h); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = w; ctx.stroke();
-  if (b >= 1) { const r = f.r1 * (0.5 + 0.8 * q); ctx.beginPath(); ctx.arc(f.x1, f.y1, r, 0, TAU); ctx.lineWidth = 3 * p; ctx.strokeStyle = c; ctx.stroke(); }
+  const [c, dk, hi] = acCol(), u = VX.ui(f), q = 1 - p, d = Math.hypot(f.x1 - f.x, f.y1 - f.y) || 1, ux = (f.x1 - f.x) / d, uy = (f.y1 - f.y) / d, nx = -uy, ny = ux, an = Math.atan2(uy, ux);
+  const sx = f.x + ux * f.r * 0.82, sy = f.y + uy * f.r * 0.82, ex = f.x1 - ux * f.r1 * 0.8, ey = f.y1 - uy * f.r1 * 0.8, l = Math.max(4, Math.hypot(ex - sx, ey - sy)), bow = (u.sd < 0.5 ? -1 : 1) * Math.min(12, l * 0.16);
+  const at = (t) => { const b = bow * 4 * t * (1 - t); return [sx + (ex - sx) * t + nx * b, sy + (ey - sy) * t + ny * b]; }, a1 = Math.min(1, q / 0.38), a0 = Math.max(0, (q - 0.34) / 0.66), k = Math.min(1, f.r / 18);
+  const ho = Math.min(1, q / 0.12) * Math.min(1, p / 0.35); ctx.beginPath(); ctx.ellipse(sx, sy, 8.5 * k * ho + 0.1, 3.6 * k * ho + 0.1, an + Math.PI / 2, 0, TAU); ctx.fillStyle = VX.light ? '#26330c' : '#0a1206'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = hi; ctx.stroke();   // 찢긴 구멍
+  if (a0 < 1) {                                  // 산줄기: 머리는 굵고 둥글고, 꼬리는 가늘게 뒤따른다
+    const N = 7, A = [], B = []; for (let i = 0; i <= N; i++) { const v = i / N, t = a0 + (a1 - a0) * v, P = at(t), w = (1 + 3.4 * Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.62))) * (1 + 0.2 * Math.sin(v * 10 + u.sd * 20)) * (0.55 + 0.45 * p); A.push([P[0] + nx * w, P[1] + ny * w]); B.push([P[0] - nx * w, P[1] - ny * w]); }
+    const H = at(a1), hw = 2.6 * (0.55 + 0.45 * p); ctx.beginPath(); A.forEach((o, i) => (i ? ctx.lineTo(o[0], o[1]) : ctx.moveTo(o[0], o[1]))); ctx.quadraticCurveTo(H[0] + ux * hw * 1.6 + nx * hw * 0.6, H[1] + uy * hw * 1.6 + ny * hw * 0.6, H[0] + ux * hw * 1.4, H[1] + uy * hw * 1.4); ctx.quadraticCurveTo(H[0] + ux * hw * 1.6 - nx * hw * 0.6, H[1] + uy * hw * 1.6 - ny * hw * 0.6, B[N][0], B[N][1]); for (let i = N - 1; i >= 0; i--) ctx.lineTo(B[i][0], B[i][1]); ctx.closePath();
+    ctx.lineJoin = 'round'; ctx.lineWidth = 2.6; ctx.strokeStyle = dk; ctx.stroke(); ctx.fillStyle = c; ctx.fill();
+    if (a1 < 1) { ctx.beginPath(); for (const [d, z] of [[7, 2.4], [14, 1.5]]) { const x = H[0] + ux * d + nx * (z - 2) * 2, y = H[1] + uy * d + ny * (z - 2) * 2; ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, TAU); } ctx.fillStyle = dk; ctx.fill(); }   // 앞서 튀는 방울
+    ctx.beginPath(); for (let i = 3; i <= 5; i++) { const P = at(a0 + (a1 - a0) * i / N); if (i > 3) ctx.lineTo(P[0] - 1.1, P[1]); else ctx.moveTo(P[0] - 1.1, P[1]); } ctx.lineCap = 'round'; ctx.lineWidth = 1.6 * p + 0.3; ctx.strokeStyle = VX.light ? 'rgba(255,255,255,.85)' : '#ffffff'; ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  }
+  if (a1 >= 1) {                                 // 뒤의 적에 부딪혀 양옆으로 튄다
+    const v = (q - 0.38) / 0.62, s = VX.ease(v, 2); ctx.beginPath(); for (let i = 0; i < 6; i++) { const h = hash(u.sd * 40 + i * 1.7), b = an + Math.PI + (i - 2.5) * 0.56 + 0.3 * (h - 0.5), D = 3 + (14 + 14 * h) * s, z = (2.2 + 1.8 * h) * (1 - 0.75 * v), x = ex + Math.cos(b) * D, y = ey + Math.sin(b) * D * 0.9; gooTo(ex + Math.cos(b) * D * 0.55, ey + Math.sin(b) * D * 0.5, x, y, 0.3, z * 0.9, z * 0.5); ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, TAU); }
+    ctx.fillStyle = c; ctx.fill();
+  }
 }
-// 화학 반응 (T82k): 산빛 거품이 부풀다 터지고, 상태이상을 건 무기의 색이 별 모양으로 번쩍인다. 겹이 많을수록 크다
+// 화학 반응 (T82k, T82-그림): 몸속에서 상태이상을 건 무기의 색이 번쩍 새어 나오고, 산이 흰 거품으로 부글부글 끓어 넘쳤다가 거품이 하나씩 터진다. 겹(f.n)이 많을수록 크다.
+//   거품은 색 다른 원을 뭉친 것이 아니라 윤곽이 하나로 이어진 덩어리다 (먼저 모두를 짙게 깔고 그 위에 면). f.m: 피해 배수 (있으면 크기에 조금 보탬)
 function drawReact(f, p) {
-  const q = 1 - p, c = seenCol(C.WEAPONS.acid.color), wc = seenCol(f.c), z = 0.7 + 0.06 * f.n, e = VX.ease(Math.min(1, q / 0.5), 3), a = q < 0.35 ? 1 : 1 - (q - 0.35) / 0.65;
-  burstPath(f.x, f.y, f.r * 0.85 * z * (0.45 + 0.6 * e), 9, f.sd, f.sd * 6); ctx.fillStyle = rgba(wc, 0.5 * a); ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = rgba(VX.light ? VX.mix(wc, -0.2) : VX.hot(wc), a); ctx.stroke();
-  ctx.beginPath(); for (let i = 0; i < 4 + f.n; i++) { const h = hash(f.sd * 40 + i * 2.7), an = i * 2.399, d = f.r * z * (0.25 + 0.95 * e * (0.5 + 0.5 * h)), r = (3 + 4 * h) * (1 - 0.6 * q), x = f.x + Math.cos(an) * d, y = f.y + Math.sin(an) * d; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
-  ctx.fillStyle = rgba(c, 0.85 * a); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(VX.mix(c, VX.light ? -0.4 : 0.5), a); ctx.stroke();
+  const T = (1 - p) * f.d, q = 1 - p, [c, dk] = acCol(), wc = seenCol(f.c), n = Math.min(8, f.n || 5), z = (0.7 + 0.055 * n) * (f.m > 1 ? Math.min(1.25, 1 + 0.16 * (f.m - 1)) : 1), R = f.r || 60, sd = (f.sd || 0.5) * 40, L = VX.light, foam = VX.mix(c, L ? 0.72 : 0.55), e = VX.ease(q / 0.55, 3);
+  VX.add(); VX.glow(f.x, f.y, R * z * (0.6 + 0.5 * e), wc, (L ? 0.85 : 0.75) * Math.max(0, 1 - q / 0.5)); VX.wave(f.x, f.y, R * (0.3 + 0.75 * e), wc, 0.85 * VX.fade(q / 0.8), 0.25 + 0.7 * q); VX.norm();
+  const B = [], m = 6 + Math.ceil(n * 0.6);
+  for (let i = 0; i < m; i++) {                  // 거품: 몸에서 솟아 양옆으로 넘쳐흐른다
+    const h1 = hash(sd + i * 1.9), h2 = hash(sd + i * 3.7), h3 = hash(sd + i * 5.9), t0 = 0.016 * i, g = VX.ease((T - t0) / 0.15, 2), end = 0.24 + 0.05 * ((i * 5) % m) / m * 4 + 0.03 * h1; if (g <= 0) continue;
+    const a = -Math.PI / 2 + (i % 2 ? 1 : -1) * (0.12 + 0.95 * h1) * 1.35, d = (6 + 25 * h2) * z * g, x = f.x + Math.cos(a) * d * 1.15, y = f.y - 5 * z * g + Math.sin(a) * d + 26 * z * q * q * Math.abs(Math.cos(a)), r = (6.2 + 6.2 * h3) * z * g * (1 + 0.1 * Math.sin(T * 26 + i)); B.push([x, y, r, (T - end) / 0.1]);
+  }
+  ctx.beginPath(); for (const [x, y, r, o] of B) if (o < 0) { ctx.moveTo(x + r + 1.5, y); ctx.arc(x, y, r + 1.5, 0, TAU); } ctx.fillStyle = dk; ctx.fill();
+  ctx.beginPath(); for (const [x, y, r, o] of B) if (o < 0) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fillStyle = foam; ctx.fill();
+  ctx.lineCap = 'round'; ctx.beginPath(); for (const [x, y, r, o] of B) if (o < 0) { const a = Math.PI * 0.12, k = r * 0.82; ctx.moveTo(x + Math.cos(a) * k, y + Math.sin(a) * k); ctx.arc(x, y, k, a, Math.PI * 0.68); } ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(c, 0.85); ctx.stroke();   // 거품마다의 그늘
+  ctx.beginPath(); for (const [x, y, r, o] of B) if (o < 0) { const a = Math.PI * 1.08, k = r * 0.62; ctx.moveTo(x + Math.cos(a) * k, y + Math.sin(a) * k); ctx.arc(x, y, k, a, Math.PI * 1.42); } ctx.lineWidth = 1.8; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.beginPath(); for (const [x, y, r, o] of B) if (o >= 0 && o < 1) for (let j = 0; j < 4; j++) { const a = j * 1.571 + x, k = r * (0.85 + 0.55 * o), l = 4.5 * (1 - o); ctx.moveTo(x + Math.cos(a) * k, y + Math.sin(a) * k); ctx.lineTo(x + Math.cos(a) * (k + l), y + Math.sin(a) * (k + l)); } ctx.lineWidth = 1.7; ctx.strokeStyle = c; ctx.stroke(); ctx.lineCap = 'butt';   // 터지는 거품
+  for (const s of [0, 1]) {                      // 반경까지 튀는 방울: 산과 무기의 색
+    ctx.beginPath(); for (let i = s; i < 9 + n; i += 2) { const h = hash(sd + i * 2.3), a = i * 2.399 + sd, d = R * (0.45 + 0.55 * h) * VX.ease(q * 1.25, 2), x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d - 60 * q * (1 - q) * (0.4 + h), r = (1.6 + 1.9 * hash(sd + i * 7.1)) * Math.min(1, p * 2.2); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    ctx.fillStyle = s ? wc : c; ctx.fill();
+  }
 }
-// 점액 실 (T82k): 덩이가 붙은 적끼리 늘어진 점액 줄. 하나가 맞으면(fx thp) 그 적에서 나머지로 밝은 마디가 달린다
+// 점액 실 (T82k, T82-그림): 덩이가 붙은 적들을 가까운 것끼리만(가장 짧게 다 잇는 나무) 잇는다. 끝은 굵고 가운데는 머리카락처럼 가늘어, 멀리 가로질러도 전장을 가리지 않는다.
+//   하나가 맞으면(fx thp) 그 적에서부터 실을 타고 굵은 마디가 차례로 번져 간다
+function slTree(P) {                             // P[0] 에서 자라는 가장 짧은 나무: [부모, 자식, 부모까지의 마디 수]
+  const n = P.length, D = new Array(n).fill(Infinity), F = new Array(n).fill(0), dep = new Array(n).fill(-1), E = []; dep[0] = 0; let c = 0;
+  for (let s = 1; s < n; s++) {
+    let b = -1; for (let i = 0; i < n; i++) if (dep[i] < 0) { const d = (P[i][0] - P[c][0]) ** 2 + (P[i][1] - P[c][1]) ** 2; if (d < D[i]) { D[i] = d; F[i] = c; } if (b < 0 || D[i] < D[b]) b = i; }
+    dep[b] = dep[F[b]] + 1; E.push([F[b], b, dep[F[b]]]); c = b;
+  }
+  return E;
+}
+const slSag = (a, b) => 6 + 0.07 * Math.hypot(a[0] - b[0], a[1] - b[1]) * (0.35 + 0.65 * Math.abs(a[0] - b[0]) / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1));   // 처지는 만큼: 옆으로 이어질수록 많이
 function drawSlimeTh(S) {
   let M = null; for (const b of S.blobs) if (b.on && !b.dead && b.e && !b.e.dead && C.stats(b.wk).thr) { (M || (M = new Map())); const L = M.get(b.wk); if (L) { if (L.indexOf(b.e) < 0) L.push(b.e); } else M.set(b.wk, [b.e]); }
-  if (!M) return; const c = seenCol(C.WEAPONS.acid.color), dk = VX.mix(c, VX.light ? -0.35 : -0.4), t = RM.matches ? 0 : VX.t;
-  ctx.lineCap = 'round';
-  for (const L0 of M.values()) {
-    if (L0.length < 2) continue; const L = L0.slice().sort((a, b) => a.x - b.x), n = L.length > 2 ? L.length : 1; ctx.beginPath();
-    for (let i = 0; i < n; i++) { const a = L[i], b = L[(i + 1) % L.length], sg = 10 + 0.08 * Math.abs(a.x - b.x) + 4 * Math.sin(t * 3 + i * 2); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + sg, b.x, b.y); }
-    ctx.lineWidth = 5; ctx.strokeStyle = rgba(dk, 0.75); ctx.stroke(); ctx.lineWidth = 2.8; ctx.strokeStyle = rgba(c, 0.95); ctx.stroke();
+  if (!M) return; const [c, dk] = acCol(), t = VX.t;
+  ctx.beginPath(); let any = false;
+  for (const L of M.values()) {
+    if (L.length < 2) continue; const P = L.map((e) => [e.x, e.y]);
+    for (const [i, j] of slTree(P)) {
+      const a = P[i], b = P[j], d = Math.hypot(a[0] - b[0], a[1] - b[1]), sg = slSag(a, b) * (1 + 0.12 * Math.sin(t * 2.3 + i * 2 + j)), w = Math.max(3.4, 6.4 - d / 90), wm = Math.max(0.55, 1.7 - d / 180), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + sg, z = 2.2 + 0.5 * Math.sin(t * 2 + j); any = true;
+      gooTo(a[0], a[1], b[0], b[1], w, w, wm, 0, sg); if (sg > 8) { ctx.moveTo(mx - 1.2, my); ctx.lineTo(mx + 1.2, my); ctx.quadraticCurveTo(mx + 0.8, my + 3, mx + z, my + 4 + z); ctx.arc(mx, my + 4 + z, z, 0, Math.PI); ctx.quadraticCurveTo(mx - 0.8, my + 3, mx - 1.2, my); ctx.closePath(); }   // 가장 처진 곳에 맺힌 방울
+    }
   }
-  ctx.lineCap = 'butt';
+  if (!any) return; ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = rgba(dk, 0.8); ctx.stroke();
 }
 function drawThPulse(f, p) {
-  const q = 1 - p, c = VX.light ? '#ffffff' : VX.hot(C.WEAPONS.acid.color), dk = seenCol(C.WEAPONS.acid.color); ctx.beginPath();
-  for (const [x, y] of f.to) { const px = f.x + (x - f.x) * q, py = f.y + (y - f.y) * q + Math.sin(q * Math.PI) * 6, r = 4.2; ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU); }
-  ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = VX.mix(dk, VX.light ? -0.2 : 0); ctx.stroke();
+  const q = 1 - p, [c, dk, hi] = acCol(), P = [[f.x, f.y]].concat(f.to), E = slTree(P); if (!E.length) return; let D = 0; for (const e of E) D = Math.max(D, e[2] + 1);
+  const H = q * (D + 0.35), hit = [], G = [];
+  for (const [i, j, dep] of E) {
+    const v = H - dep, a = P[i], b = P[j]; if (v <= 0 || v > 1.35) continue; if (v >= 1) { hit.push([b, (v - 1) / 0.35]); continue; }
+    const sg = slSag(a, b), at = (s) => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s + sg * 4 * s * (1 - s)]; const A = at(Math.max(0, v - 0.3)), K = at(v), B = at(Math.max(0, v - 0.13)); G.push([A, K, B[0] - (A[0] + K[0]) / 2, B[1] - (A[1] + K[1]) / 2]);
+  }
+  for (const g of [1.6, 0]) { ctx.beginPath(); for (const [A, K, dx, dy] of G) gooTo(A[0], A[1], K[0], K[1], 0.4 + g, 1.6 + g, 5 + g, dx, dy); ctx.fillStyle = g ? dk : hi; ctx.fill(); }   // 실을 타고 가는 굵은 마디
+  if (hit.length) { ctx.beginPath(); for (const [b, v] of hit) for (let i = 0; i < 6; i++) { const a = i * 1.047 + b[0], d = 13 + 11 * v, z = 2.4 * (1 - v); ctx.moveTo(b[0] + Math.cos(a) * d + z, b[1] + Math.sin(a) * d); ctx.arc(b[0] + Math.cos(a) * d, b[1] + Math.sin(a) * d, z, 0, TAU); } ctx.fillStyle = c; ctx.fill(); }   // 닿은 적에서 튀는 방울
+}
+// 대왕이 갈라지는 순간 (T82-그림): 몸이 납작 눌렸다가 세 갈래로 찢어지고(갈래의 목은 덩이 쪽 drawBlob 이 그림), 왕관이 튕겨 올라 돌며 떨어진다
+function crownTo(cw, ch) { ctx.moveTo(-cw, 0); ctx.lineTo(-cw * 1.1, -ch); ctx.lineTo(-cw * 0.45, -ch * 0.45); ctx.lineTo(0, -ch * 1.3); ctx.lineTo(cw * 0.45, -ch * 0.45); ctx.lineTo(cw * 1.1, -ch); ctx.lineTo(cw, 0); ctx.closePath(); }
+function drawKingSplit(f, p) {
+  const u = VX.ui(f), T = (1 - p) * f.d, [c, dk] = acCol(), L = VX.light, R = C.AC.bR * 2.3, y0 = f.y + R * 0.45;
+  if (u.n) for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), v = 60 + 90 * Math.random(); VX.spark(f.x + Math.cos(a) * 12, y0 - 6, Math.cos(a) * v, Math.sin(a) * v - 30, 0.35 + 0.2 * Math.random(), 1.8 + 1.4 * Math.random(), c, 380, 0, 0); }
+  if (T < 0.24) { const v = T / 0.24, w = R * (1.35 - 0.95 * v), h = R * (0.5 + 0.35 * Math.sin(v * Math.PI)) * (1 - 0.6 * v); ctx.beginPath(); ctx.ellipse(f.x, y0, w, h * 1.3, 0, Math.PI, TAU); ctx.quadraticCurveTo(f.x, y0 + h * 0.4, f.x - w, y0); ctx.closePath(); ctx.fillStyle = rgba(c, L ? 0.75 : 0.6); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = L ? dk : VX.mix(c, 0.2); ctx.stroke(); }
+  const g = Math.max(0, T - 0.03), x = f.x + 92 * g, y = y0 - R * 1.1 - 230 * g + 460 * g * g, al = Math.min(1, p / 0.3), cw = R * 0.52, ch = R * 0.38;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(g * 9); ctx.globalAlpha = al; ctx.beginPath(); crownTo(cw, ch); ctx.fillStyle = VX.mix(c, L ? 0.35 : 0); ctx.fill(); ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.strokeStyle = L ? dk : VX.mix(c, 0.3); ctx.stroke(); ctx.lineJoin = 'miter'; ctx.restore(); ctx.globalAlpha = 1;
 }
 // 점액 덩이 (T33l-그림): 출렁이는 반투명 반구 몸(또렷한 윤곽, 윗면의 하얀 윤기, 속에서 떠오르는 거품)과 두 눈(가끔 깜빡이고 가는 쪽을 봄).
 // 기어가면 위아래로 늘었다 줄며 옅은 점액 자국이 잠깐 남고, 붙으면 적 위에 납작하게 퍼져 방울이 흘러내리고, 뛸 때는 포물선으로 늘어나며,
@@ -10798,6 +10995,13 @@ function drawBlob(b, top) {
   const cr = Math.sin(t * 11) * 0.13 * mv;       // 기어가는 꿈틀거림
   w *= 1 - cr; h *= 1 + cr + 0.05 * Math.sin(t * 3.3);
   if (b.on) { w *= 1.3; h *= 0.62; }
+  if (b.c) {                                     // 대왕에서 갈라진 덩이 (T82-그림)
+    if (u.kx == null) { u.kx = b.hx; u.ky = b.hy; }
+    const T = RM.matches ? 9 : VX.t - u.t0; if (T < 0.34) {
+      const v = VX.ease(T / 0.34, 2.4), sx = (u.kx - x) * (1 - v), sy = (u.ky - y) * (1 - v) - Math.sin(v * Math.PI) * 15; x += sx; y += sy;
+      if (T < 0.26) { const n = T / 0.26; ctx.beginPath(); gooTo(u.kx, u.ky + 4, x, y + R * 0.2, 8 * (1 - n) + 1.5, R * 0.55, 0.4 + 5 * (1 - n) * (1 - n)); ctx.fillStyle = rgba(col, L ? 0.75 : 0.6); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = dc; ctx.stroke(); }   // 늘어나다 끊기는 목
+    }
+  }
   if (b.ht > 0) { const v = 1 - b.ht / A.bHop; y -= Math.sin(v * Math.PI) * 26; h *= 1 + 0.25 * Math.sin(v * Math.PI); w *= 1 - 0.15 * Math.sin(v * Math.PI); }
   w *= po * (1 + 0.6 * ml); h *= po * (1 - 0.75 * ml);
   const y0 = y + R * 0.45, al = 1 - 0.5 * ml;
@@ -10838,7 +11042,7 @@ function drawBlob(b, top) {
   if (b.k) {                                     // 대왕의 왕관: 꼭짓점 셋에 작은 구슬, 몸과 함께 살짝 기울어 흔들린다
     const cw = R * 0.5, ch = R * 0.36;
     ctx.save(); ctx.translate(x + lean * 0.8, top_ + 1.5); ctx.rotate(Math.sin(t * 2.1) * 0.1 + lean / R * 0.4);
-    ctx.beginPath(); ctx.moveTo(-cw, 0); ctx.lineTo(-cw * 1.1, -ch); ctx.lineTo(-cw * 0.45, -ch * 0.45); ctx.lineTo(0, -ch * 1.3); ctx.lineTo(cw * 0.45, -ch * 0.45); ctx.lineTo(cw * 1.1, -ch); ctx.lineTo(cw, 0); ctx.closePath();
+    ctx.beginPath(); crownTo(cw, ch);
     ctx.fillStyle = rgba(L ? VX.mix(col, 0.35) : col, 0.75 * al); ctx.fill(); ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.strokeStyle = rgba(dc, al); ctx.stroke(); ctx.lineJoin = 'miter';
     ctx.fillStyle = rgba(dc, al); ctx.beginPath(); for (const [px, py] of [[-cw * 1.1, -ch], [0, -ch * 1.3], [cw * 1.1, -ch]]) { ctx.moveTo(px + 1.8, py); ctx.arc(px, py, 1.8, 0, TAU); } ctx.fill();
     ctx.restore();
@@ -10890,35 +11094,21 @@ function drawBlobPulse(f) {
   }
   ctx.fill();
 }
-// 용해 폭발: 산이 터지며 퍼지고, 산 방울이 포물선으로 튀어 떨어진 자리에 작은 얼룩을 남긴다. 큰 폭발 단계(lv)가 오를수록 방울이 많고 멀리 튄다
+// 산이 터짐 (용해, 터지는 점액): 바닥에 손가락처럼 뻗는 산 자국이 반경까지 확 퍼졌다 스러지고, 방울이 포물선으로 튀어 떨어진 자리에 작은 얼룩을 남긴다 (깨끗한 원 고리 대신, T82-그림)
 function drawDsvBurst(f) {
-  const u = VX.ui(f), T = f.d - f.t, R = f.r, col = seenCol(f.c), L = VX.light, lv = f.lv || 0, sd = u.sd * 41, dc = L ? VX.mix(col, -0.25) : col;
-  if (u.n) for (let i = 0; i < 5 + lv; i++) { const a = Math.random() * TAU, sp = R * (2 + 2 * Math.random()); VX.spark(f.x, f.y, Math.cos(a) * sp, Math.sin(a) * sp * 0.7, 0.14 + 0.1 * Math.random(), 1.6, L ? dc : VX.hot(col), 0, 6, 1); }
-  if (T < 0.42) {
-    const q = T / 0.42, e = VX.ease(q, 3);
-    VX.add();
-    VX.glow(f.x, f.y, R * (0.5 + 0.5 * e), col, (L ? 0.7 : 0.6) * (1 - q));
-    hotSpot(f.x, f.y, R * (0.24 + 0.16 * e), col, (1 - q) * (1 - q));
-    VX.wave(f.x, f.y, R * (0.3 + 0.75 * e) / 0.95, col, 0.85 * VX.fade(q), 0.35 + 0.65 * q);
-    VX.norm();
+  const u = VX.ui(f), T = f.d - f.t, R = f.r, [c, dk] = acCol(), L = VX.light, sd = u.sd * 41;
+  if (T < 0.4) {
+    const q = T / 0.4, e = VX.ease(q * 1.5, 3), a = Math.pow(1 - q, 1.3), r = R * (0.25 + 0.72 * e);
+    ctx.globalAlpha = a * (L ? 0.75 : 0.7); ctx.beginPath(); splatTo(f.x, f.y, r, u.sd, 10, 0.5, 1.5, 0.82); ctx.fillStyle = dk; ctx.fill(); ctx.beginPath(); splatTo(f.x, f.y, r, u.sd, 10, 0.5, 0, 0.82); ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 1;
+    if (q < 0.5) { ctx.beginPath(); ctx.ellipse(f.x - r * 0.12, f.y - r * 0.1, r * 0.4, r * 0.3, 0, Math.PI * 1.05, Math.PI * 1.5); ctx.lineWidth = 3 * (1 - q * 2) + 0.4; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke(); ctx.lineCap = 'butt'; }
   }
-  const n = 4 + 3 * lv, fade = Math.min(1, f.t / 0.5);
-  ctx.beginPath(); let st = false;
-  for (let i = 0; i < n; i++) {               // 떨어진 방울의 얼룩
-    const h1 = hash(sd + i * 1.3), h2 = hash(sd + i * 2.7), h3 = hash(sd + i * 4.1), tau = 0.3 + 0.26 * h3;
-    if (T < tau) continue;
-    const a = h1 * TAU, d = R * (0.55 + 0.7 * h2) * (1 + 0.08 * lv), lx = f.x + Math.cos(a) * d, ly = f.y + Math.sin(a) * d * 0.75, g = Math.min(1, (T - tau) / 0.1);
-    const rx = (3.2 + 2.6 * h3 + 0.3 * lv) * (0.5 + 0.5 * g); ctx.moveTo(lx + rx, ly); ctx.ellipse(lx, ly, rx, rx * 0.55, 0, 0, TAU); st = true;
+  const n = 9, fade = Math.min(1, f.t / 0.5); let any = false; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const h1 = hash(sd + i * 1.3), h2 = hash(sd + i * 2.7), h3 = hash(sd + i * 4.1), tau = 0.24 + 0.24 * h3, a = (i + 0.8 * h1) / n * TAU, d = R * (0.6 + 0.4 * h2), w = Math.min(1, T / tau), x = f.x + Math.cos(a) * d * w, y = f.y + Math.sin(a) * d * 0.82 * w; any = true;
+    if (w < 1) { const z = 2 + 1.8 * h3, by = y - (56 + 60 * h2) * w * (1 - w); ctx.moveTo(x + z, by); ctx.arc(x, by, z, 0, TAU); }
+    else { const z = (3 + 2.6 * h3) * (0.6 + 0.4 * Math.min(1, (T - tau) / 0.1)); ctx.moveTo(x + z, y); ctx.ellipse(x, y, z, z * 0.55, 0, 0, TAU); }
   }
-  if (st) { ctx.fillStyle = rgba(dc, (L ? 0.5 : 0.42) * fade); ctx.fill(); }
-  ctx.beginPath(); st = false;
-  for (let i = 0; i < n; i++) {               // 날아가는 방울
-    const h1 = hash(sd + i * 1.3), h2 = hash(sd + i * 2.7), h3 = hash(sd + i * 4.1), tau = 0.3 + 0.26 * h3, w = T / tau;
-    if (w >= 1) continue;
-    const a = h1 * TAU, d = R * (0.55 + 0.7 * h2) * (1 + 0.08 * lv), hh = 16 + 30 * h2 + 4 * lv, gx = f.x + Math.cos(a) * d * w, gy = f.y + Math.sin(a) * d * 0.75 * w - 4 * hh * w * (1 - w);
-    const rr = 1.6 + 1.4 * h3 + 0.15 * lv; ctx.moveTo(gx + rr, gy); ctx.arc(gx, gy, rr, 0, TAU); st = true;
-  }
-  if (st) { ctx.fillStyle = rgba(dc, 0.95); ctx.fill(); }
+  if (any) { ctx.fillStyle = rgba(c, 0.9 * fade); ctx.fill(); }
 }
 // 용해 직전: 부식이 쌓인 적의 체력이 용해 문턱 d 의 2배 아래로 내려오면 녹기 시작한다 (문턱에 가까울수록 많이). 0~1
 let meltCol = '';
@@ -11838,6 +12028,7 @@ function drawFx(f, H) {
     case 'holea': drawHoleA(f, p); break;       // 뚫린 갑옷
     case 'react': drawReact(f, p); break;       // 화학 반응
     case 'thp': drawThPulse(f, p); break;       // 점액 실로 나뉘는 피해
+    case 'ksplit': drawKingSplit(f, p); break;   // 대왕이 갈라짐 (T82-그림)
     case 'blobup': case 'blobk': drawBlobFx(f); break;   // 점액 덩이가 솟음 / 대왕으로 합쳐짐
     case 'blobp': drawBlobPulse(f); break;      // 대왕 점액의 둘레 피해
     case 'muz': drawMuz(f, p); break;       // 블래스터 총구 섬광
@@ -12454,6 +12645,7 @@ function drawAll() {
     ctx.fillStyle = p.c ? rgba(p.c, 0.1 + 0.12 * Math.min(1, p.t)) : `rgba(255,140,60,${0.1 + 0.12 * Math.min(1, p.t)})`; ctx.fill();
     ctx.strokeStyle = p.c ? rgba(p.c, 0.55) : 'rgba(255,160,80,.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]);
   }
+  if (PITX.length || S.pools.length) pitEnds(S);   // 다 비어 오므라드는 구덩이 (T82-그림)
   const nowW = performance.now();
   for (const m of S.mines) drawMine(m);
   if (S.blobs) for (const b of S.blobs) drawBlob(b, 0);   // 점액 덩이와 자국 (붙은 덩이는 적 위에 따로)
@@ -12491,6 +12683,7 @@ function drawAll() {
   if (S.crate) crateShadow(S.crate.x, S.crate.y, crateAlt(S.crate, nowW, crSd(S.crate.id))[0], 1);   // 날거나 떨어지는 보급 상자의 그림자 (떨어질 자리)
   if (blCut.size) for (const [e, o] of blCut) if (e.dead || S.t > o.t + BLV.slip || o.t > S.t + 1) blCut.delete(e);
   let pitN = 0; for (const e of S.enemies) if (e.pitT > 0) pitN++;   // 구덩이 안: 뒤(위)의 적부터 그린다
+  let pitL = null; for (const p of S.pools) if (p.kind === 'pit') (pitL || (pitL = [])).push(p);
   for (const e of pitN > 1 ? S.enemies.slice().sort((a, b) => (a.pitT > 0 && b.pitT > 0 ? a.y - b.y : (a.pitT > 0 ? 0 : 1) - (b.pitT > 0 ? 0 : 1))) : S.enemies) {
     const ct = blCut.size ? blCut.get(e) : null;   // 칼에 베인 몸 (T77-그림)
     const lg = S.fa && S.t - (e.hdT == null ? -9 : e.hdT) < 0.05 ? scareLunge(e) : 0; if (lg) ctx.translate(0, lg);   // 허수아비를 때리는 적 (T68e)
@@ -12501,6 +12694,8 @@ function drawAll() {
     } else if (e.pitT > 0) drawSunk(e);     // 왕수의 구덩이에 빠짐 (T82k)
     else if (e.lf && drawLifted(e)) ;        // 견인 광선에 들린 적 (T82l)
     else if (mt > 0) drawMelting(e, mt);
+    else if (e.pitX != null && pitOut(e)) ;  // 구덩이에서 뛰어나오는 적, 다 찬 구덩이를 밟고 건너는 적 (T82-그림)
+    else if (pitL && pitCross(e, pitL)) ;
     else if (ct && S.t >= ct.t && S.t < ct.t + BLV.slip) drawSlip(e, ct);
     else drawEnemy(e);
     if (e.hol && !e.dead) drawHole(e);         // 집광 (T82i)
@@ -12627,6 +12822,7 @@ function drawAll() {
     if (w.type === 'drone') { drawDrPad(w, x, H); continue; }   // 드론: 칸의 발판. 드론은 모든 무기 위에 (drawDrones)
     ctx.fillStyle = C.WEAPONS[w.type].color; ctx.beginPath();
     ctx.moveTo(x, H - 13); ctx.lineTo(x + 9, H - 3); ctx.lineTo(x - 9, H - 3); ctx.closePath(); ctx.fill();
+    if (w.type === 'acid') drawAcidNoz(w, x, H);   // 포구에 맺힌 방울 (T82-그림)
     if (rst && rst.stk) drawStreak(x, H, w, seenCol(rst.color));   // 연속 사냥: 연속 처치 눈금
   }
   for (let k = 0; k < C.LANES; k++) if (S.slots[k] && S.slots[k].type === 'drone') drawDrones(S.slots[k], k, H);   // 드론 (T53c4)

@@ -5202,7 +5202,7 @@ function reactGo(e, st) {
   const x = e.x, y = e.y, d = st.dmg * rs.rx * e.cor, L = [];
   for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (o !== e && !o.dead && !o.cr && o.y + o.r > 0 && within(o.x - x, o.y - y, AC.rxR + o.r * 0.5)) L.push(o); }
   capPick(L, rs.cap - 1);
-  fx({ k: 'react', d: 0.5, x, y, r: AC.rxR, n: e.cor, c: st.color, sd: rnd() }); snd('splat');
+  fx({ k: 'react', d: 0.5, x, y, r: AC.rxR, n: e.cor, c: st.color, sd: rnd() }); snd('react');
   acIn = true; hit(e, d, st, true, true, true); for (const o of L) if (!o.dead) hit(o, d * AC.rxO, st, true, true, true); acIn = false;
 }
 // 적이 받는 치명타 확률·피해 + : 표지기 원 안 (스나이퍼, T33k)
@@ -5266,7 +5266,7 @@ function acidHit(e, st, m, n) {
 // 용해 (T33l): 녹이고, 튄 산이 둘레 AC.dsR 안의 적에게 부식 AC.dsN 겹 (보스 포함, 최대 타격 수 없음)
 function dissolve(e, st) {
   const x = e.x, y = e.y, R = AC.dsR * (1 + st.areaPct), cv = CORR.k + st.aVuln;
-  fx({ k: 'dsv', d: 0.7, x, y, r: e.r, c: st.color, et: e.type });
+  fx({ k: 'dsv', d: 0.7, x, y, r: e.r, c: st.color, et: e.type }); snd('acmelt');
   credit(st, e.hp, e); e.hp = 0; kill(e, st);
   for (let i = 0, n = S.enemies.length; i < n; i++) { const o = S.enemies[i]; if (!o.dead && o.y + o.r > 0 && within(o.x - x, o.y - y, R + o.r * 0.5)) corrAdd(o, AC.dsN, cv, st); }
   fx({ k: 'dsvb', d: 1.7, x, y, r: R, c: st.color, lv: 0 });
@@ -5283,7 +5283,7 @@ function blobGo(w, x, y, e) {
     const L = S.blobs.filter((o) => !o.dead && o.wk === w && !o.k && !o.c).sort((p, q) => p.t - q.t).slice(0, AC.kN);
     let cx = 0, cy = 0; for (const o of L) { o.dead = true; cx += o.x / L.length; cy += o.y / L.length; }
     S.blobs.push({ wk: w, x: cx, y: cy, t: AC.kT, k: 1, sd: rnd(), ht: 0, hx: cx, hy: cy, kt: 1 });
-    fx({ k: 'blobk', d: 0.6, x: cx, y: cy, c: st.color }); snd('splat');
+    fx({ k: 'blobk', d: 0.6, x: cx, y: cy, c: st.color }); snd('kingb');
   }
   return b;
 }
@@ -5298,8 +5298,9 @@ function blobSeek(b, x, y, R) {                  // 덩이: 가까운 적 (이 �
 function kingSplit(b, w) {
   for (let i = 0; i < AC.kS && blobN(w) < AC.bMax; i++) {
     const a = -Math.PI / 2 + (i - (AC.kS - 1) / 2) * 2.1, x = Math.max(8, Math.min(W - 8, b.x + Math.cos(a) * 26)), y = Math.min(H - 8, b.y + Math.sin(a) * 26);
-    S.blobs.push({ wk: w, x, y, t: AC.bT, k: 0, c: 1, sd: (b.sd + 0.31 * (i + 1)) % 1, ht: 0, hx: x, hy: y }); fx({ k: 'blobup', d: 0.4, x, y, c: stats(w).color });
+    S.blobs.push({ wk: w, x, y, t: AC.bT, k: 0, c: 1, sd: (b.sd + 0.31 * (i + 1)) % 1, ht: 0, hx: b.x, hy: b.y });   // hx·hy: 화면에서 갈라져 나오는 자리 (뛸 때 다시 정해진다)
   }
+  fx({ k: 'ksplit', d: 0.75, x: b.x, y: b.y, c: stats(w).color }); snd('ksplit');
 }
 // 터지는 점액 (T53c1b): 시간이 다 된 덩이가 터져 둘레에 피해를 주고 부식을 쌓는다 (대왕은 반경 1.5배)
 function blobPop(b, st) {
@@ -5309,7 +5310,7 @@ function blobPop(b, st) {
   capPick(list, st.cap); const g = grpM(st, list.length);
   fx({ k: 'bpop', d: 1.1, x: b.x, y: b.y, r: R, c: st.color, sd: b.sd });
   for (const o of list) acidHit(o, st, st.pop * g, AC.ppN);
-  snd('splat');
+  snd('bpop');
 }
 function blobStep(dt) {
   let TH = null;                                 // 점액 실: 무기마다 덩이가 붙은 적들
@@ -5371,14 +5372,14 @@ function wsAt(x, y, k) {
   const st = stats(w), i = S.slots.indexOf(w); if (b) hide(S, 'br', null);
   if (!st.ws || i < 0) return false;
   w.wsT = AC.wsCd;
-  S.shells.push({ ws: 1, x0: (i + 0.5) * LW, y0: H - 2, tx: Math.max(20, Math.min(W - 20, x)), ty: Math.max(30, Math.min(H - 40, y)), p: 0, dur: AC.wsT, st }); snd('acid');
+  S.shells.push({ ws: 1, x0: (i + 0.5) * LW, y0: H - 2, tx: Math.max(20, Math.min(W - 20, x)), ty: Math.max(30, Math.min(H - 40, y)), p: 0, dur: AC.wsT, st }); snd('flask');
   return true;
 }
 function pitOpen(s) {                            // 병이 떨어짐
   const w = s.st.w; if (!w || ghW(s.st)) return;
   for (const p of S.pools) if (p.kind === 'pit' && p.wk === w) { p.op = 0; p.t = 0; for (const e of S.enemies) if (e.pitP === p) e.pitT = 0; }   // 한 번에 하나
   const p = { kind: 'pit', wk: w, x: s.tx, y: s.ty, r: AC.wsR, op: AC.wsO, t: 99, a: 0, n: 0, st: s.st, sd: rnd() }; hide(p, 'had', new Set()); S.pools.push(p);
-  fx({ k: 'pitgo', d: 0.55, x: p.x, y: p.y, r: p.r, sd: p.sd }); snd('splat');
+  fx({ k: 'pitgo', d: 0.55, x: p.x, y: p.y, r: p.r, sd: p.sd }); snd('flaskbr');
 }
 function pitTick(p, dt) {
   const st = p.st, gh = ghW(st); p.t = 99; p.a += dt; p.op -= dt; if (S.slots.indexOf(p.wk) < 0) p.op = 0;
@@ -5393,7 +5394,7 @@ function pitTick(p, dt) {
     if (n >= AC.wsN) break;
     const t = AC.wsH * bcc(e) * ccMul(e) * chRes(); p.had.add(e); if (t < 0.2) continue;
     n++; hide(e, 'cc', e.cc + t); e.pitT = t; hide(e, 'pitP', p); hide(e, 'pitC', AC.wsC); hide(e, 'pitX', p.x + (e.x - p.x) * 0.62); hide(e, 'pitY', p.y + (e.y - p.y) * 0.5 + 2);
-    fx({ k: 'pitin', d: 0.4, x: e.pitX, y: e.pitY, r: e.r }); snd('splat');
+    fx({ k: 'pitin', d: 0.4, x: e.pitX, y: e.pitY, r: e.r }); snd('pitin');
   }
   p.n = n; if (p.op <= 0 && !n) p.t = 0;
 }
